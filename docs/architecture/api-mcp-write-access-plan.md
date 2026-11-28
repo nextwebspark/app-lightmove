@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **increments 1–9 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
+Status: **increments 1–10 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -734,6 +734,19 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 - **Proof that nothing moved for callers:** `docs/public-api/openapi.json` and `docs/mcp/tools.json` are
   byte-identical, and every existing read test is green. Only `capabilities.json` grew.
 
+### Increment 10 (built): the authorisation matrix
+
+- **What it checks.** `CapabilityAuthorizationMatrixTest` walks every capability in the catalog through its real
+  proxy and asserts the exact refusal for each caller the gate must turn away:
+  - a credential without the scope (`API_KEY_SCOPE_MISSING`);
+  - a workspace that has not allowed writes (`EXTERNAL_WRITES_DISABLED`);
+  - another workspace's credential (`NOT_FOUND`);
+  - a member with no seat (`FORBIDDEN`);
+  - a workspace key asking a project action beyond working the position (`FORBIDDEN`);
+  - a workspace key asking a workspace write (`API_KEY_ON_BEHALF_OF_REQUIRED`).
+- **Why it stays complete.** It first asserts that it walked the whole catalog, so a new capability is covered by
+  being declared. The gate refuses before a body runs, so its arguments need no meaning.
+
 ### Next increments, in order
 
 1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and
@@ -741,7 +754,5 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 2. **Notes.** Company and person notes need a decision first. Notes are documented as never leaving through the API
    today (`docs/public-api.md`), so a `notes:read` scope changes a promise customers were given. `notes:write` alone is
    the smaller step. Move scopes onto the catalog table at the same time.
-3. **`OperationAuthorizationMatrixTest`** across every capability in the catalog, now that every read and write is
-   one.
-4. **The assistant's card** (with its mockup), its playbook and eval cases; then more capabilities on its surface.
-5. **Phases 2–6** as written in §7.
+3. **The assistant's card** (with its mockup), its playbook and eval cases; then more capabilities on its surface.
+4. **Phases 2–6** as written in §7.
