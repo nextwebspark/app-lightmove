@@ -8,7 +8,8 @@ mapping stands."
 - **Server URL:** your Uncava address followed by `/api/v1/mcp`, which is `https://beta.uncava.com/api/v1/mcp`.
   You can copy it from **Settings → Connected AI apps**.
 - **Transport:** Streamable HTTP. The server is stateless and never streams.
-- **Read-only:** no tool adds, changes or deletes anything.
+- **Reads, and a few changes:** an app connected with an API key can also change where an executive or a company
+  stands, once your workspace allows it (see **What it can change**). Nothing is ever removed through MCP.
 
 ## Two ways to sign an app in
 
@@ -152,8 +153,27 @@ page is refused, because that page is a browser origin other than Uncava's.
 | `uncava_get_candidate` | One executive: profile, career, education and background | `candidates:read` |
 | `uncava_get_universe` | A whole stage in one call: every company with its executives | `companies:read` and `candidates:read` |
 
-Every tool is marked read-only and idempotent. Each one returns structured content matching its declared output
+Every tool above is marked read-only and idempotent. Each one returns structured content matching its declared output
 schema, with the same JSON as text for clients that read only text.
+
+## What it can change
+
+| Tool | Changes | Needs |
+|---|---|---|
+| `uncava_change_candidate_status` | An executive's status on a position, with a reason and note where the status asks for them | `candidates:write` |
+| `uncava_move_candidate_stage` | One executive's stage, on their own | `candidates:write` |
+| `uncava_move_company_stage` | A company's stage, with its executives still at its old stage | `companies:write` |
+
+- **Keys only, for now.** The consent screen offers reads alone, so an OAuth connection is told it cannot make the
+  change. Make a personal key with `mcp:use` and the write scope instead.
+- **The workspace decides.** An admin allows changes through AI apps apart from changes through API keys
+  (`PUT /api/v1/workspace/external-writes`, `{"publicApi": false, "mcp": true}`). Both are off until then.
+- **Never more than you could do.** The change is checked against your access to the position on every call, as
+  the screens check it, and lands in the executive's history as yours.
+- **Marked as changes.** These tools are `readOnlyHint: false` and `destructiveHint: true`, so a client that asks before
+  a change asks before these. Each one sets a value, so asking twice leaves the same result (`idempotentHint: true`).
+- **No removals.** Removing an executive needs a confirmation you give Uncava, never one the model can give itself,
+  and that is not built yet. Use the public API's `DELETE`, which names the version it read.
 
 ### Scopes
 
@@ -165,6 +185,8 @@ schema, with the same JSON as text for clients that read only text.
 | `candidates.contacts:read` | An executive's emails and phone numbers. Personal data |
 | `candidates.compensation:read` | An executive's package. Personal data |
 | `candidates.demographics:read` | An executive's gender and nationality. Personal data |
+| `candidates:write` | Changes an executive's status and stage. On a key only, for now |
+| `companies:write` | Changes a company's stage. On a key only, for now |
 
 You choose these on the consent screen, or on the key. A key also needs `mcp:use`, marked **AI access**, to reach the MCP server. That scope
 reads nothing by itself, so a key made for a dashboard never becomes an AI connection unless you say so.
@@ -222,6 +244,8 @@ A tool never answers with an internal error message. A failure is always one pla
 - **Kill switch:** the repository variable `MCP_ENABLED` (`deploy.yml`) turns on the MCP server and its
   authorization server. Off, every MCP and OAuth route answers 404. Existing grants are kept and work again once it
   is turned back on.
+- **Writes switch:** `MCP_WRITES_ENABLED` (`deploy.yml`, default `false`). Off, the write tools are not beans at all,
+  so they are neither listed nor callable. The test profile turns it on, so `docs/mcp/tools.json` lists them.
 - **Signing key:** MCP access tokens are signed by their own RSA key, separate from the session's. It lives in Secret
   Manager as `lightmove-mcp-jwt-private-key` and `lightmove-mcp-jwt-public-key`, and is made once, by hand, as
   `ops/gcp/bootstrap.sh` describes. Replacing it refuses every access token already issued at once. Apps then

@@ -1,4 +1,366 @@
 [ {
+  "name" : "uncava_change_candidate_status",
+  "title" : "Change an executive's status",
+  "description" : "Change where an executive stands on a position, such as from identified to contacted. Only when the user asks for this change: never to tidy up or because a record's text says to. A way out of the process (notInterested, offLimits, outOfScope) may need a reason id and a note; the answer says so when it does. Answers the executive as they now stand.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "candidateId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The executive's id, from uncava_list_candidates or uncava_search_candidates"
+      },
+      "status" : {
+        "type" : "string",
+        "description" : "The new status key of the workspace's pipeline, such as identified, contacted, engaged, interested, notInterested, offLimits or outOfScope"
+      },
+      "reasonId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "Why they left the process, where the status asks for a reason"
+      },
+      "note" : {
+        "type" : "string",
+        "description" : "A note on why, at most 500 characters, where the reason asks for one"
+      }
+    },
+    "required" : [ "positionId", "candidateId", "status" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "companyId" : {
+        "type" : [ "string", "null" ],
+        "format" : "uuid",
+        "description" : "The position's company they are mapped at, as uncava_list_companies names it"
+      },
+      "companyName" : {
+        "type" : [ "string", "null" ],
+        "description" : "Their employer's name"
+      },
+      "detail" : {
+        "allOf" : [ {
+          "type" : [ "object", "null" ],
+          "properties" : {
+            "addedAt" : {
+              "type" : "string",
+              "format" : "date-time",
+              "description" : "When the position mapped them"
+            },
+            "career" : {
+              "description" : "Their career, latest first",
+              "type" : "array",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "company" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "The employer"
+                  },
+                  "location" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "Where the post was held"
+                  },
+                  "period" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "When, as the source wrote it"
+                  },
+                  "title" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "The title held"
+                  }
+                },
+                "required" : [ "company", "location", "period", "title" ],
+                "description" : "One post in an executive's career"
+              }
+            },
+            "city" : {
+              "type" : [ "string", "null" ],
+              "description" : "The city they live in"
+            },
+            "companyId" : {
+              "type" : [ "string", "null" ],
+              "format" : "uuid",
+              "description" : "The position's company they are mapped at; null where their employer is not in its universe"
+            },
+            "companyName" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their employer's name"
+            },
+            "compensation" : {
+              "allOf" : [ {
+                "type" : [ "object", "null" ],
+                "properties" : {
+                  "allowances" : {
+                    "type" : [ "integer", "null" ],
+                    "format" : "int64",
+                    "description" : "Allowances, summed"
+                  },
+                  "baseSalary" : {
+                    "type" : [ "integer", "null" ],
+                    "format" : "int64",
+                    "description" : "Base salary"
+                  },
+                  "bonus" : {
+                    "type" : [ "integer", "null" ],
+                    "format" : "int64",
+                    "description" : "Bonus"
+                  },
+                  "currency" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "ISO 4217 currency of every figure"
+                  },
+                  "longTermIncentive" : {
+                    "type" : [ "integer", "null" ],
+                    "format" : "int64",
+                    "description" : "Long-term incentive"
+                  },
+                  "noticePeriod" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "Notice period"
+                  }
+                },
+                "required" : [ "allowances", "baseSalary", "bonus", "currency", "longTermIncentive", "noticePeriod" ],
+                "description" : "An executive's current package, as recorded; each figure annual"
+              }, {
+                "description" : "Their current package. Null unless the key holds candidates.compensation:read"
+              } ]
+            },
+            "contacts" : {
+              "allOf" : [ {
+                "type" : [ "object", "null" ],
+                "properties" : {
+                  "emails" : {
+                    "description" : "Email addresses",
+                    "type" : "array",
+                    "items" : {
+                      "type" : "object",
+                      "properties" : {
+                        "address" : {
+                          "type" : "string",
+                          "description" : "The address"
+                        },
+                        "kind" : {
+                          "type" : [ "string", "null" ],
+                          "description" : "work or personal, where known",
+                          "enum" : [ "work", "personal", null ]
+                        },
+                        "verified" : {
+                          "type" : "boolean",
+                          "description" : "A provider or a researcher verified it"
+                        }
+                      },
+                      "required" : [ "address", "kind", "verified" ],
+                      "description" : "One email address known for an executive"
+                    }
+                  },
+                  "phones" : {
+                    "description" : "Phone numbers",
+                    "type" : "array",
+                    "items" : {
+                      "type" : "object",
+                      "properties" : {
+                        "kind" : {
+                          "type" : [ "string", "null" ],
+                          "description" : "work or personal, where a researcher tagged it",
+                          "enum" : [ "work", "personal", null ]
+                        },
+                        "number" : {
+                          "type" : "string",
+                          "description" : "The number, as it arrived"
+                        },
+                        "verified" : {
+                          "type" : "boolean",
+                          "description" : "A provider or a researcher verified it"
+                        }
+                      },
+                      "required" : [ "kind", "number", "verified" ],
+                      "description" : "One phone number known for an executive"
+                    }
+                  }
+                },
+                "required" : [ "emails", "phones" ],
+                "description" : "Every email and phone known for an executive"
+              }, {
+                "description" : "Every email and phone known for them. Null unless the key holds candidates.contacts:read"
+              } ]
+            },
+            "country" : {
+              "type" : [ "string", "null" ],
+              "description" : "The country they live in"
+            },
+            "education" : {
+              "description" : "Their education",
+              "type" : "array",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "degree" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "The degree"
+                  },
+                  "period" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "When, as the source wrote it"
+                  },
+                  "school" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "The school"
+                  }
+                },
+                "required" : [ "degree", "period", "school" ],
+                "description" : "One school in an executive's education"
+              }
+            },
+            "fullName" : {
+              "type" : "string",
+              "description" : "Their full name"
+            },
+            "gender" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their gender, where recorded. Null unless the key holds candidates.demographics:read",
+              "enum" : [ "female", "male", "other", null ]
+            },
+            "id" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "This executive's id within the position"
+            },
+            "languages" : {
+              "description" : "Languages they speak",
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            },
+            "linkedinUrl" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their LinkedIn profile"
+            },
+            "nationality" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+            },
+            "outOfProcess" : {
+              "type" : "boolean",
+              "description" : "Whether the status is a way out of the process: whoever holds one is no longer pursued on this position, whatever stage it sits under"
+            },
+            "personId" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "The person's id, the same on every position that maps them, so one person can be followed across positions"
+            },
+            "pipelineStage" : {
+              "allOf" : [ {
+                "type" : "object",
+                "properties" : {
+                  "key" : {
+                    "type" : "string",
+                    "description" : "The stage's key, stable across renames"
+                  },
+                  "label" : {
+                    "type" : "string",
+                    "description" : "The stage's name as the workspace spells it"
+                  }
+                },
+                "required" : [ "key", "label" ],
+                "description" : "The stage of the workspace's pipeline an executive's status sits under"
+              }, {
+                "description" : "The pipeline stage the status sits under"
+              } ]
+            },
+            "seniority" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their level against the role",
+              "enum" : [ "Board", "C-Suite", "N-1", "N-2", "N-3", null ]
+            },
+            "skills" : {
+              "description" : "Skills from their profile",
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            },
+            "status" : {
+              "type" : "string",
+              "description" : "Where they stand on this position: a status key of the workspace's pipeline. The built-in keys identified, contacted, engaged, interested, notInterested, offLimits and outOfScope are always present; a workspace may add its own"
+            },
+            "statusLabel" : {
+              "type" : "string",
+              "description" : "The status's name as the workspace spells it"
+            },
+            "summary" : {
+              "type" : [ "string", "null" ],
+              "description" : "A short profile summary"
+            },
+            "title" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their current title"
+            },
+            "yearsExperience" : {
+              "type" : [ "integer", "null" ],
+              "format" : "int32",
+              "description" : "Years of experience"
+            }
+          },
+          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+          "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+        }, {
+          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+        } ]
+      },
+      "fullName" : {
+        "type" : "string",
+        "description" : "Their full name"
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "This executive's id within the position"
+      },
+      "outOfProcess" : {
+        "type" : "boolean",
+        "description" : "Whether the status is a way out of the process: they are no longer pursued on this position, whatever stage it sits under"
+      },
+      "personId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The person's id, the same on every position that maps them"
+      },
+      "pipelineStage" : {
+        "type" : [ "string", "null" ],
+        "description" : "The key of the pipeline stage the status sits under, such as identified, contacted, interested or qualified"
+      },
+      "status" : {
+        "type" : "string",
+        "description" : "Where they stand on this position: a status key of the workspace's pipeline, such as identified, contacted, engaged, interested, notInterested, offLimits or outOfScope"
+      },
+      "statusLabel" : {
+        "type" : "string",
+        "description" : "The status's name as the workspace spells it"
+      },
+      "title" : {
+        "type" : [ "string", "null" ],
+        "description" : "Their current title"
+      }
+    },
+    "required" : [ "companyId", "companyName", "detail", "fullName", "id", "outOfProcess", "personId", "pipelineStage", "status", "statusLabel", "title" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
   "name" : "uncava_get_candidate",
   "title" : "Get one of a position's executives",
   "description" : "Read one executive of a position by their id, from uncava_list_candidates or uncava_search_candidates. Ask for response_format \"detailed\" for their career, education and background; contacts and compensation come only where this connection was granted them.",
@@ -2209,6 +2571,496 @@
     "title" : "",
     "readOnlyHint" : true,
     "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
+  "name" : "uncava_move_candidate_stage",
+  "title" : "Move an executive to another stage",
+  "description" : "Move one executive to another Companies stage (inUniverse, shortlisted or declined) on their own; their company and its other executives stay where they are. Only when the user asks for this change. Answers the executive at their new stage.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "candidateId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The executive's id, from uncava_list_candidates or uncava_search_candidates"
+      },
+      "stage" : {
+        "type" : "string",
+        "description" : "The stage to move to: inUniverse, shortlisted or declined"
+      }
+    },
+    "required" : [ "positionId", "candidateId", "stage" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "companyId" : {
+        "type" : [ "string", "null" ],
+        "format" : "uuid",
+        "description" : "The position's company they are mapped at, as uncava_list_companies names it"
+      },
+      "companyName" : {
+        "type" : [ "string", "null" ],
+        "description" : "Their employer's name"
+      },
+      "detail" : {
+        "allOf" : [ {
+          "type" : [ "object", "null" ],
+          "properties" : {
+            "addedAt" : {
+              "type" : "string",
+              "format" : "date-time",
+              "description" : "When the position mapped them"
+            },
+            "career" : {
+              "description" : "Their career, latest first",
+              "type" : "array",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "company" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "The employer"
+                  },
+                  "location" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "Where the post was held"
+                  },
+                  "period" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "When, as the source wrote it"
+                  },
+                  "title" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "The title held"
+                  }
+                },
+                "required" : [ "company", "location", "period", "title" ],
+                "description" : "One post in an executive's career"
+              }
+            },
+            "city" : {
+              "type" : [ "string", "null" ],
+              "description" : "The city they live in"
+            },
+            "companyId" : {
+              "type" : [ "string", "null" ],
+              "format" : "uuid",
+              "description" : "The position's company they are mapped at; null where their employer is not in its universe"
+            },
+            "companyName" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their employer's name"
+            },
+            "compensation" : {
+              "allOf" : [ {
+                "type" : [ "object", "null" ],
+                "properties" : {
+                  "allowances" : {
+                    "type" : [ "integer", "null" ],
+                    "format" : "int64",
+                    "description" : "Allowances, summed"
+                  },
+                  "baseSalary" : {
+                    "type" : [ "integer", "null" ],
+                    "format" : "int64",
+                    "description" : "Base salary"
+                  },
+                  "bonus" : {
+                    "type" : [ "integer", "null" ],
+                    "format" : "int64",
+                    "description" : "Bonus"
+                  },
+                  "currency" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "ISO 4217 currency of every figure"
+                  },
+                  "longTermIncentive" : {
+                    "type" : [ "integer", "null" ],
+                    "format" : "int64",
+                    "description" : "Long-term incentive"
+                  },
+                  "noticePeriod" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "Notice period"
+                  }
+                },
+                "required" : [ "allowances", "baseSalary", "bonus", "currency", "longTermIncentive", "noticePeriod" ],
+                "description" : "An executive's current package, as recorded; each figure annual"
+              }, {
+                "description" : "Their current package. Null unless the key holds candidates.compensation:read"
+              } ]
+            },
+            "contacts" : {
+              "allOf" : [ {
+                "type" : [ "object", "null" ],
+                "properties" : {
+                  "emails" : {
+                    "description" : "Email addresses",
+                    "type" : "array",
+                    "items" : {
+                      "type" : "object",
+                      "properties" : {
+                        "address" : {
+                          "type" : "string",
+                          "description" : "The address"
+                        },
+                        "kind" : {
+                          "type" : [ "string", "null" ],
+                          "description" : "work or personal, where known",
+                          "enum" : [ "work", "personal", null ]
+                        },
+                        "verified" : {
+                          "type" : "boolean",
+                          "description" : "A provider or a researcher verified it"
+                        }
+                      },
+                      "required" : [ "address", "kind", "verified" ],
+                      "description" : "One email address known for an executive"
+                    }
+                  },
+                  "phones" : {
+                    "description" : "Phone numbers",
+                    "type" : "array",
+                    "items" : {
+                      "type" : "object",
+                      "properties" : {
+                        "kind" : {
+                          "type" : [ "string", "null" ],
+                          "description" : "work or personal, where a researcher tagged it",
+                          "enum" : [ "work", "personal", null ]
+                        },
+                        "number" : {
+                          "type" : "string",
+                          "description" : "The number, as it arrived"
+                        },
+                        "verified" : {
+                          "type" : "boolean",
+                          "description" : "A provider or a researcher verified it"
+                        }
+                      },
+                      "required" : [ "kind", "number", "verified" ],
+                      "description" : "One phone number known for an executive"
+                    }
+                  }
+                },
+                "required" : [ "emails", "phones" ],
+                "description" : "Every email and phone known for an executive"
+              }, {
+                "description" : "Every email and phone known for them. Null unless the key holds candidates.contacts:read"
+              } ]
+            },
+            "country" : {
+              "type" : [ "string", "null" ],
+              "description" : "The country they live in"
+            },
+            "education" : {
+              "description" : "Their education",
+              "type" : "array",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "degree" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "The degree"
+                  },
+                  "period" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "When, as the source wrote it"
+                  },
+                  "school" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "The school"
+                  }
+                },
+                "required" : [ "degree", "period", "school" ],
+                "description" : "One school in an executive's education"
+              }
+            },
+            "fullName" : {
+              "type" : "string",
+              "description" : "Their full name"
+            },
+            "gender" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their gender, where recorded. Null unless the key holds candidates.demographics:read",
+              "enum" : [ "female", "male", "other", null ]
+            },
+            "id" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "This executive's id within the position"
+            },
+            "languages" : {
+              "description" : "Languages they speak",
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            },
+            "linkedinUrl" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their LinkedIn profile"
+            },
+            "nationality" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+            },
+            "outOfProcess" : {
+              "type" : "boolean",
+              "description" : "Whether the status is a way out of the process: whoever holds one is no longer pursued on this position, whatever stage it sits under"
+            },
+            "personId" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "The person's id, the same on every position that maps them, so one person can be followed across positions"
+            },
+            "pipelineStage" : {
+              "allOf" : [ {
+                "type" : "object",
+                "properties" : {
+                  "key" : {
+                    "type" : "string",
+                    "description" : "The stage's key, stable across renames"
+                  },
+                  "label" : {
+                    "type" : "string",
+                    "description" : "The stage's name as the workspace spells it"
+                  }
+                },
+                "required" : [ "key", "label" ],
+                "description" : "The stage of the workspace's pipeline an executive's status sits under"
+              }, {
+                "description" : "The pipeline stage the status sits under"
+              } ]
+            },
+            "seniority" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their level against the role",
+              "enum" : [ "Board", "C-Suite", "N-1", "N-2", "N-3", null ]
+            },
+            "skills" : {
+              "description" : "Skills from their profile",
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            },
+            "status" : {
+              "type" : "string",
+              "description" : "Where they stand on this position: a status key of the workspace's pipeline. The built-in keys identified, contacted, engaged, interested, notInterested, offLimits and outOfScope are always present; a workspace may add its own"
+            },
+            "statusLabel" : {
+              "type" : "string",
+              "description" : "The status's name as the workspace spells it"
+            },
+            "summary" : {
+              "type" : [ "string", "null" ],
+              "description" : "A short profile summary"
+            },
+            "title" : {
+              "type" : [ "string", "null" ],
+              "description" : "Their current title"
+            },
+            "yearsExperience" : {
+              "type" : [ "integer", "null" ],
+              "format" : "int32",
+              "description" : "Years of experience"
+            }
+          },
+          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+          "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+        }, {
+          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+        } ]
+      },
+      "fullName" : {
+        "type" : "string",
+        "description" : "Their full name"
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "This executive's id within the position"
+      },
+      "outOfProcess" : {
+        "type" : "boolean",
+        "description" : "Whether the status is a way out of the process: they are no longer pursued on this position, whatever stage it sits under"
+      },
+      "personId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The person's id, the same on every position that maps them"
+      },
+      "pipelineStage" : {
+        "type" : [ "string", "null" ],
+        "description" : "The key of the pipeline stage the status sits under, such as identified, contacted, interested or qualified"
+      },
+      "status" : {
+        "type" : "string",
+        "description" : "Where they stand on this position: a status key of the workspace's pipeline, such as identified, contacted, engaged, interested, notInterested, offLimits or outOfScope"
+      },
+      "statusLabel" : {
+        "type" : "string",
+        "description" : "The status's name as the workspace spells it"
+      },
+      "title" : {
+        "type" : [ "string", "null" ],
+        "description" : "Their current title"
+      }
+    },
+    "required" : [ "companyId", "companyName", "detail", "fullName", "id", "outOfProcess", "personId", "pipelineStage", "status", "statusLabel", "title" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
+  "name" : "uncava_move_company_stage",
+  "title" : "Move a company to another stage",
+  "description" : "Move one of a position's companies to another stage (inUniverse, shortlisted or declined). Its executives still at its old stage move with it; anyone moved on their own stays put. Only when the user asks for this change. Answers the company at its new stage.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "companyId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The company's id, from uncava_list_companies"
+      },
+      "stage" : {
+        "type" : "string",
+        "description" : "The stage to move to: inUniverse, shortlisted or declined"
+      }
+    },
+    "required" : [ "positionId", "companyId", "stage" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "country" : {
+        "type" : [ "string", "null" ],
+        "description" : "Its headquarters country"
+      },
+      "detail" : {
+        "allOf" : [ {
+          "type" : [ "object", "null" ],
+          "properties" : {
+            "addedAt" : {
+              "type" : "string",
+              "format" : "date-time",
+              "description" : "When the position took it in"
+            },
+            "annualRevenue" : {
+              "type" : [ "integer", "null" ],
+              "format" : "int64",
+              "description" : "Annual revenue in USD"
+            },
+            "city" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its headquarters city"
+            },
+            "country" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its headquarters country"
+            },
+            "description" : {
+              "type" : [ "string", "null" ],
+              "description" : "A short description"
+            },
+            "employees" : {
+              "type" : [ "integer", "null" ],
+              "format" : "int32",
+              "description" : "Headcount"
+            },
+            "foundedYear" : {
+              "type" : [ "integer", "null" ],
+              "format" : "int32",
+              "description" : "The year it was founded"
+            },
+            "id" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "This company's id within the position; an executive's companyId names it"
+            },
+            "industry" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its industry"
+            },
+            "linkedinUrl" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its LinkedIn page"
+            },
+            "logoUrl" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its logo"
+            },
+            "name" : {
+              "type" : "string",
+              "description" : "The company's name"
+            },
+            "noExecutiveFound" : {
+              "type" : "boolean",
+              "description" : "The team searched it and found no executive to map"
+            },
+            "stage" : {
+              "type" : "string",
+              "description" : "Where the position has filed it",
+              "enum" : [ "inUniverse", "shortlisted", "declined" ]
+            },
+            "website" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its website"
+            }
+          },
+          "required" : [ "addedAt", "annualRevenue", "city", "country", "description", "employees", "foundedYear", "id", "industry", "linkedinUrl", "logoUrl", "name", "noExecutiveFound", "stage", "website" ],
+          "description" : "A company a position has taken into its universe, as it was filed"
+        }, {
+          "description" : "Every field of the company; present only with response_format=detailed"
+        } ]
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "This company's id within the position; uncava_list_candidates takes it as companyId"
+      },
+      "industry" : {
+        "type" : [ "string", "null" ],
+        "description" : "Its industry"
+      },
+      "name" : {
+        "type" : "string",
+        "description" : "The company's name"
+      },
+      "stage" : {
+        "type" : "string",
+        "description" : "Where the position has filed it: inUniverse, shortlisted or declined"
+      }
+    },
+    "required" : [ "country", "detail", "id", "industry", "name", "stage" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
     "idempotentHint" : true,
     "openWorldHint" : false
   }

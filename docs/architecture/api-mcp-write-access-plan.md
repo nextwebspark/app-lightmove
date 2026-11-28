@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **proposal, for decision.** Nothing here is built. §10 lists the decisions needed before Phase 0 starts.
+Status: **increment 1 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -186,6 +186,9 @@ Actor(
 of `Actor`. `Actor` implements `TenantPrincipal`, so row-level security keeps reading the same workspace.
 
 ### 5.3 The operation catalog
+
+Built as `@Capability` (`core/capability`): `CapabilityGate` is the executor, `CapabilityCatalog` the catalog, and
+`docs/public-api/capabilities.json` the snapshot. "Operation" below means a capability.
 
 An operation is one use case, task-shaped as the tool guidance asks, living in its feature's new `operation/`
 sub-package:
@@ -528,3 +531,65 @@ SCIM-style member provisioning under a workspace key, only if customers ask for 
 4. **Phase 1's five operations:** as listed, or a different first slice.
 5. **Policy defaults:** writes off in every workspace until an admin turns them on (**recommended**), or on for new
    workspaces.
+
+## 11. Progress
+
+### Increment 1 (built)
+
+Backend only. The settings and consent screens wait for their mockups, so nothing on screen changes yet.
+
+- **Capability framework** (`core/capability`).
+  - `@Capability` names a capability's scope, project action, risk and surfaces.
+  - `CapabilityGate` is an infrastructure advisor around every capability. In order, it checks:
+    1. the deployment's switch;
+    2. the scope;
+    3. the workspace's switch;
+    4. the live `ProjectAction`.
+
+    It then runs the call under `WorkspaceScope` and writes one `CAPABILITY_CALL` audit line.
+  - `CapabilityCatalog` fails the start on a capability the gate could not check.
+  - `docs/public-api/capabilities.json` is the snapshot, guarded by `CapabilityCatalogContractTest`.
+- **Scopes** (V249): `candidates:write` and `companies:write`.
+  - A write brings its read.
+  - Personal keys only.
+  - OAuth clients keep the read list (`ApiKeyScope.oauthScopes()`).
+- **Workspace switches** (V249): `public_api_writes_allowed` and `mcp_writes_allowed`, both off.
+  - Set with `GET/PUT /api/v1/workspace/external-writes` under `WORKSPACE_MANAGE`.
+  - Each change is audited.
+- **Deployment switches**: `PUBLIC_API_WRITES_ENABLED` and `MCP_WRITES_ENABLED`, both off by default.
+- **Four capabilities**: `candidates.change_status`, `candidates.move_stage`, `candidates.remove` and
+  `companies.move_stage`.
+  - All four are on REST (`PublicWritesController`).
+  - All but the removal are on MCP (`McpWriteTools`), with honest hints.
+  - Every read and write of an executive answers an `ETag` from `@Version`.
+  - A removal needs `If-Match`: 428 without it, 412 when stale or weak.
+- **Tests**:
+  - `PublicApiWriteIntegrationTest`: switch, admin-only toggle, seat, other workspace, scopes, allowlisted bodies,
+    `If-Match`.
+  - `McpWriteToolsIntegrationTest`: hints, the separate AI-app switch, refusals, OAuth not stepped up to a write.
+  - `ExternalWritesSwitchedOffIntegrationTest`.
+  - `CapabilityCatalogTest`.
+  - The contract snapshots, regenerated.
+
+**Where increment 1 departs from §5–§7, and why:**
+
+- **Scopes widen V217's CHECK rather than move to a catalog table (§5.4).** Two scopes did not justify the table.
+  It comes with the next batch of scopes.
+- **No `Idempotency-Key` yet (§5.8).** Every write so far is a `PUT` or a `DELETE`, which a client may retry. The key
+  arrives with the first `POST`.
+- **Workspace keys and OAuth grants hold no write.** Increment 2 brings service accounts (§5.6). OAuth writes wait
+  for the consent screen's mockup (§5.4).
+- **Reads have not moved onto the catalog yet (Phase 0).** `PublicReadService` and the read tools are unchanged, and
+  so are their contracts.
+- **The assistant is untouched.** It waits for Spring AI 2.1's `requiresConfirmation` (§5.5).
+
+### Next increments, in order
+
+1. **Service accounts** (§5.6) and workspace-key writes, plus `Uncava-On-Behalf-Of`.
+2. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and
+   OAuth writes with step-up. All need mockups first.
+3. **The first `POST`s.** Add an executive and add a company from the universe, with `Idempotency-Key`. Move scopes
+   onto the catalog table.
+4. **Reads onto the catalog.** Then `OperationAuthorizationMatrixTest` across every capability.
+5. **The assistant.** Spring AI 2.1, its write tools from the catalog, and the generalised confirmation card.
+6. **Phases 2–6** as written in §7.

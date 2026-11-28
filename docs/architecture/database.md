@@ -828,3 +828,8 @@ V57 adds the `PLATFORM` role scope and `app_lm_user_platform_role` — written b
 mandate, read back only by its own download endpoint. Everything else (roles, hardening, grants) →
 `db-ops` skill.
 
+V249 opens the first writes through the public API and MCP (`docs/architecture/api-mcp-write-access-plan.md`). The
+key's scope CHECK widens to `candidates:write` and `companies:write`, held only by a `PERSONAL` key (a `SERVICE` key
+reads until it acts as a service account of its own); `app_lm_oauth_client` keeps V217's read-only list. Two booleans
+on `app_lm_workspace`, `public_api_writes_allowed` and `mcp_writes_allowed`, both `false` for every workspace, existing
+and new: the admin's switch for each door (`ExternalWriteSettingsService`), read by `CapabilityGate` on every write.
