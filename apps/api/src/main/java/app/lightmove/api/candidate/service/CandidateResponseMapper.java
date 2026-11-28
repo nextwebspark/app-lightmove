@@ -10,15 +10,16 @@ import app.lightmove.api.candidate.dto.CandidateEmailDto;
 import app.lightmove.api.candidate.dto.CandidatePipelineStageDto;
 import app.lightmove.api.candidate.dto.CandidatePhoneDto;
 import app.lightmove.api.candidate.dto.CandidateResponse;
+import app.lightmove.api.candidate.dto.MoveExpectationsDto;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidateCompensation;
 import app.lightmove.api.candidate.model.CandidateContact;
 import app.lightmove.api.candidate.model.CandidateStage;
 import app.lightmove.api.candidate.model.CandidateStatusDefinition;
-import app.lightmove.api.candidate.model.MoveExpectations;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.common.location.model.InternationalPhone;
 import app.lightmove.api.common.location.service.PhoneNumbers;
+import app.lightmove.api.core.security.rbac.ProjectAudience;
 import app.lightmove.api.workspace.service.WorkspaceSettingsService;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,10 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** A mapped executive as the drawer and the grid read it — a client seat included. */
+/**
+ * A mapped executive as the drawer and the grid read it — a client seat included, which is never handed what a move
+ * would take: the executive's target pay and the team's notes on it.
+ */
 @Component
 @RequiredArgsConstructor
 class CandidateResponseMapper {
@@ -35,20 +39,26 @@ class CandidateResponseMapper {
     private final PersonEmployerResolver employers;
     private final WorkspaceSettingsService workspaces;
 
+    /** A write's answer, which only staff make. */
     CandidateResponse toDto(Candidate candidate) {
+        return toDto(candidate, ProjectAudience.STAFF);
+    }
+
+    CandidateResponse toDto(Candidate candidate, ProjectAudience audience) {
         UUID workspaceId = candidate.getPerson().getWorkspaceId();
-        return toDto(candidate, employers.logoOfMapping(workspaceId, candidate), workspaces.companyCountryOf(workspaceId));
+        return toDto(candidate, employers.logoOfMapping(workspaceId, candidate),
+                workspaces.companyCountryOf(workspaceId), audience);
     }
 
     /** A page of one position's rows, their logos read in one query rather than one a row. */
-    List<CandidateResponse> toDtos(List<Candidate> rows) {
+    List<CandidateResponse> toDtos(List<Candidate> rows, ProjectAudience audience) {
         if (rows.isEmpty()) {
             return List.of();
         }
         UUID workspaceId = rows.getFirst().getPerson().getWorkspaceId();
         Map<UUID, String> logos = employers.logosOfMappings(workspaceId, rows);
         String workspaceCountry = workspaces.companyCountryOf(workspaceId);
-        return rows.stream().map(row -> toDto(row, logos.get(row.getId()), workspaceCountry)).toList();
+        return rows.stream().map(row -> toDto(row, logos.get(row.getId()), workspaceCountry, audience)).toList();
     }
 
     /** Every email and phone on the person's ledger, a local number read against the firm's country as a last guess. */
@@ -56,7 +66,8 @@ class CandidateResponseMapper {
         return contactsOf(person, workspaces.companyCountryOf(person.getWorkspaceId()));
     }
 
-    private CandidateResponse toDto(Candidate candidate, String companyLogoUrl, String workspaceCountry) {
+    private CandidateResponse toDto(Candidate candidate, String companyLogoUrl, String workspaceCountry,
+                                    ProjectAudience audience) {
         Person person = candidate.getPerson();
         return new CandidateResponse(
                 candidate.getId(),
@@ -74,7 +85,7 @@ class CandidateResponseMapper {
                 person.getYearsExperience(),
                 person.getAiInferredFields(),
                 person.getSummary(),
-                compensationOf(person),
+                compensationOf(person, audience),
                 careerOf(person),
                 person.getProfile().languages(),
                 person.getProfile().education().stream()
@@ -107,8 +118,11 @@ class CandidateResponseMapper {
     }
 
     static CandidateCompensationDto compensationOf(Person person) {
+        return compensationOf(person, ProjectAudience.STAFF);
+    }
+
+    private static CandidateCompensationDto compensationOf(Person person, ProjectAudience audience) {
         CandidateCompensation compensation = person.compensation();
-        MoveExpectations expectations = person.expectations();
         return new CandidateCompensationDto(compensation.currency(), compensation.baseSalary(),
                 compensation.bonus(), compensation.allowances(),
                 compensation.longTermIncentive(), compensation.noticePeriod(),
@@ -118,10 +132,7 @@ class CandidateResponseMapper {
                 compensation.breakdown().longTermIncentiveTypes().stream()
                         .map(LongTermIncentiveType::value)
                         .toList(),
-                expectations.expectedBaseSalary(), expectations.expectedTotalPackage(),
-                expectations.expectedPackageNote(), expectations.availableFrom(),
-                expectations.mobility() == null ? null : expectations.mobility().value(),
-                expectations.mobilityNote());
+                audience == ProjectAudience.STAFF ? MoveExpectationsDto.of(person.expectations()) : null);
     }
 
     static List<CandidateCareerEntryDto> careerOf(Person person) {

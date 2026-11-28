@@ -372,13 +372,20 @@ What a move would take, recorded in the drawer's Compensation section under the 
 
 The person's, like the package (`Person.expectations()`, `MoveExpectations`): a second position filing someone known
 fills them only where nobody has recorded any, and a re-imported sheet carries them across untouched. They ride
-`CandidateCompensationDto` on `CandidateResponse` and `PersonRecordResponse`, so a client seat reads them exactly as it
-reads the current package — the screens draw both only in the staff-only Compensation fold. The read view lays them
-under the total: Expected package (one line, "AED 4,000,000 total · base 1,700,000 · Wants the LTIP to carry over"),
-Notice period, Available from, Mobility ("Open within the region · GCC; family stays in Abu Dhabi"), a dash for each
-nobody asked. A change is a `PROFILE_EDITED` line like the package's (`ProfileChanges`: the figures in the package's
-currency, mobility in the editor's words, the two notes redacted and clipped as the About is). The privacy page counts
-them under `compensation` ("Pay and notice period").
+`CandidateCompensationDto.expectations` (`MoveExpectationsDto`) on `CandidateResponse` and `PersonRecordResponse`.
+**A client seat is never handed them**: `CandidateResponseMapper` reads the caller's `ProjectAudience`, and a client
+seat's list, drawer, talent map and every other read through `CandidateService.list`/`get`/`listAllOfProject` carries
+`expectations: null` while the current package stays as it was. Target pay is the figure most damaging to hand the
+hiring company mid-negotiation, and the two notes are the team's interview notes — staff-only like every other note.
+The confidential report is where staff choose what of it a client sees. A client seat never writes, so the null it
+reads is never replayed over what staff hold; a save without `expectations` records none, like the package's own
+fields. A future read that reaches a client (an export column, the public API) has to drop them the same way.
+
+The read view lays them under the total: Expected package (one line, "AED 4,000,000 total · base 1,700,000 · Wants the
+LTIP to carry over"), Notice period, Available from, Mobility ("Open within the region · GCC; family stays in Abu
+Dhabi"), a dash for each nobody asked. A change is a `PROFILE_EDITED` line like the package's (`ProfileChanges`: the
+figures in the package's currency, mobility in the editor's words, the two notes redacted and clipped as the About is).
+The privacy page counts them under `compensation` ("Pay and notice period").
 
 The confidential report (planned) reads these facts first, before any call transcript or CV. Not yet read by the
 notetaker's suggestions (`EXPECTED_PACKAGE` still appends to Motivation, `OPEN_TO_RELOCATE` still tags), the public API

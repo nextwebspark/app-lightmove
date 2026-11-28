@@ -5,7 +5,6 @@ import app.lightmove.api.candidate.constant.ContactChannel;
 import app.lightmove.api.candidate.constant.ContactKind;
 import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.candidate.constant.LongTermIncentiveType;
-import app.lightmove.api.candidate.constant.Mobility;
 import app.lightmove.api.candidate.dto.CandidateCompensationDto;
 import app.lightmove.api.candidate.dto.ContactEntryDto;
 import app.lightmove.api.candidate.dto.SaveCandidateRequest;
@@ -206,17 +205,8 @@ class CandidateRequestReader {
     }
 
     private static MoveExpectations expectationsOf(CandidateCompensationDto supplied) {
-        if (supplied == null) {
-            return MoveExpectations.unknown();
-        }
-        return new MoveExpectations(supplied.expectedBaseSalary(), supplied.expectedTotalPackage(),
-                supplied.expectedPackageNote(), resolveMobility(supplied.mobility()), supplied.mobilityNote(),
-                supplied.availableFrom());
-    }
-
-    /** Null when nobody asked, which is not {@code NONE}: a recorded no. */
-    private static Mobility resolveMobility(String token) {
-        return ApiValueEnum.parse(Mobility.class, token, null, "mobility");
+        return supplied == null || supplied.expectations() == null ? MoveExpectations.unknown()
+                : supplied.expectations().toExpectations();
     }
 
     private static CompensationBreakdown breakdownOf(CandidateCompensationDto supplied) {

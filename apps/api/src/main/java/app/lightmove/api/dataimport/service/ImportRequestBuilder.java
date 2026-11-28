@@ -104,12 +104,7 @@ class ImportRequestBuilder {
                         CandidateCompensationDto::noticePeriod),
                 storedOf(stored, CandidateCompensationDto::allowanceLines),
                 storedOf(stored, CandidateCompensationDto::longTermIncentiveTypes),
-                storedOf(stored, CandidateCompensationDto::expectedBaseSalary),
-                storedOf(stored, CandidateCompensationDto::expectedTotalPackage),
-                storedOf(stored, CandidateCompensationDto::expectedPackageNote),
-                storedOf(stored, CandidateCompensationDto::availableFrom),
-                storedOf(stored, CandidateCompensationDto::mobility),
-                storedOf(stored, CandidateCompensationDto::mobilityNote));
+                storedOf(stored, CandidateCompensationDto::expectations));
     }
 
     /** Refused rather than truncated by the DTO's own {@code @Max}: a bad year is not a year. */

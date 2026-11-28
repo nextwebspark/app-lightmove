@@ -1,5 +1,10 @@
 import { formatNumber } from "../../../lib/format";
-import type { AllowanceLine, CandidateCompensation, LongTermIncentiveType } from "../api/types";
+import type {
+  AllowanceLine,
+  CandidateCompensation,
+  CandidateMoveExpectations,
+  LongTermIncentiveType,
+} from "../api/types";
 import { candidateMobilityLabel } from "./candidateVocabulary";
 
 /** One element of a package: a stored figure and its share of the total, for the composition bar. */
@@ -58,20 +63,27 @@ export function formatAmount(currency: string, amount: number | null): string | 
  */
 export function expectedPackageOf(
   currency: string,
-  compensation: Pick<CandidateCompensation, "expectedBaseSalary" | "expectedTotalPackage" | "expectedPackageNote">,
+  expectations: Pick<
+    CandidateMoveExpectations,
+    "expectedBaseSalary" | "expectedTotalPackage" | "expectedPackageNote"
+  > | null,
 ): string | null {
-  const total = formatAmount(currency, compensation.expectedTotalPackage ?? null);
-  const base = compensation.expectedBaseSalary ?? null;
+  if (!expectations) return null;
+  const total = formatAmount(currency, expectations.expectedTotalPackage);
+  const base = expectations.expectedBaseSalary;
   return joinedFacts([
     total === null ? null : `${total} total`,
     base === null ? null : total === null ? `${formatAmount(currency, base)} base` : `base ${formatNumber(base)}`,
-    compensation.expectedPackageNote,
+    expectations.expectedPackageNote,
   ]);
 }
 
 /** How far they would move and what would make it work, as one line: "Open within the region · GCC only". */
-export function mobilityOf(compensation: Pick<CandidateCompensation, "mobility" | "mobilityNote">): string | null {
-  return joinedFacts([candidateMobilityLabel(compensation.mobility), compensation.mobilityNote]);
+export function mobilityOf(
+  expectations: Pick<CandidateMoveExpectations, "mobility" | "mobilityNote"> | null,
+): string | null {
+  if (!expectations) return null;
+  return joinedFacts([candidateMobilityLabel(expectations.mobility), expectations.mobilityNote]);
 }
 
 function joinedFacts(facts: readonly (string | null | undefined)[]): string | null {

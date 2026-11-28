@@ -195,13 +195,15 @@ class PositionActivityIntegrationTest extends FlowTestSupport {
         String cfo = mandate("Chief Financial Officer");
         String candidateId = add(cfo, """
                 {"fullName":"Fatima Al Mazrouei",
-                 "compensation":{"currency":"AED","baseSalary":1500000,"mobility":"none"}}""").get("id").asText();
+                 "compensation":{"currency":"AED","baseSalary":1500000,"expectations":{"mobility":"none"}}}""")
+                .get("id").asText();
 
         save(cfo, candidateId, """
                 {"fullName":"Fatima Al Mazrouei",
-                 "compensation":{"currency":"AED","baseSalary":1500000,"expectedTotalPackage":4000000,
-                                 "expectedPackageNote":"Text me on +971 50 123 4567 before the offer",
-                                 "availableFrom":"Jan 2027","mobility":"region"}}""");
+                 "compensation":{"currency":"AED","baseSalary":1500000,
+                                 "expectations":{"expectedTotalPackage":4000000,
+                                                 "expectedPackageNote":"Text me on +971 50 123 4567 before the offer",
+                                                 "availableFrom":"Jan 2027","mobility":"region"}}}""");
 
         Map<String, List<String>> changes = changesOf(timeline(cfo, candidateId, "profile").get("entries").get(0));
         assertThat(changes).containsOnlyKeys("expectedTotalPackage", "expectedPackageNote", "availableFrom",

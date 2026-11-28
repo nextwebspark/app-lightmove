@@ -246,8 +246,9 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"fullName":"Layla Haddad","title":"CFO",
-                                 "compensation":{"currency":"AED","expectedTotalPackage":4000000,
-                                                 "mobility":"region","availableFrom":"Jan 2027"}}"""))
+                                 "compensation":{"currency":"AED",
+                                                 "expectations":{"expectedTotalPackage":4000000,
+                                                                 "mobility":"region","availableFrom":"Jan 2027"}}}"""))
                 .andExpect(status().isOk());
 
         JsonNode second = importFile(admin, projectId, """
@@ -258,9 +259,9 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
         assertThat(second.get("candidatesUpdated").asInt()).isEqualTo(1);
         JsonNode layla = candidates(admin, projectId).get("candidates").get(0);
         assertThat(layla.get("title").asText()).isEqualTo("Group CFO");
-        assertThat(layla.at("/compensation/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
-        assertThat(layla.at("/compensation/mobility").asText()).isEqualTo("region");
-        assertThat(layla.at("/compensation/availableFrom").asText()).isEqualTo("Jan 2027");
+        assertThat(layla.at("/compensation/expectations/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
+        assertThat(layla.at("/compensation/expectations/mobility").asText()).isEqualTo("region");
+        assertThat(layla.at("/compensation/expectations/availableFrom").asText()).isEqualTo("Jan 2027");
     }
 
     @Test

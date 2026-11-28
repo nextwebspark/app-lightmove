@@ -58,10 +58,10 @@ export function CompensationSummary({ compensation }: { compensation: CandidateC
       <PackageTotal currency={currency} compensation={compensation} />
       <div className="mt-3">
         <DetailGrid>
-          <DetailTile label="Expected package" value={expectedPackageOf(currency, compensation)} full />
+          <DetailTile label="Expected package" value={expectedPackageOf(currency, compensation.expectations)} full />
           <DetailTile label="Notice period" value={compensation.noticePeriod} />
-          <DetailTile label="Available from" value={compensation.availableFrom} />
-          <DetailTile label="Mobility" value={mobilityOf(compensation)} full />
+          <DetailTile label="Available from" value={compensation.expectations?.availableFrom ?? null} />
+          <DetailTile label="Mobility" value={mobilityOf(compensation.expectations)} full />
         </DetailGrid>
       </div>
     </>

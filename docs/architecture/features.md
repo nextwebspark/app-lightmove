@@ -598,8 +598,8 @@ executive's currency arrives from the brief (`GET …/position/compensation`, wh
 read drafts nothing). Under the package the Compensation section records **what a move would take** (V249,
 `MoveExpectations`, `docs/candidate-crm.md`): an expected base and total package in the package's one currency, the
 executive's expectations in their words, when they are available from and their mobility with a note — the person's,
-saved with the section, on `CandidateResponse` beside the package and drawn only to staff, and the facts the planned
-confidential report reads first. The two **cross-mandate benchmarks** the chapters
+saved with the section, nested under the package on `CandidateResponse` for staff and never on a client seat's read,
+and the facts the planned confidential report reads first. The two **cross-mandate benchmarks** the chapters
 name but cannot yet derive say so on the page rather than leaving a hole: marked not built, with no
 fabricated progress count. The mockup's relevance mix is not drawn at all — nothing records how a
 company was reached (V30 dropped `app_lm_strategy_sector.kind`), and an illustrative bar on a

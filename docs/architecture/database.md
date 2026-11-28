@@ -655,9 +655,9 @@ V249 adds what an executive expects of a move to `app_lm_person` (`MoveExpectati
 `expected_base_salary` and `expected_total_package` (bigint, in the record's `compensation_currency`, never converted;
 null is not established, never nought), `expected_package_note` (≤ 200), `mobility` (`NONE` · `COUNTRY` · `REGION` ·
 `INTERNATIONAL`; null is not established) with `mobility_note` (≤ 200), and `available_from` (free text, ≤ 60). The
-lengths are CHECKs matching `CandidateCompensationDto`. Written whole by the Compensation section's save, they ride
-`CandidateResponse` with the package (a client seat reads them as it reads the package; the screens draw them only in
-the staff-only Compensation fold) and leave in the subject access export's `person` section with the rest of the row.
+lengths are CHECKs matching `MoveExpectationsDto`. Written whole by the Compensation section's save, they ride
+`CandidateResponse` nested under the package (`compensation.expectations`) on staff reads only — a client seat's read
+carries null — and leave in the subject access export's `person` section with the rest of the row.
 No new table, so no policy: the person's row-level security already covers the columns.
 
 V231 adds `app_lm_dashboard` (docs/custom-dashboards.md): a member's custom dashboard on a position (`project_id`, composite key to the project's workspace) or across the workspace (null) — `owner_user_id` (cascade with the account), `name` (≤ 80, never blank), `shared`, and `widgets` jsonb, an array of `{queryId, chart, options, title, layout: {x, y, w, h}}` (twelve-column grid; rows saved before it carry `size` instead, flowed into place by the SPA) naming charts of the server's query library. The choice only, never a figure: every chart is answered live. Forced RLS on its `workspace_id`. Staff-only.

@@ -17,6 +17,7 @@ import * as scorecardApi from "../api/scorecardApi";
 import type { CandidateScorecard } from "../api/scorecardTypes";
 import type {
   Candidate,
+  CandidateMoveExpectations,
   CandidateTag,
   LookedUpProfile,
   PersonNote,
@@ -123,6 +124,15 @@ vi.mock("../../contactlookup/api/contactLookupApi", async (importOriginal) => ({
   findPhone: vi.fn(),
 }));
 
+const UNASKED: CandidateMoveExpectations = {
+  expectedBaseSalary: null,
+  expectedTotalPackage: null,
+  expectedPackageNote: null,
+  mobility: null,
+  mobilityNote: null,
+  availableFrom: null,
+};
+
 const yasmin: Candidate = {
   id: "c1",
   triageCompanyId: "co1",
@@ -150,12 +160,7 @@ const yasmin: Candidate = {
     noticePeriod: "3 months",
     allowanceLines: [],
     longTermIncentiveTypes: [],
-    expectedBaseSalary: null,
-    expectedTotalPackage: null,
-    expectedPackageNote: null,
-    availableFrom: null,
-    mobility: null,
-    mobilityNote: null,
+    expectations: UNASKED,
   },
   career: [{ company: "Regional Foods Co.", title: "Finance Director", period: "2017–2021" }],
   languages: ["English", "Arabic"],
@@ -991,12 +996,14 @@ describe("CandidateDrawer", () => {
       currency: "AED",
       baseSalary: 420_000,
       noticePeriod: "3 months",
-      expectedBaseSalary: 1_700_000,
-      expectedTotalPackage: 4_000_000,
-      expectedPackageNote: "Wants the LTIP to carry over",
-      availableFrom: "Jan 2027",
-      mobility: "region",
-      mobilityNote: "GCC; family stays in Abu Dhabi",
+      expectations: {
+        expectedBaseSalary: 1_700_000,
+        expectedTotalPackage: 4_000_000,
+        expectedPackageNote: "Wants the LTIP to carry over",
+        availableFrom: "Jan 2027",
+        mobility: "region",
+        mobilityNote: "GCC; family stays in Abu Dhabi",
+      },
     });
   });
 
@@ -1005,7 +1012,10 @@ describe("CandidateDrawer", () => {
     renderDrawer({
       candidate: {
         ...yasmin,
-        compensation: { ...yasmin.compensation, mobility: "none", availableFrom: "Immediately" },
+        compensation: {
+          ...yasmin.compensation,
+          expectations: { ...UNASKED, mobility: "none", availableFrom: "Immediately" },
+        },
       },
       company: null,
     });
@@ -1019,7 +1029,7 @@ describe("CandidateDrawer", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
 
     await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
-    const sent = vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].compensation;
+    const sent = vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].compensation?.expectations;
     expect(sent?.mobility).toBeNull();
     expect(sent?.availableFrom).toBeNull();
   });
@@ -1041,12 +1051,14 @@ describe("CandidateDrawer", () => {
         ...yasmin,
         compensation: {
           ...yasmin.compensation,
-          expectedBaseSalary: 1_700_000,
-          expectedTotalPackage: 4_000_000,
-          expectedPackageNote: "Wants the LTIP to carry over",
-          availableFrom: "Jan 2027",
-          mobility: "region",
-          mobilityNote: "GCC; family stays in Abu Dhabi",
+          expectations: {
+            expectedBaseSalary: 1_700_000,
+            expectedTotalPackage: 4_000_000,
+            expectedPackageNote: "Wants the LTIP to carry over",
+            mobility: "region",
+            mobilityNote: "GCC; family stays in Abu Dhabi",
+            availableFrom: "Jan 2027",
+          },
         },
       },
       company: null,
@@ -1828,7 +1840,10 @@ describe("CandidateDrawer", () => {
     renderDrawer({
       candidate: {
         ...summarised,
-        compensation: { ...summarised.compensation, expectedTotalPackage: 4_000_000, mobility: "region" },
+        compensation: {
+          ...summarised.compensation,
+          expectations: { ...UNASKED, expectedTotalPackage: 4_000_000, mobility: "region" },
+        },
       },
       company: null,
       canWrite: false,

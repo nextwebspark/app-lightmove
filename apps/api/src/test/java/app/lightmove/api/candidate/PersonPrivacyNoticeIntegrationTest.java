@@ -121,7 +121,7 @@ class PersonPrivacyNoticeIntegrationTest extends FlowTestSupport {
         String expecting = body(call(post("/api/v1/projects/" + position + "/candidates"), """
                 {"fullName":"Rami Khoury","linkedinUrl":"https://www.linkedin.com/in/rami-khoury/",
                  "emails":[{"value":"rami@example.com"}],
-                 "compensation":{"mobility":"region","availableFrom":"Jan 2027"}}""")
+                 "compensation":{"expectations":{"mobility":"region","availableFrom":"Jan 2027"}}}""")
                 .andExpect(status().isCreated()).andReturn()).get("personId").asText();
 
         send(expecting).andExpect(status().isOk());
