@@ -7,26 +7,20 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * An employer's roles as the review panel edits them, one line each:
- *
- * <pre>
- * Group Finance Director · 2019 – Present
- * Leads group finance across 14 operating companies.
- * - Refinanced USD 1.2bn of group debt.
- * Head of Financial Planning · 2015 – 2019
- * </pre>
- *
- * A line with " · " starts a role (its title, then its dates). A line starting "- " is an achievement of the role above
- * it. Any other line is the role's remit when it has none yet, and otherwise starts a role with no dates.
+ * An employer's roles as the review panel edits them: {@code Title · Dates}, a remit line, {@code - achievement} lines.
+ * The separator is a · standing alone; what is written always reads back as the same roles.
  */
 final class CareerLines {
 
-    static final String ROLE_SEPARATOR = " · ";
+    private static final String ROLE_SEPARATOR = " · ";
     private static final String ACHIEVEMENT = "- ";
     private static final Pattern BULLET = Pattern.compile("^[-•*–]\\s*");
+    private static final Pattern LONE_SEPARATOR = Pattern.compile("\\s*(?<!\\S)·(?!\\S)\\s*");
+    private static final Pattern LEADING_MARKS = Pattern.compile("^[-•*–,\\s]+");
+    private static final Pattern TRAILING_COMMAS = Pattern.compile("[,\\s]+$");
     private static final Pattern RANGE = Pattern.compile("^(.*?)\\s+(?:-|–|—|to)\\s+(.*)$");
 
-    /** One role as written: blank dates or remit are left out of its lines. */
+    /** One role as written: a blank remit is left out of its lines, blank dates leave the separator alone. */
     record Role(String title, String dates, String remit, List<String> achievements) {
 
         Role {
@@ -40,10 +34,8 @@ final class CareerLines {
     static String write(List<Role> roles) {
         List<String> lines = new ArrayList<>();
         for (Role role : roles) {
-            String heading = oneLine(role.title()).replace(ROLE_SEPARATOR, ", ");
-            String dates = oneLine(role.dates());
-            lines.add(dates.isEmpty() ? heading : heading + ROLE_SEPARATOR + dates);
-            String remit = oneLine(role.remit()).replace(ROLE_SEPARATOR, ", ");
+            lines.add((plain(role.title()) + ROLE_SEPARATOR + oneLine(role.dates())).strip());
+            String remit = plain(role.remit());
             if (!remit.isEmpty()) {
                 lines.add(remit);
             }
@@ -69,10 +61,10 @@ final class CareerLines {
                 }
                 continue;
             }
-            int separator = line.indexOf(ROLE_SEPARATOR.strip());
-            if (separator >= 0) {
-                current = start(roles, current, line.substring(0, separator).strip(),
-                        line.substring(separator + 1).strip());
+            Matcher separator = LONE_SEPARATOR.matcher(line);
+            if (separator.find()) {
+                current = start(roles, current, line.substring(0, separator.start()),
+                        line.substring(separator.end()));
             } else if (current != null && current.remit.isEmpty() && current.achievements.isEmpty()) {
                 current.remit = line;
             } else {
@@ -113,6 +105,12 @@ final class CareerLines {
 
     private static String oneLine(String text) {
         return text == null ? "" : text.replaceAll("\\s+", " ").strip();
+    }
+
+    /** A title or remit that reads as neither a role's separator nor a bullet. */
+    private static String plain(String text) {
+        String joined = LONE_SEPARATOR.matcher(oneLine(text)).replaceAll(", ");
+        return TRAILING_COMMAS.matcher(LEADING_MARKS.matcher(joined).replaceFirst("")).replaceFirst("");
     }
 
     private static final class Draft {

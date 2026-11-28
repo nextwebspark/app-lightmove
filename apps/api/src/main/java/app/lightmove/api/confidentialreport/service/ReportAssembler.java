@@ -38,7 +38,8 @@ final class ReportAssembler {
     private static final String STUDY_SEPARATOR = " · ";
     private static final Pattern LINE = Pattern.compile("\\R");
     private static final Pattern BULLET = Pattern.compile("^[-•*]\\s*");
-    private static final Pattern DATES = Pattern.compile(".*(\\d|present|now|current).*", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DATES = Pattern.compile(".*\\b((19|20)\\d{2}|present|now|current)\\b.*",
+            Pattern.CASE_INSENSITIVE);
 
     private ReportAssembler() {
     }

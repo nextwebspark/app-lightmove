@@ -65,16 +65,22 @@ class ReportAssemblerTest {
     }
 
     @Test
-    @DisplayName("a study's last part is its dates only when it reads as dates")
+    @DisplayName("a study's last part is its dates only when it holds a year, or says present, now or current")
     void aStudysDatesAreReadOffItsLine() {
         assertThat(ReportAssembler.studiesOf(List.of(
                 new DraftEntry("London Business School", "Executive MBA · 2015 – 2017", ReportSource.CV, List.of()),
                 new DraftEntry("ACCA", "Fellow · Chartered", ReportSource.CV, List.of()),
                 new DraftEntry("INSEAD", "INSEAD", ReportSource.CV, List.of()),
+                new DraftEntry("PMI", "Knowledge Management", ReportSource.CV, List.of()),
+                new DraftEntry("Wharton", "Cohort 3", ReportSource.CV, List.of()),
+                new DraftEntry("CFA Institute", "Charterholder · Present", ReportSource.CV, List.of()),
                 new DraftEntry("Removed", "", ReportSource.YOU, List.of())))).containsExactly(
                 new ReportStudy("2015 – 2017", "London Business School", "Executive MBA"),
                 new ReportStudy("", "ACCA", "Fellow · Chartered"),
-                new ReportStudy("", "INSEAD", ""));
+                new ReportStudy("", "INSEAD", ""),
+                new ReportStudy("", "PMI", "Knowledge Management"),
+                new ReportStudy("", "Wharton", "Cohort 3"),
+                new ReportStudy("Present", "CFA Institute", "Charterholder"));
     }
 
     private static CandidateScorecardResponse scorecard(Integer score) {
