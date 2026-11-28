@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **increments 1–5 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
+Status: **increments 1–6 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -667,12 +667,30 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 - **Tests:** `PublicApiMarketIntegrationTest` covers search and stages, add and replay, a re-add skipped, scopes, a
   short query, and MCP search and add once per key.
 
+### Increment 6 (built): tasks
+
+- **New scopes** (V254): `tasks:read` and `tasks:write`.
+  - Keys only.
+  - `ApiKeyScope.oauthScopes()` is now the explicit list the consent screen draws, so a new scope is never granted to
+    an OAuth client unseen.
+- **`tasks.list`, `tasks.create`, `tasks.change_status`.**
+  - Available on REST and as `uncava_list_tasks`, `uncava_create_task`, `uncava_change_task_status`.
+  - They run through `TaskService`, so its rules hold: an assignee must be on the team, a task is changed only by its
+    people or the team's manager, and assignees are told.
+  - A route's position must be the task's own (`TaskService.projectOf`).
+  - Create is once per key.
+- **Workspace keys.** A workspace key plans and reads tasks as its account. Changing a task is a person's, so it must
+  name one (`API_KEY_ON_BEHALF_OF_REQUIRED`).
+- **Tests:** `PublicApiTasksIntegrationTest` (4) covers plan, replay, list and done; the team rule; another position's
+  task; scopes; workspace key with and without on-behalf-of; and the MCP flow.
+
 ### Next increments, in order
 
 1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and
    OAuth writes with step-up. All need mockups first.
-2. **More creates.** Company and person notes and tasks (new `notes:write` / `tasks:write` scopes, with scopes moved
-   onto the catalog table).
+2. **Notes.** Company and person notes need a decision first. Notes are documented as never leaving through the API
+   today (`docs/public-api.md`), so a `notes:read` scope changes a promise customers were given. `notes:write` alone is
+   the smaller step. Move scopes onto the catalog table at the same time.
 3. **Reads onto the catalog.** Then `OperationAuthorizationMatrixTest` across every capability.
 4. **The assistant's card** (with its mockup), its playbook and eval cases; then more capabilities on its surface.
 5. **Phases 2–6** as written in §7.

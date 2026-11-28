@@ -40,4 +40,22 @@
   "action" : "WORK_VIEW",
   "risk" : "READ",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "tasks.change_status",
+  "scope" : "tasks:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "tasks.create",
+  "scope" : "tasks:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "tasks.list",
+  "scope" : "tasks:read",
+  "action" : "WORK_EXECUTE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
 } ]

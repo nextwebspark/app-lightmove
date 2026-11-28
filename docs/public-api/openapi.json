@@ -28,6 +28,9 @@
     "description" : "The executives a position has mapped",
     "name" : "Candidates"
   }, {
+    "description" : "What is due on a position's executives, and for whom",
+    "name" : "Tasks"
+  }, {
     "description" : "Positions: the search and mapping mandates",
     "name" : "Projects"
   } ],
@@ -954,6 +957,214 @@
         "tags" : [ "Candidates" ]
       }
     },
+    "/api/v1/public/projects/{projectId}/candidates/{candidateId}/tasks" : {
+      "get" : {
+        "description" : "Needs `tasks:read`. The open tasks, soonest due first, then the latest done.",
+        "operationId" : "listTasks",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The executive's id within the position",
+          "in" : "path",
+          "name" : "candidateId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tasks"
+                }
+              }
+            },
+            "description" : "The executive's tasks"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A field is missing, out of range or not one of its values (VALIDATION_FAILED), the assignee is not on the position's team (TASK_ASSIGNEE_NOT_ON_TEAM), or the body names a field this route does not take"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the caller may not work the position or change the task (FORBIDDEN, TASK_NOT_YOURS)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position, executive or task in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List an executive's tasks",
+        "tags" : [ "Tasks" ]
+      },
+      "post" : {
+        "description" : "Needs `tasks:write`. For someone on the position's team, due when you say; they are told, as when it is planned on screen. Send an `Idempotency-Key` so a retry plans nothing twice.",
+        "operationId" : "createTask",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The executive's id within the position",
+          "in" : "path",
+          "name" : "candidateId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "1 to 255 printable characters naming this create, such as a UUID",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "in" : "header",
+          "name" : "Uncava-On-Behalf-Of",
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewTask"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JsonNode"
+                }
+              }
+            },
+            "description" : "The task as planned",
+            "headers" : {
+              "Idempotent-Replayed" : {
+                "description" : "true when answered from an earlier request's key",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A field is missing, out of range or not one of its values (VALIDATION_FAILED), the assignee is not on the position's team (TASK_ASSIGNEE_NOT_ON_TEAM), or the body names a field this route does not take"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the caller may not work the position or change the task (FORBIDDEN, TASK_NOT_YOURS)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position, executive or task in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Plan a task on an executive",
+        "tags" : [ "Tasks" ]
+      }
+    },
     "/api/v1/public/projects/{projectId}/companies" : {
       "get" : {
         "description" : "Needs `companies:read`. One stage at a time, newest first.",
@@ -1592,6 +1803,113 @@
         "tags" : [ "Projects" ]
       }
     },
+    "/api/v1/public/projects/{projectId}/tasks/{taskId}/status" : {
+      "put" : {
+        "description" : "Needs `tasks:write`. The task's own people, or whoever manages the position's team, may change it. A workspace key names who it acts for with `Uncava-On-Behalf-Of`.",
+        "operationId" : "changeTaskStatus",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The task's id",
+          "in" : "path",
+          "name" : "taskId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "in" : "header",
+          "name" : "Uncava-On-Behalf-Of",
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TaskStatusChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Task"
+                }
+              }
+            },
+            "description" : "The task as it now stands"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A field is missing, out of range or not one of its values (VALIDATION_FAILED), the assignee is not on the position's team (TASK_ASSIGNEE_NOT_ON_TEAM), or the body names a field this route does not take"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the caller may not work the position or change the task (FORBIDDEN, TASK_NOT_YOURS)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position, executive or task in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Mark a task done, or open it again",
+        "tags" : [ "Tasks" ]
+      }
+    },
     "/api/v1/public/projects/{projectId}/universe" : {
       "get" : {
         "description" : "Needs `companies:read` and `candidates:read`. Every company of the stage, each with the executives mapped at it, unpaged; on inUniverse, executives at no company come back in `unassigned`. `contacts` and `compensation` follow the same scopes as on the candidates route. A stage too large for one call is refused with PUBLIC_API_UNIVERSE_TOO_LARGE, never cut short; page through the companies and candidates routes instead.",
@@ -1714,7 +2032,7 @@
             "description" : "What the key may read",
             "items" : {
               "type" : "string",
-              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "candidates:write", "companies:write", "mcp:use" ]
+              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "candidates:write", "companies:write", "tasks:read", "tasks:write", "mcp:use" ]
             }
           },
           "workspaceId" : {
@@ -2358,6 +2676,40 @@
         },
         "required" : [ "apolloAccountIds" ]
       },
+      "NewTask" : {
+        "type" : "object",
+        "properties" : {
+          "assigneeUserId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Whose task it is: a user id of someone on the position's team"
+          },
+          "detail" : {
+            "type" : "string",
+            "description" : "More about it",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it is due"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "call, email, meeting, follow_up or todo",
+            "pattern" : "call|email|meeting|follow_up|todo"
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "What is to be done, on one line",
+            "maxLength" : 200,
+            "minLength" : 0,
+            "pattern" : "[^\\r\\n]*"
+          }
+        },
+        "required" : [ "assigneeUserId", "dueAt", "kind", "title" ]
+      },
       "Phone" : {
         "type" : "object",
         "description" : "One phone number known for an executive",
@@ -2663,6 +3015,85 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "Task" : {
+        "type" : "object",
+        "properties" : {
+          "assigneeName" : {
+            "type" : "string",
+            "description" : "Their name"
+          },
+          "assigneeUserId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Whose task it is: a staff member's user id"
+          },
+          "candidateId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The executive it is about, within the position"
+          },
+          "completedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time",
+            "description" : "When it was done"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it was planned"
+          },
+          "detail" : {
+            "type" : [ "string", "null" ],
+            "description" : "More about it"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it is due"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The task's id"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "call, email, meeting, follow_up or todo"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "open, done or cancelled"
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "What is to be done",
+            "example" : "Call about the board role"
+          }
+        }
+      },
+      "TaskStatusChange" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "description" : "done or open",
+            "enum" : [ "done", "open" ],
+            "pattern" : "done|open"
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "Tasks" : {
+        "type" : "object",
+        "properties" : {
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Task"
+            }
+          }
+        }
       },
       "Timeline" : {
         "type" : "object",
