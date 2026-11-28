@@ -137,7 +137,8 @@ instance to CMEK means a new instance and a migration.
     - A profile photo's link (`/api/v1/avatars/{token}`) stays logged: it is stored raw by design and opens only
       that picture.
     - The application's own lines never print such a token either. The request line names the route template, and
-      `PersonalDataLogMasker` takes the token out of any URI a 4xx line quotes.
+      `PersonalDataLogMasker` takes the token out of any such URI a line quotes: a 4xx line's API path, or the page
+      link a mail provider's error echoes back.
 - **What the exclusion costs:** those requests have no platform log line, so Logs Explorer and the daily
   `ops/gcp/log-digest` do not see them (the digest's status and 5xx counts miss them). The application's own masked
   `request` line and any ERROR line remain. Cloud Run's built-in request metrics are not logs and are unaffected. **Open:** does

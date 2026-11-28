@@ -62,22 +62,25 @@ class PersonalDataLogMaskerTest {
     @ValueSource(strings = {
             "[NOT_FOUND] GET /api/v1/privacy/links/Qk3x_9-aZ → 404",
             "[VALIDATION_FAILED] POST /api/v1/privacy/links/Qk3x_9-aZ/consents → 400 on [answers]",
-            "[NOT_FOUND] GET https://app.uncava.com/api/v1/email-images/Qk3x_9-aZ?v=2 → 404"})
+            "[NOT_FOUND] GET https://app.uncava.com/api/v1/email-images/Qk3x_9-aZ?v=2 → 404",
+            "Resend refused the notice: <a href=\"https://app.uncava.com/privacy/Qk3x_9-aZ\">Manage</a>",
+            "page link http://localhost:5173/privacy/Qk3x_9-aZ"})
     @DisplayName("a privacy link's or an email picture's token is taken out of its path")
     void masksPathTokens(String line) {
         assertThat(PersonalDataLogMasker.redact(line)).doesNotContain("Qk3x_9-aZ").contains("/[token removed]");
     }
 
-    @Test
-    @DisplayName("an id in another path is left as it is")
-    void leavesOtherPathsAlone() {
-        String line = "[NOT_FOUND] GET /api/v1/people/" + UUID + "/privacy → 404";
-
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "[NOT_FOUND] GET /api/v1/people/" + UUID + "/privacy → 404",
+            "[NOT_FOUND] GET https://app.uncava.com/api/v1/people/" + UUID + "/privacy/notices → 404"})
+    @DisplayName("an id in another privacy path is left as it is")
+    void leavesOtherPathsAlone(String line) {
         assertThat(PersonalDataLogMasker.redact(line)).isEqualTo(line);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"@", "linkedin.com/", "+", "/api/v1/privacy/links/"})
+    @ValueSource(strings = {"@", "linkedin.com/", "+", "/api/v1/privacy/links/", "/privacy/"})
     @DisplayName("a long run of word characters is read in linear time")
     void longRunIsLinear(String trailer) {
         String line = "a".repeat(50_000) + " " + "b".repeat(50_000) + trailer;

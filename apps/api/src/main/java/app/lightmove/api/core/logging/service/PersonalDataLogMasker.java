@@ -30,8 +30,13 @@ public class PersonalDataLogMasker implements ValueMasker {
             + "(?:https?(?::|%3A)(?://|%2F%2F))?(?:[a-z0-9-]+\\.)*linkedin\\.com(?:/|%2F)(?:in|pub)(?:/|%2F)"
             + "[^\\s/?#&\"'<>]+/?");
 
-    /** A 4xx's line names its URI, so an expired privacy link would keep its token there. */
-    private static final Pattern PATH_TOKEN = Pattern.compile("(/api/v1/(?:privacy/links|email-images)/)[^\\s/?#&\"'<>]+");
+    /**
+     * A 4xx's line names its URI, so an expired privacy link would keep its token there; a mail provider's error may
+     * quote the page link a notice carries. The page form is anchored at its host, so a staff route ending in
+     * {@code /privacy} keeps its id.
+     */
+    private static final Pattern PATH_TOKEN = Pattern.compile(
+            "((?:/api/v1/(?:privacy/links|email-images)|https?://[^\\s/]+/privacy)/)[^\\s/?#&\"'<>]+");
 
     private static final Pattern DIALLED_PHONE = Pattern.compile("(?<![\\w.+])\\+\\d[\\d\\- \\t()]{6,}\\d");
 
@@ -52,7 +57,7 @@ public class PersonalDataLogMasker implements ValueMasker {
             return text;
         }
         String masked = text;
-        if (masked.contains("/api/v1/")) {
+        if (masked.contains("/api/v1/") || masked.contains("/privacy/")) {
             masked = PATH_TOKEN.matcher(masked).replaceAll("$1" + Matcher.quoteReplacement(TOKEN_REMOVED));
         }
         if (containsIgnoringCase(masked, "linkedin")) {

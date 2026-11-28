@@ -217,7 +217,7 @@ message or a recipient — so even a fetch seen elsewhere identifies nobody.
 
 **A privacy link's token is never logged.** `/privacy/{token}` and `/api/v1/privacy/links/{token}/**` carry the
 person's link in the path. The `path-tokens` exclusion keeps Cloud Run's entry for them, and `PersonalDataLogMasker`
-writes `[token removed]` wherever one of our lines quotes such a URI (#1505). `PathTokenExclusionCoverageTest` fails
+writes `[token removed]` wherever one of our lines quotes such a URI, the page link in a notice included (#1505). `PathTokenExclusionCoverageTest` fails
 when a new route carries a token in its path and no exclusion covers it.
 
 Add `workspaceId` and `userId` as **summary fields** (a per-viewer Logs Explorer setting) so they show on

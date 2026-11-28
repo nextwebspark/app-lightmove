@@ -102,15 +102,17 @@ class PathTokenExclusionCoverageTest {
     }
 
     @Test
-    @DisplayName("every SPA route with a token in its path is an absolute route the request log excludes")
-    void everySpaTokenRouteIsExcluded() {
+    @DisplayName("every SPA route with a token in its path is absolute, excluded from the request log and masked in ours")
+    void everySpaTokenRouteIsExcludedAndMasked() {
         List<String> tokenRoutes = spaRoutes.stream().filter(route -> carriesSecret(route, SPA_PARAMETER)).toList();
 
         assertThat(tokenRoutes).allSatisfy(route -> {
             assertThat(route).as("a token route nested under another is not checked: give it an absolute path")
                     .startsWith("/");
-            assertThat(excluded.test(ORIGIN + sampleOf(route, SPA_PARAMETER))).as("bootstrap.sh excludes %s", route)
-                    .isTrue();
+            String url = ORIGIN + sampleOf(route, SPA_PARAMETER);
+            assertThat(excluded.test(url)).as("bootstrap.sh excludes %s", route).isTrue();
+            assertThat(PersonalDataLogMasker.redact("Resend refused a notice linking " + url))
+                    .as("PersonalDataLogMasker masks %s", route).doesNotContain(SAMPLE_TOKEN);
         });
     }
 
