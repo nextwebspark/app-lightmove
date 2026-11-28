@@ -48,7 +48,7 @@ class PathTokenExclusionCoverageTest {
     private static final Pattern PATH_TOKENS_FILTER =
             Pattern.compile("PATH_TOKENS_FILTER='[^']*httpRequest\\.requestUrl=~\"([^\"]+)\"'");
     private static final Pattern EMAIL_IMAGES_FILTER =
-            Pattern.compile("name=email-images,filter='httpRequest\\.requestUrl:\"([^\"]+)\"'");
+            Pattern.compile("EMAIL_IMAGES_FILTER='httpRequest\\.requestUrl:\"([^\"]+)\"'");
 
     private static List<String> apiRoutes;
     private static List<String> spaRoutes;

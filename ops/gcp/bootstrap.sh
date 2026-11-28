@@ -228,49 +228,43 @@ else
     echo "  ✓ enabled"
 fi
 
+# Adds a _Default exclusion, or replaces its filter when one of exactly that name exists.
+upsert_exclusion() {
+    local name="$1" filter="$2"
+    if gcloud logging sinks describe _Default --project "$PROJECT" --format='value(exclusions[].name)' \
+            | tr ';' '\n' | grep -qx "$name"; then
+        gcloud logging sinks update _Default --project "$PROJECT" --quiet \
+            --update-exclusion=name="$name",filter="$filter" >/dev/null
+        echo "  ✓ filter refreshed"
+    else
+        gcloud logging sinks update _Default --project "$PROJECT" --quiet \
+            --add-exclusion=name="$name",filter="$filter" >/dev/null
+        echo "  ✓ excluded"
+    fi
+}
+
 # ── Email pictures out of the request log ────────────────────────────────────
 # A signature's photo and logo (/api/v1/email-images/{token}) are fetched each time a recipient opens an email. The app
 # writes no line for them; Cloud Run's own request log would, URL, address and user agent included, which is a record
 # of who read what when. Excluded from the _Default sink, so it is never stored.
+EMAIL_IMAGES_FILTER='httpRequest.requestUrl:"/api/v1/email-images/"'
 say "Excluding email pictures from the request log"
-if gcloud logging sinks describe _Default --project "$PROJECT" --format='value(exclusions[].name)' | grep -q 'email-images'; then
-    echo "  ✓ already excluded"
-else
-    gcloud logging sinks update _Default --project "$PROJECT" --quiet \
-        --add-exclusion=name=email-images,filter='httpRequest.requestUrl:"/api/v1/email-images/"' >/dev/null
-    echo "  ✓ excluded"
-fi
+upsert_exclusion email-images "$EMAIL_IMAGES_FILTER"
 
 # ── Search terms and tokens out of the request log (#1494, F10) ──────────────
 # The request log keeps each query string for 30 days, beyond PersonalDataLogMasker's reach. The parameter list is
 # RequestLogExclusionCoverageTest's; re-running this block replaces the filter.
 QUERY_TERMS_FILTER='logName:"run.googleapis.com%2Frequests" AND httpRequest.requestUrl=~"[?&](q|search|executiveQuery|name|linkedinUrl|token|t)="'
 say "Excluding search terms and tokens from the request log"
-if gcloud logging sinks describe _Default --project "$PROJECT" --format='value(exclusions[].name)' | grep -q 'query-terms'; then
-    gcloud logging sinks update _Default --project "$PROJECT" --quiet \
-        --update-exclusion=name=query-terms,filter="$QUERY_TERMS_FILTER" >/dev/null
-    echo "  ✓ filter refreshed"
-else
-    gcloud logging sinks update _Default --project "$PROJECT" --quiet \
-        --add-exclusion=name=query-terms,filter="$QUERY_TERMS_FILTER" >/dev/null
-    echo "  ✓ excluded"
-fi
+upsert_exclusion query-terms "$QUERY_TERMS_FILTER"
 
 # ── Tokens in the path out of the request log (#1505) ───────────────────────
 # A privacy link carries its token in the path: the SPA page (/privacy/{token}) and its API calls, the stop link among
 # them. Anchored after the host, so a staff route ending in /privacy is kept. The routes are
-# RequestLogExclusionCoverageTest's; re-running this block replaces the filter.
+# PathTokenExclusionCoverageTest's; re-running this block replaces the filter.
 PATH_TOKENS_FILTER='logName:"run.googleapis.com%2Frequests" AND httpRequest.requestUrl=~"^https?://[^/]+/(privacy|api/v1/privacy/links)/"'
 say "Excluding tokens in the path from the request log"
-if gcloud logging sinks describe _Default --project "$PROJECT" --format='value(exclusions[].name)' | grep -q 'path-tokens'; then
-    gcloud logging sinks update _Default --project "$PROJECT" --quiet \
-        --update-exclusion=name=path-tokens,filter="$PATH_TOKENS_FILTER" >/dev/null
-    echo "  ✓ filter refreshed"
-else
-    gcloud logging sinks update _Default --project "$PROJECT" --quiet \
-        --add-exclusion=name=path-tokens,filter="$PATH_TOKENS_FILTER" >/dev/null
-    echo "  ✓ excluded"
-fi
+upsert_exclusion path-tokens "$PATH_TOKENS_FILTER"
 
 # ── Workload Identity Federation ──────────────────────────────────────────────
 # Keyless GitHub → GCP. No JSON service-account key is ever created, so there is none to leak, rotate,
