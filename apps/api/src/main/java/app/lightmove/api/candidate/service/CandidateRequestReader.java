@@ -17,6 +17,7 @@ import app.lightmove.api.candidate.model.CandidateDetails;
 import app.lightmove.api.candidate.model.CandidateProfile;
 import app.lightmove.api.candidate.model.CompensationBreakdown;
 import app.lightmove.api.candidate.model.ContactEntry;
+import app.lightmove.api.candidate.model.MoveExpectations;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.repository.CandidateRepository;
 import app.lightmove.api.common.constant.ApiValueEnum;
@@ -93,7 +94,7 @@ class CandidateRequestReader {
                 request.locationCity(), request.nationality(), resolveGender(request.gender()),
                 request.yearsExperience(),
                 request.summary(), request.note(), compensationOf(request.compensation()),
-                profileOf(request), request.sourceUrl());
+                expectationsOf(request.compensation()), profileOf(request), request.sourceUrl());
 
         if (request.triageCompanyId() == null) {
             return details;
@@ -201,6 +202,11 @@ class CandidateRequestReader {
         return new CandidateCompensation(supplied.currency(), supplied.baseSalary(), supplied.bonus(),
                 supplied.allowances(), supplied.longTermIncentive(), supplied.noticePeriod(),
                 breakdownOf(supplied));
+    }
+
+    private static MoveExpectations expectationsOf(CandidateCompensationDto supplied) {
+        return supplied == null || supplied.expectations() == null ? MoveExpectations.unknown()
+                : supplied.expectations().toExpectations();
     }
 
     private static CompensationBreakdown breakdownOf(CandidateCompensationDto supplied) {
