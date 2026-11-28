@@ -214,8 +214,7 @@ get "$REPORT" -H "$RESEARCHER"
 check_status 23.30 "the researcher seated on the mandate reads it" 200
 
 get "$REPORT" -H "$MEMBER"
-check 23.31 "a member seated nowhere on the mandate does not" no \
-  "$([ "$LAST_STATUS" = 200 ] && echo yes || echo no)"
+check_code 23.31 "a member seated nowhere on the mandate does not" 403 FORBIDDEN
 
 get "$REPORT" -H "$REP"
 check_status 23.32 "the client representative reads none of it" 403
@@ -223,6 +222,6 @@ post_json "$REPORT" '{}' -H "$REP"
 check_status 23.32a "…and starts none" 403
 
 get "$REPORT" -H "$OUTSIDER"
-check 23.33 "another workspace's admin finds nothing" no "$([ "$LAST_STATUS" = 200 ] && echo yes || echo no)"
+check_code 23.33 "another workspace's admin finds nothing — the mandate does not exist for them" 404 NOT_FOUND
 
 summary
