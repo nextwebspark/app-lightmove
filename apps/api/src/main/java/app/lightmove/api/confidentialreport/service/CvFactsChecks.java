@@ -43,7 +43,7 @@ final class CvFactsChecks {
         if (given.isEmpty()) {
             return EvalCheckVerdict.NOT_APPLICABLE;
         }
-        return verdict(given.stream().allMatch(cv::contains));
+        return verdict(given.stream().allMatch(cv::grounds));
     }
 
     private static EvalCheckVerdict achievementsCopied(JsonNode input, JsonNode expected, JsonNode answer) {

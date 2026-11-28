@@ -8,8 +8,8 @@ Do not summarise, rephrase, translate, correct spelling, or join two passages in
 answer when the CV holds none of it.
 
 SNIPPETS. Each item carries a "snippet": a short passage of the CV, copied exactly, that shows the item —
-usually the line naming the employer, the role, the school or the course. An item whose snippet is not in the
-CV is thrown away, so copy it character for character.
+usually the whole line naming the employer, the role, the school, the course or the language. An item whose
+snippet is not in the CV, or is shorter than twelve characters, is thrown away, so copy it character for character.
 
 WHAT TO LIFT.
 - currentRole: the title and employer the CV gives as current, if it says so ("present", "current", "to date").

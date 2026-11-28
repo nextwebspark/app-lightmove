@@ -52,7 +52,7 @@ final class ReportNarrativeChecks {
         for (JsonNode part : written) {
             List<String> quotes = new ArrayList<>();
             part.path("sources").forEach(source -> quotes.add(source.path("quote").asString(null)));
-            if (quotes.stream().noneMatch(material::contains)) {
+            if (quotes.stream().noneMatch(material::grounds)) {
                 return EvalCheckVerdict.FAILED;
             }
         }

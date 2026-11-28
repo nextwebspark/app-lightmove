@@ -59,6 +59,30 @@ class CvFactsReaderTest {
     }
 
     @Test
+    @DisplayName("a title or a language the CV never names is dropped though its snippet is there, as is a trivial snippet")
+    void anInventedTitleOrLanguageIsDropped() {
+        model.answerWith("""
+                {"currentRole":{"title":"Chief Executive Officer","company":"Harbourline Holdings",
+                                "snippet":"Harbourline Holdings, Dubai"},
+                 "languages":[{"language":"Arabic","level":"fluent","snippet":"English (native)"},
+                              {"language":"French","level":"professional working","snippet":"French"}],
+                 "employers":[{"name":"Harbourline Holdings","roles":[
+                     {"title":"Chief Executive Officer","dates":"2019 – Present",
+                      "snippet":"Group Finance Director, 2019 – Present"},
+                     {"title":"Head of Financial Planning","dates":"2015 – 2019","snippet":"2019"}]}],
+                 "education":[{"school":"London Business School","qualification":"MBA",
+                               "snippet":"University of Leeds, BSc Accounting and Finance"}]}
+                """);
+
+        CvFacts facts = reader.read(FictionalReportCandidate.CV);
+
+        assertThat(facts.currentRole()).isNull();
+        assertThat(facts.languages()).isEmpty();
+        assertThat(facts.employers()).isEmpty();
+        assertThat(facts.education()).isEmpty();
+    }
+
+    @Test
     @DisplayName("a CV the guard stopped reads as no facts, so the record fills the career")
     void aStoppedCvReadsAsNothing() {
         model.answerWith("{}");

@@ -17,8 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * One model call lifting a CV's facts for a report, and code that keeps only what is in the CV word for word: nothing
- * is inferred about the person.
+ * One model call lifting a CV's facts for a report, and code that keeps only what is in the CV word for word, each item
+ * on a snippet long enough to show it: nothing is inferred about the person.
  */
 @Slf4j
 @Service
@@ -60,7 +60,7 @@ public class CvFactsReader {
     }
 
     private static CvRole currentRoleOf(ModelRole role, VerbatimText source) {
-        if (role == null || !StringUtils.hasText(role.title()) || !source.contains(role.snippet())) {
+        if (role == null || !source.contains(role.title()) || !source.grounds(role.snippet())) {
             return null;
         }
         return new CvRole(role.title().strip(), copied(role.company(), source), role.snippet().strip());
@@ -68,7 +68,7 @@ public class CvFactsReader {
 
     private static List<CvLanguage> languagesOf(List<ModelLanguage> languages, VerbatimText source) {
         return withoutNulls(languages).stream()
-                .filter(language -> StringUtils.hasText(language.language()) && source.contains(language.snippet()))
+                .filter(language -> source.contains(language.language()) && source.grounds(language.snippet()))
                 .map(language -> new CvLanguage(language.language().strip(), copied(language.level(), source),
                         language.snippet().strip()))
                 .toList();
@@ -76,9 +76,9 @@ public class CvFactsReader {
 
     private static List<CvEmployer> employersOf(List<ModelEmployer> employers, VerbatimText source) {
         return withoutNulls(employers).stream()
-                .filter(employer -> StringUtils.hasText(employer.name()) && source.contains(employer.name()))
+                .filter(employer -> source.contains(employer.name()))
                 .map(employer -> new CvEmployer(employer.name().strip(), withoutNulls(employer.roles()).stream()
-                        .filter(role -> StringUtils.hasText(role.title()) && source.contains(role.snippet()))
+                        .filter(role -> source.contains(role.title()) && source.grounds(role.snippet()))
                         .map(role -> new CvEmployerRole(role.title().strip(), copied(role.dates(), source),
                                 copied(role.remit(), source), withoutNulls(role.achievements()).stream()
                                 .filter(source::contains).map(String::strip).limit(4).toList(),
@@ -90,7 +90,7 @@ public class CvFactsReader {
 
     private static List<CvStudy> studiesOf(List<ModelStudy> studies, VerbatimText source) {
         return withoutNulls(studies).stream()
-                .filter(study -> StringUtils.hasText(study.title()) && source.contains(study.snippet()))
+                .filter(study -> source.contains(study.title()) && source.grounds(study.snippet()))
                 .map(study -> new CvStudy(study.title().strip(), copied(study.line(), source),
                         copied(study.dates(), source), study.snippet().strip()))
                 .toList();
@@ -98,7 +98,7 @@ public class CvFactsReader {
 
     /** A value kept only where it is in the CV as given; anything reworded becomes nothing rather than a guess. */
     private static String copied(String value, VerbatimText source) {
-        return StringUtils.hasText(value) && source.contains(value) ? value.strip() : null;
+        return source.contains(value) ? value.strip() : null;
     }
 
     private record ModelAnswer(ModelRole currentRole, List<ModelLanguage> languages, List<ModelEmployer> employers,

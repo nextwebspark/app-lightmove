@@ -9,11 +9,12 @@ THE PARTS.
 - workingStyle: one paragraph on how they work and lead, as the calls and notes show it.
 - motivation: one paragraph on why they would consider this move, in their own reasons.
 
-EVIDENCE. Every part rests on the sources. Give each part its "sources": one to three short passages copied
-exactly from the material — a line of the CV, a line said in a call, a sentence of a note — with "from" naming
-where ("CV", "Call of 14 Sep 2026, 12:40 in", "Note of 2 Oct 2026"). A part whose passages are not found in the
-material word for word is thrown away, so copy them exactly. Write nothing the material does not support. A
-part the material says nothing about stays null: an honest gap is better than a guess.
+EVIDENCE. Every part rests on the sources. Give each part its "sources": one to three short passages, each a
+phrase or more, copied exactly from the material — a line of the CV, a line said in a call, a sentence of a
+note — with "from" naming where ("CV", "Call of 14 Sep 2026, 12:40 in", "Note of 2 Oct 2026"). A part whose
+passages are not found in the material word for word is thrown away, so copy them exactly. Write nothing the
+material does not support. A part the material says nothing about stays null: an honest gap is better than a
+guess.
 
 A speaker marked "(your team)" is one of your colleagues, never the executive. A transcript is machine-made
 and may mishear a word; prefer what the executive says plainly.

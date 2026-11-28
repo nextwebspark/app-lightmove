@@ -69,6 +69,37 @@ class ReportNarrativeWriterTest {
     }
 
     @Test
+    @DisplayName("a quote too short to mean anything grounds nothing, though the material holds it")
+    void aTrivialQuoteGroundsNothing() {
+        model.answerWith("""
+                {"summary":{"text":"A visionary who transformed the group.",
+                            "sources":[{"from":"CV","quote":"2019"},{"from":"CV","quote":"the board"}]}}
+                """);
+
+        assertThat(writer.write(FictionalReportCandidate.POSITION, EnumSet.of(NarrativePart.SUMMARY),
+                FictionalReportCandidate.CV, "", "").parts()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("with no CV the prompt says so, but only the record's career lines can be quoted")
+    void withNoCvOnlyTheRecordsCareerIsQuoted() {
+        model.answerWith("""
+                {"summary":{"text":"No CV, so anything.",
+                            "sources":[{"from":"CV","quote":"No CV was chosen. The career on the record:"}]},
+                 "workingStyle":{"text":"Led finance at group level.",
+                                 "sources":[{"from":"Record","quote":"Group Finance Director, Harbourline Holdings"}]}}
+                """);
+
+        ReportNarrative written = writer.writeWithoutCv(FictionalReportCandidate.POSITION,
+                EnumSet.of(NarrativePart.SUMMARY, NarrativePart.WORKING_STYLE),
+                "- Group Finance Director, Harbourline Holdings, 2019 – Present", "", "");
+
+        assertThat(written.parts()).containsOnlyKeys(NarrativePart.WORKING_STYLE);
+        assertThat(model.prompts().getFirst().getUserMessage().getText())
+                .contains("No CV was chosen. The career on the record:\n- Group Finance Director");
+    }
+
+    @Test
     @DisplayName("material the guard stops is asked again without the calls, where anyone may have said anything")
     void aStoppedCallIsLeftOut() {
         model.answerWith("""

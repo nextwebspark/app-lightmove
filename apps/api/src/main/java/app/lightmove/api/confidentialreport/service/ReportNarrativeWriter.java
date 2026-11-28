@@ -51,6 +51,7 @@ public class ReportNarrativeWriter {
             """;
 
     private static final String NONE = "(none)";
+    private static final String NO_CV_CHOSEN = "No CV was chosen. The career on the record:\n";
 
     private final StructuredPrompt prompt;
 
@@ -64,21 +65,34 @@ public class ReportNarrativeWriter {
      * researcher.
      */
     ReportNarrative write(String position, Set<NarrativePart> wanted, String cv, String transcripts, String notes) {
+        return written(position, wanted, new Career(cv, cv), transcripts, notes);
+    }
+
+    /** As {@link #write}, from the career the record holds; the line saying so is the prompt's, never a source. */
+    ReportNarrative writeWithoutCv(String position, Set<NarrativePart> wanted, String careerOnRecord,
+                                   String transcripts, String notes) {
+        String shown = StringUtils.hasText(careerOnRecord) ? NO_CV_CHOSEN + careerOnRecord : careerOnRecord;
+        return written(position, wanted, new Career(shown, careerOnRecord), transcripts, notes);
+    }
+
+    private ReportNarrative written(String position, Set<NarrativePart> wanted, Career career, String transcripts,
+                                    String notes) {
         if (wanted.isEmpty()) {
             return ReportNarrative.NONE;
         }
-        ModelAnswer answered = ask(position, wanted, cv, transcripts, notes);
+        ModelAnswer answered = ask(position, wanted, career.shown(), transcripts, notes);
         if (answered != null && answered.summary() != null && BlockedAnswer.matches(answered.summary().text())) {
             if (StringUtils.hasText(transcripts)) {
                 log.info("The report narrative was asked again without the call transcripts the guard stopped");
-                return write(position, wanted, cv, "", notes);
+                return written(position, wanted, career, "", notes);
             }
             return ReportNarrative.NONE;
         }
         if (answered == null) {
             return ReportNarrative.NONE;
         }
-        VerbatimText material = new VerbatimText(String.join("\n", orEmpty(cv), orEmpty(transcripts), orEmpty(notes)));
+        VerbatimText material = new VerbatimText(String.join("\n", orEmpty(career.quotable()), orEmpty(transcripts),
+                orEmpty(notes)));
         Map<NarrativePart, WrittenPart> parts = new EnumMap<>(NarrativePart.class);
         grounded(answered.summary(), material).filter(part -> wanted.contains(NarrativePart.SUMMARY))
                 .ifPresent(part -> parts.put(NarrativePart.SUMMARY, part));
@@ -120,7 +134,7 @@ public class ReportNarrativeWriter {
         }
         List<DraftEvidence> evidence = new ArrayList<>();
         for (ModelSource source : withoutNulls(part.sources())) {
-            if (material.contains(source.quote())) {
+            if (material.grounds(source.quote())) {
                 evidence.add(new DraftEvidence(StringUtils.hasText(source.from()) ? source.from().strip() : "Source",
                         source.quote().strip()));
             }
@@ -128,6 +142,9 @@ public class ReportNarrativeWriter {
         return evidence.isEmpty() ? Optional.empty()
                 : Optional.of(new WrittenPart(part.text().strip(), evidence));
     }
+
+    /** The career as the prompt shows it, and the part of it a passage may be quoted from. */
+    private record Career(String shown, String quotable) {}
 
     private record ModelAnswer(ModelPart summary, ModelPoints brings, ModelPart workingStyle, ModelPart motivation) {}
 
