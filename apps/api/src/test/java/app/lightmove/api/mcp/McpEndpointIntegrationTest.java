@@ -57,11 +57,12 @@ class McpEndpointIntegrationTest extends McpFlowSupport {
                         "uncava_get_position_summary", "uncava_get_candidate", "uncava_get_company",
                         "uncava_search_candidates", "uncava_change_candidate_status", "uncava_move_candidate_stage",
                         "uncava_move_company_stage", "uncava_add_candidate", "uncava_search_market",
-                        "uncava_add_companies", "uncava_list_tasks", "uncava_create_task", "uncava_change_task_status");
+                        "uncava_add_companies", "uncava_list_tasks", "uncava_create_task", "uncava_change_task_status",
+                        "uncava_list_documents");
         assertThat(tools.valueStream().filter(tool -> tool.at("/annotations/readOnlyHint").asBoolean())
                 .map(tool -> tool.get("name").asText()))
                 .as("every tool but the seven writes reads and changes nothing")
-                .hasSize(12).noneMatch(name -> name.startsWith("uncava_change_") || name.startsWith("uncava_move_")
+                .hasSize(13).noneMatch(name -> name.startsWith("uncava_change_") || name.startsWith("uncava_move_")
                         || name.startsWith("uncava_add_") || name.startsWith("uncava_create_"));
         assertThat(context.getBeanNamesForType(StatelessToolCallbackConverterAutoConfiguration.class))
                 .as("no ToolCallback bean is ever converted into a tool").isEmpty();

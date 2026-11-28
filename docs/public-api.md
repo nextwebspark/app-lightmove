@@ -113,6 +113,8 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `companies:write` | Adds market companies to a position and changes a company's stage. Brings `companies:read` |
 | `tasks:read` | The tasks on a position's executives: title, kind, due time, status, assignee. Never the note one came from |
 | `tasks:write` | Plans tasks and marks them done or open. Brings `tasks:read` |
+| `documents:read` | The documents on a position's executives and their files: CVs, so personal data, never implied by `candidates:read` |
+| `documents:write` | Files documents on executives. Brings `documents:read` |
 
 - **Personal data:** without its scope, `contacts`, `compensation`, `gender` or `nationality` is `null`. It is never left out of the
   response, so a client can tell "not allowed" from "a field that does not exist".
@@ -150,6 +152,9 @@ ignore it.
 | `GET /projects/{projectId}/candidates/{candidateId}/tasks` | `tasks:read` | The executive's tasks: open ones soonest due first, then the latest done |
 | `POST /projects/{projectId}/candidates/{candidateId}/tasks` | `tasks:write` | `{ "title", "kind", "assigneeUserId", "dueAt", "detail"? }`: plans a task for someone on the position's team. Send `Idempotency-Key` |
 | `PUT /projects/{projectId}/tasks/{taskId}/status` | `tasks:write` | `{ "status": "done" \| "open" }`, by the task's own people or whoever manages the team. A workspace key sends `Uncava-On-Behalf-Of` |
+| `GET /projects/{projectId}/candidates/{candidateId}/documents` | `documents:read` | The executive's documents, each with its files |
+| `GET /projects/{projectId}/candidates/{candidateId}/documents/{documentId}/versions/{versionId}/content` | `documents:read` | One file, always as an attachment; each download is audited |
+| `POST /projects/{projectId}/candidates/{candidateId}/documents` | `documents:write` | Multipart `file` (and `category`?), under the drawer's size and type rules; a file named like one already filed becomes its next version. Send `Idempotency-Key` |
 | `PUT /projects/{projectId}/companies/{companyId}/stage` | `companies:write` | `{ "stage" }`: moves the company, with its executives still at its old stage |
 
 ```bash

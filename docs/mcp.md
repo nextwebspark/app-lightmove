@@ -153,6 +153,7 @@ page is refused, because that page is a browser origin other than Uncava's.
 | `uncava_get_candidate` | One executive: profile, career, education and background | `candidates:read` |
 | `uncava_search_market` | The market's companies (the universe a position draws from) by name, each with the stage the position already holds it at | `companies:read` |
 | `uncava_list_tasks` | An executive's tasks: open ones soonest due first, then the latest done | `tasks:read` |
+| `uncava_list_documents` | The documents filed on an executive, with their files' names, types and sizes. Never their contents: a CV is not handed to a model | `documents:read` |
 | `uncava_get_universe` | A whole stage in one call: every company with its executives | `companies:read` and `candidates:read` |
 
 Every tool above is marked read-only and idempotent. Each one returns structured content matching its declared output

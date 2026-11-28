@@ -19,6 +19,9 @@
     "description" : "The companies a position has filed, a stage at a time",
     "name" : "Companies"
   }, {
+    "description" : "CVs and other documents filed on a position's executives",
+    "name" : "Documents"
+  }, {
     "description" : "The API key a request is made with",
     "name" : "Key"
   }, {
@@ -729,6 +732,331 @@
         },
         "summary" : "Get one of a position's executives",
         "tags" : [ "Candidates" ]
+      }
+    },
+    "/api/v1/public/projects/{projectId}/candidates/{candidateId}/documents" : {
+      "get" : {
+        "description" : "Needs `documents:read`. Every document on the person, each with its files, newest first.",
+        "operationId" : "listDocuments",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The executive's id within the position",
+          "in" : "path",
+          "name" : "candidateId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Documents"
+                }
+              }
+            },
+            "description" : "The documents"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The file is empty, too large or of a type Uncava does not keep, or the category is not one of its values (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the caller may not work the position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position, executive, document or file in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List an executive's documents",
+        "tags" : [ "Documents" ]
+      },
+      "post" : {
+        "description" : "Needs `documents:write`. A multipart `file`, under the drawer's size and type rules; a file named like one already on the person becomes that document's next version. `category` is guessed from the name when omitted. Send an `Idempotency-Key` so a retry files nothing twice.",
+        "operationId" : "uploadDocument",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The executive's id within the position",
+          "in" : "path",
+          "name" : "candidateId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "1 to 255 printable characters naming this upload, such as a UUID",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "cv, cover_letter, reference, certificate, assessment or other",
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "in" : "header",
+          "name" : "Uncava-On-Behalf-Of",
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JsonNode"
+                }
+              }
+            },
+            "description" : "What the upload became",
+            "headers" : {
+              "Idempotent-Replayed" : {
+                "description" : "true when answered from an earlier request's key",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The file is empty, too large or of a type Uncava does not keep, or the category is not one of its values (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the caller may not work the position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position, executive, document or file in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "File a document on an executive",
+        "tags" : [ "Documents" ]
+      }
+    },
+    "/api/v1/public/projects/{projectId}/candidates/{candidateId}/documents/{documentId}/versions/{versionId}/content" : {
+      "get" : {
+        "description" : "Needs `documents:read`. Always an attachment, never shown inline; each download is audited as a document leaving Uncava.",
+        "operationId" : "downloadDocument",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The executive's id within the position",
+          "in" : "path",
+          "name" : "candidateId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The document's id",
+          "in" : "path",
+          "name" : "documentId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The file's id",
+          "in" : "path",
+          "name" : "versionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/octet-stream" : { }
+            },
+            "description" : "The file's bytes"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The file is empty, too large or of a type Uncava does not keep, or the category is not one of its values (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the caller may not work the position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position, executive, document or file in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Download one file of a document",
+        "tags" : [ "Documents" ]
       }
     },
     "/api/v1/public/projects/{projectId}/candidates/{candidateId}/stage" : {
@@ -2032,7 +2360,7 @@
             "description" : "What the key may read",
             "items" : {
               "type" : "string",
-              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "candidates:write", "companies:write", "tasks:read", "tasks:write", "mcp:use" ]
+              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "candidates:write", "companies:write", "tasks:read", "tasks:write", "documents:read", "documents:write", "mcp:use" ]
             }
           },
           "workspaceId" : {
@@ -2424,6 +2752,92 @@
             "description" : "Phone numbers",
             "items" : {
               "$ref" : "#/components/schemas/Phone"
+            }
+          }
+        }
+      },
+      "Document" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string",
+            "description" : "cv, cover_letter, reference, certificate, assessment or other"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it was first filed"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The document's id"
+          },
+          "primaryCv" : {
+            "type" : "boolean",
+            "description" : "Whether it is the person's main CV"
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "Its title",
+            "example" : "Layla Haddad CV"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it last changed"
+          },
+          "versions" : {
+            "type" : "array",
+            "description" : "Its files, newest first",
+            "items" : {
+              "$ref" : "#/components/schemas/DocumentVersion"
+            }
+          }
+        }
+      },
+      "DocumentVersion" : {
+        "type" : "object",
+        "properties" : {
+          "contentType" : {
+            "type" : "string",
+            "description" : "Its media type",
+            "example" : "application/pdf"
+          },
+          "fileName" : {
+            "type" : "string",
+            "description" : "Its file name",
+            "example" : "Layla Haddad CV.pdf"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The file's id"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Its size in bytes"
+          },
+          "uploadedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it was filed"
+          },
+          "versionNo" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "Its number among the document's files, from 1"
+          }
+        }
+      },
+      "Documents" : {
+        "type" : "object",
+        "properties" : {
+          "documents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Document"
             }
           }
         }

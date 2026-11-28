@@ -41,6 +41,15 @@ public enum ApiKeyScope implements ApiValueEnum {
     TASKS_WRITE("tasks:write"),
 
     /**
+     * The documents filed on a position's executives, their files included: CVs are personal data, so never implied by
+     * {@link #CANDIDATES_READ}, and every download is audited as the screens' is.
+     */
+    DOCUMENTS_READ("documents:read"),
+
+    /** Files a document on an executive. Implies {@link #DOCUMENTS_READ}. */
+    DOCUMENTS_WRITE("documents:write"),
+
+    /**
      * Opens the MCP server to a key, opt-in, and reads nothing by itself. Never an OAuth scope: an MCP client's token is
      * for the MCP server already.
      */
@@ -76,6 +85,7 @@ public enum ApiKeyScope implements ApiValueEnum {
             case CANDIDATES_WRITE -> Optional.of(CANDIDATES_READ);
             case COMPANIES_WRITE -> Optional.of(COMPANIES_READ);
             case TASKS_WRITE -> Optional.of(TASKS_READ);
+            case DOCUMENTS_WRITE -> Optional.of(DOCUMENTS_READ);
             default -> Optional.empty();
         };
     }
