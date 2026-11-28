@@ -20,7 +20,6 @@ public record MoveExpectations(Long expectedBaseSalary, Long expectedTotalPackag
         availableFrom = blankToNull(availableFrom);
     }
 
-    /** What a person carries before anyone has asked what a move would take. */
     public static MoveExpectations unknown() {
         return new MoveExpectations(null, null, null, null, null, null);
     }

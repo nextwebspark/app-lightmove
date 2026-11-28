@@ -384,8 +384,8 @@ fields. A future read that reaches a client (an export column, the public API) h
 The read view lays them under the total: Expected package (one line, "AED 4,000,000 total · base 1,700,000 · Wants the
 LTIP to carry over"), Notice period, Available from, Mobility ("Open within the region · GCC; family stays in Abu
 Dhabi"), a dash for each nobody asked. A change is a `PROFILE_EDITED` line like the package's (`ProfileChanges`: the
-figures in the package's currency, mobility in the editor's words, the two notes redacted and clipped as the About is).
-The privacy page counts them under `compensation` ("Pay and notice period").
+figures in the package's currency, mobility in the editor's words (`Mobility.label`), the two notes redacted and
+clipped as the About is). The privacy page counts them under `compensation` ("Pay and notice period").
 
 The expected figures are held in the package's currency, and nothing that writes the package may relabel them: one
 rule, `CandidateCompensation.wouldRelabel` over `MoveExpectations.wouldRelabel`, serves the call suggestions

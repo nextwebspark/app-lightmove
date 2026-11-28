@@ -11,6 +11,7 @@ import {
   bonusPercentOf,
   incentiveTypesFor,
 } from "./compensation";
+import { CANDIDATE_MOBILITIES } from "./candidateVocabulary";
 import type {
   Candidate,
   CandidateContacts,
@@ -178,7 +179,7 @@ export const candidateSchema = z.object({
   expectedTotalPackage: money("Expected total package"),
   expectedPackageNote: textUpTo(EXPECTATION_NOTE_LENGTH),
   availableFrom: textUpTo(AVAILABLE_FROM_LENGTH),
-  mobility: z.enum(["", "none", "country", "region", "international"]),
+  mobility: z.enum(["", ...CANDIDATE_MOBILITIES.map((option) => option.value)]),
   mobilityNote: textUpTo(EXPECTATION_NOTE_LENGTH),
   career: z
     .array(

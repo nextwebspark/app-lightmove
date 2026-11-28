@@ -1,6 +1,5 @@
 package app.lightmove.api.candidate.service;
 
-import app.lightmove.api.candidate.constant.Mobility;
 import app.lightmove.api.candidate.model.CandidateCareerEntry;
 import app.lightmove.api.candidate.model.CandidateCompensation;
 import app.lightmove.api.candidate.model.MoveExpectations;
@@ -85,7 +84,7 @@ final class ProfileChanges {
         values.put("expectedTotalPackage", money(pay.currency(), expectations.expectedTotalPackage()));
         values.put("expectedPackageNote", freeTextOf(expectations.expectedPackageNote()));
         values.put("availableFrom", expectations.availableFrom());
-        values.put("mobility", wordsOf(expectations.mobility()));
+        values.put("mobility", expectations.mobility() == null ? null : expectations.mobility().label());
         values.put("mobilityNote", freeTextOf(expectations.mobilityNote()));
         values.put("languages", person.getProfile().languages().isEmpty() ? null
                 : String.join(", ", person.getProfile().languages()));
@@ -127,19 +126,6 @@ final class ProfileChanges {
         }
         String flat = ContactRedaction.redact(text).strip().replaceAll("\\s+", " ");
         return flat.length() <= FREE_TEXT_LENGTH ? flat : flat.substring(0, FREE_TEXT_LENGTH - 1).strip() + "…";
-    }
-
-    /** As the Compensation editor offers it. */
-    private static String wordsOf(Mobility mobility) {
-        if (mobility == null) {
-            return null;
-        }
-        return switch (mobility) {
-            case NONE -> "Not open to relocating";
-            case COUNTRY -> "Open within the country";
-            case REGION -> "Open within the region";
-            case INTERNATIONAL -> "Open internationally";
-        };
     }
 
     private static String capitalised(String word) {
