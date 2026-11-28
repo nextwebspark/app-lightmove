@@ -19,6 +19,7 @@ const HANDLED_ELSEWHERE: Record<string, string> = {
   IDEMPOTENCY_IN_PROGRESS: "public API and MCP only: an Idempotency-Key whose first request still runs",
   IDEMPOTENCY_KEY_REUSED: "public API and MCP only: an Idempotency-Key used for another request",
   IDEMPOTENCY_KEY_INVALID: "public API only: a malformed Idempotency-Key",
+  API_KEY_ON_BEHALF_OF_REQUIRED: "public API only: a workspace key changing a task without naming a member",
   API_KEY_ON_BEHALF_OF_INVALID: "public API only: a workspace key's Uncava-On-Behalf-Of header",
   MCP_CREDENTIAL_INVALID: "MCP server only",
   MCP_SCOPE_INSUFFICIENT: "MCP server only",

@@ -34,6 +34,12 @@ public enum ApiKeyScope implements ApiValueEnum {
     /** A position's companies: their stage. Implies {@link #COMPANIES_READ}. */
     COMPANIES_WRITE("companies:write"),
 
+    /** The tasks on a position's executives: what is due, for whom. Staff work, never a client's. */
+    TASKS_READ("tasks:read"),
+
+    /** Plans tasks and marks them done or open again. Implies {@link #TASKS_READ}. */
+    TASKS_WRITE("tasks:write"),
+
     /**
      * Opens the MCP server to a key, opt-in, and reads nothing by itself. Never an OAuth scope: an MCP client's token is
      * for the MCP server already.
@@ -44,9 +50,9 @@ public enum ApiKeyScope implements ApiValueEnum {
             .filter(scope -> scope != MCP_USE)
             .toList();
 
-    private static final List<ApiKeyScope> OAUTH_SCOPES = DATA_SCOPES.stream()
-            .filter(scope -> !scope.isWrite())
-            .toList();
+    /** What the consent screen draws today; a scope it cannot name is never offered, so never granted unseen. */
+    private static final List<ApiKeyScope> OAUTH_SCOPES = List.of(PROJECTS_READ, COMPANIES_READ, CANDIDATES_READ,
+            CANDIDATE_CONTACTS_READ, CANDIDATE_COMPENSATION_READ, CANDIDATE_DEMOGRAPHICS_READ);
 
     private final String value;
 
@@ -69,6 +75,7 @@ public enum ApiKeyScope implements ApiValueEnum {
         return switch (this) {
             case CANDIDATES_WRITE -> Optional.of(CANDIDATES_READ);
             case COMPANIES_WRITE -> Optional.of(COMPANIES_READ);
+            case TASKS_WRITE -> Optional.of(TASKS_READ);
             default -> Optional.empty();
         };
     }
@@ -78,7 +85,7 @@ public enum ApiKeyScope implements ApiValueEnum {
         return DATA_SCOPES;
     }
 
-    /** What an OAuth client may ask for and a consent may grant: the reads, until the consent screen offers writes. */
+    /** What an OAuth client may ask for and a consent may grant: the reads the consent screen draws. */
     public static List<ApiKeyScope> oauthScopes() {
         return OAUTH_SCOPES;
     }

@@ -7,14 +7,19 @@ import app.lightmove.api.mcp.dto.McpCompanyRow;
 import app.lightmove.api.mcp.model.McpToolScopes;
 import app.lightmove.api.publicapi.capability.CandidateCapabilities;
 import app.lightmove.api.publicapi.capability.CompanyCapabilities;
+import app.lightmove.api.publicapi.capability.TaskCapabilities;
 import app.lightmove.api.publicapi.dto.PublicCandidate;
 import app.lightmove.api.publicapi.dto.PublicCompaniesAdded;
 import app.lightmove.api.publicapi.dto.PublicNewCandidate;
 import app.lightmove.api.publicapi.dto.PublicNewCompanies;
+import app.lightmove.api.publicapi.dto.PublicNewTask;
 import app.lightmove.api.publicapi.dto.PublicStageChange;
 import app.lightmove.api.publicapi.dto.PublicStatusChange;
+import app.lightmove.api.publicapi.dto.PublicTask;
+import app.lightmove.api.publicapi.dto.PublicTaskStatusChange;
 import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.modelcontextprotocol.common.McpTransportContext;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -40,13 +45,66 @@ public class McpWriteTools {
     static final String MOVE_COMPANY_STAGE = "uncava_move_company_stage";
     static final String ADD_CANDIDATE = "uncava_add_candidate";
     static final String ADD_COMPANIES = "uncava_add_companies";
+    static final String CREATE_TASK = "uncava_create_task";
+    static final String CHANGE_TASK_STATUS = "uncava_change_task_status";
 
     private final McpToolCalls calls;
     private final PublicApiAuthorizer authorizer;
     private final CandidateCapabilities candidates;
     private final CompanyCapabilities companies;
     private final PublicIdempotency idempotency;
+    private final TaskCapabilities taskCapabilities;
     private final ObjectMapper json;
+
+    @McpTool(name = CREATE_TASK, generateOutputSchema = true, title = "Plan a task on an executive",
+            description = "Plan a task on one of a position's executives, for someone on the position's team, due "
+                    + "when the user says: a call, an email, a meeting, a follow_up or a todo. Only when the user asks "
+                    + "for it. Pass an idempotency_key (any new UUID) and reuse it if you retry.",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false,
+                    idempotentHint = false, openWorldHint = false))
+    @McpToolScopes(ApiKeyScope.TASKS_WRITE)
+    public PublicTask createTask(
+            McpTransportContext context,
+            @McpToolParam(description = "The position's id, from uncava_search_positions") UUID positionId,
+            @McpToolParam(description = "The executive's id, from uncava_list_candidates") UUID candidateId,
+            @McpToolParam(description = "What is to be done, on one line") String title,
+            @McpToolParam(description = "call, email, meeting, follow_up or todo") String kind,
+            @McpToolParam(description = "Whose task it is: the user id of someone on the position's team")
+            UUID assigneeUserId,
+            @McpToolParam(description = "When it is due, as an ISO-8601 instant such as 2026-12-04T09:00:00Z")
+            Instant dueAt,
+            @McpToolParam(description = "More about it, at most 500 characters", required = false) String detail,
+            @McpToolParam(description = "A new UUID naming this task; send the same one if you retry it",
+                    required = false) String idempotency_key) {
+        return calls.call(context, CREATE_TASK, positionId, caller -> {
+            authorizer.requireProjectRead(caller.reader(), positionId);
+            PublicNewTask task = new PublicNewTask(title, kind, assigneeUserId, dueAt, detail);
+            PublicIdempotency.Answer answer = idempotency.once(caller.workspaceId(), caller.credentialId(),
+                    idempotency_key, "mcp " + CREATE_TASK + " " + positionId + " " + candidateId, task, 201,
+                    () -> taskCapabilities.create(McpToolCalls.capabilityCallerOf(context), positionId, candidateId,
+                            task, null));
+            return json.treeToValue(answer.body(), PublicTask.class);
+        }, task -> 1);
+    }
+
+    @McpTool(name = CHANGE_TASK_STATUS, generateOutputSchema = true, title = "Mark a task done, or open it again",
+            description = "Mark one of a position's tasks done, or open it again. Only when the user asks for this. "
+                    + "Its own people, or whoever manages the position's team, may change it.",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true,
+                    idempotentHint = true, openWorldHint = false))
+    @McpToolScopes(ApiKeyScope.TASKS_WRITE)
+    public PublicTask changeTaskStatus(
+            McpTransportContext context,
+            @McpToolParam(description = "The position's id, from uncava_search_positions") UUID positionId,
+            @McpToolParam(description = "The task's id, from uncava_list_tasks") UUID taskId,
+            @McpToolParam(description = "done or open") String status) {
+        return calls.call(context, CHANGE_TASK_STATUS, positionId, caller -> {
+            authorizer.requireProjectRead(caller.reader(), positionId);
+            return McpToolCalls.foundOr(() -> taskCapabilities.changeStatus(McpToolCalls.capabilityCallerOf(context),
+                    positionId, taskId, new PublicTaskStatusChange(status), null),
+                    "No task " + taskId + " is on this position. Find it with uncava_list_tasks.");
+        }, task -> 1);
+    }
 
     @McpTool(name = ADD_COMPANIES, generateOutputSchema = true, title = "Add market companies to a position",
             description = "File up to 100 market companies into a position at one stage, by the apolloAccountId "

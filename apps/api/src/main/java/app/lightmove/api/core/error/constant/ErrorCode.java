@@ -814,6 +814,10 @@ public enum ErrorCode {
     /** A live key asking a route outside its scopes; the body names the scope as {@code requiredScope}. */
     API_KEY_SCOPE_MISSING(HttpStatus.FORBIDDEN, "This API key does not carry the scope this request needs"),
 
+    /** A workspace key changing something only a person changes, such as a task, without naming who it acts for. */
+    API_KEY_ON_BEHALF_OF_REQUIRED(HttpStatus.BAD_REQUEST,
+            "A workspace key changes this only for a member: send Uncava-On-Behalf-Of with their user id"),
+
     /** {@code Uncava-On-Behalf-Of} from a personal key, or naming no active staff member of the key's workspace. */
     API_KEY_ON_BEHALF_OF_INVALID(HttpStatus.BAD_REQUEST,
             "Uncava-On-Behalf-Of must name an active staff member of this workspace, and only a workspace key may send it"),

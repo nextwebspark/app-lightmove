@@ -783,6 +783,206 @@
     "openWorldHint" : false
   }
 }, {
+  "name" : "uncava_change_task_status",
+  "title" : "Mark a task done, or open it again",
+  "description" : "Mark one of a position's tasks done, or open it again. Only when the user asks for this. Its own people, or whoever manages the position's team, may change it.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "taskId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The task's id, from uncava_list_tasks"
+      },
+      "status" : {
+        "type" : "string",
+        "description" : "done or open"
+      }
+    },
+    "required" : [ "positionId", "taskId", "status" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "assigneeName" : {
+        "type" : "string",
+        "description" : "Their name"
+      },
+      "assigneeUserId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "Whose task it is: a staff member's user id"
+      },
+      "candidateId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The executive it is about, within the position"
+      },
+      "completedAt" : {
+        "type" : [ "string", "null" ],
+        "format" : "date-time",
+        "description" : "When it was done"
+      },
+      "createdAt" : {
+        "type" : "string",
+        "format" : "date-time",
+        "description" : "When it was planned"
+      },
+      "detail" : {
+        "type" : [ "string", "null" ],
+        "description" : "More about it"
+      },
+      "dueAt" : {
+        "type" : "string",
+        "format" : "date-time",
+        "description" : "When it is due"
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The task's id"
+      },
+      "kind" : {
+        "type" : "string",
+        "description" : "call, email, meeting, follow_up or todo"
+      },
+      "status" : {
+        "type" : "string",
+        "description" : "open, done or cancelled"
+      },
+      "title" : {
+        "type" : "string",
+        "description" : "What is to be done"
+      }
+    },
+    "required" : [ "assigneeName", "assigneeUserId", "candidateId", "completedAt", "createdAt", "detail", "dueAt", "id", "kind", "status", "title" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
+  "name" : "uncava_create_task",
+  "title" : "Plan a task on an executive",
+  "description" : "Plan a task on one of a position's executives, for someone on the position's team, due when the user says: a call, an email, a meeting, a follow_up or a todo. Only when the user asks for it. Pass an idempotency_key (any new UUID) and reuse it if you retry.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "candidateId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The executive's id, from uncava_list_candidates"
+      },
+      "title" : {
+        "type" : "string",
+        "description" : "What is to be done, on one line"
+      },
+      "kind" : {
+        "type" : "string",
+        "description" : "call, email, meeting, follow_up or todo"
+      },
+      "assigneeUserId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "Whose task it is: the user id of someone on the position's team"
+      },
+      "dueAt" : {
+        "type" : "string",
+        "format" : "date-time",
+        "description" : "When it is due, as an ISO-8601 instant such as 2026-12-04T09:00:00Z"
+      },
+      "detail" : {
+        "type" : "string",
+        "description" : "More about it, at most 500 characters"
+      },
+      "idempotency_key" : {
+        "type" : "string",
+        "description" : "A new UUID naming this task; send the same one if you retry it"
+      }
+    },
+    "required" : [ "positionId", "candidateId", "title", "kind", "assigneeUserId", "dueAt" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "assigneeName" : {
+        "type" : "string",
+        "description" : "Their name"
+      },
+      "assigneeUserId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "Whose task it is: a staff member's user id"
+      },
+      "candidateId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The executive it is about, within the position"
+      },
+      "completedAt" : {
+        "type" : [ "string", "null" ],
+        "format" : "date-time",
+        "description" : "When it was done"
+      },
+      "createdAt" : {
+        "type" : "string",
+        "format" : "date-time",
+        "description" : "When it was planned"
+      },
+      "detail" : {
+        "type" : [ "string", "null" ],
+        "description" : "More about it"
+      },
+      "dueAt" : {
+        "type" : "string",
+        "format" : "date-time",
+        "description" : "When it is due"
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The task's id"
+      },
+      "kind" : {
+        "type" : "string",
+        "description" : "call, email, meeting, follow_up or todo"
+      },
+      "status" : {
+        "type" : "string",
+        "description" : "open, done or cancelled"
+      },
+      "title" : {
+        "type" : "string",
+        "description" : "What is to be done"
+      }
+    },
+    "required" : [ "assigneeName", "assigneeUserId", "candidateId", "completedAt", "createdAt", "detail", "dueAt", "id", "kind", "status", "title" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false
+  }
+}, {
   "name" : "uncava_get_candidate",
   "title" : "Get one of a position's executives",
   "description" : "Read one executive of a position by their id, from uncava_list_candidates or uncava_search_candidates. Ask for response_format \"detailed\" for their career, education and background; contacts and compensation come only where this connection was granted them.",
@@ -2988,6 +3188,100 @@
       }
     },
     "required" : [ "companies", "nextCursor", "notice", "totalCount" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
+  "name" : "uncava_list_tasks",
+  "title" : "List an executive's tasks",
+  "description" : "List the tasks planned on one of a position's executives: the open ones, soonest due first, then the latest done, each with who it is for and when it is due.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "candidateId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The executive's id, from uncava_list_candidates"
+      }
+    },
+    "required" : [ "positionId", "candidateId" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "tasks" : {
+        "type" : "array",
+        "items" : {
+          "type" : "object",
+          "properties" : {
+            "assigneeName" : {
+              "type" : "string",
+              "description" : "Their name"
+            },
+            "assigneeUserId" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "Whose task it is: a staff member's user id"
+            },
+            "candidateId" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "The executive it is about, within the position"
+            },
+            "completedAt" : {
+              "type" : [ "string", "null" ],
+              "format" : "date-time",
+              "description" : "When it was done"
+            },
+            "createdAt" : {
+              "type" : "string",
+              "format" : "date-time",
+              "description" : "When it was planned"
+            },
+            "detail" : {
+              "type" : [ "string", "null" ],
+              "description" : "More about it"
+            },
+            "dueAt" : {
+              "type" : "string",
+              "format" : "date-time",
+              "description" : "When it is due"
+            },
+            "id" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "The task's id"
+            },
+            "kind" : {
+              "type" : "string",
+              "description" : "call, email, meeting, follow_up or todo"
+            },
+            "status" : {
+              "type" : "string",
+              "description" : "open, done or cancelled"
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "What is to be done"
+            }
+          },
+          "required" : [ "assigneeName", "assigneeUserId", "candidateId", "completedAt", "createdAt", "detail", "dueAt", "id", "kind", "status", "title" ]
+        }
+      }
+    },
+    "required" : [ "tasks" ]
   },
   "annotations" : {
     "title" : "",

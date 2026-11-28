@@ -152,6 +152,7 @@ page is refused, because that page is a browser origin other than Uncava's.
 | `uncava_search_candidates` | A position's executives whose name, title or employer contains some text, optionally at one stage or status | `candidates:read` |
 | `uncava_get_candidate` | One executive: profile, career, education and background | `candidates:read` |
 | `uncava_search_market` | The market's companies (the universe a position draws from) by name, each with the stage the position already holds it at | `companies:read` |
+| `uncava_list_tasks` | An executive's tasks: open ones soonest due first, then the latest done | `tasks:read` |
 | `uncava_get_universe` | A whole stage in one call: every company with its executives | `companies:read` and `candidates:read` |
 
 Every tool above is marked read-only and idempotent. Each one returns structured content matching its declared output
@@ -162,6 +163,8 @@ schema, with the same JSON as text for clients that read only text.
 | Tool | Changes | Needs |
 |---|---|---|
 | `uncava_add_companies` | Files market companies into a position at one stage, by the ids from `uncava_search_market`; already held, gone or off-limits ones are skipped. Takes an `idempotency_key` | `companies:write` |
+| `uncava_create_task` | Plans a task on an executive for someone on the team, due when the user says. Takes an `idempotency_key` | `tasks:write` |
+| `uncava_change_task_status` | Marks a task done, or open again | `tasks:write` |
 | `uncava_add_candidate` | Adds an executive to a position, as the Add form does. Pass an `idempotency_key` and reuse it on a retry, so nobody is added twice | `candidates:write` |
 | `uncava_change_candidate_status` | An executive's status on a position, with a reason and note where the status asks for them | `candidates:write` |
 | `uncava_move_candidate_stage` | One executive's stage, on their own | `candidates:write` |

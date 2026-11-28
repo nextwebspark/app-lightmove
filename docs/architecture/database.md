@@ -863,3 +863,5 @@ V253 is `app_lm_idempotency_record`, the public API's `Idempotency-Key` and the 
 - **Security:** forced RLS as every tenant table has. The hourly sweep calls the `SECURITY DEFINER`
   `app_lm_purge_expired_idempotency_records(at)`, which deletes rows past `expires_at` across every workspace and
   nothing else.
+
+V254 widens the key scope CHECK to `tasks:read` and `tasks:write` (keys only; OAuth clients keep V217's list).
