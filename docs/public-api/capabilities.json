@@ -1,4 +1,10 @@
 [ {
+  "name" : "candidates.add",
+  "scope" : "candidates:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
   "name" : "candidates.change_status",
   "scope" : "candidates:write",
   "action" : "WORK_EXECUTE",
