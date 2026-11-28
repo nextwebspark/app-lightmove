@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
 # The PDF converter a developer runs against: ops/pdf-converter's image, on loopback :55434, beside ops/dev/db.sh's
-# Postgres. `npm run dev` starts it and ops/dev/api.sh points the API at it; `dev:db:down` and `dev:db:reset` remove
-# it with the database. Nothing here is fatal: without it the API still boots, and Download as PDF answers
-# DOCUMENT_PDF_UNAVAILABLE. PDF_CONVERTER=off skips it altogether.
+# Postgres. `npm run dev` starts it beside the API and web, never ahead of them, and ops/dev/api.sh points the API at
+# it; `dev:db:down` removes it with the database, `dev:pdf-converter:down` alone. Nothing here is fatal: until it
+# answers, Download as PDF answers DOCUMENT_PDF_UNAVAILABLE. PDF_CONVERTER=off skips it, and the API offers no PDF.
 #
 # Built from the same Dockerfile Cloud Run runs, on the plain -libreoffice variant of the same Gotenberg release,
 # which is multi-arch: the -cloudrun one is amd64 only and would run emulated on Apple Silicon. The image is tagged
-# by its Dockerfile and font list, so a change to either builds a new one and an unchanged tree never rebuilds.
+# by its Dockerfile, font list and base, so a change to any builds a new one and an unchanged tree never rebuilds.
 # The first build pulls Gotenberg (~700 MB) and the fonts, a few minutes once.
 set -euo pipefail
 
 CONVERTER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../pdf-converter" && pwd)"
 CONTAINER="${PDF_CONVERTER_CONTAINER:-lm-dev-pdf-converter}"
 PORT="${PDF_CONVERTER_PORT:-55434}"
-BASE_IMAGE="${PDF_CONVERTER_BASE_IMAGE:-gotenberg/gotenberg:9.10.3-libreoffice}"
+BASE_IMAGE="${PDF_CONVERTER_BASE_IMAGE:-gotenberg/gotenberg:9.10.3-libreoffice@sha256:bf3efd63f83fa2ae3f9a8b422aca28984f696a31df94d3159059a1d2c296cc99}"
 
 say() { printf '\033[35m[pdf-converter]\033[0m %s\n' "$*"; }
 
 content_tag() {
   if command -v sha256sum >/dev/null 2>&1; then
-    cat "$CONVERTER_DIR/Dockerfile" "$CONVERTER_DIR/fonts.lock" | sha256sum
+    { cat "$CONVERTER_DIR/Dockerfile" "$CONVERTER_DIR/fonts.lock"; echo "$BASE_IMAGE"; } | sha256sum
   else
-    cat "$CONVERTER_DIR/Dockerfile" "$CONVERTER_DIR/fonts.lock" | shasum -a 256
+    { cat "$CONVERTER_DIR/Dockerfile" "$CONVERTER_DIR/fonts.lock"; echo "$BASE_IMAGE"; } | shasum -a 256
   fi | cut -c1-12
 }
 
@@ -31,7 +31,7 @@ running_image() { docker inspect -f '{{.Config.Image}}' "$CONTAINER" 2>/dev/null
 
 up() {
   if [ "${PDF_CONVERTER:-on}" = "off" ]; then
-    say "PDF_CONVERTER=off — not starting it; Download as PDF will answer that it is unavailable"
+    say "PDF_CONVERTER=off — not starting it; the API offers no document as a PDF"
     return 0
   fi
   if ! docker info >/dev/null 2>&1; then

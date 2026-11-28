@@ -38,7 +38,7 @@ if [ "$SUPPRESSION_LIST_ENABLED" = "true" ]; then
 fi
 
 # The converter ops/dev/pdf-converter.sh runs: plain http on loopback, so no audience and no ID token.
-# PDF_CONVERTER=off leaves the URL blank, and Download as PDF answers that it is unavailable.
+# PDF_CONVERTER=off leaves the URL blank, and no document is offered as a PDF.
 if [ "${PDF_CONVERTER:-on}" != "off" ]; then
   PDF_CONVERTER_URL="${PDF_CONVERTER_URL:-http://127.0.0.1:${PDF_CONVERTER_PORT:-55434}}"
 fi
