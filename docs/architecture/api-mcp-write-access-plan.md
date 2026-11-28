@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **increments 1–7 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
+Status: **increments 1–8 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -699,6 +699,24 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 - **MCP lists documents and never hands a model their contents.**
 - **Tests:** `PublicApiDocumentsIntegrationTest` (2) covers file, replay, list, the audited attachment download, the
   scope (`candidates:write` reads no CV), a disguised file refused, and MCP names without contents.
+
+### Increment 8 (built): positions, and capabilities on workspace actions
+
+- **The framework gains workspace actions.** `@Capability(workspaceAction = …)` gates a capability no single position
+  holds on a `WorkspaceAction`, and such a capability takes no position. `CapabilityCatalog` refuses one naming both
+  kinds of action or neither, and the snapshot shows `workspace:<ACTION>`. A workspace key never holds a workspace
+  action itself: it must name a member (`API_KEY_ON_BEHALF_OF_REQUIRED`), who then acts.
+- **`projects:write`** (V256, keys only).
+  - `projects.create` (`PROJECT_CREATE`): `POST /projects` and `uncava_create_position`.
+    - Its client is held (`clientId`) or made with it (`newClientName`), never both.
+    - Its opener becomes its lead, through `ProjectService.create`.
+    - It runs once per key.
+  - `projects.set_target_date` (`PROJECT_EDIT`): `PUT /projects/{id}/target-date` and
+    `uncava_set_position_target_date`.
+- **Tests:**
+  - `PublicApiProjectWriteIntegrationTest` (3): open, replay, lead and date; one client rule; a workspace key with and
+    without on-behalf-of; a member without a seat refused the edit; the MCP flow.
+  - Two new `CapabilityCatalogTest` cases.
 
 ### Next increments, in order
 

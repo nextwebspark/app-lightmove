@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.lightmove.api.core.security.apikey.ApiKeyScope;
 import app.lightmove.api.core.security.rbac.ProjectAction;
+import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,47 @@ class CapabilityCatalogTest {
     void refusesADuplicateName() {
         assertThatThrownBy(() -> catalogOf(WellDeclared.class, AlsoChangeStatus.class))
                 .hasMessageContaining("Two capabilities are named candidates.change_status");
+    }
+
+    @Test
+    @DisplayName("a capability no position holds is gated on its workspace action, and takes no position")
+    void listsAWorkspaceCapability() {
+        assertThat(catalogOf(OnWorkspace.class).descriptors()).containsExactly(new CapabilityDescriptor(
+                "projects.create", "projects:write", "workspace:PROJECT_CREATE", CapabilityRisk.ADDITIVE,
+                java.util.List.of(CapabilitySurface.MCP)));
+    }
+
+    @Test
+    @DisplayName("a capability naming both a project and a workspace action, or neither, stops the start")
+    void refusesTwoActionsOrNone() {
+        assertThatThrownBy(() -> catalogOf(BothActions.class)).hasMessageContaining("one action or one workspace");
+        assertThatThrownBy(() -> catalogOf(NoAction.class)).hasMessageContaining("one action or one workspace");
+    }
+
+    @Capabilities
+    static class OnWorkspace {
+        @Capability(name = "projects.create", scope = ApiKeyScope.PROJECTS_WRITE,
+                workspaceAction = WorkspaceAction.PROJECT_CREATE, risk = CapabilityRisk.ADDITIVE,
+                surfaces = CapabilitySurface.MCP)
+        public void create(CapabilityCaller caller) {
+        }
+    }
+
+    @Capabilities
+    static class BothActions {
+        @Capability(name = "projects.create", scope = ApiKeyScope.PROJECTS_WRITE, action = ProjectAction.PROJECT_EDIT,
+                workspaceAction = WorkspaceAction.PROJECT_CREATE, risk = CapabilityRisk.ADDITIVE,
+                surfaces = CapabilitySurface.MCP)
+        public void create(CapabilityCaller caller, UUID projectId) {
+        }
+    }
+
+    @Capabilities
+    static class NoAction {
+        @Capability(name = "projects.create", scope = ApiKeyScope.PROJECTS_WRITE, risk = CapabilityRisk.ADDITIVE,
+                surfaces = CapabilitySurface.MCP)
+        public void create(CapabilityCaller caller) {
+        }
     }
 
     private static CapabilityCatalog catalogOf(Class<?>... beans) {

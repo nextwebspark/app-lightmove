@@ -28,6 +28,9 @@ public enum ApiKeyScope implements ApiValueEnum {
      */
     CANDIDATE_DEMOGRAPHICS_READ("candidates.demographics:read"),
 
+    /** Opens positions and sets their target date. Implies {@link #PROJECTS_READ}. */
+    PROJECTS_WRITE("projects:write"),
+
     /** A position's executives: their status and stage. Implies {@link #CANDIDATES_READ}, nothing personal. */
     CANDIDATES_WRITE("candidates:write"),
 
@@ -82,6 +85,7 @@ public enum ApiKeyScope implements ApiValueEnum {
     /** The read a write implies, as a restricted key's write implies its read; empty for a read. */
     public Optional<ApiKeyScope> impliedRead() {
         return switch (this) {
+            case PROJECTS_WRITE -> Optional.of(PROJECTS_READ);
             case CANDIDATES_WRITE -> Optional.of(CANDIDATES_READ);
             case COMPANIES_WRITE -> Optional.of(COMPANIES_READ);
             case TASKS_WRITE -> Optional.of(TASKS_READ);

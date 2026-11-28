@@ -59,6 +59,18 @@
   "risk" : "ADDITIVE",
   "surfaces" : [ "PUBLIC_API" ]
 }, {
+  "name" : "projects.create",
+  "scope" : "projects:write",
+  "action" : "workspace:PROJECT_CREATE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "projects.set_target_date",
+  "scope" : "projects:write",
+  "action" : "PROJECT_EDIT",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
   "name" : "tasks.change_status",
   "scope" : "tasks:write",
   "action" : "WORK_EXECUTE",
