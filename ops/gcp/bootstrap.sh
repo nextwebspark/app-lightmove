@@ -256,6 +256,22 @@ else
     echo "  ✓ excluded"
 fi
 
+# ── Tokens in the path out of the request log (#1505) ───────────────────────
+# A privacy link carries its token in the path: the SPA page (/privacy/{token}) and its API calls, the stop link among
+# them. Anchored after the host, so a staff route ending in /privacy is kept. The routes are
+# RequestLogExclusionCoverageTest's; re-running this block replaces the filter.
+PATH_TOKENS_FILTER='logName:"run.googleapis.com%2Frequests" AND httpRequest.requestUrl=~"^https?://[^/]+/(privacy|api/v1/privacy/links)/"'
+say "Excluding tokens in the path from the request log"
+if gcloud logging sinks describe _Default --project "$PROJECT" --format='value(exclusions[].name)' | grep -q 'path-tokens'; then
+    gcloud logging sinks update _Default --project "$PROJECT" --quiet \
+        --update-exclusion=name=path-tokens,filter="$PATH_TOKENS_FILTER" >/dev/null
+    echo "  ✓ filter refreshed"
+else
+    gcloud logging sinks update _Default --project "$PROJECT" --quiet \
+        --add-exclusion=name=path-tokens,filter="$PATH_TOKENS_FILTER" >/dev/null
+    echo "  ✓ excluded"
+fi
+
 # ── Workload Identity Federation ──────────────────────────────────────────────
 # Keyless GitHub → GCP. No JSON service-account key is ever created, so there is none to leak, rotate,
 # or find in a GitHub secret three years from now.

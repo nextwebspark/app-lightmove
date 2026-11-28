@@ -215,6 +215,11 @@ a recipient opens an email, so a line per fetch would record who read what when.
 them is never stored either. Each token names one stored picture shared by every email that shows it — never a
 message or a recipient — so even a fetch seen elsewhere identifies nobody.
 
+**A privacy link's token is never logged.** `/privacy/{token}` and `/api/v1/privacy/links/{token}/**` carry the
+person's link in the path. The `path-tokens` exclusion keeps Cloud Run's entry for them, and `PersonalDataLogMasker`
+writes `[token removed]` wherever one of our lines quotes such a URI (#1505). `PathTokenExclusionCoverageTest` fails
+when a new route carries a token in its path and no exclusion covers it.
+
 Add `workspaceId` and `userId` as **summary fields** (a per-viewer Logs Explorer setting) so they show on
 the collapsed line. None of these ids may ever be a log-based-metric label: every distinct value is its
 own time series. Per-tenant questions are Logs Explorer or Log Analytics questions.
