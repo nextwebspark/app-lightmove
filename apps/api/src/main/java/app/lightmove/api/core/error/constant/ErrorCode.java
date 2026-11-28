@@ -826,6 +826,18 @@ public enum ErrorCode {
     PRECONDITION_REQUIRED(HttpStatus.PRECONDITION_REQUIRED,
             "Send If-Match with the ETag you read, so nothing changed since is removed"),
 
+    /** An {@code Idempotency-Key} whose first request is still running: retry once it has answered. */
+    IDEMPOTENCY_IN_PROGRESS(HttpStatus.CONFLICT,
+            "A request with this Idempotency-Key is still running. Retry once it has answered"),
+
+    /** An {@code Idempotency-Key} already used for a different request by the same credential. */
+    IDEMPOTENCY_KEY_REUSED(HttpStatus.UNPROCESSABLE_CONTENT,
+            "This Idempotency-Key was already used for a different request. Use a new key for a new request"),
+
+    /** An {@code Idempotency-Key} that is blank, longer than 255 characters, or not printable ASCII. */
+    IDEMPOTENCY_KEY_INVALID(HttpStatus.BAD_REQUEST,
+            "An Idempotency-Key is 1 to 255 printable characters, such as a UUID"),
+
     /** An {@code If-Match} naming a version the row has moved past. */
     PRECONDITION_FAILED(HttpStatus.PRECONDITION_FAILED,
             "This record changed since you read it. Read it again and retry"),

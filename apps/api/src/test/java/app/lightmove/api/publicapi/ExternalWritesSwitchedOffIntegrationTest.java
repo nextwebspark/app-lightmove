@@ -49,6 +49,7 @@ class ExternalWritesSwitchedOffIntegrationTest extends McpFlowSupport {
 
         assertThat(rpc(key, LIST_TOOLS).at("/result/tools").valueStream().map(tool -> tool.get("name").asText()))
                 .isNotEmpty()
-                .noneMatch(name -> name.startsWith("uncava_change_") || name.startsWith("uncava_move_"));
+                .noneMatch(name -> name.startsWith("uncava_change_") || name.startsWith("uncava_move_")
+                        || name.startsWith("uncava_add_"));
     }
 }

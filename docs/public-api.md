@@ -139,6 +139,7 @@ ignore it.
 
 | Route | Scope | Does |
 |---|---|---|
+| `POST /projects/{projectId}/candidates` | `candidates:write` | `{ "fullName", "title"?, "companyId"?, "status"?, "linkedinUrl"?, "country"?, "city"? }`: adds an executive as the Add form does. Send `Idempotency-Key` |
 | `PUT /projects/{projectId}/candidates/{candidateId}/status` | `candidates:write` | `{ "status", "reasonId"?, "note"? }`: the executive's new status, with a reason and note where that status asks for them |
 | `PUT /projects/{projectId}/candidates/{candidateId}/stage` | `candidates:write` | `{ "stage" }`: moves this executive alone to `inUniverse`, `shortlisted` or `declined` |
 | `DELETE /projects/{projectId}/candidates/{candidateId}` | `candidates:write` | Removes the position's research on the person. Needs `If-Match` |
@@ -165,6 +166,17 @@ curl -s -X DELETE "$BASE/projects/$PROJECT_ID/candidates/$CANDIDATE_ID" \
 - **A body takes its fields and no others.** A field the route does not take is `400 VALIDATION_FAILED`, never
   silently ignored.
 - **A `PUT` can be retried.** Sending the same status or stage twice leaves the same result.
+- **An add can be retried safely with `Idempotency-Key`.** Send a key you make (1 to 255 printable characters, such
+  as a UUID) with each add, and the same key again if you retry it.
+  - The same key and body within 24 hours answer the first add's result, its `201` included, with
+    `Idempotent-Replayed: true`. Nobody is added twice.
+  - The same key with a different body is `422 IDEMPOTENCY_KEY_REUSED`.
+  - A retry while the first is still running is `409 IDEMPOTENCY_IN_PROGRESS`.
+  - An add that failed gives its key back, so the corrected retry runs.
+  - Keys belong to the key that sent them.
+- **An add keeps the Add form's rules.** Someone already on the position is `409 CANDIDATE_ALREADY_MAPPED`, a
+  `companyId` from another position is `404 NOT_FOUND`, and a person the workspace must not contact is refused.
+  Notes, contacts and the package are added on screen.
 - **Every change is audited** with the key that made it, and lands in the executive's history as a change by the
   key's owner, the workspace key's service account, or the member it acted for.
 
@@ -218,6 +230,9 @@ Switch on `code`, never on `detail`. Quote `correlationId` when asking for suppo
 | 403 | `API_KEY_SCOPE_MISSING` | The key lacks the scope the route needs (`requiredScope` names it) |
 | 403 | `FORBIDDEN` | A personal key's owner is not on that position, or may not change it |
 | 403 | `EXTERNAL_WRITES_DISABLED` | A write in a workspace whose admin has not allowed changes through API keys |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | A request with this `Idempotency-Key` is still running |
+| 422 | `IDEMPOTENCY_KEY_REUSED` | This `Idempotency-Key` was already used for a different request |
+| 400 | `IDEMPOTENCY_KEY_INVALID` | An `Idempotency-Key` that is blank, over 255 characters or not printable |
 | 412 | `PRECONDITION_FAILED` | `If-Match` names a version the record has moved past |
 | 428 | `PRECONDITION_REQUIRED` | A removal sent without `If-Match` |
 

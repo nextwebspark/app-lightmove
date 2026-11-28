@@ -844,3 +844,13 @@ write scopes.
 V251 adds `proposed_changes` and `changes_applied` (jsonb) to `app_lm_assistant_turn`: the changes the assistant
 proposed, each a capability, a target and a value, and what became of each once its person confirmed them
 (`docs/assistant-tools.md`, Proposing changes). Under the turn's existing policy.
+
+V252 is `app_lm_idempotency_record`, the public API's `Idempotency-Key` and the MCP create tools' `idempotency_key`
+(`PublicIdempotency`).
+- **Key:** one row per (`credential_id`, `idempotency_key`), keyed on that pair.
+- **Columns:** the `workspace_id`; a SHA-256 `fingerprint` of the route and the body; `status` (`IN_PROGRESS`, then
+  `DONE` with `response_status` and `response_body`, by CHECK); `expires_at`, 24 hours on.
+- **Lifecycle:** a failed first request deletes its row, so the retry runs.
+- **Security:** forced RLS as every tenant table has. The hourly sweep calls the `SECURITY DEFINER`
+  `app_lm_purge_expired_idempotency_records(at)`, which deletes rows past `expires_at` across every workspace and
+  nothing else.

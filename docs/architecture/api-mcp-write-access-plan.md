@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **increments 1–3 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
+Status: **increments 1–4 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -629,12 +629,36 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 - **Not yet:** the panel's card, which needs its mockup; a `change-records` playbook and eval cases, which arrive with
   it, while tool descriptions carry the rules until then.
 
+### Increment 4 (built): the first create, with Idempotency-Key
+
+- **`candidates.add`** (`ADDITIVE`, `candidates:write`, REST and MCP). It is `POST /projects/{id}/candidates` and
+  `uncava_add_candidate`.
+  - The body is an allowlist: name, title, the position's company, status, LinkedIn, country, city.
+  - It maps onto the Add form's request (`SaveCandidateRequest.ofIntegration`), so its rules hold: duplicates,
+    suppression, a held profile, and the company held to the position.
+- **`Idempotency-Key`** (V252, `PublicIdempotency`).
+  - Keys are per credential and live 24 hours.
+  - A request's fingerprint is its route and its body.
+  - A replay answers the stored result with `Idempotent-Replayed: true`. A reused key is 422; one whose first request
+    is still running is 409.
+  - A failed first request releases its key.
+  - An hourly `SECURITY DEFINER` sweep purges expired rows.
+  - MCP's `idempotency_key` uses the same store.
+- **Tests:**
+  - `PublicApiWriteIntegrationTest.addRunsOncePerIdempotencyKey`: replay, reuse, a malformed key, one row, and the
+    sweep.
+  - `PublicApiWriteIntegrationTest.addKeepsTheScreensRules`: a foreign company is 404 and frees its key, a duplicate
+    is 409, an unknown field is 400.
+  - `McpWriteToolsIntegrationTest.addRunsOncePerIdempotencyKey`.
+- **The source** is recorded as `MANUAL`, the Add form's own, and the audit line says which door it came through. A
+  source of its own needs the screens to know it.
+
 ### Next increments, in order
 
 1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and
    OAuth writes with step-up. All need mockups first.
-2. **The first `POST`s.** Add an executive and add a company from the universe, with `Idempotency-Key`. Move scopes
-   onto the catalog table.
+2. **More creates.** Add a company from the universe (with a universe search read), notes and tasks; move scopes onto
+   the catalog table.
 3. **Reads onto the catalog.** Then `OperationAuthorizationMatrixTest` across every capability.
 4. **The assistant's card** (with its mockup), its playbook and eval cases; then more capabilities on its surface.
 5. **Phases 2–6** as written in §7.

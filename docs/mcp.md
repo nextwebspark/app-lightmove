@@ -160,6 +160,7 @@ schema, with the same JSON as text for clients that read only text.
 
 | Tool | Changes | Needs |
 |---|---|---|
+| `uncava_add_candidate` | Adds an executive to a position, as the Add form does. Pass an `idempotency_key` and reuse it on a retry, so nobody is added twice | `candidates:write` |
 | `uncava_change_candidate_status` | An executive's status on a position, with a reason and note where the status asks for them | `candidates:write` |
 | `uncava_move_candidate_stage` | One executive's stage, on their own | `candidates:write` |
 | `uncava_move_company_stage` | A company's stage, with its executives still at its old stage | `companies:write` |
@@ -171,8 +172,10 @@ schema, with the same JSON as text for clients that read only text.
   (`PUT /api/v1/workspace/external-writes`, `{"publicApi": false, "mcp": true}`). Both are off until then.
 - **Never more than you could do.** The change is checked against your access to the position on every call, as
   the screens check it, and lands in the executive's history as yours.
-- **Marked as changes.** These tools are `readOnlyHint: false` and `destructiveHint: true`, so a client that asks before
-  a change asks before these. Each one sets a value, so asking twice leaves the same result (`idempotentHint: true`).
+- **Marked as changes.** These tools are `readOnlyHint: false`, so a client that asks before a change asks before
+  these. The three that set a value are `destructiveHint: true` and `idempotentHint: true`: asking twice leaves the
+  same result. `uncava_add_candidate` only adds (`destructiveHint: false`), and is safe to retry only with its
+  `idempotency_key`.
 - **No removals.** Removing an executive needs a confirmation you give Uncava, never one the model can give itself,
   and that is not built yet. Use the public API's `DELETE`, which names the version it read.
 
