@@ -11,6 +11,11 @@ on:
         description: The release tag to deploy.
         required: true
         type: string
+      target:
+        description: legacy or eu — which stack the release is deployed to.
+        required: false
+        default: legacy
+        type: string
 
   workflow_dispatch:
     inputs:
@@ -18,6 +23,14 @@ on:
         description: Release tag to deploy, e.g. v1.4.0. Use this to redeploy or to roll back.
         required: true
         type: string
+      target:
+        description: Which stack to deploy to. eu reads its settings from the `eu` environment's variables.
+        required: false
+        default: legacy
+        type: choice
+        options:
+          - legacy
+          - eu
 
 # Two deploys of different commits racing each other would leave whichever finished last serving,
 # which is not necessarily the newer one. Queue them.
@@ -25,14 +38,13 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
-# Where the stack runs is a repository variable, so one workflow serves the legacy stack (the fallbacks below) and the
-# EU one (GCP_REGION=europe-west4, DB_NAME=uncava, CLOUD_SQL_INSTANCE=uncava-prod:europe-west4:uncava-prod-pg, ...).
+# Where the stack runs is a variable, so one workflow serves the legacy stack (the fallbacks in "Resolve the target
+# stack") and the EU one. `target: eu` binds the job to the `eu` GitHub environment, whose variables (GCP_PROJECT,
+# GCP_REGION=europe-west4, DB_NAME=uncava, CLOUD_SQL_INSTANCE=uncava-prod:europe-west4:uncava-prod-pg, ...) shadow the
+# repository's of the same name, so an EU rehearsal runs beside production without touching its variables.
 env:
   SERVICE: lightmove
-  REGION: ${{ vars.GCP_REGION || 'us-central1' }}
   AR_REPO: lightmove
-  DATABASE: ${{ vars.DB_NAME || 'lightmove' }}
-  CLOUD_SQL_INSTANCE: ${{ vars.CLOUD_SQL_INSTANCE || 'hak-talent-mapping:us-central1:bright-gcc' }}
   # The private PDF converter (ops/pdf-converter), deployed beside the API in REGION when PDF_CONVERTER_ENABLED=true.
   PDF_CONVERTER_SERVICE: pdf-converter
   # ops/gcp/bootstrap.sh's network with no route out; the converter's every packet goes into it.
@@ -41,6 +53,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: ${{ inputs.target == 'eu' && 'eu' || 'production' }}
 
     permissions:
       contents: read
@@ -58,6 +71,37 @@ jobs:
             v[0-9]*.[0-9]*.[0-9]*) ;;
             *) echo "::error::'${REF}' is not a release tag (vX.Y.Z)."; exit 1 ;;
           esac
+
+      # REGION, DATABASE and CLOUD_SQL_INSTANCE are written to the job's environment here rather than declared at the
+      # top: only a job bound to an environment sees that environment's variables.
+      - name: Resolve the target stack
+        env:
+          TARGET: ${{ inputs.target }}
+          CONFIGURED_REGION: ${{ vars.GCP_REGION }}
+          CONFIGURED_DATABASE: ${{ vars.DB_NAME }}
+          CONFIGURED_INSTANCE: ${{ vars.CLOUD_SQL_INSTANCE }}
+        run: |
+          REGION="${CONFIGURED_REGION:-us-central1}"
+          case "$TARGET" in
+            legacy) ;;
+            eu)
+              # An `eu` environment with its variables missing would fall back to the legacy values above and
+              # deploy the old stack while reporting success.
+              case "$REGION" in
+                europe-*) ;;
+                *) echo "::error::target=eu but GCP_REGION is '${REGION}'. Set the \`eu\` environment's variables."; exit 1 ;;
+              esac
+              if [ -z "$CONFIGURED_INSTANCE" ] || [ -z "$CONFIGURED_DATABASE" ]; then
+                echo "::error::target=eu needs DB_NAME and CLOUD_SQL_INSTANCE in the \`eu\` environment."; exit 1
+              fi
+              ;;
+            *) echo "::error::target must be legacy or eu, not '${TARGET}'."; exit 1 ;;
+          esac
+          {
+            echo "REGION=${REGION}"
+            echo "DATABASE=${CONFIGURED_DATABASE:-lightmove}"
+            echo "CLOUD_SQL_INSTANCE=${CONFIGURED_INSTANCE:-hak-talent-mapping:us-central1:bright-gcc}"
+          } >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
         with:
@@ -352,6 +396,9 @@ jobs:
           GOOGLE_CLOUD_EMBEDDING_LOCATION: ${{ vars.GOOGLE_CLOUD_EMBEDDING_LOCATION }}
           VPC_NETWORK: ${{ vars.VPC_NETWORK }}
           VPC_SUBNET: ${{ vars.VPC_SUBNET }}
+          # false on a stack serving a copy of production's data beside it (an EU rehearsal): its timers would send
+          # the same reminders and outreach, and drive the same Recall bots, a second time.
+          SCHEDULING_ENABLED: ${{ vars.SCHEDULING_ENABLED }}
           PDF_CONVERTER_URL: ${{ steps.pdf_converter.outputs.url }}
         run: |
           RESIDENCY_ENV="|DB_NAME=${DATABASE}|CLOUD_SQL_INSTANCE=${CLOUD_SQL_INSTANCE}"
@@ -360,6 +407,7 @@ jobs:
           [ -z "$GCP_PROJECT" ] || RESIDENCY_ENV="${RESIDENCY_ENV}|GOOGLE_CLOUD_PROJECT=${GCP_PROJECT}"
           [ -z "$GOOGLE_CLOUD_LOCATION" ] || RESIDENCY_ENV="${RESIDENCY_ENV}|GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION}"
           [ -z "$GOOGLE_CLOUD_EMBEDDING_LOCATION" ] || RESIDENCY_ENV="${RESIDENCY_ENV}|GOOGLE_CLOUD_EMBEDDING_LOCATION=${GOOGLE_CLOUD_EMBEDDING_LOCATION}"
+          [ -z "$SCHEDULING_ENABLED" ] || RESIDENCY_ENV="${RESIDENCY_ENV}|LIGHTMOVE_SCHEDULING_ENABLED=${SCHEDULING_ENABLED}"
           VPC_ARGS=()
           if [ -n "$VPC_NETWORK" ] && [ -n "$VPC_SUBNET" ]; then
             VPC_ARGS=(--network "${VPC_NETWORK}" --subnet "${VPC_SUBNET}" --vpc-egress private-ranges-only)
