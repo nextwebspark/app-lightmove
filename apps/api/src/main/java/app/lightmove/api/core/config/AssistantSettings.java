@@ -48,7 +48,12 @@ public record AssistantSettings(
         @DefaultValue("4") int toolParallelism,
 
         /** How long a model round is waited for before it is asked again; its last attempt is not held to it. */
-        @DefaultValue("12s") Duration roundPatience
+        @DefaultValue("12s") Duration roundPatience,
+        /**
+         * Off: the model is offered no change to propose. On, it may propose a capability's change, which a person
+         * confirms under the answer and which then runs as them through {@code CapabilityGate}.
+         */
+        @DefaultValue("false") boolean writesEnabled
 ) {
 
     public AssistantSettings {

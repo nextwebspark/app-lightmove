@@ -1,6 +1,7 @@
 package app.lightmove.api.mcp.service;
 
 import app.lightmove.api.core.security.apikey.ApiKeyScope;
+import app.lightmove.api.publicapi.capability.ReadCapabilities;
 import app.lightmove.api.core.security.apikey.PublicApiAuthorizer;
 import app.lightmove.api.mcp.constant.McpResponseFormat;
 import app.lightmove.api.mcp.dto.McpCandidatePage;
@@ -8,7 +9,6 @@ import app.lightmove.api.mcp.dto.McpCandidateRow;
 import app.lightmove.api.mcp.model.McpRowsPage;
 import app.lightmove.api.mcp.model.McpToolRefusal;
 import app.lightmove.api.mcp.model.McpToolScopes;
-import app.lightmove.api.publicapi.service.PublicReadService;
 import io.modelcontextprotocol.common.McpTransportContext;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class McpCandidateTools {
     static final String GET = "uncava_get_candidate";
 
     private final McpToolCalls calls;
-    private final PublicReadService reads;
+    private final ReadCapabilities capabilities;
     private final PublicApiAuthorizer authorizer;
     private final McpPaging paging;
 
@@ -53,9 +53,8 @@ public class McpCandidateTools {
                     + "every field", required = false) String response_format) {
         return calls.call(context, LIST, positionId, caller -> {
             McpResponseFormat format = McpResponseFormat.parse(response_format);
-            authorizer.requireProjectRead(caller.reader(), positionId);
             McpRowsPage<McpCandidateRow> page = paging.page(cursor, limit,
-                    (number, size) -> reads.candidates(caller.reader(), positionId, status, companyId, null, null,
+                    (number, size) -> capabilities.candidates(McpToolCalls.capabilityCallerOf(context), positionId, status, companyId, null, null,
                             number, size),
                     candidate -> McpCandidateRow.of(candidate, format.isDetailed()));
             return new McpCandidatePage(page.rows(), page.totalCount(), page.nextCursor(), page.notice());
@@ -90,9 +89,8 @@ public class McpCandidateTools {
             if (query == null || query.isBlank()) {
                 throw new McpToolRefusal("query is the text to search for, and cannot be empty.");
             }
-            authorizer.requireProjectRead(caller.reader(), positionId);
             McpRowsPage<McpCandidateRow> page = paging.page(cursor, limit,
-                    (number, size) -> reads.candidates(caller.reader(), positionId, status, null, query, stage,
+                    (number, size) -> capabilities.candidates(McpToolCalls.capabilityCallerOf(context), positionId, status, null, query, stage,
                             number, size),
                     candidate -> McpCandidateRow.of(candidate, format.isDetailed()));
             return new McpCandidatePage(page.rows(), page.totalCount(), page.nextCursor(), page.notice());
@@ -115,8 +113,8 @@ public class McpCandidateTools {
         return calls.call(context, GET, positionId, caller -> {
             McpResponseFormat format = McpResponseFormat.parse(response_format);
             authorizer.requireProjectRead(caller.reader(), positionId);
-            return McpCandidateRow.of(McpToolCalls.foundOr(() -> reads.candidate(caller.reader(), positionId,
-                    candidateId), "No executive " + candidateId + " is on this position. Find them with "
+            return McpCandidateRow.of(McpToolCalls.foundOr(() -> capabilities.candidate(McpToolCalls.capabilityCallerOf(context), positionId,
+                    candidateId).value(), "No executive " + candidateId + " is on this position. Find them with "
                     + "uncava_search_candidates or uncava_list_candidates."), format.isDetailed());
         }, candidate -> 1);
     }

@@ -837,3 +837,49 @@ V57 adds the `PLATFORM` role scope and `app_lm_user_platform_role` — written b
 mandate, read back only by its own download endpoint. Everything else (roles, hardening, grants) →
 `db-ops` skill.
 
+V250 opens the first writes through the public API and MCP (`docs/architecture/api-mcp-write-access-plan.md`). The
+key's scope CHECK widens to `candidates:write` and `companies:write`, held only by a `PERSONAL` key (a `SERVICE` key
+reads until it acts as a service account of its own); `app_lm_oauth_client` keeps V217's read-only list. Two booleans
+on `app_lm_workspace`, `public_api_writes_allowed` and `mcp_writes_allowed`, both `false` for every workspace, existing
+and new: the admin's switch for each door (`ExternalWriteSettingsService`), read by `CapabilityGate` on every write.
+
+V251 gives a workspace key a service account (`docs/architecture/api-mcp-write-access-plan.md` §5.6).
+`app_lm_user.kind` is `PERSON` or `SERVICE`; a `SERVICE` row has no password and an address under
+`service.uncava.invalid` (both by CHECK), is `ACTIVE`, and holds no membership, so it is in no roster, seat count or
+picker. `app_lm_api_key.service_user_id` names it, set exactly when the key is `SERVICE` (CHECK) and unique; every
+workspace key made before V251 was given one in the migration. The scope CHECK drops V250's personal-only rule for the
+write scopes.
+
+V252 adds `proposed_changes` and `changes_applied` (jsonb) to `app_lm_assistant_turn`: the changes the assistant
+proposed, each a capability, a target and a value, and what became of each once its person confirmed them
+(`docs/assistant-tools.md`, Proposing changes). Under the turn's existing policy.
+
+V253 is `app_lm_idempotency_record`, the public API's `Idempotency-Key` and the MCP create tools' `idempotency_key`
+(`PublicIdempotency`).
+- **Key:** one row per (`credential_id`, `idempotency_key`), keyed on that pair.
+- **Columns:** the `workspace_id`; a SHA-256 `fingerprint` of the route and the body; `status` (`IN_PROGRESS`, then
+  `DONE` with `response_status` and `response_body`, by CHECK); `expires_at`, 24 hours on.
+- **Lifecycle:** a failed first request deletes its row, so the retry runs.
+- **Security:** forced RLS as every tenant table has. The hourly sweep calls the `SECURITY DEFINER`
+  `app_lm_purge_expired_idempotency_records(at)`, which deletes rows past `expires_at` across every workspace and
+  nothing else.
+
+V254 widens the key scope CHECK to `tasks:read` and `tasks:write` (keys only; OAuth clients keep V217's list).
+
+V255 widens the key scope CHECK to `documents:read` and `documents:write` (keys only).
+
+V256 widens the key scope CHECK to `projects:write` (keys only).
+
+V257 adds `app_lm_assistant_turn.handoffs` (jsonb): the links under an answer to the screen where the person does
+what the assistant may not, each `{action, label, url}` built by `HandoffLinks`, never by the model. Under the turn's
+policy.
+
+V258 widens the key scope CHECK to `notes:read` and `notes:write` (keys only).
+
+V259 widens the key scope CHECK to `people:read` and `people:write` (keys only).
+
+V260 adds webhooks (`docs/webhooks.md`): `app_lm_webhook_endpoint` (an admin's HTTPS address, its events and its
+signing secret encrypted under `SecretCipher`) and `app_lm_webhook_delivery` (one event for one endpoint: payload,
+attempts, next attempt, outcome; kept 30 days). Both are under forced RLS. Two `SECURITY DEFINER` functions look across
+workspaces: `app_lm_workspaces_with_webhook_deliveries_due(at)` for the dispatcher, and
+`app_lm_purge_old_webhook_deliveries(before)` for the hourly sweep.

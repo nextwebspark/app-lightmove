@@ -536,6 +536,9 @@ public enum ErrorCode {
     ASSISTANT_PROPOSAL_ALREADY_ACCEPTED(HttpStatus.CONFLICT,
             "This proposal has already been filed"),
 
+    /** A second confirmation of a turn's proposed changes, or one sent while the first is still being made. */
+    ASSISTANT_CHANGES_ALREADY_CONFIRMED(HttpStatus.CONFLICT, "These changes have already been confirmed"),
+
     /** Nothing is spent: the deployment has no people-search provider configured. */
     EXECUTIVE_SOURCING_UNAVAILABLE(HttpStatus.CONFLICT,
             "Find executives is not set up on this deployment"),
@@ -822,6 +825,45 @@ public enum ErrorCode {
 
     /** A live key asking a route outside its scopes; the body names the scope as {@code requiredScope}. */
     API_KEY_SCOPE_MISSING(HttpStatus.FORBIDDEN, "This API key does not carry the scope this request needs"),
+
+    /** A workspace key changing something only a person changes, such as a task, without naming who it acts for. */
+    API_KEY_ON_BEHALF_OF_REQUIRED(HttpStatus.BAD_REQUEST,
+            "A workspace key changes this only for a member: send Uncava-On-Behalf-Of with their user id"),
+
+    /** {@code Uncava-On-Behalf-Of} from a personal key, or naming no active staff member of the key's workspace. */
+    API_KEY_ON_BEHALF_OF_INVALID(HttpStatus.BAD_REQUEST,
+            "Uncava-On-Behalf-Of must name an active staff member of this workspace, and only a workspace key may send it"),
+
+    /** A write through a key or an AI app in a workspace whose admin has not allowed that door to write. */
+    /** A workspace holds as many webhook endpoints as it may. */
+    WEBHOOK_ENDPOINT_LIMIT_REACHED(HttpStatus.CONFLICT,
+            "This workspace already has as many webhook endpoints as it may. Delete one first"),
+
+    /** No credential encryption key is configured, so no webhook's signing secret can be stored. */
+    WEBHOOK_SIGNING_UNAVAILABLE(HttpStatus.CONFLICT, "Webhooks cannot be signed on this deployment"),
+
+    EXTERNAL_WRITES_DISABLED(HttpStatus.FORBIDDEN,
+            "This workspace does not allow changes through this connection. An admin of the workspace can allow them"),
+
+    /** A destructive public route called without {@code If-Match}: a removal must name the version it saw. */
+    PRECONDITION_REQUIRED(HttpStatus.PRECONDITION_REQUIRED,
+            "Send If-Match with the ETag you read, so nothing changed since is removed"),
+
+    /** An {@code Idempotency-Key} whose first request is still running: retry once it has answered. */
+    IDEMPOTENCY_IN_PROGRESS(HttpStatus.CONFLICT,
+            "A request with this Idempotency-Key is still running. Retry once it has answered"),
+
+    /** An {@code Idempotency-Key} already used for a different request by the same credential. */
+    IDEMPOTENCY_KEY_REUSED(HttpStatus.UNPROCESSABLE_CONTENT,
+            "This Idempotency-Key was already used for a different request. Use a new key for a new request"),
+
+    /** An {@code Idempotency-Key} that is blank, longer than 255 characters, or not printable ASCII. */
+    IDEMPOTENCY_KEY_INVALID(HttpStatus.BAD_REQUEST,
+            "An Idempotency-Key is 1 to 255 printable characters, such as a UUID"),
+
+    /** An {@code If-Match} naming a version the row has moved past. */
+    PRECONDITION_FAILED(HttpStatus.PRECONDITION_FAILED,
+            "This record changed since you read it. Read it again and retry"),
 
     /** A universe read past {@code lightmove.export.*}: refused, never truncated, as the export is. */
     PUBLIC_API_UNIVERSE_TOO_LARGE(HttpStatus.BAD_REQUEST,

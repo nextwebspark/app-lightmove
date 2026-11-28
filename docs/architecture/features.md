@@ -1485,21 +1485,32 @@ time away never shows) until the `MEMBER_REMOVED` line that ended it; a failed s
 nowhere. Uncava staff's rows read as "Uncava", never a name
 or an address. Its index `(workspace_id, id DESC)` is `harden.sql`'s in production (V165 skips it there).
 
-`publicapi` is **the public API** (epic #690, `docs/public-api.md`): read-only JSON for an ATS, a BI tool or a
+`publicapi` is **the public API** (epic #690, `docs/public-api.md`): JSON for an ATS, a BI tool or a
 script, under `/api/v1/public/**` and nowhere else, documented as OpenAPI 3.1 at `/api/v1/public/openapi.json`
 with Swagger UI at `/api/v1/public/docs`. Its credential is an **API key** (V114 `app_lm_api_key`), made in
 **Settings → API keys**: personal (`uncava_pat_`, any staff member's own) or workspace (`uncava_svc_`,
 `WORKSPACE_MANAGE` only), with scopes and an expiry, stored as a SHA-256 hash and shown once. Keys ride their own
 security chain (an opaque-token resource server, `ApiKeyIntrospector`) and open no other route, as a session's
 token opens none of these. Every call re-reads the key and its owner: a personal key reads only positions its
-owner holds `WORK_VIEW` on (`PublicApiAuthorizer`, `@RequirePublicScope`, `@RequirePublicProjectRead`) and dies
+owner holds `WORK_VIEW` on (`ReadCapabilities` behind `CapabilityGate`, as every write is) and dies
 with their staff access; a workspace key reads its whole workspace. Each route reads through the service the
 screens use and narrows to public DTOs: `contacts` and `compensation` only with their own scopes, a model's
 unconfirmed guess sent as null, and no note, AI assessment, `added_by` or custom field ever. Every read is
 audited (`PUBLIC_API_READ`), budgets are per key and per IP, spent before the database
 (`lightmove.public-api.*`, per instance), and `PUBLIC_API_ENABLED=false` answers 404 for all of it. The
 contract is held by `docs/public-api/openapi.json`, which `PublicApiContractTest` regenerates and diffs, so a
-change to what integrations see is reviewed in its PR. `pairing` is the one place a stage's companies are
+change to what integrations see is reviewed in its PR. **Writes** (V250, `docs/architecture/api-mcp-write-access-plan.md`)
+are `@Capability` methods in `publicapi/capability`, each calling the service the screens call, shared by the public
+routes (`PublicWritesController`) and the MCP write tools (`McpWriteTools`) alike, and each behind `CapabilityGate`
+(`core/capability`): the deployment's switch for that door, the key's write scope (`candidates:write`,
+`companies:write`, a write bringing its read; a workspace key writes as its own service account, V251, and
+`Uncava-On-Behalf-Of` narrows it to a member), the workspace admin's own switch for keys and for
+AI apps (`PUT /workspace/external-writes`, both off by default), then the owner's live `ProjectAction`. Each call is a
+`CAPABILITY_CALL` audit line; an executive answers an `ETag` of its version, a removal needs `If-Match`, and an add
+(`POST …/candidates`, `uncava_add_candidate`) runs once per `Idempotency-Key` (V253, `PublicIdempotency`). The
+assistant is a third door onto the same capabilities: its model proposes (`ChangeProposalTools`, V252) and the
+person confirms each change, which then runs as them.
+`docs/public-api/capabilities.json` is the catalog's reviewed snapshot. `pairing` is the one place a stage's companies are
 paired with their executives — the talent map, the export and the public universe read all go through
 `StagePairingService`.
 

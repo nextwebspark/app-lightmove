@@ -169,6 +169,10 @@ public class TenantResolvers {
                 Timestamp.from(finishedBefore));
     }
 
+    public List<UUID> workspacesWithWebhookDeliveriesDue(Instant at) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_webhook_deliveries_due(?)", Timestamp.from(at));
+    }
+
     public List<UUID> workspacesWithNotificationEmailsDue(Instant at) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_notification_emails_due(?)", Timestamp.from(at));
     }

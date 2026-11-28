@@ -62,8 +62,9 @@ public class PasswordResetService {
         String normalised = EmailAddressValidator.normalise(email);
 
         users.findByEmail(normalised)
+                // A workspace key's account has no mailbox and no password to set: it never signs in (V251).
                 .filter(user -> user.getStatus() != UserStatus.SUSPENDED
-                        && user.getStatus() != UserStatus.DELETED)
+                        && user.getStatus() != UserStatus.DELETED && !user.isServiceAccount())
                 .ifPresentOrElse(
                         user -> sendResetEmail(user, request),
                         () -> log.debug("Password reset requested for unknown or ineligible address"));

@@ -51,7 +51,9 @@ public record McpSettings(
         /** Refused credentials per address: the one budget an address gets, since a hosted client's is shared. */
         @DefaultValue("30") int refusalsPerMinutePerIp,
         /** The most characters of JSON one tool result carries, about 25k tokens; past it a page is cut, never sent. */
-        @DefaultValue("90000") int maxResultChars
+        @DefaultValue("90000") int maxResultChars,
+        /** Off: no write tool is listed or callable. On, a workspace's admin still decides whether AI apps may write. */
+        @DefaultValue("false") boolean writesEnabled
 ) {
 
     /** Where the MCP server is mounted, and the default resource every token is minted for. */

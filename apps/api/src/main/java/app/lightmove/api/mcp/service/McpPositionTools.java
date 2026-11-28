@@ -1,14 +1,13 @@
 package app.lightmove.api.mcp.service;
 
 import app.lightmove.api.core.security.apikey.ApiKeyScope;
-import app.lightmove.api.core.security.apikey.PublicApiAuthorizer;
+import app.lightmove.api.publicapi.capability.ReadCapabilities;
 import app.lightmove.api.mcp.constant.McpResponseFormat;
 import app.lightmove.api.mcp.dto.McpPositionPage;
 import app.lightmove.api.mcp.dto.McpPositionRow;
 import app.lightmove.api.mcp.model.McpRowsPage;
 import app.lightmove.api.mcp.model.McpToolScopes;
 import app.lightmove.api.publicapi.dto.PublicPositionSummary;
-import app.lightmove.api.publicapi.service.PublicReadService;
 import io.modelcontextprotocol.common.McpTransportContext;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -26,8 +25,7 @@ public class McpPositionTools {
     static final String SUMMARY = "uncava_get_position_summary";
 
     private final McpToolCalls calls;
-    private final PublicReadService reads;
-    private final PublicApiAuthorizer authorizer;
+    private final ReadCapabilities capabilities;
     private final McpPaging paging;
 
     @McpTool(name = SEARCH, generateOutputSchema = true, title = "Search positions",
@@ -49,7 +47,7 @@ public class McpPositionTools {
         return calls.call(context, SEARCH, null, caller -> {
             McpResponseFormat format = McpResponseFormat.parse(response_format);
             McpRowsPage<McpPositionRow> page = paging.page(cursor, limit,
-                    (number, size) -> reads.projects(caller.reader(), title, number, size),
+                    (number, size) -> capabilities.projects(McpToolCalls.capabilityCallerOf(context), title, number, size),
                     project -> McpPositionRow.of(project, format.isDetailed()));
             return new McpPositionPage(page.rows(), page.totalCount(), page.nextCursor(), page.notice());
         }, page -> page.positions().size());
@@ -68,8 +66,7 @@ public class McpPositionTools {
             String response_format) {
         return calls.call(context, GET, positionId, caller -> {
             McpResponseFormat format = McpResponseFormat.parse(response_format);
-            authorizer.requireProjectRead(caller.reader(), positionId);
-            return McpPositionRow.of(reads.project(caller.reader(), positionId), format.isDetailed());
+            return McpPositionRow.of(capabilities.project(McpToolCalls.capabilityCallerOf(context), positionId), format.isDetailed());
         }, position -> 1);
     }
 
@@ -85,8 +82,7 @@ public class McpPositionTools {
             McpTransportContext context,
             @McpToolParam(description = "The position's id, from uncava_search_positions") UUID positionId) {
         return calls.call(context, SUMMARY, positionId, caller -> {
-            authorizer.requireProjectRead(caller.reader(), positionId);
-            return reads.summary(caller.reader(), positionId);
+            return capabilities.summary(McpToolCalls.capabilityCallerOf(context), positionId);
         }, summary -> 1);
     }
 }

@@ -122,6 +122,12 @@ public class TaskService {
         return single(task, true);
     }
 
+    /** The position a task belongs to, so a route naming a position holds the task to it. */
+    @Transactional(readOnly = true)
+    public UUID projectOf(UUID workspaceId, UUID taskId) {
+        return tasks.requireInWorkspace(taskId, workspaceId).getProjectId();
+    }
+
     @Transactional
     public TaskResponse update(UUID userId, UUID workspaceId, UUID taskId, UpdateTaskRequest request,
                                HttpServletRequest httpRequest) {

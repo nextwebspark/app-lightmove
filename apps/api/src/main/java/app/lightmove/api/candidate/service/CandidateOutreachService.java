@@ -7,6 +7,7 @@ import app.lightmove.api.candidate.dto.CandidateContactsDto;
 import app.lightmove.api.candidate.dto.CandidateStatusTargetDto;
 import app.lightmove.api.candidate.model.AttachableDocument;
 import app.lightmove.api.candidate.model.Candidate;
+import app.lightmove.api.candidate.model.CandidateStatusChanged;
 import app.lightmove.api.candidate.model.CandidateContact;
 import app.lightmove.api.candidate.model.CandidateDossier;
 import app.lightmove.api.candidate.model.CandidateStatusDefinition;
@@ -31,6 +32,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,6 +53,7 @@ public class CandidateOutreachService {
     private final StatusAutomationService automations;
     private final PersonDocumentService documents;
     private final CandidateResponseMapper responses;
+    private final ApplicationEventPublisher events;
 
     /** The named executives plus everyone mapped at the named companies, each once, in that order. */
     @Transactional(readOnly = true)
@@ -203,6 +206,10 @@ public class CandidateOutreachService {
             // The rule moved them, not the actor: the line names the rule, and the actor is whose act set it off.
             activity.record(candidate, actor, PersonActivityKind.STATUS_CHANGED,
                     PersonActivityDetails.statusChange(was, target.get()).and("automation", trigger));
+            // An automation's move: a webhook names no actor, since the rule moved them, not whoever set it off.
+            events.publishEvent(new CandidateStatusChanged(workspaceId, candidate.getProjectId(), candidate.getId(),
+                    candidate.getPerson().getId(), was.getStatusKey(), target.get().getStatusKey(),
+                    target.get().getLabel(), target.get().isOutOfProcess(), null));
         }
     }
 

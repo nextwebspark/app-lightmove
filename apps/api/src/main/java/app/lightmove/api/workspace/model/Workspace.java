@@ -139,6 +139,14 @@ public class Workspace extends BaseEntity {
     @Column(nullable = false, length = 32)
     private WorkspaceStatus status = WorkspaceStatus.ACTIVE;
 
+    /** Whether personal keys holding a write scope may change data through the public API (V250). */
+    @Column(name = "public_api_writes_allowed", nullable = false)
+    private boolean publicApiWritesAllowed;
+
+    /** Whether AI apps connected over MCP may change data (V250). */
+    @Column(name = "mcp_writes_allowed", nullable = false)
+    private boolean mcpWritesAllowed;
+
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
@@ -215,6 +223,12 @@ public class Workspace extends BaseEntity {
 
     public WorkspaceAiControls getAiControls() {
         return new WorkspaceAiControls(aiInferGender, aiInferNationality, aiDraftAssessments, aiEnrichAutomatically);
+    }
+
+    /** The one write of the external-write switches, so every change passes the audited path that calls it. */
+    public void changeExternalWrites(boolean publicApi, boolean mcp) {
+        this.publicApiWritesAllowed = publicApi;
+        this.mcpWritesAllowed = mcp;
     }
 
     /** The one write of the AI switches, so every change passes the audited path that calls it. */

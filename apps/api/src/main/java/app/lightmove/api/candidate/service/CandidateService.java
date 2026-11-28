@@ -21,6 +21,8 @@ import app.lightmove.api.candidate.dto.UpdateCandidateStatusRequest;
 import app.lightmove.api.candidate.dto.UpdateCandidateTriageStatusRequest;
 import app.lightmove.api.candidate.model.AiBackgroundSource;
 import app.lightmove.api.candidate.model.Candidate;
+import app.lightmove.api.candidate.model.CandidateAdded;
+import app.lightmove.api.candidate.model.CandidateStatusChanged;
 import app.lightmove.api.candidate.model.CandidateAiEnrichRequested;
 import app.lightmove.api.candidate.model.CandidateAttribution;
 import app.lightmove.api.candidate.model.CandidateCapturedEvent;
@@ -93,6 +95,7 @@ import java.util.function.Function;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -670,6 +673,10 @@ public class CandidateService {
         CandidateStatusDefinition from = candidate.getStatus();
         if (candidate.moveTo(to)) {
             candidate.giveExitReasonIfAny(reason, note, userId);
+            events.publishEvent(new CandidateStatusChanged(candidate.getPerson().getWorkspaceId(),
+                    candidate.getProjectId(), candidate.getId(), candidate.getPerson().getId(),
+                    from == null ? null : from.getStatusKey(), to.getStatusKey(), to.getLabel(), to.isOutOfProcess(),
+                    userId));
             activity.record(candidate, userId, PersonActivityKind.STATUS_CHANGED,
                     PersonActivityDetails.statusChange(from, to)
                             .and("reason", reason == null ? null : reason.getLabel()));
@@ -840,6 +847,31 @@ public class CandidateService {
     public Set<UUID> companiesWithExecutivesOf(UUID workspaceId, UUID projectId) {
         projects.requireInWorkspace(projectId, workspaceId);
         return candidates.findTriageCompanyIdsByProjectId(projectId);
+    }
+
+    /**
+     * Custom-column values only, the named ones set or cleared and every other kept: what the grid's cell edit does,
+     * without re-sending a whole profile whose contacts a partial body would wipe.
+     */
+    @Transactional
+    public void editCustomFields(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
+                                 Map<String, String> customFields, HttpServletRequest httpRequest) {
+        projects.requireInWorkspace(projectId, workspaceId);
+        Candidate candidate = candidates.requireInProject(candidateId, projectId);
+        candidate.describeCustomFields(customColumns.applyTo(projectId, CustomColumnTarget.CANDIDATE,
+                candidate.getCustomFields(), customFields));
+        stream.publish(projectId, ProjectStreamKind.CANDIDATE_EDITED);
+        audit.projectEvent(ProjectEventType.CANDIDATE_UPDATED, userId, workspaceId, projectId, httpRequest)
+                .detail("candidateId", candidateId.toString())
+                .detail("customFieldsOnly", "true")
+                .record();
+    }
+
+    /** The row's version, which the public API answers as the executive's ETag. */
+    @Transactional(readOnly = true)
+    public long versionOf(UUID workspaceId, UUID projectId, UUID candidateId) {
+        projects.requireInWorkspace(projectId, workspaceId);
+        return candidates.requireInProject(candidateId, projectId).getVersion();
     }
 
     /** Confirms the candidate is one of this workspace's before an AI enrichment is paid for. */
@@ -1170,8 +1202,22 @@ public class CandidateService {
     @Transactional
     public void remove(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId, boolean withCompany,
                        boolean withFiledCompany, HttpServletRequest httpRequest) {
+        remove(userId, workspaceId, projectId, candidateId, withCompany, withFiledCompany, null, httpRequest);
+    }
+
+    /**
+     * {@link #remove} only while the row is still at {@code expectedVersion}, the version its caller read: a removal
+     * named from a stale view is refused rather than taking someone whose place has moved since. A change committed
+     * between this read and the delete fails the delete's own version check.
+     */
+    @Transactional
+    public void remove(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId, boolean withCompany,
+                       boolean withFiledCompany, @Nullable Long expectedVersion, HttpServletRequest httpRequest) {
         projects.requireInWorkspace(projectId, workspaceId);
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
+        if (expectedVersion != null && candidate.getVersion() != expectedVersion) {
+            throw ApiException.of(ErrorCode.PRECONDITION_FAILED);
+        }
         UUID companyId = candidate.getTriageCompanyId();
         boolean asksForCompany = companyId != null
                 && (withCompany || withFiledCompany && candidate.isCompanyFiledForThem());
@@ -1302,6 +1348,9 @@ public class CandidateService {
         Candidate candidate = candidates.save(Candidate.mapped(projectId, userId, triageCompanyId,
                 triageStatusOfCompany(projectId, triageCompanyId), person, source, status, details));
         candidate.giveExitReasonIfAny(reason, exitNote, userId);
+        // Every door that maps someone files here (the Add form, a capture, research, an import), so a webhook hears
+        // each one once.
+        events.publishEvent(new CandidateAdded(workspaceId, projectId, candidate.getId(), person.getId(), userId));
         activity.record(candidate, userId,
                 known.isPresent() ? PersonActivityKind.MAPPED : PersonActivityKind.ADDED_TO_POOL,
                 PersonActivityDetails.of("door", source).and("reason", reason == null ? null : reason.getLabel()));
@@ -1387,6 +1436,7 @@ public class CandidateService {
                 continue;
             }
             Candidate candidate = candidates.save(Candidate.mappedFromPool(projectId, userId, person, startingStatus));
+            events.publishEvent(new CandidateAdded(workspaceId, projectId, candidate.getId(), person.getId(), userId));
             activity.record(candidate, userId, PersonActivityKind.MAPPED,
                     PersonActivityDetails.of("door", CandidateSource.MANUAL));
             employerResolver.knownEmployerOf(workspaceId, person, rows).ifPresentOrElse(
