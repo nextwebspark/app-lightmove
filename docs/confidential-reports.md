@@ -11,8 +11,8 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 | 1 | Expected package, mobility and availability on the record (`MoveExpectations`, V249) | Built |
 | 2 | The PDF converter, and Download as PDF for any Word document (`core/pdf`; `candidate-documents.md`) | Built |
 | 3.1 | The Standard template, the Word renderer, Standard's branding in Settings (V257) | Built |
-| 3.2a | Creating a report: the draft and its sources, the AI's two reads, Create into Documents (V258) | **Built** |
-| 3.2b | The create dialog, the review panel and the Assessment card | Next |
+| 3.2a | Creating a report: the draft and its sources, the AI's two reads, Create into Documents (V258) | Built |
+| 3.2b | The create dialog, the review panel and the Assessment card | **Built** |
 | 3.3 | Documents attached at the end of the PDF | Later |
 | 4 | Uploaded templates, mapped once by AI and confirmed by an admin | Later |
 
@@ -217,6 +217,10 @@ both read contacts redacted (`ContactRedaction`), and compensation never reaches
   passages, and code keeps a part only where one is found in the material. A guard refusal is asked again without the
   transcripts; refused again, nothing is written.
 
+Both prompts have an eval subject and a synthetic pack in the platform console (`docs/eval/README.md`):
+`CvFactsEvalSubject` with `CvFactsChecks`, `ReportNarrativeEvalSubject` with `ReportNarrativeChecks` and a judge rubric,
+both checked on the model's own answer before the code drops anything.
+
 `VerbatimText` does the comparing: case, whitespace, curly quotes and long dashes folded. Neither prompt sees another
 report: a filed confidential report is left out of `CandidateMaterialService`'s material.
 
@@ -256,6 +260,23 @@ fails `processingRestricted`.
 **Audit.** `CONFIDENTIAL_REPORT_REQUESTED` (with `cvSent` and `aiAllowed`), `CONFIDENTIAL_REPORT_CREATED` (with the
 document), `CONFIDENTIAL_REPORT_DISCARDED`; the filing itself is the document's own `PERSON_DOCUMENT_ADDED` or
 `PERSON_DOCUMENT_VERSION_ADDED`.
+
+**Screens** (`features/confidentialreports`; `PositionExecutiveAssessment.dc.html`, `PositionConfidentialReport.dc.html`).
+
+- **The Assessment tab's card** (`ConfidentialReportCard`), under the scores, follows the report: Create confidential
+  report; Creating the draft (polled every 2 s while the server drafts); Draft ready with what waits (Review draft, ⋯
+  Discard draft); created, with PDF (where the converter takes Word) and DOCX downloads of the filed document and ⋯ Edit
+  and re-create, Start a new draft, Open in Documents; failed, with why and Try again.
+- **Create** (`CreateConfidentialReportDialog`): Standard, and the CV — every file of every CV, the primary CV's latest
+  first, or No CV. With none on file it says so and offers Upload a CV, filed as the person's CV. A retry after
+  `cvUnreadable` starts from no CV.
+- **Review** (`ConfidentialReportReview`): every value in the report's order with its source chip (Record, Position,
+  CV, Assessment, AI wrote, Call, You; Needs input, Pick one), Where this came from for its passages, and the notices.
+  A disagreement is radio choices; a blank part says it is left out. The package and the consultant are shown as the
+  record and the caller's profile hold them, the competencies as the Assessment tab scores them, none editable here.
+  Create is held while a value waits to be picked or the name is blank. Keep as draft, the close button and Escape all
+  keep the edits; only what was touched is sent, so everything else keeps its source.
+- Not yet: the mockup's Preview PDF, the Attach at the end list (step 3.3) and Create from another template (step 4).
 
 ## Data protection
 

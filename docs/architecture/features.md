@@ -271,8 +271,8 @@ queues a draft that `ConfidentialReportWorker` fills from the record, the chosen
 every item checked word for word against the CV), the Assessment tab's report, calls nobody has applied and, for the
 parts nobody wrote, `confidential-report-narrative` (each part citing passages the code finds in the material);
 the researcher picks wherever the record and a call disagree, and Create renders Standard into the person's Documents
-(`CONFIDENTIAL_REPORT`, a version per re-create), with the package and scores read live. The Assessment tab's screens
-are the next step.
+(`CONFIDENTIAL_REPORT`, a version per re-create), with the package and scores read live. The Assessment tab's card
+draws each state, and its review panel shows every value with its source chip for the researcher to settle and create.
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads

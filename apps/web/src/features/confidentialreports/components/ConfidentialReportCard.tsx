@@ -1,0 +1,373 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { Icon, ICONS } from "../../../components/layout/Icon";
+import { ActionMenu, MenuItem } from "../../../components/ui/ActionMenu";
+import { Button, useToast } from "../../../components/ui";
+import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
+import { cn } from "../../../lib/cn";
+import { messageFor } from "../../../lib/errorCodes";
+import { countOf, formatInstantDate } from "../../../lib/format";
+import { saveBlob } from "../../../lib/saveBlob";
+import { DOCUMENTS_KEY, documentContent, documentPdf, listDocuments } from "../../candidates/api/documentsApi";
+import type { CandidateCompensation, PersonDocumentVersion } from "../../candidates/api/types";
+import type { CandidateScorecard } from "../../candidates/api/scorecardTypes";
+import type { ConfidentialReport, ConfidentialReportFailure } from "../api/types";
+import { stateOf } from "../lib/reportDraft";
+import { isDrafting, useConfidentialReport } from "../lib/useConfidentialReport";
+import { ConfidentialReportReview } from "./ConfidentialReportReview";
+import { CreateConfidentialReportDialog } from "./CreateConfidentialReportDialog";
+
+const FAILURES: Record<ConfidentialReportFailure, string> = {
+  cvUnreadable:
+    "The CV couldn't be read — it may be a scanned image. Choose another CV, or create the draft from the record alone.",
+  aiUnavailable: "The AI couldn't answer just now. Try again in a moment.",
+  processingRestricted: "Processing of this person's data is restricted, so nothing was read or drafted.",
+  stoppedUnexpectedly: "The draft stopped before it finished. Try again.",
+};
+
+/**
+ * The Assessment tab's confidential report (`PositionExecutiveAssessment.dc.html`): the latest one for this person on
+ * this position, from Create through drafting and review to the document it was filed as. Staff only.
+ */
+export function ConfidentialReportCard({
+  projectId,
+  candidateId,
+  candidateName,
+  positionTitle,
+  compensation,
+  scorecard,
+  onOpenDocuments,
+}: {
+  projectId: string;
+  candidateId: string;
+  candidateName: string;
+  positionTitle: string;
+  compensation: CandidateCompensation | null;
+  scorecard: CandidateScorecard | undefined;
+  onOpenDocuments?: () => void;
+}) {
+  const actions = useConfidentialReport(projectId, candidateId);
+  const toast = useToast();
+  const [dialog, setDialog] = useState<"none" | "create" | "review" | "discard">("none");
+  const report = actions.report.data;
+
+  if (actions.report.isError) {
+    return (
+      <Frame>
+        <p className="text-meta text-u-text3">{messageFor(actions.report.error)}</p>
+      </Frame>
+    );
+  }
+  if (!report) return null;
+
+  const openCreate = () => {
+    actions.start.reset();
+    setDialog("create");
+  };
+
+  return (
+    <>
+      <Frame>
+        {report.status === "none" && (
+          <Row
+            glyph={<Glyph />}
+            title="Confidential report"
+            line="The report the client reads on this candidate, in your firm's template — from the CV, the record, your calls and this assessment."
+          >
+            <Button size="xs" onClick={openCreate}>
+              Create confidential report
+            </Button>
+          </Row>
+        )}
+        {isDrafting(report.status) && (
+          <div role="status" className="flex items-center gap-3">
+            <span className="grid size-8 flex-none place-items-center">
+              <span className="size-4 animate-spin rounded-full border-2 border-u-border-strong border-t-u-accent" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-note font-semibold text-u-text">Creating the draft</div>
+              <div className="mt-0.5 text-meta text-u-text3">
+                Reading the CV, the record, your calls and this assessment. It keeps going if you close the drawer.
+              </div>
+            </div>
+          </div>
+        )}
+        {report.status === "review" && (
+          <Row glyph={<Glyph />} title="Confidential report" line={reviewLineOf(report)} mono>
+            <Button size="xs" onClick={() => setDialog("review")}>
+              Review draft
+            </Button>
+            <ActionMenu label="More for this draft" triggerClassName="size-[30px] border-u-border-strong">
+              {(close) =>
+                report.documentId ? (
+                  <MenuItem
+                    icon={ICONS.fileText}
+                    note="The report created before this draft stays there"
+                    disabled={!onOpenDocuments}
+                    onSelect={() => {
+                      close();
+                      onOpenDocuments?.();
+                    }}
+                  >
+                    Open in Documents
+                  </MenuItem>
+                ) : (
+                  <MenuItem
+                    icon={ICONS.trash}
+                    tone="danger"
+                    onSelect={() => {
+                      close();
+                      setDialog("discard");
+                    }}
+                  >
+                    Discard draft
+                  </MenuItem>
+                )
+              }
+            </ActionMenu>
+          </Row>
+        )}
+        {report.status === "created" && (
+          <CreatedRow
+            report={report}
+            actions={actions}
+            onEdit={() => setDialog("review")}
+            onStartAgain={openCreate}
+            onOpenDocuments={onOpenDocuments}
+          />
+        )}
+        {report.status === "failed" && (
+          <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+            <span className="grid size-8 flex-none place-items-center rounded-u-control bg-u-offlimits-tint text-u-offlimits">
+              <Icon d={ICONS.warning} size={15} />
+            </span>
+            <div className="min-w-44 flex-1">
+              <div className="text-note font-semibold text-u-text">Couldn't create the draft</div>
+              <div className="mt-0.5 text-meta text-u-text3">
+                {report.failure ? FAILURES[report.failure] : FAILURES.stoppedUnexpectedly}
+              </div>
+            </div>
+            <Button size="xs" variant="secondary" onClick={openCreate}>
+              Try again
+            </Button>
+          </div>
+        )}
+      </Frame>
+
+      <CreateConfidentialReportDialog
+        open={dialog === "create"}
+        candidateName={candidateName}
+        positionTitle={positionTitle}
+        actions={actions}
+        preferredCvVersionId={retryCvOf(report)}
+        onClose={() => setDialog("none")}
+      />
+      {report.draft && (
+        <ConfidentialReportReview
+          open={dialog === "review"}
+          report={report}
+          candidateName={candidateName}
+          positionTitle={positionTitle}
+          compensation={compensation}
+          scorecard={scorecard}
+          actions={actions}
+          onClose={() => setDialog("none")}
+          onCreated={() => {
+            setDialog("none");
+            toast.success("Confidential report created. It is in Documents.");
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={dialog === "discard"}
+        title="Discard this draft?"
+        confirmLabel="Discard draft"
+        pending={actions.discard.isPending}
+        onConfirm={() =>
+          actions.discard.mutate(undefined, {
+            onSuccess: () => setDialog("none"),
+            onError: (failure) => {
+              setDialog("none");
+              toast.error(messageFor(failure));
+            },
+          })
+        }
+        onClose={() => setDialog("none")}
+      >
+        The values and your changes to them go. Nothing in the record changes.
+      </ConfirmDialog>
+    </>
+  );
+}
+
+function CreatedRow({
+  report,
+  actions,
+  onEdit,
+  onStartAgain,
+  onOpenDocuments,
+}: {
+  report: ConfidentialReport;
+  actions: ReturnType<typeof useConfidentialReport>;
+  onEdit: () => void;
+  onStartAgain: () => void;
+  onOpenDocuments?: () => void;
+}) {
+  const toast = useToast();
+  const documents = useQuery({
+    queryKey: DOCUMENTS_KEY(actions.scope),
+    queryFn: ({ signal }) => listDocuments(actions.scope, signal),
+  });
+  const document = documents.data?.find((each) => each.id === report.documentId);
+  const latest: PersonDocumentVersion | undefined = document?.versions[0];
+
+  const download = async (format: "pdf" | "docx") => {
+    if (!document || !latest) return;
+    try {
+      const blob =
+        format === "pdf"
+          ? await documentPdf(actions.scope, document.id, latest.id)
+          : await documentContent(actions.scope, document.id, latest.id, false);
+      saveBlob(blob, format === "pdf" ? latest.fileName.replace(/\.docx$/i, ".pdf") : latest.fileName);
+    } catch (failure) {
+      toast.error(messageFor(failure));
+    }
+  };
+
+  const meta = latest
+    ? ["Standard", `v${latest.versionNo}`, latest.uploadedByName, formatInstantDate(latest.uploadedAt)]
+        .filter(Boolean)
+        .join(" · ")
+    : document === undefined && documents.isSuccess
+      ? "Removed from Documents — create it again to file a new copy"
+      : "Standard";
+
+  return (
+    <Row
+      glyph={
+        <span className="grid h-[38px] w-8 flex-none place-items-end justify-center rounded-sm border border-u-border bg-u-accent-tint pb-1 font-mono text-eyebrow font-bold uppercase tracking-tight text-u-accent">
+          docx
+        </span>
+      }
+      title="Confidential report"
+      line={meta}
+      mono
+    >
+      {latest?.pdfConvertible && (
+        <Button size="xs" variant="secondary" title="PDF of the report" onClick={() => void download("pdf")}>
+          <Icon d={ICONS.download} size={12} />
+          PDF
+        </Button>
+      )}
+      {latest && (
+        <Button
+          size="xs"
+          variant="secondary"
+          title="DOCX, the report alone — to edit in Word"
+          onClick={() => void download("docx")}
+        >
+          <Icon d={ICONS.download} size={12} />
+          DOCX
+        </Button>
+      )}
+      <ActionMenu label="More for this report" width={260} triggerClassName="size-[30px] border-u-border-strong">
+        {(close) => (
+          <>
+            <MenuItem
+              icon={ICONS.pencil}
+              note="Change the values and create it again, as the next version"
+              onSelect={() => {
+                close();
+                onEdit();
+              }}
+            >
+              Edit and re-create
+            </MenuItem>
+            <MenuItem
+              icon={ICONS.file}
+              note="Read the sources again; your edits to this draft are replaced"
+              onSelect={() => {
+                close();
+                onStartAgain();
+              }}
+            >
+              Start a new draft
+            </MenuItem>
+            {onOpenDocuments && (
+              <MenuItem
+                icon={ICONS.fileText}
+                onSelect={() => {
+                  close();
+                  onOpenDocuments();
+                }}
+              >
+                Open in Documents
+              </MenuItem>
+            )}
+          </>
+        )}
+      </ActionMenu>
+    </Row>
+  );
+}
+
+/** A retry offers the CV the failed draft read, except the one that could not be read; otherwise the primary CV. */
+function retryCvOf(report: ConfidentialReport): string | null | undefined {
+  if (report.status !== "failed") return undefined;
+  return report.failure === "cvUnreadable" ? null : report.cvVersionId;
+}
+
+/** "Draft ready · 1 value to settle · 2 empty", or that nothing waits. */
+export function reviewLineOf(report: ConfidentialReport): string {
+  const fields = report.draft?.fields ?? [];
+  const unsettled = fields.filter((field) => stateOf(field, undefined) === "unsettled").length;
+  const empty = fields.filter((field) => stateOf(field, undefined) === "empty").length;
+  const waits = [unsettled ? `${countOf(unsettled, "value")} to settle` : null, empty ? `${empty} empty` : null].filter(
+    Boolean,
+  );
+  return `Draft ready · ${waits.join(" · ") || "nothing waits on you"}`;
+}
+
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-screen-label="Confidential report"
+      className="relative mt-3 rounded-lg border border-u-border-strong bg-u-surface px-3.5 py-3"
+    >
+      {children}
+    </div>
+  );
+}
+
+function Glyph() {
+  return (
+    <span className="grid size-8 flex-none place-items-center rounded-u-control bg-u-inferred-tint text-u-inferred">
+      <Icon d={ICONS.fileText} size={15} />
+    </span>
+  );
+}
+
+function Row({
+  glyph,
+  title,
+  line,
+  mono = false,
+  children,
+}: {
+  glyph: ReactNode;
+  title: string;
+  line: string;
+  mono?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+      {glyph}
+      <div className="min-w-44 flex-1">
+        <div className="text-note font-semibold text-u-text">{title}</div>
+        <div className={cn("mt-0.5 text-meta text-u-text3", mono && "font-mono")}>{line}</div>
+      </div>
+      <div className="flex flex-none items-center gap-1.5">{children}</div>
+    </div>
+  );
+}
