@@ -295,7 +295,7 @@ is held back rather than sent (the step does not save until it is named) and the
 | Field | Client | Server | Shown as |
 |---|---|---|---|
 | Import file | — | ≤ 10 MB, ≤ 5000 rows, type by bytes | sentence |
-| ☐ Import cells | — | bypass the drawer's rules; dropped silently (a currency no ISO code reads as is not written; an email cell not shaped like an address is dropped, never matched on) | row list (leaks internal text; a database race reads as a fixed sentence) |
+| ☐ Import cells | — | bypass the drawer's rules; dropped silently (a currency no ISO code reads as is not written; an email cell not shaped like an address is dropped, never matched on; a row's currency and package figures are not written over a held expected package in another currency, or in none) | row list (leaks internal text; a database race reads as a fixed sentence) |
 | Import "New column" name | Import held while blank | blank label defines nothing | field |
 | Import enrichment box | ticked by default; disabled + unticked with no mapped LinkedIn column or over `autoEnrichLimit` links; warns over `allowanceLeft` | absent = no; over `spreadsheet-import.max-auto-enrich` distinct links `IMPORT_ENRICHMENT_TOO_LARGE` (field `enrich`), over fair use `FAIR_USE_REACHED`, both before any row is written | field |
 | Export cells | — | formula starters defused | — |
@@ -322,6 +322,6 @@ is held back rather than sent (the step does not save until it is named) and the
 | Suggest changes: notice period (edited) | the five options as a select | one of None, 1, 2, 3 or 6 months | under the change's row |
 | Suggest changes: location (edited) | city input (`maxLength` 120) and the country box | country the catalog resolves; city ≤ 120 | under the change's row |
 | Suggest changes: motivation, expected package, task (edited) | text box (`maxLength` 1,000; a task one line, 200) | not blank; ≤ 1,000 (a task ≤ 200, one line); the Motivation section ≤ 4,000 after the call's words are added | under the change's row; nothing is saved |
-| Suggest changes: package | one tick per figure; unticking every figure unticks the change | at least one figure; a known three-letter currency; figures ≥ 0; not over a figure held in another currency (`NOTETAKER_SUGGESTION_UNAVAILABLE`) | under the change's row / toast |
+| Suggest changes: package | one tick per figure; unticking every figure unticks the change | at least one figure; a known three-letter currency; figures ≥ 0; not over a figure held in another currency, nor while an expected package is held in another currency or in none (`NOTETAKER_SUGGESTION_UNAVAILABLE`) | under the change's row / toast |
 | Interview plan: a question | text box in place, `maxLength` 140, one row | not blank; ≤ 400 (a plan saved before the one-line rule still saves); ≤ 40 questions in a plan; a drafted question is cut to 120 at a word; Save stays off while one is blank | under the field / toast |
 | ☐ Assistant question | no `maxLength` | ≤ 4000 | nothing shown |

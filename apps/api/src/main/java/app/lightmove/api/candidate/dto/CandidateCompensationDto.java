@@ -40,4 +40,9 @@ public record CandidateCompensationDto(
 
         @Valid
         MoveExpectationsDto expectations
-) {}
+) {
+
+    public boolean wouldRelabelExpectations(String newCurrency) {
+        return expectations != null && expectations.toExpectations().wouldRelabel(currency, newCurrency);
+    }
+}

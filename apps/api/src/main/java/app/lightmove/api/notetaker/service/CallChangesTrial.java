@@ -1,6 +1,7 @@
 package app.lightmove.api.notetaker.service;
 
 import app.lightmove.api.candidate.model.CallHeldFields;
+import app.lightmove.api.candidate.model.MoveExpectations;
 import app.lightmove.api.core.llm.service.PromptTrial;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +15,7 @@ class CallChangesTrial implements PromptTrial {
     private static final UUID RELOCATION_TAG = UUID.fromString("00000000-0000-4000-8000-000000000001");
 
     private static final CallHeldFields HELD = new CallHeldFields("3 months", "AED", 900_000L, null, null, null,
-            "Dubai", "United Arab Emirates", null, RELOCATION_TAG, false, false);
+            "Dubai", "United Arab Emirates", null, RELOCATION_TAG, false, MoveExpectations.unknown());
 
     private final CallChangeSuggester suggester;
 

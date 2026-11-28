@@ -271,7 +271,10 @@ Three consequences worth naming:
   built from what the row already holds with the file's non-blank cells laid over it. A second file
   carrying only names and countries must not empty out the headcounts a researcher typed. What no column
   maps — the allowance lines, the LTIP's instruments, V249's expected package, mobility and available
-  from — is carried across as held.
+  from — is carried across as held. A row whose currency differs from the one an expected package is
+  held in (or that names one while it is held in none) leaves the currency and the package's figures as
+  held: no column restates the expected figures, so taking the row's currency would relabel them
+  (`ImportRequestBuilder.compensationFor`). Its notice period is still taken.
 - **A company taken from the Apollo universe keeps the export's figures.** `edit` refuses one outright
   — that is what the Source badge promises — so an import fills only its custom columns and the summary
   counts it separately, because "12 updated" for twelve untouched snapshots would be a lie.

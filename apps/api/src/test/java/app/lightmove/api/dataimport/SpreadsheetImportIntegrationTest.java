@@ -265,6 +265,46 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("a re-import in another currency leaves the package as held while an expected package is on file")
+    void aReImportNeverRelabelsAnExpectedPackage() throws Exception {
+        String admin = adminOf("Import Expected Currency Firm");
+        String projectId = project(admin);
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title
+                ACWA Power,Layla Haddad,CFO
+                """);
+        String candidateId = candidates(admin, projectId).get("candidates").get(0).get("id").asText();
+        mvc.perform(put("/api/v1/projects/" + projectId + "/candidates/" + candidateId)
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Layla Haddad","title":"CFO",
+                                 "compensation":{"currency":"AED","baseSalary":1500000,
+                                                 "expectations":{"expectedTotalPackage":4000000}}}"""))
+                .andExpect(status().isOk());
+
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title,Currency,Base salary,Notice period
+                ACWA Power,Layla Haddad,CFO,USD,500000,3 months
+                """);
+
+        JsonNode inDollars = candidates(admin, projectId).at("/candidates/0/compensation");
+        assertThat(inDollars.get("currency").asText()).isEqualTo("AED");
+        assertThat(inDollars.get("baseSalary").asLong()).isEqualTo(1_500_000L);
+        assertThat(inDollars.get("noticePeriod").asText()).isEqualTo("3 months");
+        assertThat(inDollars.at("/expectations/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
+
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title,Currency,Base salary
+                ACWA Power,Layla Haddad,CFO,AED,1600000
+                """);
+
+        JsonNode inDirhams = candidates(admin, projectId).at("/candidates/0/compensation");
+        assertThat(inDirhams.get("baseSalary").asLong()).isEqualTo(1_600_000L);
+        assertThat(inDirhams.at("/expectations/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
+    }
+
+    @Test
     @DisplayName("a company note is filed once whether its row creates the company or finds it already held")
     void aCompanyNoteReachesAHeldCompanyToo() throws Exception {
         String admin = adminOf("Import Company Note Firm");

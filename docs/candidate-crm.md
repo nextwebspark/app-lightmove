@@ -387,6 +387,12 @@ Dhabi"), a dash for each nobody asked. A change is a `PROFILE_EDITED` line like 
 figures in the package's currency, mobility in the editor's words, the two notes redacted and clipped as the About is).
 The privacy page counts them under `compensation` ("Pay and notice period").
 
+The expected figures are held in the package's currency, and nothing that writes the package may relabel them: one
+rule, `CandidateCompensation.wouldRelabel` over `MoveExpectations.wouldRelabel`, serves the call suggestions
+(`CallHeldFields`, offered and applied) and a re-import (`CandidateCompensationDto.wouldRelabelExpectations`). An
+expected figure held with no currency counts as held in another — a write naming one would give it a currency nobody
+stated.
+
 The confidential report (planned) reads these facts first, before any call transcript or CV. Not yet read by the
 notetaker's suggestions (`EXPECTED_PACKAGE` still appends to Motivation, `OPEN_TO_RELOCATE` still tags), the public API
 and MCP, the spreadsheet import's columns or the CSV export.

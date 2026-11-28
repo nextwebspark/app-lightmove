@@ -66,8 +66,15 @@ class MoveExpectationsTest {
 
         assertThat(TOLD_US.wouldRelabel("AED", "USD")).isTrue();
         assertThat(TOLD_US.wouldRelabel("AED", "aed")).isFalse();
-        assertThat(TOLD_US.wouldRelabel(null, "USD")).isFalse();
+        assertThat(TOLD_US.wouldRelabel("AED", null)).isFalse();
         assertThat(wordsOnly.wouldRelabel("AED", "USD")).isFalse();
+    }
+
+    @Test
+    @DisplayName("an expected figure held with no currency would be relabelled by any currency a write names")
+    void aCurrencylessFigureCountsAsHeldInAnother() {
+        assertThat(TOLD_US.wouldRelabel(null, "USD")).isTrue();
+        assertThat(TOLD_US.wouldRelabel(null, null)).isFalse();
     }
 
     private static CandidateDetails expecting(MoveExpectations expectations) {

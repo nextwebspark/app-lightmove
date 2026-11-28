@@ -67,7 +67,7 @@ public class CandidateCallUpdates {
         return new CallHeldFields(pay.noticePeriod(), pay.currency(), pay.baseSalary(), pay.bonus(), pay.allowances(),
                 pay.longTermIncentive(), person.getLocationCity(), person.getLocationCountry(), motivation,
                 relocationTag, relocationTag != null && person.getTagIds().contains(relocationTag),
-                person.expectations().holdsFigures());
+                person.expectations());
     }
 
     /**
@@ -80,10 +80,9 @@ public class CandidateCallUpdates {
                              CallReference call, HttpServletRequest httpRequest) {
         Candidate candidate = requireCandidate(workspaceId, projectId, candidateId);
         Person person = candidate.getPerson();
-        if (change.touchesPackage() && (person.compensation().wouldRelabel(change.currency(),
+        if (change.touchesPackage() && person.compensation().wouldRelabel(change.currency(),
                 change.fields().contains(CallField.BASE_SALARY), change.fields().contains(CallField.BONUS),
-                change.fields().contains(CallField.ALLOWANCES))
-                || person.expectations().wouldRelabel(person.compensation().currency(), change.currency()))) {
+                change.fields().contains(CallField.ALLOWANCES), person.expectations())) {
             throw ApiException.of(ErrorCode.NOTETAKER_SUGGESTION_UNAVAILABLE);
         }
         ProfileChanges changes = ProfileChanges.before(person);

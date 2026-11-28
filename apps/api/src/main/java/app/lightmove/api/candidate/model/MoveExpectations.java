@@ -33,8 +33,11 @@ public record MoveExpectations(Long expectedBaseSalary, Long expectedTotalPackag
         return expectedBaseSalary != null || expectedTotalPackage != null;
     }
 
-    /** Whether writing figures in {@code newCurrency} would leave these, held in {@code heldCurrency}, mislabelled. */
+    /**
+     * Whether writing figures in {@code newCurrency} would leave these, held in {@code heldCurrency}, mislabelled. A
+     * figure held with no currency counts: the write would give it one nobody stated.
+     */
     public boolean wouldRelabel(String heldCurrency, String newCurrency) {
-        return holdsFigures() && heldCurrency != null && !heldCurrency.equalsIgnoreCase(newCurrency);
+        return holdsFigures() && newCurrency != null && !newCurrency.equalsIgnoreCase(heldCurrency);
     }
 }
