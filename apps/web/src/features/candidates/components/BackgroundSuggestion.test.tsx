@@ -65,6 +65,7 @@ const yasmin: Candidate = {
     noticePeriod: "3 months",
     allowanceLines: [],
     longTermIncentiveTypes: [],
+    expectations: null,
   },
   career: [{ company: "Regional Foods Co.", title: "Finance Director", period: "2017–2021" }],
   languages: ["English", "Arabic"],

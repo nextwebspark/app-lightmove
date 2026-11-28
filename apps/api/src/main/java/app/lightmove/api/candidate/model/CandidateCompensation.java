@@ -39,10 +39,14 @@ public record CandidateCompensation(String currency, Long baseSalary, Long bonus
 
     /**
      * Whether writing figures in {@code newCurrency} would leave a held figure it does not replace labelled in the wrong
-     * currency — relabelling it would restate somebody else's number.
+     * currency — relabelling it would restate somebody else's number. No write of the package replaces
+     * {@code expectations}, which are held in the same currency.
      */
     public boolean wouldRelabel(String newCurrency, boolean replacesBase, boolean replacesBonus,
-                                boolean replacesAllowances) {
+                                boolean replacesAllowances, MoveExpectations expectations) {
+        if (expectations.wouldRelabel(currency, newCurrency)) {
+            return true;
+        }
         if (currency == null || currency.equalsIgnoreCase(newCurrency)) {
             return false;
         }

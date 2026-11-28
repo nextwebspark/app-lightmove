@@ -349,6 +349,7 @@ describe("ReportsPage", () => {
         noticePeriod: null,
         allowanceLines: [],
         longTermIncentiveTypes: [],
+        expectations: null,
       },
       career: [{ company: "Regional Foods Co.", title: "Finance Director", period: "2017–2021" }],
       languages: [],

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.lightmove.api.ApolloUniverse;
@@ -228,6 +229,79 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
         assertThat(layla.get("triageCompanyId").asText()).isEqualTo(companyId);
         assertThat(layla.get("companyName").asText()).isEqualTo("ACWA Power");
         assertThat(layla.get("title").asText()).isEqualTo("Group CFO");
+    }
+
+    @Test
+    @DisplayName("a re-import keeps what a colleague recorded the person expects of a move")
+    void aReImportKeepsWhatTheyExpect() throws Exception {
+        String admin = adminOf("Import Keeps Expectations Firm");
+        String projectId = project(admin);
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title
+                ACWA Power,Layla Haddad,CFO
+                """);
+        String candidateId = candidates(admin, projectId).get("candidates").get(0).get("id").asText();
+        mvc.perform(put("/api/v1/projects/" + projectId + "/candidates/" + candidateId)
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Layla Haddad","title":"CFO",
+                                 "compensation":{"currency":"AED",
+                                                 "expectations":{"expectedTotalPackage":4000000,
+                                                                 "mobility":"region","availableFrom":"Jan 2027"}}}"""))
+                .andExpect(status().isOk());
+
+        JsonNode second = importFile(admin, projectId, """
+                Company,Full Name,Job Title
+                ACWA Power,Layla Haddad,Group CFO
+                """);
+
+        assertThat(second.get("candidatesUpdated").asInt()).isEqualTo(1);
+        JsonNode layla = candidates(admin, projectId).get("candidates").get(0);
+        assertThat(layla.get("title").asText()).isEqualTo("Group CFO");
+        assertThat(layla.at("/compensation/expectations/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
+        assertThat(layla.at("/compensation/expectations/mobility").asText()).isEqualTo("region");
+        assertThat(layla.at("/compensation/expectations/availableFrom").asText()).isEqualTo("Jan 2027");
+    }
+
+    @Test
+    @DisplayName("a re-import in another currency leaves the package as held while an expected package is on file")
+    void aReImportNeverRelabelsAnExpectedPackage() throws Exception {
+        String admin = adminOf("Import Expected Currency Firm");
+        String projectId = project(admin);
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title
+                ACWA Power,Layla Haddad,CFO
+                """);
+        String candidateId = candidates(admin, projectId).get("candidates").get(0).get("id").asText();
+        mvc.perform(put("/api/v1/projects/" + projectId + "/candidates/" + candidateId)
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Layla Haddad","title":"CFO",
+                                 "compensation":{"currency":"AED","baseSalary":1500000,
+                                                 "expectations":{"expectedTotalPackage":4000000}}}"""))
+                .andExpect(status().isOk());
+
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title,Currency,Base salary,Notice period
+                ACWA Power,Layla Haddad,CFO,USD,500000,3 months
+                """);
+
+        JsonNode inDollars = candidates(admin, projectId).at("/candidates/0/compensation");
+        assertThat(inDollars.get("currency").asText()).isEqualTo("AED");
+        assertThat(inDollars.get("baseSalary").asLong()).isEqualTo(1_500_000L);
+        assertThat(inDollars.get("noticePeriod").asText()).isEqualTo("3 months");
+        assertThat(inDollars.at("/expectations/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
+
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title,Currency,Base salary
+                ACWA Power,Layla Haddad,CFO,AED,1600000
+                """);
+
+        JsonNode inDirhams = candidates(admin, projectId).at("/candidates/0/compensation");
+        assertThat(inDirhams.get("baseSalary").asLong()).isEqualTo(1_600_000L);
+        assertThat(inDirhams.at("/expectations/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
     }
 
     @Test

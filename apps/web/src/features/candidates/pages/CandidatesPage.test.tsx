@@ -195,6 +195,7 @@ const record: PersonRecord = {
     noticePeriod: null,
     allowanceLines: [],
     longTermIncentiveTypes: [],
+    expectations: null,
   },
   career: [],
   contacts: { emails: [], phones: [], emailsLookedUpAt: null, phonesLookedUpAt: null, source: null },

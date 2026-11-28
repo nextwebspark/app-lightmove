@@ -1,13 +1,24 @@
 import type { CandidateCompensation } from "../api/types";
-import { formatAmount } from "./compensation";
+import { expectedPackageOf, formatAmount, joinedFacts, mobilityOf } from "./compensation";
 
-/** The Compensation fold's folded line: the base and the notice period, the two a consultant asks first. */
+/**
+ * The Compensation fold's folded line: the base and the notice period, the two a consultant asks first — else what a
+ * move would take, so a record holding only that never folds to "Nothing on file".
+ */
 export function compensationFoldSummary(compensation: CandidateCompensation): string | null {
-  const facts = [
-    formatAmount(compensation.currency ?? "", compensation.baseSalary),
+  const currency = compensation.currency ?? "";
+  const asked = joinedFacts([
+    formatAmount(currency, compensation.baseSalary),
     compensation.noticePeriod ? `Notice: ${compensation.noticePeriod.toLowerCase()}` : null,
-  ].filter((fact): fact is string => Boolean(fact));
-  return facts.length > 0 ? facts.join(" · ") : null;
+  ]);
+  const expectations = compensation.expectations;
+  if (asked !== null || !expectations) return asked;
+  const expected = expectedPackageOf(currency, expectations);
+  return joinedFacts([
+    expected === null ? null : `Expected: ${expected}`,
+    expectations.availableFrom === null ? null : `Available from ${expectations.availableFrom}`,
+    mobilityOf(expectations),
+  ]);
 }
 
 const FOLD_FIND_ATTEMPTS = 20;

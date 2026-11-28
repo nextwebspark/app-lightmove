@@ -6,6 +6,7 @@ import app.lightmove.api.candidate.dto.CandidateCompensationDto;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.SaveCandidateRequest;
 import app.lightmove.api.customcolumn.constant.CustomColumnTarget;
+import app.lightmove.api.dataimport.constant.ImportTargetField;
 import app.lightmove.api.triagecompany.dto.CaptureCompanyRequest;
 import app.lightmove.api.triagecompany.dto.EditTriageCompanyRequest;
 import app.lightmove.api.triagecompany.dto.TriageCompanyResponse;
@@ -91,19 +92,32 @@ class ImportRequestBuilder {
                 null, null, null, null, null, null);
     }
 
+    /**
+     * The row's package laid over the stored one. A row in another currency is not taken while an expected package is
+     * held: no column restates those figures, and the row's currency would relabel them.
+     */
     private static CandidateCompensationDto compensationFor(CandidateResponse held, RowFields fields) {
         CandidateCompensationDto stored = storedOf(held, CandidateResponse::compensation);
+        String currency = RowValues.currency(fields.field(CANDIDATE_CURRENCY));
+        boolean takesPackage = stored == null || !stored.wouldRelabelExpectations(currency);
         return new CandidateCompensationDto(
-                overlay(RowValues.currency(fields.field(CANDIDATE_CURRENCY)), stored, CandidateCompensationDto::currency),
-                overlay(RowValues.number(fields.field(CANDIDATE_BASE_SALARY)), stored, CandidateCompensationDto::baseSalary),
-                overlay(RowValues.number(fields.field(CANDIDATE_BONUS)), stored, CandidateCompensationDto::bonus),
-                overlay(RowValues.number(fields.field(CANDIDATE_ALLOWANCES)), stored, CandidateCompensationDto::allowances),
-                overlay(RowValues.number(fields.field(CANDIDATE_LONG_TERM_INCENTIVE)), stored,
+                overlay(takesPackage ? currency : null, stored, CandidateCompensationDto::currency),
+                overlay(figureOf(fields, CANDIDATE_BASE_SALARY, takesPackage), stored,
+                        CandidateCompensationDto::baseSalary),
+                overlay(figureOf(fields, CANDIDATE_BONUS, takesPackage), stored, CandidateCompensationDto::bonus),
+                overlay(figureOf(fields, CANDIDATE_ALLOWANCES, takesPackage), stored,
+                        CandidateCompensationDto::allowances),
+                overlay(figureOf(fields, CANDIDATE_LONG_TERM_INCENTIVE, takesPackage), stored,
                         CandidateCompensationDto::longTermIncentive),
                 overlay(RowValues.noticePeriod(fields.field(CANDIDATE_NOTICE_PERIOD)), stored,
                         CandidateCompensationDto::noticePeriod),
                 storedOf(stored, CandidateCompensationDto::allowanceLines),
-                storedOf(stored, CandidateCompensationDto::longTermIncentiveTypes));
+                storedOf(stored, CandidateCompensationDto::longTermIncentiveTypes),
+                storedOf(stored, CandidateCompensationDto::expectations));
+    }
+
+    private static Long figureOf(RowFields fields, ImportTargetField field, boolean takesPackage) {
+        return takesPackage ? RowValues.number(fields.field(field)) : null;
     }
 
     /** Refused rather than truncated by the DTO's own {@code @Max}: a bad year is not a year. */
