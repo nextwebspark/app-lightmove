@@ -7,8 +7,11 @@ import app.lightmove.api.mcp.dto.McpCompanyRow;
 import app.lightmove.api.mcp.model.McpToolScopes;
 import app.lightmove.api.publicapi.capability.CandidateCapabilities;
 import app.lightmove.api.publicapi.capability.CompanyCapabilities;
+import app.lightmove.api.publicapi.dto.PublicCandidate;
+import app.lightmove.api.publicapi.dto.PublicNewCandidate;
 import app.lightmove.api.publicapi.dto.PublicStageChange;
 import app.lightmove.api.publicapi.dto.PublicStatusChange;
+import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.modelcontextprotocol.common.McpTransportContext;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +19,7 @@ import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The write tools, over the same capabilities as the public API's writes, so the gate there decides: the scope, the
@@ -31,11 +35,45 @@ public class McpWriteTools {
     static final String CHANGE_CANDIDATE_STATUS = "uncava_change_candidate_status";
     static final String MOVE_CANDIDATE_STAGE = "uncava_move_candidate_stage";
     static final String MOVE_COMPANY_STAGE = "uncava_move_company_stage";
+    static final String ADD_CANDIDATE = "uncava_add_candidate";
 
     private final McpToolCalls calls;
     private final PublicApiAuthorizer authorizer;
     private final CandidateCapabilities candidates;
     private final CompanyCapabilities companies;
+    private final PublicIdempotency idempotency;
+    private final ObjectMapper json;
+
+    @McpTool(name = ADD_CANDIDATE, generateOutputSchema = true, title = "Add an executive to a position",
+            description = "Add an executive to a position, as the Add form does: refused when they are already on it "
+                    + "or the workspace must not contact them. Only when the user asks to add them. Pass an "
+                    + "idempotency_key (any new UUID) and reuse it if you retry, so a retry never adds them twice. "
+                    + "Answers the executive as added.",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false,
+                    idempotentHint = false, openWorldHint = false))
+    @McpToolScopes(ApiKeyScope.CANDIDATES_WRITE)
+    public McpCandidateRow addCandidate(
+            McpTransportContext context,
+            @McpToolParam(description = "The position's id, from uncava_search_positions") UUID positionId,
+            @McpToolParam(description = "Their full name") String fullName,
+            @McpToolParam(description = "Their current title", required = false) String title,
+            @McpToolParam(description = "The position's company they work at: an id from uncava_list_companies",
+                    required = false) UUID companyId,
+            @McpToolParam(description = "A status key of the workspace's pipeline; the pipeline's first when omitted",
+                    required = false) String status,
+            @McpToolParam(description = "Their LinkedIn profile link", required = false) String linkedinUrl,
+            @McpToolParam(description = "A new UUID naming this add; send the same one if you retry it",
+                    required = false) String idempotency_key) {
+        return calls.call(context, ADD_CANDIDATE, positionId, caller -> {
+            authorizer.requireProjectRead(caller.reader(), positionId);
+            PublicNewCandidate candidate = new PublicNewCandidate(fullName, title, companyId, status, linkedinUrl,
+                    null, null);
+            PublicIdempotency.Answer answer = idempotency.once(caller.workspaceId(), caller.credentialId(),
+                    idempotency_key, "mcp " + ADD_CANDIDATE + " " + positionId, candidate, 201,
+                    () -> candidates.add(McpToolCalls.capabilityCallerOf(context), positionId, candidate, null));
+            return McpCandidateRow.of(json.treeToValue(answer.body().get("value"), PublicCandidate.class), false);
+        }, row -> 1);
+    }
 
     @McpTool(name = CHANGE_CANDIDATE_STATUS, generateOutputSchema = true, title = "Change an executive's status",
             description = "Change where an executive stands on a position, such as from identified to contacted. "

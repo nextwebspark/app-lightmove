@@ -68,11 +68,11 @@ class PublicApiContractTest {
         List<String> operationIds = new ArrayList<>();
         spec.get("paths").forEach(path -> path.properties().forEach(entry -> {
             JsonNode operation = entry.getValue();
-            assertThat(entry.getKey()).isIn("get", "put", "delete");
+            assertThat(entry.getKey()).isIn("get", "post", "put", "delete");
             assertThat(operation.get("operationId").asText()).isNotBlank();
             assertThat(operation.get("summary").asText()).isNotBlank();
             assertThat(operation.get("responses").propertyNames()).contains("401", "429")
-                    .containsAnyOf("200", "204");
+                    .containsAnyOf("200", "201", "204");
             if (!entry.getKey().equals("get")) {
                 assertThat(operation.get("responses").propertyNames()).as("a write names its refusals")
                         .contains("400", "403", "404");

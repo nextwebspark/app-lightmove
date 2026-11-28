@@ -98,6 +98,26 @@ class McpWriteToolsIntegrationTest extends McpFlowSupport {
     }
 
     @Test
+    @DisplayName("an add with an idempotency_key adds once, however often the model retries it")
+    void addRunsOncePerIdempotencyKey() throws Exception {
+        String admin = adminOf(domain);
+        String projectId = project(admin, "Chief Financial Officer");
+        allowWrites(admin, false, true);
+        String key = keyOf(admin, "candidates:write", "mcp:use");
+        String arguments = """
+                {"positionId":"%s","fullName":"Layla Haddad","idempotency_key":"%s"}"""
+                .formatted(projectId, UUID.randomUUID());
+
+        String first = resultOf(tool(key, "uncava_add_candidate", arguments)).get("id").asText();
+        assertThat(resultOf(tool(key, "uncava_add_candidate", arguments)).get("id").asText()).isEqualTo(first);
+        assertThat(db.queryForObject("select count(*) from app_lm_project_candidate where project_id = ?::uuid",
+                Integer.class, projectId)).isEqualTo(1);
+        assertThat(refusalOf(tool(key, "uncava_add_candidate", """
+                {"positionId":"%s","fullName":"Layla Haddad"}""".formatted(projectId))))
+                .as("no key, and already on the position").isNotBlank();
+    }
+
+    @Test
     @DisplayName("a refusal is one plain sentence: no write scope, an unknown executive, a bad stage, no seat")
     void refusals() throws Exception {
         String admin = adminOf(domain);

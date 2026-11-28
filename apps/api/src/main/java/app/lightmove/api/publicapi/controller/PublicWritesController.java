@@ -8,9 +8,11 @@ import app.lightmove.api.publicapi.capability.IfMatch;
 import app.lightmove.api.publicapi.capability.Versioned;
 import app.lightmove.api.publicapi.dto.PublicCandidate;
 import app.lightmove.api.publicapi.dto.PublicCompany;
+import app.lightmove.api.publicapi.dto.PublicNewCandidate;
 import app.lightmove.api.publicapi.dto.PublicProblem;
 import app.lightmove.api.publicapi.dto.PublicStageChange;
 import app.lightmove.api.publicapi.dto.PublicStatusChange;
+import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -20,19 +22,23 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The public API's writes: thin over the capabilities, which hold every check, so this class only reads HTTP in and
@@ -56,9 +62,52 @@ import org.springframework.web.bind.annotation.RestController;
         content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
 public class PublicWritesController {
 
+    static final String IDEMPOTENCY_KEY = "Idempotency-Key";
+    static final String REPLAYED = "Idempotent-Replayed";
+
     private final CandidateCapabilities candidates;
+    private final PublicIdempotency idempotency;
     private final CompanyCapabilities companies;
     private final CapabilityCallers callers;
+
+    @PostMapping(path = "/{projectId}/candidates", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Tag(name = "Candidates")
+    @Operation(operationId = "addCandidate", summary = "Add an executive to a position",
+            description = "Needs `candidates:write`. Adds them as the Add form does, refusing the same duplicates "
+                    + "and suppressed people. Send an `Idempotency-Key` (a UUID you make) so a retry after a dropped "
+                    + "answer adds no one twice: the same key and body within 24 hours answers the first result, with "
+                    + "`Idempotent-Replayed: true`.")
+    @ApiResponse(responseCode = "201", description = "The executive as added",
+            headers = {@Header(name = HttpHeaders.LOCATION, description = "The executive's route"),
+                    @Header(name = HttpHeaders.ETAG, description = "The executive's version"),
+                    @Header(name = REPLAYED, description = "true when answered from an earlier request's key")})
+    @ApiResponse(responseCode = "409", description = "That person is already on the position, or a request with this "
+            + "Idempotency-Key is still running (IDEMPOTENCY_IN_PROGRESS)",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
+    @ApiResponse(responseCode = "422", description = "This Idempotency-Key was used for a different request "
+            + "(IDEMPOTENCY_KEY_REUSED)",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
+    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
+            description = "A workspace key only: the user id of an active staff member this change is made for. "
+                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
+            schema = @Schema(type = "string", format = "uuid"))
+    public ResponseEntity<JsonNode> addCandidate(
+            @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
+            @Parameter(description = "The position's id") @PathVariable UUID projectId,
+            @Parameter(description = "1 to 255 printable characters naming this create, such as a UUID")
+            @RequestHeader(name = IDEMPOTENCY_KEY, required = false) String idempotencyKey,
+            @RequestBody PublicNewCandidate candidate,
+            HttpServletRequest request) {
+        PublicIdempotency.Answer answer = idempotency.once(key.workspaceId(), key.keyId(), idempotencyKey,
+                "POST " + request.getRequestURI(), candidate, HttpStatus.CREATED.value(),
+                () -> candidates.add(callers.of(key, request), projectId, candidate, request));
+        JsonNode added = answer.body().get("value");
+        return ResponseEntity.status(answer.status())
+                .location(URI.create(request.getRequestURI() + "/" + added.get("id").asText()))
+                .eTag("\"" + answer.body().get("version").asLong() + "\"")
+                .header(REPLAYED, String.valueOf(answer.replayed()))
+                .body(added);
+    }
 
     @PutMapping(path = "/{projectId}/candidates/{candidateId}/status", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Tag(name = "Candidates")

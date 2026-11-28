@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
+import app.lightmove.api.publicapi.service.PublicIdempotency;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +35,7 @@ class PublicApiWriteIntegrationTest extends FlowTestSupport {
     private static final String PROJECTS = "/api/v1/public/projects";
 
     @Autowired @FixtureJdbc JdbcTemplate db;
+    @Autowired PublicIdempotency idempotency;
 
     @Test
     @DisplayName("a write waits for the admin's switch, then lands as the screens' own write, audited with its key")
@@ -217,6 +219,68 @@ class PublicApiWriteIntegrationTest extends FlowTestSupport {
                         .header("Uncava-On-Behalf-Of", saraId), saraKey, "{\"status\":\"engaged\"}", 400)
                 .get("code").asText()).as("a personal key acts for its owner alone")
                 .isEqualTo("API_KEY_ON_BEHALF_OF_INVALID");
+    }
+
+    @Test
+    @DisplayName("an add with an Idempotency-Key runs once: a retry answers the first result, another body is refused")
+    void addRunsOncePerIdempotencyKey() throws Exception {
+        String admin = adminOf(domain);
+        String projectId = project(admin, "Chief Financial Officer");
+        String companyId = capture(admin, projectId, "ACWA Power");
+        allowWrites(admin, true, false);
+        String secret = secret(admin, """
+                {"name":"ATS","scopes":["candidates:write"]}""");
+        String url = PROJECTS + "/" + projectId + "/candidates";
+        String layla = "{\"fullName\":\"Layla Haddad\",\"title\":\"CFO\",\"companyId\":\"" + companyId + "\"}";
+
+        MvcResult first = mvc.perform(withKey(post(url), secret).header("Idempotency-Key", "ats-1")
+                        .contentType(MediaType.APPLICATION_JSON).content(layla))
+                .andExpect(status().isCreated()).andReturn();
+        String candidateId = body(first).get("id").asText();
+        assertThat(body(first).get("companyId").asText()).isEqualTo(companyId);
+        assertThat(body(first).get("status").asText()).as("the pipeline's first").isEqualTo("identified");
+        assertThat(first.getResponse().getHeader(HttpHeaders.LOCATION)).endsWith(url + "/" + candidateId);
+        assertThat(first.getResponse().getHeader(HttpHeaders.ETAG)).matches("\"\\d+\"");
+        assertThat(first.getResponse().getHeader("Idempotent-Replayed")).isEqualTo("false");
+
+        MvcResult retried = mvc.perform(withKey(post(url), secret).header("Idempotency-Key", "ats-1")
+                        .contentType(MediaType.APPLICATION_JSON).content(layla))
+                .andExpect(status().isCreated()).andReturn();
+        assertThat(body(retried).get("id").asText()).isEqualTo(candidateId);
+        assertThat(retried.getResponse().getHeader("Idempotent-Replayed")).isEqualTo("true");
+
+        assertThat(send(post(url).header("Idempotency-Key", "ats-1"), secret,
+                "{\"fullName\":\"Omar Saleh\"}", 422).get("code").asText()).isEqualTo("IDEMPOTENCY_KEY_REUSED");
+        assertThat(send(post(url).header("Idempotency-Key", "has a space"), secret, layla, 400).get("code").asText())
+                .isEqualTo("IDEMPOTENCY_KEY_INVALID");
+        assertThat(db.queryForObject("select count(*) from app_lm_project_candidate where project_id = ?::uuid",
+                Integer.class, projectId)).as("one add, whatever the retries").isEqualTo(1);
+
+        db.update("update app_lm_idempotency_record set expires_at = now() - interval '1 minute' "
+                + "where idempotency_key = 'ats-1'");
+        idempotency.purgeExpired();
+        assertThat(db.queryForObject("select count(*) from app_lm_idempotency_record where idempotency_key = 'ats-1'",
+                Integer.class)).as("the hourly sweep reaches every workspace's expired keys").isZero();
+    }
+
+    @Test
+    @DisplayName("a failed add gives its key back, and the add answers the Add form's own refusals")
+    void addKeepsTheScreensRules() throws Exception {
+        String admin = adminOf(domain);
+        String projectId = project(admin, "Chief Financial Officer");
+        String otherCompany = capture(admin, project(admin, "Head of Retail"), "Majid Al Futtaim");
+        allowWrites(admin, true, false);
+        String secret = secret(admin, """
+                {"name":"ATS","scopes":["candidates:write"]}""");
+        String url = PROJECTS + "/" + projectId + "/candidates";
+
+        assertThat(send(post(url).header("Idempotency-Key", "ats-2"), secret,
+                "{\"fullName\":\"Layla Haddad\",\"companyId\":\"" + otherCompany + "\"}", 404).get("code").asText())
+                .as("another position's company").isEqualTo("NOT_FOUND");
+        send(post(url).header("Idempotency-Key", "ats-2"), secret, "{\"fullName\":\"Layla Haddad\"}", 201);
+        assertThat(send(post(url), secret, "{\"fullName\":\"Layla Haddad\"}", 409).get("code").asText())
+                .as("already on the position").isEqualTo("CANDIDATE_ALREADY_MAPPED");
+        send(post(url), secret, "{\"fullName\":\"Omar Saleh\",\"notes\":\"call him\"}", 400);
     }
 
     private String workspaceMemberUserId(String admin, String email) throws Exception {

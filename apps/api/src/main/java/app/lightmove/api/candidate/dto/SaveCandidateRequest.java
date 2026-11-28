@@ -145,6 +145,19 @@ public record SaveCandidateRequest(
                 null, null, null, null, null, null, null, null);
     }
 
+    /**
+     * An executive an integration adds: who and where they are, at the mandate's company named, at a status of the
+     * pipeline or its first. Nothing the screens reserve to a person's review (notes, contacts, the package, a
+     * possible-duplicate choice) is accepted from outside.
+     */
+    public static SaveCandidateRequest ofIntegration(UUID triageCompanyId, String fullName, String title,
+                                                     String status, String linkedinUrl, String locationCountry,
+                                                     String locationCity) {
+        return new SaveCandidateRequest(triageCompanyId, fullName, title, null, status, null, null, null, null, null,
+                linkedinUrl, locationCountry, locationCity, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null);
+    }
+
     /** The same write, landing at the company the server resolved for it. */
     public SaveCandidateRequest withTriageCompanyId(UUID resolvedTriageCompanyId) {
         return new SaveCandidateRequest(resolvedTriageCompanyId, fullName, title, seniority, status, employerName,
