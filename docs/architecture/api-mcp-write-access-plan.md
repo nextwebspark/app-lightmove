@@ -754,5 +754,5 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 2. **Notes.** Company and person notes need a decision first. Notes are documented as never leaving through the API
    today (`docs/public-api.md`), so a `notes:read` scope changes a promise customers were given. `notes:write` alone is
    the smaller step. Move scopes onto the catalog table at the same time.
-4. **The assistant's card** (with its mockup), its playbook and eval cases; then more capabilities on its surface.
-5. **Phases 2–6** as written in §7.
+3. **The assistant's card** (with its mockup), its playbook and eval cases; then more capabilities on its surface.
+4. **Phases 2–6** as written in §7.
