@@ -4,10 +4,11 @@ import app.lightmove.api.common.constant.ApiValueEnum;
 import com.fasterxml.jackson.annotation.JsonValue;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * What a key may read, and {@link #MCP_USE}, where it may read it from. V217's CHECK lists the same tokens. All
- * read-only: no key writes anything.
+ * What a key may read or change, and {@link #MCP_USE}, where it may reach it from. V249's CHECK lists the same tokens.
+ * A write scope is a key's alone for now: an OAuth client is offered only {@link #oauthScopes()}, the reads.
  */
 public enum ApiKeyScope implements ApiValueEnum {
 
@@ -27,6 +28,12 @@ public enum ApiKeyScope implements ApiValueEnum {
      */
     CANDIDATE_DEMOGRAPHICS_READ("candidates.demographics:read"),
 
+    /** A position's executives: their status and stage. Implies {@link #CANDIDATES_READ}, nothing personal. */
+    CANDIDATES_WRITE("candidates:write"),
+
+    /** A position's companies: their stage. Implies {@link #COMPANIES_READ}. */
+    COMPANIES_WRITE("companies:write"),
+
     /**
      * Opens the MCP server to a key, opt-in, and reads nothing by itself. Never an OAuth scope: an MCP client's token is
      * for the MCP server already.
@@ -35,6 +42,10 @@ public enum ApiKeyScope implements ApiValueEnum {
 
     private static final List<ApiKeyScope> DATA_SCOPES = Arrays.stream(values())
             .filter(scope -> scope != MCP_USE)
+            .toList();
+
+    private static final List<ApiKeyScope> OAUTH_SCOPES = DATA_SCOPES.stream()
+            .filter(scope -> !scope.isWrite())
             .toList();
 
     private final String value;
@@ -49,8 +60,26 @@ public enum ApiKeyScope implements ApiValueEnum {
         return value;
     }
 
-    /** The scopes that read something: what an OAuth client may ask for and a consent may grant. */
+    public boolean isWrite() {
+        return value.endsWith(":write");
+    }
+
+    /** The read a write implies, as a restricted key's write implies its read; empty for a read. */
+    public Optional<ApiKeyScope> impliedRead() {
+        return switch (this) {
+            case CANDIDATES_WRITE -> Optional.of(CANDIDATES_READ);
+            case COMPANIES_WRITE -> Optional.of(COMPANIES_READ);
+            default -> Optional.empty();
+        };
+    }
+
+    /** The scopes that read or change something: everything but {@link #MCP_USE}. */
     public static List<ApiKeyScope> dataScopes() {
         return DATA_SCOPES;
+    }
+
+    /** What an OAuth client may ask for and a consent may grant: the reads, until the consent screen offers writes. */
+    public static List<ApiKeyScope> oauthScopes() {
+        return OAUTH_SCOPES;
     }
 }

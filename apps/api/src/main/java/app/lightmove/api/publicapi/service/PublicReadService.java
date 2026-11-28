@@ -156,6 +156,11 @@ public class PublicReadService {
                 reader.holds(ApiKeyScope.CANDIDATE_DEMOGRAPHICS_READ));
     }
 
+    /** The executive's row version, the ETag a removal names in {@code If-Match}. */
+    public long candidateVersion(PublicReader reader, UUID projectId, UUID candidateId) {
+        return candidates.versionOf(reader.workspaceId(), projectId, candidateId);
+    }
+
     /** The company, and its executives only for a reader who may read executives. */
     public PublicCompanyDetail company(PublicReader reader, UUID projectId, UUID companyId, Integer page,
                                        Integer size) {

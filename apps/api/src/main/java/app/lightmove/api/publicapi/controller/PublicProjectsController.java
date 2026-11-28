@@ -5,6 +5,7 @@ import app.lightmove.api.core.security.apikey.ApiKeyScope;
 import app.lightmove.api.core.security.apikey.PublicReader;
 import app.lightmove.api.core.security.apikey.RequirePublicProjectRead;
 import app.lightmove.api.core.security.apikey.RequirePublicScope;
+import app.lightmove.api.publicapi.capability.Versioned;
 import app.lightmove.api.publicapi.dto.PublicCandidate;
 import app.lightmove.api.publicapi.dto.PublicCompany;
 import app.lightmove.api.publicapi.dto.PublicCompanyDetail;
@@ -17,6 +18,7 @@ import app.lightmove.api.publicapi.service.PublicApiReadAudit;
 import app.lightmove.api.publicapi.service.PublicReadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -24,7 +26,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -176,18 +180,23 @@ public class PublicProjectsController {
     @Tag(name = "Candidates")
     @Operation(operationId = "getCandidate", summary = "Get one of a position's executives",
             description = "Needs `candidates:read`. `contacts` and `compensation` follow the same scopes as on the "
-                    + "candidates route.")
-    @ApiResponse(responseCode = "200", description = "The executive")
+                    + "candidates route. The `ETag` header is the executive's version: send it back as `If-Match` "
+                    + "to remove them.")
+    @ApiResponse(responseCode = "200", description = "The executive",
+            headers = @Header(name = HttpHeaders.ETAG, description = "The executive's version on this position"))
     @ApiResponse(responseCode = "404", description = "No such position, or no such executive on it (NOT_FOUND)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
-    public PublicCandidate candidate(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
-                                     @Parameter(description = "The position's id") @PathVariable UUID projectId,
-                                     @Parameter(description = "The executive's id within the position")
-                                     @PathVariable UUID candidateId,
-                                     HttpServletRequest request) {
-        PublicCandidate candidate = reads.candidate(PublicReader.of(key), projectId, candidateId);
+    public ResponseEntity<PublicCandidate> candidate(
+            @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
+            @Parameter(description = "The position's id") @PathVariable UUID projectId,
+            @Parameter(description = "The executive's id within the position") @PathVariable UUID candidateId,
+            HttpServletRequest request) {
+        PublicReader reader = PublicReader.of(key);
+        PublicCandidate candidate = reads.candidate(reader, projectId, candidateId);
+        Versioned<PublicCandidate> versioned = new Versioned<>(candidate,
+                reads.candidateVersion(reader, projectId, candidateId));
         audit.record(key, projectId, request, 1);
-        return candidate;
+        return ResponseEntity.ok().eTag(versioned.etag()).body(candidate);
     }
 
     @GetMapping("/{projectId}/companies/{companyId}")

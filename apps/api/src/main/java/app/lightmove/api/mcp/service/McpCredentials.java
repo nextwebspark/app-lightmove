@@ -70,7 +70,8 @@ public class McpCredentials {
                 : claim instanceof String text ? Arrays.asList(text.trim().split("\\s+"))
                 : Set.of();
         Set<String> granted = tokens.stream().map(String::valueOf).collect(Collectors.toSet());
-        return dataScopesAmong(scope -> granted.contains(scope.value()));
+        return ApiKeyScope.oauthScopes().stream().filter(scope -> granted.contains(scope.value()))
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /** What a caller may read: never {@code mcp:use}, which opens the server and reads nothing. */

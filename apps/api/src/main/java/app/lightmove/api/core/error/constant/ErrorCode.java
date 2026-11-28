@@ -811,6 +811,22 @@ public enum ErrorCode {
     /** A live key asking a route outside its scopes; the body names the scope as {@code requiredScope}. */
     API_KEY_SCOPE_MISSING(HttpStatus.FORBIDDEN, "This API key does not carry the scope this request needs"),
 
+    /** A workspace key asking a write scope: it writes once it acts as a service account of its own. */
+    API_KEY_WORKSPACE_WRITE_UNAVAILABLE(HttpStatus.BAD_REQUEST,
+            "Workspace keys can only read for now. Make a personal key to change data"),
+
+    /** A write through a key or an AI app in a workspace whose admin has not allowed that door to write. */
+    EXTERNAL_WRITES_DISABLED(HttpStatus.FORBIDDEN,
+            "This workspace does not allow changes through this connection. An admin of the workspace can allow them"),
+
+    /** A destructive public route called without {@code If-Match}: a removal must name the version it saw. */
+    PRECONDITION_REQUIRED(HttpStatus.PRECONDITION_REQUIRED,
+            "Send If-Match with the ETag you read, so nothing changed since is removed"),
+
+    /** An {@code If-Match} naming a version the row has moved past. */
+    PRECONDITION_FAILED(HttpStatus.PRECONDITION_FAILED,
+            "This record changed since you read it. Read it again and retry"),
+
     /** A universe read past {@code lightmove.export.*}: refused, never truncated, as the export is. */
     PUBLIC_API_UNIVERSE_TOO_LARGE(HttpStatus.BAD_REQUEST,
             "This stage is too large to read in one call. Page through the companies and candidates routes instead"),

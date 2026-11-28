@@ -93,6 +93,7 @@ import java.util.function.Function;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -842,6 +843,13 @@ public class CandidateService {
         return candidates.findTriageCompanyIdsByProjectId(projectId);
     }
 
+    /** The row's version, which the public API answers as the executive's ETag. */
+    @Transactional(readOnly = true)
+    public long versionOf(UUID workspaceId, UUID projectId, UUID candidateId) {
+        projects.requireInWorkspace(projectId, workspaceId);
+        return candidates.requireInProject(candidateId, projectId).getVersion();
+    }
+
     /** Confirms the candidate is one of this workspace's before an AI enrichment is paid for. */
     @Transactional(readOnly = true)
     public void requireCandidate(UUID workspaceId, UUID projectId, UUID candidateId) {
@@ -1170,8 +1178,22 @@ public class CandidateService {
     @Transactional
     public void remove(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId, boolean withCompany,
                        boolean withFiledCompany, HttpServletRequest httpRequest) {
+        remove(userId, workspaceId, projectId, candidateId, withCompany, withFiledCompany, null, httpRequest);
+    }
+
+    /**
+     * {@link #remove} only while the row is still at {@code expectedVersion}, the version its caller read: a removal
+     * named from a stale view is refused rather than taking someone whose place has moved since. A change committed
+     * between this read and the delete fails the delete's own version check.
+     */
+    @Transactional
+    public void remove(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId, boolean withCompany,
+                       boolean withFiledCompany, @Nullable Long expectedVersion, HttpServletRequest httpRequest) {
         projects.requireInWorkspace(projectId, workspaceId);
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
+        if (expectedVersion != null && candidate.getVersion() != expectedVersion) {
+            throw ApiException.of(ErrorCode.PRECONDITION_FAILED);
+        }
         UUID companyId = candidate.getTriageCompanyId();
         boolean asksForCompany = companyId != null
                 && (withCompany || withFiledCompany && candidate.isCompanyFiledForThem());
