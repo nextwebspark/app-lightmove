@@ -33,6 +33,8 @@
 		<!-- 2.55 resolves the google-auth (1.37.1) and google-http-client (1.47.1) the Cloud SQL socket factory
 		     already brings; later releases move http-client to 2.x underneath the connector. -->
 		<google-cloud-storage.version>2.55.0</google-cloud-storage.version>
+		<!-- The one storage 2.55 resolves; declared because core/pdf mints the converter's ID tokens with it. -->
+		<google-auth.version>1.37.1</google-auth.version>
 		<tink.version>1.18.0</tink.version>
 		<libphonenumber.version>9.0.42</libphonenumber.version>
 		<!-- Pins the Stripe API version too (2026-09-30.endive): the webhook endpoint must be created on it. -->
@@ -123,6 +125,12 @@
 			<groupId>com.google.cloud</groupId>
 			<artifactId>google-cloud-storage</artifactId>
 			<version>${google-cloud-storage.version}</version>
+		</dependency>
+		<!-- The PDF converter's Google ID tokens (core/pdf), from the application default credentials. -->
+		<dependency>
+			<groupId>com.google.auth</groupId>
+			<artifactId>google-auth-library-oauth2-http</artifactId>
+			<version>${google-auth.version}</version>
 		</dependency>
 		<!-- Envelope encryption for the provider credentials and tokens the app holds (core/crypto). -->
 		<dependency>

@@ -477,8 +477,8 @@ two drift apart.
 
 **Download as PDF** (`docs/candidate-documents.md`) and, later, the confidential report need LibreOffice, which
 does not fit the API's 1 GiB Alpine image. It runs as a second Cloud Run service, `pdf-converter`, in the API's
-own project and region: Gotenberg **9.10.3**'s `-libreoffice-cloudrun` image (`ops/pdf-converter/Dockerfile`)
-with the fonts Word templates name — Carlito and Caladea (Calibri's and Cambria's metrics), Liberation and Noto
+own project and region: Gotenberg **9.10.3**'s `-libreoffice-cloudrun` image (`ops/pdf-converter/Dockerfile`,
+pinned by digest and scanned by the Security workflow's `PDF converter image` job) with the fonts Word templates name — Carlito and Caladea (Calibri's and Cambria's metrics), Liberation and Noto
 from the base image, and Open Sans, Poppins and Arbutus Slab from `google/fonts` at a pinned commit, each file
 checked against `fonts.lock` and kept with its OFL licence.
 
@@ -487,15 +487,16 @@ checked against `fonts.lock` and kept with its OFL licence.
 | Who may call it | **IAM, not the network.** `--no-allow-unauthenticated`, and `roles/run.invoker` for `lightmove-api` alone; anyone else gets a 403. The API sends a Google ID token for the service's URL on every call (`GotenbergPdfConverter`, from the metadata server, reused until it nears expiry) |
 | What it runs as | Its own `pdf-converter` service account, holding **no role**: a malicious document that took over LibreOffice would find an identity that can reach no bucket, secret or other service |
 | What it can do | The LibreOffice and PDF routes only — no Chromium in the image, `--api-disable-download-from` and `--webhook-disable`, so no request can make it fetch a URL. `--api-timeout=45s`, `--api-body-limit=32MB` (Cloud Run's HTTP/1 ceiling) |
+| What it can reach | **Nothing.** Every packet goes into `bootstrap.sh`'s `pdf-converter` network (Direct VPC egress, `--vpc-egress=all-traffic`), which has no Cloud NAT, no Private Google Access and a rule denying every egress. Inside, LibreOffice 26.8.3 (past CVE-2024-12425/12426's fix) runs on Gotenberg's profile, which blocks untrusted links and never updates them: `GotenbergPdfConverterContainerTest` shows a document's linked image, `INCLUDEPICTURE`/`INCLUDETEXT` field and ODT section link are not fetched, over HTTP or from its disk |
 | Size | 1 vCPU, 2 GiB, `--cpu-boost`, concurrency 4 (LibreOffice converts one file at a time per instance), min 0, max 3, 60s timeout. A cold start costs a download a few seconds |
 | What it keeps | Nothing. Each document is converted in the request and Gotenberg deletes its working files when it answers; the API caches no PDF either |
 | Deploys | `deploy.yml` builds and deploys it before the migration when the `PDF_CONVERTER_ENABLED` variable is `true`, re-binds the invoker, checks an anonymous call is refused, and hands the API `PDF_CONVERTER_URL` and `PDF_CONVERTER_AUDIENCE`. By hand: `GCP_PROJECT=… GCP_REGION=… ./ops/gcp/pdf-converter.sh`, then `ops/gcp/deploy.sh`. `ops/gcp/bootstrap.sh` makes its account and lets the deployer run it |
-| Off | No URL: the API logs that no converter is configured and Download as PDF answers `DOCUMENT_PDF_UNAVAILABLE`; every original still downloads. The e2e stack runs this way |
+| Off | No URL: the API logs that no converter is configured, no document offers **Download as PDF** (`pdfConvertible` is false) and every original still downloads. The e2e stack runs this way |
 
-**Open: egress.** Its outbound traffic is not locked down. The API has no VPC, so ingress cannot be `internal`
-either; IAM is the gate. Closing egress needs Direct VPC egress on the converter (`--network`, `--subnet`,
-`--vpc-egress=all-traffic`) into a subnet with no NAT and a deny-all egress firewall rule — and then the API on a
-VPC too, before ingress can become `internal`. A follow-up, not built here.
+**Ingress stays public, behind IAM.** The API has no VPC, so the converter's ingress cannot be `internal`; it keeps
+a `run.app` URL that refuses any caller without an invoker's ID token. Putting the API on a VPC too would let ingress
+become `internal`: a follow-up. **Before turning on `PDF_CONVERTER_ENABLED`**, re-run `ops/gcp/bootstrap.sh` so the
+`pdf-converter` network exists — without it the deploy step fails rather than deploying a converter with egress.
 
 Gotenberg 9 rather than 8: 8.40.0 is the last 8.x, and 9 drops Java, Python and the PDF tools from the image (less to
 patch) and runs LibreOffice as a supervised LibreOfficeKit process. Both sample report templates render as they did on

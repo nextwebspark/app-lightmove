@@ -10,7 +10,8 @@
 # put them. Deploy the API after it (ops/gcp/deploy.sh reads this service's URL) so the API learns where it is.
 #
 # Private by IAM, not by network: the API has no VPC, so ingress cannot be `internal` and the service keeps a public
-# run.app URL that answers 403 to anyone without an ID token from an invoker. Its own service account holds no role.
+# run.app URL that answers 403 to anyone without an ID token from an invoker. Its own service account holds no role,
+# and every packet it sends goes into bootstrap.sh's pdf-converter network, which leads nowhere.
 set -euo pipefail
 
 PROJECT="${GCP_PROJECT:?Set GCP_PROJECT to the API's project}"
@@ -19,6 +20,7 @@ SERVICE="${PDF_CONVERTER_SERVICE:-pdf-converter}"
 AR_REPO="${AR_REPO:-lightmove}"
 CONVERTER_SA="${PDF_CONVERTER_SA:-pdf-converter@${PROJECT}.iam.gserviceaccount.com}"
 API_SA="${API_RUNTIME_SA:-lightmove-api@${PROJECT}.iam.gserviceaccount.com}"
+NETWORK="${PDF_CONVERTER_NETWORK:-pdf-converter}"
 
 dry_run=false
 [[ "${1:-}" == "--dry-run" ]] && dry_run=true
@@ -36,12 +38,16 @@ gcloud iam service-accounts describe "$CONVERTER_SA" --project="$PROJECT" &>/dev
 gcloud iam service-accounts describe "$API_SA" --project="$PROJECT" &>/dev/null \
     || die "The API's runtime service account is missing. Run ops/gcp/bootstrap.sh first."
 echo "  ✓ both service accounts exist"
+gcloud compute networks subnets describe "$NETWORK" --region="$REGION" --project="$PROJECT" &>/dev/null \
+    || die "The converter's no-egress network is missing. Run ops/gcp/bootstrap.sh first."
+echo "  ✓ the ${NETWORK} network exists, with nowhere to go"
 
 if $dry_run; then
     echo
     echo "  image     ${IMAGE}"
     echo "  service   ${SERVICE} in ${PROJECT} / ${REGION}, running as ${CONVERTER_SA}"
     echo "  invoker   ${API_SA}"
+    echo "  egress    all of it into ${NETWORK} (no NAT, every egress denied)"
     echo
     exit 0
 fi
@@ -60,7 +66,8 @@ fi
 # ── Deploy ────────────────────────────────────────────────────────────────────
 # LibreOffice converts one document at a time per instance, so concurrency 4 queues a few behind it and a burst
 # scales out instead. 2Gi because Gotenberg asks for at least 1Gi and a large Word file needs the headroom; min 0,
-# since a download can pay a few seconds of cold start. 60s outlasts the image's own --api-timeout=45s.
+# since a download can pay a few seconds of cold start. 60s outlasts the image's own --api-timeout=45s. All egress
+# into the no-egress network: a document LibreOffice is tricked into fetching for finds no route out.
 say "Deploy ${SERVICE}"
 gcloud run deploy "$SERVICE" \
     --project "$PROJECT" \
@@ -69,6 +76,7 @@ gcloud run deploy "$SERVICE" \
     --service-account "$CONVERTER_SA" \
     --no-allow-unauthenticated \
     --ingress all \
+    --network "$NETWORK" --subnet "$NETWORK" --vpc-egress all-traffic \
     --min-instances 0 --max-instances 3 \
     --cpu 1 --memory 2Gi --cpu-boost \
     --concurrency 4 \

@@ -33,6 +33,8 @@ env:
   CLOUD_SQL_INSTANCE: hak-talent-mapping:us-central1:bright-gcc
   # The private PDF converter (ops/pdf-converter), deployed beside the API in REGION when PDF_CONVERTER_ENABLED=true.
   PDF_CONVERTER_SERVICE: pdf-converter
+  # ops/gcp/bootstrap.sh's network with no route out; the converter's every packet goes into it.
+  PDF_CONVERTER_NETWORK: pdf-converter
 
 jobs:
   deploy:
@@ -131,7 +133,8 @@ jobs:
       # for each flag.
       #
       # Private by IAM: --no-allow-unauthenticated, and roles/run.invoker for the API's account alone. The API has no
-      # VPC, so ingress cannot be internal, and egress is open until it does (README, "The PDF converter").
+      # VPC, so ingress cannot be internal. Egress is closed: all of it goes into PDF_CONVERTER_NETWORK, which has no
+      # NAT and denies every egress, and a project without that network fails this step (README, "The PDF converter").
       - name: Build and deploy the PDF converter
         id: pdf_converter
         if: vars.PDF_CONVERTER_ENABLED == 'true'
@@ -154,6 +157,7 @@ jobs:
             --service-account "$CONVERTER_SA" \
             --no-allow-unauthenticated \
             --ingress all \
+            --network "$PDF_CONVERTER_NETWORK" --subnet "$PDF_CONVERTER_NETWORK" --vpc-egress all-traffic \
             --min-instances 0 --max-instances 3 \
             --cpu 1 --memory 2Gi --cpu-boost \
             --concurrency 4 \
