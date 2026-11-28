@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../../components/ui/Toast";
-import { messageFor } from "../../../lib/errorCodes";
+import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { useProjectRowsChanged } from "../../../lib/projectRows";
 import type { TriageCompanyStatus } from "../../triage/api/types";
 import * as assistantApi from "../api/assistantApi";
@@ -47,7 +47,13 @@ export function AssistantTurnView({
       await rowsChanged(projectId);
       void queryClient.invalidateQueries({ queryKey: assistantApi.ASSISTANT_THREAD_KEY(turn.threadId) });
       const made = result.results.filter((one) => one.applied).length;
-      toast(`${made} ${made === 1 ? "change" : "changes"} made`);
+      toast(made === 0 ? "No change could be made" : `${made} ${made === 1 ? "change" : "changes"} made`);
+    },
+    // Confirmed already, from another tab: the stored outcome is the answer, so read it rather than show an error.
+    onError: (error) => {
+      if (codeOf(error) === "ASSISTANT_CHANGES_ALREADY_CONFIRMED") {
+        void queryClient.invalidateQueries({ queryKey: assistantApi.ASSISTANT_THREAD_KEY(turn.threadId) });
+      }
     },
   });
   // As with the proposal: the stored outcome wins, and until the thread refetches this panel's own answer stands in.
@@ -105,7 +111,7 @@ export function AssistantTurnView({
         </div>
       ))}
 
-      {confirming.isError && (
+      {confirming.isError && codeOf(confirming.error) !== "ASSISTANT_CHANGES_ALREADY_CONFIRMED" && (
         <p role="alert" className="mt-2 font-sans text-meta text-u-offlimits">
           {messageFor(confirming.error)}
         </p>

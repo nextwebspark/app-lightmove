@@ -45,10 +45,11 @@ export function CreateApiKeyModal({
   const changesData = scopes.some(isWrite);
   const workspaceKey = canMakeWorkspaceKeys && kind === "SERVICE";
 
-  // A write brings its read: a key that changes executives must be able to read them back.
+  // A write brings its read, and the server grants that read whatever the form says, so the form never shows less
+  // than the key gets: ticking a write ticks its read, and unticking the read unticks the write.
   const handleToggleScope = (scope: ApiKeyScope) =>
     setScopes((current) => {
-      if (current.includes(scope)) return current.filter((held) => held !== scope);
+      if (current.includes(scope)) return current.filter((held) => held !== scope && readOf(held) !== scope);
       const implied = readOf(scope);
       return implied && !current.includes(implied) ? [...current, scope, implied] : [...current, scope];
     });

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import * as pipelineApi from "../../workspace/api/pipelineApi";
 import type { PipelineCatalog } from "../../workspace/api/types";
@@ -28,26 +29,29 @@ const CATALOG: PipelineCatalog = {
   ],
 };
 
-vi.mock("../../workspace/lib/usePipelineCatalog", () => ({ usePipelineCatalog: () => ({ catalog: CATALOG }) }));
+vi.mock("../../workspace/lib/usePipelineCatalog", () => ({
+  usePipelineCatalog: () => ({ catalog: CATALOG, isLoaded: true }),
+}));
 vi.mock("../../workspace/api/pipelineApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../workspace/api/pipelineApi")>()),
   exitReasons: vi.fn(),
 }));
 
 const CHANGES: ProposedChange[] = [
-  { capability: "candidates.change_status", targetId: "c1", targetName: "Layla Haddad", value: "notInterested",
-    reasonId: null, note: null, summary: "Change Layla Haddad's status to Not interested" },
-  { capability: "candidates.change_status", targetId: "c2", targetName: "Omar Khalil", value: "contacted",
-    reasonId: null, note: null, summary: "Change Omar Khalil's status to Awaiting reply" },
-  { capability: "companies.move_stage", targetId: "t1", targetName: "ACWA Power", value: "shortlisted",
-    reasonId: null, note: null, summary: "Move ACWA Power to Shortlisted" },
+  { capability: "candidates.change_status", targetId: "c1", targetName: "Layla Haddad", value: "notInterested", summary: "Change Layla Haddad's status to Not interested" },
+  { capability: "candidates.change_status", targetId: "c2", targetName: "Omar Khalil", value: "contacted", summary: "Change Omar Khalil's status to Awaiting reply" },
+  { capability: "companies.move_stage", targetId: "t1", targetName: "ACWA Power", value: "shortlisted", summary: "Move ACWA Power to Shortlisted" },
 ];
 
-function renderCard(props: Partial<Parameters<typeof AssistantChangesCard>[0]> = {}) {
-  vi.mocked(pipelineApi.exitReasons).mockResolvedValue({
-    reasons: [{ id: "r1", key: "notInterested", label: "Not interested in the role", requiresNote: false,
-      position: 0, retired: false, statusIds: ["s-ni"] }],
-  });
+function renderCard(props: Partial<Parameters<typeof AssistantChangesCard>[0]> = {}, reasonsArrive = true) {
+  vi.mocked(pipelineApi.exitReasons).mockImplementation(() =>
+    reasonsArrive
+      ? Promise.resolve({
+          reasons: [{ id: "r1", key: "notInterested", label: "Not interested in the role", requiresNote: false,
+            position: 0, retired: false, statusIds: ["s-ni"] }],
+        })
+      : new Promise(() => {}),
+  );
   const onConfirm = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -75,6 +79,13 @@ describe("AssistantChangesCard", () => {
     expect(onConfirm).toHaveBeenCalledWith([{ index: 0, reasonId: "r1", note: "Staying put" }, { index: 2 }]);
   });
 
+  it("keeps Confirm off while the reasons a way out takes are still being read", async () => {
+    renderCard({}, false);
+
+    expect(await screen.findByText("Reading the reasons a way out takes…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+  });
+
   it("shows what was made, what was refused and why, and what was never confirmed", () => {
     renderCard({
       outcome: {
@@ -94,16 +105,29 @@ describe("AssistantChangesCard", () => {
 });
 
 describe("AssistantHandoffCard", () => {
-  it("links to the server's address under the server's label", () => {
+  const path = "/projects/p1/pipeline?candidate=c1&section=outreach";
+
+  it("follows the server's absolute address inside the app, under the server's label", () => {
     render(
-      <AssistantHandoffCard
-        handoff={{ action: "send_email", label: "Email the executive from Uncava", url: "/projects/p1/pipeline?candidate=c1&section=outreach" }}
-      />,
+      <MemoryRouter>
+        <AssistantHandoffCard
+          handoff={{ action: "send_email", label: "Email the executive from Uncava", url: `${window.location.origin}${path}` }}
+        />
+      </MemoryRouter>,
     );
 
-    expect(screen.getByRole("link", { name: /Email the executive from Uncava/ })).toHaveAttribute(
-      "href",
-      "/projects/p1/pipeline?candidate=c1&section=outreach",
+    expect(screen.getByRole("link", { name: /Email the executive from Uncava/ })).toHaveAttribute("href", path);
+  });
+
+  it("draws no link to another origin", () => {
+    render(
+      <MemoryRouter>
+        <AssistantHandoffCard
+          handoff={{ action: "send_email", label: "Email the executive from Uncava", url: `https://elsewhere.example${path}` }}
+        />
+      </MemoryRouter>,
     );
+
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });

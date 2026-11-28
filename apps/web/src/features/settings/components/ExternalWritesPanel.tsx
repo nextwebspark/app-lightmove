@@ -31,6 +31,13 @@ export function ExternalWritesPanel() {
     onError: (error) => toast.error(messageFor(error)),
   });
 
+  if (settings.isError) {
+    return (
+      <p role="alert" className="mb-[18px] text-body text-u-text3">
+        {messageFor(settings.error)}
+      </p>
+    );
+  }
   if (!settings.isSuccess) return null;
   const current = change.isPending && change.variables ? change.variables : settings.data;
 

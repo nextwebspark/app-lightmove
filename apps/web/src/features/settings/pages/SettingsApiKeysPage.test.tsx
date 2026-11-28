@@ -70,6 +70,7 @@ function renderPage() {
 describe("SettingsApiKeysPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(externalWritesApi.externalWrites).mockResolvedValue({ publicApi: false, mcp: false });
     currentUser = aUser();
     vi.mocked(apiKeysApi.apiKeys).mockResolvedValue([]);
   });
@@ -151,6 +152,10 @@ describe("SettingsApiKeysPage", () => {
     expect(within(dialog).queryByText(/^Read-only\./)).not.toBeInTheDocument();
     expect(within(dialog).getByText(/It changes data as you, and only where an admin allows changes through keys/))
       .toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: /^notes:read/ }));
+    expect(notesWrite).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(notesWrite);
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
     expect(apiKeysApi.createApiKey).toHaveBeenCalledWith(

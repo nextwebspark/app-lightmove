@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { PageHeader } from "../../../components/layout/PageHeader";
 import { Button, CardsSkeleton, useToast } from "../../../components/ui";
+import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { cn } from "../../../lib/cn";
 import { messageFor } from "../../../lib/errorCodes";
 import { useAuth } from "../../auth/AuthProvider";
@@ -10,7 +11,6 @@ import { STATUS_PILL } from "../../settings/components/ScopeChips";
 import * as webhooksApi from "../api/webhooksApi";
 import type { NewWebhookEndpoint, WebhookEndpoint } from "../api/types";
 import { AddWebhookDialog } from "../components/AddWebhookDialog";
-import { DeleteWebhookDialog } from "../components/DeleteWebhookDialog";
 import { WebhookDeliveriesDialog } from "../components/WebhookDeliveriesDialog";
 import { WebhookSecretDialog } from "../components/WebhookSecretDialog";
 import { addedLineOf, lastLineOf } from "../lib/webhooks";
@@ -98,9 +98,10 @@ export function SettingsWebhooksPage() {
         >
           <Icon d={ICONS.warning} size={16} className="mt-px flex-none text-u-offlimits" />
           <span className="[overflow-wrap:anywhere]">
-            <b className="text-u-text">{switchedOff.url} was switched off.</b> Its last{" "}
-            {switchedOff.consecutiveFailures} deliveries failed, so Uncava stopped sending to it. Fix the address, then
-            turn it back on.
+            <b className="text-u-text">{switchedOff.url} was switched off.</b>{" "}
+            {switchedOff.consecutiveFailures > 0
+              ? `Its last ${switchedOff.consecutiveFailures} deliveries failed, so Uncava stopped sending to it. Fix the address, then turn it back on.`
+              : "Uncava sends it nothing until it is turned back on."}
           </span>
         </div>
       )}
@@ -196,14 +197,18 @@ export function SettingsWebhooksPage() {
         <WebhookSecretDialog url={shownSecret.url} secret={shownSecret.secret} onDone={() => setShownSecret(null)} />
       )}
       {deliveriesOf && <WebhookDeliveriesDialog endpoint={deliveriesOf} onClose={() => setDeliveriesOf(null)} />}
-      {deleting && (
-        <DeleteWebhookDialog
-          endpoint={deleting}
-          deleting={remove.isPending}
-          onDelete={() => remove.mutate(deleting)}
-          onClose={() => setDeleting(null)}
-        />
-      )}
+      <ConfirmDialog
+        open={deleting != null}
+        title="Delete this endpoint?"
+        confirmLabel="Delete endpoint"
+        pending={remove.isPending}
+        onConfirm={() => deleting && remove.mutate(deleting)}
+        onClose={() => setDeleting(null)}
+      >
+        <span className="[overflow-wrap:anywhere]">
+          Uncava stops telling {deleting?.url} anything, and drops the deliveries still waiting to be retried.
+        </span>
+      </ConfirmDialog>
     </>
   );
 }

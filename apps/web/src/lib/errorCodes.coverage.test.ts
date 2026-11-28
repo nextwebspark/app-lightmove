@@ -15,7 +15,6 @@ const HANDLED_ELSEWHERE: Record<string, string> = {
   EXTERNAL_WRITES_DISABLED: "public API and MCP writes only",
   PRECONDITION_REQUIRED: "public API only: a removal sent without If-Match",
   PRECONDITION_FAILED: "public API only: an If-Match the record has moved past",
-  ASSISTANT_CHANGES_ALREADY_CONFIRMED: "the assistant's change card, which the panel draws once its mockup exists",
   IDEMPOTENCY_IN_PROGRESS: "public API and MCP only: an Idempotency-Key whose first request still runs",
   IDEMPOTENCY_KEY_REUSED: "public API and MCP only: an Idempotency-Key used for another request",
   IDEMPOTENCY_KEY_INVALID: "public API only: a malformed Idempotency-Key",

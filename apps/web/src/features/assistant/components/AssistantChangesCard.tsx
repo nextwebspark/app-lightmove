@@ -36,7 +36,7 @@ export function AssistantChangesCard({
   confirming: boolean;
   onConfirm: (changes: ConfirmedChange[]) => void;
 }) {
-  const { catalog } = usePipelineCatalog();
+  const { catalog, isLoaded: catalogLoaded } = usePipelineCatalog();
   const reasons = useQuery({
     queryKey: pipelineApi.EXIT_REASONS_KEY,
     queryFn: ({ signal }) => pipelineApi.exitReasons(signal),
@@ -61,14 +61,22 @@ export function AssistantChangesCard({
   if (outcome) return <ChangesMade changes={changes} outcome={outcome} />;
 
   const ticked = choices.filter((choice) => choice.ticked).length;
-  const missingReason = changes.some(needsReason);
-  const blocked = ticked === 0 || missingReason || confirming;
+  // Until the catalog and the reasons are in, a way out cannot be told from any other status, and a confirm
+  // made then would be refused for want of a reason the card never asked for.
+  const statusTicked = changes.some((change, index) => change.capability === CHANGE_STATUS && choices[index].ticked);
+  const waitingForReasons = statusTicked && (!catalogLoaded || !reasons.isSuccess);
+  const missingReason = !waitingForReasons && changes.some(needsReason);
+  const blocked = ticked === 0 || waitingForReasons || missingReason || confirming;
   const caption =
     ticked === 0
       ? "Nothing selected"
-      : missingReason
-        ? "A way out needs its reason"
-        : `Confirm ${ticked} ${ticked === 1 ? "change" : "changes"}, made as you`;
+      : waitingForReasons
+        ? reasons.isError
+          ? "The reasons could not be read. Try again in a moment."
+          : "Reading the reasons a way out takes…"
+        : missingReason
+          ? "A way out needs its reason"
+          : `Confirm ${ticked} ${ticked === 1 ? "change" : "changes"}, made as you`;
 
   const update = (index: number, patch: Partial<Choice>) =>
     setChoices((current) => current.map((choice, at) => (at === index ? { ...choice, ...patch } : choice)));

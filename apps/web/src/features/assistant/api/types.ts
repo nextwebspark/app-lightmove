@@ -85,8 +85,6 @@ export type ProposedChange = {
   targetName: string;
   /** The status key or the stage the change moves to. */
   value: string;
-  reasonId: string | null;
-  note: string | null;
   summary: string;
 };
 
