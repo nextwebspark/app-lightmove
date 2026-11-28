@@ -1104,6 +1104,7 @@ function documentWith(id: string): PersonDocument {
         uploadedByName: "Dana Aboud",
         uploadedAt: "2026-10-27T09:00:00Z",
         previewable: true,
+        pdfConvertible: false,
         removable: true,
       },
     ],

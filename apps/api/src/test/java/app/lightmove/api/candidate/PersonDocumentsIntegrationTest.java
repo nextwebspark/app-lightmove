@@ -13,12 +13,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
+import app.lightmove.api.RecordingPdfConverter;
+import app.lightmove.api.core.error.constant.ErrorCode;
+import app.lightmove.api.core.storage.constant.DocumentFormat;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
@@ -28,15 +33,23 @@ import tools.jackson.databind.JsonNode;
 /**
  * A person's documents (V105): one library whichever mandate they are read from, a file sent again
  * under its name stacking as a version, the same bytes refused, a file judged by its bytes rather than
- * its name, every change a timeline line that names the document only while it exists, and no client
- * seat reaching any of it.
+ * its name, every change a timeline line that names the document only while it exists, a Word file
+ * downloadable as a PDF, and no client seat reaching any of it.
  */
 @IntegrationTest
 class PersonDocumentsIntegrationTest extends FlowTestSupport {
 
+    private static final byte[] DOCX = {0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x06, 0x00};
+
     @Autowired @FixtureJdbc JdbcTemplate db;
+    @Autowired RecordingPdfConverter converter;
 
     private String admin;
+
+    @AfterEach
+    void restoreConverter() {
+        converter.reset();
+    }
 
     @Test
     @DisplayName("a CV uploaded on one position is read from every other, filed as the person's CV")
@@ -170,6 +183,129 @@ class PersonDocumentsIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("a Word file downloads as a PDF named for it, by either route, and the download records its format")
+    void aWordFileDownloadsAsAPdf() throws Exception {
+        firm("PDF Download Firm");
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode filed = add(cfo, """
+                {"fullName":"Salma Al Hashimi"}""");
+        String url = positionUrl(cfo, filed);
+        JsonNode docxCard = upload(admin, url, new MockMultipartFile("file", "Reference letter.docx",
+                "application/octet-stream", DOCX), null).get("document");
+        JsonNode pdfCard = upload(admin, url, pdf("Salma CV.pdf", "body"), null).get("document");
+        assertThat(docxCard.get("versions").get(0).get("pdfConvertible").asBoolean()).isTrue();
+        assertThat(pdfCard.get("versions").get(0).get("pdfConvertible").asBoolean()).isFalse();
+
+        MvcResult converted = mvc.perform(get(contentUrl(url, docxCard)).param("format", "pdf")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andReturn();
+        ContentDisposition disposition = ContentDisposition.parse(
+                converted.getResponse().getHeader("Content-Disposition"));
+        assertThat(disposition.isAttachment()).isTrue();
+        assertThat(disposition.getFilename()).isEqualTo("Reference letter.pdf");
+        assertThat(converted.getResponse().getContentAsByteArray())
+                .isEqualTo(RecordingPdfConverter.pdfOf(DocumentFormat.DOCX));
+
+        MvcResult fromPool = mvc.perform(get(contentUrl(personUrl(filed.get("personId").asText()), docxCard))
+                        .param("format", "pdf")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(fromPool.getResponse().getContentAsByteArray())
+                .isEqualTo(RecordingPdfConverter.pdfOf(DocumentFormat.DOCX));
+        assertThat(converter.converted()).containsExactly(DocumentFormat.DOCX, DocumentFormat.DOCX);
+
+        assertThat(db.queryForList("""
+                SELECT metadata ->> 'format' FROM app_lm_audit_event
+                WHERE event_type = 'PERSON_DOCUMENT_DOWNLOADED' AND metadata ->> 'documentId' = ?""",
+                String.class, docxCard.get("id").asText())).containsExactly("pdf", "pdf");
+    }
+
+    @Test
+    @DisplayName("a PDF asked for as a PDF is served as it is, with nothing converted")
+    void aPdfIsServedAsItIs() throws Exception {
+        firm("PDF As Is Firm");
+        String cfo = mandate("Chief Financial Officer");
+        String url = positionUrl(cfo, add(cfo, """
+                {"fullName":"Omar Al Farsi"}"""));
+        JsonNode card = upload(admin, url, pdf("Omar CV.pdf", "as uploaded"), null).get("document");
+
+        MvcResult served = mvc.perform(get(contentUrl(url, card)).param("format", "pdf")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"))
+                .andReturn();
+        assertThat(served.getResponse().getContentAsString()).isEqualTo("%PDF-1.7\nas uploaded");
+        assertThat(converter.converted()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("an image is refused as a PDF, and a converter that cannot answer or cannot read the file says which")
+    void refusalsNameTheirCause() throws Exception {
+        firm("PDF Refusals Firm");
+        String cfo = mandate("Chief Financial Officer");
+        String url = positionUrl(cfo, add(cfo, """
+                {"fullName":"Huda Al Nuaimi"}"""));
+        JsonNode image = upload(admin, url, new MockMultipartFile("file", "Passport scan.png", "image/png",
+                new byte[] {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x01}), null).get("document");
+        JsonNode word = upload(admin, url, new MockMultipartFile("file", "Huda CV.docx",
+                "application/octet-stream", DOCX), null).get("document");
+
+        assertThat(codeOf(mvc.perform(get(contentUrl(url, image)).param("format", "pdf")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest())
+                .andReturn())).isEqualTo("DOCUMENT_PDF_FORMAT_UNSUPPORTED");
+        assertThat(codeOf(mvc.perform(get(contentUrl(url, word)).param("format", "html")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest())
+                .andReturn())).isEqualTo("VALIDATION_FAILED");
+
+        converter.refuseWith(ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
+        assertThat(codeOf(mvc.perform(get(contentUrl(url, word)).param("format", "pdf")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isServiceUnavailable())
+                .andReturn())).isEqualTo("DOCUMENT_PDF_UNAVAILABLE");
+        converter.refuseWith(ErrorCode.DOCUMENT_PDF_NOT_CONVERTIBLE);
+        assertThat(codeOf(mvc.perform(get(contentUrl(url, word)).param("format", "pdf")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn())).isEqualTo("DOCUMENT_PDF_NOT_CONVERTIBLE");
+
+        assertThat(db.queryForObject("""
+                SELECT count(*) FROM app_lm_audit_event
+                WHERE event_type = 'PERSON_DOCUMENT_DOWNLOADED' AND metadata ->> 'documentId' IN (?, ?)""",
+                Integer.class, image.get("id").asText(), word.get("id").asText())).isZero();
+    }
+
+    @Test
+    @DisplayName("with no converter configured, no Word file is offered as a PDF and asking anyway converts nothing")
+    void noConverterOffersNoPdf() throws Exception {
+        converter.unconfigure();
+        firm("No Converter Firm");
+        String cfo = mandate("Chief Financial Officer");
+        String url = positionUrl(cfo, add(cfo, """
+                {"fullName":"Rania Al Suwaidi"}"""));
+        JsonNode word = upload(admin, url, new MockMultipartFile("file", "Rania CV.docx",
+                "application/octet-stream", DOCX), null).get("document");
+        JsonNode asPdf = upload(admin, url, pdf("Rania CV.pdf", "as uploaded"), null).get("document");
+
+        assertThat(word.get("versions").get(0).get("pdfConvertible").asBoolean()).isFalse();
+        assertThat(list(admin, url)).hasSize(2).allSatisfy(card ->
+                assertThat(card.get("versions").get(0).get("pdfConvertible").asBoolean()).isFalse());
+        assertThat(codeOf(mvc.perform(get(contentUrl(url, word)).param("format", "pdf")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest())
+                .andReturn())).isEqualTo("DOCUMENT_PDF_FORMAT_UNSUPPORTED");
+        mvc.perform(get(contentUrl(url, asPdf)).param("format", "pdf").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"));
+        assertThat(converter.converted()).isEmpty();
+    }
+
+    @Test
     @DisplayName("a document is removed by whoever filed it or an admin; the CV mark passes to the next CV")
     void onlyItsUploaderOrAnAdminRemovesADocument() throws Exception {
         firm("Removal Firm");
@@ -285,6 +421,8 @@ class PersonDocumentsIntegrationTest extends FlowTestSupport {
 
         mvc.perform(get(url).header("Authorization", "Bearer " + client)).andExpect(status().isForbidden());
         mvc.perform(get(contentUrl(url, card)).header("Authorization", "Bearer " + client))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(contentUrl(url, card)).param("format", "pdf").header("Authorization", "Bearer " + client))
                 .andExpect(status().isForbidden());
         mvc.perform(multipart(url).file(pdf("Lina CV 2.pdf", "from a client"))
                         .header("Authorization", "Bearer " + client))

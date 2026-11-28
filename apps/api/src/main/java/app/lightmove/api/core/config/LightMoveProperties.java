@@ -39,7 +39,8 @@ public record LightMoveProperties(
         DataProtectionSettings dataProtection,
         LegalSettings legal,
         PlatformSettings platform,
-        AiSettings ai
+        AiSettings ai,
+        PdfConverterSettings pdfConverter
 ) {
 
     public LightMoveProperties {

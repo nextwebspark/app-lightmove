@@ -24,8 +24,9 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts a `postgres:16-alpine` container, applies every migration into it, and boots the
-API and the SPA against it. The database is **yours** — nothing you do locally reaches anyone else.
+`npm run dev` starts a `postgres:16-alpine` container and the PDF converter (below), applies every
+migration into the database, and boots the API and the SPA against them. The database is **yours** —
+nothing you do locally reaches anyone else.
 
 The one thing it cannot conjure is the company universe the Strategy screens search over. That is a
 separate one-time step — see **The company universe** below.
@@ -51,12 +52,19 @@ Everything else — Docker, Java, Node, `gcloud` — behaves the same as on macO
 | API | http://localhost:8080 |
 | Actuator | http://localhost:9090 — separate port, loopback only |
 | Database | `localhost:55433`, user `lm_app`, password `lm`, database `lightmove` |
+| PDF converter | http://localhost:55434 — `ops/pdf-converter`'s image, loopback only (`/health`) |
 
 ```bash
 npm run dev:db:psql      # a psql shell in the container
 npm run dev:db:reset     # drop the data; the next boot re-runs every migration from V1
-npm run dev:db:down      # stop the container, keep the data
+npm run dev:db:down      # stop the container, keep the data (and remove the PDF converter's)
 ```
+
+The PDF converter is the image Cloud Run runs, built once from `ops/pdf-converter` on Gotenberg's multi-arch
+`-libreoffice` variant (the first build pulls ~700 MB and the fonts) and rebuilt only when its Dockerfile or
+font list changes. Nothing waits on it: if Docker cannot build or start it, the API boots anyway and
+**Download as PDF** answers that it is unavailable. `PDF_CONVERTER=off npm run dev` skips it. Convert a file
+by hand with `curl -F files=@CV.docx http://localhost:55434/forms/libreoffice/convert -o CV.pdf`.
 
 Port **55433** avoids 5432 (usually taken by another project) and 55432 (the e2e stack's own throwaway
 container, which `e2e/stack/down.sh` deletes). The two never collide, so an e2e run cannot wipe your
@@ -465,6 +473,35 @@ two drift apart.
 | Flyway | **Not in the container.** It runs in the deploy pipeline as `lm_migrate`, so a bad migration fails the deploy and the old revision keeps serving. `lm_app` holds no DDL, which is what finally lets `harden.sql` be applied |
 | Email | `EMAIL_PROVIDER=log` until a domain is verified with Resend. The verification link goes to **Cloud Logging**, and you complete a signup by reading it out |
 
+### The PDF converter
+
+**Download as PDF** (`docs/candidate-documents.md`) and, later, the confidential report need LibreOffice, which
+does not fit the API's 1 GiB Alpine image. It runs as a second Cloud Run service, `pdf-converter`, in the API's
+own project and region: Gotenberg **9.10.3**'s `-libreoffice-cloudrun` image (`ops/pdf-converter/Dockerfile`,
+pinned by digest and scanned by the Security workflow's `PDF converter image` job) with the fonts Word templates name — Carlito and Caladea (Calibri's and Cambria's metrics), Liberation and Noto
+from the base image, and Open Sans, Poppins and Arbutus Slab from `google/fonts` at a pinned commit, each file
+checked against `fonts.lock` and kept with its OFL licence.
+
+| | |
+|---|---|
+| Who may call it | **IAM, not the network.** `--no-allow-unauthenticated`, and `roles/run.invoker` for `lightmove-api` alone; anyone else gets a 403. The API sends a Google ID token for the service's URL on every call (`GotenbergPdfConverter`, from the metadata server, reused until it nears expiry) |
+| What it runs as | Its own `pdf-converter` service account, holding **no role**: a malicious document that took over LibreOffice would find an identity that can reach no bucket, secret or other service |
+| What it can do | The LibreOffice and PDF routes only — no Chromium in the image, `--api-disable-download-from` and `--webhook-disable`, so no request can make it fetch a URL. `--api-timeout=45s`, `--api-body-limit=32MB` (Cloud Run's HTTP/1 ceiling) |
+| What it can reach | **Nothing.** Every packet goes into `bootstrap.sh`'s `pdf-converter` network (Direct VPC egress, `--vpc-egress=all-traffic`), which has no Cloud NAT, no Private Google Access and a rule denying every egress. Inside, LibreOffice 26.8.3 (past CVE-2024-12425/12426's fix) runs on Gotenberg's profile, which blocks untrusted links and never updates them: `GotenbergPdfConverterContainerTest` shows a document's linked image, `INCLUDEPICTURE`/`INCLUDETEXT` field and ODT section link are not fetched, over HTTP or from its disk |
+| Size | 1 vCPU, 2 GiB, `--cpu-boost`, concurrency 4 (LibreOffice converts one file at a time per instance), min 0, max 3, 60s timeout. A cold start costs a download a few seconds |
+| What it keeps | Nothing. Each document is converted in the request and Gotenberg deletes its working files when it answers; the API caches no PDF either |
+| Deploys | `deploy.yml` builds and deploys it before the migration when the `PDF_CONVERTER_ENABLED` variable is `true`, re-binds the invoker, checks an anonymous call is refused, and hands the API `PDF_CONVERTER_URL` and `PDF_CONVERTER_AUDIENCE`. By hand: `GCP_PROJECT=… GCP_REGION=… ./ops/gcp/pdf-converter.sh`, then `ops/gcp/deploy.sh`. `ops/gcp/bootstrap.sh` makes its account and lets the deployer run it |
+| Off | No URL: the API logs that no converter is configured, no document offers **Download as PDF** (`pdfConvertible` is false) and every original still downloads. The e2e stack runs this way |
+
+**Ingress stays public, behind IAM.** The API has no VPC, so the converter's ingress cannot be `internal`; it keeps
+a `run.app` URL that refuses any caller without an invoker's ID token. Putting the API on a VPC too would let ingress
+become `internal`: a follow-up. **Before turning on `PDF_CONVERTER_ENABLED`**, re-run `ops/gcp/bootstrap.sh` so the
+`pdf-converter` network exists — without it the deploy step fails rather than deploying a converter with egress.
+
+Gotenberg 9 rather than 8: 8.40.0 is the last 8.x, and 9 drops Java, Python and the PDF tools from the image (less to
+patch) and runs LibreOffice as a supervised LibreOfficeKit process. Both sample report templates render as they did on
+8.40, now in their own fonts.
+
 ### Verify a deploy by hand
 
 The pipeline smoke-tests health, the SPA, and that Actuator and the API are still shut. The one thing it
@@ -485,9 +522,10 @@ set the variable and assert it with a test.
 | `apps/web` | React 19 SPA (Vite 8, TypeScript, Tailwind v4) |
 | `Dockerfile` | Multi-stage: builds the SPA, copies it into the jar's `static/`, one image |
 | `../uncava-design/` | HTML mockups (separate repo) — **the source of truth for all UI** |
-| `ops/dev/` | `db.sh` (the local Docker Postgres) and `api.sh` (the API pointed at it) — what `npm run dev` runs |
+| `ops/dev/` | `db.sh` (the local Docker Postgres), `pdf-converter.sh` (the local PDF converter) and `api.sh` (the API pointed at both) — what `npm run dev` runs |
 | `ops/cloudsql/` | Database bootstrap, hardening, the `lm_migrate` role, and `psql.sh` |
-| `ops/gcp/` | `bootstrap.sh` — everything on GCP the first deploy needs, idempotent; `schedule-warm-hours.sh` — the Dubai-hours minimum-instance schedule |
+| `ops/gcp/` | `bootstrap.sh` — everything on GCP the first deploy needs, idempotent; `schedule-warm-hours.sh` — the Dubai-hours minimum-instance schedule; `pdf-converter.sh` — the PDF converter's build and deploy by hand |
+| `ops/pdf-converter/` | The PDF converter's image: Gotenberg's LibreOffice variant and the pinned fonts (`fonts.lock`) |
 | `.github/workflows/` | `ci.yml` gates; `release.yml` tags and releases; `deploy.yml` builds, migrates, deploys, smoke-tests |
 | `docs/` | Feature docs; start at `docs/architecture/` |
 

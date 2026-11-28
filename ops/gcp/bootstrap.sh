@@ -22,12 +22,16 @@ AR_REPO="lightmove"
 RUNTIME_SA="lightmove-api"
 DOCUMENTS_BUCKET="${DOCUMENTS_BUCKET:-${PROJECT}-lightmove-documents}"
 DEPLOY_SA="lightmove-deployer"
+CONVERTER_SA="pdf-converter"
+CONVERTER_NETWORK="pdf-converter"   # no NAT, no Private Google Access, every egress denied: the converter reaches nothing
+CONVERTER_SUBNET_RANGE="${PDF_CONVERTER_SUBNET_RANGE:-10.200.0.0/26}"
 POOL="github-pool"            # already exists, created for the other app in this project
 PROVIDER="lightmove-provider" # new: the existing provider is pinned to a different repo
 
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')"
 RUNTIME_SA_EMAIL="${RUNTIME_SA}@${PROJECT}.iam.gserviceaccount.com"
 DEPLOY_SA_EMAIL="${DEPLOY_SA}@${PROJECT}.iam.gserviceaccount.com"
+CONVERTER_SA_EMAIL="${CONVERTER_SA}@${PROJECT}.iam.gserviceaccount.com"
 
 # Secrets the running service reads. Created empty here; values added by hand (see the closing notes).
 RUNTIME_SECRETS=(
@@ -49,7 +53,7 @@ say() { printf '\n\033[1m▸ %s\033[0m\n' "$1"; }
 say "Enabling APIs"
 gcloud services enable \
     run.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com \
-    sqladmin.googleapis.com iamcredentials.googleapis.com storage.googleapis.com \
+    sqladmin.googleapis.com iamcredentials.googleapis.com storage.googleapis.com compute.googleapis.com \
     --project="$PROJECT"
 
 # ── Artifact Registry ─────────────────────────────────────────────────────────
@@ -83,11 +87,13 @@ gcloud artifacts repositories set-cleanup-policies "$AR_REPO" \
 rm -f /tmp/lm-cleanup.json
 
 # ── Service accounts ──────────────────────────────────────────────────────────
-# Two of them, and separate on purpose. The runtime identity is what an attacker who achieves RCE in the
-# container inherits; it must not be able to deploy, and it must not be the project's default compute
-# account, which carries Editor.
+# Separate on purpose. The runtime identity is what an attacker who achieves RCE in the container inherits;
+# it must not be able to deploy, and it must not be the project's default compute account, which carries
+# Editor. The PDF converter has its own and grants it nothing: it parses files our users upload, so code run
+# through a malicious document finds an identity that can reach no other service, bucket or secret.
 say "Service accounts"
-for pair in "$RUNTIME_SA:LightMove Cloud Run runtime" "$DEPLOY_SA:LightMove GitHub Actions deployer"; do
+for pair in "$RUNTIME_SA:LightMove Cloud Run runtime" "$DEPLOY_SA:LightMove GitHub Actions deployer" \
+        "$CONVERTER_SA:Uncava PDF converter runtime (no roles)"; do
     sa="${pair%%:*}"; desc="${pair#*:}"
     if gcloud iam service-accounts describe "${sa}@${PROJECT}.iam.gserviceaccount.com" --project="$PROJECT" &>/dev/null; then
         echo "  ✓ $sa exists"
@@ -122,6 +128,41 @@ gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA_EMAIL" \
     --member="serviceAccount:${DEPLOY_SA_EMAIL}" --role=roles/iam.serviceAccountUser \
     --project="$PROJECT" --quiet >/dev/null
 echo "  ✓ roles/iam.serviceAccountUser on ${RUNTIME_SA} only"
+
+# The same grant on the converter's account, so the deployer can run pdf-converter as it. Who may call the
+# converter (lightmove-api, roles/run.invoker) is bound on the service by each deploy: it cannot be granted
+# before the service exists.
+gcloud iam service-accounts add-iam-policy-binding "$CONVERTER_SA_EMAIL" \
+    --member="serviceAccount:${DEPLOY_SA_EMAIL}" --role=roles/iam.serviceAccountUser \
+    --project="$PROJECT" --quiet >/dev/null
+echo "  ✓ roles/iam.serviceAccountUser on ${CONVERTER_SA} only"
+
+# ── PDF converter network ─────────────────────────────────────────────────────
+# The converter parses files our users upload, so it gets a network that leads nowhere: deploys send all of its
+# traffic here (Direct VPC egress, --vpc-egress=all-traffic), where there is no Cloud NAT, so no route out, no Private
+# Google Access, so no Google API either, and a rule denying every egress, so not even this subnet. Nothing else runs
+# in it; its logs are read from stdout by the platform, not sent. The Cloud Run service agent's default role already
+# lets it attach a revision to a subnet of its own project.
+say "PDF converter network (no egress)"
+if gcloud compute networks describe "$CONVERTER_NETWORK" --project="$PROJECT" &>/dev/null; then
+    echo "  ✓ network '$CONVERTER_NETWORK' exists"
+else
+    gcloud compute networks create "$CONVERTER_NETWORK" --project="$PROJECT" --subnet-mode=custom \
+        --bgp-routing-mode=regional
+fi
+if gcloud compute networks subnets describe "$CONVERTER_NETWORK" --region="$REGION" --project="$PROJECT" &>/dev/null; then
+    echo "  ✓ subnet '$CONVERTER_NETWORK' exists in $REGION"
+else
+    gcloud compute networks subnets create "$CONVERTER_NETWORK" --project="$PROJECT" --region="$REGION" \
+        --network="$CONVERTER_NETWORK" --range="$CONVERTER_SUBNET_RANGE" --no-enable-private-ip-google-access
+fi
+if gcloud compute firewall-rules describe "${CONVERTER_NETWORK}-deny-all-egress" --project="$PROJECT" &>/dev/null; then
+    echo "  ✓ firewall rule '${CONVERTER_NETWORK}-deny-all-egress' exists"
+else
+    gcloud compute firewall-rules create "${CONVERTER_NETWORK}-deny-all-egress" --project="$PROJECT" \
+        --network="$CONVERTER_NETWORK" --direction=EGRESS --action=DENY --rules=all \
+        --destination-ranges=0.0.0.0/0 --priority=0
+fi
 
 # ── Documents bucket ──────────────────────────────────────────────────────────
 # Candidates' CVs and references. Private by construction — uniform access and public access prevention
@@ -270,6 +311,9 @@ Done. Three things remain, and all three are deliberately manual.
      TRUSTED_PROXY_COUNT       see the README — measure it, do not guess it (default: 0)
      BILLING_ENABLED           'true' takes payment through Stripe once lightmove-stripe-secret-key and
                                lightmove-stripe-webhook-secret exist, with the STRIPE_PRICE_* variables deploy.yml names
+     PDF_CONVERTER_ENABLED     'true' builds and deploys the private pdf-converter service beside the API, and points
+                               the API at it (Download as PDF); needs the ${CONVERTER_SA} account and the
+                               ${CONVERTER_NETWORK} network made above, without which the deploy fails
 
    Variables, not secrets — none of these is one. A WIF provider path is not a credential; treating
    public identifiers as secrets only teaches people that the secrets list is full of things that
