@@ -76,11 +76,14 @@ export function valueOf(field: DraftField, edit: FieldEdit | undefined): string 
   return field.value ?? "";
 }
 
-/** Still disputed: the sources disagree and the researcher has neither picked nor written a value. */
+/** The sources disagree and the researcher has neither picked one nor begun writing their own: the choices show. */
 export function isUnsettled(field: DraftField, edit: FieldEdit | undefined): boolean {
-  if (field.settled) return false;
-  if (!edit) return true;
-  return "value" in edit && edit.value.trim() === "";
+  return !field.settled && edit === undefined;
+}
+
+/** A disagreement with no value yet, picked or written: Create waits on it, even while its input is being typed in. */
+export function isAwaitingValue(field: DraftField, edit: FieldEdit | undefined): boolean {
+  return !field.settled && valueOf(field, edit).trim() === "";
 }
 
 export function sourceOf(

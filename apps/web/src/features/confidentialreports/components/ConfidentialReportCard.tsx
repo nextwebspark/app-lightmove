@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { ActionMenu, MenuItem } from "../../../components/ui/ActionMenu";
@@ -7,13 +6,13 @@ import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { cn } from "../../../lib/cn";
 import { messageFor } from "../../../lib/errorCodes";
 import { countOf, formatInstantDate } from "../../../lib/format";
-import { saveBlob } from "../../../lib/saveBlob";
-import { DOCUMENTS_KEY, documentContent, documentPdf, listDocuments } from "../../candidates/api/documentsApi";
 import type { CandidateCompensation, PersonDocumentVersion } from "../../candidates/api/types";
 import type { CandidateScorecard } from "../../candidates/api/scorecardTypes";
+import { usePersonDocuments } from "../../candidates/lib/usePersonDocuments";
+import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import type { ConfidentialReport, ConfidentialReportFailure } from "../api/types";
 import { stateOf } from "../lib/reportDraft";
-import { isDrafting, useConfidentialReport } from "../lib/useConfidentialReport";
+import { isDrafting, useConfidentialReport, type ConfidentialReportActions } from "../lib/useConfidentialReport";
 import { ConfidentialReportReview } from "./ConfidentialReportReview";
 import { CreateConfidentialReportDialog } from "./CreateConfidentialReportDialog";
 
@@ -48,10 +47,11 @@ export function ConfidentialReportCard({
 }) {
   const actions = useConfidentialReport(projectId, candidateId);
   const toast = useToast();
+  const vocabulary = useWorkspaceVocabulary();
   const [dialog, setDialog] = useState<"none" | "create" | "review" | "discard">("none");
   const report = actions.report.data;
 
-  if (actions.report.isError) {
+  if (actions.report.isError && !report) {
     return (
       <Frame>
         <p className="text-meta text-u-text3">{messageFor(actions.report.error)}</p>
@@ -72,7 +72,7 @@ export function ConfidentialReportCard({
           <Row
             glyph={<Glyph />}
             title="Confidential report"
-            line="The report the client reads on this candidate, in your firm's template — from the CV, the record, your calls and this assessment."
+            line={`The report the ${vocabulary.contactLower} reads on this candidate, in your firm's template — from the CV, the record, your calls and this assessment.`}
           >
             <Button size="xs" onClick={openCreate}>
               Create confidential report
@@ -208,31 +208,14 @@ function CreatedRow({
   onOpenDocuments,
 }: {
   report: ConfidentialReport;
-  actions: ReturnType<typeof useConfidentialReport>;
+  actions: ConfidentialReportActions;
   onEdit: () => void;
   onStartAgain: () => void;
   onOpenDocuments?: () => void;
 }) {
-  const toast = useToast();
-  const documents = useQuery({
-    queryKey: DOCUMENTS_KEY(actions.scope),
-    queryFn: ({ signal }) => listDocuments(actions.scope, signal),
-  });
+  const { documents, download, downloadPdf } = usePersonDocuments(actions.scope);
   const document = documents.data?.find((each) => each.id === report.documentId);
   const latest: PersonDocumentVersion | undefined = document?.versions[0];
-
-  const download = async (format: "pdf" | "docx") => {
-    if (!document || !latest) return;
-    try {
-      const blob =
-        format === "pdf"
-          ? await documentPdf(actions.scope, document.id, latest.id)
-          : await documentContent(actions.scope, document.id, latest.id, false);
-      saveBlob(blob, format === "pdf" ? latest.fileName.replace(/\.docx$/i, ".pdf") : latest.fileName);
-    } catch (failure) {
-      toast.error(messageFor(failure));
-    }
-  };
 
   const meta = latest
     ? ["Standard", `v${latest.versionNo}`, latest.uploadedByName, formatInstantDate(latest.uploadedAt)]
@@ -253,18 +236,23 @@ function CreatedRow({
       line={meta}
       mono
     >
-      {latest?.pdfConvertible && (
-        <Button size="xs" variant="secondary" title="PDF of the report" onClick={() => void download("pdf")}>
+      {document && latest?.pdfConvertible && (
+        <Button
+          size="xs"
+          variant="secondary"
+          title="PDF of the report"
+          onClick={() => void downloadPdf(document, latest)}
+        >
           <Icon d={ICONS.download} size={12} />
           PDF
         </Button>
       )}
-      {latest && (
+      {document && latest && (
         <Button
           size="xs"
           variant="secondary"
           title="DOCX, the report alone — to edit in Word"
-          onClick={() => void download("docx")}
+          onClick={() => void download(document, latest)}
         >
           <Icon d={ICONS.download} size={12} />
           DOCX
@@ -318,7 +306,7 @@ function retryCvOf(report: ConfidentialReport): string | null | undefined {
 }
 
 /** "Draft ready · 1 value to settle · 2 empty", or that nothing waits. */
-export function reviewLineOf(report: ConfidentialReport): string {
+function reviewLineOf(report: ConfidentialReport): string {
   const fields = report.draft?.fields ?? [];
   const unsettled = fields.filter((field) => stateOf(field, undefined) === "unsettled").length;
   const empty = fields.filter((field) => stateOf(field, undefined) === "empty").length;

@@ -1,18 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { aDraftedReport } from "../test/reportFixtures";
 import type { DraftField } from "../api/types";
-import { chipOf, currentPackageOf, expectedPackageOf, payloadOf, stateOf, valueOf } from "./reportDraft";
+import {
+  chipOf,
+  currentPackageOf,
+  expectedPackageOf,
+  isAwaitingValue,
+  payloadOf,
+  stateOf,
+  valueOf,
+} from "./reportDraft";
 
 const report = aDraftedReport();
-const notice = report.draft!.fields.find((field) => field.key === "noticePeriod") as DraftField;
+const fieldOf = (key: DraftField["key"]) => report.draft!.fields.find((field) => field.key === key) as DraftField;
+const notice = fieldOf("noticePeriod");
 
 describe("reportDraft", () => {
-  it("leaves a disagreement unsettled until a value is picked or written, and a blank write settles nothing", () => {
+  it("shows a disagreement's choices only until a value is picked or begun, so clearing a value keeps its input", () => {
     expect(stateOf(notice, undefined)).toBe("unsettled");
-    expect(stateOf(notice, { value: "  " })).toBe("unsettled");
     expect(stateOf(notice, { picked: 1 })).toBe("set");
     expect(valueOf(notice, { picked: 1 })).toBe("2 months, negotiable");
+    expect(stateOf(notice, { value: "" })).toBe("empty");
     expect(stateOf(notice, { value: "Ten weeks" })).toBe("set");
+  });
+
+  it("holds Create on a disagreement while its value is blank, picked or written, but never on a settled part", () => {
+    expect(isAwaitingValue(notice, undefined)).toBe(true);
+    expect(isAwaitingValue(notice, { value: "  " })).toBe(true);
+    expect(isAwaitingValue(notice, { picked: 0 })).toBe(false);
+    expect(isAwaitingValue(notice, { value: "Ten weeks" })).toBe(false);
+    expect(isAwaitingValue(fieldOf("mobility"), { value: "" })).toBe(false);
   });
 
   it("sends only what the researcher touched, and a list whole once any entry of it changed", () => {

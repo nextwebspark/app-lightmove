@@ -35,13 +35,6 @@ const FIRST_SCORE = 5;
 const AI_DRAFT_TITLE = "AI-drafted — change it and it is yours";
 const AI_LINE_ID = "assessment-ai-line";
 
-/**
- * The drawer's Assessment tab (`Position.dc.html`, Assessment): the consultant's own scores against the brief's
- * competencies, totalled out of 100 as they move, and a written report in five sections. Saved from the footer
- * — Save draft, or Mark reviewed & submit. Assess with AI drafts whatever nobody has written, never a consultant's
- * own value. Staff-only: it ranks a person.
- */
-/** What the confidential report card under the scores needs of the person and the position. */
 export interface AssessmentReportContext {
   candidateId: string;
   candidateName: string;
@@ -50,6 +43,11 @@ export interface AssessmentReportContext {
   onOpenDocuments?: () => void;
 }
 
+/**
+ * The drawer's Assessment tab (`Position.dc.html`, Assessment): the consultant's own scores against the brief's
+ * competencies, totalled out of 100 as they move, a written report in five sections, and the confidential report card
+ * under the scores. Assess with AI drafts only what nobody has written. Staff-only: it ranks a person.
+ */
 export function AssessmentTab({
   projectId,
   editor,

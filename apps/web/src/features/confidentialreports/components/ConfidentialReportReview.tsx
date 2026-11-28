@@ -1,20 +1,18 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Icon, ICONS } from "../../../components/layout/Icon";
-import { Button, FormError, Input, Modal, TextArea } from "../../../components/ui";
-import { cn } from "../../../lib/cn";
-import { messageFor } from "../../../lib/errorCodes";
+import { useRef, type ReactNode } from "react";
+import { Button, Modal } from "../../../components/ui";
+import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { countOf, formatInstantDate } from "../../../lib/format";
 import { useAuth } from "../../auth/AuthProvider";
 import type { CandidateCompensation } from "../../candidates/api/types";
 import type { CandidateScorecard } from "../../candidates/api/scorecardTypes";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
-import type { ConfidentialReport, DraftEntry, DraftField, DraftFieldKey, DraftNotice } from "../api/types";
+import type { ConfidentialReport, DraftEntry, DraftFieldKey, DraftNotice } from "../api/types";
 import {
   chipOf,
   currentPackageOf,
   entryText,
   expectedPackageOf,
-  isDirty,
+  isAwaitingValue,
   LONG_FIELDS,
   LONGEST_VALUE,
   longestOf,
@@ -22,18 +20,28 @@ import {
   sourceOf,
   stateOf,
   valueOf,
-  type EntryEdits,
   type EntryList,
-  type FieldEdit,
-  type FieldEdits,
 } from "../lib/reportDraft";
 import type { ConfidentialReportActions } from "../lib/useConfidentialReport";
+import { useReportEdits } from "../lib/useReportEdits";
+import { DisputedValueChoices } from "./DisputedValueChoices";
+import { ReportCompetencies } from "./ReportCompetencies";
+import { ReportValueInput } from "./ReportValueInput";
+import { EmptyLine, NoticeLine, ReadOnlyRow, ReviewSection, ValueRow } from "./ReviewRows";
 import { SourceChip } from "./SourceChip";
+import { ValueEvidence } from "./ValueEvidence";
 
 type SectionId =
   "cover" | "details" | "package" | "career" | "education" | "evaluation" | "competencies" | "consultant";
 
-const SECTIONS: readonly { id: SectionId; title: string; hint?: string; fields?: readonly DraftFieldKey[] }[] = [
+interface ReportSectionSpec {
+  id: SectionId;
+  title: string;
+  hint?: string;
+  fields: readonly DraftFieldKey[];
+}
+
+const SECTIONS: readonly ReportSectionSpec[] = [
   { id: "cover", title: "Cover", fields: ["positionTitle", "client"] },
   {
     id: "details",
@@ -50,13 +58,30 @@ const SECTIONS: readonly { id: SectionId; title: string; hint?: string; fields?:
       "mobility",
     ],
   },
-  { id: "package", title: "Package" },
-  { id: "career", title: "Career summary", hint: "Repeats for each employer, with the roles inside" },
-  { id: "education", title: "Education and training" },
+  { id: "package", title: "Package", fields: [] },
+  { id: "career", title: "Career summary", hint: "Repeats for each employer, with the roles inside", fields: [] },
+  { id: "education", title: "Education and training", fields: [] },
   { id: "evaluation", title: "Evaluation", fields: ["summary", "brings", "workingStyle", "motivation"] },
-  { id: "competencies", title: "Competency assessment" },
-  { id: "consultant", title: "Consultant" },
+  { id: "competencies", title: "Competency assessment", fields: [] },
+  { id: "consultant", title: "Consultant", fields: [] },
 ];
+
+const FIELD_LABELS: Record<Exclude<DraftFieldKey, "client">, string> = {
+  positionTitle: "Position",
+  candidateName: "Name",
+  currentRole: "Current role",
+  location: "Location",
+  nationality: "Nationality",
+  contact: "Contact",
+  languages: "Languages",
+  noticePeriod: "Notice period",
+  availableFrom: "Available from",
+  mobility: "Mobility",
+  summary: "Summary",
+  brings: "What they bring",
+  workingStyle: "Working style",
+  motivation: "Motivation",
+};
 
 /** The Assessment tab's section each evaluation part is read from, as that tab names it. */
 const ASSESSMENT_SECTION: Partial<Record<DraftFieldKey, string>> = {
@@ -91,10 +116,13 @@ const NOTICE_LOOK: Record<DraftNotice, { tone: "info" | "warn"; text: string }> 
   },
 };
 
+const LEFT_OUT_PLACEHOLDER = "Needs input — left empty, this part is left out";
+const DISPUTED_PLACEHOLDER = "Needs input — write what the report should say";
+const NOT_RECORDED = "Not recorded — left out of the report";
+
 /**
  * Review confidential report (`PositionConfidentialReport.dc.html`): every value the report will say, with where it
- * came from, in the report's own order. Where the sources disagree the researcher picks; a blank part is left out.
- * Changes go into this report only — the record keeps its own editor. Closing keeps the draft, edits included.
+ * came from, in the report's own order. Closing keeps the draft, edits included, unless that Keep has just failed.
  */
 export function ConfidentialReportReview({
   open,
@@ -119,70 +147,65 @@ export function ConfidentialReportReview({
 }) {
   const vocabulary = useWorkspaceVocabulary();
   const { user } = useAuth();
-  const [fields, setFields] = useState<FieldEdits>({});
-  const [entries, setEntries] = useState<EntryEdits>({});
-  const [openEvidence, setOpenEvidence] = useState<ReadonlySet<string>>(new Set());
+  const edits = useReportEdits();
   const scroller = useRef<HTMLDivElement>(null);
   const draft = report.draft;
   if (!draft) return null;
 
   const fieldOf = (key: DraftFieldKey) => draft.fields.find((field) => field.key === key);
-  const states = draft.fields.map((field) => stateOf(field, fields[field.key]));
-  const unsettled = states.filter((state) => state === "unsettled").length;
-  const empty = states.filter((state) => state === "empty").length;
-  const unnamed = valueOf(fieldOf("candidateName")!, fields.candidateName).trim() === "";
-  const canCreate = unsettled === 0 && !unnamed;
-  const dirty = isDirty(fields, entries);
+  const awaiting = draft.fields.filter((field) => isAwaitingValue(field, edits.fields[field.key])).length;
+  const empty = draft.fields.filter((field) => stateOf(field, edits.fields[field.key]) === "empty").length;
+  const nameField = fieldOf("candidateName");
+  const unnamed = !nameField || valueOf(nameField, edits.fields.candidateName).trim() === "";
   const pending = actions.keep.isPending || actions.create.isPending;
   const error = actions.keep.error ?? actions.create.error;
+  const isStale = codeOf(error) === "CONFIDENTIAL_REPORT_STALE";
+  const canCreate = awaiting === 0 && !unnamed && !isStale;
 
-  const forget = () => {
-    setFields({});
-    setEntries({});
-    setOpenEvidence(new Set());
+  const forgetEdits = () => {
+    edits.reset();
     actions.keep.reset();
     actions.create.reset();
   };
 
+  const close = () => {
+    forgetEdits();
+    onClose();
+  };
+
   const handleKeep = () => {
-    if (!dirty) {
-      forget();
-      onClose();
+    if (!edits.dirty) {
+      close();
       return;
     }
-    actions.keep.mutate(payloadOf(report, fields, entries), {
-      onSuccess: () => {
-        forget();
-        onClose();
-      },
-    });
+    actions.keep.mutate(payloadOf(report, edits.fields, edits.entries), { onSuccess: close });
+  };
+
+  const handleDismiss = () => {
+    if (pending) return;
+    if (actions.keep.isError || isStale) close();
+    else handleKeep();
+  };
+
+  const handleReload = () => {
+    forgetEdits();
+    void actions.report.refetch();
   };
 
   const handleCreate = () => {
     if (!canCreate) return;
-    actions.create.mutate(payloadOf(report, fields, entries), {
+    actions.create.mutate(payloadOf(report, edits.fields, edits.entries), {
       onSuccess: () => {
-        forget();
+        forgetEdits();
         onCreated();
       },
     });
   };
 
-  const setField = (key: DraftFieldKey, edit: FieldEdit) => setFields((current) => ({ ...current, [key]: edit }));
-  const setEntry = (list: EntryList, index: number, text: string) =>
-    setEntries((current) => ({ ...current, [list]: { ...current[list], [index]: text } }));
-  const toggleEvidence = (id: string) =>
-    setOpenEvidence((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
-  const waitsOf = (section: (typeof SECTIONS)[number]) =>
-    (section.fields ?? []).filter((key) => {
+  const waitsOf = (section: ReportSectionSpec) =>
+    section.fields.filter((key) => {
       const field = fieldOf(key);
-      return field !== undefined && stateOf(field, fields[key]) !== "set";
+      return field !== undefined && stateOf(field, edits.fields[key]) !== "set";
     }).length;
 
   const labelOf = (key: DraftFieldKey) => (key === "client" ? vocabulary.unit : FIELD_LABELS[key]);
@@ -190,9 +213,10 @@ export function ConfidentialReportReview({
   const renderField = (key: DraftFieldKey) => {
     const field = fieldOf(key);
     if (!field) return null;
-    const edit = fields[key];
+    const edit = edits.fields[key];
     const state = stateOf(field, edit);
     const { source, from } = sourceOf(field, edit);
+    const disputed = !field.settled;
     const note =
       state === "empty" && ASSESSMENT_SECTION[key] && field.source === "none" && !edit
         ? `${ASSESSMENT_SECTION[key]} is still empty on the Assessment tab. Write it there, or here for this report only. Left empty, this part is left out.`
@@ -205,15 +229,21 @@ export function ConfidentialReportReview({
         chip={<SourceChip look={chipOf(source, from, state)} />}
       >
         {state === "unsettled" ? (
-          <Choices field={field} label={labelOf(key)} onPick={(index) => setField(key, { picked: index })} />
+          <DisputedValueChoices
+            field={field}
+            label={labelOf(key)}
+            onPick={(index) => edits.setField(key, { picked: index })}
+          />
         ) : (
-          <ValueInput
+          <ReportValueInput
             id={`cr-f-${key}`}
             long={LONG_FIELDS.has(key)}
             maxLength={longestOf(key)}
             value={valueOf(field, edit)}
             missing={state === "empty"}
-            onChange={(value) => setField(key, { value })}
+            placeholder={state === "empty" ? (disputed ? DISPUTED_PLACEHOLDER : LEFT_OUT_PLACEHOLDER) : undefined}
+            autoFocus={disputed}
+            onChange={(value) => edits.setField(key, { value })}
           />
         )}
         {field.alternatives.length > 0 && state !== "unsettled" && (
@@ -223,9 +253,23 @@ export function ConfidentialReportReview({
               .join(" · ")}
           </p>
         )}
+        {disputed && (
+          <button
+            type="button"
+            onClick={() => (edit ? edits.clearField(key) : edits.setField(key, { value: "" }))}
+            className="mt-1.5 font-mono text-meta font-medium text-u-text3 hover:text-u-text"
+          >
+            {edit ? "Pick from the sources instead" : "Write it yourself"}
+          </button>
+        )}
         {note && <p className="mt-1.5 text-meta text-u-text3">{note}</p>}
         {state !== "unsettled" && !edit && field.evidence.length > 0 && (
-          <Evidence id={key} items={field.evidence} open={openEvidence.has(key)} onToggle={() => toggleEvidence(key)} />
+          <ValueEvidence
+            id={key}
+            items={field.evidence}
+            open={edits.openEvidence.has(key)}
+            onToggle={() => edits.toggleEvidence(key)}
+          />
         )}
       </ValueRow>
     );
@@ -234,8 +278,8 @@ export function ConfidentialReportReview({
   const renderEntries = (list: EntryList, items: DraftEntry[], long: boolean) =>
     items.map((entry, index) => {
       const id = `cr-${list}-${index}`;
-      const text = entryText(items, entries[list], index);
-      const edited = entries[list]?.[index] !== undefined;
+      const text = entryText(items, edits.entries[list], index);
+      const edited = edits.entries[list]?.[index] !== undefined;
       const missing = text.trim() === "";
       return (
         <ValueRow
@@ -244,27 +288,103 @@ export function ConfidentialReportReview({
           label={entry.title || "Untitled"}
           chip={<SourceChip look={chipOf(edited ? "you" : entry.source, null, missing ? "empty" : "set")} />}
         >
-          <ValueInput
+          <ReportValueInput
             id={id}
             long={long}
             maxLength={LONGEST_VALUE}
             value={text}
             missing={missing}
-            onChange={(value) => setEntry(list, index, value)}
+            placeholder={missing ? LEFT_OUT_PLACEHOLDER : undefined}
+            onChange={(value) => edits.setEntry(list, index, value)}
           />
           {missing && <p className="mt-1.5 text-meta text-u-text3">Left empty, this is left out of the report.</p>}
           {!edited && entry.evidence.length > 0 && (
-            <Evidence id={id} items={entry.evidence} open={openEvidence.has(id)} onToggle={() => toggleEvidence(id)} />
+            <ValueEvidence
+              id={id}
+              items={entry.evidence}
+              open={edits.openEvidence.has(id)}
+              onToggle={() => edits.toggleEvidence(id)}
+            />
           )}
         </ValueRow>
       );
     });
 
+  const renderSectionBody = (section: ReportSectionSpec): ReactNode => {
+    switch (section.id) {
+      case "cover":
+        return (
+          <>
+            {section.fields.map(renderField)}
+            <ReadOnlyRow label="Date" chip={<SourceChip look={{ label: "Today", tone: "neutral", ai: false }} />}>
+              {formatInstantDate(new Date().toISOString())}
+            </ReadOnlyRow>
+            <ReadOnlyRow label="Prepared by" chip={<SourceChip look={chipOf("you", null, "set")} />}>
+              {user?.fullName}
+            </ReadOnlyRow>
+          </>
+        );
+      case "details":
+      case "evaluation":
+        return section.fields.map(renderField);
+      case "package":
+        return (
+          <>
+            <ReadOnlyRow
+              label="Current package"
+              chip={<SourceChip look={chipOf("record", null, currentPackageOf(compensation) ? "set" : "empty")} />}
+              note="Filled from the record, never sent to the AI. Change it in Profile → Compensation."
+            >
+              {currentPackageOf(compensation) ?? NOT_RECORDED}
+            </ReadOnlyRow>
+            <ReadOnlyRow
+              label="Expected package"
+              chip={<SourceChip look={chipOf("record", null, expectedPackageOf(compensation) ? "set" : "empty")} />}
+            >
+              {expectedPackageOf(compensation) ?? NOT_RECORDED}
+            </ReadOnlyRow>
+          </>
+        );
+      case "career":
+        return draft.career.length > 0 ? (
+          <>
+            <p className="mt-2 text-meta text-u-text3">
+              One role a line as Title · Dates, its remit on the next line, and each achievement starting “- ”.
+            </p>
+            {renderEntries("career", draft.career, true)}
+          </>
+        ) : (
+          <EmptyLine>Nothing on the CV or the record — this section is left out.</EmptyLine>
+        );
+      case "education":
+        return draft.education.length + draft.training.length > 0 ? (
+          <>
+            {renderEntries("education", draft.education, false)}
+            {renderEntries("training", draft.training, false)}
+          </>
+        ) : (
+          <EmptyLine>Nothing on the CV or the record — this section is left out.</EmptyLine>
+        );
+      case "competencies":
+        return <ReportCompetencies scorecard={scorecard} />;
+      case "consultant":
+        return (
+          <ReadOnlyRow
+            label="Consultant"
+            chip={<SourceChip look={chipOf("you", null, "set")} />}
+            note="From your own profile: whoever creates the report is named on it."
+          >
+            {[user?.fullName, user?.title, user?.email, user?.phone].filter(Boolean).join(" · ")}
+          </ReadOnlyRow>
+        );
+    }
+  };
+
   const scrollTo = (id: SectionId) =>
     scroller.current?.querySelector(`#cr-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-  const footLine = unsettled
-    ? `Settle ${countOf(unsettled, "value")} where the sources disagree to create the report.`
+  const footLine = awaiting
+    ? `Settle ${countOf(awaiting, "value")} where the sources disagree to create the report.`
     : unnamed
       ? "Give the candidate a name to create the report."
       : `${empty ? `${countOf(empty, "part")} ${empty === 1 ? "is" : "are"} empty and will be left out. ` : ""}Changes here go into this report only — to correct the record, edit the Profile.`;
@@ -272,7 +392,8 @@ export function ConfidentialReportReview({
   return (
     <Modal
       open={open}
-      onClose={handleKeep}
+      onClose={handleDismiss}
+      dismissible={!pending}
       title="Review confidential report"
       subtitle={`${candidateName} · ${positionTitle} · Standard template`}
       closeButton
@@ -280,8 +401,24 @@ export function ConfidentialReportReview({
       className="h-[90dvh] md:w-[1040px]"
       footer={
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2.5">
-          <span className="min-w-56 flex-1 text-meta text-u-text3">{footLine}</span>
-          <Button variant="secondary" onClick={handleKeep} disabled={pending} loading={actions.keep.isPending}>
+          {error ? (
+            <span role="alert" className="min-w-56 flex-1 text-meta text-u-offlimits">
+              {messageFor(error)}
+            </span>
+          ) : (
+            <span className="min-w-56 flex-1 text-meta text-u-text3">{footLine}</span>
+          )}
+          {isStale && (
+            <Button variant="secondary" onClick={handleReload}>
+              Reload
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            onClick={handleKeep}
+            disabled={pending || isStale}
+            loading={actions.keep.isPending}
+          >
             Keep as draft
           </Button>
           <Button onClick={handleCreate} disabled={!canCreate || pending} loading={actions.create.isPending}>
@@ -325,335 +462,19 @@ export function ConfidentialReportReview({
             </NoticeLine>
           ))}
 
-          <Section id="cover" title="Cover">
-            {renderField("positionTitle")}
-            {renderField("client")}
-            <ReadRow label="Date" chip={<SourceChip look={{ label: "Today", tone: "neutral", ai: false }} />}>
-              {formatInstantDate(new Date().toISOString())}
-            </ReadRow>
-            <ReadRow label="Prepared by" chip={<SourceChip look={chipOf("you", null, "set")} />}>
-              {user?.fullName}
-            </ReadRow>
-          </Section>
-
-          <Section id="details" title="Candidate details">
-            {SECTIONS[1].fields!.map(renderField)}
-          </Section>
-
-          <Section id="package" title="Package">
-            <ReadRow
-              label="Current package"
-              chip={<SourceChip look={chipOf("record", null, currentPackageOf(compensation) ? "set" : "empty")} />}
-              note="Filled from the record, never sent to the AI. Change it in Profile → Compensation."
+          {SECTIONS.map((section, index) => (
+            <ReviewSection
+              key={section.id}
+              id={section.id}
+              title={section.title}
+              hint={section.hint}
+              last={index === SECTIONS.length - 1}
             >
-              {currentPackageOf(compensation) ?? "Not recorded — left out of the report"}
-            </ReadRow>
-            <ReadRow
-              label="Expected package"
-              chip={<SourceChip look={chipOf("record", null, expectedPackageOf(compensation) ? "set" : "empty")} />}
-            >
-              {expectedPackageOf(compensation) ?? "Not recorded — left out of the report"}
-            </ReadRow>
-          </Section>
-
-          <Section id="career" title="Career summary" hint="Repeats for each employer, with the roles inside">
-            {draft.career.length > 0 ? (
-              <>
-                <p className="mt-2 text-meta text-u-text3">
-                  One role a line as Title · Dates, its remit on the next line, and each achievement starting “- ”.
-                </p>
-                {renderEntries("career", draft.career, true)}
-              </>
-            ) : (
-              <EmptyLine>Nothing on the CV or the record — this section is left out.</EmptyLine>
-            )}
-          </Section>
-
-          <Section id="education" title="Education and training">
-            {draft.education.length + draft.training.length > 0 ? (
-              <>
-                {renderEntries("education", draft.education, false)}
-                {renderEntries("training", draft.training, false)}
-              </>
-            ) : (
-              <EmptyLine>Nothing on the CV or the record — this section is left out.</EmptyLine>
-            )}
-          </Section>
-
-          <Section id="evaluation" title="Evaluation">
-            {SECTIONS[5].fields!.map(renderField)}
-          </Section>
-
-          <Section id="competencies" title="Competency assessment">
-            <Competencies scorecard={scorecard} />
-          </Section>
-
-          <Section id="consultant" title="Consultant" last>
-            <ReadRow
-              label="Consultant"
-              chip={<SourceChip look={chipOf("you", null, "set")} />}
-              note="From your own profile: whoever creates the report is named on it."
-            >
-              {[user?.fullName, user?.title, user?.email, user?.phone].filter(Boolean).join(" · ")}
-            </ReadRow>
-          </Section>
-
-          {error && (
-            <div className="mt-4">
-              <FormError message={messageFor(error)} />
-            </div>
-          )}
+              {renderSectionBody(section)}
+            </ReviewSection>
+          ))}
         </div>
       </div>
     </Modal>
   );
-}
-
-const FIELD_LABELS: Record<DraftFieldKey, string> = {
-  positionTitle: "Position",
-  client: "Business unit",
-  candidateName: "Name",
-  currentRole: "Current role",
-  location: "Location",
-  nationality: "Nationality",
-  contact: "Contact",
-  languages: "Languages",
-  noticePeriod: "Notice period",
-  availableFrom: "Available from",
-  mobility: "Mobility",
-  summary: "Summary",
-  brings: "What they bring",
-  workingStyle: "Working style",
-  motivation: "Motivation",
-};
-
-function Section({
-  id,
-  title,
-  hint,
-  last = false,
-  children,
-}: {
-  id: SectionId;
-  title: string;
-  hint?: string;
-  last?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      id={`cr-${id}`}
-      aria-labelledby={`cr-${id}-title`}
-      className={cn("pb-1.5 pt-4", !last && "border-b border-u-border")}
-    >
-      <div className="flex flex-wrap items-baseline gap-x-2.5">
-        <h3 id={`cr-${id}-title`} className="m-0 font-mono type-micro-label text-u-text3">
-          {title}
-        </h3>
-        {hint && <span className="font-mono text-meta text-u-text3">· {hint}</span>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function ValueRow({ id, label, chip, children }: { id: string; label: string; chip: ReactNode; children: ReactNode }) {
-  return (
-    <div className="py-3">
-      <div className="mb-1.5 flex items-center gap-2">
-        <label htmlFor={id} className="min-w-0 flex-1 text-note font-semibold text-u-text">
-          {label}
-        </label>
-        {chip}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function ReadRow({
-  label,
-  chip,
-  note,
-  children,
-}: {
-  label: string;
-  chip: ReactNode;
-  note?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="py-3">
-      <div className="mb-1.5 flex items-center gap-2">
-        <span className="min-w-0 flex-1 text-note font-semibold text-u-text">{label}</span>
-        {chip}
-      </div>
-      <div className="rounded-u-control border border-u-border bg-u-raised px-2.5 py-2 text-body text-u-text2">
-        {children}
-      </div>
-      {note && <p className="mt-1.5 text-meta text-u-text3">{note}</p>}
-    </div>
-  );
-}
-
-function ValueInput({
-  id,
-  long,
-  maxLength,
-  value,
-  missing,
-  onChange,
-}: {
-  id: string;
-  long: boolean;
-  maxLength: number;
-  value: string;
-  missing: boolean;
-  onChange: (value: string) => void;
-}) {
-  const shared = cn("font-sans text-body", missing ? "border-u-signal/55" : "border-u-border");
-  const placeholder = missing ? "Needs input — left empty, this part is left out" : undefined;
-  return long ? (
-    <TextArea
-      id={id}
-      rows={4}
-      maxLength={maxLength}
-      value={value}
-      placeholder={placeholder}
-      onChange={(event) => onChange(event.target.value)}
-      className={cn(shared, "min-h-21")}
-    />
-  ) : (
-    <Input
-      id={id}
-      maxLength={maxLength}
-      value={value}
-      placeholder={placeholder}
-      onChange={(event) => onChange(event.target.value)}
-      className={shared}
-    />
-  );
-}
-
-function Choices({ field, label, onPick }: { field: DraftField; label: string; onPick: (index: number) => void }) {
-  return (
-    <div role="radiogroup" aria-label={`${label}: the sources disagree`} className="grid gap-1.5">
-      <span className="text-meta text-u-text3">The sources disagree. Pick the one the report should say:</span>
-      {field.alternatives.map((choice, index) => (
-        <button
-          key={`${choice.source}-${index}`}
-          type="button"
-          role="radio"
-          aria-checked="false"
-          onClick={() => onPick(index)}
-          className="flex w-full items-start gap-2.5 rounded-lg border border-u-border bg-u-raised px-3 py-2.5 text-start hover:border-u-accent"
-        >
-          <SourceChip look={chipOf(choice.source, choice.from, "set")} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-note font-semibold text-u-text">{choice.value}</span>
-            {choice.quote && <span className="mt-0.5 block text-meta italic text-u-text3">“{choice.quote}”</span>}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Evidence({
-  id,
-  items,
-  open,
-  onToggle,
-}: {
-  id: string;
-  items: { from: string; quote: string | null }[];
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const listId = `cr-evidence-${id}`;
-  return (
-    <>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        aria-controls={listId}
-        className="mt-1.5 font-mono text-meta font-medium text-u-text3 hover:text-u-text"
-      >
-        {open ? "Hide where this came from" : "Where this came from"}
-      </button>
-      {open && (
-        <ul id={listId} className="mt-1.5 grid gap-1.5">
-          {items.map((item, index) => (
-            <li key={index} className="border-s-2 border-u-border-strong py-0.5 ps-2.5">
-              <span className="block font-mono text-eyebrow font-semibold text-u-text3">{item.from}</span>
-              {item.quote && <span className="mt-0.5 block text-meta text-u-text2">“{item.quote}”</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  );
-}
-
-function Competencies({ scorecard }: { scorecard: CandidateScorecard | undefined }) {
-  const panels = (scorecard?.panels ?? []).filter((panel) => panel.criteria.length > 0);
-  if (!scorecard || scorecard.scoredCount === 0) {
-    return <EmptyLine>Nothing is scored on the Assessment tab yet, so the report leaves this section out.</EmptyLine>;
-  }
-  return (
-    <>
-      <p className="mt-2 text-meta text-u-text3">
-        From the Assessment tab, as scored now. To change a score, change it there; the report follows.
-      </p>
-      {panels.map((panel) => (
-        <div key={panel.panel} className="mt-3">
-          <div className="mb-1.5 font-mono type-micro-label text-u-text3">
-            {panel.panel === "technical" ? "Technical" : "Behavioural"} · {panel.share}%
-          </div>
-          {panel.criteria.map((criterion) => (
-            <div
-              key={criterion.name}
-              className="grid grid-cols-[minmax(0,1fr)_44px_120px_52px] items-center gap-2.5 border-t border-u-border py-1.5"
-            >
-              <span className="truncate text-note font-medium text-u-text">{criterion.name}</span>
-              <span className="font-mono text-meta text-u-text3">{Math.round(criterion.weightInPanel)}%</span>
-              <span aria-hidden="true" className="block h-1.5 rounded-full bg-u-raised">
-                <span
-                  className="block h-full rounded-full bg-u-accent"
-                  style={{ width: `${(criterion.score ?? 0) * 10}%` }}
-                />
-              </span>
-              <span className="text-end font-mono text-meta font-semibold text-u-text">
-                {criterion.score === null ? "—" : `${criterion.score} / 10`}
-              </span>
-            </div>
-          ))}
-        </div>
-      ))}
-    </>
-  );
-}
-
-function NoticeLine({ tone, children }: { tone: "info" | "warn"; children: ReactNode }) {
-  return (
-    <div
-      role="note"
-      className={cn(
-        "mt-3 flex gap-2 rounded-u-control border px-3 py-2.5 text-meta text-u-text2",
-        tone === "info" ? "border-u-inferred/35 bg-u-inferred-tint" : "border-u-signal/40 bg-u-signal-tint",
-      )}
-    >
-      <Icon
-        d={tone === "info" ? ICONS.info : ICONS.warning}
-        size={14}
-        className={cn("mt-0.5 flex-none", tone === "info" ? "text-u-inferred" : "text-u-signal")}
-      />
-      <span>{children}</span>
-    </div>
-  );
-}
-
-function EmptyLine({ children }: { children: ReactNode }) {
-  return <p className="mt-2 pb-2 text-meta text-u-text3">{children}</p>;
 }

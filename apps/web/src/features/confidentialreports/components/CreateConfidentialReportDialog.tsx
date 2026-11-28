@@ -59,6 +59,7 @@ export function CreateConfidentialReportDialog({
       { template: "standard", cvVersionId: cvVersionId || null },
       {
         onSuccess: () => {
+          upload.reset();
           setChosen(null);
           onClose();
         },
@@ -67,11 +68,12 @@ export function CreateConfidentialReportDialog({
 
   const handleClose = () => {
     actions.start.reset();
+    upload.reset();
     setChosen(null);
     onClose();
   };
 
-  const error = actions.start.error ?? upload.error;
+  const error = documents.error ?? actions.start.error ?? upload.error;
 
   return (
     <Modal
@@ -86,7 +88,7 @@ export function CreateConfidentialReportDialog({
           <Button variant="secondary" onClick={handleClose}>
             Cancel
           </Button>
-          <Button onClick={handleStart} loading={actions.start.isPending} disabled={documents.isPending}>
+          <Button onClick={handleStart} loading={actions.start.isPending} disabled={!documents.isSuccess}>
             Start draft
           </Button>
         </div>
@@ -183,7 +185,7 @@ export function CreateConfidentialReportDialog({
 }
 
 /** Every file of every CV, the primary CV's first and each newest first. */
-export function cvOptionsOf(documents: PersonDocument[]): CvOption[] {
+function cvOptionsOf(documents: PersonDocument[]): CvOption[] {
   return documents
     .filter((document) => document.category === "cv" && document.versions.length > 0)
     .sort((a, b) => Number(b.primaryCv) - Number(a.primaryCv))

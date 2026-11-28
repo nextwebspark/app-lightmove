@@ -16,7 +16,7 @@ import type {
 } from "../api/types";
 
 /** How often the card looks again while the server drafts. */
-export const DRAFTING_POLL_MS = 2000;
+const DRAFTING_POLL_MS = 2000;
 
 export function isDrafting(status: ConfidentialReportStatus | undefined): boolean {
   return status === "queued" || status === "running";
@@ -47,6 +47,7 @@ export function useConfidentialReport(projectId: string, candidateId: string) {
     mutationFn: (payload: ConfidentialReportDraftPayload) =>
       keepConfidentialReportDraft(projectId, candidateId, payload),
     onSuccess: settle,
+    onError: () => void queryClient.invalidateQueries({ queryKey: key }),
   });
   const create = useMutation({
     mutationFn: (payload: ConfidentialReportDraftPayload) => createConfidentialReport(projectId, candidateId, payload),
