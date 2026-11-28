@@ -23,7 +23,7 @@ In Uncava, open **Settings → API keys → Create key**.
 | Kind | Prefix | Who makes it | What it reads |
 |---|---|---|---|
 | Personal | `uncava_pat_` | Any staff member | Only the positions you can open in Uncava, checked on every request. It stops working if you leave the workspace or lose access. |
-| Workspace | `uncava_svc_` | Admins only | Every position in the workspace. It keeps working when the person who made it leaves. |
+| Workspace | `uncava_svc_` | Admins only | Every position in the workspace. It keeps working when the person who made it leaves, and what it changes is attributed to its own service account. |
 
 A key is the prefix followed by 49 letters and digits. Keep it out of source control, as you would a
 password. Make one key per tool, so you can revoke one without breaking the others.
@@ -109,8 +109,8 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `candidates.contacts:read` | Fills an executive's `contacts` (emails and phones). Personal data |
 | `candidates.compensation:read` | Fills an executive's `compensation` (the package). Personal data |
 | `candidates.demographics:read` | Fills an executive's `gender` and `nationality`. Personal data; nationality can reveal ethnic origin (#922) |
-| `candidates:write` | Changes an executive's status and stage, and removes them from a position. Brings `candidates:read`. Personal keys only |
-| `companies:write` | Changes a company's stage. Brings `companies:read`. Personal keys only |
+| `candidates:write` | Changes an executive's status and stage, and removes them from a position. Brings `candidates:read` |
+| `companies:write` | Changes a company's stage. Brings `companies:read` |
 
 - **Personal data:** without its scope, `contacts`, `compensation`, `gender` or `nationality` is `null`. It is never left out of the
   response, so a client can tell "not allowed" from "a field that does not exist".
@@ -120,15 +120,22 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 
 ## Changing data
 
-A personal key can change where an executive or a company stands on a position, as the screens do. Three things
-must all say yes:
+A key can change where an executive or a company stands on a position, as the screens do. Three things must all
+say yes:
 
 1. **The key holds the write scope.** `candidates:write` or `companies:write`. Ticking a write gives the key its read
-   too. A workspace key cannot hold a write yet.
+   too.
 2. **The workspace allows it.** An admin turns on changes through API keys, apart from changes through AI apps
    (`PUT /api/v1/workspace/external-writes`, `{"publicApi": true, "mcp": false}`). Both are off until then.
-3. **The key's owner could make the change on screen.** They must be able to work the position, re-checked on every
-   request, exactly as the screens check it.
+3. **Whoever the key acts as could make the change.** A personal key acts as its owner, who must be able to work the
+   position, re-checked on every request, exactly as the screens check it. A workspace key acts as its own **service
+   account**, named after the key ("ATS sync (workspace key)"), and may change any position in the workspace.
+
+**Acting for a member.** A workspace key that syncs a change someone made elsewhere can name them with
+`Uncava-On-Behalf-Of: <their user id>`. The change is then theirs in the executive's history, and it is checked
+against their own access to the position, so the header can only narrow what the key may do. It must name an active
+staff member, and a personal key may not send it (`400 API_KEY_ON_BEHALF_OF_INVALID`). It applies to writes; reads
+ignore it.
 
 | Route | Scope | Does |
 |---|---|---|
@@ -159,7 +166,7 @@ curl -s -X DELETE "$BASE/projects/$PROJECT_ID/candidates/$CANDIDATE_ID" \
   silently ignored.
 - **A `PUT` can be retried.** Sending the same status or stage twice leaves the same result.
 - **Every change is audited** with the key that made it, and lands in the executive's history as a change by the
-  key's owner.
+  key's owner, the workspace key's service account, or the member it acted for.
 
 ## Paging
 
@@ -206,6 +213,7 @@ Switch on `code`, never on `detail`. Quote `correlationId` when asking for suppo
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | A parameter is out of range or not one of its values |
 | 400 | `PUBLIC_API_UNIVERSE_TOO_LARGE` | A universe too large for one call; page instead |
+| 400 | `API_KEY_ON_BEHALF_OF_INVALID` | `Uncava-On-Behalf-Of` from a personal key, or naming no active staff member |
 | 401 | `API_KEY_INVALID` | The key is missing, malformed, unknown, revoked or expired, or its owner lost access |
 | 403 | `API_KEY_SCOPE_MISSING` | The key lacks the scope the route needs (`requiredScope` names it) |
 | 403 | `FORBIDDEN` | A personal key's owner is not on that position, or may not change it |

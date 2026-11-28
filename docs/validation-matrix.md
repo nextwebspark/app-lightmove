@@ -79,7 +79,8 @@ Rows marked ☐ are open in #858; a PR that closes one ticks it and states the r
 | Email template edit | a colleague's shared one offers Duplicate alone | owner or `WORKSPACE_MANAGE` only (`EMAIL_TEMPLATE_NOT_YOURS`); another's personal one is missing (`EMAIL_TEMPLATE_NOT_FOUND`); a stale `version` is `EMAIL_TEMPLATE_STALE` | toast |
 | Candidate tag label | trimmed, ≤ 40 | `@NotBlank @Size(40)` | toast |
 | API key name | trimmed, ≤ 80 | `@NotBlank @Size(80)` | banner |
-| API key scopes | — (the screen offers reads only until its mockup draws the writes) | known tokens only; at least one besides `mcp:use` (`API_KEY_READS_NOTHING`); a write brings its read; a workspace key holding a write (`API_KEY_WORKSPACE_WRITE_UNAVAILABLE`) | banner |
+| API key scopes | — (the screen offers reads only until its mockup draws the writes) | known tokens only; at least one besides `mcp:use` (`API_KEY_READS_NOTHING`); a write brings its read; a workspace key is made with its own service account (V250) | banner |
+| Public API: `Uncava-On-Behalf-Of` (a workspace key's writes) | — | a UUID naming an active staff member of the key's workspace, on a workspace key only (`API_KEY_ON_BEHALF_OF_INVALID`); checked after the scope and the workspace's switch | problem body |
 | Changes through keys and AI apps (`PUT /workspace/external-writes`) | — (no screen yet) | both `publicApi` and `mcp`, `@NotNull` (`VALIDATION_FAILED`); `WORKSPACE_MANAGE` | — |
 | Public API: executive status (`PUT …/candidates/{id}/status`) | — | `status` `@NotBlank @Size(40)`, a key of the workspace's pipeline; `reasonId` and `note` (`@Size(500)`) as the status pill asks them; unknown fields refused | problem body |
 | Public API and MCP: stage of an executive or a company (`PUT …/stage`, `uncava_move_*_stage`) | — | `stage` `@NotNull`, `inUniverse`, `shortlisted` or `declined` (`VALIDATION_FAILED` on `stage`); unknown fields refused | problem body; an MCP result's sentence |

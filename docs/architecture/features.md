@@ -1489,7 +1489,8 @@ change to what integrations see is reviewed in its PR. **Writes** (V249, `docs/a
 are `@Capability` methods in `publicapi/capability`, each calling the service the screens call, shared by the public
 routes (`PublicWritesController`) and the MCP write tools (`McpWriteTools`) alike, and each behind `CapabilityGate`
 (`core/capability`): the deployment's switch for that door, the key's write scope (`candidates:write`,
-`companies:write`; personal keys only, a write bringing its read), the workspace admin's own switch for keys and for
+`companies:write`, a write bringing its read; a workspace key writes as its own service account, V250, and
+`Uncava-On-Behalf-Of` narrows it to a member), the workspace admin's own switch for keys and for
 AI apps (`PUT /workspace/external-writes`, both off by default), then the owner's live `ProjectAction`. Each call is a
 `CAPABILITY_CALL` audit line; an executive answers an `ETag` of its version, and a removal needs `If-Match`.
 `docs/public-api/capabilities.json` is the catalog's reviewed snapshot. `pairing` is the one place a stage's companies are

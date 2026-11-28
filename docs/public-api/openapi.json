@@ -409,6 +409,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "in" : "header",
+          "name" : "Uncava-On-Behalf-Of",
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
         } ],
         "responses" : {
           "204" : {
@@ -604,6 +612,14 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "in" : "header",
+          "name" : "Uncava-On-Behalf-Of",
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -705,6 +721,14 @@
           "in" : "path",
           "name" : "candidateId",
           "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "in" : "header",
+          "name" : "Uncava-On-Behalf-Of",
           "schema" : {
             "type" : "string",
             "format" : "uuid"
@@ -1031,6 +1055,14 @@
           "in" : "path",
           "name" : "companyId",
           "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "in" : "header",
+          "name" : "Uncava-On-Behalf-Of",
           "schema" : {
             "type" : "string",
             "format" : "uuid"
