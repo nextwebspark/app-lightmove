@@ -42,6 +42,7 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
@@ -54,6 +55,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -147,6 +149,24 @@ public class PersonDocumentService {
         StagedDocumentFile staged = stage(workspaceId, personId, file);
         FiledPersonDocument filed = fileOrDiscard(staged,
                 () -> writer.addVersion(userId, workspaceId, personId, documentId, projectId, staged));
+        return recorded(userId, workspaceId, personId, filed, httpRequest);
+    }
+
+    /**
+     * A file Uncava made (a confidential report): the next version of {@code documentId} while it is on the person,
+     * else a document of its own. Never refused as a duplicate: one made again from the same draft is made on purpose.
+     */
+    public PersonDocumentUploadResponse fileGenerated(UUID userId, UUID workspaceId, UUID personId, UUID projectId,
+                                                      @Nullable UUID documentId, String title, String fileName,
+                                                      byte[] content, PersonDocumentCategory category,
+                                                      HttpServletRequest httpRequest) {
+        people.requireInWorkspace(personId, workspaceId);
+        StagedDocumentFile staged = stageGenerated(workspaceId, personId, fileName, content);
+        boolean stacks = documentId != null
+                && documents.findByIdAndWorkspaceIdAndPersonId(documentId, workspaceId, personId).isPresent();
+        FiledPersonDocument filed = fileOrDiscard(staged, () -> stacks
+                ? writer.addGeneratedVersion(userId, workspaceId, personId, documentId, projectId, staged)
+                : writer.fileGenerated(userId, workspaceId, personId, projectId, staged, category, title));
         return recorded(userId, workspaceId, personId, filed, httpRequest);
     }
 
@@ -329,6 +349,21 @@ public class PersonDocumentService {
             throw new UncheckedIOException("could not store an uploaded person document", failure);
         }
         return new StagedDocumentFile(fileName, format, file.getSize(), sha256, key);
+    }
+
+    private StagedDocumentFile stageGenerated(UUID workspaceId, UUID personId, String fileName, byte[] content) {
+        String safeName = FileNameSanitizer.sanitize(fileName, FALLBACK_FILE_NAME);
+        DocumentFormat format = DocumentFormat.detect(safeName, Arrays.copyOf(content,
+                        Math.min(content.length, DocumentFormat.HEADER_LENGTH)))
+                .orElseThrow(() -> new IllegalStateException("a generated document matched no accepted format"));
+        String sha256 = HexFormat.of().formatHex(sha256Digest().digest(content));
+        String key = "ws/" + workspaceId + "/people/" + personId + "/documents/" + UUID.randomUUID();
+        try {
+            store.put(key, new ByteArrayInputStream(content), content.length, format.contentType());
+        } catch (IOException failure) {
+            throw new UncheckedIOException("could not store a generated person document", failure);
+        }
+        return new StagedDocumentFile(safeName, format, content.length, sha256, key);
     }
 
     /** An object left behind costs storage, never correctness: no row points at it any more. */

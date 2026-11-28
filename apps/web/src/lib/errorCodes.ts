@@ -85,6 +85,11 @@ export type ApiErrorCode =
   | "DOCUMENT_PDF_FORMAT_UNSUPPORTED"
   | "REPORT_LOGO_UNREADABLE"
   | "REPORT_LOGO_TOO_LARGE"
+  | "CONFIDENTIAL_REPORT_IN_PROGRESS"
+  | "CONFIDENTIAL_REPORT_NOT_READY"
+  | "CONFIDENTIAL_REPORT_NOT_SETTLED"
+  | "CONFIDENTIAL_REPORT_STALE"
+  | "CONFIDENTIAL_REPORT_ALREADY_CREATED"
   | "EMAIL_IMAGE_UNREADABLE"
   | "EMAIL_IMAGE_TOO_LARGE"
   | "EMAIL_SIGNATURE_NOT_FOUND"
@@ -363,6 +368,12 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   DOCUMENT_PDF_FORMAT_UNSUPPORTED: "Only Word, ODT and RTF documents can be downloaded as a PDF.",
   REPORT_LOGO_UNREADABLE: "That logo couldn't be read. Upload a PNG or JPEG.",
   REPORT_LOGO_TOO_LARGE: "That logo is over 2 MB. Save a smaller copy and upload it again.",
+  CONFIDENTIAL_REPORT_IN_PROGRESS: "A draft of this report is still being made. It will be ready in a moment.",
+  CONFIDENTIAL_REPORT_NOT_READY: "This report has no draft to review yet.",
+  CONFIDENTIAL_REPORT_NOT_SETTLED:
+    "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report.",
+  CONFIDENTIAL_REPORT_STALE: "This draft changed since you opened it. Reload it to see the latest.",
+  CONFIDENTIAL_REPORT_ALREADY_CREATED: "This report has been created and is in Documents.",
   EMAIL_IMAGE_UNREADABLE: "That picture could not be read. Use a JPEG or PNG.",
   EMAIL_IMAGE_TOO_LARGE: "That picture is too large. Use one under 5 MB.",
   EMAIL_SIGNATURE_NOT_FOUND: "That signature no longer exists. Pick another, or send without one.",

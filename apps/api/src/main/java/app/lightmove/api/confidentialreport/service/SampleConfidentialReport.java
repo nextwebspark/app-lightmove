@@ -70,11 +70,12 @@ final class SampleConfidentialReport {
                 new ReportCompetencies(
                         "Scored out of 10 against the competencies in the position's brief, weighted as agreed for this"
                                 + " appointment.",
-                        List.of(new ReportCompetencyGroup("Technical", 60, List.of(
+                        new BigDecimal("70.2"),
+                        List.of(new ReportCompetencyGroup("Technical", 60, new BigDecimal("42.0"), List.of(
                                         new ReportCompetency("Treasury and capital markets", 35, BigDecimal.valueOf(8)),
                                         new ReportCompetency("Financial planning and analysis", 35, BigDecimal.valueOf(6)),
                                         new ReportCompetency("Risk and controls", 30, BigDecimal.valueOf(7)))),
-                                new ReportCompetencyGroup("Behavioural", 40, List.of(
+                                new ReportCompetencyGroup("Behavioural", 40, new BigDecimal("28.2"), List.of(
                                         new ReportCompetency("Strategic leadership", 30, BigDecimal.valueOf(8)),
                                         new ReportCompetency("Stakeholder influence", 25, BigDecimal.valueOf(6)),
                                         new ReportCompetency("Change management", 25, BigDecimal.valueOf(7)),

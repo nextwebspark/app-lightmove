@@ -1,4 +1,4 @@
-package app.lightmove.api.prompteval.service;
+package app.lightmove.api.core.concurrent.service;
 
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
@@ -15,7 +15,7 @@ import lombok.extern.slf4j.Slf4j;
  * takes minutes.
  */
 @Slf4j
-final class ClaimedJobDrainer<J> {
+public final class ClaimedJobDrainer<J> {
 
     private final String name;
     private final Supplier<Optional<J>> claim;
@@ -25,7 +25,7 @@ final class ClaimedJobDrainer<J> {
     private final AtomicBoolean working = new AtomicBoolean();
     private volatile boolean shuttingDown;
 
-    ClaimedJobDrainer(String name, Supplier<Optional<J>> claim, Consumer<J> work, BooleanSupplier isOneWaiting) {
+    public ClaimedJobDrainer(String name, Supplier<Optional<J>> claim, Consumer<J> work, BooleanSupplier isOneWaiting) {
         this.name = name;
         this.claim = claim;
         this.work = work;
@@ -34,21 +34,21 @@ final class ClaimedJobDrainer<J> {
     }
 
     /** Hands the look for a waiting job to the drainer's thread and returns: a caller's thread is never kept. */
-    void wake() {
+    public void wake() {
         if (working.compareAndSet(false, true)) {
             thread.execute(this::drain);
         }
     }
 
-    boolean isIdle() {
+    public boolean isIdle() {
         return !working.get();
     }
 
-    boolean isShuttingDown() {
+    public boolean isShuttingDown() {
         return shuttingDown;
     }
 
-    void stop() {
+    public void stop() {
         shuttingDown = true;
         thread.shutdownNow();
     }

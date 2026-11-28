@@ -346,6 +346,19 @@ public enum ErrorCode {
 
     REPORT_LOGO_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "That logo is over 2 MB"),
 
+    CONFIDENTIAL_REPORT_IN_PROGRESS(HttpStatus.CONFLICT, "A draft of this report is still being made"),
+
+    /** Keep, Create or a pick asked of a report with no draft to review: still drafting, failed, or none at all. */
+    CONFIDENTIAL_REPORT_NOT_READY(HttpStatus.CONFLICT, "This report has no draft to review yet"),
+
+    CONFIDENTIAL_REPORT_NOT_SETTLED(HttpStatus.CONFLICT,
+            "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report"),
+
+    CONFIDENTIAL_REPORT_STALE(HttpStatus.CONFLICT, "This draft changed since you opened it. Reload it to see why"),
+
+    /** A created report is a document on file; its draft is edited and created again, never discarded. */
+    CONFIDENTIAL_REPORT_ALREADY_CREATED(HttpStatus.CONFLICT, "This report has been created and is in Documents"),
+
     /** Tags are unique per workspace whatever their case. */
     CANDIDATE_TAG_EXISTS(HttpStatus.CONFLICT, "Your team already has that tag"),
 

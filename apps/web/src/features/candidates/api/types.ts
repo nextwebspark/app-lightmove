@@ -870,7 +870,14 @@ export interface MapToPositionResult {
 }
 
 /** What a person's document is; the server's `PersonDocumentCategory` tokens. */
-export type PersonDocumentCategory = "cv" | "cover_letter" | "reference" | "certificate" | "assessment" | "other";
+export type PersonDocumentCategory =
+  | "cv"
+  | "cover_letter"
+  | "reference"
+  | "certificate"
+  | "assessment"
+  | "confidential_report"
+  | "other";
 
 /** One file of a person's document. */
 export interface PersonDocumentVersion {
