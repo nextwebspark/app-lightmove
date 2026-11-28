@@ -95,7 +95,7 @@
         "description" : "Needs `people:read`, and someone who may manage the talent pool. Retired tags are listed and marked: still held, never given again.",
         "operationId" : "listTags",
         "parameters" : [ {
-          "description" : "A workspace key only, and required here: the user id of an active staff member this is done for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -192,7 +192,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "A workspace key only, and required here: the user id of an active staff member this is done for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -287,7 +287,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "A workspace key only, and required here: the user id of an active staff member this is done for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -463,7 +463,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -793,7 +793,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -942,7 +942,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -1248,7 +1248,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -1470,7 +1470,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -1672,7 +1672,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "A workspace key only, and required to add a note: the user id of an active staff member the note is written as. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -1785,7 +1785,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -1898,7 +1898,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -2106,7 +2106,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -2407,7 +2407,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -2650,7 +2650,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -2852,7 +2852,7 @@
             "type" : "string"
           }
         }, {
-          "description" : "A workspace key only, and required to add a note: the user id of an active staff member the note is written as. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -2965,7 +2965,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -3350,7 +3350,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {
@@ -3457,7 +3457,7 @@
             "format" : "uuid"
           }
         }, {
-          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's. Required where the change is a person's: opening a position, changing a task, a note, the talent pool.",
           "in" : "header",
           "name" : "Uncava-On-Behalf-Of",
           "schema" : {

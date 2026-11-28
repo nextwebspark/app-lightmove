@@ -10,7 +10,8 @@ import jakarta.validation.constraints.Size;
 @Schema(name = "NewNote", description = "A note to add, in plain text")
 public record PublicNewNote(
         @Schema(description = "What to write", example = "Open to a move in Q1; prefers Riyadh.")
-        @NotBlank @Size(max = MAX_BODY) String body,
+        @NotBlank(message = "Write the note") @Size(max = MAX_BODY, message = "A note is at most 10,000 characters")
+        String body,
         @Schema(description = "What it records; general when absent", nullable = true,
                 allowableValues = {"general", "call", "meeting", "linkedin", "whatsapp"})
         @Pattern(regexp = "general|call|meeting|linkedin|whatsapp", message = "Not a kind of note this route adds")

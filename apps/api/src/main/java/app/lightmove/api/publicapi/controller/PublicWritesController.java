@@ -20,7 +20,6 @@ import app.lightmove.api.publicapi.dto.PublicTargetDate;
 import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -86,10 +85,7 @@ public class PublicWritesController {
     @ApiResponse(responseCode = "201", description = "The position as opened",
             headers = {@Header(name = HttpHeaders.LOCATION, description = "The position's route"),
                     @Header(name = REPLAYED, description = "true when answered from an earlier request's key")})
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<JsonNode> createProject(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "1 to 255 printable characters naming this create, such as a UUID")
@@ -111,10 +107,7 @@ public class PublicWritesController {
             description = "Needs `projects:write` and the right to edit the position, as its team's own do. A "
                     + "workspace key names who it acts for with `Uncava-On-Behalf-Of`.")
     @ApiResponse(responseCode = "200", description = "The position as it now stands")
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public PublicProject setTargetDate(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -140,10 +133,7 @@ public class PublicWritesController {
     @ApiResponse(responseCode = "422", description = "This Idempotency-Key was used for a different request "
             + "(IDEMPOTENCY_KEY_REUSED)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<JsonNode> addCandidate(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -154,10 +144,10 @@ public class PublicWritesController {
         PublicIdempotency.Answer answer = idempotency.once(key.workspaceId(), key.keyId(), idempotencyKey,
                 "POST " + request.getRequestURI(), candidate, HttpStatus.CREATED.value(),
                 () -> candidates.add(callers.of(key, request), projectId, candidate, request));
-        JsonNode added = answer.body().get("value");
+        JsonNode added = answer.body().get(Versioned.VALUE);
         return ResponseEntity.status(answer.status())
                 .location(URI.create(request.getRequestURI() + "/" + added.get("id").asText()))
-                .eTag("\"" + answer.body().get("version").asLong() + "\"")
+                .eTag(Versioned.etagOf(answer.body().get(Versioned.VERSION).asLong()))
                 .header(REPLAYED, String.valueOf(answer.replayed()))
                 .body(added);
     }
@@ -169,10 +159,7 @@ public class PublicWritesController {
                     + "with a reason and note where that status asks for them, exactly as the status pill does.")
     @ApiResponse(responseCode = "200", description = "The executive as they now stand",
             headers = @Header(name = HttpHeaders.ETAG, description = "The executive's new version"))
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<PublicCandidate> changeStatus(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -189,10 +176,7 @@ public class PublicWritesController {
                     + "executives stay where they are.")
     @ApiResponse(responseCode = "200", description = "The executive at their new stage",
             headers = @Header(name = HttpHeaders.ETAG, description = "The executive's new version"))
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<PublicCandidate> moveCandidateStage(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -213,10 +197,7 @@ public class PublicWritesController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
     @ApiResponse(responseCode = "428", description = "No If-Match was sent (PRECONDITION_REQUIRED)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<Void> removeCandidate(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -243,20 +224,17 @@ public class PublicWritesController {
     @ApiResponse(responseCode = "422", description = "This Idempotency-Key was used for a different request "
             + "(IDEMPOTENCY_KEY_REUSED)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<JsonNode> addCompanies(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
             @Parameter(description = "1 to 255 printable characters naming this add, such as a UUID")
             @RequestHeader(name = IDEMPOTENCY_KEY, required = false) String idempotencyKey,
-            @RequestBody PublicNewCompanies request,
-            HttpServletRequest httpRequest) {
+            @RequestBody PublicNewCompanies companiesToAdd,
+            HttpServletRequest request) {
         PublicIdempotency.Answer answer = idempotency.once(key.workspaceId(), key.keyId(), idempotencyKey,
-                "POST " + httpRequest.getRequestURI(), request, HttpStatus.CREATED.value(),
-                () -> companies.add(callers.of(key, httpRequest), projectId, request, httpRequest));
+                "POST " + request.getRequestURI(), companiesToAdd, HttpStatus.CREATED.value(),
+                () -> companies.add(callers.of(key, request), projectId, companiesToAdd, request));
         return ResponseEntity.status(answer.status())
                 .header(REPLAYED, String.valueOf(answer.replayed()))
                 .body(answer.body());
@@ -268,10 +246,7 @@ public class PublicWritesController {
             description = "Needs `companies:write`. The executives still at the company's old stage move with it, "
                     + "as a drag on the Companies board does; anyone moved on their own stays put.")
     @ApiResponse(responseCode = "200", description = "The company at its new stage")
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public PublicCompany moveCompanyStage(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,

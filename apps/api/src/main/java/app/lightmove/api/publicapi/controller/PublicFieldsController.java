@@ -6,7 +6,6 @@ import app.lightmove.api.publicapi.dto.PublicProblem;
 import app.lightmove.api.publicapi.service.PublicApiReadAudit;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -48,10 +47,6 @@ import org.springframework.web.bind.annotation.RequestBody;
         content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
 public class PublicFieldsController {
 
-    private static final String ON_BEHALF_OF_DESCRIPTION = "A workspace key only: the user id of an active staff "
-            + "member this change is made for. It is checked against their own access and recorded as theirs; it "
-            + "never widens the key's.";
-
     private final FieldCapabilities fields;
     private final CapabilityCallers callers;
     private final PublicApiReadAudit audit;
@@ -74,8 +69,7 @@ public class PublicFieldsController {
             description = "Needs `candidates:write`. Sets the named columns and keeps every other; an empty string "
                     + "or null clears one. Answers which keys were set and cleared, never the values.")
     @ApiResponse(responseCode = "200", description = "What was set and cleared")
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = ON_BEHALF_OF_DESCRIPTION, schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public PublicFieldsSet setCandidateFields(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
                                               @Parameter(description = "The position's id") @PathVariable UUID projectId,
                                               @Parameter(description = "The executive's id within the position")
@@ -90,8 +84,7 @@ public class PublicFieldsController {
             description = "Needs `companies:write`. Sets the named columns and keeps every other; an empty string "
                     + "or null clears one. Answers which keys were set and cleared, never the values.")
     @ApiResponse(responseCode = "200", description = "What was set and cleared")
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = ON_BEHALF_OF_DESCRIPTION, schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public PublicFieldsSet setCompanyFields(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
                                             @Parameter(description = "The position's id") @PathVariable UUID projectId,
                                             @Parameter(description = "The company's id within the position")

@@ -12,7 +12,6 @@ import app.lightmove.api.publicapi.dto.PublicTasks;
 import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -83,10 +82,7 @@ public class PublicTasksController {
     @ApiResponse(responseCode = "201", description = "The task as planned",
             headers = @Header(name = PublicWritesController.REPLAYED,
                     description = "true when answered from an earlier request's key"))
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<JsonNode> create(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -108,10 +104,7 @@ public class PublicTasksController {
             description = "Needs `tasks:write`. The task's own people, or whoever manages the position's team, may "
                     + "change it. A workspace key names who it acts for with `Uncava-On-Behalf-Of`.")
     @ApiResponse(responseCode = "200", description = "The task as it now stands")
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public PublicTask changeStatus(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
                                    @Parameter(description = "The position's id") @PathVariable UUID projectId,
                                    @Parameter(description = "The task's id") @PathVariable UUID taskId,

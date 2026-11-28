@@ -186,6 +186,9 @@ schema, with the same JSON as text for clients that read only text.
 - **Keys only, for now.** The consent screen offers reads alone, so an OAuth connection is told it cannot make the
   change. Make a key with `mcp:use` and the write scope instead. A personal key changes as you; a workspace key changes
   any position as its own service account, named after the key.
+- **A workspace key makes no person's change over MCP.** Opening a position, changing a task, adding a note and
+  tagging people are a person's to do. Over REST a workspace key names the member with `Uncava-On-Behalf-Of`; MCP has
+  no such header, so these tools refuse a workspace key and say so. Use a personal key for them.
 - **The workspace decides.** An admin allows changes through AI apps apart from changes through API keys
   (`PUT /api/v1/workspace/external-writes`, `{"publicApi": false, "mcp": true}`). Both are off until then.
 - **Never more than you could do.** The change is checked against your access to the position on every call, as

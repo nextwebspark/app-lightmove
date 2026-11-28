@@ -10,7 +10,6 @@ import app.lightmove.api.publicapi.service.PublicApiReadAudit;
 import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -54,10 +53,6 @@ import tools.jackson.databind.JsonNode;
         content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
 public class PublicNotesController {
 
-    private static final String ON_BEHALF_OF_DESCRIPTION = "A workspace key only, and required to add a note: the "
-            + "user id of an active staff member the note is written as. It is checked against their own access and "
-            + "recorded as theirs; it never widens the key's.";
-
     private final NoteCapabilities notes;
     private final CapabilityCallers callers;
     private final PublicApiReadAudit audit;
@@ -84,8 +79,7 @@ public class PublicNotesController {
     @ApiResponse(responseCode = "201", description = "The note as added",
             headers = @Header(name = PublicWritesController.REPLAYED,
                     description = "true when answered from an earlier request's key"))
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = ON_BEHALF_OF_DESCRIPTION, schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<JsonNode> addCompanyNote(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -123,8 +117,7 @@ public class PublicNotesController {
     @ApiResponse(responseCode = "201", description = "The note as added",
             headers = @Header(name = PublicWritesController.REPLAYED,
                     description = "true when answered from an earlier request's key"))
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = ON_BEHALF_OF_DESCRIPTION, schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<JsonNode> addCandidateNote(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,

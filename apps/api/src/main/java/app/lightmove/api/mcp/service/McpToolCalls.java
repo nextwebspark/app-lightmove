@@ -85,6 +85,11 @@ public class McpToolCalls {
                 return new McpToolRefusal("No position " + projectId + " is readable through this connection. "
                         + "Find the positions it can read with uncava_search_positions.");
             }
+            if (refused.getCode() == ErrorCode.API_KEY_ON_BEHALF_OF_REQUIRED) {
+                // REST names a member in a header; MCP has no such header, so a workspace key cannot make this change.
+                return new McpToolRefusal("This change is a person's, and this connection is a workspace key, which "
+                        + "acts as its own account. Connect with a personal key to make it, or make it in Uncava.");
+            }
             // User-facing by design, as the REST problem body carries them: never the internal detail.
             if (refused.getFieldErrors() != null && !refused.getFieldErrors().isEmpty()) {
                 return new McpToolRefusal(String.join(" ", refused.getFieldErrors().values()));

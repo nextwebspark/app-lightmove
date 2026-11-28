@@ -15,6 +15,7 @@ import app.lightmove.api.webhook.model.WebhookEndpoint;
 import app.lightmove.api.webhook.repository.WebhookEndpointRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,8 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.event.TransactionalEventListener;
 import tools.jackson.databind.ObjectMapper;
 
@@ -73,7 +76,8 @@ public class WebhookEventRecorder {
         if (moved.from() == moved.to()) {
             return;
         }
-        UUID workspaceId = projects.findById(moved.projectId()).map(Project::getWorkspaceId).orElse(null);
+        UUID workspaceId = cached().workspaceOfProject.computeIfAbsent(moved.projectId(),
+                projectId -> projects.findById(projectId).map(Project::getWorkspaceId).orElse(null));
         if (workspaceId == null) {
             return;
         }
@@ -98,7 +102,8 @@ public class WebhookEventRecorder {
     }
 
     private void record(UUID workspaceId, WebhookEventType type, @Nullable UUID actorId, Map<String, Object> data) {
-        List<WebhookEndpoint> listening = endpoints.findByWorkspaceIdOrderByCreatedAtAsc(workspaceId).stream()
+        List<WebhookEndpoint> listening = cached().endpointsOf
+                .computeIfAbsent(workspaceId, endpoints::findByWorkspaceIdOrderByCreatedAtAsc).stream()
                 .filter(endpoint -> endpoint.isActive() && endpoint.hears(type.value()))
                 .toList();
         if (listening.isEmpty()) {
@@ -109,6 +114,36 @@ public class WebhookEventRecorder {
         String payload = payload(eventId, type.value(), workspaceId, actorId, at, data);
         listening.forEach(endpoint -> deliveries.enqueue(workspaceId, endpoint.getId(), eventId, type.value(),
                 payload, at));
+    }
+
+    /**
+     * What one transaction has already looked up: an import filing a thousand rows, or a move carrying a company's
+     * executives, asks for the workspace's endpoints once, not once per event.
+     */
+    private static final class Lookups {
+        final Map<UUID, List<WebhookEndpoint>> endpointsOf = new HashMap<>();
+        final Map<UUID, UUID> workspaceOfProject = new HashMap<>();
+    }
+
+    private static final Object LOOKUPS = new Object();
+
+    private static Lookups cached() {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return new Lookups();
+        }
+        Lookups held = (Lookups) TransactionSynchronizationManager.getResource(LOOKUPS);
+        if (held == null) {
+            Lookups fresh = new Lookups();
+            TransactionSynchronizationManager.bindResource(LOOKUPS, fresh);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    TransactionSynchronizationManager.unbindResourceIfPossible(LOOKUPS);
+                }
+            });
+            return fresh;
+        }
+        return held;
     }
 
     private String payload(UUID eventId, String type, UUID workspaceId, @Nullable UUID actorId, Instant at,

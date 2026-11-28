@@ -149,7 +149,8 @@ public class WebhookEndpointService {
                 || url.getRawUserInfo() != null || url.getRawFragment() != null) {
             throw invalidUrl();
         }
-        return url;
+        // Stored as https:// in lower case: V260's CHECK reads the scheme case-sensitively.
+        return URI.create("https" + url.toString().substring(url.getScheme().length()));
     }
 
     private static ApiException invalidUrl() {

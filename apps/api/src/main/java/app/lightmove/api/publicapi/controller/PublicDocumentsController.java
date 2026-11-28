@@ -10,7 +10,6 @@ import app.lightmove.api.publicapi.service.PublicApiReadAudit;
 import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -122,10 +121,7 @@ public class PublicDocumentsController {
     @ApiResponse(responseCode = "201", description = "What the upload became",
             headers = @Header(name = PublicWritesController.REPLAYED,
                     description = "true when answered from an earlier request's key"))
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = "A workspace key only: the user id of an active staff member this change is made for. "
-                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
-            schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public ResponseEntity<JsonNode> upload(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,

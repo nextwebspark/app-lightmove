@@ -18,9 +18,7 @@ public record CapabilityCaller(
         /** A workspace key acting as itself: every position of its workspace, no person's permissions over it. */
         boolean actsForWorkspace,
         CallerVia via,
-        /** The key, or the OAuth grant behind a token. */
         UUID credentialId,
-        /** The OAuth client's id; none for a key. */
         @Nullable String clientId,
         Set<ApiKeyScope> scopes,
         /** The member a workspace key asked to act for; the gate checks it and narrows the call to them. */

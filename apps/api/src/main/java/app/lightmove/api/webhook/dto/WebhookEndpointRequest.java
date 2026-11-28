@@ -9,5 +9,6 @@ import java.util.List;
 public record WebhookEndpointRequest(
         @NotBlank(message = "Enter the endpoint's address") @Size(max = 2000, message = "An address is at most 2,000 characters")
         String url,
-        @NotEmpty(message = "Choose at least one event") @Size(max = 10) List<String> events
+        @NotEmpty(message = "Choose at least one event")
+        @Size(max = 10, message = "Choose at most 10 events") List<String> events
 ) {}

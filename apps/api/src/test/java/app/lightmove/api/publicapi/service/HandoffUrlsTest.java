@@ -10,13 +10,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /** Every handoff's address, pinned to what the SPA opens: a route of routes.tsx and the drawer's companions. */
-class HandoffLinksTest {
+class HandoffUrlsTest {
 
     private static final UUID POSITION = UUID.fromString("00000000-0000-0000-0000-00000000000a");
     private static final UUID EXECUTIVE = UUID.fromString("00000000-0000-0000-0000-00000000000b");
     private static final UUID COMPANY = UUID.fromString("00000000-0000-0000-0000-00000000000c");
 
-    private final HandoffLinks links = HandoffLinks.at("https://beta.uncava.com");
+    private final HandoffUrls links = new HandoffUrls("https://beta.uncava.com");
 
     @Test
     @DisplayName("each action opens its screen")

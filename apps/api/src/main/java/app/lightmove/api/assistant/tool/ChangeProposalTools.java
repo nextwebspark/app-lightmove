@@ -62,7 +62,7 @@ public class ChangeProposalTools {
         CandidateStatusDefinition target = known.get();
         return executive(context, candidateId).map(executive -> record(context, new ProposedChange(
                         CandidateCapabilities.CHANGE_STATUS, executive.id(), executive.fullName(), target.getStatusKey(),
-                        null, null, "Change " + executive.fullName() + "'s status to " + target.getLabel())))
+                        "Change " + executive.fullName() + "'s status to " + target.getLabel())))
                 .orElse(noExecutive(candidateId));
     }
 
@@ -79,7 +79,7 @@ public class ChangeProposalTools {
             return "The stage is inUniverse, shortlisted or declined.";
         }
         return executive(context, candidateId).map(executive -> record(context, new ProposedChange(
-                        CandidateCapabilities.MOVE_STAGE, executive.id(), executive.fullName(), stage, null, null,
+                        CandidateCapabilities.MOVE_STAGE, executive.id(), executive.fullName(), stage,
                         "Move " + executive.fullName() + " to " + labelOf(stage))))
                 .orElse(noExecutive(candidateId));
     }
@@ -116,7 +116,7 @@ public class ChangeProposalTools {
         }
         TriageCompanyResponse company = candidatesFor.getFirst();
         return record(context, new ProposedChange(CompanyCapabilities.MOVE_STAGE, company.id(), company.companyName(),
-                stage, null, null, "Move " + company.companyName() + " to " + labelOf(stage)));
+                stage, "Move " + company.companyName() + " to " + labelOf(stage)));
     }
 
     private Optional<CandidateResponse> executive(AssistantToolContext context, UUID candidateId) {

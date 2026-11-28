@@ -6,7 +6,6 @@ import app.lightmove.api.publicapi.dto.PublicProblem;
 import app.lightmove.api.publicapi.service.PublicApiReadAudit;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -46,10 +45,6 @@ import org.springframework.web.bind.annotation.PutMapping;
         content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
 public class PublicPeopleController {
 
-    private static final String ON_BEHALF_OF_DESCRIPTION = "A workspace key only, and required here: the user id of "
-            + "an active staff member this is done for. It is checked against their own access and recorded as "
-            + "theirs; it never widens the key's.";
-
     private final PeopleCapabilities people;
     private final CapabilityCallers callers;
     private final PublicApiReadAudit audit;
@@ -59,8 +54,7 @@ public class PublicPeopleController {
             description = "Needs `people:read`, and someone who may manage the talent pool. Retired tags are "
                     + "listed and marked: still held, never given again.")
     @ApiResponse(responseCode = "200", description = "The tags")
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = ON_BEHALF_OF_DESCRIPTION, schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public PublicTags tags(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
                            HttpServletRequest request) {
         PublicTags found = people.tags(callers.of(key, request));
@@ -73,8 +67,7 @@ public class PublicPeopleController {
             description = "Needs `people:write`. The person is an executive's `personId`. Tagging twice leaves "
                     + "one tag.")
     @ApiResponse(responseCode = "200", description = "The tags the person now holds")
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = ON_BEHALF_OF_DESCRIPTION, schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public PublicPersonTags tag(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
                                 @Parameter(description = "The person's id") @PathVariable UUID personId,
                                 @Parameter(description = "The tag's id") @PathVariable UUID tagId,
@@ -86,8 +79,7 @@ public class PublicPeopleController {
     @Operation(operationId = "untagPerson", summary = "Take a tag off a person",
             description = "Needs `people:write`. Untagging a person who does not hold the tag changes nothing.")
     @ApiResponse(responseCode = "200", description = "The tags the person now holds")
-    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
-            description = ON_BEHALF_OF_DESCRIPTION, schema = @Schema(type = "string", format = "uuid"))
+    @OnBehalfOfHeader
     public PublicPersonTags untag(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
                                   @Parameter(description = "The person's id") @PathVariable UUID personId,
                                   @Parameter(description = "The tag's id") @PathVariable UUID tagId,
