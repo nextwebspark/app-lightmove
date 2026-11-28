@@ -8,11 +8,14 @@ import app.lightmove.api.mcp.model.McpToolScopes;
 import app.lightmove.api.publicapi.capability.CandidateCapabilities;
 import app.lightmove.api.publicapi.capability.CompanyCapabilities;
 import app.lightmove.api.publicapi.dto.PublicCandidate;
+import app.lightmove.api.publicapi.dto.PublicCompaniesAdded;
 import app.lightmove.api.publicapi.dto.PublicNewCandidate;
+import app.lightmove.api.publicapi.dto.PublicNewCompanies;
 import app.lightmove.api.publicapi.dto.PublicStageChange;
 import app.lightmove.api.publicapi.dto.PublicStatusChange;
 import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.modelcontextprotocol.common.McpTransportContext;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -36,6 +39,7 @@ public class McpWriteTools {
     static final String MOVE_CANDIDATE_STAGE = "uncava_move_candidate_stage";
     static final String MOVE_COMPANY_STAGE = "uncava_move_company_stage";
     static final String ADD_CANDIDATE = "uncava_add_candidate";
+    static final String ADD_COMPANIES = "uncava_add_companies";
 
     private final McpToolCalls calls;
     private final PublicApiAuthorizer authorizer;
@@ -43,6 +47,32 @@ public class McpWriteTools {
     private final CompanyCapabilities companies;
     private final PublicIdempotency idempotency;
     private final ObjectMapper json;
+
+    @McpTool(name = ADD_COMPANIES, generateOutputSchema = true, title = "Add market companies to a position",
+            description = "File up to 100 market companies into a position at one stage, by the apolloAccountId "
+                    + "from uncava_search_market. One the position already holds, gone from the market or off-limits "
+                    + "is skipped and counted. Only when the user asks to add them. Pass an idempotency_key (any new "
+                    + "UUID) and reuse it if you retry. Answers how many were added and skipped.",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false,
+                    idempotentHint = false, openWorldHint = false))
+    @McpToolScopes(ApiKeyScope.COMPANIES_WRITE)
+    public PublicCompaniesAdded addCompanies(
+            McpTransportContext context,
+            @McpToolParam(description = "The position's id, from uncava_search_positions") UUID positionId,
+            @McpToolParam(description = "Market ids from uncava_search_market, 1 to 100") List<String> apolloAccountIds,
+            @McpToolParam(description = "inUniverse (the default), shortlisted or declined", required = false)
+            String stage,
+            @McpToolParam(description = "A new UUID naming this add; send the same one if you retry it",
+                    required = false) String idempotency_key) {
+        return calls.call(context, ADD_COMPANIES, positionId, caller -> {
+            authorizer.requireProjectRead(caller.reader(), positionId);
+            PublicNewCompanies request = new PublicNewCompanies(apolloAccountIds, stage);
+            PublicIdempotency.Answer answer = idempotency.once(caller.workspaceId(), caller.credentialId(),
+                    idempotency_key, "mcp " + ADD_COMPANIES + " " + positionId, request, 201,
+                    () -> companies.add(McpToolCalls.capabilityCallerOf(context), positionId, request, null));
+            return json.treeToValue(answer.body(), PublicCompaniesAdded.class);
+        }, added -> added.added());
+    }
 
     @McpTool(name = ADD_CANDIDATE, generateOutputSchema = true, title = "Add an executive to a position",
             description = "Add an executive to a position, as the Add form does: refused when they are already on it "
