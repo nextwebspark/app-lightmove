@@ -1,5 +1,7 @@
 package app.lightmove.api.confidentialreport.service;
 
+import static app.lightmove.api.confidentialreport.service.NullSafe.joined;
+
 import app.lightmove.api.billing.usage.constant.UsageKind;
 import app.lightmove.api.billing.usage.model.MeteredUse;
 import app.lightmove.api.billing.usage.service.UsageRecorder;
@@ -17,7 +19,6 @@ import app.lightmove.api.confidentialreport.repository.CandidateConfidentialRepo
 import app.lightmove.api.core.concurrent.service.ClaimedJobDrainer;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
-import app.lightmove.api.core.tenant.EveryWorkspace;
 import app.lightmove.api.core.tenant.TenantResolvers;
 import app.lightmove.api.core.tenant.WorkspaceScope;
 import jakarta.annotation.PreDestroy;
@@ -41,7 +42,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Drafts confidential reports one at a time, woken when one is asked for and on a tick. No transaction is held across a
- * model call, and the claim's heartbeat is beaten before each.
+ * model call; before each, the claim's heartbeat is beaten and the person's restriction read again.
  */
 @Slf4j
 @Component
@@ -56,15 +57,14 @@ public class ConfidentialReportWorker {
     private final ReportNarrativeWriter narrative;
     private final UsageRecorder usage;
     private final TenantResolvers resolvers;
-    private final EveryWorkspace workspaces;
     private final TransactionTemplate transactions;
     private final Clock clock;
     private final ClaimedJobDrainer<ClaimedReport> drainer;
 
     ConfidentialReportWorker(ConfidentialReportClaims claims, CandidateConfidentialReportRepository reports,
                              ReportSourceReader sources, CvFactsReader cvFacts, ReportNarrativeWriter narrative,
-                             UsageRecorder usage, TenantResolvers resolvers, EveryWorkspace workspaces,
-                             TransactionTemplate transactions, Clock clock) {
+                             UsageRecorder usage, TenantResolvers resolvers, TransactionTemplate transactions,
+                             Clock clock) {
         this.claims = claims;
         this.reports = reports;
         this.sources = sources;
@@ -72,7 +72,6 @@ public class ConfidentialReportWorker {
         this.narrative = narrative;
         this.usage = usage;
         this.resolvers = resolvers;
-        this.workspaces = workspaces;
         this.transactions = transactions;
         this.clock = clock;
         this.drainer = new ClaimedJobDrainer<>("confidential-report", this::claimNext, this::draft,
@@ -117,61 +116,77 @@ public class ConfidentialReportWorker {
 
     private void draft(ClaimedReport claimed) {
         WorkspaceScope.run(claimed.workspaceId(), () -> {
+            ModelAsked asked = new ModelAsked();
             try {
-                Drafted drafted = drafted(claimed);
-                if (drafted != null && finish(claimed, report -> report.drafted(drafted.draft()))
-                        && drafted.modelAsked() && claimed.requestedBy() != null) {
+                ReportDraft drafted = drafted(claimed, asked);
+                if (drafted != null && finish(claimed, asked, report -> report.drafted(drafted))
+                        && asked.any() && claimed.requestedBy() != null) {
                     usage.record(MeteredUse.of(claimed.workspaceId(), claimed.requestedBy(), claimed.projectId(),
                             UsageKind.AI_ENRICH, 1));
                 }
             } catch (DraftFailedException failed) {
                 log.info("Confidential report {} could not be drafted: {}", claimed.id(), failed.failure());
-                finish(claimed, report -> report.failed(failed.failure()));
+                finish(claimed, asked, report -> report.failed(failed.failure()));
             } catch (RuntimeException failure) {
                 if (drainer.isShuttingDown()) {
                     return;
                 }
                 if (failure instanceof ApiException refused
                         && refused.getCode() == ErrorCode.PERSON_PROCESSING_RESTRICTED) {
-                    finish(claimed, report -> report.failed(ReportFailure.PROCESSING_RESTRICTED));
+                    finish(claimed, asked, report -> report.failed(ReportFailure.PROCESSING_RESTRICTED));
                     return;
                 }
                 log.error("Confidential report {} stopped unexpectedly", claimed.id(), failure);
-                finish(claimed, report -> report.failed(ReportFailure.STOPPED_UNEXPECTEDLY));
+                finish(claimed, asked, report -> report.failed(ReportFailure.STOPPED_UNEXPECTEDLY));
             }
         });
     }
 
     /** Null when the claim was lost on the way: the report is someone else's now, or gone. */
-    private Drafted drafted(ClaimedReport claimed) {
+    private ReportDraft drafted(ClaimedReport claimed, ModelAsked asked) {
         ReportSources read = sources.read(claimed);
-        boolean useModel = read.aiAllowed();
         CvFacts facts = CvFacts.NONE;
-        if (useModel && read.hasCv()) {
-            if (!claims.pulse(claimed)) {
+        if (read.aiAllowed() && read.hasCv()) {
+            if (!stillOurs(claimed)) {
                 return null;
             }
+            asked.cvFacts = true;
             facts = asked(() -> cvFacts.read(read.cv().text()));
         }
         Set<NarrativePart> wanted = ReportDraftBuilder.partsToWrite(read);
         ReportNarrative written = ReportNarrative.NONE;
         if (!wanted.isEmpty()) {
-            if (!claims.pulse(claimed)) {
+            if (!stillOurs(claimed)) {
                 return null;
             }
-            String career = read.hasCv() ? read.cv().text() : careerOnRecord(read);
-            written = asked(() -> narrative.write(positionLine(read), wanted, career, read.transcripts(),
-                    read.notes()));
+            asked.narrative = true;
+            written = asked(() -> read.hasCv()
+                    ? narrative.write(positionLine(read), wanted, read.cv().text(), read.transcripts(), read.notes())
+                    : narrative.writeWithoutCv(positionLine(read), wanted, careerOnRecord(read), read.transcripts(),
+                            read.notes()));
         }
-        boolean modelAsked = useModel && (read.hasCv() || !wanted.isEmpty());
-        return new Drafted(ReportDraftBuilder.build(read, facts, written), modelAsked);
+        return ReportDraftBuilder.build(read, facts, written);
     }
 
-    /** Fenced on the claim's token under a row lock: a report claimed again since, or discarded, is not written. */
-    private boolean finish(ClaimedReport claimed, Consumer<CandidateConfidentialReport> change) {
-        Boolean written = transactions.execute(status -> reports.findLockedById(claimed.id())
+    /** Throws for a person restricted since the draft began; false when the claim is no longer this one. */
+    private boolean stillOurs(ClaimedReport claimed) {
+        if (!claims.pulse(claimed)) {
+            return false;
+        }
+        sources.refuseIfRestricted(claimed);
+        return true;
+    }
+
+    /**
+     * Fenced on the claim's token under a row lock: a report claimed again since, or discarded, is not written. What
+     * the model was asked is written either way, drafted or failed, for the subject access export.
+     */
+    private boolean finish(ClaimedReport claimed, ModelAsked asked, Consumer<CandidateConfidentialReport> change) {
+        Boolean written = transactions.execute(status -> reports
+                .findLockedByIdAndWorkspaceId(claimed.id(), claimed.workspaceId())
                 .filter(report -> report.isClaimedBy(claimed.token()))
                 .map(report -> {
+                    report.modelAsked(asked.cvFacts, asked.narrative);
                     change.accept(report);
                     return true;
                 })
@@ -191,24 +206,31 @@ public class ConfidentialReportWorker {
     }
 
     private static String positionLine(ReportSources read) {
-        return ReportDraftBuilder.joined(", ", read.position().title(), read.position().clientName());
+        return joined(", ", read.position().title(), read.position().clientName());
     }
 
     /** With no CV the model reads the career the record holds: titles, employers and dates, nothing else. */
     static String careerOnRecord(ReportSources read) {
         List<CandidateCareerEntryDto> career = read.candidate().career() == null ? List.of()
                 : read.candidate().career();
-        String lines = career.stream().filter(Objects::nonNull)
-                .map(entry -> ReportDraftBuilder.joined(", ", entry.title(), entry.company(), entry.period()))
+        return career.stream().filter(Objects::nonNull)
+                .map(entry -> joined(", ", entry.title(), entry.company(), entry.period()))
                 .filter(Objects::nonNull)
                 .map(line -> "- " + line)
                 .collect(Collectors.joining("\n"));
-        return lines.isEmpty() ? "" : "No CV was chosen. The career on the record:\n" + lines;
     }
 
     private Instant staleBefore() {
         return clock.instant().minus(STALE_AFTER);
     }
 
-    private record Drafted(ReportDraft draft, boolean modelAsked) {}
+    /** Which of the two reads went to the model, whatever it answered. */
+    private static final class ModelAsked {
+        private boolean cvFacts;
+        private boolean narrative;
+
+        private boolean any() {
+            return cvFacts || narrative;
+        }
+    }
 }

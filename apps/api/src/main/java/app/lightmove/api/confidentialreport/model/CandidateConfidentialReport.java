@@ -1,7 +1,6 @@
 package app.lightmove.api.confidentialreport.model;
 
 import app.lightmove.api.confidentialreport.constant.ReportFailure;
-import app.lightmove.api.confidentialreport.constant.ReportSource;
 import app.lightmove.api.confidentialreport.constant.ReportStatus;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateKind;
 import app.lightmove.api.core.persistence.model.BaseEntity;
@@ -69,7 +68,11 @@ public class CandidateConfidentialReport extends BaseEntity {
     @Column(name = "claims", nullable = false)
     private int claims;
 
-    /** Kept past the draft that set it: the document that draft went into outlives a new one. */
+    /** Whether AI was on when the draft was asked for: the budget was spent then, so the worker never asks past it. */
+    @Column(name = "ai_allowed", nullable = false)
+    private boolean aiAllowed;
+
+    /** Whether the model was ever asked to read the CV; kept past the draft, whose document outlives a new one. */
     @Column(name = "ai_read_cv", nullable = false)
     private boolean aiReadCv;
 
@@ -78,21 +81,24 @@ public class CandidateConfidentialReport extends BaseEntity {
 
     public static CandidateConfidentialReport queued(UUID workspaceId, UUID projectId, UUID personId,
                                                      UUID candidateId, ReportTemplateKind template,
-                                                     @Nullable UUID cvVersionId, UUID requestedBy) {
+                                                     @Nullable UUID cvVersionId, UUID requestedBy,
+                                                     boolean aiAllowed) {
         CandidateConfidentialReport report = new CandidateConfidentialReport();
         report.workspaceId = workspaceId;
         report.projectId = projectId;
         report.personId = personId;
         report.candidateId = candidateId;
-        report.queueAgain(template, cvVersionId, requestedBy);
+        report.queueAgain(template, cvVersionId, requestedBy, aiAllowed);
         return report;
     }
 
     /** A new draft from the sources as they are now; a report already filed stays the document re-creating adds to. */
-    public void queueAgain(ReportTemplateKind template, @Nullable UUID cvVersionId, UUID requestedBy) {
+    public void queueAgain(ReportTemplateKind template, @Nullable UUID cvVersionId, UUID requestedBy,
+                           boolean aiAllowed) {
         this.template = template;
         this.cvVersionId = cvVersionId;
         this.requestedBy = requestedBy;
+        this.aiAllowed = aiAllowed;
         this.status = ReportStatus.QUEUED;
         this.failure = null;
         this.draft = null;
@@ -108,8 +114,12 @@ public class CandidateConfidentialReport extends BaseEntity {
         this.draft = drafted;
         this.status = ReportStatus.REVIEW;
         this.claimToken = null;
-        this.aiReadCv |= drafted.holds(ReportSource.CV);
-        this.aiWroteEvaluation |= drafted.holds(ReportSource.AI);
+    }
+
+    /** What the model was asked, whatever it answered and whether or not the draft was then written. */
+    public void modelAsked(boolean readCv, boolean wroteEvaluation) {
+        this.aiReadCv |= readCv;
+        this.aiWroteEvaluation |= wroteEvaluation;
     }
 
     public void failed(ReportFailure why) {

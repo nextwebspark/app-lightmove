@@ -1,10 +1,5 @@
--- Confidential reports (docs/confidential-reports.md): the report a researcher creates on one candidate for one position.
--- One row per person per position, holding the latest: a draft a background job fills from the record, the CV, the
--- assessment and the calls (QUEUED → RUNNING → REVIEW), the values the researcher settled, and once created the person
--- document it was filed as (CREATED). Re-creating renders the kept draft again into a new version of that document.
--- The claim columns are the worker's (EvalRunWorker's idiom): a claim token on every write, a heartbeat before each
--- model call, and a stale claim taken again, three times at most. ai_read_cv and ai_wrote_evaluation outlive the draft
--- that set them, so a subject access export still names the model's part in a document a later draft replaced.
+-- Confidential reports (docs/confidential-reports.md): the latest report on one person for one position, its draft,
+-- the worker's claim and the person document it was created as.
 CREATE TABLE app_lm_confidential_report (
     id                  uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
     workspace_id        uuid         NOT NULL REFERENCES app_lm_workspace (id) ON DELETE CASCADE,
@@ -26,6 +21,7 @@ CREATE TABLE app_lm_confidential_report (
     claim_token         uuid,
     claims              integer      NOT NULL DEFAULT 0,
     heartbeat_at        timestamptz,
+    ai_allowed          boolean      NOT NULL DEFAULT false,
     ai_read_cv          boolean      NOT NULL DEFAULT false,
     ai_wrote_evaluation boolean      NOT NULL DEFAULT false,
     created_at          timestamptz  NOT NULL DEFAULT now(),
@@ -43,6 +39,13 @@ COMMENT ON TABLE app_lm_confidential_report IS
 CREATE INDEX app_lm_confidential_report_due_idx ON app_lm_confidential_report (workspace_id, created_at)
     WHERE status IN ('QUEUED', 'RUNNING');
 CREATE INDEX app_lm_confidential_report_person_idx ON app_lm_confidential_report (person_id);
+CREATE INDEX app_lm_confidential_report_candidate_idx ON app_lm_confidential_report (candidate_id);
+CREATE INDEX app_lm_confidential_report_cv_version_idx ON app_lm_confidential_report (cv_version_id)
+    WHERE cv_version_id IS NOT NULL;
+CREATE INDEX app_lm_confidential_report_document_idx ON app_lm_confidential_report (person_document_id)
+    WHERE person_document_id IS NOT NULL;
+CREATE INDEX app_lm_confidential_report_requested_by_idx ON app_lm_confidential_report (requested_by)
+    WHERE requested_by IS NOT NULL;
 
 CREATE TRIGGER app_lm_confidential_report_touch BEFORE UPDATE ON app_lm_confidential_report
     FOR EACH ROW EXECUTE FUNCTION app_lm_touch_updated_at();

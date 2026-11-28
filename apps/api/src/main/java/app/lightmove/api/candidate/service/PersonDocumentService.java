@@ -51,6 +51,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -246,12 +247,14 @@ public class PersonDocumentService {
      */
     @Transactional(readOnly = true)
     public Optional<AttachableDocument> attachableVersionOf(UUID workspaceId, UUID personId, UUID versionId) {
-        return versions.findById(versionId)
-                .filter(version -> version.getPersonId().equals(personId))
-                .filter(version -> documents.findByIdAndWorkspaceIdAndPersonId(version.getDocumentId(), workspaceId,
-                        personId).isPresent())
-                .map(version -> new AttachableDocument(version.getDocumentId(), version.getId(), version.getSha256(),
-                        version.toStoredFile(isPreviewable(version.getContentType()))));
+        return versionOnFile(workspaceId, personId, versionId, document -> true);
+    }
+
+    /** As {@link #attachableVersionOf}, only where its document is filed as a CV: never a report or a reference. */
+    @Transactional(readOnly = true)
+    public Optional<AttachableDocument> attachableCvVersionOf(UUID workspaceId, UUID personId, UUID versionId) {
+        return versionOnFile(workspaceId, personId, versionId,
+                document -> document.getCategory() == PersonDocumentCategory.CV);
     }
 
     public InputStream open(StoredDocumentFile file) {
@@ -260,6 +263,16 @@ public class PersonDocumentService {
         } catch (IOException failure) {
             throw new UncheckedIOException("could not open a stored person document", failure);
         }
+    }
+
+    private Optional<AttachableDocument> versionOnFile(UUID workspaceId, UUID personId, UUID versionId,
+                                                       Predicate<PersonDocument> filedAs) {
+        return versions.findById(versionId)
+                .filter(version -> version.getPersonId().equals(personId))
+                .filter(version -> documents.findByIdAndWorkspaceIdAndPersonId(version.getDocumentId(), workspaceId,
+                        personId).filter(filedAs).isPresent())
+                .map(version -> new AttachableDocument(version.getDocumentId(), version.getId(), version.getSha256(),
+                        version.toStoredFile(isPreviewable(version.getContentType()))));
     }
 
     private PersonDocumentVersion versionOn(UUID workspaceId, UUID personId, UUID documentId, UUID versionId) {

@@ -14,12 +14,18 @@ import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.StubChatModel;
+import app.lightmove.api.confidentialreport.service.ConfidentialReportWorker;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -59,6 +65,7 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
             """;
 
     @Autowired StubChatModel model;
+    @Autowired ConfidentialReportWorker worker;
     @Autowired @FixtureJdbc JdbcTemplate db;
 
     private String admin;
@@ -235,8 +242,155 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
         mvc.perform(post(reportUrl(cfo, candidate)).header("Authorization", client)
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
+        mvc.perform(put(reportUrl(cfo, candidate) + "/draft").header("Authorization", client)
+                        .contentType(MediaType.APPLICATION_JSON).content(draftBody(0, "[]")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(reportUrl(cfo, candidate) + "/create").header("Authorization", client)
+                        .contentType(MediaType.APPLICATION_JSON).content(draftBody(0, "[]")))
+                .andExpect(status().isForbidden());
         mvc.perform(delete(reportUrl(cfo, candidate)).header("Authorization", client))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("a member not seated on the position is refused it, and to another workspace it is not there")
+    void anUnseatedMemberAndAnOutsiderReachNothing() throws Exception {
+        firm("Seat Report Firm", false);
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        String saraEmail = "sara@" + domain;
+        inviteAndAccept(admin, "Sara Al-Mansour", saraEmail, "MEMBER");
+        String outsiderEmail = "nadia@other-" + domain;
+        createWorkspace(verifiedUser("Nadia Rahman", outsiderEmail), "Theirs Report Firm");
+
+        everyRouteAnswers(cfo, candidate, "Bearer " + login(saraEmail), 403);
+        everyRouteAnswers(cfo, candidate, "Bearer " + login(outsiderEmail), 404);
+        assertThat(read(cfo, candidate).get("status").asText()).isEqualTo("none");
+    }
+
+    @Test
+    @DisplayName("only one of the person's CVs can be read for a report: another document is refused on cvVersionId")
+    void onlyACvIsRead() throws Exception {
+        firm("CV Only Firm", true);
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        String reference = upload(cfo, candidate, "Margot_reference.txt", "reference",
+                "Package: AED 1,450,000 base.".getBytes(StandardCharsets.UTF_8));
+
+        MvcResult refused = start(cfo, candidate, reference).andExpect(status().isBadRequest()).andReturn();
+
+        assertThat(codeOf(refused)).isEqualTo("VALIDATION_FAILED");
+        assertThat(body(refused).at("/fieldErrors/cvVersionId").asText()).isNotBlank();
+        assertThat(read(cfo, candidate).get("status").asText()).isEqualTo("none");
+        assertThat(model.prompts()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("two Creates of one version at once file one document; the second is told the draft moved on")
+    void twoCreatesAtOnceFileOneDocument() throws Exception {
+        firm("Double Create Firm", false);
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        start(cfo, candidate, null).andExpect(status().isAccepted());
+        long version = awaitDraft(cfo, candidate).get("version").asLong();
+
+        CountDownLatch together = new CountDownLatch(1);
+        ExecutorService presses = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<MvcResult>> answers = new ArrayList<>();
+            for (int press = 0; press < 2; press++) {
+                answers.add(presses.submit(() -> {
+                    together.await();
+                    return create(cfo, candidate, version, "[]").andReturn();
+                }));
+            }
+            together.countDown();
+            List<Integer> statuses = new ArrayList<>();
+            List<String> codes = new ArrayList<>();
+            for (Future<MvcResult> answer : answers) {
+                MvcResult result = answer.get(30, TimeUnit.SECONDS);
+                statuses.add(result.getResponse().getStatus());
+                if (result.getResponse().getStatus() != 200) {
+                    codes.add(codeOf(result));
+                }
+            }
+            assertThat(statuses).containsExactlyInAnyOrder(200, 409);
+            assertThat(codes).containsExactly("CONFIDENTIAL_REPORT_STALE");
+        } finally {
+            presses.shutdownNow();
+        }
+        assertThat(reportDocumentOf(cfo, candidate).get("versions")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("a draft being made is not discarded, and the draft it becomes is still there")
+    void aDraftBeingMadeIsNotDiscarded() throws Exception {
+        firm("Discard Firm", true);
+        answerCvAndNarrative();
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        AtomicReference<String> whileDrafting = new AtomicReference<>();
+        model.whileNextPromptIsAnsweredWhenSystemContains(NARRATIVE,
+                () -> whileDrafting.set(discardCode(cfo, candidate)));
+
+        start(cfo, candidate, null).andExpect(status().isAccepted());
+
+        assertThat(awaitDraft(cfo, candidate).get("status").asText()).isEqualTo("review");
+        assertThat(whileDrafting.get()).isEqualTo("CONFIDENTIAL_REPORT_IN_PROGRESS");
+    }
+
+    @Test
+    @DisplayName("a person restricted while their CV is read fails the draft, and nothing more goes to the model")
+    void aPersonRestrictedWhileDraftingFailsIt() throws Exception {
+        firm("Restricted Later Firm", true);
+        answerCvAndNarrative();
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        String cvVersion = uploadCv(cfo, candidate, "Margot_CV.txt", CV.getBytes(StandardCharsets.UTF_8));
+        model.whileNextPromptIsAnsweredWhenSystemContains(CV_FACTS, () -> restrict(candidate));
+
+        start(cfo, candidate, cvVersion).andExpect(status().isAccepted());
+        JsonNode failed = awaitDraft(cfo, candidate);
+
+        assertThat(failed.get("status").asText()).isEqualTo("failed");
+        assertThat(failed.path("failure").asString()).isEqualTo("processingRestricted");
+        assertThat(model.prompts()).noneMatch(prompt -> prompt.getSystemMessage().getText().contains(NARRATIVE));
+    }
+
+    @Test
+    @DisplayName("a draft that failed after the CV was read still names both AI uses in the subject access export")
+    void aFailedDraftStillNamesTheAiItUsed() throws Exception {
+        firm("Failed Narrative Firm", true);
+        answerCvAndNarrative();
+        model.failWhenSystemContains(NARRATIVE, new IllegalStateException("the model is down"));
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        String cvVersion = uploadCv(cfo, candidate, "Margot_CV.txt", CV.getBytes(StandardCharsets.UTF_8));
+
+        start(cfo, candidate, cvVersion).andExpect(status().isAccepted());
+        JsonNode failed = awaitDraft(cfo, candidate);
+
+        assertThat(failed.path("failure").asString()).isEqualTo("aiUnavailable");
+        assertThat(subjectAccessExportOf(candidate).get("aiLogic").valueStream().map(use -> use.get("use").asText()))
+                .contains("REPORT_CV_FACTS", "REPORT_NARRATIVE");
+    }
+
+    @Test
+    @DisplayName("a claim an instance stopped beating on is taken again, and given up after the third")
+    void aStaleClaimIsGivenUpAfterThree() throws Exception {
+        firm("Stale Claim Firm", false);
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        start(cfo, candidate, null).andExpect(status().isAccepted());
+        awaitDraft(cfo, candidate);
+
+        stopBeating(candidate, 2);
+        assertThat(awaitDraft(cfo, candidate).get("status").asText()).isEqualTo("review");
+
+        stopBeating(candidate, 3);
+        JsonNode givenUp = awaitDraft(cfo, candidate);
+        assertThat(givenUp.get("status").asText()).isEqualTo("failed");
+        assertThat(givenUp.path("failure").asString()).isEqualTo("stoppedUnexpectedly");
     }
 
     private void answerCvAndNarrative() {
@@ -293,12 +447,64 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
     }
 
     private String uploadCv(String projectId, JsonNode candidate, String fileName, byte[] content) throws Exception {
+        return upload(projectId, candidate, fileName, "cv", content);
+    }
+
+    private String upload(String projectId, JsonNode candidate, String fileName, String category, byte[] content)
+            throws Exception {
         return body(mvc.perform(multipart(documentsUrl(projectId, candidate))
                         .file(new MockMultipartFile("file", fileName, "application/octet-stream", content))
-                        .param("category", "cv")
+                        .param("category", category)
                         .header("Authorization", bearer()))
                 .andExpect(status().isCreated())
                 .andReturn()).at("/document/versions/0/id").asText();
+    }
+
+    private void everyRouteAnswers(String projectId, JsonNode candidate, String bearer, int expected)
+            throws Exception {
+        String url = reportUrl(projectId, candidate);
+        List<MvcResult> answers = List.of(
+                mvc.perform(get(url).header("Authorization", bearer)).andReturn(),
+                mvc.perform(post(url).header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}")).andReturn(),
+                mvc.perform(put(url + "/draft").header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON).content(draftBody(0, "[]"))).andReturn(),
+                mvc.perform(post(url + "/create").header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON).content(draftBody(0, "[]"))).andReturn(),
+                mvc.perform(delete(url).header("Authorization", bearer)).andReturn());
+        assertThat(answers).extracting(answer -> answer.getResponse().getStatus()).containsOnly(expected);
+    }
+
+    /** The discard a researcher presses while the worker is with the model. */
+    private String discardCode(String projectId, JsonNode candidate) {
+        try {
+            return codeOf(mvc.perform(delete(reportUrl(projectId, candidate)).header("Authorization", bearer()))
+                    .andReturn());
+        } catch (Exception failure) {
+            throw new IllegalStateException(failure);
+        }
+    }
+
+    private void restrict(JsonNode candidate) {
+        try {
+            mvc.perform(put("/api/v1/candidates/" + candidate.get("personId").asText() + "/processing-restriction")
+                            .header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"restricted":true,"reason":"Contests the accuracy of what we hold."}"""))
+                    .andExpect(status().isOk());
+        } catch (Exception failure) {
+            throw new IllegalStateException(failure);
+        }
+    }
+
+    /** As an instance that claimed the report and stopped, its claim the {@code claims}-th; then the tick comes. */
+    private void stopBeating(JsonNode candidate, int claims) {
+        db.update("""
+                UPDATE app_lm_confidential_report
+                   SET status = 'RUNNING', claim_token = gen_random_uuid(), claims = ?,
+                       heartbeat_at = now() - interval '10 minutes'
+                 WHERE candidate_id = ?::uuid""", claims, candidate.get("id").asText());
+        worker.wake();
     }
 
     private ResultActions start(String projectId, JsonNode candidate, String cvVersionId) throws Exception {

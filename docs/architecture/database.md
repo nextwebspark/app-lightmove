@@ -656,10 +656,15 @@ one position (unique `project_id, person_id`; `workspace_id`, `project_id`, `per
 (`STANDARD`), `cv_version_id` (the CV the draft read, `SET NULL`), `status` (`QUEUED` · `RUNNING` · `REVIEW` · `CREATED` ·
 `FAILED`) with `failure` (`CV_UNREADABLE` · `AI_UNAVAILABLE` · `PROCESSING_RESTRICTED` · `STOPPED_UNEXPECTEDLY`, only when
 failed; CHECK), `draft` jsonb (`ReportDraft`, null only while queued, running or failed; CHECK), `person_document_id` (the
-document it was created as, `SET NULL`), `requested_by` (`SET NULL`), `ai_read_cv` and `ai_wrote_evaluation` (set by
-any draft that held a value the model read off the CV or wrote, never cleared, for the subject access export), and the
-worker's `claim_token`, `claims` (at most three) and `heartbeat_at`. Forced RLS on its `workspace_id`; `app_lm_workspaces_with_confidential_reports_due(stale_before)`
-is the worker's walk (`SECURITY DEFINER`, ids out). `app_lm_person_document.category` gains `CONFIDENTIAL_REPORT`.
+document it was created as, `SET NULL`), `requested_by` (`SET NULL`), `ai_allowed` (whether AI was on at start, where
+the budget was spent; the worker asks the model only where it was and still is), `ai_read_cv` and `ai_wrote_evaluation`
+(set wherever the model was asked for either read, drafted or failed, never cleared, for the subject access export),
+and the worker's claim columns (EvalRunWorker's idiom): `claim_token` on every write, `heartbeat_at` beaten before each
+model call, `claims` (a stale claim taken again, three at most). Indexed on `person_id`, `candidate_id` and, where set,
+`cv_version_id`, `person_document_id` and `requested_by`, so a delete of any of their rows never scans the table, and
+on `(workspace_id, created_at)` where queued or running for the claim. Forced RLS on its `workspace_id`;
+`app_lm_workspaces_with_confidential_reports_due(stale_before)` is the worker's walk (`SECURITY DEFINER`, ids out).
+`app_lm_person_document.category` gains `CONFIDENTIAL_REPORT`.
 
 V257 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
 confidential report template. One row per workspace (`workspace_id` unique, cascade), written on the first save and

@@ -29,11 +29,13 @@ class ConfidentialReportClaims {
                               WHERE workspace_id = ? AND claims < ?
                                 AND (status = 'QUEUED' OR (status = 'RUNNING' AND heartbeat_at < ?))
                               ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-                RETURNING id, workspace_id, project_id, person_id, candidate_id, cv_version_id, requested_by
+                RETURNING id, workspace_id, project_id, person_id, candidate_id, cv_version_id, requested_by,
+                          ai_allowed
                 """, (row, index) -> new ClaimedReport(row.getObject("id", UUID.class),
                         row.getObject("workspace_id", UUID.class), row.getObject("project_id", UUID.class),
                         row.getObject("person_id", UUID.class), row.getObject("candidate_id", UUID.class),
-                        row.getObject("cv_version_id", UUID.class), row.getObject("requested_by", UUID.class), token),
+                        row.getObject("cv_version_id", UUID.class), row.getObject("requested_by", UUID.class),
+                        row.getBoolean("ai_allowed"), token),
                 token, workspaceId, MAX_CLAIMS, Timestamp.from(staleBefore));
         return claimed.stream().findFirst();
     }
