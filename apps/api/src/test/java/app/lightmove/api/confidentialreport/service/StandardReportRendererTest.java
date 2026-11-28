@@ -1,0 +1,175 @@
+package app.lightmove.api.confidentialreport.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.lightmove.api.confidentialreport.constant.ReportAccent;
+import app.lightmove.api.confidentialreport.constant.ReportLogoKind;
+import app.lightmove.api.confidentialreport.model.ConfidentialReport;
+import app.lightmove.api.confidentialreport.model.ReportBranding;
+import app.lightmove.api.confidentialreport.model.ReportConsultant;
+import app.lightmove.api.confidentialreport.model.ReportFact;
+import app.lightmove.api.confidentialreport.model.ReportLogo;
+import app.lightmove.api.confidentialreport.model.ReportPosition;
+import app.lightmove.api.core.docx.model.DocxProperties;
+import app.lightmove.api.core.docx.model.DocxRendering;
+import app.lightmove.api.core.docx.service.DocxPackage;
+import app.lightmove.api.core.docx.service.DocxTemplateRenderer;
+import app.lightmove.api.core.docx.service.DocxXml;
+import app.lightmove.api.core.storage.model.EncodedImage;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import javax.imageio.ImageIO;
+import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.w3c.dom.Element;
+
+/** The Standard template as a report fills it: every part drawn, nothing left as a tag, the branding applied. */
+class StandardReportRendererTest {
+
+    private static final ReportConsultant CONSULTANT = new ReportConsultant("Yara Haddad", "Head of Executive Search",
+            "yara@example.com", "+971 4 555 0142");
+    private static final ConfidentialReport FULL = SampleConfidentialReport.of(LocalDate.of(2026, 10, 4),
+            "Business unit", CONSULTANT);
+
+    private final StandardReportTemplate template = new StandardReportTemplate();
+    private final DocxTemplateRenderer docx = new DocxTemplateRenderer(Clock.systemUTC());
+    private final StandardReportRenderer renderer = new StandardReportRenderer(template, docx);
+
+    @Test
+    @DisplayName("a full report fills every section, cover to consultant, with no tag left and none unresolved")
+    void aFullReportFillsEveryPart() throws Exception {
+        DocxRendering rendering = renderedWithFields(FULL, branding(ReportLogo.NONE, ReportAccent.DEFAULT, true));
+
+        assertThat(rendering.unresolvedPaths()).isEmpty();
+        String text = allText(rendering.content());
+        assertThat(text).contains("Alex Morgan", "Candidate for Chief Financial Officer", "4 October 2026",
+                "Candidate details", "Package", "Career summary", "Education and training", "Evaluation",
+                "Competency assessment", "Consultant contact", "Prepared with Uncava", "1,450,000", "3,600,000",
+                "4,000,000", "70.2", "42.0", "Head of Executive Search, Northwind Partners", "Group Finance",
+                "Business unit");
+        assertThat(text).doesNotContain("{{", "}}");
+        try (XWPFDocument opened = new XWPFDocument(new ByteArrayInputStream(rendering.content()))) {
+            assertThat(opened.getParagraphs()).isNotEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("a thin record leaves out the sections it has nothing for, rather than drawing them empty")
+    void aThinRecordDropsEmptySections() {
+        ConfidentialReport thin = new ConfidentialReport(LocalDate.of(2026, 10, 4),
+                new ReportPosition("Chief Financial Officer", "Client", null), new ReportConsultant("Yara Haddad",
+                null, null, null), "Alex Morgan",
+                List.of(new ReportFact("Location", "Abu Dhabi"), new ReportFact("Nationality", " ")),
+                null, FULL.career(), List.of(), List.of(), null, null);
+
+        DocxRendering rendering = renderedWithFields(thin, branding(ReportLogo.NONE, ReportAccent.DEFAULT, true));
+
+        String text = allText(rendering.content());
+        assertThat(rendering.unresolvedPaths()).isEmpty();
+        assertThat(text).contains("Candidate details", "Location", "Career summary", "Harbourline Holdings")
+                .doesNotContain("Nationality", "Package", "Education and training", "Evaluation",
+                        "Competency assessment", "Head of Executive Search", "{{");
+        assertThat(text).contains("Prepared for the Chief Financial Officer appointment only");
+    }
+
+    @Test
+    @DisplayName("the accent colour replaces the default everywhere the template draws it")
+    void theAccentIsApplied() {
+        byte[] branded = template.branded("#0F5C63");
+
+        DocxPackage parts = DocxPackage.read(branded);
+        for (String part : List.of(DocxPackage.DOCUMENT, "word/styles.xml", "word/numbering.xml")) {
+            String xml = new String(parts.part(part).orElseThrow(), StandardCharsets.UTF_8);
+            assertThat(xml).as(part).doesNotContain("\"1F2A37\"");
+        }
+        assertThat(new String(parts.part("word/styles.xml").orElseThrow(), StandardCharsets.UTF_8))
+                .contains("\"0F5C63\"");
+    }
+
+    @Test
+    @DisplayName("the credit line is on the last page by default and gone when switched off")
+    void theCreditLineFollowsTheSwitch() {
+        assertThat(allText(renderer.render(FULL, branding(ReportLogo.NONE, ReportAccent.DEFAULT, true))))
+                .contains("Prepared with Uncava");
+        assertThat(allText(renderer.render(FULL, branding(ReportLogo.NONE, ReportAccent.DEFAULT, false))))
+                .doesNotContain("Prepared with Uncava");
+    }
+
+    @Test
+    @DisplayName("a print logo stands alone, a workspace logo sits beside the name, and none sets the name as a wordmark")
+    void eachLogoKindDrawsItsOwnHeader() throws Exception {
+        EncodedImage wide = png(1800, 600);
+        EncodedImage square = png(160, 160);
+
+        List<String> printed = headerLines(renderer.render(FULL, branding(new ReportLogo(ReportLogoKind.PRINT, wide),
+                ReportAccent.DEFAULT, true)));
+        List<String> beside = headerLines(renderer.render(FULL, branding(new ReportLogo(ReportLogoKind.WORKSPACE,
+                square), ReportAccent.DEFAULT, true)));
+        List<String> wordmark = headerLines(renderer.render(FULL, branding(ReportLogo.NONE, ReportAccent.DEFAULT, true)));
+
+        assertThat(printed).containsExactly("Confidential");
+        assertThat(beside).containsExactly("  Northwind PartnersConfidential");
+        assertThat(wordmark).containsExactly("Northwind PartnersConfidential");
+        DocxPackage withLogo = DocxPackage.read(renderer.render(FULL, branding(new ReportLogo(ReportLogoKind.PRINT,
+                wide), ReportAccent.DEFAULT, true)));
+        assertThat(withLogo.partNames()).anyMatch(name -> name.startsWith("word/media/uncava-image-"));
+    }
+
+    @Test
+    @DisplayName("the starting point keeps every tag for an admin to work from, without the credit line")
+    void theStartingPointIsTaggedWithoutTheCreditLine() {
+        String text = allText(template.startingPoint("#0F5C63"));
+
+        assertThat(text).contains("{{candidate.name}}", "{{#details}}", "{{@firm.printLogo}}")
+                .doesNotContain("Prepared with Uncava", "report.creditLine");
+    }
+
+    private DocxRendering renderedWithFields(ConfidentialReport report, ReportBranding branding) {
+        return docx.render(template.branded(branding.accentColour()), StandardReportFields.of(report, branding),
+                new DocxProperties("Confidential report", "Chief Financial Officer", "Yara Haddad", "Northwind"));
+    }
+
+    private static ReportBranding branding(ReportLogo logo, String accent, boolean creditLine) {
+        return new ReportBranding("Northwind Partners", logo, accent, creditLine);
+    }
+
+    /** Every part's paragraphs' text, body, headers and footers. */
+    private static String allText(byte[] document) {
+        DocxPackage parts = DocxPackage.read(document);
+        StringBuilder text = new StringBuilder();
+        for (String name : parts.templatedParts()) {
+            for (Element paragraph : DocxXml.descendants(parts.xml(name).orElseThrow().getDocumentElement(), DocxXml.W,
+                    "p")) {
+                for (Element run : DocxXml.descendants(paragraph, DocxXml.W, "t")) {
+                    text.append(run.getTextContent());
+                }
+                text.append('\n');
+            }
+        }
+        return text.toString();
+    }
+
+    private static List<String> headerLines(byte[] document) {
+        List<String> lines = new ArrayList<>();
+        for (Element paragraph : DocxXml.descendants(DocxPackage.read(document).xml("word/header1.xml").orElseThrow()
+                .getDocumentElement(), DocxXml.W, "p")) {
+            StringBuilder line = new StringBuilder();
+            DocxXml.descendants(paragraph, DocxXml.W, "t").forEach(run -> line.append(run.getTextContent()));
+            lines.add(line.toString());
+        }
+        return lines;
+    }
+
+    private static EncodedImage png(int width, int height) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB), "png", out);
+        return new EncodedImage(out.toByteArray(), "image/png", width, height);
+    }
+}
