@@ -83,6 +83,12 @@
   "risk" : "ADDITIVE",
   "surfaces" : [ "PUBLIC_API" ]
 }, {
+  "name" : "handoffs.link",
+  "scope" : "projects:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
   "name" : "projects.create",
   "scope" : "projects:write",
   "action" : "workspace:PROJECT_CREATE",

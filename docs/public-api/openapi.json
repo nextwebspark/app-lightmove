@@ -22,6 +22,9 @@
     "description" : "CVs and other documents filed on a position's executives",
     "name" : "Documents"
   }, {
+    "description" : "Where in Uncava a person does what the API does not, such as sending an email",
+    "name" : "Links"
+  }, {
     "description" : "The API key a request is made with",
     "name" : "Key"
   }, {
@@ -2056,6 +2059,113 @@
         "tags" : [ "Companies" ]
       }
     },
+    "/api/v1/public/projects/{projectId}/links" : {
+      "get" : {
+        "description" : "Needs `projects:read`. For what the API does not do (sending an email, booking a call, finding contact details, removing an executive over MCP, an import that enriches), the address of the screen where a person does it. The link carries no token: whoever opens it signs in as themselves, and the screen's own permissions apply.",
+        "operationId" : "getLink",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "What the link is for, one of: open_position, open_executive, open_company, send_email, book_meeting, find_contact, remove_executive, enrol_in_sequence, import_spreadsheet",
+          "in" : "query",
+          "name" : "action",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "open_position", "open_executive", "open_company", "send_email", "book_meeting", "find_contact", "remove_executive", "enrol_in_sequence", "import_spreadsheet" ]
+          }
+        }, {
+          "description" : "The executive's id within the position, for an action on an executive",
+          "in" : "query",
+          "name" : "candidateId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The company's id within the position, for open_company",
+          "in" : "query",
+          "name" : "companyId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Handoff"
+                }
+              }
+            },
+            "description" : "The link"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The action is not one of the list, or it needs a record that was not named (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING) or the caller may not open the position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position, executive or company in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Get a link to do something in Uncava",
+        "tags" : [ "Links" ]
+      }
+    },
     "/api/v1/public/projects/{projectId}/market/companies" : {
       "get" : {
         "description" : "Needs `companies:read`. The companies of the market (the universe a position draws from) whose name matches, best match first, each with the stage this position already holds it at, or null. Pass a company's `apolloAccountId` to the add route to file it.",
@@ -3084,6 +3194,27 @@
             "type" : "boolean",
             "description" : "A provider or a researcher verified it",
             "example" : true
+          }
+        }
+      },
+      "Handoff" : {
+        "type" : "object",
+        "description" : "A link to the screen in Uncava where a person does what a key or an AI agent may not. It carries no token: whoever opens it signs in as themselves, and the screen's own permissions apply",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "description" : "What the link is for",
+            "example" : "send_email"
+          },
+          "label" : {
+            "type" : "string",
+            "description" : "What to call the link",
+            "example" : "Email the executive from Uncava"
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "The address to open",
+            "example" : "https://beta.uncava.com/projects/3f0c…/pipeline?candidate=9a1e…&section=outreach"
           }
         }
       },

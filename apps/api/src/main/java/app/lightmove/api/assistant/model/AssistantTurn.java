@@ -70,10 +70,14 @@ public class AssistantTurn extends BaseEntity {
     @Column(name = "changes_applied")
     private ChangesOutcome changesApplied;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "handoffs", updatable = false)
+    private List<AssistantHandoff> handoffs;
+
     public static AssistantTurn answered(AssistantThread thread, String question, String answer,
                                          List<AssistantStep> steps, AssistantProposal proposal,
                                          List<AssistantQuestion> questions, List<ProposedChange> proposedChanges,
-                                         ModelSpend spend) {
+                                         List<AssistantHandoff> handoffs, ModelSpend spend) {
         AssistantTurn turn = new AssistantTurn();
         turn.threadId = thread.getId();
         turn.actorUserId = thread.getUserId();
@@ -84,6 +88,7 @@ public class AssistantTurn extends BaseEntity {
         turn.proposal = proposal;
         turn.questions = questions.isEmpty() ? null : List.copyOf(questions);
         turn.proposedChanges = proposedChanges.isEmpty() ? null : List.copyOf(proposedChanges);
+        turn.handoffs = handoffs.isEmpty() ? null : List.copyOf(handoffs);
         turn.model = spend.model();
         turn.inputTokens = spend.inputTokens();
         turn.outputTokens = spend.outputTokens();
@@ -100,6 +105,10 @@ public class AssistantTurn extends BaseEntity {
 
     public List<ProposedChange> getProposedChanges() {
         return proposedChanges == null ? List.of() : proposedChanges;
+    }
+
+    public List<AssistantHandoff> getHandoffs() {
+        return handoffs == null ? List.of() : handoffs;
     }
 
     public void recordChanges(ChangesOutcome outcome) {

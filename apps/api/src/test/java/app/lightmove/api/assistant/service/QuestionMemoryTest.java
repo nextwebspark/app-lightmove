@@ -87,6 +87,7 @@ class QuestionMemoryTest {
 
     private static AssistantTurn turn(String question, List<AssistantQuestion> asked) {
         AssistantThread thread = AssistantThread.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "Chat");
-        return AssistantTurn.answered(thread, question, "answer", List.of(), null, asked, List.of(), ModelSpend.NONE);
+        return AssistantTurn.answered(thread, question, "answer", List.of(), null, asked, List.of(), List.of(),
+                ModelSpend.NONE);
     }
 }

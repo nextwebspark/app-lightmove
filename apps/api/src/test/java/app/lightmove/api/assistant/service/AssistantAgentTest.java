@@ -19,6 +19,7 @@ import app.lightmove.api.assistant.model.ProposedCompany;
 import app.lightmove.api.assistant.tool.AssistantToolContext;
 import app.lightmove.api.assistant.tool.CandidateTools;
 import app.lightmove.api.assistant.tool.ChangeProposalTools;
+import app.lightmove.api.assistant.tool.HandoffTools;
 import app.lightmove.api.assistant.tool.CompanyDetailTools;
 import app.lightmove.api.assistant.tool.CompanyDiscoveryTools;
 import app.lightmove.api.assistant.tool.CompanySearchTools;
@@ -77,7 +78,8 @@ class AssistantAgentTest {
     private final AssistantToolset toolset = new AssistantToolset(AssistantSkills.fromClasspath(), new ObjectMapper(),
             mandateTools, mock(CompanySearchTools.class), mock(NamedCompanyTools.class),
             mock(CompanyDiscoveryTools.class), mock(SectorTools.class),
-            proposalTools, mock(CandidateTools.class), mock(CompanyDetailTools.class), Optional.empty());
+            proposalTools, mock(CandidateTools.class), mock(CompanyDetailTools.class), Optional.empty(),
+            Optional.empty());
     private final AssistantAgent agent = new AssistantAgent(model, toolset, mandateTools, proposalTools, hiringSides);
 
     @BeforeEach
@@ -107,17 +109,19 @@ class AssistantAgentTest {
     }
 
     @Test
-    @DisplayName("with assistant writes on, the model is also offered the three proposals, and never runs one side by side")
+    @DisplayName("with assistant writes on, the model is also offered the three proposals and the link to a screen, and never runs one side by side")
     void offersProposalsOnlyWhenWritesAreOn() {
         AssistantToolset withWrites = new AssistantToolset(AssistantSkills.fromClasspath(), new ObjectMapper(),
                 mandateTools, mock(CompanySearchTools.class), mock(NamedCompanyTools.class),
                 mock(CompanyDiscoveryTools.class), mock(SectorTools.class), proposalTools, mock(CandidateTools.class),
-                mock(CompanyDetailTools.class), Optional.of(mock(ChangeProposalTools.class)));
+                mock(CompanyDetailTools.class), Optional.of(mock(ChangeProposalTools.class)),
+                Optional.of(mock(HandoffTools.class)));
         List<String> offered = withWrites.forAsk(recorder).stream()
                 .map(tool -> tool.getToolDefinition().name())
                 .toList();
 
-        List<String> proposals = List.of("proposeExecutiveStatus", "proposeExecutiveStage", "proposeCompanyStage");
+        List<String> proposals = List.of("proposeExecutiveStatus", "proposeExecutiveStage", "proposeCompanyStage",
+                "linkToScreen");
         assertThat(offered).containsAll(proposals);
         assertThat(toolset.forAsk(recorder).stream().map(tool -> tool.getToolDefinition().name()))
                 .as("writes off").doesNotContainAnyElementsOf(proposals);

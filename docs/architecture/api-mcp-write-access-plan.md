@@ -747,6 +747,29 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 - **Why it stays complete.** It first asserts that it walked the whole catalog, so a new capability is covered by
   being declared. The gate refuses before a body runs, so its arguments need no meaning.
 
+### Increment 11 (drawn): the mockups
+
+Drawn in `uncava-design` (#27), for approval before any screen is built:
+
+- Settings → API keys: every write scope with a "Changes data" chip, and the admin's two switches.
+- Settings → Webhooks, admin only.
+- The assistant's confirm card for proposed changes, what was made and refused, and the handoff link.
+
+OAuth stays read-only, so the consent screen needs no new drawing.
+
+### Increment 12 (built): links into Uncava for what a key or an agent may not do
+
+- **One builder.** `HandoffLinks` knows the SPA's addresses for each `HandoffAction`: the executive's drawer at
+  `?candidate=…&section=outreach|meetings|contact`, a company at its stage, the sequences, and the import
+  (`?import=1`, which the stage page now opens). A link is built only for a record of the position.
+- **Every surface.** `handoffs.link` (`projects:read`, `WORK_VIEW`) answers `GET /public/projects/{id}/links` and the
+  MCP tool `uncava_link_to_screen`, which the server instructions point to. The assistant's `linkToScreen` builds the
+  same link and stores it on the turn (V257); the model only names the action and the record.
+- **No token in a link.** It opens in the reader's own session, under the screen's own permissions.
+- **Departures from the plan:** read DTOs gain no `appUrl` (the link route answers it, and the read contracts stay
+  still), and no refusal carries a handoff yet, since nothing deferred is refused with its own code until the import's
+  enrichment is.
+
 ### Next increments, in order
 
 1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and

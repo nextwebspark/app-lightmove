@@ -1,5 +1,6 @@
 package app.lightmove.api.assistant.dto;
 
+import app.lightmove.api.assistant.model.AssistantHandoff;
 import app.lightmove.api.assistant.model.AssistantProposal;
 import app.lightmove.api.assistant.model.AssistantQuestion;
 import app.lightmove.api.assistant.model.AssistantStep;
@@ -15,11 +16,11 @@ public record AssistantTurnResponse(UUID id, UUID threadId, String question, Str
                                     List<AssistantStep> steps, AssistantProposal proposal,
                                     List<AssistantQuestion> questions, ProposalOutcome proposalAccepted,
                                     List<ProposedChange> proposedChanges, ChangesOutcome changesApplied,
-                                    Instant createdAt) {
+                                    List<AssistantHandoff> handoffs, Instant createdAt) {
 
     public static AssistantTurnResponse of(AssistantTurn turn) {
         return new AssistantTurnResponse(turn.getId(), turn.getThreadId(), turn.getQuestion(),
                 turn.getAnswer(), turn.getSteps(), turn.getProposal(), turn.getQuestions(), turn.getProposalAccepted(),
-                turn.getProposedChanges(), turn.getChangesApplied(), turn.getCreatedAt());
+                turn.getProposedChanges(), turn.getChangesApplied(), turn.getHandoffs(), turn.getCreatedAt());
     }
 }

@@ -593,6 +593,12 @@ describe("TriageStagePage", () => {
     expect(await screen.findByRole("dialog", { name: /Add executive/i })).toBeInTheDocument();
   });
 
+  it("opens the import a link from outside Uncava asked for", async () => {
+    render(stageTree("universe", project, "?import=1"));
+
+    expect(await screen.findByRole("dialog", { name: /Import companies and people/i })).toBeInTheDocument();
+  });
+
   describe("Find executives", () => {
     const offered = () =>
       vi.mocked(sourcingApi.getSourcingConfig).mockResolvedValue({ ...SOURCING_OFF, enabled: true });

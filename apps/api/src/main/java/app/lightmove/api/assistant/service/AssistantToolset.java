@@ -5,6 +5,7 @@ import app.lightmove.api.assistant.tool.ChangeProposalTools;
 import app.lightmove.api.assistant.tool.CompanyDetailTools;
 import app.lightmove.api.assistant.tool.CompanyDiscoveryTools;
 import app.lightmove.api.assistant.tool.CompanySearchTools;
+import app.lightmove.api.assistant.tool.HandoffTools;
 import app.lightmove.api.assistant.tool.MandateTools;
 import app.lightmove.api.assistant.tool.NamedCompanyTools;
 import app.lightmove.api.assistant.tool.ProposalTools;
@@ -46,13 +47,15 @@ public class AssistantToolset {
                             CompanySearchTools searchTools, NamedCompanyTools namedCompanyTools,
                             CompanyDiscoveryTools discoveryTools, SectorTools sectorTools,
                             ProposalTools proposalTools, CandidateTools candidateTools,
-                            CompanyDetailTools detailTools, Optional<ChangeProposalTools> changeTools) {
+                            CompanyDetailTools detailTools, Optional<ChangeProposalTools> changeTools,
+                            Optional<HandoffTools> handoffTools) {
         this.skills = skills;
         this.json = json;
         List<Object> beans = new ArrayList<>(List.of(mandateTools, searchTools, namedCompanyTools, discoveryTools,
                 sectorTools, proposalTools, candidateTools, detailTools));
         // Only while lightmove.assistant.writes-enabled is on: a change nobody can confirm is never offered.
         changeTools.ifPresent(beans::add);
+        handoffTools.ifPresent(beans::add);
         this.assistantTools = List.of(ToolCallbacks.from(beans.toArray()));
     }
 

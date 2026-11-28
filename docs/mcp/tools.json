@@ -2789,6 +2789,63 @@
     "openWorldHint" : false
   }
 }, {
+  "name" : "uncava_link_to_screen",
+  "title" : "Link to a screen in Uncava",
+  "description" : "When the person asks for something no tool here does - sending an email, booking a call, finding an email or phone, removing an executive, enrolling executives in a sequence, importing a spreadsheet - get the link to the screen in Uncava where they do it, and give it to them. Never say it is done. The link opens in their own signed-in Uncava, so it works only for someone who may open the position.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "action" : {
+        "type" : "string",
+        "description" : "What the link is for: open_position, open_executive, open_company, send_email, book_meeting, find_contact, remove_executive, enrol_in_sequence, import_spreadsheet"
+      },
+      "candidateId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The executive's id, from uncava_list_candidates, for an action on an executive"
+      },
+      "companyId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The company's id, from uncava_list_companies, for open_company"
+      }
+    },
+    "required" : [ "positionId", "action" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "description" : "A link to the screen in Uncava where a person does what a key or an AI agent may not. It carries no token: whoever opens it signs in as themselves, and the screen's own permissions apply",
+    "type" : "object",
+    "properties" : {
+      "action" : {
+        "type" : "string",
+        "description" : "What the link is for"
+      },
+      "label" : {
+        "type" : "string",
+        "description" : "What to call the link"
+      },
+      "url" : {
+        "type" : "string",
+        "description" : "The address to open"
+      }
+    },
+    "required" : [ "action", "label", "url" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
   "name" : "uncava_list_candidates",
   "title" : "List a position's executives",
   "description" : "List the executives a position has mapped, first mapped first, a page at a time, optionally only those at one status or at one of its companies. Detailed rows carry career, education and background; contacts and compensation only where this connection was granted them. Example: status \"interested\" lists who said yes.",

@@ -84,6 +84,7 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `GET /projects/{projectId}/candidates?status=&companyId=&q=&stage=&page=&size=` | `candidates:read` | Executives, paged, first mapped first |
 | `GET /projects/{projectId}/candidates/{candidateId}` | `candidates:read` | One executive |
 | `GET /projects/{projectId}/universe?stage=` | `companies:read` **and** `candidates:read` | The whole stage: `{ stage, companies: [{ company, executives }], unassigned }` |
+| `GET /projects/{projectId}/links?action=&candidateId=&companyId=` | `projects:read` | `{ action, label, url }`: the screen in Uncava for what the API does not do ([Links into Uncava](#links-into-uncava)) |
 
 - `stage` is `inUniverse` (the default), `shortlisted` or `declined`.
 - `status` is `identified`, `contacted`, `engaged`, `interested`, `notInterested`, `offLimits` or `outOfScope`.
@@ -194,6 +195,36 @@ curl -s -X DELETE "$BASE/projects/$PROJECT_ID/candidates/$CANDIDATE_ID" \
   Notes, contacts and the package are added on screen.
 - **Every change is audited** with the key that made it, and lands in the executive's history as a change by the
   key's owner, the workspace key's service account, or the member it acted for.
+
+## Links into Uncava
+
+Some things the API does not do: sending an email, booking a call, finding an email or phone, enrolling executives in
+a sequence, and an import that enriches profiles. For each, `GET /projects/{projectId}/links` answers the address of the
+screen where a person does it, so an integration or an agent can hand the person straight to it.
+
+```bash
+curl "https://beta.uncava.com/api/v1/public/projects/$POSITION/links?action=send_email&candidateId=$EXECUTIVE" \
+  -H "Authorization: Bearer $UNCAVA_KEY"
+# {"action":"send_email","label":"Email the executive from Uncava",
+#  "url":"https://beta.uncava.com/projects/…/pipeline?candidate=…&section=outreach"}
+```
+
+| `action` | Names | Opens |
+|---|---|---|
+| `open_position` | | The position |
+| `open_executive` | `candidateId` | The executive's drawer |
+| `open_company` | `companyId` | The company, at its stage |
+| `send_email` | `candidateId` | The executive's Outreach, to write and send from |
+| `book_meeting` | `candidateId` | The executive's meetings, to book a call |
+| `find_contact` | `candidateId` | The executive's contact details, to look up an email or phone |
+| `remove_executive` | `candidateId` | The executive's drawer, which removes them |
+| `enrol_in_sequence` | | The position's outreach sequences |
+| `import_spreadsheet` | | The import, on the position's universe |
+
+- **A link carries no token.** Whoever opens it signs in as themselves, and the screen's own permissions apply: a
+  link opens nothing its reader could not open already.
+- **Only for a record of the position.** An executive or company of another position is `404 NOT_FOUND`, an action
+  missing the id it names is `400 VALIDATION_FAILED`, and so is an action not in the list.
 
 ## Paging
 

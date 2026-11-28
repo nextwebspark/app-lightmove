@@ -187,6 +187,14 @@ schema, with the same JSON as text for clients that read only text.
 - **No removals.** Removing an executive needs a confirmation you give Uncava, never one the model can give itself,
   and that is not built yet. Use the public API's `DELETE`, which names the version it read.
 
+### What it hands back to you
+
+For what no tool does (sending an email, booking a call, finding an email or phone, removing an executive, enrolling
+executives in a sequence, importing a spreadsheet), `uncava_link_to_screen` answers a link to the screen in Uncava
+where you do it (`projects:read`). The server instructions tell the model to use it rather than say it cannot help.
+The link carries no token: it opens in your own signed-in Uncava, under your own permissions. Its actions and
+addresses are the public API's [Links into Uncava](public-api.md#links-into-uncava).
+
 ### Scopes
 
 | Scope | Reads |

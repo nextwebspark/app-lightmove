@@ -869,3 +869,7 @@ V254 widens the key scope CHECK to `tasks:read` and `tasks:write` (keys only; OA
 V255 widens the key scope CHECK to `documents:read` and `documents:write` (keys only).
 
 V256 widens the key scope CHECK to `projects:write` (keys only).
+
+V257 adds `app_lm_assistant_turn.handoffs` (jsonb): the links under an answer to the screen where the person does
+what the assistant may not, each `{action, label, url}` built by `HandoffLinks`, never by the model. Under the turn's
+policy.

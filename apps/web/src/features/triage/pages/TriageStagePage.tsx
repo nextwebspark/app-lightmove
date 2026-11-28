@@ -232,6 +232,20 @@ function TriageStage() {
       { replace: true },
     );
   }, [addRequest, user, canWrite, setSearchParams]);
+  // A link from the public API, MCP or the assistant lands as `?import=1`: the Data menu's Import, pressed for them.
+  const importRequest = searchParams.get("import");
+  useEffect(() => {
+    if (importRequest !== "1" || !user) return;
+    if (canWrite && stage.status === "inUniverse") setImporting(true);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("import");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [importRequest, user, canWrite, stage.status, setSearchParams]);
   const [sort, setSort] = useGridSort<TriageSortField>("companies", project.id, TRIAGE_SORT_FIELDS, DEFAULT_SORT);
   const [isFullscreen, toggleFullscreen] = useFullscreen();
   const [mapPreferences, setMapPreferences] = useTalentMapPreferences(project.id);

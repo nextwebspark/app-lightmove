@@ -189,6 +189,17 @@ card), the model is also offered three proposals (`ChangeProposalTools`):
 
 The panel's card for these waits for its mockup. Until then the switch stays off in every deployment.
 
+**What the assistant may not do it links to** (`HandoffTools.linkToScreen(action, candidateId?, companyName?)`, V257),
+behind the same switch, since the same card draws the links:
+
+- For sending an email, booking a call, finding contact details, enrolling executives in a sequence or importing a
+  spreadsheet, the model names the action and the record; `HandoffLinks` builds the address from the mandate's own
+  records (the actions of the public API's `GET /projects/{id}/links`). The model never writes an address, and the
+  answer's Markdown draws no links, so text it read cannot put one of its choosing in front of the consultant.
+- An executive must be the mandate's, by `candidateId`; a company is named as the mandate holds it, matching one.
+- The link is stored on the turn (`AssistantTurn.handoffs`, at most five, the same address once) and answered as
+  `handoffs: [{action, label, url}]`. It carries no token and opens in the consultant's own session.
+
 ## Storage (V65, simplified by V70)
 
 | Table | Row |

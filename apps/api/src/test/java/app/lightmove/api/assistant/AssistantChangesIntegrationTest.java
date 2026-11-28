@@ -117,6 +117,22 @@ class AssistantChangesIntegrationTest extends FlowTestSupport {
                 .contains("This mandate has mapped no executive");
     }
 
+    @Test
+    @DisplayName("what the assistant may not do is a link under its answer, built by the server, never by the model")
+    void handsOffWhatItMayNotDo() throws Exception {
+        String admin = adminOf(domain);
+        String projectId = project(admin);
+        String candidateId = map(admin, projectId, capture(admin, projectId, "ACWA Power"), "Layla Haddad");
+        model.callToolWhenSystemContains(AGENT_MARKER, "linkToScreen",
+                "{\"action\":\"send_email\",\"candidateId\":\"" + candidateId + "\"}");
+
+        JsonNode turn = askAndAwait(admin, projectId, "Email Layla to set up a first call");
+        assertThat(turn.at("/handoffs/0/action").asText()).isEqualTo("send_email");
+        assertThat(turn.at("/handoffs/0/url").asText())
+                .endsWith("/projects/" + projectId + "/pipeline?candidate=" + candidateId + "&section=outreach");
+        assertThat(turn.get("proposedChanges").isEmpty()).as("a link changes nothing").isTrue();
+    }
+
     private JsonNode confirm(String token, String turnId, String json, int expected) throws Exception {
         MvcResult answered = mvc.perform(post("/api/v1/assistant/turns/" + turnId + "/changes")
                         .header("Authorization", "Bearer " + token)
