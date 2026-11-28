@@ -1,5 +1,6 @@
 package app.lightmove.api.publicapi.capability;
 
+import static app.lightmove.api.core.capability.CapabilitySurface.ASSISTANT;
 import static app.lightmove.api.core.capability.CapabilitySurface.MCP;
 import static app.lightmove.api.core.capability.CapabilitySurface.PUBLIC_API;
 
@@ -30,11 +31,15 @@ import org.jspecify.annotations.Nullable;
 @RequiredArgsConstructor
 public class CandidateCapabilities {
 
+    public static final String CHANGE_STATUS = "candidates.change_status";
+    public static final String MOVE_STAGE = "candidates.move_stage";
+    public static final String REMOVE = "candidates.remove";
+
     private final CandidateService candidates;
     private final PublicReadService reads;
 
-    @Capability(name = "candidates.change_status", scope = ApiKeyScope.CANDIDATES_WRITE,
-            action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP})
+    @Capability(name = CHANGE_STATUS, scope = ApiKeyScope.CANDIDATES_WRITE,
+            action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP, ASSISTANT})
     public Versioned<PublicCandidate> changeStatus(CapabilityCaller caller, UUID projectId, UUID candidateId,
                                                    PublicStatusChange change, @Nullable HttpServletRequest origin) {
         candidates.changeStatus(caller.actorUserId(), caller.workspaceId(), projectId, candidateId,
@@ -42,8 +47,8 @@ public class CandidateCapabilities {
         return readBack(caller, projectId, candidateId);
     }
 
-    @Capability(name = "candidates.move_stage", scope = ApiKeyScope.CANDIDATES_WRITE,
-            action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP})
+    @Capability(name = MOVE_STAGE, scope = ApiKeyScope.CANDIDATES_WRITE,
+            action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP, ASSISTANT})
     public Versioned<PublicCandidate> moveStage(CapabilityCaller caller, UUID projectId, UUID candidateId,
                                                 PublicStageChange change, @Nullable HttpServletRequest origin) {
         candidates.changeTriageStatus(caller.actorUserId(), caller.workspaceId(), projectId, candidateId,
@@ -52,7 +57,7 @@ public class CandidateCapabilities {
     }
 
     /** Takes this position's research on the person and nothing else: their company and other positions stay. */
-    @Capability(name = "candidates.remove", scope = ApiKeyScope.CANDIDATES_WRITE,
+    @Capability(name = REMOVE, scope = ApiKeyScope.CANDIDATES_WRITE,
             action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.DESTRUCTIVE, surfaces = PUBLIC_API)
     public void remove(CapabilityCaller caller, UUID projectId, UUID candidateId, IfMatch ifMatch,
                        @Nullable HttpServletRequest origin) {

@@ -1,6 +1,7 @@
 package app.lightmove.api.assistant.tool;
 
 import app.lightmove.api.assistant.model.AssistantProposal;
+import app.lightmove.api.assistant.model.ProposedChange;
 import app.lightmove.api.assistant.model.AssistantQuestion;
 import app.lightmove.api.assistant.model.AssistantStep;
 import app.lightmove.api.assistant.model.AssistantStepEvent;
@@ -41,6 +42,11 @@ public class TurnRecorder {
     private boolean namesLookedUp;
     private int vendorSearches;
     private AssistantProposal proposal;
+
+    /** As many changes as a person can read and confirm at once; the model is told to ask for fewer. */
+    public static final int MAX_PROPOSED_CHANGES = 20;
+
+    private final List<ProposedChange> proposedChanges = new ArrayList<>();
     private ModelSpend spend = ModelSpend.NONE;
     private RoundTimings roundTimings = RoundTimings.NONE;
     private long toolStepMsTotal;
@@ -149,6 +155,24 @@ public class TurnRecorder {
 
     public synchronized Map<String, String> operatedBrands() {
         return Collections.unmodifiableMap(new LinkedHashMap<>(operatedBrands));
+    }
+
+    /**
+     * A change for the person to confirm under the answer. A second proposal for the same capability and target
+     * replaces the first, so the person never confirms two contradicting changes at once.
+     */
+    public synchronized boolean proposeChange(ProposedChange change) {
+        proposedChanges.removeIf(held -> held.capability().equals(change.capability())
+                && held.targetId().equals(change.targetId()));
+        if (proposedChanges.size() >= MAX_PROPOSED_CHANGES) {
+            return false;
+        }
+        proposedChanges.add(change);
+        return true;
+    }
+
+    public synchronized List<ProposedChange> proposedChanges() {
+        return List.copyOf(proposedChanges);
     }
 
     public void propose(AssistantProposal proposal) {

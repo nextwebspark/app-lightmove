@@ -1,5 +1,6 @@
 package app.lightmove.api.publicapi.capability;
 
+import static app.lightmove.api.core.capability.CapabilitySurface.ASSISTANT;
 import static app.lightmove.api.core.capability.CapabilitySurface.MCP;
 import static app.lightmove.api.core.capability.CapabilitySurface.PUBLIC_API;
 
@@ -24,12 +25,14 @@ import org.jspecify.annotations.Nullable;
 @RequiredArgsConstructor
 public class CompanyCapabilities {
 
+    public static final String MOVE_STAGE = "companies.move_stage";
+
     private final TriageCompanyService companies;
     private final PublicReadService reads;
 
     /** Carries the executives still at the company's old stage with it, as a drag on the Companies board does. */
-    @Capability(name = "companies.move_stage", scope = ApiKeyScope.COMPANIES_WRITE,
-            action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP})
+    @Capability(name = MOVE_STAGE, scope = ApiKeyScope.COMPANIES_WRITE,
+            action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP, ASSISTANT})
     public PublicCompany moveStage(CapabilityCaller caller, UUID projectId, UUID companyId, PublicStageChange change,
                                    @Nullable HttpServletRequest origin) {
         companies.update(caller.actorUserId(), caller.workspaceId(), projectId, companyId,

@@ -372,6 +372,8 @@ lightmove:
     name-lookup-parallelism: ${ASSISTANT_NAME_LOOKUP_PARALLELISM:5}
     name-lookup-deadline: 25s
     max-vendor-searches-per-ask: ${ASSISTANT_MAX_VENDOR_SEARCHES:15}
+    # Off until the panel draws proposed changes: the model is offered no change to propose.
+    writes-enabled: ${ASSISTANT_WRITES_ENABLED:false}
 
   email:
     provider: ${EMAIL_PROVIDER:resend}

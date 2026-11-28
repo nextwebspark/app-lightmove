@@ -135,6 +135,9 @@ lightmove:
     requests-per-minute: 5
     writes-enabled: true
 
+  assistant:
+    writes-enabled: true
+
   mcp:
     enabled: true
     writes-enabled: true

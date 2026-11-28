@@ -123,6 +123,7 @@ public class CapabilityGate {
         return switch (surface) {
             case PUBLIC_API -> properties.publicApi().writesEnabled();
             case MCP -> properties.mcp().writesEnabled();
+            case ASSISTANT -> properties.assistant().writesEnabled();
         };
     }
 
