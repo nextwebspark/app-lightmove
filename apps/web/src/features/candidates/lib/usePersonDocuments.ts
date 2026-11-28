@@ -5,6 +5,7 @@ import { saveBlob } from "../../../lib/saveBlob";
 import * as documentsApi from "../api/documentsApi";
 import type { DocumentScope } from "../api/documentsApi";
 import type { PersonDocument, PersonDocumentVersion, UpdatePersonDocumentPayload } from "../api/types";
+import { pdfFileNameOf } from "./documents";
 
 /** A person's documents through one door, and every change to them; each change also adds a timeline line. */
 export function usePersonDocuments(scope: DocumentScope, enabled = true) {
@@ -50,7 +51,15 @@ export function usePersonDocuments(scope: DocumentScope, enabled = true) {
     }
   };
 
-  return { documents, refresh, updating, removing, removingVersion, download };
+  const downloadPdf = async (document: PersonDocument, version: PersonDocumentVersion) => {
+    try {
+      saveBlob(await documentsApi.documentPdf(scope, document.id, version.id), pdfFileNameOf(version.fileName));
+    } catch (error) {
+      toast.error(messageFor(error));
+    }
+  };
+
+  return { documents, refresh, updating, removing, removingVersion, download, downloadPdf };
 }
 
 export type PersonDocuments = ReturnType<typeof usePersonDocuments>;

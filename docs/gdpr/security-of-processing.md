@@ -100,6 +100,10 @@ drill's measured clone time plus repointing Cloud Run's `CLOUD_SQL_CONNECTION_NA
 | Suppression list entries | Keyed HMAC, never the value (`lightmove.crypto.suppression-keyset`) | Uncava's keyset, in Secret Manager |
 
 In transit: TLS from the browser to Cloud Run, and from Cloud Run to Cloud SQL through the Cloud SQL connector.
+A document downloaded as a PDF goes from the API to the `pdf-converter` Cloud Run service over TLS, with a Google ID
+token only the API's account can mint for it; the converter runs as an account with no role, writes nothing that
+outlives the request, and is called with a neutral file name (README, "The PDF converter"). Its outbound network is
+not yet locked down, which needs a VPC (the same section).
 
 **Customer-managed keys (CMEK) are not used.** ⚖️ Decide with counsel whether an enterprise customer's "own keys"
 request (gap G8 in `data-protection-plan.md`) is answered by CMEK on Cloud SQL and the bucket; changing an existing

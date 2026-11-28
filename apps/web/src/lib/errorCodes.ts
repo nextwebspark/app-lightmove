@@ -80,6 +80,9 @@ export type ApiErrorCode =
   | "PERSON_DOCUMENT_DUPLICATE"
   | "PERSON_DOCUMENT_NOT_YOURS"
   | "PERSON_DOCUMENT_LIMIT"
+  | "DOCUMENT_PDF_UNAVAILABLE"
+  | "DOCUMENT_PDF_NOT_CONVERTIBLE"
+  | "DOCUMENT_PDF_FORMAT_UNSUPPORTED"
   | "EMAIL_IMAGE_UNREADABLE"
   | "EMAIL_IMAGE_TOO_LARGE"
   | "EMAIL_SIGNATURE_NOT_FOUND"
@@ -352,6 +355,10 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   PERSON_DOCUMENT_DUPLICATE: "That file is already on this candidate.",
   PERSON_DOCUMENT_NOT_YOURS: "Only the person who uploaded this, or an admin, can remove it.",
   PERSON_DOCUMENT_LIMIT: "This candidate has reached the limit for documents.",
+  DOCUMENT_PDF_UNAVAILABLE: "The PDF couldn't be made just now. Try again in a moment, or download the original.",
+  DOCUMENT_PDF_NOT_CONVERTIBLE:
+    "This file couldn't be turned into a PDF. It may be password-protected or damaged. Download the original instead.",
+  DOCUMENT_PDF_FORMAT_UNSUPPORTED: "Only Word, ODT and RTF documents can be downloaded as a PDF.",
   EMAIL_IMAGE_UNREADABLE: "That picture could not be read. Use a JPEG or PNG.",
   EMAIL_IMAGE_TOO_LARGE: "That picture is too large. Use one under 5 MB.",
   EMAIL_SIGNATURE_NOT_FOUND: "That signature no longer exists. Pick another, or send without one.",

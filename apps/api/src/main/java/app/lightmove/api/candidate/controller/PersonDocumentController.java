@@ -1,11 +1,14 @@
 package app.lightmove.api.candidate.controller;
 
+import app.lightmove.api.candidate.constant.DocumentDownloadFormat;
 import app.lightmove.api.candidate.dto.PersonDocumentResponse;
 import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
 import app.lightmove.api.candidate.dto.UpdatePersonDocumentRequest;
+import app.lightmove.api.candidate.model.PdfDocumentFile;
 import app.lightmove.api.candidate.model.StoredDocumentFile;
 import app.lightmove.api.candidate.service.PersonDocumentService;
 import app.lightmove.api.candidate.service.PersonRecordService;
+import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.core.security.model.AuthPrincipal;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.RequireProjectPermission;
@@ -133,11 +136,11 @@ public class PersonDocumentController {
                                                                    @PathVariable UUID documentId,
                                                                    @PathVariable UUID versionId,
                                                                    @RequestParam(defaultValue = "false") boolean preview,
+                                                                   @RequestParam(required = false) String format,
                                                                    HttpServletRequest httpRequest) {
         UUID workspaceId = principal.requireWorkspaceId();
-        return send(documents.fileOf(principal.userId(), workspaceId,
-                records.personOf(workspaceId, projectId, candidateId), documentId, versionId, preview, httpRequest),
-                preview);
+        return download(principal.userId(), workspaceId, records.personOf(workspaceId, projectId, candidateId),
+                documentId, versionId, preview, format, httpRequest);
     }
 
     // ── through the workspace's Candidates page ──────────────────────────────
@@ -207,9 +210,23 @@ public class PersonDocumentController {
                                                          @PathVariable UUID personId, @PathVariable UUID documentId,
                                                          @PathVariable UUID versionId,
                                                          @RequestParam(defaultValue = "false") boolean preview,
+                                                         @RequestParam(required = false) String format,
                                                          HttpServletRequest httpRequest) {
-        return send(documents.fileOf(principal.userId(), principal.requireWorkspaceId(), personId, documentId,
-                versionId, preview, httpRequest), preview);
+        return download(principal.userId(), principal.requireWorkspaceId(), personId, documentId, versionId, preview,
+                format, httpRequest);
+    }
+
+    /** {@code ?format=pdf} always downloads, whatever {@code preview} says. */
+    private ResponseEntity<Resource> download(UUID userId, UUID workspaceId, UUID personId, UUID documentId,
+                                              UUID versionId, boolean preview, String format,
+                                              HttpServletRequest httpRequest) {
+        DocumentDownloadFormat asked = ApiValueEnum.parse(DocumentDownloadFormat.class, format,
+                DocumentDownloadFormat.ORIGINAL, "download format");
+        if (asked == DocumentDownloadFormat.PDF) {
+            return sendPdf(documents.pdfOf(userId, workspaceId, personId, documentId, versionId, httpRequest));
+        }
+        return send(documents.fileOf(userId, workspaceId, personId, documentId, versionId, preview, httpRequest),
+                preview);
     }
 
     /**
@@ -230,5 +247,19 @@ public class PersonDocumentController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .header("X-Content-Type-Options", "nosniff")
                 .body(new InputStreamResource(documents.open(file)));
+    }
+
+    /** An attachment typed as the PDF it is, under the same {@code nosniff} and {@code no-store} as any download. */
+    private static ResponseEntity<Resource> sendPdf(PdfDocumentFile pdf) {
+        ContentDisposition disposition = ContentDisposition.attachment()
+                .filename(pdf.fileName(), StandardCharsets.UTF_8)
+                .build();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .contentLength(pdf.sizeBytes())
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(new InputStreamResource(pdf.content().get()));
     }
 }

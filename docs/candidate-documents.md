@@ -9,7 +9,8 @@ a later phase.
 | 0 — Mockups: the Documents tab, upload tray, CV chip, preview, timeline chip | **Drawn** (`Candidates.dc.html`, the executive drawer in `Position.dc.html`) |
 | 1 — V105, `core/storage`, `PersonDocumentService`, routes, bucket | **Built** |
 | 2 — SPA, built from the approved mockup | **Built** (`apps/web/src/features/candidates/components/documents`) |
-| Later | Virus scanning · DOCX→PDF preview · CV parsing · share a document with a client seat · documents in merge · GDPR erasure · retention · orphan sweep |
+| 3 — Download as PDF, through our own converter (confidential report, step 2) | **Built** (`core/pdf`, `ops/pdf-converter`; "PDF download" below) |
+| Later | Virus scanning · DOCX→PDF *preview* in the sheet · caching a converted PDF · CV parsing · share a document with a client seat · documents in merge · GDPR erasure · retention · orphan sweep |
 
 ## How established systems do it
 
@@ -56,6 +57,7 @@ a later phase.
     stay one origin, and every download is audited (`PERSON_DOCUMENT_DOWNLOADED`).
   - **What a download is served as:** a PDF or image asked for as a preview goes out `inline` as its own
     type. Everything else is an `octet-stream` attachment. All of it is `nosniff` and `no-store`.
+  - **As a PDF** (`?format=pdf`): see "PDF download" below.
 - **Timeline.** Four kinds: `DOCUMENT_ADDED`, `DOCUMENT_VERSION_ADDED`, `DOCUMENT_VERSION_REMOVED` and
   `DOCUMENT_REMOVED`, under a `documents` group.
   - A line carries only the document id, version and category.
@@ -71,13 +73,51 @@ Under `/api/v1/projects/{projectId}/candidates/{candidateId}/documents` (`WORK_E
 
 | Method | Path | What |
 |---|---|---|
-| `GET` | (base) | Cards, primary CV first, then by category, then latest upload. Each carries its versions, newest first, with `previewable` and `removable` |
+| `GET` | (base) | Cards, primary CV first, then by category, then latest upload. Each carries its versions, newest first, with `previewable`, `pdfConvertible` and `removable` |
 | `POST` | (base) | Multipart `file`, optional `category` (`cv`, `cover_letter`, `reference`, `certificate`, `assessment`, `other`; guessed from the name when absent), `asNewDocument`. Answers `{outcome: created \| new_version, document}` |
 | `POST` | `/{documentId}/versions` | Multipart `file` |
 | `PATCH` | `/{documentId}` | `{title?, category?, primaryCv?}` |
 | `DELETE` | `/{documentId}` | The whole document |
 | `DELETE` | `/{documentId}/versions/{versionId}` | One file; removing the last one removes the document |
 | `GET` | `/{documentId}/versions/{versionId}/content?preview=` | The file |
+| `GET` | `/{documentId}/versions/{versionId}/content?format=pdf` | The file as a PDF: a Word, ODT or RTF version converted, a PDF as it is (always an attachment; `preview` is ignored) |
+
+## PDF download
+
+A Word, ODT or RTF file downloads as a PDF from the first item of its card's ⋯ menu, **Download as PDF**
+(`Position.dc.html`'s document row; both person drawers draw the same card). It is step 2 of the confidential
+report, whose later PRs render reports and convert their attachments through the same seam.
+
+- **The converter is our own service.** `core/pdf`'s `PdfConverter` takes bytes and their `DocumentFormat` and
+  answers PDF bytes. `GotenbergPdfConverter` posts one `files` part named `source.<format>` (never the person's
+  file name) to Gotenberg's `/forms/libreoffice/convert`, with the request's correlation id as `Gotenberg-Trace`
+  and, on Cloud Run, a Google ID token for `lightmove.pdf-converter.audience` from the application default
+  credentials. It is not a paid vendor, so no `VendorClientFactory` permit and no retry. With no
+  `lightmove.pdf-converter.url` the bean is `UnconfiguredPdfConverter`, a refusal rather than a crash; an audience
+  the credentials cannot mint a token for fails the boot. The service itself: README, "The PDF converter".
+- **Which files.** `pdfConvertible` on each version says so: DOCX, DOC, ODT and RTF (`PdfConverter.converts`). A PDF
+  asked for as a PDF is streamed as it is, with nothing converted; TXT, PNG and JPEG are refused.
+- **Same doors, same audit.** The route is the content route of both doors, so a client seat reaches neither
+  (`WORK_EXECUTE` / `CANDIDATE_POOL_MANAGE`). Every download, PDF or not, records `PERSON_DOCUMENT_DOWNLOADED`
+  with `format` (`original` or `pdf`) beside `preview`, and the audit log reads "Downloaded a candidate's document
+  as a PDF". A conversion that fails records nothing, since nothing left the app.
+- **Budget.** Each conversion runs LibreOffice, so `RateLimitGuard.checkDocumentPdfConversion` allows 60 an hour
+  per person and 600 per IP (`lightmove.auth.rate-limit.document-pdf-conversions-per-hour[-per-ip]`); a PDF served
+  as it is spends none.
+- **Nothing kept, nothing held.** The PDF is built for the response and dropped: no storage write, no cache (a
+  later item). The converter call holds no transaction. Input is capped at `max-input-size` (20 MB, a document's
+  own ceiling) and the answer at `max-output-size` (50 MB), read to that bound and no further.
+- **Refusals** (`ErrorCode`, worded in `errorCodes.ts`):
+
+  | Code | Status | When | On screen |
+  |---|---|---|---|
+  | `DOCUMENT_PDF_UNAVAILABLE` | 503 | no converter configured; it timed out, could not be reached, answered 5xx, 401/403/404 or 429, or sent back something that is not a PDF | "The PDF couldn't be made just now. Try again in a moment, or download the original." |
+  | `DOCUMENT_PDF_NOT_CONVERTIBLE` | 422 | Gotenberg refused the file itself (400, 413: password-protected, damaged), or the source or the PDF is over its cap | "This file couldn't be turned into a PDF. It may be password-protected or damaged. Download the original instead." |
+  | `DOCUMENT_PDF_FORMAT_UNSUPPORTED` | 400 | the version is not a Word, ODT, RTF or PDF file | "Only Word, ODT and RTF documents can be downloaded as a PDF." |
+
+- **Settings** (`lightmove.pdf-converter.*`, `PdfConverterSettings`): `url`, `audience`, `connect-timeout` (5s),
+  `read-timeout` (60s, above the image's `--api-timeout=45s`), `max-input-size`, `max-output-size`. Locally
+  `ops/dev/api.sh` sets the URL to `http://127.0.0.1:55434` and no audience.
 
 ## UI brief for the mockup (Phase 0)
 
@@ -101,12 +141,12 @@ The pattern Bullhorn and Ashby use, laid onto the drawers we already have:
      One **Upload n files** button sends them all.
    - **Cards, grouped by category, CV first.** Each card shows a type icon, the title, a category chip,
      a ★ on the primary CV, `v3`, the size, and who uploaded it and when.
-   - **Card actions:** Preview (PDF and images), Download, **Upload new version**, and ⋯ (Rename, Change
-     category, Make primary CV, Delete).
+   - **Card actions:** Preview (PDF and images), Download, **Upload new version**, and ⋯ (Download as PDF
+     for a Word, ODT or RTF file, then Rename, Change category, Make primary CV, Delete).
    - **Version history** expands inline: each version with Download, and Delete for its uploader or an
      admin.
 5. **Preview** opens in a wide side sheet. The file is fetched as a blob and shown in a sandboxed
-   `<iframe>` (PDF) or an `<img>`. DOC and DOCX download for now.
+   `<iframe>` (PDF) or an `<img>`. DOC and DOCX download, as they are or as a PDF; previewing one is later.
 6. **Timeline.** A **Documents** chip, with lines that read *uploaded a CV — Jane Doe CV*, *uploaded
    version 3 of the CV*, *deleted a reference*. `candidateActivity.ts` already phrases these.
 
@@ -123,3 +163,8 @@ three outcomes; the CV chip; the preview sheet; and the timeline chip. All in th
   `STORAGE_BUCKET`. `vars.DOCUMENTS_BUCKET` overrides the name.
 - **Local and tests.** `npm run dev` and the tests use the filesystem store: `.data/documents`
   (gitignored) and `target/test-documents` respectively.
+- **The PDF converter.** `npm run dev` runs it on `localhost:55434` (`ops/dev/pdf-converter.sh`); deployments get
+  the private `pdf-converter` Cloud Run service (README, "The PDF converter"). The integration tests use
+  `RecordingPdfConverter`; `GotenbergPdfConverterTest` holds the HTTP contract against a JDK `HttpServer`, and
+  `GotenbergPdfConverterContainerTest` (tag `pdf-converter`, off by default) builds the real image and checks the
+  fonts are embedded.

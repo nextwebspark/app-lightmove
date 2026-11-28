@@ -37,6 +37,12 @@ if [ "$SUPPRESSION_LIST_ENABLED" = "true" ]; then
   SUPPRESSION_KEYSET="${SUPPRESSION_KEYSET:-$DEV_SUPPRESSION_KEYSET}"
 fi
 
+# The converter ops/dev/pdf-converter.sh runs: plain http on loopback, so no audience and no ID token.
+# PDF_CONVERTER=off leaves the URL blank, and Download as PDF answers that it is unavailable.
+if [ "${PDF_CONVERTER:-on}" != "off" ]; then
+  PDF_CONVERTER_URL="${PDF_CONVERTER_URL:-http://127.0.0.1:${PDF_CONVERTER_PORT:-55434}}"
+fi
+
 cd "$REPO_DIR/apps/api"
 exec env \
   SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:$PG_PORT/lightmove" \
@@ -50,4 +56,6 @@ exec env \
   MFA_ENABLED="${MFA_ENABLED:-true}" \
   DATA_PROTECTION_ENABLED="${DATA_PROTECTION_ENABLED:-false}" \
   RETENTION_ENABLED="${RETENTION_ENABLED:-false}" \
+  PDF_CONVERTER_URL="${PDF_CONVERTER_URL:-}" \
+  PDF_CONVERTER_AUDIENCE= \
   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local

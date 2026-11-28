@@ -250,6 +250,14 @@ private GCS bucket behind `core/storage`'s `DocumentStore` (`lightmove.storage.*
 for `npm run dev` and tests), streamed by the API, never by a signed URL. The SPA draws them in
 `components/documents`: both drawers' Documents tab and a preview sheet (a PDF or image fetched as a blob, never a link); the
 upload tray says what each file will become before sending, and a duplicate is the server's 409.
+**Download as PDF** (the card's ⋯, first, on a version whose `pdfConvertible` is set) is the same content route with
+`?format=pdf`: a Word, ODT or RTF file converted on the way out through `core/pdf`'s `PdfConverter` (our own
+Gotenberg service on Cloud Run, `ops/pdf-converter`, called with a Google ID token; `UnconfiguredPdfConverter`
+without `lightmove.pdf-converter.url`), a PDF served as it is, anything else `DOCUMENT_PDF_FORMAT_UNSUPPORTED`.
+Nothing converted is stored; the download is audited with `format=pdf`, and each conversion spends a per-person
+`RateLimitGuard` budget. A converter that cannot answer is `DOCUMENT_PDF_UNAVAILABLE`, a file it refuses
+`DOCUMENT_PDF_NOT_CONVERTIBLE` (`docs/candidate-documents.md`, "PDF download"). The confidential report renders
+through the same seam.
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads
