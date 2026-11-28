@@ -1,6 +1,8 @@
 package app.lightmove.api.confidentialreport.service;
 
+import static app.lightmove.api.confidentialreport.service.NullSafe.orEmpty;
 import static app.lightmove.api.confidentialreport.service.NullSafe.withoutNulls;
+import static app.lightmove.api.core.text.service.SuppliedText.blankToNull;
 
 import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
@@ -71,19 +73,11 @@ final class ReportDraftEdits {
         return edits.stream().filter(Objects::nonNull)
                 .filter(edit -> blankToNull(edit.title()) != null || blankToNull(edit.text()) != null)
                 .map(edit -> stored.stream()
-                        .filter(entry -> Objects.equals(entry.title(), strip(edit.title()))
-                                && Objects.equals(strip(entry.text()), strip(edit.text())))
+                        .filter(entry -> Objects.equals(entry.title(), orEmpty(edit.title()))
+                                && Objects.equals(orEmpty(entry.text()), orEmpty(edit.text())))
                         .findFirst()
-                        .orElseGet(() -> new DraftEntry(strip(edit.title()), strip(edit.text()), ReportSource.YOU,
+                        .orElseGet(() -> new DraftEntry(orEmpty(edit.title()), orEmpty(edit.text()), ReportSource.YOU,
                                 List.of())))
                 .toList();
-    }
-
-    private static String strip(String text) {
-        return text == null ? "" : text.strip();
-    }
-
-    private static String blankToNull(String text) {
-        return text == null || text.isBlank() ? null : text.strip();
     }
 }

@@ -2,11 +2,15 @@ package app.lightmove.api.confidentialreport.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.lightmove.api.candidate.dto.CandidateEmailDto;
+import app.lightmove.api.candidate.dto.CandidatePhoneDto;
+import app.lightmove.api.candidate.dto.MoveExpectationsDto;
 import app.lightmove.api.candidate.dto.ScorecardReportDto;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.DraftNotice;
 import app.lightmove.api.confidentialreport.constant.NarrativePart;
 import app.lightmove.api.confidentialreport.constant.ReportSource;
+import app.lightmove.api.confidentialreport.dto.ReportDraftLimits;
 import app.lightmove.api.confidentialreport.model.CvEmployer;
 import app.lightmove.api.confidentialreport.model.CvEmployerRole;
 import app.lightmove.api.confidentialreport.model.CvFacts;
@@ -24,6 +28,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -144,6 +149,67 @@ class ReportDraftBuilderTest {
     }
 
     @Test
+    @DisplayName("a phone or an email of no known kind, or a work one in any case, is never the contact")
+    void theContactIsOnlyEverPersonal() {
+        ReportSourcesFixture fixture = new ReportSourcesFixture();
+        fixture.emails = List.of(
+                new CandidateEmailDto("m.ellery@harbourline.example", "Work", true, null, "manual", null, true),
+                new CandidateEmailDto("margot@typed.example", null, false, null, "manual", null, false));
+        fixture.phones = List.of(phone("+971 4 555 0100", "Work", true), phone("+971 50 999 0000", null, false));
+        assertThat(field(ReportDraftBuilder.build(fixture.sources(), FROM_CV, ReportNarrative.NONE),
+                DraftFieldKey.CONTACT).isEmpty()).isTrue();
+
+        fixture.phones = List.of(phone("+971 4 555 0100", "Work", true), phone("+971 50 123 4567", "Personal", false));
+        assertThat(field(ReportDraftBuilder.build(fixture.sources(), FROM_CV, ReportNarrative.NONE),
+                DraftFieldKey.CONTACT).value()).isEqualTo("+971 50 123 4567");
+    }
+
+    @Test
+    @DisplayName("a call suggestion with no text neither blanks a value nor hides an older call that has one")
+    void aBlankCallSuggestionIsPassedOver() {
+        ReportSourcesFixture fixture = new ReportSourcesFixture()
+                .saidInCall(CallSuggestionKind.MOTIVATION, SuggestedValue.text(" "), "Hm.")
+                .saidInCall(CallSuggestionKind.MOTIVATION, SuggestedValue.text("Wants a group CFO seat."),
+                        "A group CFO seat, with the board in the room.")
+                .saidInCall(CallSuggestionKind.OPEN_TO_RELOCATE, SuggestedValue.text(""), "Maybe.");
+        fixture.expectations = new MoveExpectationsDto(null, null, null, null, null, null);
+
+        ReportDraft draft = ReportDraftBuilder.build(fixture.sources(), FROM_CV, ReportNarrative.NONE);
+
+        assertThat(field(draft, DraftFieldKey.MOTIVATION).value()).isEqualTo("Wants a group CFO seat.");
+        assertThat(field(draft, DraftFieldKey.MOTIVATION).source()).isEqualTo(ReportSource.CALL);
+        assertThat(field(draft, DraftFieldKey.MOBILITY).isEmpty()).isTrue();
+
+        ReportSourcesFixture blankOnly = new ReportSourcesFixture()
+                .saidInCall(CallSuggestionKind.MOTIVATION, SuggestedValue.text(""), "Hm.");
+        assertThat(ReportDraftBuilder.partsToWrite(blankOnly.sources())).contains(NarrativePart.MOTIVATION);
+    }
+
+    @Test
+    @DisplayName("a long CV career is held to what the review panel may send back, whole lines kept")
+    void aLongCareerFitsTheReviewPanelsLimits() {
+        List<String> achievements = IntStream.range(0, 4).mapToObj(index -> "Delivered programme " + index + " "
+                + "across the group's operating companies, ".repeat(6)).toList();
+        List<CvEmployer> employers = IntStream.range(0, 35).mapToObj(index -> new CvEmployer("Employer " + index,
+                IntStream.range(0, 5).mapToObj(role -> new CvEmployerRole("Director " + role, "2010 – 2012",
+                        "Ran the region.", achievements, "Director " + role + ", 2010 – 2012")).toList())).toList();
+        CvFacts longCareer = new CvFacts(FROM_CV.currentRole(), List.of(), employers, List.of(), List.of());
+        String written = CareerLines.write(employers.getFirst().roles().stream()
+                .map(role -> new CareerLines.Role(role.title(), role.dates(), role.remit(), role.achievements()))
+                .toList());
+
+        ReportDraft draft = ReportDraftBuilder.build(new ReportSourcesFixture().sources(), longCareer,
+                ReportNarrative.NONE);
+
+        assertThat(written).hasSizeGreaterThan(ReportDraftLimits.LONGEST_VALUE);
+        assertThat(draft.career()).hasSize(ReportDraftLimits.MOST_ENTRIES)
+                .allSatisfy(entry -> assertThat(entry.text()).hasSizeLessThanOrEqualTo(ReportDraftLimits.LONGEST_VALUE));
+        String kept = draft.career().getFirst().text();
+        assertThat(written).startsWith(kept + "\n");
+        assertThat(CareerLines.read(kept)).extracting(role -> role.title()).startsWith("Director 0", "Director 1");
+    }
+
+    @Test
     @DisplayName("a nationality the AI proposed and nobody confirmed is left out")
     void anInferredNationalityIsLeftOut() {
         ReportSourcesFixture fixture = new ReportSourcesFixture();
@@ -225,5 +291,10 @@ class ReportDraftBuilderTest {
 
     private static DraftField field(ReportDraft draft, DraftFieldKey key) {
         return draft.field(key).orElseThrow();
+    }
+
+    private static CandidatePhoneDto phone(String international, String kind, boolean primary) {
+        return new CandidatePhoneDto(international, kind, false, null, "manual", null, primary, international, null,
+                null, null, null);
     }
 }

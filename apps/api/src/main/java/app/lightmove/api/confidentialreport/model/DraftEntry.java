@@ -16,10 +16,6 @@ public record DraftEntry(String title, String text, ReportSource source, List<Dr
         evidence = evidence == null ? List.of() : List.copyOf(evidence);
     }
 
-    public DraftEntry writtenAs(String edited) {
-        return new DraftEntry(title, edited == null ? "" : edited.strip(), ReportSource.YOU, List.of());
-    }
-
     @JsonIgnore
     public boolean isEmpty() {
         return text == null || text.isBlank();

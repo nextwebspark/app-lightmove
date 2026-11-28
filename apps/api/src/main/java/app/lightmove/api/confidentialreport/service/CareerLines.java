@@ -19,6 +19,8 @@ final class CareerLines {
     private static final Pattern LEADING_MARKS = Pattern.compile("^[-•*–,\\s]+");
     private static final Pattern TRAILING_COMMAS = Pattern.compile("[,\\s]+$");
     private static final Pattern RANGE = Pattern.compile("^(.*?)\\s+(?:-|–|—|to)\\s+(.*)$");
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
+    private static final Pattern WHITESPACE_RUN = Pattern.compile("\\s+");
 
     /** One role as written: a blank remit is left out of its lines, blank dates leave the separator alone. */
     record Role(String title, String dates, String remit, List<String> achievements) {
@@ -48,7 +50,7 @@ final class CareerLines {
     static List<ReportRole> read(String text) {
         List<ReportRole> roles = new ArrayList<>();
         Draft current = null;
-        for (String raw : (text == null ? "" : text).split("\\R")) {
+        for (String raw : LINE_BREAK.split(text == null ? "" : text)) {
             String line = raw.strip();
             if (line.isEmpty()) {
                 continue;
@@ -104,7 +106,7 @@ final class CareerLines {
     }
 
     private static String oneLine(String text) {
-        return text == null ? "" : text.replaceAll("\\s+", " ").strip();
+        return text == null ? "" : WHITESPACE_RUN.matcher(text).replaceAll(" ").strip();
     }
 
     /** A title or remit that reads as neither a role's separator nor a bullet. */

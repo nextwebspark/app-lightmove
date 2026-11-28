@@ -1,5 +1,7 @@
 package app.lightmove.api.confidentialreport.model;
 
+import static app.lightmove.api.core.text.service.SuppliedText.blankToNull;
+
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.ReportSource;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -51,9 +53,5 @@ public record DraftField(DraftFieldKey key, String value, ReportSource source, S
         return new DraftField(key, chosen.value(), chosen.source(), chosen.from(),
                 chosen.quote() == null ? List.of() : List.of(new DraftEvidence(chosen.from(), chosen.quote())),
                 alternatives, true);
-    }
-
-    private static String blankToNull(String text) {
-        return text == null || text.isBlank() ? null : text.strip();
     }
 }
