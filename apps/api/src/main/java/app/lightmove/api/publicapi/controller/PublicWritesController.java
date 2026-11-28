@@ -5,14 +5,18 @@ import app.lightmove.api.publicapi.capability.CandidateCapabilities;
 import app.lightmove.api.publicapi.capability.CapabilityCallers;
 import app.lightmove.api.publicapi.capability.CompanyCapabilities;
 import app.lightmove.api.publicapi.capability.IfMatch;
+import app.lightmove.api.publicapi.capability.ProjectCapabilities;
 import app.lightmove.api.publicapi.capability.Versioned;
 import app.lightmove.api.publicapi.dto.PublicCandidate;
 import app.lightmove.api.publicapi.dto.PublicCompany;
 import app.lightmove.api.publicapi.dto.PublicNewCandidate;
 import app.lightmove.api.publicapi.dto.PublicNewCompanies;
+import app.lightmove.api.publicapi.dto.PublicNewProject;
 import app.lightmove.api.publicapi.dto.PublicProblem;
+import app.lightmove.api.publicapi.dto.PublicProject;
 import app.lightmove.api.publicapi.dto.PublicStageChange;
 import app.lightmove.api.publicapi.dto.PublicStatusChange;
+import app.lightmove.api.publicapi.dto.PublicTargetDate;
 import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -67,9 +71,57 @@ public class PublicWritesController {
     static final String REPLAYED = "Idempotent-Replayed";
 
     private final CandidateCapabilities candidates;
+    private final ProjectCapabilities projects;
     private final PublicIdempotency idempotency;
     private final CompanyCapabilities companies;
     private final CapabilityCallers callers;
+
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Tag(name = "Projects")
+    @Operation(operationId = "createProject", summary = "Open a position",
+            description = "Needs `projects:write` and the right to open positions. Its client is one the workspace "
+                    + "holds (`clientId`) or a new one named here (`newClientName`), never both. Whoever opens it "
+                    + "becomes its lead; a workspace key opens one only for a member, named with "
+                    + "`Uncava-On-Behalf-Of`, who then leads it. Send an `Idempotency-Key` so a retry opens one.")
+    @ApiResponse(responseCode = "201", description = "The position as opened",
+            headers = {@Header(name = HttpHeaders.LOCATION, description = "The position's route"),
+                    @Header(name = REPLAYED, description = "true when answered from an earlier request's key")})
+    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
+            description = "A workspace key only: the user id of an active staff member this change is made for. "
+                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
+            schema = @Schema(type = "string", format = "uuid"))
+    public ResponseEntity<JsonNode> createProject(
+            @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
+            @Parameter(description = "1 to 255 printable characters naming this create, such as a UUID")
+            @RequestHeader(name = IDEMPOTENCY_KEY, required = false) String idempotencyKey,
+            @RequestBody PublicNewProject project,
+            HttpServletRequest request) {
+        PublicIdempotency.Answer answer = idempotency.once(key.workspaceId(), key.keyId(), idempotencyKey,
+                "POST " + request.getRequestURI(), project, HttpStatus.CREATED.value(),
+                () -> projects.create(callers.of(key, request), project, request));
+        return ResponseEntity.status(answer.status())
+                .location(URI.create(request.getRequestURI() + "/" + answer.body().get("id").asText()))
+                .header(REPLAYED, String.valueOf(answer.replayed()))
+                .body(answer.body());
+    }
+
+    @PutMapping(path = "/{projectId}/target-date", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Tag(name = "Projects")
+    @Operation(operationId = "setProjectTargetDate", summary = "Set a position's target date",
+            description = "Needs `projects:write` and the right to edit the position, as its team's own do. A "
+                    + "workspace key names who it acts for with `Uncava-On-Behalf-Of`.")
+    @ApiResponse(responseCode = "200", description = "The position as it now stands")
+    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
+            description = "A workspace key only: the user id of an active staff member this change is made for. "
+                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
+            schema = @Schema(type = "string", format = "uuid"))
+    public PublicProject setTargetDate(
+            @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
+            @Parameter(description = "The position's id") @PathVariable UUID projectId,
+            @RequestBody PublicTargetDate change,
+            HttpServletRequest request) {
+        return projects.setTargetDate(callers.of(key, request), projectId, change, request);
+    }
 
     @PostMapping(path = "/{projectId}/candidates", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Tag(name = "Candidates")

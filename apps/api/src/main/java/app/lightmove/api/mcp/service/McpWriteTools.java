@@ -4,22 +4,28 @@ import app.lightmove.api.core.security.apikey.ApiKeyScope;
 import app.lightmove.api.core.security.apikey.PublicApiAuthorizer;
 import app.lightmove.api.mcp.dto.McpCandidateRow;
 import app.lightmove.api.mcp.dto.McpCompanyRow;
+import app.lightmove.api.mcp.dto.McpPositionRow;
 import app.lightmove.api.mcp.model.McpToolScopes;
 import app.lightmove.api.publicapi.capability.CandidateCapabilities;
 import app.lightmove.api.publicapi.capability.CompanyCapabilities;
+import app.lightmove.api.publicapi.capability.ProjectCapabilities;
 import app.lightmove.api.publicapi.capability.TaskCapabilities;
 import app.lightmove.api.publicapi.dto.PublicCandidate;
 import app.lightmove.api.publicapi.dto.PublicCompaniesAdded;
 import app.lightmove.api.publicapi.dto.PublicNewCandidate;
 import app.lightmove.api.publicapi.dto.PublicNewCompanies;
+import app.lightmove.api.publicapi.dto.PublicNewProject;
 import app.lightmove.api.publicapi.dto.PublicNewTask;
+import app.lightmove.api.publicapi.dto.PublicProject;
 import app.lightmove.api.publicapi.dto.PublicStageChange;
 import app.lightmove.api.publicapi.dto.PublicStatusChange;
 import app.lightmove.api.publicapi.dto.PublicTask;
+import app.lightmove.api.publicapi.dto.PublicTargetDate;
 import app.lightmove.api.publicapi.dto.PublicTaskStatusChange;
 import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.modelcontextprotocol.common.McpTransportContext;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +52,8 @@ public class McpWriteTools {
     static final String ADD_CANDIDATE = "uncava_add_candidate";
     static final String ADD_COMPANIES = "uncava_add_companies";
     static final String CREATE_TASK = "uncava_create_task";
+    static final String CREATE_POSITION = "uncava_create_position";
+    static final String SET_POSITION_TARGET_DATE = "uncava_set_position_target_date";
     static final String CHANGE_TASK_STATUS = "uncava_change_task_status";
 
     private final McpToolCalls calls;
@@ -54,7 +62,51 @@ public class McpWriteTools {
     private final CompanyCapabilities companies;
     private final PublicIdempotency idempotency;
     private final TaskCapabilities taskCapabilities;
+    private final ProjectCapabilities projectCapabilities;
     private final ObjectMapper json;
+
+    @McpTool(name = CREATE_POSITION, generateOutputSchema = true, title = "Open a position",
+            description = "Open a new position (a search or a mapping) with its role title and client: a clientId "
+                    + "from uncava_search_positions, or a new client's name, never both. You become its lead. Only "
+                    + "when the user asks to open it. Pass an idempotency_key (any new UUID) and reuse it if you retry.",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false,
+                    idempotentHint = false, openWorldHint = false))
+    @McpToolScopes(ApiKeyScope.PROJECTS_WRITE)
+    public McpPositionRow createPosition(
+            McpTransportContext context,
+            @McpToolParam(description = "The role's title, such as Group CFO") String title,
+            @McpToolParam(description = "A client the workspace holds: a position's clientId", required = false)
+            UUID clientId,
+            @McpToolParam(description = "A new client's name, when clientId is not given", required = false)
+            String newClientName,
+            @McpToolParam(description = "search (the default) or mapping", required = false) String type,
+            @McpToolParam(description = "When the hire is wanted by, as YYYY-MM-DD", required = false)
+            LocalDate targetDate,
+            @McpToolParam(description = "A new UUID naming this position; send the same one if you retry it",
+                    required = false) String idempotency_key) {
+        return calls.call(context, CREATE_POSITION, null, caller -> {
+            PublicNewProject project = new PublicNewProject(title, clientId, newClientName, type, targetDate);
+            PublicIdempotency.Answer answer = idempotency.once(caller.workspaceId(), caller.credentialId(),
+                    idempotency_key, "mcp " + CREATE_POSITION, project, 201,
+                    () -> projectCapabilities.create(McpToolCalls.capabilityCallerOf(context), project, null));
+            return McpPositionRow.of(json.treeToValue(answer.body(), PublicProject.class), false);
+        }, row -> 1);
+    }
+
+    @McpTool(name = SET_POSITION_TARGET_DATE, generateOutputSchema = true, title = "Set a position's target date",
+            description = "Set or clear when a position's hire is wanted by. Only when the user asks for this change.",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = true,
+                    idempotentHint = true, openWorldHint = false))
+    @McpToolScopes(ApiKeyScope.PROJECTS_WRITE)
+    public McpPositionRow setPositionTargetDate(
+            McpTransportContext context,
+            @McpToolParam(description = "The position's id, from uncava_search_positions") UUID positionId,
+            @McpToolParam(description = "The new target date, as YYYY-MM-DD; omit to clear it", required = false)
+            LocalDate targetDate) {
+        return calls.call(context, SET_POSITION_TARGET_DATE, positionId, caller -> McpPositionRow.of(
+                projectCapabilities.setTargetDate(McpToolCalls.capabilityCallerOf(context), positionId,
+                        new PublicTargetDate(targetDate), null), false), row -> 1);
+    }
 
     @McpTool(name = CREATE_TASK, generateOutputSchema = true, title = "Plan a task on an executive",
             description = "Plan a task on one of a position's executives, for someone on the position's team, due "

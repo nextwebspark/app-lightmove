@@ -46,9 +46,16 @@ public class CapabilityCatalog {
     private static CapabilityDescriptor describe(Method method, Set<String> names) {
         Capability capability = method.getAnnotation(Capability.class);
         String name = capability.name();
+        boolean onPosition = capability.action().length == 1 && capability.workspaceAction().length == 0;
+        boolean onWorkspace = capability.workspaceAction().length == 1 && capability.action().length == 0;
+        if (!onPosition && !onWorkspace) {
+            throw new IllegalStateException("Capability " + name + " must name one action or one workspace action");
+        }
         Class<?>[] parameters = method.getParameterTypes();
-        if (parameters.length < 2 || parameters[0] != CapabilityCaller.class || parameters[1] != UUID.class) {
-            throw new IllegalStateException("Capability " + name + " must take (CapabilityCaller, UUID projectId, …)");
+        if (parameters.length < 1 || parameters[0] != CapabilityCaller.class
+                || (onPosition && (parameters.length < 2 || parameters[1] != UUID.class))) {
+            throw new IllegalStateException("Capability " + name + " must take (CapabilityCaller"
+                    + (onPosition ? ", UUID projectId" : "") + ", …)");
         }
         if (!NAME.matcher(name).matches()) {
             throw new IllegalStateException("Capability name " + name + " is not <resource>.<verb>");
@@ -64,7 +71,8 @@ public class CapabilityCatalog {
         if (capability.surfaces().length == 0) {
             throw new IllegalStateException("Capability " + name + " is offered on no surface");
         }
-        return new CapabilityDescriptor(name, scope.value(), capability.action().name(), capability.risk(),
+        String action = onPosition ? capability.action()[0].name() : "workspace:" + capability.workspaceAction()[0];
+        return new CapabilityDescriptor(name, scope.value(), action, capability.risk(),
                 Arrays.stream(capability.surfaces()).sorted().toList());
     }
 }

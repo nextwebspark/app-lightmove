@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.aopalliance.intercept.MethodInvocation;
+import org.jspecify.annotations.Nullable;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.stereotype.Component;
@@ -56,7 +57,7 @@ public class CapabilityGate {
         }
         Object[] arguments = invocation.getArguments();
         CapabilityCaller caller = (CapabilityCaller) arguments[0];
-        UUID projectId = (UUID) arguments[1];
+        UUID projectId = capability.action().length == 1 ? (UUID) arguments[1] : null;
         Instant started = clock.instant();
         try {
             // The caller's workspace by name: an MCP tool may run off the request's thread, where no principal is.
@@ -78,7 +79,7 @@ public class CapabilityGate {
     }
 
     /** The caller the body runs as: the one that came, or a workspace key narrowed to the member it acts for. */
-    private CapabilityCaller authorize(Capability capability, CapabilityCaller caller, UUID projectId) {
+    private CapabilityCaller authorize(Capability capability, CapabilityCaller caller, @Nullable UUID projectId) {
         CapabilitySurface surface = caller.via().surface();
         if (Arrays.stream(capability.surfaces()).noneMatch(surface::equals)) {
             throw new IllegalStateException(capability.name() + " is not offered on " + surface);
@@ -94,15 +95,24 @@ public class CapabilityGate {
             throw ApiException.of(ErrorCode.EXTERNAL_WRITES_DISABLED);
         }
         CapabilityCaller effective = onBehalfOf(caller);
+        if (capability.workspaceAction().length == 1) {
+            // What no single position holds — opening one, whose creator becomes its lead — is a person's to do.
+            if (effective.actsForWorkspace()) {
+                throw ApiException.of(ErrorCode.API_KEY_ON_BEHALF_OF_REQUIRED);
+            }
+            workspaceAccess.requireAction(effective.actorUserId(), effective.workspaceId(),
+                    capability.workspaceAction()[0]);
+            return effective;
+        }
+        ProjectAction action = capability.action()[0];
         if (effective.actsForWorkspace()) {
             // A workspace key works every position of its workspace, as its scopes allow, and runs none of them.
-            if (capability.action() != ProjectAction.WORK_VIEW && capability.action() != ProjectAction.WORK_EXECUTE) {
+            if (action != ProjectAction.WORK_VIEW && action != ProjectAction.WORK_EXECUTE) {
                 throw ApiException.of(ErrorCode.FORBIDDEN);
             }
             projects.requireInWorkspace(projectId, effective.workspaceId());
         } else {
-            projectAccess.requireAction(effective.actorUserId(), effective.workspaceId(), projectId,
-                    capability.action());
+            projectAccess.requireAction(effective.actorUserId(), effective.workspaceId(), projectId, action);
         }
         return effective;
     }
@@ -152,12 +162,15 @@ public class CapabilityGate {
         }
     }
 
-    private AuditService.Builder record(Capability capability, CapabilityCaller caller, UUID projectId,
+    private AuditService.Builder record(Capability capability, CapabilityCaller caller, @Nullable UUID projectId,
                                         Instant started) {
-        return audit.event(ProjectEventType.CAPABILITY_CALL)
+        AuditService.Builder event = audit.event(ProjectEventType.CAPABILITY_CALL)
                 .actor(caller.actorUserId())
-                .workspace(caller.workspaceId())
-                .target(AuditService.PROJECT_TARGET, projectId)
+                .workspace(caller.workspaceId());
+        if (projectId != null) {
+            event.target(AuditService.PROJECT_TARGET, projectId);
+        }
+        return event
                 .origin(caller.ipAddress(), caller.userAgent())
                 .detail("capability", capability.name())
                 .detail("via", caller.via().name())

@@ -42,7 +42,7 @@ class PublicApiDocsIntegrationTest {
         assertThat(spec.at("/components/schemas/CallingKey/properties/scopes/items/enum").toString())
                 .isEqualTo("[\"projects:read\",\"companies:read\",\"candidates:read\","
                         + "\"candidates.contacts:read\",\"candidates.compensation:read\","
-                        + "\"candidates.demographics:read\",\"candidates:write\",\"companies:write\",\"tasks:read\",\"tasks:write\",\"documents:read\",\"documents:write\",\"mcp:use\"]");
+                        + "\"candidates.demographics:read\",\"projects:write\",\"candidates:write\",\"companies:write\",\"tasks:read\",\"tasks:write\",\"documents:read\",\"documents:write\",\"mcp:use\"]");
     }
 
     @Test
