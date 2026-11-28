@@ -124,7 +124,8 @@ public class AssistantService {
                             titleOf(question)));
             AssistantTurn turn = turns.saveAndFlush(AssistantTurn.answered(thread, question, answer,
                     recorder.steps(), recorder.askedQuestions() ? null : recorder.proposal(),
-                    recorder.questions(), recorder.spend()));
+                    recorder.questions(), recorder.askedQuestions() ? List.of() : recorder.proposedChanges(),
+                    recorder.spend()));
             threads.touch(thread.getId(), Instant.now());
             return AssistantTurnResponse.of(turn);
         });

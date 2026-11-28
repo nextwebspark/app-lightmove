@@ -840,3 +840,7 @@ V250 gives a workspace key a service account (`docs/architecture/api-mcp-write-a
 picker. `app_lm_api_key.service_user_id` names it, set exactly when the key is `SERVICE` (CHECK) and unique; every
 workspace key made before V250 was given one in the migration. The scope CHECK drops V249's personal-only rule for the
 write scopes.
+
+V251 adds `proposed_changes` and `changes_applied` (jsonb) to `app_lm_assistant_turn`: the changes the assistant
+proposed, each a capability, a target and a value, and what became of each once its person confirmed them
+(`docs/assistant-tools.md`, Proposing changes). Under the turn's existing policy.

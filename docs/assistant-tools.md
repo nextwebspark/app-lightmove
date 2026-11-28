@@ -152,12 +152,49 @@ still saved and shows up in History.
 A card's stage is the one the mandate held when the card was made (`TriageCompanyReadService.stagesOf`:
 by account id, else by name — the rule a capture uses), stored on the turn and not re-read.
 
+## Proposing changes (V251)
+
+With `lightmove.assistant.writes-enabled` on (`ASSISTANT_WRITES_ENABLED`, off by default until the panel draws the
+card), the model is also offered three proposals (`ChangeProposalTools`):
+
+- `proposeExecutiveStatus(candidateId, status)`;
+- `proposeExecutiveStage(candidateId, stage)`;
+- `proposeCompanyStage(companyName, stage)`.
+
+**None of them changes anything.**
+
+- Each finds its target in the mandate the ask was authorised for, never one the model names elsewhere:
+  - an executive by the `candidateId` from `listMappedExecutives`;
+  - a company by its name in the mandate, which must match exactly one.
+- It records a `ProposedChange` on the turn (`TurnRecorder.proposeChange`). There are at most 20, and a second
+  proposal for the same target replaces the first.
+- It tells the model that nothing has changed yet.
+- The summary names the status as the workspace spells it ("Change Layla Haddad's status to Awaiting reply").
+
+**The person confirms** with `POST /api/v1/assistant/turns/{turnId}/changes {changes: [{index, reasonId?, note?}]}`
+(`AssistantChangeService`):
+
+- Only the turn's own person may confirm. Another person gets 404.
+- Only changes the stored turn holds can be named.
+- A turn is confirmed once. A second confirmation is `ASSISTANT_CHANGES_ALREADY_CONFIRMED`, even while the first is
+  still running, because the turn is claimed first in its own transaction.
+- Each change runs **as that person** through the capability the public API and MCP use (`CallerVia.ASSISTANT`), so
+  `CapabilityGate` re-checks their live `WORK_EXECUTE` on the position for every one.
+  - The workspace's switches for keys and AI apps do not apply: the person makes the change in the SPA.
+  - Each change commits on its own. One refused change (the executive removed since, a status needing a reason) is
+    answered by its code and leaves the others made.
+- A status's reason and note come from the person when confirming, never from the model.
+- The turn answers `proposedChanges` and `changesApplied`.
+- Each change is a `CAPABILITY_CALL` audit line with the turn as its credential.
+
+The panel's card for these waits for its mockup. Until then the switch stays off in every deployment.
+
 ## Storage (V65, simplified by V70)
 
 | Table | Row |
 |---|---|
 | `app_lm_assistant_thread` | One chat: `workspace_id`, `user_id`, `project_id`, `title`. Private to its user. |
-| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer). |
+| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer), `proposed_changes` and `changes_applied` (jsonb, V251: the changes proposed, and what became of each once confirmed). |
 
 ## Security
 
@@ -186,7 +223,8 @@ by account id, else by name — the rule a capture uses), stored on the turn and
    waiting sees it.
 2. Add its bean to `AssistantToolset` and its name to `AssistantAgentTest`'s allowlist.
 3. Tell the model when to use it in the playbook that needs it, never in the core prompt.
-4. If it writes anything, it must propose rather than write. A person confirms every change.
+4. If it writes anything, it must propose rather than write. A person confirms every change, and the confirmed change
+   runs through a `@Capability` (`publicapi/capability`), never a service call of the tool's own.
 
 ## Adding a playbook
 

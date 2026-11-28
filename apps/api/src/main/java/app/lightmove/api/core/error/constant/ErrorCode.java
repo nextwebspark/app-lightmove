@@ -524,6 +524,9 @@ public enum ErrorCode {
     ASSISTANT_PROPOSAL_ALREADY_ACCEPTED(HttpStatus.CONFLICT,
             "This proposal has already been filed"),
 
+    /** A second confirmation of a turn's proposed changes, or one sent while the first is still being made. */
+    ASSISTANT_CHANGES_ALREADY_CONFIRMED(HttpStatus.CONFLICT, "These changes have already been confirmed"),
+
     /** Nothing is spent: the deployment has no people-search provider configured. */
     EXECUTIVE_SOURCING_UNAVAILABLE(HttpStatus.CONFLICT,
             "Find executives is not set up on this deployment"),

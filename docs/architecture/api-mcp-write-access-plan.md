@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **increments 1 and 2 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
+Status: **increments 1–3 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -606,6 +606,29 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
     - `onBehalfOfOnlyNarrows`.
   - `McpWriteToolsIntegrationTest.workspaceKeyWritesAsItsServiceAccount`.
 
+### Increment 3 (built): the assistant proposes through the same capabilities
+
+- **A new door.** `CapabilitySurface.ASSISTANT` and `CallerVia.ASSISTANT`. The three update capabilities are offered
+  on it. Its deployment switch is `ASSISTANT_WRITES_ENABLED`, off. The workspace's external switches do not apply,
+  because the person confirms in the SPA.
+- **Proposals, not writes.** `ChangeProposalTools` lets the model propose an executive's status, an executive's stage
+  and a company's stage. None of them writes.
+  - Each is found in the authorised mandate.
+  - Each is stored on the turn (V251).
+  - Each is summarised in the workspace's own words.
+- **The person's confirmation runs the change.**
+  - It is `POST /assistant/turns/{id}/changes`, from the turn's own person, once, naming stored changes only.
+  - Each change runs as that person through `CapabilityGate`, committing on its own and answered per change.
+  - The reason and note for a way out come from the person.
+  - This is §5.5's rule, built on the existing card mechanism rather than Spring AI 2.1's `requiresConfirmation`,
+    which stays a later option.
+- **Tests:**
+  - `AssistantChangesIntegrationTest`: proposal changes nothing, confirmation as the person, once; another person
+    404; unknown index; a target removed since refused per change; unknown target never proposed.
+  - `AssistantAgentTest.offersProposalsOnlyWhenWritesAreOn`.
+- **Not yet:** the panel's card, which needs its mockup; a `change-records` playbook and eval cases, which arrive with
+  it, while tool descriptions carry the rules until then.
+
 ### Next increments, in order
 
 1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and
@@ -613,5 +636,5 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 2. **The first `POST`s.** Add an executive and add a company from the universe, with `Idempotency-Key`. Move scopes
    onto the catalog table.
 3. **Reads onto the catalog.** Then `OperationAuthorizationMatrixTest` across every capability.
-4. **The assistant.** Spring AI 2.1, its write tools from the catalog, and the generalised confirmation card.
+4. **The assistant's card** (with its mockup), its playbook and eval cases; then more capabilities on its surface.
 5. **Phases 2–6** as written in §7.

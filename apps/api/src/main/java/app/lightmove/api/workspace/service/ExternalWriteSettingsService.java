@@ -57,6 +57,8 @@ public class ExternalWriteSettingsService implements ExternalWritePolicy {
         return switch (surface) {
             case PUBLIC_API -> workspace.isPublicApiWritesAllowed();
             case MCP -> workspace.isMcpWritesAllowed();
+            // Not a door from outside: the person confirms each change in the SPA, as if they had made it there.
+            case ASSISTANT -> true;
         };
     }
 
