@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **increments 1–4 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
+Status: **increments 1–5 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -653,12 +653,26 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 - **The source** is recorded as `MANUAL`, the Add form's own, and the audit line says which door it came through. A
   source of its own needs the screens to know it.
 
+### Increment 5 (built): the market, searched and filed from
+
+- **`companies.search_market`** (`READ`, `companies:read`, `WORK_VIEW`).
+  - Available as `GET /projects/{id}/market/companies` and `uncava_search_market`.
+  - It searches the company universe through the company picker's own search (`CompanySuggestionSearch`).
+  - Each match is marked with the stage the position holds it at (`TriageCompanyReadService.stagesOf`).
+  - It is the first read on the capability layer.
+- **`companies.add`** (`ADDITIVE`, `companies:write`).
+  - Available as `POST /projects/{id}/companies` and `uncava_add_companies`, both with idempotency.
+  - It files through Strategy's `addSelected` with Strategy's source, so its rules hold: the bulk-add limit, and
+    companies already held, gone from the market or off-limits are skipped and counted.
+- **Tests:** `PublicApiMarketIntegrationTest` covers search and stages, add and replay, a re-add skipped, scopes, a
+  short query, and MCP search and add once per key.
+
 ### Next increments, in order
 
 1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and
    OAuth writes with step-up. All need mockups first.
-2. **More creates.** Add a company from the universe (with a universe search read), notes and tasks; move scopes onto
-   the catalog table.
+2. **More creates.** Company and person notes and tasks (new `notes:write` / `tasks:write` scopes, with scopes moved
+   onto the catalog table).
 3. **Reads onto the catalog.** Then `OperationAuthorizationMatrixTest` across every capability.
 4. **The assistant's card** (with its mockup), its playbook and eval cases; then more capabilities on its surface.
 5. **Phases 2–6** as written in §7.

@@ -9,6 +9,7 @@ import app.lightmove.api.publicapi.capability.Versioned;
 import app.lightmove.api.publicapi.dto.PublicCandidate;
 import app.lightmove.api.publicapi.dto.PublicCompany;
 import app.lightmove.api.publicapi.dto.PublicNewCandidate;
+import app.lightmove.api.publicapi.dto.PublicNewCompanies;
 import app.lightmove.api.publicapi.dto.PublicProblem;
 import app.lightmove.api.publicapi.dto.PublicStageChange;
 import app.lightmove.api.publicapi.dto.PublicStatusChange;
@@ -173,6 +174,40 @@ public class PublicWritesController {
             HttpServletRequest request) {
         candidates.remove(callers.of(key, request), projectId, candidateId, new IfMatch(ifMatch), request);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(path = "/{projectId}/companies", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Tag(name = "Companies")
+    @Operation(operationId = "addCompanies", summary = "Add market companies to a position",
+            description = "Needs `companies:write`. Files up to 100 companies from the market search at one stage, "
+                    + "as ticking them on Strategy does. One the position already holds, one gone from the market "
+                    + "and one the workspace put off-limits are skipped and counted, never refiled. Send an "
+                    + "`Idempotency-Key` so a retry files nothing twice.")
+    @ApiResponse(responseCode = "201", description = "How many were added and skipped",
+            headers = @Header(name = REPLAYED, description = "true when answered from an earlier request's key"))
+    @ApiResponse(responseCode = "409", description = "A request with this Idempotency-Key is still running "
+            + "(IDEMPOTENCY_IN_PROGRESS)",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
+    @ApiResponse(responseCode = "422", description = "This Idempotency-Key was used for a different request "
+            + "(IDEMPOTENCY_KEY_REUSED)",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
+    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
+            description = "A workspace key only: the user id of an active staff member this change is made for. "
+                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
+            schema = @Schema(type = "string", format = "uuid"))
+    public ResponseEntity<JsonNode> addCompanies(
+            @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
+            @Parameter(description = "The position's id") @PathVariable UUID projectId,
+            @Parameter(description = "1 to 255 printable characters naming this add, such as a UUID")
+            @RequestHeader(name = IDEMPOTENCY_KEY, required = false) String idempotencyKey,
+            @RequestBody PublicNewCompanies request,
+            HttpServletRequest httpRequest) {
+        PublicIdempotency.Answer answer = idempotency.once(key.workspaceId(), key.keyId(), idempotencyKey,
+                "POST " + httpRequest.getRequestURI(), request, HttpStatus.CREATED.value(),
+                () -> companies.add(callers.of(key, httpRequest), projectId, request, httpRequest));
+        return ResponseEntity.status(answer.status())
+                .header(REPLAYED, String.valueOf(answer.replayed()))
+                .body(answer.body());
     }
 
     @PutMapping(path = "/{projectId}/companies/{companyId}/stage", consumes = MediaType.APPLICATION_JSON_VALUE)
