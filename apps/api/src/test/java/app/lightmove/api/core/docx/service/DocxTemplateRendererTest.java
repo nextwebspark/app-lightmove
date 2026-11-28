@@ -190,6 +190,40 @@ class DocxTemplateRendererTest {
     }
 
     @Test
+    @DisplayName("a picture whose value is not an image is removed and reported, as a missing one is")
+    void aPictureTagOnTextIsReported() {
+        DocxRendering rendering = renderer.render(TestDocx.withBody(pictureParagraph("{{@logo}}")),
+                TemplateFields.builder().text("logo", "Northwind").build(), PROPERTIES);
+
+        Document part = TestDocx.part(rendering.content(), DocxPackage.DOCUMENT);
+        assertThat(part.getElementsByTagNameNS(DocxXml.W, "drawing").getLength()).isZero();
+        assertThat(rendering.unresolvedPaths()).containsExactly("logo");
+    }
+
+    @Test
+    @DisplayName("a report this renderer filled can be a template: its pictures keep their files, and no id repeats")
+    void aFilledReportCanBeFilledAgain() {
+        byte[] first = render(TestDocx.withBody(pictureParagraph("{{@logo}}")),
+                TemplateFields.builder().image("logo", TestDocx.pngOf(400, 100)).build());
+        DocxPackage filled = DocxPackage.read(first);
+        String body = new String(filled.part(DocxPackage.DOCUMENT).orElseThrow(), StandardCharsets.UTF_8);
+        filled.put(DocxPackage.DOCUMENT, body.replace("<w:sectPr/>", pictureParagraph("{{@photo}}") + "<w:sectPr/>")
+                .getBytes(StandardCharsets.UTF_8));
+
+        byte[] second = render(filled.write(), TemplateFields.builder().image("photo", TestDocx.pngOf(50, 50)).build());
+
+        DocxPackage again = DocxPackage.read(second);
+        assertThat(again.part("word/media/uncava-image-1.png").orElseThrow())
+                .isEqualTo(filled.part("word/media/uncava-image-1.png").orElseThrow());
+        Document relationships = again.xml("word/_rels/document.xml.rels").orElseThrow();
+        List<Element> related = DocxXml.children(relationships.getDocumentElement(), DocxXml.PACKAGE_RELATIONSHIPS,
+                "Relationship");
+        assertThat(related).extracting(relationship -> relationship.getAttribute("Id")).doesNotHaveDuplicates();
+        assertThat(related).extracting(relationship -> relationship.getAttribute("Target"))
+                .contains("media/uncava-image-1.png", "media/uncava-image-2.png");
+    }
+
+    @Test
     @DisplayName("repeated pictures get ids of their own, and copies drop Word's paragraph ids and bookmarks")
     void copiesAreGivenTheirOwnIdentity() {
         String bar = pictureParagraph("{{@.}}").replaceFirst("<w:p>", "<w:p w14:paraId=\"1A2B3C4D\">"
