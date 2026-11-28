@@ -86,7 +86,8 @@ export function mobilityOf(
   return joinedFacts([candidateMobilityLabel(expectations.mobility), expectations.mobilityNote]);
 }
 
-function joinedFacts(facts: readonly (string | null | undefined)[]): string | null {
+/** The facts somebody stated, " · " between them; null when nobody stated any. */
+export function joinedFacts(facts: readonly (string | null | undefined)[]): string | null {
   const stated = facts.map((fact) => fact?.trim()).filter((fact): fact is string => Boolean(fact));
   return stated.length > 0 ? stated.join(" · ") : null;
 }
