@@ -2,10 +2,12 @@ package app.lightmove.api.confidentialreport.model;
 
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.DraftNotice;
+import app.lightmove.api.confidentialreport.constant.ReportSource;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The values a report will say, each with where it came from, as the review panel shows and edits them. The package
@@ -39,5 +41,11 @@ public record ReportDraft(List<DraftField> fields, List<DraftEntry> career, List
 
     public long emptyCount() {
         return fields.stream().filter(field -> field.settled() && field.isEmpty()).count();
+    }
+
+    public boolean holds(ReportSource source) {
+        return fields.stream().anyMatch(field -> field.source() == source)
+                || Stream.of(career, education, training).flatMap(List::stream)
+                        .anyMatch(entry -> entry.source() == source);
     }
 }

@@ -1,6 +1,7 @@
 package app.lightmove.api.confidentialreport.model;
 
 import app.lightmove.api.confidentialreport.constant.ReportFailure;
+import app.lightmove.api.confidentialreport.constant.ReportSource;
 import app.lightmove.api.confidentialreport.constant.ReportStatus;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateKind;
 import app.lightmove.api.core.persistence.model.BaseEntity;
@@ -17,11 +18,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
-/**
- * The latest confidential report on one person for one position (V258): its draft and job state, and once created the
- * person document it was filed as. The worker's claim columns are taken by {@code ConfidentialReportClaims}; a new
- * draft starts their count again.
- */
+/** The latest confidential report on one person for one position (V258); the worker claims it in SQL. */
 @Entity
 @Table(name = "app_lm_confidential_report")
 @Getter
@@ -72,6 +69,13 @@ public class CandidateConfidentialReport extends BaseEntity {
     @Column(name = "claims", nullable = false)
     private int claims;
 
+    /** Kept past the draft that set it: the document that draft went into outlives a new one. */
+    @Column(name = "ai_read_cv", nullable = false)
+    private boolean aiReadCv;
+
+    @Column(name = "ai_wrote_evaluation", nullable = false)
+    private boolean aiWroteEvaluation;
+
     public static CandidateConfidentialReport queued(UUID workspaceId, UUID projectId, UUID personId,
                                                      UUID candidateId, ReportTemplateKind template,
                                                      @Nullable UUID cvVersionId, UUID requestedBy) {
@@ -96,7 +100,6 @@ public class CandidateConfidentialReport extends BaseEntity {
         this.claims = 0;
     }
 
-    /** Whether {@code token} still holds the job: a claim taken again after a stall fences out the old one. */
     public boolean isClaimedBy(UUID token) {
         return status == ReportStatus.RUNNING && token.equals(claimToken);
     }
@@ -105,6 +108,8 @@ public class CandidateConfidentialReport extends BaseEntity {
         this.draft = drafted;
         this.status = ReportStatus.REVIEW;
         this.claimToken = null;
+        this.aiReadCv |= drafted.holds(ReportSource.CV);
+        this.aiWroteEvaluation |= drafted.holds(ReportSource.AI);
     }
 
     public void failed(ReportFailure why) {
@@ -117,16 +122,28 @@ public class CandidateConfidentialReport extends BaseEntity {
         return status == ReportStatus.QUEUED || status == ReportStatus.RUNNING;
     }
 
-    /** The researcher's settled values, kept between Keep as draft and Create. */
+    /** Created at least once, so a document is on file that the next Create adds a version to. */
+    public boolean wasCreated() {
+        return status == ReportStatus.CREATED || personDocumentId != null;
+    }
+
     public void keep(ReportDraft edited) {
         this.draft = edited;
     }
 
-    /** Filed as {@code documentId}; the draft stays, for Edit and re-create. */
+    /** The draft stays, for Edit and re-create. */
     public void created(ReportDraft settled, UUID documentId) {
         this.draft = settled;
         this.personDocumentId = documentId;
         this.status = ReportStatus.CREATED;
         this.failure = null;
+        this.claimToken = null;
+    }
+
+    /** A Create a new draft overtook: the new draft stays, and the next Create adds to this document. */
+    public void filedAs(UUID documentId) {
+        if (personDocumentId == null) {
+            this.personDocumentId = documentId;
+        }
     }
 }

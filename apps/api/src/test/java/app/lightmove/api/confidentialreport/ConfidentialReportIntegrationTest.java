@@ -1,11 +1,13 @@
 package app.lightmove.api.confidentialreport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.lightmove.api.FixtureJdbc;
@@ -111,6 +113,29 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
         assertThat(sourceOf(again, "mobility")).isEqualTo("you");
         assertThat(codeOf(mvc.perform(delete(reportUrl(cfo, candidate)).header("Authorization", bearer()))
                 .andExpect(status().isConflict()).andReturn())).isEqualTo("CONFIDENTIAL_REPORT_ALREADY_CREATED");
+    }
+
+    @Test
+    @DisplayName("a draft started over a created report is not discarded, and the export still names the AI behind it")
+    void aCreatedReportOutlivesANewDraft() throws Exception {
+        firm("Second Draft Firm", true);
+        answerCvAndNarrative();
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        String cvVersion = uploadCv(cfo, candidate, "Margot_CV.txt", CV.getBytes(StandardCharsets.UTF_8));
+        start(cfo, candidate, cvVersion).andExpect(status().isAccepted());
+        JsonNode created = body(create(cfo, candidate, awaitDraft(cfo, candidate).get("version").asLong(), "[]")
+                .andExpect(status().isOk()).andReturn());
+
+        db.update("UPDATE app_lm_workspace SET ai_draft_assessments = false WHERE id = ?::uuid", workspaceId);
+        start(cfo, candidate, null).andExpect(status().isAccepted());
+        assertThat(awaitDraft(cfo, candidate).at("/draft/notices").toString()).contains("aiOff");
+
+        assertThat(codeOf(mvc.perform(delete(reportUrl(cfo, candidate)).header("Authorization", bearer()))
+                .andExpect(status().isConflict()).andReturn())).isEqualTo("CONFIDENTIAL_REPORT_ALREADY_CREATED");
+        assertThat(read(cfo, candidate).get("documentId").asText()).isEqualTo(created.get("documentId").asText());
+        assertThat(subjectAccessExportOf(candidate).get("aiLogic").valueStream().map(use -> use.get("use").asText()))
+                .contains("REPORT_CV_FACTS", "REPORT_NARRATIVE");
     }
 
     @Test
@@ -331,6 +356,15 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
         });
         assertThat(reports).hasSize(1);
         return reports.getFirst();
+    }
+
+    private JsonNode subjectAccessExportOf(JsonNode candidate) throws Exception {
+        MvcResult streaming = mvc.perform(get("/api/v1/candidates/" + candidate.get("personId").asText()
+                        + "/subject-access-export").header("Authorization", bearer()))
+                .andExpect(request().asyncStarted()).andReturn();
+        byte[] zip = mvc.perform(asyncDispatch(streaming)).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsByteArray();
+        return json.readTree(entryOf(zip, "person.json"));
     }
 
     private String documentXmlOf(String projectId, JsonNode candidate, JsonNode document) throws Exception {

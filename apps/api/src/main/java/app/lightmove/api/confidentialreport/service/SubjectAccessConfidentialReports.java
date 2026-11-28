@@ -5,20 +5,17 @@ import app.lightmove.api.candidate.model.SubjectAccessSection;
 import app.lightmove.api.candidate.model.SubjectAccessSubject;
 import app.lightmove.api.candidate.service.SubjectAccessContributor;
 import app.lightmove.api.common.constant.AiUse;
-import app.lightmove.api.confidentialreport.constant.ReportSource;
 import app.lightmove.api.core.export.service.RowSnapshotReader;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import tools.jackson.databind.JsonNode;
 
 /**
  * A subject access export's confidential reports (#919): each position's latest draft, every value with where it came
- * from. The created report itself is one of the person's documents and leaves with them; the worker's claim is withheld.
+ * from, and the model's uses any draft made. The created report is one of the person's documents and leaves with them.
  */
 @Component
 @RequiredArgsConstructor
@@ -39,23 +36,14 @@ class SubjectAccessConfidentialReports implements SubjectAccessContributor {
                 Set.of("workspace_id", "version", "claim_token", "claims", "heartbeat_at"));
         Set<AiUse> uses = EnumSet.noneOf(AiUse.class);
         for (Map<String, Object> report : reports) {
-            if (report.get("draft") instanceof JsonNode draft) {
-                if (anySourced(draft, ReportSource.CV)) {
-                    uses.add(AiUse.REPORT_CV_FACTS);
-                }
-                if (anySourced(draft, ReportSource.AI)) {
-                    uses.add(AiUse.REPORT_NARRATIVE);
-                }
+            if (Boolean.TRUE.equals(report.get("ai_read_cv"))) {
+                uses.add(AiUse.REPORT_CV_FACTS);
+            }
+            if (Boolean.TRUE.equals(report.get("ai_wrote_evaluation"))) {
+                uses.add(AiUse.REPORT_NARRATIVE);
             }
         }
         return new SubjectAccessContribution(
                 List.of(new SubjectAccessSection("confidentialReports", "Confidential reports", reports)), uses);
-    }
-
-    /** A value or entry the draft holds from {@code source}; the draft stores a source by its constant's name. */
-    private static boolean anySourced(JsonNode draft, ReportSource source) {
-        return Stream.of("fields", "career", "education", "training")
-                .flatMap(part -> draft.path(part).valueStream())
-                .anyMatch(value -> source.name().equals(value.path("source").asString(null)));
     }
 }

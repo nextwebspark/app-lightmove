@@ -31,7 +31,7 @@ numbers come through untouched. poi-tl was rejected in the spike: it cannot repe
 | `{{path}}` | the value as text. Line breaks become `w:br`; characters XML 1.0 cannot hold are dropped. A path the values lack prints nothing and is reported in `DocxRendering.unresolvedPaths` |
 | `{{#path}}…{{/path}}` | once per item of a list, once for a value that is there, never for one that is not (blank text, a false flag, an empty list) |
 | `{{^path}}…{{/path}}` | only where the value is not there |
-| `{{@path}}` | the picture in the same paragraph becomes the image, fitted inside the picture's box with its proportions kept; a linked image, a crop and an SVG copy of the old picture are dropped. No image removes the picture |
+| `{{@path}}` | the picture in the same paragraph becomes the image, fitted inside the picture's box with its proportions kept; a linked image, a crop and an SVG copy of the old picture are dropped. A value that is no image removes the picture and is reported. The image goes under a media name and relationship id the package does not already hold, so a report this renderer filled can be a template |
 | `{{.}}` | the item a section is on |
 
 A path is dotted (`candidate.name`); its first name is looked up in the item a section is on, then in each scope around
@@ -137,8 +137,8 @@ client) for reads:
 | `POST /api/v1/report-settings/preview?format=pdf\|docx` | manage | Standard on the fictional Alex Morgan (`SampleConfidentialReport`), prepared by the caller, in the branding on screen, saved or not |
 | `GET /api/v1/report-templates/standard/starting-point` | manage | the tagged Word file |
 
-**Previews.** A PDF preview goes through the converter, and spends `RateLimitGuard.checkDocumentPdfConversion`'s
-budget. With no converter configured, `pdfPreview` is false and the page downloads Word instead. A PDF asked for anyway
+**Previews.** A PDF preview spends `RateLimitGuard.checkDocumentPdfConversion`'s budget before anything is rendered,
+then goes through the converter. With no converter configured, `pdfPreview` is false and the page downloads Word instead. A PDF asked for anyway
 is `DOCUMENT_PDF_UNAVAILABLE`.
 
 **Audit.** Every change is `REPORT_BRANDING_UPDATED`, with `kind` `colours`, `logoSet` or `logoRemoved`. Settings →
@@ -171,13 +171,14 @@ person document it was filed as.
 | Status | Means | Next |
 |---|---|---|
 | `queued` → `running` | `POST` asked for a draft; `ConfidentialReportWorker` is making it | `review`, or `failed` |
-| `review` | the draft waits for the researcher | Keep as draft, Create, or discard |
+| `review` | the draft waits for the researcher | Keep as draft, Create, or discard (never once a report was created) |
 | `created` | filed in Documents; the draft is kept | edit and Create again (a new version of the same document), or start a new draft |
-| `failed` | `cvUnreadable` (pick another CV, or none), `aiUnavailable`, `processingRestricted`, `stoppedUnexpectedly` | start again, or discard |
+| `failed` | `cvUnreadable` (pick another CV, or none), `aiUnavailable`, `processingRestricted`, `stoppedUnexpectedly` | start again, or discard (never once a report was created) |
 
-Starting is refused while a draft is being made (`CONFIDENTIAL_REPORT_IN_PROGRESS`); starting again over a created
-report replaces its draft and keeps its document, so the next Create stacks a version. A created report is never
-discarded (`CONFIDENTIAL_REPORT_ALREADY_CREATED`): it is a document on file.
+Starting is refused while a draft is being made (`CONFIDENTIAL_REPORT_IN_PROGRESS`), before any AI budget is spent;
+starting again over a created report replaces its draft and keeps its document, so the next Create stacks a version.
+A created report is never discarded (`CONFIDENTIAL_REPORT_ALREADY_CREATED`), nor is a draft started over one: the
+document is on file and the row is what links the next version to it.
 
 **The worker.** `ClaimedJobDrainer` (now in `core/concurrent`), woken after the asking transaction commits and on a
 tick (`lightmove.confidential-report.worker-tick`, 30 s). It walks only the workspaces V258's resolver names, claims in
@@ -223,14 +224,17 @@ report: a filed confidential report is left out of `CandidateMaterialService`'s 
 `you` · `cv` · `assessment` · `ai` · `call` · `none`), where from, the passages it rests on, and the alternatives where
 the sources disagree (`settled` false until one is picked or written). Career, education and training are entries
 edited as text; an employer's roles are lines (`CareerLines`): `Title · Dates`, a remit line, `- achievement`; the
-employer's span is worked out from its roles. Edits (`ReportDraftEdits`): a value sent back unchanged keeps its source,
+separator is a `·` standing alone (a role with no dates keeps it, `Title ·`), and what is written always reads back as
+the same roles. The employer's span is worked out from its roles. Edits (`ReportDraftEdits`): a value sent back unchanged keeps its source,
 a changed one is `you`, a pick takes the alternative's source and quote.
 
 **Create** keeps the edits, refuses an unsettled draft or one naming nobody (`CONFIDENTIAL_REPORT_NOT_SETTLED`, the
 edits kept), then `ReportAssembler` adds the package and competency scores as they are now (the competency section is
 left out until something is scored), renders Standard in the workspace's branding, and files it as a person document
 (`docs/candidate-documents.md`, "Made by Uncava"): category `CONFIDENTIAL_REPORT`, titled "Confidential report ·
-{position}", named `{Candidate_Name}_Confidential_report.docx`.
+{position}", named `{Candidate_Name}_Confidential_report.docx` (`ConfidentialReportFiler`). Its last write is fenced
+on the version Create kept: a draft started meanwhile stays as it is, and only the document is linked, so the next
+Create stacks a version on it.
 
 **Routes**, all the position's staff (`WORK_EXECUTE`), under `/api/v1/projects/{projectId}/candidates/{candidateId}/confidential-report`:
 
@@ -261,8 +265,9 @@ generated on a fictional candidate and nothing is kept.
 
 A report's draft is the person's data: staff only, never on `CandidateResponse`. It goes with the person and the
 mapping (cascade), and with a discard. A subject access export includes it (`confidentialReports`, with
-`AiUse.REPORT_CV_FACTS` and `AiUse.REPORT_NARRATIVE` where the draft holds a value from either); the created report is
-one of their documents. Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DPIA's §4 names
+`AiUse.REPORT_CV_FACTS` and `AiUse.REPORT_NARRATIVE` where any draft of it held a value from either: `ai_read_cv` and
+`ai_wrote_evaluation` are kept past a new draft, since the document the old one went into stays); the created report
+is one of their documents. Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DPIA's §4 names
 both uses.
 
 ## Tests
@@ -277,6 +282,7 @@ both uses.
   address, an AI nationality left out, the evaluation's order, AI off, an out-of-date CV.
 - `CvFactsReaderTest`, `ReportNarrativeWriterTest`: what is not word for word is dropped; a guard refusal; an
   unreachable model.
-- `CareerLinesTest`, `ReportDraftEditsTest`, `ReportAssemblerTest`.
+- `CareerLinesTest` (every role written reads back the same), `ReportDraftEditsTest`, `ReportAssemblerTest`.
 - `ConfidentialReportIntegrationTest`: start → worker → review → create into Documents → create again as a version,
-  contacts never in a prompt; keep against a version; AI off; a CV with no text; a restricted person; a client seat.
+  contacts never in a prompt; keep against a version; AI off; a CV with no text; a restricted person; a client seat;
+  a draft started over a created report is not discarded, and the export still names the AI that drafted the first.

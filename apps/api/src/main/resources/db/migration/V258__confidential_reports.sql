@@ -3,7 +3,8 @@
 -- assessment and the calls (QUEUED → RUNNING → REVIEW), the values the researcher settled, and once created the person
 -- document it was filed as (CREATED). Re-creating renders the kept draft again into a new version of that document.
 -- The claim columns are the worker's (EvalRunWorker's idiom): a claim token on every write, a heartbeat before each
--- model call, and a stale claim taken again, three times at most.
+-- model call, and a stale claim taken again, three times at most. ai_read_cv and ai_wrote_evaluation outlive the draft
+-- that set them, so a subject access export still names the model's part in a document a later draft replaced.
 CREATE TABLE app_lm_confidential_report (
     id                  uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
     workspace_id        uuid         NOT NULL REFERENCES app_lm_workspace (id) ON DELETE CASCADE,
@@ -25,6 +26,8 @@ CREATE TABLE app_lm_confidential_report (
     claim_token         uuid,
     claims              integer      NOT NULL DEFAULT 0,
     heartbeat_at        timestamptz,
+    ai_read_cv          boolean      NOT NULL DEFAULT false,
+    ai_wrote_evaluation boolean      NOT NULL DEFAULT false,
     created_at          timestamptz  NOT NULL DEFAULT now(),
     updated_at          timestamptz  NOT NULL DEFAULT now(),
     version             bigint       NOT NULL DEFAULT 0,
