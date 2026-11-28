@@ -148,6 +148,13 @@ public enum ProjectEventType implements AuditEventType {
     /** One capability called through the public API or MCP, refused or not: who, through which credential, never the arguments. */
     CAPABILITY_CALL,
 
+    /** An admin's webhook endpoints: added, changed, deleted, its secret rotated, or switched off after failing. */
+    WEBHOOK_ENDPOINT_CREATED,
+    WEBHOOK_ENDPOINT_UPDATED,
+    WEBHOOK_ENDPOINT_DELETED,
+    WEBHOOK_SECRET_ROTATED,
+    WEBHOOK_ENDPOINT_DISABLED,
+
     OUTREACH_SEQUENCE_CREATED,
     OUTREACH_SEQUENCE_UPDATED,
     OUTREACH_SEQUENCE_DELETED,

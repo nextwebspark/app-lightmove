@@ -222,7 +222,8 @@ behind the same switch, since the same card draws the links:
 - **What a model may read about a person is an allowlist.** The mapped-executives tools return
   `MappedExecutiveSummary` (name, title, company, seniority, status, location, years) and
   `CandidateDossier`. Contacts, compensation, notes, custom fields, nationality and gender never reach
-  its prompt.
+  its prompt. Notes now leave through a key holding `notes:read` (the public API and MCP); the assistant still reads
+  none of them.
 - Tool output is data. The core prompt (`prompts/assistant-core.st`) says so. The real guard is
   the rule above, not the sentence.
 

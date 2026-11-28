@@ -53,6 +53,21 @@ public enum ApiKeyScope implements ApiValueEnum {
     DOCUMENTS_WRITE("documents:write"),
 
     /**
+     * The notes the team keeps on a position's companies and executives: staff work, and personal data about the
+     * executives, so never implied by {@link #CANDIDATES_READ} or {@link #COMPANIES_READ}.
+     */
+    NOTES_READ("notes:read"),
+
+    /** Adds a note on a company or an executive. Implies {@link #NOTES_READ}. */
+    NOTES_WRITE("notes:write"),
+
+    /** The workspace's tags for its talent pool. */
+    PEOPLE_READ("people:read"),
+
+    /** Tags and untags the talent pool's people. Implies {@link #PEOPLE_READ}. */
+    PEOPLE_WRITE("people:write"),
+
+    /**
      * Opens the MCP server to a key, opt-in, and reads nothing by itself. Never an OAuth scope: an MCP client's token is
      * for the MCP server already.
      */
@@ -90,6 +105,8 @@ public enum ApiKeyScope implements ApiValueEnum {
             case COMPANIES_WRITE -> Optional.of(COMPANIES_READ);
             case TASKS_WRITE -> Optional.of(TASKS_READ);
             case DOCUMENTS_WRITE -> Optional.of(DOCUMENTS_READ);
+            case NOTES_WRITE -> Optional.of(NOTES_READ);
+            case PEOPLE_WRITE -> Optional.of(PEOPLE_READ);
             default -> Optional.empty();
         };
     }

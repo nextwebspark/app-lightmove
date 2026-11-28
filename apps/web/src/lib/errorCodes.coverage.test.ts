@@ -13,6 +13,8 @@ const HANDLED_ELSEWHERE: Record<string, string> = {
   API_KEY_SCOPE_MISSING: "public API only",
   PUBLIC_API_UNIVERSE_TOO_LARGE: "public API only",
   EXTERNAL_WRITES_DISABLED: "public API and MCP writes only",
+  WEBHOOK_ENDPOINT_LIMIT_REACHED: "Settings → Webhooks, which waits for its mockup",
+  WEBHOOK_SIGNING_UNAVAILABLE: "Settings → Webhooks, which waits for its mockup",
   PRECONDITION_REQUIRED: "public API only: a removal sent without If-Match",
   PRECONDITION_FAILED: "public API only: an If-Match the record has moved past",
   ASSISTANT_CHANGES_ALREADY_CONFIRMED: "the assistant's change card, which the panel draws once its mockup exists",

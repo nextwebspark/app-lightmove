@@ -770,6 +770,43 @@ OAuth stays read-only, so the consent screen needs no new drawing.
   still), and no refusal carries a handoff yet, since nothing deferred is refused with its own code until the import's
   enrichment is.
 
+### Increment 13 (built): notes, read and written
+
+- **Scopes.** `notes:read` and `notes:write` (V258), keys only, implied by no other scope. A note's list also asks the
+  record's own read (`companies:read` or `candidates:read`); an add answers only the note, so `notes:write` suffices.
+- **Capabilities.** `companies.notes.list|add` and `candidates.notes.list|add`, all on `WORK_EXECUTE` as the drawers'
+  routes are, through `CompanyNoteService` and `PersonNoteService`. An executive's note may be about every position.
+- **A note is a person's words.** A workspace key reads them and adds one only for a member it names; a person note's
+  seat check would refuse its service account anyway.
+- **The promise changed.** `docs/public-api.md` and `docs/mcp.md` said notes never leave. They now leave only under
+  `notes:read`, which no existing key holds. The assistant still reads none.
+- **Departures:** no note edit, pin or removal yet, and the scope-catalog table is still deferred: each scope is one
+  more CHECK migration.
+
+### Increment 14 (built): column values and the talent pool's tags
+
+- **Column values.** `columns.list` (`projects:read`, `WORK_VIEW`) names a position's own columns;
+  `candidates.set_fields` and `companies.set_fields` set the named keys and keep the rest, through
+  `CandidateService.editCustomFields` (new, the twin of the company one) and `TriageCompanyService.editCustomFields`.
+  An unknown key is refused. Values are written and never read back.
+- **Tags.** `people.tags.list`, `people.tag` and `people.untag` (`people:read|write`, V259) on
+  `CANDIDATE_POOL_MANAGE`, through `CandidatePoolService`; a workspace key names a member.
+- **Departure:** editing an executive's or a company's profile waits. The drawer's edit replaces the whole profile,
+  contacts included, so a partial edit through the API needs its own merge rules first. `companies.remove` waits with
+  it.
+
+### Increment 15 (built): webhooks out, the backend
+
+- **As planned in Phase 5.** An admin's HTTPS endpoints (session only, `WORKSPACE_MANAGE`), five events, Standard
+  Webhooks signatures, retries at 1m, 5m, 30m, 2h, 6h and 24h, and switched off after 20 failures in a row. Full
+  detail is in `docs/webhooks.md`.
+- **No event is lost.** Deliveries are written `BEFORE_COMMIT`, inside the change's own transaction. Sends are
+  claimed with `SKIP LOCKED` and a lease, outside any transaction.
+- **The door is named.** `CapabilityCallContext` tells the recorder when a change came through a key, MCP or the
+  assistant, so an integration can skip its own echoes.
+- **Departures:** a switched-off endpoint is audited and shown on its row, but no admin is notified yet; the
+  notification service has no webhook kind. The screen waits for its mockup.
+
 ### Next increments, in order
 
 1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and

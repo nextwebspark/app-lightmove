@@ -69,7 +69,12 @@ public class CapabilityGate {
                 CapabilityCaller effective = authorize(capability, caller, projectId);
                 validate(arguments);
                 arguments[0] = effective;
-                return proceed(invocation);
+                CallerVia outer = CapabilityCallContext.enter(effective.via());
+                try {
+                    return proceed(invocation);
+                } finally {
+                    CapabilityCallContext.leave(outer);
+                }
             });
             // A read's success is its surface's line (PUBLIC_API_READ, MCP_TOOL_CALL), counting the rows that left;
             // a write's is this one, and so is every refusal.

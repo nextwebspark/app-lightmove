@@ -873,3 +873,13 @@ V256 widens the key scope CHECK to `projects:write` (keys only).
 V257 adds `app_lm_assistant_turn.handoffs` (jsonb): the links under an answer to the screen where the person does
 what the assistant may not, each `{action, label, url}` built by `HandoffLinks`, never by the model. Under the turn's
 policy.
+
+V258 widens the key scope CHECK to `notes:read` and `notes:write` (keys only).
+
+V259 widens the key scope CHECK to `people:read` and `people:write` (keys only).
+
+V260 adds webhooks (`docs/webhooks.md`): `app_lm_webhook_endpoint` (an admin's HTTPS address, its events and its
+signing secret encrypted under `SecretCipher`) and `app_lm_webhook_delivery` (one event for one endpoint: payload,
+attempts, next attempt, outcome; kept 30 days). Both are under forced RLS. Two `SECURITY DEFINER` functions look across
+workspaces: `app_lm_workspaces_with_webhook_deliveries_due(at)` for the dispatcher, and
+`app_lm_purge_old_webhook_deliveries(before)` for the hourly sweep.

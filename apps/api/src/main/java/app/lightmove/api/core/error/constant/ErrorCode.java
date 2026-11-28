@@ -835,6 +835,13 @@ public enum ErrorCode {
             "Uncava-On-Behalf-Of must name an active staff member of this workspace, and only a workspace key may send it"),
 
     /** A write through a key or an AI app in a workspace whose admin has not allowed that door to write. */
+    /** A workspace holds as many webhook endpoints as it may. */
+    WEBHOOK_ENDPOINT_LIMIT_REACHED(HttpStatus.CONFLICT,
+            "This workspace already has as many webhook endpoints as it may. Delete one first"),
+
+    /** No credential encryption key is configured, so no webhook's signing secret can be stored. */
+    WEBHOOK_SIGNING_UNAVAILABLE(HttpStatus.CONFLICT, "Webhooks cannot be signed on this deployment"),
+
     EXTERNAL_WRITES_DISABLED(HttpStatus.FORBIDDEN,
             "This workspace does not allow changes through this connection. An admin of the workspace can allow them"),
 

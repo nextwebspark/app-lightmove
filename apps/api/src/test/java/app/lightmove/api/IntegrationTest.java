@@ -50,6 +50,6 @@ import java.lang.annotation.Target;
         RecordingRecallCalendarApi.Config.class, RecordingRecallBotApi.Config.class, RecordingZoomApi.Config.class,
         RecordingProviderTokenClient.Config.class, StubClientMetadataFetcher.Config.class,
         RecordingCreditThresholds.Config.class, RecordingPaymentGateway.Config.class,
-        StubPictureFetcher.Config.class, RecordingPdfConverter.Config.class})
+        StubPictureFetcher.Config.class, RecordingPdfConverter.Config.class, RecordingWebhookTransport.Config.class})
 public @interface IntegrationTest {
 }

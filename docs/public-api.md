@@ -117,12 +117,18 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `tasks:write` | Plans tasks and marks them done or open. Brings `tasks:read` |
 | `documents:read` | The documents on a position's executives and their files: CVs, so personal data, never implied by `candidates:read` |
 | `documents:write` | Files documents on executives. Brings `documents:read` |
+| `notes:read` | The notes the team keeps on a position's companies and executives. Personal data, never implied by another scope; read beside `companies:read` or `candidates:read` |
+| `notes:write` | Adds notes on companies and executives. Brings `notes:read` |
+| `people:read` | The workspace's tags for its talent pool |
+| `people:write` | Tags and untags the talent pool's people. Brings `people:read` |
 
 - **Personal data:** without its scope, `contacts`, `compensation`, `gender` or `nationality` is `null`. It is never left out of the
   response, so a client can tell "not allowed" from "a field that does not exist".
 - **AI guesses:** an executive's `seniority`, `nationality`, `gender` and `yearsExperience` are `null` while
   they are only a model's guess that nobody has confirmed.
-- **Never sent:** notes, AI assessments, who added a row, and custom columns.
+- **Notes only under `notes:read`.** Until November 2026 no key could read a note. A note now leaves only for a key
+  that holds `notes:read`, which nobody is given by another scope; a key made before keeps sending none.
+- **Never sent:** AI assessments, who added a row, and custom columns.
 
 ## Changing data
 
@@ -143,6 +149,18 @@ against their own access to the position, so the header can only narrow what the
 staff member, and a personal key may not send it (`400 API_KEY_ON_BEHALF_OF_INVALID`). It applies to writes; reads
 ignore it.
 
+**A position's own columns are written, never read.** A key the position does not define is
+`400 VALIDATION_FAILED` rather than dropped, and so is a value its column's type refuses. The reads still send no
+custom column values.
+
+**The talent pool is the workspace's.** Its tags need someone who may manage the pool, so a workspace key names the
+member it acts for with `Uncava-On-Behalf-Of`, reading the tags included.
+
+**A note is a person's words.** A workspace key reads notes, but adds one only as the member it names with
+`Uncava-On-Behalf-Of` (`400 API_KEY_ON_BEHALF_OF_REQUIRED` without). A mention written as the composer writes it,
+`@[Name](user:<id>)`, tells that teammate, as on screen. A logged email is the mailbox's to file, so `kind: "email"`
+is refused.
+
 | Route | Scope | Does |
 |---|---|---|
 | `POST /projects` | `projects:write` | `{ "title", "clientId"? \| "newClientName"?, "type"?, "targetDate"? }`: opens a position; its opener leads it. A workspace key names the member who will, with `Uncava-On-Behalf-Of`. Send `Idempotency-Key` |
@@ -160,6 +178,16 @@ ignore it.
 | `GET /projects/{projectId}/candidates/{candidateId}/documents/{documentId}/versions/{versionId}/content` | `documents:read` | One file, always as an attachment; each download is audited |
 | `POST /projects/{projectId}/candidates/{candidateId}/documents` | `documents:write` | Multipart `file` (and `category`?), under the drawer's size and type rules; a file named like one already filed becomes its next version. Send `Idempotency-Key` |
 | `PUT /projects/{projectId}/companies/{companyId}/stage` | `companies:write` | `{ "stage" }`: moves the company, with its executives still at its old stage |
+| `GET /projects/{projectId}/companies/{companyId}/notes` | `notes:read` and `companies:read` | The company's notes, pinned first, then newest first |
+| `POST /projects/{projectId}/companies/{companyId}/notes` | `notes:write` | `{ "body", "kind"? }`: adds a note; `kind` is `general` (the default), `call`, `meeting`, `linkedin` or `whatsapp`. Send `Idempotency-Key` |
+| `GET /projects/{projectId}/candidates/{candidateId}/notes` | `notes:read` and `candidates:read` | The executive's notes about this position and about them on every position |
+| `GET /projects/{projectId}/columns` | `projects:read` | The position's own columns: each one's `key`, `label`, `target` (`company` or `candidate`) and `type` |
+| `PUT /projects/{projectId}/candidates/{candidateId}/fields` | `candidates:write` | `{ "values": { "<key>": "<value>" } }`: sets the named columns, keeps every other, and clears one sent empty or null. Answers the keys set and cleared, never the values |
+| `PUT /projects/{projectId}/companies/{companyId}/fields` | `companies:write` | The same, for a company |
+| `GET /people/tags` | `people:read` | The workspace's tags, retired ones marked |
+| `PUT /people/{personId}/tags/{tagId}` | `people:write` | Tags a person, an executive's `personId`; twice leaves one tag |
+| `DELETE /people/{personId}/tags/{tagId}` | `people:write` | Takes the tag off |
+| `POST /projects/{projectId}/candidates/{candidateId}/notes` | `notes:write` | `{ "body", "kind"?, "forAllPositions"? }`: adds a note about this position, or about them on every position. Send `Idempotency-Key` |
 
 ```bash
 # Mark an executive contacted
@@ -192,7 +220,7 @@ curl -s -X DELETE "$BASE/projects/$PROJECT_ID/candidates/$CANDIDATE_ID" \
   - Keys belong to the key that sent them.
 - **An add keeps the Add form's rules.** Someone already on the position is `409 CANDIDATE_ALREADY_MAPPED`, a
   `companyId` from another position is `404 NOT_FOUND`, and a person the workspace must not contact is refused.
-  Notes, contacts and the package are added on screen.
+  Contacts and the package are added on screen; a note through its own route, under `notes:write`.
 - **Every change is audited** with the key that made it, and lands in the executive's history as a change by the
   key's owner, the workspace key's service account, or the member it acted for.
 

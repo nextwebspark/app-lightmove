@@ -1,0 +1,90 @@
+# Webhooks
+
+Uncava tells an address you choose when something happens on a position: an executive's status changes, a company
+moves stage, a position opens. Each message is a signed JSON `POST`, sent within about a minute of the change, whether
+the change was made on screen, through an API key or by an AI app.
+
+## Add an endpoint
+
+Settings → Webhooks, as an admin. Endpoints are managed only there, in a signed-in session: no API key or AI app can
+add, change or read one.
+
+1. Enter an `https://` address on the public internet.
+2. Tick the events it should hear about.
+3. Copy the signing secret, a `whsec_…` value. It is shown once; Uncava keeps it encrypted and never shows it again.
+   Lost, rotate it.
+
+A workspace holds up to ten endpoints (`409 WEBHOOK_ENDPOINT_LIMIT_REACHED`).
+
+## Events
+
+| Type | When | `data` |
+|---|---|---|
+| `candidate.status_changed` | An executive's status on a position changed | `positionId`, `candidateId`, `personId`, `fromStatus`, `toStatus`, `toStatusLabel`, `outOfProcess` |
+| `candidate.added` | A position mapped an executive | `positionId`, `candidateId`, `personId` |
+| `candidate.removed` | An executive was removed from a position | `positionId`, `candidateId`, `personId` |
+| `company.stage_changed` | A company moved to another stage of a position | `positionId`, `companyId`, `fromStage`, `toStage` |
+| `position.created` | A position was opened | `positionId`, `title` |
+| `webhook.test` | An admin pressed Send test event | `endpointId` |
+
+A message names records by id and statuses by key. **It never carries a note, a document, a task or a contact,**
+nor a status's reason note. Read what you need through the [public API](public-api.md) with a key.
+
+```json
+{
+  "id": "6f1c7b5e-…",
+  "type": "candidate.status_changed",
+  "occurredAt": "2026-11-28T16:20:51.101Z",
+  "workspaceId": "0b9e…",
+  "actor": { "kind": "USER", "id": "a41d…", "via": "API_KEY_PERSONAL" },
+  "data": { "positionId": "…", "candidateId": "…", "personId": "…", "fromStatus": "identified",
+            "toStatus": "contacted", "toStatusLabel": "Contacted", "outOfProcess": false }
+}
+```
+
+- **`actor.kind`** is `USER`, `SERVICE` (a workspace key's own account) or `SYSTEM` (an automation).
+- **`actor.via`** is the door: `UNCAVA` for the app itself, else `API_KEY_PERSONAL`, `API_KEY_SERVICE`,
+  `MCP_OAUTH`, `MCP_API_KEY` or `ASSISTANT`. An integration that writes through a key can skip the echo of its own
+  change by its key's actor and door.
+
+## Verify a message
+
+Headers follow [Standard Webhooks](https://www.standardwebhooks.com/), so any of its libraries verifies them:
+
+| Header | Holds |
+|---|---|
+| `webhook-id` | The event's id: the same on every retry and redelivery, so dedupe on it |
+| `webhook-timestamp` | Seconds since the epoch, when this attempt was signed |
+| `webhook-signature` | `v1,<base64 HMAC-SHA256>` of `<webhook-id>.<webhook-timestamp>.<body>`, keyed with the secret's bytes after `whsec_` |
+
+Refuse a message whose signature does not match, or whose timestamp is more than five minutes from your clock.
+
+## Delivery
+
+- **Answer 2xx within ten seconds.** Anything else, a timeout or a redirect is a failure. Uncava never follows a
+  redirect, and sends only to addresses that resolve to the public internet, checked on every attempt.
+- **Retries.** A failure is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, each
+  attempt signed afresh, then given up.
+- **Switched off.** An endpoint that fails 20 deliveries in a row is switched off, and Settings → Webhooks says so.
+  Turning it back on resumes from the next event; Send again re-sends any failed one.
+- **Order is not guaranteed.** Use `occurredAt`, and read the record through the API when the latest state matters.
+- **Log.** Each endpoint's deliveries of the last 30 days are listed, with their attempts and answers; older ones
+  are deleted.
+
+## For Uncava maintainers
+
+- **Tables (V260).** `app_lm_webhook_endpoint` (the secret under `SecretCipher`, purpose `webhook-signing-secret`) and
+  `app_lm_webhook_delivery`, both under forced row-level security.
+- **Recording.** `WebhookEventRecorder` listens `BEFORE_COMMIT` to `CandidateStatusChanged`, `CandidateAdded`,
+  `CandidateUnmapped`, `TriageCompanyMoved` and `ProjectCreated`. It writes one delivery per listening endpoint inside
+  the change's transaction, so an event commits or rolls back with its change. `actor.via` comes from
+  `CapabilityCallContext`, which `CapabilityGate` sets while a capability runs.
+- **Sending.** `WebhookDispatcher` finds workspaces with deliveries due
+  (`app_lm_workspaces_with_webhook_deliveries_due`). In each workspace's scope it claims rows with `SKIP LOCKED` under
+  a five-minute lease and commits before sending through `WebhookTransport` (`GuardedHttpClient.post`). It then
+  records the outcome. An hourly sweep calls `app_lm_purge_old_webhook_deliveries`.
+- **Management.** `/api/v1/workspace/webhooks` is `WORKSPACE_MANAGE`: list, create (secret once), `PATCH` (events,
+  `enabled`), delete, `POST …/secret` to rotate, `POST …/test`, `GET …/deliveries` and `POST …/deliveries/{id}/redeliver`.
+  Audit lines (`WEBHOOK_ENDPOINT_*`, `WEBHOOK_SECRET_ROTATED`) name the endpoint's host, never its path, which often
+  carries the receiver's own token.
+- **The screen** waits for its mockup (`SettingsWebhooks.dc.html`, uncava-design #27).

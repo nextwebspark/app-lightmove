@@ -21,6 +21,8 @@ import app.lightmove.api.candidate.dto.UpdateCandidateStatusRequest;
 import app.lightmove.api.candidate.dto.UpdateCandidateTriageStatusRequest;
 import app.lightmove.api.candidate.model.AiBackgroundSource;
 import app.lightmove.api.candidate.model.Candidate;
+import app.lightmove.api.candidate.model.CandidateAdded;
+import app.lightmove.api.candidate.model.CandidateStatusChanged;
 import app.lightmove.api.candidate.model.CandidateAiEnrichRequested;
 import app.lightmove.api.candidate.model.CandidateAttribution;
 import app.lightmove.api.candidate.model.CandidateCapturedEvent;
@@ -482,6 +484,8 @@ public class CandidateService {
             added.detail("exitReasonId", reason.getId().toString());
         }
         added.record();
+        events.publishEvent(new CandidateAdded(workspaceId, projectId, candidate.getId(), candidate.getPerson().getId(),
+                userId));
         return responses.toDto(candidate);
     }
 
@@ -671,6 +675,10 @@ public class CandidateService {
         CandidateStatusDefinition from = candidate.getStatus();
         if (candidate.moveTo(to)) {
             candidate.giveExitReasonIfAny(reason, note, userId);
+            events.publishEvent(new CandidateStatusChanged(candidate.getPerson().getWorkspaceId(),
+                    candidate.getProjectId(), candidate.getId(), candidate.getPerson().getId(),
+                    from == null ? null : from.getStatusKey(), to.getStatusKey(), to.getLabel(), to.isOutOfProcess(),
+                    userId));
             activity.record(candidate, userId, PersonActivityKind.STATUS_CHANGED,
                     PersonActivityDetails.statusChange(from, to)
                             .and("reason", reason == null ? null : reason.getLabel()));
@@ -841,6 +849,24 @@ public class CandidateService {
     public Set<UUID> companiesWithExecutivesOf(UUID workspaceId, UUID projectId) {
         projects.requireInWorkspace(projectId, workspaceId);
         return candidates.findTriageCompanyIdsByProjectId(projectId);
+    }
+
+    /**
+     * Custom-column values only, the named ones set or cleared and every other kept: what the grid's cell edit does,
+     * without re-sending a whole profile whose contacts a partial body would wipe.
+     */
+    @Transactional
+    public void editCustomFields(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
+                                 Map<String, String> customFields, HttpServletRequest httpRequest) {
+        projects.requireInWorkspace(projectId, workspaceId);
+        Candidate candidate = candidates.requireInProject(candidateId, projectId);
+        candidate.describeCustomFields(customColumns.applyTo(projectId, CustomColumnTarget.CANDIDATE,
+                candidate.getCustomFields(), customFields));
+        stream.publish(projectId, ProjectStreamKind.CANDIDATE_EDITED);
+        audit.projectEvent(ProjectEventType.CANDIDATE_UPDATED, userId, workspaceId, projectId, httpRequest)
+                .detail("candidateId", candidateId.toString())
+                .detail("customFieldsOnly", "true")
+                .record();
     }
 
     /** The row's version, which the public API answers as the executive's ETag. */

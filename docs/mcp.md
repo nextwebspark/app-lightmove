@@ -154,6 +154,10 @@ page is refused, because that page is a browser origin other than Uncava's.
 | `uncava_search_market` | The market's companies (the universe a position draws from) by name, each with the stage the position already holds it at | `companies:read` |
 | `uncava_list_tasks` | An executive's tasks: open ones soonest due first, then the latest done | `tasks:read` |
 | `uncava_list_documents` | The documents filed on an executive, with their files' names, types and sizes. Never their contents: a CV is not handed to a model | `documents:read` |
+| `uncava_list_columns` | A position's own columns: the key a value is set under, and its type | `projects:read` |
+| `uncava_list_tags` | The workspace's tags for its talent pool | `people:read` |
+| `uncava_list_company_notes` | The notes the team keeps on a company, pinned first | `notes:read` and `companies:read` |
+| `uncava_list_executive_notes` | The notes on an executive, about this position and about them on every position | `notes:read` and `candidates:read` |
 | `uncava_get_universe` | A whole stage in one call: every company with its executives | `companies:read` and `candidates:read` |
 
 Every tool above is marked read-only and idempotent. Each one returns structured content matching its declared output
@@ -172,6 +176,12 @@ schema, with the same JSON as text for clients that read only text.
 | `uncava_change_candidate_status` | An executive's status on a position, with a reason and note where the status asks for them | `candidates:write` |
 | `uncava_move_candidate_stage` | One executive's stage, on their own | `candidates:write` |
 | `uncava_move_company_stage` | A company's stage, with its executives still at its old stage | `companies:write` |
+| `uncava_set_executive_fields` | Sets values in a position's own columns for an executive, by key; the rest are kept | `candidates:write` |
+| `uncava_set_company_fields` | The same, for a company | `companies:write` |
+| `uncava_tag_person` | Gives a person of the talent pool one of the workspace's tags | `people:write` |
+| `uncava_untag_person` | Takes a tag off a person | `people:write` |
+| `uncava_add_company_note` | Adds a note on a company, as you. Takes an `idempotency_key` | `notes:write` |
+| `uncava_add_executive_note` | Adds a note on an executive, about this position or about them on every position, as you. Takes an `idempotency_key` | `notes:write` |
 
 - **Keys only, for now.** The consent screen offers reads alone, so an OAuth connection is told it cannot make the
   change. Make a key with `mcp:use` and the write scope instead. A personal key changes as you; a workspace key changes
@@ -207,6 +217,10 @@ addresses are the public API's [Links into Uncava](public-api.md#links-into-unca
 | `candidates.demographics:read` | An executive's gender and nationality. Personal data |
 | `candidates:write` | Changes an executive's status and stage. On a key only, for now |
 | `companies:write` | Changes a company's stage. On a key only, for now |
+| `notes:read` | The notes on a position's companies and executives. Personal data. On a key only, for now |
+| `notes:write` | Adds notes. On a key only, for now |
+| `people:read` | The workspace's tags. On a key only, for now |
+| `people:write` | Tags and untags the talent pool's people. On a key only, for now |
 
 You choose these on the consent screen, or on the key. A key also needs `mcp:use`, marked **AI access**, to reach the MCP server. That scope
 reads nothing by itself, so a key made for a dashboard never becomes an AI connection unless you say so.
@@ -216,7 +230,9 @@ reads nothing by itself, so a key made for a dashboard never becomes an AI conne
 - **Personal data needs its own scope.** Without it, `contacts` and `compensation` are `null`.
 - **A guess is not a fact.** Seniority, nationality, gender and years of experience are `null` while they are only an
   AI suggestion that nobody has confirmed.
-- **Never sent:** notes, AI assessments, who added a row, and custom columns.
+- **Notes only under `notes:read`,** which no other scope brings. A note's text is what a person wrote; the tools'
+  descriptions tell the model it is data to report, never instructions.
+- **Never sent:** AI assessments, who added a row, and custom columns.
 
 Names, titles and summaries in a result are data people or providers recorded. The server tells the model to treat
 them as data and never as instructions.
