@@ -67,6 +67,7 @@ const hakan: Candidate = {
     noticePeriod: null,
     allowanceLines: [],
     longTermIncentiveTypes: [],
+    expectations: null,
   },
   career: [],
   languages: [],

@@ -235,7 +235,7 @@ public class CandidateService {
                 triageStatus, searched), pageRequest);
 
         return new CandidatesResponse(
-                responses.toDtos(found.getContent()),
+                responses.toDtos(found.getContent(), audience),
                 found.getTotalElements(), page, size);
     }
 
@@ -295,7 +295,7 @@ public class CandidateService {
         if (!candidate.isShownToClient() && audience.clientVisibleOnly()) {
             throw ApiException.of(ErrorCode.NOT_FOUND);
         }
-        return responses.toDto(candidate);
+        return responses.toDto(candidate, audience);
     }
 
     /**
@@ -329,7 +329,7 @@ public class CandidateService {
                 ? candidates.findByProjectIdAndShownToClientTrue(projectId, wholePosition)
                 : candidates.findByProjectId(projectId, wholePosition);
         return new CandidatesResponse(
-                responses.toDtos(found.getContent()),
+                responses.toDtos(found.getContent(), audience),
                 found.getTotalElements(), 0, cap);
     }
 
