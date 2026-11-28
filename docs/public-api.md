@@ -109,6 +109,7 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `candidates.contacts:read` | Fills an executive's `contacts` (emails and phones). Personal data |
 | `candidates.compensation:read` | Fills an executive's `compensation` (the package). Personal data |
 | `candidates.demographics:read` | Fills an executive's `gender` and `nationality`. Personal data; nationality can reveal ethnic origin (#922) |
+| `projects:write` | Opens positions and sets their target date. Brings `projects:read` |
 | `candidates:write` | Changes an executive's status and stage, and removes them from a position. Brings `candidates:read` |
 | `companies:write` | Adds market companies to a position and changes a company's stage. Brings `companies:read` |
 | `tasks:read` | The tasks on a position's executives: title, kind, due time, status, assignee. Never the note one came from |
@@ -143,6 +144,8 @@ ignore it.
 
 | Route | Scope | Does |
 |---|---|---|
+| `POST /projects` | `projects:write` | `{ "title", "clientId"? \| "newClientName"?, "type"?, "targetDate"? }`: opens a position; its opener leads it. A workspace key names the member who will, with `Uncava-On-Behalf-Of`. Send `Idempotency-Key` |
+| `PUT /projects/{projectId}/target-date` | `projects:write` | `{ "targetDate" }`, or null to clear it, by someone who may edit the position |
 | `POST /projects/{projectId}/candidates` | `candidates:write` | `{ "fullName", "title"?, "companyId"?, "status"?, "linkedinUrl"?, "country"?, "city"? }`: adds an executive as the Add form does. Send `Idempotency-Key` |
 | `PUT /projects/{projectId}/candidates/{candidateId}/status` | `candidates:write` | `{ "status", "reasonId"?, "note"? }`: the executive's new status, with a reason and note where that status asks for them |
 | `PUT /projects/{projectId}/candidates/{candidateId}/stage` | `candidates:write` | `{ "stage" }`: moves this executive alone to `inUniverse`, `shortlisted` or `declined` |
@@ -237,7 +240,7 @@ Switch on `code`, never on `detail`. Quote `correlationId` when asking for suppo
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | A parameter is out of range or not one of its values |
 | 400 | `PUBLIC_API_UNIVERSE_TOO_LARGE` | A universe too large for one call; page instead |
-| 400 | `API_KEY_ON_BEHALF_OF_REQUIRED` | A workspace key changing a task without `Uncava-On-Behalf-Of`: a task is a person's to change |
+| 400 | `API_KEY_ON_BEHALF_OF_REQUIRED` | A workspace key opening a position or changing a task without `Uncava-On-Behalf-Of`: those are a person's to do |
 | 400 | `API_KEY_ON_BEHALF_OF_INVALID` | `Uncava-On-Behalf-Of` from a personal key, or naming no active staff member |
 | 401 | `API_KEY_INVALID` | The key is missing, malformed, unknown, revoked or expired, or its owner lost access |
 | 403 | `API_KEY_SCOPE_MISSING` | The key lacks the scope the route needs (`requiredScope` names it) |

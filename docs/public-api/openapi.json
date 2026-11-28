@@ -167,6 +167,111 @@
         },
         "summary" : "List positions",
         "tags" : [ "Projects" ]
+      },
+      "post" : {
+        "description" : "Needs `projects:write` and the right to open positions. Its client is one the workspace holds (`clientId`) or a new one named here (`newClientName`), never both. Whoever opens it becomes its lead; a workspace key opens one only for a member, named with `Uncava-On-Behalf-Of`, who then leads it. Send an `Idempotency-Key` so a retry opens one.",
+        "operationId" : "createProject",
+        "parameters" : [ {
+          "description" : "1 to 255 printable characters naming this create, such as a UUID",
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "in" : "header",
+          "name" : "Uncava-On-Behalf-Of",
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewProject"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JsonNode"
+                }
+              }
+            },
+            "description" : "The position as opened",
+            "headers" : {
+              "Idempotent-Replayed" : {
+                "description" : "true when answered from an earlier request's key",
+                "style" : "simple"
+              },
+              "Location" : {
+                "description" : "The position's route",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A field is missing, out of range or not one of its values (VALIDATION_FAILED), or the body names a field this route does not take"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the write scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the key's owner may not change this position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position or record in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Open a position",
+        "tags" : [ "Projects" ]
       }
     },
     "/api/v1/public/projects/{projectId}" : {
@@ -2131,6 +2236,104 @@
         "tags" : [ "Projects" ]
       }
     },
+    "/api/v1/public/projects/{projectId}/target-date" : {
+      "put" : {
+        "description" : "Needs `projects:write` and the right to edit the position, as its team's own do. A workspace key names who it acts for with `Uncava-On-Behalf-Of`.",
+        "operationId" : "setProjectTargetDate",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "A workspace key only: the user id of an active staff member this change is made for. It is checked against their own access and recorded as theirs; it never widens the key's.",
+          "in" : "header",
+          "name" : "Uncava-On-Behalf-Of",
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TargetDate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Project"
+                }
+              }
+            },
+            "description" : "The position as it now stands"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A field is missing, out of range or not one of its values (VALIDATION_FAILED), or the body names a field this route does not take"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the write scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the key's owner may not change this position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position or record in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Set a position's target date",
+        "tags" : [ "Projects" ]
+      }
+    },
     "/api/v1/public/projects/{projectId}/tasks/{taskId}/status" : {
       "put" : {
         "description" : "Needs `tasks:write`. The task's own people, or whoever manages the position's team, may change it. A workspace key names who it acts for with `Uncava-On-Behalf-Of`.",
@@ -2360,7 +2563,7 @@
             "description" : "What the key may read",
             "items" : {
               "type" : "string",
-              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "candidates:write", "companies:write", "tasks:read", "tasks:write", "documents:read", "documents:write", "mcp:use" ]
+              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "projects:write", "candidates:write", "companies:write", "tasks:read", "tasks:write", "documents:read", "documents:write", "mcp:use" ]
             }
           },
           "workspaceId" : {
@@ -3090,6 +3293,41 @@
         },
         "required" : [ "apolloAccountIds" ]
       },
+      "NewProject" : {
+        "type" : "object",
+        "properties" : {
+          "clientId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A client the workspace holds: a position's clientId"
+          },
+          "newClientName" : {
+            "type" : "string",
+            "description" : "A new client to make with the position, by name, when clientId is not given",
+            "maxLength" : 160,
+            "minLength" : 0
+          },
+          "targetDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "When the hire is wanted by"
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "The role's title",
+            "example" : "Group CFO",
+            "maxLength" : 160,
+            "minLength" : 0
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "search (the default) or mapping",
+            "enum" : [ "search", "mapping" ],
+            "pattern" : "search|mapping"
+          }
+        },
+        "required" : [ "title" ]
+      },
       "NewTask" : {
         "type" : "object",
         "properties" : {
@@ -3429,6 +3667,16 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "TargetDate" : {
+        "type" : "object",
+        "properties" : {
+          "targetDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "When the hire is wanted by; null clears it"
+          }
+        }
       },
       "Task" : {
         "type" : "object",

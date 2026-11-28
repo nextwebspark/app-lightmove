@@ -867,3 +867,5 @@ V253 is `app_lm_idempotency_record`, the public API's `Idempotency-Key` and the 
 V254 widens the key scope CHECK to `tasks:read` and `tasks:write` (keys only; OAuth clients keep V217's list).
 
 V255 widens the key scope CHECK to `documents:read` and `documents:write` (keys only).
+
+V256 widens the key scope CHECK to `projects:write` (keys only).

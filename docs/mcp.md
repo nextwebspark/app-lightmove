@@ -164,6 +164,8 @@ schema, with the same JSON as text for clients that read only text.
 | Tool | Changes | Needs |
 |---|---|---|
 | `uncava_add_companies` | Files market companies into a position at one stage, by the ids from `uncava_search_market`; already held, gone or off-limits ones are skipped. Takes an `idempotency_key` | `companies:write` |
+| `uncava_create_position` | Opens a position with its title and client (held or new); you lead it. Takes an `idempotency_key` | `projects:write` |
+| `uncava_set_position_target_date` | Sets or clears a position's target date | `projects:write` |
 | `uncava_create_task` | Plans a task on an executive for someone on the team, due when the user says. Takes an `idempotency_key` | `tasks:write` |
 | `uncava_change_task_status` | Marks a task done, or open again | `tasks:write` |
 | `uncava_add_candidate` | Adds an executive to a position, as the Add form does. Pass an `idempotency_key` and reuse it on a retry, so nobody is added twice | `candidates:write` |

@@ -872,6 +872,155 @@
     "openWorldHint" : false
   }
 }, {
+  "name" : "uncava_create_position",
+  "title" : "Open a position",
+  "description" : "Open a new position (a search or a mapping) with its role title and client: a clientId from uncava_search_positions, or a new client's name, never both. You become its lead. Only when the user asks to open it. Pass an idempotency_key (any new UUID) and reuse it if you retry.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "title" : {
+        "type" : "string",
+        "description" : "The role's title, such as Group CFO"
+      },
+      "clientId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "A client the workspace holds: a position's clientId"
+      },
+      "newClientName" : {
+        "type" : "string",
+        "description" : "A new client's name, when clientId is not given"
+      },
+      "type" : {
+        "type" : "string",
+        "description" : "search (the default) or mapping"
+      },
+      "targetDate" : {
+        "type" : "string",
+        "format" : "date",
+        "description" : "When the hire is wanted by, as YYYY-MM-DD"
+      },
+      "idempotency_key" : {
+        "type" : "string",
+        "description" : "A new UUID naming this position; send the same one if you retry it"
+      }
+    },
+    "required" : [ "title" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "$defs" : {
+      "ProjectStage" : {
+        "type" : "string",
+        "enum" : [ "BRIEF", "UNIVERSE", "LOCKED", "MAPPING", "OUTREACH", "DELIVERED", "CLOSED" ]
+      },
+      "ProjectType" : {
+        "type" : "string",
+        "enum" : [ "MAPPING", "SEARCH" ]
+      }
+    },
+    "type" : "object",
+    "properties" : {
+      "clientName" : {
+        "type" : "string",
+        "description" : "The client or business unit hiring"
+      },
+      "detail" : {
+        "allOf" : [ {
+          "type" : [ "object", "null" ],
+          "properties" : {
+            "candidates" : {
+              "type" : "integer",
+              "format" : "int64",
+              "description" : "Executives still in the running"
+            },
+            "clientId" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "The client or business unit's id"
+            },
+            "clientName" : {
+              "type" : "string",
+              "description" : "The client or business unit hiring"
+            },
+            "companies" : {
+              "type" : "integer",
+              "format" : "int64",
+              "description" : "Companies in the universe or shortlisted, declined ones left out"
+            },
+            "createdAt" : {
+              "type" : "string",
+              "format" : "date-time",
+              "description" : "When the position was created"
+            },
+            "deliveryDate" : {
+              "type" : [ "string", "null" ],
+              "format" : "date",
+              "description" : "When the map or shortlist is due"
+            },
+            "id" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "The position's id"
+            },
+            "stage" : {
+              "$ref" : "#/$defs/ProjectStage",
+              "description" : "The furthest stage the position has reached"
+            },
+            "startDate" : {
+              "type" : [ "string", "null" ],
+              "format" : "date",
+              "description" : "When the work started"
+            },
+            "targetDate" : {
+              "type" : [ "string", "null" ],
+              "format" : "date",
+              "description" : "When the hire is wanted"
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "The role being filled"
+            },
+            "type" : {
+              "$ref" : "#/$defs/ProjectType",
+              "description" : "MAPPING delivers a mapped universe; SEARCH runs through to a shortlist"
+            }
+          },
+          "required" : [ "candidates", "clientId", "clientName", "companies", "createdAt", "deliveryDate", "id", "stage", "startDate", "targetDate", "title", "type" ],
+          "description" : "A position: one search or mapping mandate"
+        }, {
+          "description" : "Every field of the position; present only with response_format=detailed"
+        } ]
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, which every other tool takes as positionId"
+      },
+      "stage" : {
+        "$ref" : "#/$defs/ProjectStage",
+        "description" : "The furthest stage the position has reached"
+      },
+      "title" : {
+        "type" : "string",
+        "description" : "The role being filled"
+      },
+      "type" : {
+        "$ref" : "#/$defs/ProjectType",
+        "description" : "MAPPING delivers a mapped universe; SEARCH runs through to a shortlist"
+      }
+    },
+    "required" : [ "clientName", "detail", "id", "stage", "title", "type" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false
+  }
+}, {
   "name" : "uncava_create_task",
   "title" : "Plan a task on an executive",
   "description" : "Plan a task on one of a position's executives, for someone on the position's team, due when the user says: a call, an email, a meeting, a follow_up or a todo. Only when the user asks for it. Pass an idempotency_key (any new UUID) and reuse it if you retry.",
@@ -4523,6 +4672,139 @@
     "title" : "",
     "readOnlyHint" : true,
     "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
+  "name" : "uncava_set_position_target_date",
+  "title" : "Set a position's target date",
+  "description" : "Set or clear when a position's hire is wanted by. Only when the user asks for this change.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "targetDate" : {
+        "type" : "string",
+        "format" : "date",
+        "description" : "The new target date, as YYYY-MM-DD; omit to clear it"
+      }
+    },
+    "required" : [ "positionId" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "$defs" : {
+      "ProjectStage" : {
+        "type" : "string",
+        "enum" : [ "BRIEF", "UNIVERSE", "LOCKED", "MAPPING", "OUTREACH", "DELIVERED", "CLOSED" ]
+      },
+      "ProjectType" : {
+        "type" : "string",
+        "enum" : [ "MAPPING", "SEARCH" ]
+      }
+    },
+    "type" : "object",
+    "properties" : {
+      "clientName" : {
+        "type" : "string",
+        "description" : "The client or business unit hiring"
+      },
+      "detail" : {
+        "allOf" : [ {
+          "type" : [ "object", "null" ],
+          "properties" : {
+            "candidates" : {
+              "type" : "integer",
+              "format" : "int64",
+              "description" : "Executives still in the running"
+            },
+            "clientId" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "The client or business unit's id"
+            },
+            "clientName" : {
+              "type" : "string",
+              "description" : "The client or business unit hiring"
+            },
+            "companies" : {
+              "type" : "integer",
+              "format" : "int64",
+              "description" : "Companies in the universe or shortlisted, declined ones left out"
+            },
+            "createdAt" : {
+              "type" : "string",
+              "format" : "date-time",
+              "description" : "When the position was created"
+            },
+            "deliveryDate" : {
+              "type" : [ "string", "null" ],
+              "format" : "date",
+              "description" : "When the map or shortlist is due"
+            },
+            "id" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "The position's id"
+            },
+            "stage" : {
+              "$ref" : "#/$defs/ProjectStage",
+              "description" : "The furthest stage the position has reached"
+            },
+            "startDate" : {
+              "type" : [ "string", "null" ],
+              "format" : "date",
+              "description" : "When the work started"
+            },
+            "targetDate" : {
+              "type" : [ "string", "null" ],
+              "format" : "date",
+              "description" : "When the hire is wanted"
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "The role being filled"
+            },
+            "type" : {
+              "$ref" : "#/$defs/ProjectType",
+              "description" : "MAPPING delivers a mapped universe; SEARCH runs through to a shortlist"
+            }
+          },
+          "required" : [ "candidates", "clientId", "clientName", "companies", "createdAt", "deliveryDate", "id", "stage", "startDate", "targetDate", "title", "type" ],
+          "description" : "A position: one search or mapping mandate"
+        }, {
+          "description" : "Every field of the position; present only with response_format=detailed"
+        } ]
+      },
+      "id" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, which every other tool takes as positionId"
+      },
+      "stage" : {
+        "$ref" : "#/$defs/ProjectStage",
+        "description" : "The furthest stage the position has reached"
+      },
+      "title" : {
+        "type" : "string",
+        "description" : "The role being filled"
+      },
+      "type" : {
+        "$ref" : "#/$defs/ProjectType",
+        "description" : "MAPPING delivers a mapped universe; SEARCH runs through to a shortlist"
+      }
+    },
+    "required" : [ "clientName", "detail", "id", "stage", "title", "type" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : false,
+    "destructiveHint" : true,
     "idempotentHint" : true,
     "openWorldHint" : false
   }
