@@ -206,8 +206,9 @@ final class StandardReportFields {
         return TemplateFields.builder()
                 .text("name", competency.name())
                 .text("weight", competency.weightPercent() + "%")
-                .text("score", competency.score().stripTrailingZeros().toPlainString())
-                .image("bar", CompetencyBarPainter.paint(competency.score(), accentColour))
+                .text("score", competency.score() == null ? "—" : competency.score().stripTrailingZeros().toPlainString())
+                .image("bar", CompetencyBarPainter.paint(competency.score() == null ? BigDecimal.ZERO : competency.score(),
+                        accentColour))
                 .build();
     }
 

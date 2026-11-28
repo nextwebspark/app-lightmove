@@ -53,6 +53,10 @@ public enum ProjectEventType implements AuditEventType {
     CANDIDATE_AI_ENRICH_REQUESTED,
     CANDIDATE_ASSESSMENT_SAVED,
     CANDIDATE_ASSESSMENT_REVIEWED,
+    /** Says whether a CV was chosen and whether the model may read it: a CV sent out is a CV out of the app. */
+    CONFIDENTIAL_REPORT_REQUESTED,
+    CONFIDENTIAL_REPORT_CREATED,
+    CONFIDENTIAL_REPORT_DISCARDED,
     RANKING_SCENARIO_SAVED,
     RANKING_SCENARIO_CLEARED,
     PERSON_NOTE_ADDED,

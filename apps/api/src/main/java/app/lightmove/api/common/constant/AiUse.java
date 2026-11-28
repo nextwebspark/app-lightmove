@@ -86,6 +86,25 @@ public enum AiUse {
                     + " LinkedIn profile and a few facts about the role. It is never told the hiring company and never"
                     + " states money. The consultant can review and edit it before the sequence starts."),
 
+    REPORT_CV_FACTS("confidential-report-cv-facts-system.st", "Confidential report: facts from your CV",
+            "When a consultant creates a confidential report on you for one position, a language model reads the CV"
+                    + " they chose, email addresses and phone numbers taken out, and copies from it your current"
+                    + " role, languages, employers and roles, education and training. Each item must quote the CV,"
+                    + " and the software keeps only what it finds in the CV word for word. It is told never to"
+                    + " record your date of birth, age, marital status, nationality, gender or pay. The consultant"
+                    + " reviews and edits every value before the report is created, and the report is for the"
+                    + " hiring company that position is for."),
+
+    REPORT_NARRATIVE("confidential-report-narrative-system.st", "Confidential report: evaluation",
+            "When a confidential report on you is created and the consultant's own assessment has not already"
+                    + " written them, a language model drafts the report's summary, what you would bring, your"
+                    + " working style and your motivation, from your CV, the transcripts of calls recorded with you"
+                    + " for that position and the team's notes, contact details taken out; it is never given your"
+                    + " compensation. Each part must quote the material it rests on, and the software drops a part"
+                    + " whose quotes it cannot find. Every drafted part is marked as the AI's and the consultant"
+                    + " edits or removes it before the report is created. It runs only while the workspace has"
+                    + " AI-drafted assessments switched on."),
+
     EARLIER_ASSESSMENT(null, "An earlier AI assessment",
             "An earlier version of Uncava asked a language model for a summary of your fit for a position, with a"
                     + " score per assessment panel and the points for and against. It is no longer made or shown, and"

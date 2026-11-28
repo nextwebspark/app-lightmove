@@ -296,6 +296,9 @@ public class AuditLogPhrasing {
     private void elsewhere() {
         on(ProjectEventType.TRIAGE_BULK_ADDED, line -> "Added companies in bulk");
         on(ProjectEventType.CANDIDATE_AI_ENRICH_REQUESTED, line -> "Asked AI to suggest a candidate's background");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_REQUESTED, line -> "Started a confidential report's draft");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_CREATED, line -> "Created a confidential report");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_DISCARDED, line -> "Discarded a confidential report's draft");
         on(ProjectEventType.CANDIDATE_CONTACT_LOOKED_UP, line -> "Looked up a candidate's contact details");
         on(ProjectEventType.EXECUTIVE_SOURCING_REQUESTED, line -> "Ran Find executives");
         on(ProjectEventType.EXECUTIVE_SOURCING_COMPLETED, line -> "Find executives finished");

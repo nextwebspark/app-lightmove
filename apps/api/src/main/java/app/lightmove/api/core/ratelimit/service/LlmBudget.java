@@ -52,6 +52,9 @@ public enum LlmBudget {
     /** One Prepare questions press, drafting an interview plan for a call. */
     INTERVIEW_PLAN("interview-plan", LlmRateLimitSettings::defaultRequestsPerMinute),
 
+    /** One confidential report drafted from the Assessment tab — spent when it is asked for, whatever it calls. */
+    CONFIDENTIAL_REPORT("confidential-report", LlmRateLimitSettings::defaultRequestsPerMinute),
+
     /** One Try it of a prompt version in the platform console. */
     PROMPT_TRIAL("prompt-trial", LlmRateLimitSettings::defaultRequestsPerMinute),
 
