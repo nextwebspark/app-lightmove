@@ -6,6 +6,8 @@ import type {
   AssistantThread,
   AssistantThreadSummary,
   AssistantTurn,
+  ChangesOutcome,
+  ConfirmedChange,
   LiveStep,
 } from "./types";
 
@@ -85,4 +87,9 @@ export function acceptProposal(
     method: "POST",
     body: { companyIds, status },
   });
+}
+
+/** Runs the ticked changes as the consultant, each through the same gate as the public API's writes. */
+export function confirmChanges(turnId: string, changes: ConfirmedChange[]): Promise<ChangesOutcome> {
+  return request<ChangesOutcome>(`/assistant/turns/${turnId}/changes`, { method: "POST", body: { changes } });
 }

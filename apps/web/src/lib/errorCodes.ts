@@ -273,6 +273,8 @@ export type ApiErrorCode =
   | "API_KEY_NOT_FOUND"
   | "API_KEY_LIMIT_REACHED"
   | "API_KEY_READS_NOTHING"
+  | "WEBHOOK_ENDPOINT_LIMIT_REACHED"
+  | "WEBHOOK_SIGNING_UNAVAILABLE"
   | "OAUTH_GRANT_NOT_FOUND"
   | "INTERNAL_ERROR"
   | "TASK_PRESET_EXISTS";
@@ -304,6 +306,8 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   FORBIDDEN: "You don't have permission to do this.",
   API_KEY_NOT_FOUND: "That key no longer exists. Reload to see the current list.",
   API_KEY_LIMIT_REACHED: "You have the most API keys allowed. Revoke one you no longer use.",
+  WEBHOOK_ENDPOINT_LIMIT_REACHED: "This workspace already has as many webhook endpoints as it may. Delete one first.",
+  WEBHOOK_SIGNING_UNAVAILABLE: "Webhooks can't be signed here yet, so none can be added. Ask Uncava support.",
   API_KEY_READS_NOTHING: "Choose what the key may read as well as MCP access.",
   RATE_LIMITED: "Too many requests in a short time. Wait a minute and try again.",
   INVALID_CREDENTIALS: "Invalid email or password. Please try again.",

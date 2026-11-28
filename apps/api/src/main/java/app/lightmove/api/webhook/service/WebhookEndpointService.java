@@ -7,6 +7,8 @@ import app.lightmove.api.core.crypto.model.EncryptionContext;
 import app.lightmove.api.core.crypto.service.SecretCipher;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
+import app.lightmove.api.core.security.model.User;
+import app.lightmove.api.core.security.repository.UserRepository;
 import app.lightmove.api.webhook.constant.WebhookEventType;
 import app.lightmove.api.webhook.dto.UpdateWebhookEndpointRequest;
 import app.lightmove.api.webhook.dto.WebhookDeliveryResponse;
@@ -46,6 +48,7 @@ public class WebhookEndpointService {
     private final WebhookDeliveries deliveries;
     private final WebhookEventRecorder recorder;
     private final SecretCipher cipher;
+    private final UserRepository users;
     private final AuditService audit;
     private final Clock clock;
 
@@ -180,8 +183,11 @@ public class WebhookEndpointService {
                 : deliveries.latestOf(endpoint.getId());
         return new WebhookEndpointResponse(endpoint.getId(), endpoint.getUrl(), endpoint.getEvents(),
                 endpoint.getStatus(), endpoint.getConsecutiveFailures(), endpoint.getCreatedBy(),
+                endpoint.getCreatedBy() == null ? null
+                        : users.findById(endpoint.getCreatedBy()).map(User::getFullName).orElse(null),
                 endpoint.getCreatedAt(), last.map(WebhookDeliveryRow::status).orElse(null),
                 last.map(WebhookDeliveryRow::lastStatusCode).orElse(null),
+                last.map(WebhookDeliveryRow::lastError).orElse(null),
                 last.map(row -> row.deliveredAt() != null ? row.deliveredAt() : row.createdAt()).orElse(null));
     }
 }

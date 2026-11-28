@@ -807,6 +807,29 @@ OAuth stays read-only, so the consent screen needs no new drawing.
 - **Departures:** a switched-off endpoint is audited and shown on its row, but no admin is notified yet; the
   notification service has no webhook kind. The screen waits for its mockup.
 
+### Increment 17 (built): the screens, from the approved mockups (uncava-design #27)
+
+- **Settings → API keys.**
+  - Every write scope the API accepts, with a "Changes data" pill; ticking a write ticks its read.
+  - The reach line says whom a key changes data as.
+  - The admin's two switches (`ExternalWritesPanel`) for changes through keys and through AI apps.
+- **Settings → Webhooks** (`features/webhooks`), for admins only. It holds:
+  - the endpoint list, the switched-off banner and the empty state;
+  - the add dialog, and the signing secret shown once (never in the query cache);
+  - the deliveries log, with Send again;
+  - Delete.
+
+  The endpoint response gained `createdByName` and `lastError` for its rows.
+- **Assistant.**
+  - `AssistantChangesCard`: tick and confirm. A way out takes its reason and note from the consultant. Once
+    confirmed, the card lists what was made and what was refused.
+  - `AssistantHandoffCard`: the server's link.
+  - Both are drawn by `AssistantTurnView`. `ASSISTANT_WRITES_ENABLED` stays off until it is turned on on purpose.
+- **Departures from the mockup:**
+  - `dashboards:read` and `imports:write` are not offered until increment 16 builds them.
+  - The scope notes describe only what is built: no company edit or removal, no executive profile edit.
+  - Dates use the app's own format.
+
 ### Next increments, in order
 
 1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and

@@ -8,6 +8,7 @@ import { ApiRequestError } from "../../../lib/apiClient";
 import { aUser, aWorkspace } from "../../../test/fixtures/user";
 import type { User } from "../../auth/api/types";
 import * as apiKeysApi from "../api/apiKeysApi";
+import * as externalWritesApi from "../api/externalWritesApi";
 import type { ApiKey } from "../api/types";
 import { SettingsApiKeysPage } from "./SettingsApiKeysPage";
 
@@ -16,6 +17,12 @@ vi.mock("../api/apiKeysApi", async (importOriginal) => ({
   apiKeys: vi.fn(),
   createApiKey: vi.fn(),
   revokeApiKey: vi.fn(),
+}));
+
+vi.mock("../api/externalWritesApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/externalWritesApi")>()),
+  externalWrites: vi.fn(),
+  changeExternalWrites: vi.fn(),
 }));
 
 let currentUser: User = aUser();
@@ -120,12 +127,52 @@ describe("SettingsApiKeysPage", () => {
     expect(within(dialog).getByRole("button", { name: "Create key" })).toBeDisabled();
 
     await userEvent.click(within(dialog).getByRole("checkbox", { name: /^projects:read/ }));
-    expect(within(dialog).getByText(/An AI agent holding it reads the same/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/An AI agent holding it can do the same/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
 
     expect(apiKeysApi.createApiKey).toHaveBeenCalledWith(
       expect.objectContaining({ scopes: ["projects:read", "mcp:use"] }),
     );
+  });
+
+  it("ticks a write's read with it, marks it as changing data, and says whom it changes data as", async () => {
+    vi.mocked(apiKeysApi.createApiKey).mockResolvedValue({ key: aKey(), secret: SECRET });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Create key" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.type(within(dialog).getByPlaceholderText("e.g. Power BI dashboard"), "ATS sync");
+    expect(within(dialog).getByText(/^Read-only\./)).toBeInTheDocument();
+
+    const notesWrite = within(dialog).getByRole("checkbox", { name: /^notes:write/ });
+    expect(within(notesWrite).getByText("Changes data")).toBeInTheDocument();
+    await userEvent.click(notesWrite);
+    expect(within(dialog).getByRole("checkbox", { name: /^notes:read/ })).toHaveAttribute("aria-checked", "true");
+    expect(within(dialog).queryByText(/^Read-only\./)).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/It changes data as you, and only where an admin allows changes through keys/))
+      .toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create key" }));
+    expect(apiKeysApi.createApiKey).toHaveBeenCalledWith(
+      expect.objectContaining({
+        scopes: ["projects:read", "companies:read", "candidates:read", "notes:read", "notes:write"],
+      }),
+    );
+  });
+
+  it("gives an admin the two switches for changes from outside Uncava, and a member neither", async () => {
+    currentUser = aUser({ workspace: aWorkspace({ roles: ["ADMIN"] }) });
+    vi.mocked(externalWritesApi.externalWrites).mockResolvedValue({ publicApi: false, mcp: false });
+    vi.mocked(externalWritesApi.changeExternalWrites).mockResolvedValue({ publicApi: true, mcp: false });
+    renderPage();
+
+    const keysSwitch = await screen.findByRole("switch", { name: "Changes through API keys" });
+    expect(keysSwitch).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("switch", { name: "Changes through AI apps" })).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(keysSwitch);
+    expect(externalWritesApi.changeExternalWrites).toHaveBeenCalledWith({ publicApi: true, mcp: false });
+    await waitFor(() => expect(keysSwitch).toHaveAttribute("aria-checked", "true"));
+    expect(screen.getAllByText("Allowed")).toHaveLength(1);
   });
 
   it("offers an admin the workspace kind and the All keys view", async () => {
