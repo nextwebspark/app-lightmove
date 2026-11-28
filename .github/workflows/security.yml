@@ -10,8 +10,8 @@ name: Security
 # disputed, unreachable from our code — is waived in osv-scanner.toml or .trivyignore with a reason,
 # never by loosening the threshold.
 #
-# Failing a check is not the same as blocking a merge. These jobs report as `Dependencies` and
-# `Container image`; both must be listed as required status checks on main before the gate holds.
+# Failing a check is not the same as blocking a merge. These jobs report as `Dependencies`, `Container image` and
+# `PDF converter image`; each must be listed as a required status check on main before the gate holds.
 on:
   push:
     branches: [main]
@@ -175,6 +175,49 @@ jobs:
         with:
           scan-type: image
           image-ref: lightmove:scan
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+  # The second image we ship: the PDF converter (ops/pdf-converter), Gotenberg's LibreOffice and our fonts. It parses
+  # files our users upload, so its OS packages and Go binaries are held to the same gate as the API's image.
+  converter-image:
+    name: PDF converter image
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: docker build -t pdf-converter:scan ops/pdf-converter
+
+      - name: Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: pdf-converter:scan
+          format: sarif
+          output: trivy-pdf-converter.sarif
+          severity: CRITICAL,HIGH,MEDIUM
+          ignore-unfixed: true
+          exit-code: '0'
+
+      - name: Upload
+        if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-pdf-converter.sarif
+          category: trivy-pdf-converter
+
+      - name: Gate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: pdf-converter:scan
           format: table
           severity: CRITICAL
           ignore-unfixed: true

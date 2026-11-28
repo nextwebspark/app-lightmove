@@ -329,6 +329,18 @@ public enum ErrorCode {
     /** Past lightmove.person-documents' ceilings on documents per person or versions per document. */
     PERSON_DOCUMENT_LIMIT(HttpStatus.CONFLICT, "This candidate has reached the limit for documents"),
 
+    /** No converter on this deployment, or it did not answer in time: nothing about the file, so worth a retry. */
+    DOCUMENT_PDF_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE,
+            "The PDF could not be made just now. Try again in a moment, or download the original"),
+
+    /** The converter refused this file: password-protected, damaged, or too large to turn into a PDF. */
+    DOCUMENT_PDF_NOT_CONVERTIBLE(HttpStatus.UNPROCESSABLE_CONTENT,
+            "This file could not be turned into a PDF. Download the original instead"),
+
+    /** Only a Word, ODT or RTF file converts; a PDF is served as it is, and an image or text file not at all. */
+    DOCUMENT_PDF_FORMAT_UNSUPPORTED(HttpStatus.BAD_REQUEST,
+            "Only Word, ODT and RTF documents can be downloaded as a PDF"),
+
     /** Tags are unique per workspace whatever their case. */
     CANDIDATE_TAG_EXISTS(HttpStatus.CONFLICT, "Your team already has that tag"),
 

@@ -209,6 +209,13 @@ fi
 EMAIL_SECRETS=""
 [ "$EMAIL_PROVIDER" = "resend" ] && EMAIL_SECRETS=",RESEND_API_KEY=lightmove-resend-api-key:latest"
 
+# The private PDF converter, when ops/gcp/pdf-converter.sh has deployed it beside this service. Its URL is also the
+# audience the API's ID token names. Absent, the API boots without one and Download as PDF answers unavailable.
+PDF_CONVERTER_URL="${PDF_CONVERTER_URL:-$(gcloud run services describe "${PDF_CONVERTER_SERVICE:-pdf-converter}" \
+    --region "$REGION" --project "$PROJECT" --format='value(status.url)' 2>/dev/null || true)}"
+PDF_ENV=""
+[ -n "$PDF_CONVERTER_URL" ] && PDF_ENV="|PDF_CONVERTER_URL=${PDF_CONVERTER_URL}|PDF_CONVERTER_AUDIENCE=${PDF_CONVERTER_URL}"
+
 if [ "$AUTO_VERIFY_EMAIL" = "true" ]; then
     printf '\n\033[31m  ⚠  AUTO_VERIFY_EMAIL=true — email verification is OFF on this deployment.\033[0m\n'
     printf '\033[31m     Anyone may claim any company domain. Do not leave this on with real users.\033[0m\n\n'
@@ -238,7 +245,7 @@ gcloud run deploy "$SERVICE" \
     --cpu 1 --memory 1Gi --cpu-boost \
     --concurrency 200 \
     --timeout 300s \
-    --set-env-vars "^|^GOOGLE_CLOUD_PROJECT=${PROJECT}|FLYWAY_ENABLED=false|MANAGEMENT_PORT=8080|DB_POOL_MAX=5|EMAIL_PROVIDER=${EMAIL_PROVIDER}|EMAIL_FROM=${EMAIL_FROM}|EMAIL_PRIVACY_FROM=${EMAIL_PRIVACY_FROM}|WEB_BASE_URL=${BASE_URL}|WEB_CORS_ORIGINS=${BASE_URL},chrome-extension://${EXTENSION_ID}|LIGHTMOVE_AUTH_AUTO_VERIFY_EMAIL=${AUTO_VERIFY_EMAIL}|AUTH_RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED}|AUTH_LOGIN_ATTEMPTS_PER_MINUTE=${LOGIN_ATTEMPTS_PER_MINUTE}|AUTH_SIGNUP_ATTEMPTS_PER_HOUR=${SIGNUP_ATTEMPTS_PER_HOUR}|AUTH_VERIFICATION_RESENDS_PER_HOUR=${VERIFICATION_RESENDS_PER_HOUR}|LIGHTMOVE_WEB_TRUSTED_PROXY_COUNT=${TRUSTED_PROXY_COUNT}|JWT_PRIVATE_KEY_LOCATION=file:/secrets/jwt-private/private.pem|JWT_PUBLIC_KEY_LOCATION=file:/secrets/jwt-public/public.pem|STORAGE_PROVIDER=gcs|STORAGE_BUCKET=${DOCUMENTS_BUCKET}${OAUTH_ENV}" \
+    --set-env-vars "^|^GOOGLE_CLOUD_PROJECT=${PROJECT}|FLYWAY_ENABLED=false|MANAGEMENT_PORT=8080|DB_POOL_MAX=5|EMAIL_PROVIDER=${EMAIL_PROVIDER}|EMAIL_FROM=${EMAIL_FROM}|EMAIL_PRIVACY_FROM=${EMAIL_PRIVACY_FROM}|WEB_BASE_URL=${BASE_URL}|WEB_CORS_ORIGINS=${BASE_URL},chrome-extension://${EXTENSION_ID}|LIGHTMOVE_AUTH_AUTO_VERIFY_EMAIL=${AUTO_VERIFY_EMAIL}|AUTH_RATE_LIMIT_ENABLED=${RATE_LIMIT_ENABLED}|AUTH_LOGIN_ATTEMPTS_PER_MINUTE=${LOGIN_ATTEMPTS_PER_MINUTE}|AUTH_SIGNUP_ATTEMPTS_PER_HOUR=${SIGNUP_ATTEMPTS_PER_HOUR}|AUTH_VERIFICATION_RESENDS_PER_HOUR=${VERIFICATION_RESENDS_PER_HOUR}|LIGHTMOVE_WEB_TRUSTED_PROXY_COUNT=${TRUSTED_PROXY_COUNT}|JWT_PRIVATE_KEY_LOCATION=file:/secrets/jwt-private/private.pem|JWT_PUBLIC_KEY_LOCATION=file:/secrets/jwt-public/public.pem|STORAGE_PROVIDER=gcs|STORAGE_BUCKET=${DOCUMENTS_BUCKET}${OAUTH_ENV}${PDF_ENV}" \
     --set-secrets "DB_PASSWORD=lightmove-db-password:latest,/secrets/jwt-private/private.pem=lightmove-jwt-private-key:latest,/secrets/jwt-public/public.pem=lightmove-jwt-public-key:latest${EMAIL_SECRETS}${OAUTH_SECRETS}"
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(status.url)')"

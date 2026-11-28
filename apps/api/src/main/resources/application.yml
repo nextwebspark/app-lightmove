@@ -314,6 +314,8 @@ lightmove:
       privacy-page-requests-per-hour: ${AUTH_PRIVACY_PAGE_REQUESTS_PER_HOUR:10}
       privacy-opt-outs-per-hour: ${AUTH_PRIVACY_OPT_OUTS_PER_HOUR:10}
       privacy-opt-outs-per-hour-per-ip: ${AUTH_PRIVACY_OPT_OUTS_PER_HOUR_PER_IP:1000}
+      document-pdf-conversions-per-hour: ${AUTH_DOCUMENT_PDF_CONVERSIONS_PER_HOUR:60}
+      document-pdf-conversions-per-hour-per-ip: ${AUTH_DOCUMENT_PDF_CONVERSIONS_PER_HOUR_PER_IP:600}
 
   # The demo LLM endpoints (/api/v1/llm/*) call billed Vertex AI usage with only authentication as
   # a gate, so each is additionally capped per user. Same in-memory-per-instance caveat as the auth
@@ -811,6 +813,20 @@ lightmove:
     max-file-size-bytes: ${PERSON_DOCUMENT_MAX_BYTES:20971520}
     max-documents-per-person: ${PERSON_DOCUMENT_MAX_PER_PERSON:50}
     max-versions-per-document: ${PERSON_DOCUMENT_MAX_VERSIONS:20}
+
+  # Our own Gotenberg service (ops/pdf-converter), which turns a Word, ODT or RTF file into a PDF. Blank url, and no
+  # document is offered as a PDF while the originals still download: the e2e stack runs that way. ops/dev/api.sh points
+  # it at the local container; a deployment sets both to the private Cloud Run service's URL, and the audience makes
+  # each call carry a Google ID token for it (blank sends none). read-timeout stays above the converter's --api-timeout,
+  # max-output-size under Cloud Run's 32 MiB response cap, and max-concurrent-conversions bounds the PDFs one instance
+  # holds in memory at once.
+  pdf-converter:
+    url: ${PDF_CONVERTER_URL:}
+    audience: ${PDF_CONVERTER_AUDIENCE:}
+    connect-timeout: ${PDF_CONVERTER_CONNECT_TIMEOUT:5s}
+    read-timeout: ${PDF_CONVERTER_READ_TIMEOUT:60s}
+    max-output-size: ${PDF_CONVERTER_MAX_OUTPUT_SIZE:30MB}
+    max-concurrent-conversions: ${PDF_CONVERTER_MAX_CONCURRENT_CONVERSIONS:4}
 
   # The bell (epic #862). An assignment or a mention still unread after email-delay is emailed; the digest goes at
   # digest-hour in each person's own zone. The crons are UTC and spelled out: @Scheduled reads them.

@@ -884,6 +884,8 @@ export interface PersonDocumentVersion {
   uploadedAt: string;
   /** A PDF or an image, which the drawer previews; anything else is downloaded. */
   previewable: boolean;
+  /** A Word, ODT or RTF file, which also downloads as a PDF. */
+  pdfConvertible: boolean;
   /** Whoever uploaded it, or a workspace admin. */
   removable: boolean;
 }

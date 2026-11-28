@@ -135,6 +135,12 @@ public class RateLimitGuard {
                 config.avatarChangesPerHourPerIp(), Duration.ofHours(1));
     }
 
+    /** A document converted for Download as PDF: LibreOffice runs for each one, so a brake per person and office IP. */
+    public void checkDocumentPdfConversion(UUID userId, HttpServletRequest request) {
+        checkRateLimit("document-pdf", userId.toString(), request, config.documentPdfConversionsPerHour(),
+                config.documentPdfConversionsPerHourPerIp(), Duration.ofHours(1));
+    }
+
     /** A Custom signature's picture: each is decoded and stored, so a brake per person and per office IP. */
     public void checkSignaturePictureUpload(UUID userId, HttpServletRequest request) {
         checkRateLimit("signature-picture-upload", userId.toString(), request, config.signaturePictureUploadsPerHour(),

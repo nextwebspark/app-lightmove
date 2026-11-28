@@ -86,3 +86,8 @@ export function documentContent(
   const query = preview ? "?preview=true" : "";
   return requestBlob(`${baseOf(scope)}/${documentId}/versions/${versionId}/content${query}`, { signal });
 }
+
+/** A Word, ODT or RTF version converted to a PDF on the way out; nothing converted is kept. Audited like any download. */
+export function documentPdf(scope: DocumentScope, documentId: string, versionId: string): Promise<Blob> {
+  return requestBlob(`${baseOf(scope)}/${documentId}/versions/${versionId}/content?format=pdf`);
+}
