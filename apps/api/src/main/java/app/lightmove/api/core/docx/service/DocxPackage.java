@@ -17,9 +17,8 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 /**
- * A Word file as its parts, in the order it held them. Read within the same bounds as a person's uploaded Word file
- * ({@code DocxFormatReader}): a template may be a stranger's, and its entries are counted and inflated one by one, so a
- * zip bomb is stopped mid-way rather than unpacked first.
+ * A Word file as its parts, in the order it held them, read within {@code DocxFormatReader}'s bounds: a template may be
+ * a stranger's, so its entries are counted and inflated one by one and a zip bomb stops mid-way.
  */
 public final class DocxPackage {
 

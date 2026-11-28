@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastOnWhite, isAccentColour, MIN_PRINT_CONTRAST, normalisedAccent } from "./accentColour";
+import { contrastOnWhite, MIN_PRINT_CONTRAST, normalisedAccent } from "./accentColour";
 
 describe("accentColour", () => {
   it("takes six hex digits with or without the #, and writes them as #RRGGBB", () => {
@@ -7,8 +7,7 @@ describe("accentColour", () => {
     expect(normalisedAccent(" #1f2a37 ")).toBe("#1F2A37");
     expect(normalisedAccent("teal")).toBeNull();
     expect(normalisedAccent("#0F5C6")).toBeNull();
-    expect(isAccentColour("#ABCDEF")).toBe(true);
-    expect(isAccentColour("#ABCDEG")).toBe(false);
+    expect(normalisedAccent("#ABCDEG")).toBeNull();
   });
 
   it("measures contrast against white as WCAG does, so a gold reads too light for print and teal does not", () => {

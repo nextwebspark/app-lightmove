@@ -32,17 +32,22 @@ public class ReportBrandingReader {
 
     public ReportBranding brandingOf(UUID workspaceId) {
         ReportSettings saved = settings.settingsOf(workspaceId);
-        return brandingOf(workspaceId, saved.getAccentColour(), saved.isShowCreditLine());
+        return brandingOf(workspaceId, saved, saved.getAccentColour(), saved.isShowCreditLine());
     }
 
     /** With colours and a credit line not yet saved, as the settings page previews them. */
     public ReportBranding brandingOf(UUID workspaceId, String accentColour, boolean creditLine) {
-        FirmBrand firm = firms.brandOf(workspaceId);
-        return new ReportBranding(firm.name(), logoOf(workspaceId, firm), accentColour, creditLine);
+        return brandingOf(workspaceId, settings.settingsOf(workspaceId), accentColour, creditLine);
     }
 
-    private ReportLogo logoOf(UUID workspaceId, FirmBrand firm) {
-        Optional<ReportLogo> printLogo = settings.settingsOf(workspaceId).printLogo()
+    private ReportBranding brandingOf(UUID workspaceId, ReportSettings saved, String accentColour,
+                                      boolean creditLine) {
+        FirmBrand firm = firms.brandOf(workspaceId);
+        return new ReportBranding(firm.name(), logoOf(workspaceId, saved, firm), accentColour, creditLine);
+    }
+
+    private ReportLogo logoOf(UUID workspaceId, ReportSettings saved, FirmBrand firm) {
+        Optional<ReportLogo> printLogo = saved.printLogo()
                 .map(logo -> new ReportLogo(ReportLogoKind.PRINT, settings.read(logo)));
         if (printLogo.isPresent()) {
             return printLogo.get();

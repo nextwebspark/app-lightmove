@@ -145,6 +145,31 @@ describe("StandardBrandingPage", () => {
     expect(screen.getByRole("button", { name: "Use the workspace logo" })).toBeInTheDocument();
   });
 
+  it("keeps the unsaved accent and credit line across a logo upload", async () => {
+    vi.mocked(reportSettingsApi.uploadPrintLogo).mockResolvedValue({
+      ...DEFAULTS,
+      printLogo: {
+        fileName: "logo.png",
+        contentType: "image/png",
+        widthPx: 800,
+        heightPx: 200,
+        belowPrintWidth: false,
+      },
+      updatedAt: "2026-10-04T09:00:00Z",
+    });
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("radio", { name: "Teal" }));
+    const creditLine = screen.getByRole("switch", { name: "Show Prepared with Uncava on the last page" });
+    await userEvent.click(creditLine);
+    await userEvent.upload(screen.getByLabelText("Print logo file"), new File(["png"], "logo.png", { type: "image/png" }));
+
+    expect(await screen.findByText("logo.png")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Teal" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "Show Prepared with Uncava on the last page" })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Save branding" })).toBeEnabled();
+  });
+
   it("refuses a logo over 2 MB before sending it", async () => {
     renderPage();
 

@@ -13,35 +13,25 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 /**
- * Fills one part — the body, a header or a footer — from a scope. A section spans the smallest piece of the layout
- * holding both its tags:
- * <ul>
- *   <li>opened and closed in one paragraph, it repeats or drops that paragraph (a bullet per item);</li>
- *   <li>across paragraphs, the paragraphs and tables between them, its tags' own paragraphs included;</li>
- *   <li>across the cells of a row, that row; across rows of one table, those rows.</li>
- * </ul>
- * A paragraph holding nothing but one section tag is dropped with it, as a standalone mustache tag drops its line.
- * Every value is inserted after the tags around it were found, so text a value brings is never read as a tag.
+ * Fills one part — the body, a header or a footer — from a scope, each section over the smallest piece of the layout
+ * holding both its tags ({@code docs/confidential-reports.md}). Values go in after the tags around them were found, so
+ * text a value brings is never read as a tag.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class TemplatePartRenderer {
 
     private final String partName;
     private final DocxImages images;
     private final Set<String> unresolved;
 
-    TemplatePartRenderer(String partName, DocxImages images, Set<String> unresolved) {
-        this.partName = partName;
-        this.images = images;
-        this.unresolved = unresolved;
-    }
-
     void render(Element container, TemplateScope scope) {
         renderContainer(container, scope, false);
-        repair(container);
+        DocxStructureRepair.repair(container);
     }
 
     /** {@code rows}: the container's children are table rows, a table's or a row-level content control's. */
@@ -145,7 +135,7 @@ final class TemplatePartRenderer {
             List<Element> clones = DocxXml.children(holder);
             strip(clones.get(block.closer().unit() - block.first()), block.closer(), rows);
             strip(clones.get(block.opener().unit() - block.first()), block.opener(), rows);
-            forgetIdentities(holder);
+            DocxStructureRepair.forgetIdentities(holder);
             renderContainer(holder, itemScope, rows);
             for (Element rendered : DocxXml.children(holder)) {
                 container.insertBefore(rendered, anchor);
@@ -215,56 +205,12 @@ final class TemplatePartRenderer {
     }
 
     private void placePicture(Element drawing, TemplateTag tag, TemplateScope scope) {
-        Optional<TemplateValue> value = scope.lookup(tag.path());
-        if (value.isPresent() && value.get() instanceof TemplateImage image) {
+        if (scope.lookup(tag.path()).orElse(null) instanceof TemplateImage image) {
             images.place(partName, drawing, image);
             return;
         }
-        if (value.isEmpty()) {
-            unresolved.add(tag.path());
-        }
+        unresolved.add(tag.path());
         drawing.getParentNode().removeChild(drawing);
-    }
-
-    /**
-     * Word refuses a table with no row, a cell with no paragraph or one ending on a table, and a header or text box
-     * with no paragraph; a section that removed all of one leaves exactly that.
-     */
-    private static void repair(Element root) {
-        for (Element table : DocxXml.descendants(root, DocxXml.W, "tbl").reversed()) {
-            if (DocxXml.children(table, DocxXml.W, "tr").isEmpty()) {
-                table.getParentNode().removeChild(table);
-            }
-        }
-        List<Element> needParagraphs = new ArrayList<>(DocxXml.descendants(root, DocxXml.W, "tc"));
-        needParagraphs.addAll(DocxXml.descendants(root, DocxXml.W, "txbxContent"));
-        if (!DocxXml.is(root, DocxXml.W, "body")) {
-            needParagraphs.add(root);
-        }
-        for (Element holder : needParagraphs) {
-            List<Element> blocks = DocxXml.children(holder).stream()
-                    .filter(child -> DocxXml.is(child, DocxXml.W, "p") || DocxXml.is(child, DocxXml.W, "tbl"))
-                    .toList();
-            if (blocks.isEmpty() || DocxXml.is(blocks.getLast(), DocxXml.W, "tbl")) {
-                holder.appendChild(DocxXml.element(holder.getOwnerDocument(), DocxXml.W, "w:p"));
-            }
-        }
-    }
-
-    /** A copy must not repeat Word's paragraph ids or a bookmark, which Word reads as a damaged file. */
-    private static void forgetIdentities(Element holder) {
-        List<Element> elements = new ArrayList<>();
-        NodeList all = holder.getElementsByTagName("*");
-        for (int i = 0; i < all.getLength(); i++) {
-            elements.add((Element) all.item(i));
-        }
-        for (Element element : elements) {
-            element.removeAttributeNS(DocxXml.W14, "paraId");
-            element.removeAttributeNS(DocxXml.W14, "textId");
-            if (DocxXml.is(element, DocxXml.W, "bookmarkStart") || DocxXml.is(element, DocxXml.W, "bookmarkEnd")) {
-                element.getParentNode().removeChild(element);
-            }
-        }
     }
 
     /** A row's own paragraphs, cell by cell, not those of a table or text box inside a cell; a paragraph is its own. */

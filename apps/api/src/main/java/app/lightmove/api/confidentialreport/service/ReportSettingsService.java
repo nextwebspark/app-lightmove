@@ -32,9 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Standard's branding, Settings → Confidential report templates: the colours and credit line, and a print logo kept in
- * the documents bucket. The logo's bytes go to the bucket before its row changes, so a row never names a file that is
- * not there; a file the row no longer names is deleted after, and a failed delete leaves only an unreferenced file.
+ * Standard's branding: the colours, the credit line and a print logo in the documents bucket. The logo is written
+ * before its row changes and a replaced one deleted after, so a row never names a missing file.
  */
 @Slf4j
 @Service

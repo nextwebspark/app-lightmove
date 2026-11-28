@@ -39,6 +39,9 @@ public class ReportPreviewService {
 
     public byte[] preview(UUID userId, UUID workspaceId, ReportPreviewRequest request, ReportPreviewFormat format,
                           HttpServletRequest httpRequest) {
+        if (format == ReportPreviewFormat.PDF) {
+            rateLimit.checkDocumentPdfConversion(userId, httpRequest);
+        }
         ReportBranding draft = branding.brandingOf(workspaceId, ReportAccent.normalised(request.accentColour()),
                 request.showCreditLine());
         String clientLabel = ReportWording.clientLabel(firms.brandOf(workspaceId).mode());
@@ -47,7 +50,6 @@ public class ReportPreviewService {
         if (format == ReportPreviewFormat.DOCX) {
             return docx;
         }
-        rateLimit.checkDocumentPdfConversion(userId, httpRequest);
         return pdfConverter.toPdf(new ByteArrayInputStream(docx), DocumentFormat.DOCX);
     }
 

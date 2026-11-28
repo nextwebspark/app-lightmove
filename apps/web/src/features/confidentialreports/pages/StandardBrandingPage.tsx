@@ -17,14 +17,11 @@ import { usePrintLogoUrl } from "../lib/usePrintLogoUrl";
 
 export const REPORT_TEMPLATES_PATH = "/settings/report-templates";
 
-/** Smaller than the server's 2 MB, so an over-size logo is refused before it is sent. */
 const MAX_PRINT_LOGO_BYTES = 2 * 1024 * 1024;
 
 /**
- * Settings → Confidential report templates → Standard (`SettingsReportTemplates.dc.html`, Standard → Branding): the
- * logo, the accent colour and the "Prepared with Uncava" line of the template every workspace has, with its cover and
- * last page drawn small in the branding on screen. A print logo is kept the moment it is uploaded; the colours and the
- * credit line wait for Save branding.
+ * Settings → Confidential report templates → Standard → Branding (`SettingsReportTemplates.dc.html`). A print logo is
+ * kept the moment it is uploaded; the colours and the credit line wait for Save branding.
  */
 export function StandardBrandingPage() {
   const settings = useQuery({
@@ -38,7 +35,7 @@ export function StandardBrandingPage() {
   if (settings.isPending) {
     return <CardsSkeleton />;
   }
-  return <BrandingForm key={settings.data.updatedAt ?? "defaults"} saved={settings.data} />;
+  return <BrandingForm saved={settings.data} />;
 }
 
 function BrandingForm({ saved }: { saved: ReportSettings }) {
@@ -46,11 +43,13 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
   const toast = useToast();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [accentDraft, setAccentDraft] = useState(saved.accentColour);
-  const [showCreditLine, setShowCreditLine] = useState(saved.showCreditLine);
+  const [accentDraft, setAccentDraft] = useState<string | null>(null);
+  const [creditLineDraft, setCreditLineDraft] = useState<boolean | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const accent = normalisedAccent(accentDraft);
+  const accentText = accentDraft ?? saved.accentColour;
+  const showCreditLine = creditLineDraft ?? saved.showCreditLine;
+  const accent = normalisedAccent(accentText);
   const chosenSwatch = ACCENT_SWATCHES.findIndex((swatch) => swatch.hex === accent);
   const swatchKeys = useRadioGroupKeys(
     ACCENT_SWATCHES.map((swatch) => swatch.hex),
@@ -71,6 +70,8 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
     mutationFn: () => reportSettingsApi.putReportSettings(branding),
     onSuccess: (next) => {
       afterChange(next);
+      setAccentDraft(null);
+      setCreditLineDraft(null);
       toast("Branding saved");
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -274,7 +275,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
                   style={{ backgroundColor: shownAccent }}
                 />
                 <Input
-                  value={accentDraft}
+                  value={accentText}
                   onChange={(event) => setAccentDraft(event.target.value)}
                   aria-label="Accent colour, as hex"
                   maxLength={7}
@@ -301,7 +302,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
           >
             <Toggle
               checked={showCreditLine}
-              onChange={setShowCreditLine}
+              onChange={setCreditLineDraft}
               label="Show Prepared with Uncava on the last page"
             />
             <span>

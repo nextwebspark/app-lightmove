@@ -8,14 +8,19 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 /**
- * Puts a template's pictures in place: each image is written once into {@code word/media}, related from every part that
- * shows it, and drawn inside the box the template's own picture took, its proportions kept. A linked picture, a crop or
- * an SVG copy of the old picture would each keep showing what the template held, so all three are dropped.
+ * Draws each image in the box the template's picture took, under a media name and relationship id the package does not
+ * already hold (a template may be a report this renderer filled), dropping any link, crop or SVG copy that would keep
+ * showing the old picture.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class DocxImages {
 
     static final String IMAGE_RELATIONSHIP = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
@@ -25,10 +30,6 @@ final class DocxImages {
     private final Map<String, String> mediaByDigest = new HashMap<>();
     private final Map<String, Document> relationshipsByPart = new LinkedHashMap<>();
     private final Map<String, String> relationshipIds = new HashMap<>();
-
-    DocxImages(DocxPackage docx) {
-        this.docx = docx;
-    }
 
     /** Draws {@code image} in {@code drawing}, a {@code w:drawing} of {@code partName}. */
     void place(String partName, Element drawing, TemplateImage image) {
@@ -79,7 +80,7 @@ final class DocxImages {
 
     private String mediaFor(TemplateImage image) {
         return mediaByDigest.computeIfAbsent(digest(image.content()) + "." + image.extension(), key -> {
-            String name = "media/uncava-image-" + (mediaByDigest.size() + 1) + "." + image.extension();
+            String name = freeMediaName(image.extension());
             docx.put("word/" + name, image.content());
             docx.declareExtension(image.extension(), image.contentType());
             return name;
@@ -90,7 +91,7 @@ final class DocxImages {
         return relationshipIds.computeIfAbsent(partName + "→" + mediaTarget, key -> {
             Document relationships = relationshipsByPart.computeIfAbsent(DocxPackage.relationshipsOf(partName),
                     name -> docx.xml(name).orElseGet(DocxImages::emptyRelationships));
-            String id = "rIdUncava" + (relationshipIds.size() + 1);
+            String id = freeRelationshipId(relationships);
             Element relationship = relationships.createElementNS(DocxXml.PACKAGE_RELATIONSHIPS, "Relationship");
             relationship.setAttribute("Id", id);
             relationship.setAttribute("Type", IMAGE_RELATIONSHIP);
@@ -98,6 +99,28 @@ final class DocxImages {
             relationships.getDocumentElement().appendChild(relationship);
             return id;
         });
+    }
+
+    private String freeMediaName(String extension) {
+        for (int number = 1; ; number++) {
+            String name = "media/uncava-image-" + number + "." + extension;
+            if (docx.part("word/" + name).isEmpty()) {
+                return name;
+            }
+        }
+    }
+
+    private static String freeRelationshipId(Document relationships) {
+        Set<String> taken = DocxXml.children(relationships.getDocumentElement(), DocxXml.PACKAGE_RELATIONSHIPS,
+                        "Relationship").stream()
+                .map(relationship -> relationship.getAttribute("Id"))
+                .collect(Collectors.toSet());
+        for (int number = 1; ; number++) {
+            String id = "rIdUncava" + number;
+            if (!taken.contains(id)) {
+                return id;
+            }
+        }
     }
 
     private static Document emptyRelationships() {
