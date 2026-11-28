@@ -88,15 +88,16 @@ A Word, ODT or RTF file downloads as a PDF from the first item of its card's ⋯
 (`Position.dc.html`'s document row; both person drawers draw the same card). It is step 2 of the confidential
 report, whose later PRs render reports and convert their attachments through the same seam.
 
-- **The converter is our own service.** `core/pdf`'s `PdfConverter` takes bytes and their `DocumentFormat` and
-  answers PDF bytes. `GotenbergPdfConverter` posts one `files` part named `source.<format>` (never the person's
+- **The converter is our own service.** `core/pdf`'s `PdfConverter` takes a stream and its `DocumentFormat` and
+  answers PDF bytes. `GotenbergPdfConverter` streams one `files` part named `source.<format>` (never the person's
   file name) to Gotenberg's `/forms/libreoffice/convert`, with the request's correlation id as `Gotenberg-Trace`
   and, on Cloud Run, a Google ID token for `lightmove.pdf-converter.audience` from the application default
   credentials. It is not a paid vendor, so no `VendorClientFactory` permit and no retry. With no
-  `lightmove.pdf-converter.url` the bean is `UnconfiguredPdfConverter`, a refusal rather than a crash; an audience
-  the credentials cannot mint a token for fails the boot. The service itself: README, "The PDF converter".
-- **Which files.** `pdfConvertible` on each version says so: DOCX, DOC, ODT and RTF (`PdfConverter.converts`). A PDF
-  asked for as a PDF is streamed as it is, with nothing converted; TXT, PNG and JPEG are refused.
+  `lightmove.pdf-converter.url` the bean is `UnconfiguredPdfConverter`, which converts nothing rather than crashing;
+  an audience the credentials cannot mint a token for fails the boot. The service itself: README, "The PDF converter".
+- **Which files.** The converter says, and `pdfConvertible` on each version repeats it (`PdfConverter.converts`):
+  DOCX, DOC, ODT and RTF through Gotenberg, nothing where no converter is configured, so the menu never offers a PDF
+  it cannot make. A PDF asked for as a PDF is streamed as it is, with nothing converted; any other format is refused.
 - **Same doors, same audit.** The route is the content route of both doors, so a client seat reaches neither
   (`WORK_EXECUTE` / `CANDIDATE_POOL_MANAGE`). Every download, PDF or not, records `PERSON_DOCUMENT_DOWNLOADED`
   with `format` (`original` or `pdf`) beside `preview`, and the audit log reads "Downloaded a candidate's document
@@ -104,19 +105,25 @@ report, whose later PRs render reports and convert their attachments through the
 - **Budget.** Each conversion runs LibreOffice, so `RateLimitGuard.checkDocumentPdfConversion` allows 60 an hour
   per person and 600 per IP (`lightmove.auth.rate-limit.document-pdf-conversions-per-hour[-per-ip]`); a PDF served
   as it is spends none.
-- **Nothing kept, nothing held.** The PDF is built for the response and dropped: no storage write, no cache (a
-  later item). The converter call holds no transaction. Input is capped at `max-input-size` (20 MB, a document's
-  own ceiling) and the answer at `max-output-size` (50 MB), read to that bound and no further.
+- **Nothing kept, little held.** The PDF is built for the response and dropped: no storage write, no cache (a
+  later item). The converter call holds no transaction. The source streams from storage to the converter, never
+  whole in memory, and is already bounded at upload (`lightmove.person-documents.max-file-size-bytes`, 20 MB; the converter's own
+  `--api-body-limit=32MB` refuses more). The answer is held until it is checked, capped at `max-output-size` (30 MB,
+  under Cloud Run's 32 MiB response cap) and read no further; one API instance runs at most
+  `max-concurrent-conversions` (4) at once, so conversions hold at most about 120 MB there, and a fifth waits up to
+  `connect-timeout` for a turn before it is refused as unavailable. A Gotenberg 400 is logged at WARN with its trace,
+  since a form this client sends wrong would otherwise read as every file being damaged.
 - **Refusals** (`ErrorCode`, worded in `errorCodes.ts`):
 
   | Code | Status | When | On screen |
   |---|---|---|---|
-  | `DOCUMENT_PDF_UNAVAILABLE` | 503 | no converter configured; it timed out, could not be reached, answered 5xx, 401/403/404 or 429, or sent back something that is not a PDF | "The PDF couldn't be made just now. Try again in a moment, or download the original." |
-  | `DOCUMENT_PDF_NOT_CONVERTIBLE` | 422 | Gotenberg refused the file itself (400, 413: password-protected, damaged), or the source or the PDF is over its cap | "This file couldn't be turned into a PDF. It may be password-protected or damaged. Download the original instead." |
-  | `DOCUMENT_PDF_FORMAT_UNSUPPORTED` | 400 | the version is not a Word, ODT, RTF or PDF file | "Only Word, ODT and RTF documents can be downloaded as a PDF." |
+  | `DOCUMENT_PDF_UNAVAILABLE` | 503 | it timed out, could not be reached, answered 5xx, 401/403/404 or 429, or sent back something that is not a PDF; or this instance's conversions were all busy | "The PDF couldn't be made just now. Try again in a moment, or download the original." |
+  | `DOCUMENT_PDF_NOT_CONVERTIBLE` | 422 | Gotenberg refused the file itself (400, 413: password-protected, damaged, too large), or the PDF is over its cap | "This file couldn't be turned into a PDF. It may be password-protected or damaged. Download the original instead." |
+  | `DOCUMENT_PDF_FORMAT_UNSUPPORTED` | 400 | the version is not a PDF, nor a format the converter converts (none, where no converter is configured) | "Only Word, ODT and RTF documents can be downloaded as a PDF." |
 
 - **Settings** (`lightmove.pdf-converter.*`, `PdfConverterSettings`): `url`, `audience`, `connect-timeout` (5s),
-  `read-timeout` (60s, above the image's `--api-timeout=45s`), `max-input-size`, `max-output-size`. Locally
+  `read-timeout` (60s, above the image's `--api-timeout=45s`), `max-output-size` (30MB),
+  `max-concurrent-conversions` (4). Locally
   `ops/dev/api.sh` sets the URL to `http://127.0.0.1:55434` and no audience.
 
 ## UI brief for the mockup (Phase 0)
@@ -167,4 +174,5 @@ three outcomes; the CV chip; the preview sheet; and the timeline chip. All in th
   the private `pdf-converter` Cloud Run service (README, "The PDF converter"). The integration tests use
   `RecordingPdfConverter`; `GotenbergPdfConverterTest` holds the HTTP contract against a JDK `HttpServer`, and
   `GotenbergPdfConverterContainerTest` (tag `pdf-converter`, off by default) builds the real image and checks the
-  fonts are embedded.
+  fonts are embedded, and that a document's linked image, `INCLUDEPICTURE` / `INCLUDETEXT` field or ODT section
+  link is never fetched — over HTTP to a listener the container can reach, or from its own disk.

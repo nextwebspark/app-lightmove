@@ -252,8 +252,10 @@ for `npm run dev` and tests), streamed by the API, never by a signed URL. The SP
 upload tray says what each file will become before sending, and a duplicate is the server's 409.
 **Download as PDF** (the card's ⋯, first, on a version whose `pdfConvertible` is set) is the same content route with
 `?format=pdf`: a Word, ODT or RTF file converted on the way out through `core/pdf`'s `PdfConverter` (our own
-Gotenberg service on Cloud Run, `ops/pdf-converter`, called with a Google ID token; `UnconfiguredPdfConverter`
-without `lightmove.pdf-converter.url`), a PDF served as it is, anything else `DOCUMENT_PDF_FORMAT_UNSUPPORTED`.
+Gotenberg service on Cloud Run, `ops/pdf-converter`, called with a Google ID token; `UnconfiguredPdfConverter`,
+which converts nothing and so offers no PDF, without `lightmove.pdf-converter.url`), a PDF served as it is,
+anything else `DOCUMENT_PDF_FORMAT_UNSUPPORTED`. The source streams to the converter; the PDF is held, at most
+30 MB and four at once per instance.
 Nothing converted is stored; the download is audited with `format=pdf`, and each conversion spends a per-person
 `RateLimitGuard` budget. A converter that cannot answer is `DOCUMENT_PDF_UNAVAILABLE`, a file it refuses
 `DOCUMENT_PDF_NOT_CONVERTIBLE` (`docs/candidate-documents.md`, "PDF download"). The confidential report renders

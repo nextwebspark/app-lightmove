@@ -42,7 +42,6 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
@@ -207,7 +206,7 @@ public class PersonDocumentService {
                                  HttpServletRequest httpRequest) {
         PersonDocumentVersion version = versionOn(workspaceId, personId, documentId, versionId);
         DocumentFormat format = DocumentFormat.ofContentType(version.getContentType())
-                .filter(accepted -> accepted == DocumentFormat.PDF || PdfConverter.converts(accepted))
+                .filter(accepted -> accepted == DocumentFormat.PDF || pdfConverter.converts(accepted))
                 .orElseThrow(() -> ApiException.of(ErrorCode.DOCUMENT_PDF_FORMAT_UNSUPPORTED));
         StoredDocumentFile stored = version.toStoredFile(true);
         String fileName = pdfNameOf(version.getFileName());
@@ -216,7 +215,7 @@ public class PersonDocumentService {
             return new PdfDocumentFile(fileName, stored.sizeBytes(), () -> open(stored));
         }
         rateLimit.checkDocumentPdfConversion(userId, httpRequest);
-        byte[] pdf = pdfConverter.toPdf(contentOf(stored), format);
+        byte[] pdf = converted(stored, format);
         recordDownload(userId, workspaceId, personId, version, false, DocumentDownloadFormat.PDF, httpRequest);
         return new PdfDocumentFile(fileName, pdf.length, () -> new ByteArrayInputStream(pdf));
     }
@@ -250,7 +249,6 @@ public class PersonDocumentService {
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
     }
 
-    /** A CV downloaded is a CV out of the app, in whatever format it left. */
     private void recordDownload(UUID userId, UUID workspaceId, UUID personId, PersonDocumentVersion version,
                                 boolean preview, DocumentDownloadFormat format, HttpServletRequest httpRequest) {
         audit.event(ProjectEventType.PERSON_DOCUMENT_DOWNLOADED).actor(userId).workspace(workspaceId)
@@ -262,9 +260,9 @@ public class PersonDocumentService {
                 .record();
     }
 
-    private byte[] contentOf(StoredDocumentFile file) {
-        try (InputStream content = store.open(file.storageKey())) {
-            return content.readAllBytes();
+    private byte[] converted(StoredDocumentFile file, DocumentFormat format) {
+        try (InputStream source = store.open(file.storageKey())) {
+            return pdfConverter.toPdf(source, format);
         } catch (IOException failure) {
             throw new UncheckedIOException("could not read a stored person document", failure);
         }
@@ -358,8 +356,8 @@ public class PersonDocumentService {
         return users.findAllById(ids).stream().collect(Collectors.toMap(User::getId, Function.identity()));
     }
 
-    private static PersonDocumentResponse toDto(PersonDocument document, List<PersonDocumentVersion> stack,
-                                                Map<UUID, User> named, UUID userId, boolean mayRemoveAny) {
+    private PersonDocumentResponse toDto(PersonDocument document, List<PersonDocumentVersion> stack,
+                                         Map<UUID, User> named, UUID userId, boolean mayRemoveAny) {
         User filer = named.get(document.getCreatedBy());
         List<PersonDocumentVersionResponse> files = stack.stream().map(version -> {
             User uploader = named.get(version.getUploadedBy());
@@ -376,12 +374,11 @@ public class PersonDocumentService {
     }
 
     private static boolean isPreviewable(String contentType) {
-        return Arrays.stream(DocumentFormat.values())
-                .anyMatch(format -> format.previewable() && format.contentType().equals(contentType));
+        return DocumentFormat.ofContentType(contentType).filter(DocumentFormat::previewable).isPresent();
     }
 
-    private static boolean isPdfConvertible(String contentType) {
-        return DocumentFormat.ofContentType(contentType).filter(PdfConverter::converts).isPresent();
+    private boolean isPdfConvertible(String contentType) {
+        return DocumentFormat.ofContentType(contentType).filter(pdfConverter::converts).isPresent();
     }
 
     /** {@code Board CV.docx} downloads as {@code Board CV.pdf}; a name with no extension gains one. */

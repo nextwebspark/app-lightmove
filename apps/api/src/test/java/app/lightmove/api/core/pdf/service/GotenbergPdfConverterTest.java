@@ -13,7 +13,9 @@ import com.google.auth.oauth2.IdTokenProvider;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -22,7 +24,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -60,7 +64,7 @@ class GotenbergPdfConverterTest {
     void aDocumentIsPostedAsOnePart() {
         MDC.put(CorrelationId.MDC_KEY, "req-7f3a");
 
-        byte[] pdf = converter(null).toPdf(DOCX, DocumentFormat.DOCX);
+        byte[] pdf = converter(null).toPdf(docx(), DocumentFormat.DOCX);
 
         assertThat(pdf).isEqualTo(PDF);
         Received request = received.getFirst();
@@ -82,8 +86,8 @@ class GotenbergPdfConverterTest {
         MintedIdTokens tokens = new MintedIdTokens();
         GotenbergPdfConverter converter = converter(tokens);
 
-        converter.toPdf(DOCX, DocumentFormat.DOCX);
-        converter.toPdf(DOCX, DocumentFormat.ODT);
+        converter.toPdf(docx(), DocumentFormat.DOCX);
+        converter.toPdf(docx(), DocumentFormat.ODT);
 
         assertThat(tokens.audiences).containsExactly(AUDIENCE);
         assertThat(received).hasSize(2).allSatisfy(request -> assertThat(request.headers().getFirst("Authorization"))
@@ -97,7 +101,8 @@ class GotenbergPdfConverterTest {
             throw new IOException("metadata server unreachable");
         };
 
-        assertRefusedWith(() -> converter(broken).toPdf(DOCX, DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
+        assertRefusedWith(() -> converter(broken).toPdf(docx(), DocumentFormat.DOCX),
+                ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
         assertThat(received).isEmpty();
     }
 
@@ -108,7 +113,7 @@ class GotenbergPdfConverterTest {
         GotenbergPdfConverter converter = new GotenbergPdfConverter(settings(null, Duration.ofMillis(250),
                 DataSize.ofMegabytes(1)), null);
 
-        assertRefusedWith(() -> converter.toPdf(DOCX, DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
+        assertRefusedWith(() -> converter.toPdf(docx(), DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
     }
 
     @Test
@@ -120,9 +125,9 @@ class GotenbergPdfConverterTest {
         }
         GotenbergPdfConverter converter = new GotenbergPdfConverter(new PdfConverterSettings(
                 "http://127.0.0.1:" + closedPort, null, Duration.ofSeconds(1), Duration.ofSeconds(1),
-                DataSize.ofMegabytes(1), DataSize.ofMegabytes(1)), null);
+                DataSize.ofMegabytes(1), 4), null);
 
-        assertRefusedWith(() -> converter.toPdf(DOCX, DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
+        assertRefusedWith(() -> converter.toPdf(docx(), DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
     }
 
     @Test
@@ -132,7 +137,8 @@ class GotenbergPdfConverterTest {
             answerStatus = status;
             answerBody = "LibreOffice is busy".getBytes(StandardCharsets.US_ASCII);
 
-            assertRefusedWith(() -> converter(null).toPdf(DOCX, DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
+            assertRefusedWith(() -> converter(null).toPdf(docx(), DocumentFormat.DOCX),
+                    ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
         }
     }
 
@@ -143,7 +149,7 @@ class GotenbergPdfConverterTest {
             answerStatus = status;
             answerBody = "a password may be required".getBytes(StandardCharsets.US_ASCII);
 
-            assertRefusedWith(() -> converter(null).toPdf(DOCX, DocumentFormat.DOCX),
+            assertRefusedWith(() -> converter(null).toPdf(docx(), DocumentFormat.DOCX),
                     ErrorCode.DOCUMENT_PDF_NOT_CONVERTIBLE);
         }
     }
@@ -152,23 +158,48 @@ class GotenbergPdfConverterTest {
     @DisplayName("an answer that is not a PDF is unavailable, and a PDF past the output limit is not convertible")
     void answersAreCheckedBeforeTheyAreTrusted() {
         answerBody = "<html>gateway</html>".getBytes(StandardCharsets.US_ASCII);
-        assertRefusedWith(() -> converter(null).toPdf(DOCX, DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
+        assertRefusedWith(() -> converter(null).toPdf(docx(), DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
 
         answerBody = ("%PDF-1.7\n" + "x".repeat(2048)).getBytes(StandardCharsets.US_ASCII);
         GotenbergPdfConverter small = new GotenbergPdfConverter(settings(null, Duration.ofSeconds(5),
                 DataSize.ofKilobytes(1)), null);
-        assertRefusedWith(() -> small.toPdf(DOCX, DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_NOT_CONVERTIBLE);
+        assertRefusedWith(() -> small.toPdf(docx(), DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_NOT_CONVERTIBLE);
     }
 
     @Test
-    @DisplayName("a format the converter does not read, or a source past the input limit, is refused before any call")
-    void unconvertibleSourcesAreRefusedFirst() {
-        assertRefusedWith(() -> converter(null).toPdf(new byte[] {(byte) 0x89, 'P', 'N', 'G'}, DocumentFormat.PNG),
-                ErrorCode.DOCUMENT_PDF_FORMAT_UNSUPPORTED);
-        assertRefusedWith(() -> converter(null).toPdf(new byte[2 * 1024 * 1024], DocumentFormat.DOCX),
-                ErrorCode.DOCUMENT_PDF_NOT_CONVERTIBLE);
+    @DisplayName("it converts Word, ODT and RTF, and refuses any other format before a call")
+    void itConvertsOfficeFormatsOnly() {
+        GotenbergPdfConverter converter = converter(null);
 
+        assertThat(DocumentFormat.values()).filteredOn(converter::converts).containsExactlyInAnyOrder(
+                DocumentFormat.DOCX, DocumentFormat.DOC, DocumentFormat.ODT, DocumentFormat.RTF);
+        assertRefusedWith(() -> converter.toPdf(new ByteArrayInputStream(new byte[] {(byte) 0x89, 'P', 'N', 'G'}),
+                DocumentFormat.PNG), ErrorCode.DOCUMENT_PDF_FORMAT_UNSUPPORTED);
+        assertRefusedWith(() -> converter.toPdf(docx(), DocumentFormat.PDF), ErrorCode.DOCUMENT_PDF_FORMAT_UNSUPPORTED);
         assertThat(received).isEmpty();
+    }
+
+    @Test
+    @DisplayName("past its conversions at once, a call waits out the connect timeout and is unavailable, unsent")
+    void conversionsAtOnceAreBounded() throws Exception {
+        answerDelay = Duration.ofSeconds(2);
+        GotenbergPdfConverter converter = new GotenbergPdfConverter(new PdfConverterSettings(
+                "http://127.0.0.1:" + server.getAddress().getPort(), null, Duration.ofMillis(250),
+                Duration.ofSeconds(5), DataSize.ofMegabytes(1), 1), null);
+
+        CompletableFuture<byte[]> first = CompletableFuture.supplyAsync(
+                () -> converter.toPdf(docx(), DocumentFormat.DOCX));
+        Instant deadline = Instant.now().plusSeconds(5);
+        while (received.isEmpty() && Instant.now().isBefore(deadline)) {
+            Thread.onSpinWait();
+        }
+        assertThat(received).hasSize(1);
+        assertRefusedWith(() -> converter.toPdf(docx(), DocumentFormat.DOCX), ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
+
+        assertThat(first.get(5, TimeUnit.SECONDS)).isEqualTo(PDF);
+        answerDelay = Duration.ZERO;
+        assertThat(converter.toPdf(docx(), DocumentFormat.DOCX)).isEqualTo(PDF);
+        assertThat(received).hasSize(2);
     }
 
     private GotenbergPdfConverter converter(IdTokenProvider idTokens) {
@@ -178,7 +209,11 @@ class GotenbergPdfConverterTest {
 
     private PdfConverterSettings settings(String audience, Duration readTimeout, DataSize maxOutputSize) {
         return new PdfConverterSettings("http://127.0.0.1:" + server.getAddress().getPort(), audience,
-                Duration.ofSeconds(2), readTimeout, DataSize.ofMegabytes(1), maxOutputSize);
+                Duration.ofSeconds(2), readTimeout, maxOutputSize, 4);
+    }
+
+    private static InputStream docx() {
+        return new ByteArrayInputStream(DOCX);
     }
 
     private void answer(HttpExchange exchange) throws IOException {

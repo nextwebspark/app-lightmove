@@ -281,6 +281,31 @@ class PersonDocumentsIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("with no converter configured, no Word file is offered as a PDF and asking anyway converts nothing")
+    void noConverterOffersNoPdf() throws Exception {
+        converter.unconfigure();
+        firm("No Converter Firm");
+        String cfo = mandate("Chief Financial Officer");
+        String url = positionUrl(cfo, add(cfo, """
+                {"fullName":"Rania Al Suwaidi"}"""));
+        JsonNode word = upload(admin, url, new MockMultipartFile("file", "Rania CV.docx",
+                "application/octet-stream", DOCX), null).get("document");
+        JsonNode asPdf = upload(admin, url, pdf("Rania CV.pdf", "as uploaded"), null).get("document");
+
+        assertThat(word.get("versions").get(0).get("pdfConvertible").asBoolean()).isFalse();
+        assertThat(list(admin, url)).hasSize(2).allSatisfy(card ->
+                assertThat(card.get("versions").get(0).get("pdfConvertible").asBoolean()).isFalse());
+        assertThat(codeOf(mvc.perform(get(contentUrl(url, word)).param("format", "pdf")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest())
+                .andReturn())).isEqualTo("DOCUMENT_PDF_FORMAT_UNSUPPORTED");
+        mvc.perform(get(contentUrl(url, asPdf)).param("format", "pdf").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "application/pdf"));
+        assertThat(converter.converted()).isEmpty();
+    }
+
+    @Test
     @DisplayName("a document is removed by whoever filed it or an admin; the CV mark passes to the next CV")
     void onlyItsUploaderOrAnAdminRemovesADocument() throws Exception {
         firm("Removal Firm");

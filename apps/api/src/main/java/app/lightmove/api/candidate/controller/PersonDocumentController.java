@@ -16,6 +16,7 @@ import app.lightmove.api.core.security.rbac.RequireWorkspacePermission;
 import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -237,29 +238,26 @@ public class PersonDocumentController {
      */
     private ResponseEntity<Resource> send(StoredDocumentFile file, boolean preview) {
         boolean inline = preview && file.previewable();
-        ContentDisposition disposition = (inline ? ContentDisposition.inline() : ContentDisposition.attachment())
-                .filename(file.fileName(), StandardCharsets.UTF_8)
-                .build();
-        return ResponseEntity.ok()
-                .contentType(inline ? MediaType.parseMediaType(file.contentType()) : MediaType.APPLICATION_OCTET_STREAM)
-                .contentLength(file.sizeBytes())
-                .cacheControl(CacheControl.noStore().cachePrivate())
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-                .header("X-Content-Type-Options", "nosniff")
-                .body(new InputStreamResource(documents.open(file)));
+        return fileResponse(inline ? ContentDisposition.inline() : ContentDisposition.attachment(), file.fileName(),
+                inline ? MediaType.parseMediaType(file.contentType()) : MediaType.APPLICATION_OCTET_STREAM,
+                file.sizeBytes(), documents.open(file));
     }
 
-    /** An attachment typed as the PDF it is, under the same {@code nosniff} and {@code no-store} as any download. */
+    /** An attachment typed as the PDF it is. */
     private static ResponseEntity<Resource> sendPdf(PdfDocumentFile pdf) {
-        ContentDisposition disposition = ContentDisposition.attachment()
-                .filename(pdf.fileName(), StandardCharsets.UTF_8)
-                .build();
+        return fileResponse(ContentDisposition.attachment(), pdf.fileName(), MediaType.APPLICATION_PDF,
+                pdf.sizeBytes(), pdf.content().get());
+    }
+
+    private static ResponseEntity<Resource> fileResponse(ContentDisposition.Builder disposition, String fileName,
+                                                         MediaType contentType, long sizeBytes, InputStream content) {
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .contentLength(pdf.sizeBytes())
+                .contentType(contentType)
+                .contentLength(sizeBytes)
                 .cacheControl(CacheControl.noStore().cachePrivate())
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        disposition.filename(fileName, StandardCharsets.UTF_8).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
-                .body(new InputStreamResource(pdf.content().get()));
+                .body(new InputStreamResource(content));
     }
 }
