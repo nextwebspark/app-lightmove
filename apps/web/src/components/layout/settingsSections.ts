@@ -71,6 +71,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { to: "/settings/integrations", label: "Integrations", icon: ICONS.plug, group: "Workspace" },
   { to: "/settings/billing", label: "Billing", icon: ICONS.card, group: "Workspace", everyStaff: true, billing: true },
   { to: "/settings/templates", label: "Templates", icon: ICONS.file, group: "Workspace" },
+  { to: "/settings/report-templates", label: "Confidential reports", icon: ICONS.fileCheck, group: "Workspace" },
   { to: "/settings/data", label: "Data & retention", icon: ICONS.database, group: "Workspace" },
 ];
 
