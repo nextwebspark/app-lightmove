@@ -43,5 +43,8 @@ public enum WorkspaceAction {
     PERSON_ERASE,
 
     /** Export everything held about a person, to answer their subject access request (#919). An admin's alone. */
-    PERSON_SUBJECT_ACCESS
+    PERSON_SUBJECT_ACCESS,
+
+    /** Settings → Confidential report templates: the templates a report is written in, and Standard's branding. */
+    REPORT_TEMPLATE_MANAGE
 }

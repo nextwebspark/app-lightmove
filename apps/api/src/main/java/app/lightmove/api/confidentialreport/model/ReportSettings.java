@@ -1,0 +1,88 @@
+package app.lightmove.api.confidentialreport.model;
+
+import app.lightmove.api.confidentialreport.constant.ReportAccent;
+import app.lightmove.api.core.persistence.model.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.jspecify.annotations.Nullable;
+
+/** A workspace's branding of the Standard template (V257); the defaults until an admin first saves it. */
+@Entity
+@Table(name = "app_lm_report_settings")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class ReportSettings extends BaseEntity {
+
+    @Column(name = "workspace_id", nullable = false, updatable = false)
+    private UUID workspaceId;
+
+    @Column(name = "accent_colour", nullable = false, length = 7)
+    private String accentColour;
+
+    @Column(name = "show_credit_line", nullable = false)
+    private boolean showCreditLine;
+
+    @Column(name = "print_logo_storage_key")
+    private @Nullable String printLogoStorageKey;
+
+    @Column(name = "print_logo_content_type", length = 16)
+    private @Nullable String printLogoContentType;
+
+    @Column(name = "print_logo_file_name")
+    private @Nullable String printLogoFileName;
+
+    @Column(name = "print_logo_width_px")
+    private @Nullable Integer printLogoWidthPx;
+
+    @Column(name = "print_logo_height_px")
+    private @Nullable Integer printLogoHeightPx;
+
+    public static ReportSettings defaultsFor(UUID workspaceId) {
+        ReportSettings settings = new ReportSettings();
+        settings.workspaceId = workspaceId;
+        settings.accentColour = ReportAccent.DEFAULT;
+        settings.showCreditLine = true;
+        return settings;
+    }
+
+    public void brand(String accentColour, boolean showCreditLine) {
+        this.accentColour = accentColour;
+        this.showCreditLine = showCreditLine;
+    }
+
+    /** Takes {@code logo} as the print logo, answering the storage key of the one it replaces. */
+    public Optional<String> usePrintLogo(PrintLogoFile logo) {
+        Optional<String> replaced = Optional.ofNullable(printLogoStorageKey);
+        printLogoStorageKey = logo.storageKey();
+        printLogoContentType = logo.contentType();
+        printLogoFileName = logo.fileName();
+        printLogoWidthPx = logo.widthPx();
+        printLogoHeightPx = logo.heightPx();
+        return replaced;
+    }
+
+    /** Goes back to the workspace logo, answering the storage key of the print logo dropped. */
+    public Optional<String> dropPrintLogo() {
+        Optional<String> dropped = Optional.ofNullable(printLogoStorageKey);
+        printLogoStorageKey = null;
+        printLogoContentType = null;
+        printLogoFileName = null;
+        printLogoWidthPx = null;
+        printLogoHeightPx = null;
+        return dropped;
+    }
+
+    public Optional<PrintLogoFile> printLogo() {
+        if (printLogoStorageKey == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new PrintLogoFile(printLogoStorageKey, printLogoContentType, printLogoFileName,
+                printLogoWidthPx, printLogoHeightPx));
+    }
+}

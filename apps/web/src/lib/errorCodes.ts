@@ -83,6 +83,8 @@ export type ApiErrorCode =
   | "DOCUMENT_PDF_UNAVAILABLE"
   | "DOCUMENT_PDF_NOT_CONVERTIBLE"
   | "DOCUMENT_PDF_FORMAT_UNSUPPORTED"
+  | "REPORT_LOGO_UNREADABLE"
+  | "REPORT_LOGO_TOO_LARGE"
   | "EMAIL_IMAGE_UNREADABLE"
   | "EMAIL_IMAGE_TOO_LARGE"
   | "EMAIL_SIGNATURE_NOT_FOUND"
@@ -359,6 +361,8 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   DOCUMENT_PDF_NOT_CONVERTIBLE:
     "This file couldn't be turned into a PDF. It may be password-protected or damaged. Download the original instead.",
   DOCUMENT_PDF_FORMAT_UNSUPPORTED: "Only Word, ODT and RTF documents can be downloaded as a PDF.",
+  REPORT_LOGO_UNREADABLE: "That logo couldn't be read. Upload a PNG or JPEG.",
+  REPORT_LOGO_TOO_LARGE: "That logo is over 2 MB. Save a smaller copy and upload it again.",
   EMAIL_IMAGE_UNREADABLE: "That picture could not be read. Use a JPEG or PNG.",
   EMAIL_IMAGE_TOO_LARGE: "That picture is too large. Use one under 5 MB.",
   EMAIL_SIGNATURE_NOT_FOUND: "That signature no longer exists. Pick another, or send without one.",
