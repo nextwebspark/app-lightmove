@@ -11,7 +11,7 @@ import java.util.List;
  */
 public record ConfidentialReportDraftRequest(
         @NotNull Long version,
-        @Valid @Size(max = 40) List<DraftFieldEdit> fields,
+        @Valid @Size(max = ReportDraftLimits.MOST_FIELDS) List<DraftFieldEdit> fields,
         @Valid @Size(max = ReportDraftLimits.MOST_ENTRIES) List<DraftEntryEdit> career,
         @Valid @Size(max = ReportDraftLimits.MOST_ENTRIES) List<DraftEntryEdit> education,
         @Valid @Size(max = ReportDraftLimits.MOST_ENTRIES) List<DraftEntryEdit> training

@@ -78,6 +78,22 @@ class ReportDraftEditsTest {
                 .isInstanceOf(ApiException.class);
     }
 
+    @Test
+    @DisplayName("a position title or a name too long to name the document is refused on its own field")
+    void whatNamesTheDocumentIsHeldToItsLimits() {
+        assertThatThrownBy(() -> ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L,
+                List.of(new DraftFieldEdit("positionTitle", "C".repeat(161), null)), null, null, null)))
+                .isInstanceOfSatisfying(ApiException.class, refused -> assertThat(refused.getFieldErrors())
+                        .containsOnlyKeys("positionTitle"));
+        assertThatThrownBy(() -> ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L,
+                List.of(new DraftFieldEdit("candidateName", "M".repeat(201), null)), null, null, null)))
+                .isInstanceOfSatisfying(ApiException.class, refused -> assertThat(refused.getFieldErrors())
+                        .containsOnlyKeys("candidateName"));
+        assertThat(field(ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L,
+                List.of(new DraftFieldEdit("summary", "S".repeat(161), null)), null, null, null)),
+                DraftFieldKey.SUMMARY).value()).hasSize(161);
+    }
+
     private static DraftField field(ReportDraft draft, DraftFieldKey key) {
         return draft.field(key).orElseThrow();
     }

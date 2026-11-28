@@ -1,5 +1,7 @@
 package app.lightmove.api.confidentialreport.service;
 
+import static app.lightmove.api.confidentialreport.service.NullSafe.withoutNulls;
+
 import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.ReportSource;
@@ -17,18 +19,22 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The review panel's edits laid over a stored draft. A value sent back as the draft had it keeps its source and
- * evidence; a changed one becomes the researcher's; a pick takes that alternative's. Entries are replaced whole, each
- * one sent back unchanged keeping where it came from.
+ * The review panel's edits laid over a stored draft: a value or entry sent back unchanged keeps its source, a changed
+ * one becomes the researcher's, a pick takes that alternative's.
  */
 final class ReportDraftEdits {
+
+    /** The document's title and file name are made of these, held to the position's and the person's own limits. */
+    private static final Map<DraftFieldKey, Integer> LONGEST = Map.of(
+            DraftFieldKey.POSITION_TITLE, 160,
+            DraftFieldKey.CANDIDATE_NAME, 200);
 
     private ReportDraftEdits() {
     }
 
     static ReportDraft apply(ReportDraft stored, ConfidentialReportDraftRequest edits) {
         Map<DraftFieldKey, DraftFieldEdit> byKey = new EnumMap<>(DraftFieldKey.class);
-        for (DraftFieldEdit edit : orEmpty(edits.fields())) {
+        for (DraftFieldEdit edit : withoutNulls(edits.fields())) {
             DraftFieldKey key = ApiValueEnum.require(DraftFieldKey.class, edit.key(), "report field");
             byKey.put(key, edit);
         }
@@ -50,6 +56,11 @@ final class ReportDraftEdits {
             return field.picked(edit.picked());
         }
         String value = blankToNull(edit.value());
+        int longest = LONGEST.getOrDefault(field.key(), Integer.MAX_VALUE);
+        if (value != null && value.length() > longest) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, field.key().value(),
+                    "Keep it under " + longest + " characters");
+        }
         if (Objects.equals(value, field.value()) && (field.settled() || value == null)) {
             return field;
         }
@@ -66,10 +77,6 @@ final class ReportDraftEdits {
                         .orElseGet(() -> new DraftEntry(strip(edit.title()), strip(edit.text()), ReportSource.YOU,
                                 List.of())))
                 .toList();
-    }
-
-    private static <T> List<T> orEmpty(List<T> values) {
-        return values == null ? List.of() : values;
     }
 
     private static String strip(String text) {
