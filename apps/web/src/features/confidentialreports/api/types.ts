@@ -30,3 +30,115 @@ export interface ReportBrandingChange {
 }
 
 export type ReportPreviewFormat = "pdf" | "docx";
+
+/** Where a confidential report is (`GET …/confidential-report`); `none` until one is started. */
+export type ConfidentialReportStatus = "none" | "queued" | "running" | "review" | "created" | "failed";
+
+export type ConfidentialReportFailure =
+  | "cvUnreadable"
+  | "aiUnavailable"
+  | "processingRestricted"
+  | "stoppedUnexpectedly";
+
+/** Where a drafted value came from, as its chip names it. */
+export type ReportValueSource = "record" | "position" | "you" | "cv" | "assessment" | "ai" | "call" | "none";
+
+export type DraftFieldKey =
+  | "positionTitle"
+  | "client"
+  | "candidateName"
+  | "currentRole"
+  | "location"
+  | "nationality"
+  | "contact"
+  | "languages"
+  | "noticePeriod"
+  | "availableFrom"
+  | "mobility"
+  | "summary"
+  | "brings"
+  | "workingStyle"
+  | "motivation";
+
+export type DraftNotice = "assessmentDraft" | "cvMayBeOutOfDate" | "noCv" | "aiOff";
+
+/** What a value rests on: where ("CV", "Call · 14 Sep 2026, 12:40") and the words there. */
+export interface DraftEvidence {
+  from: string;
+  quote: string | null;
+}
+
+/** One of the values the sources disagree on. */
+export interface DraftAlternative {
+  source: ReportValueSource;
+  from: string;
+  value: string;
+  quote: string | null;
+}
+
+/** One value of the draft; `settled` false while the sources disagree and nobody has picked. */
+export interface DraftField {
+  key: DraftFieldKey;
+  value: string | null;
+  source: ReportValueSource;
+  from: string | null;
+  evidence: DraftEvidence[];
+  alternatives: DraftAlternative[];
+  settled: boolean;
+}
+
+/** An employer, a school or a course: its heading and its lines. */
+export interface DraftEntry {
+  title: string;
+  text: string;
+  source: ReportValueSource;
+  evidence: DraftEvidence[];
+}
+
+export interface ConfidentialReportDraft {
+  fields: DraftField[];
+  career: DraftEntry[];
+  education: DraftEntry[];
+  training: DraftEntry[];
+  notices: DraftNotice[];
+  unsettled: number;
+  empty: number;
+}
+
+export interface ConfidentialReport {
+  status: ConfidentialReportStatus;
+  failure: ConfidentialReportFailure | null;
+  template: "standard" | null;
+  cvVersionId: string | null;
+  version: number | null;
+  draft: ConfidentialReportDraft | null;
+  /** The person document it was created as; null until it is. */
+  documentId: string | null;
+  updatedAt: string | null;
+}
+
+export interface StartConfidentialReportPayload {
+  template: "standard";
+  cvVersionId: string | null;
+}
+
+/** A value as the review panel leaves it: an alternative picked, or the words written. */
+export interface DraftFieldEdit {
+  key: DraftFieldKey;
+  value?: string | null;
+  picked?: number;
+}
+
+export interface DraftEntryEdit {
+  title: string;
+  text: string;
+}
+
+/** Fields left out keep their value; a list sent is the whole list. */
+export interface ConfidentialReportDraftPayload {
+  version: number;
+  fields: DraftFieldEdit[];
+  career?: DraftEntryEdit[];
+  education?: DraftEntryEdit[];
+  training?: DraftEntryEdit[];
+}
