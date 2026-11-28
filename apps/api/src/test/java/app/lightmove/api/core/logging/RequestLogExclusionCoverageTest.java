@@ -94,7 +94,7 @@ class RequestLogExclusionCoverageTest {
     private static Set<String> textQueryParameters() throws ClassNotFoundException, IOException {
         Set<String> names = new TreeSet<>();
         for (Class<?> controller : ControllerClasses.all()) {
-            for (Method method : controller.getDeclaredMethods()) {
+            for (Method method : ControllerClasses.handlersOf(controller).keySet()) {
                 for (Parameter parameter : method.getParameters()) {
                     if (!parameter.isAnnotationPresent(RequestParam.class)) {
                         continue;

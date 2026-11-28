@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.lightmove.api.core.logging.service.PersonalDataLogMasker;
 import java.io.IOException;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -132,11 +131,7 @@ class PathTokenExclusionCoverageTest {
         List<String> routes = new ArrayList<>();
         for (Class<?> controller : ControllerClasses.all()) {
             List<String> prefixes = pathsOf(AnnotatedElementUtils.findMergedAnnotation(controller, RequestMapping.class));
-            for (Method method : controller.getDeclaredMethods()) {
-                RequestMapping mapping = AnnotatedElementUtils.findMergedAnnotation(method, RequestMapping.class);
-                if (mapping == null) {
-                    continue;
-                }
+            for (RequestMapping mapping : ControllerClasses.handlersOf(controller).values()) {
                 for (String prefix : prefixes) {
                     pathsOf(mapping).forEach(path -> routes.add(prefix + path));
                 }
