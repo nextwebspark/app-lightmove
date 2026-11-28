@@ -341,6 +341,11 @@ public enum ErrorCode {
     DOCUMENT_PDF_FORMAT_UNSUPPORTED(HttpStatus.BAD_REQUEST,
             "Only Word, ODT and RTF documents can be downloaded as a PDF"),
 
+    /** A report logo that is not a PNG or JPEG this server can read, or claims a raster too large to decode. */
+    REPORT_LOGO_UNREADABLE(HttpStatus.BAD_REQUEST, "That logo could not be read. Use a PNG or JPEG"),
+
+    REPORT_LOGO_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "That logo is over 2 MB"),
+
     /** Tags are unique per workspace whatever their case. */
     CANDIDATE_TAG_EXISTS(HttpStatus.CONFLICT, "Your team already has that tag"),
 

@@ -24,7 +24,8 @@ import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 
 /**
- * Decodes a picture and writes it again at the size an email draws it, twice over for a sharp screen. Only the pixels
+ * Decodes a picture and writes it again at the size an email draws it, twice over for a sharp screen (a report's
+ * print logo, at the size print needs). Only the pixels
  * survive: whatever a camera or an editor wrote beside them — a location, a name — is never read back out. Empty for
  * anything that is not a JPEG or PNG this JDK can read, or whose header claims a raster too large to decode safely.
  */
@@ -40,6 +41,10 @@ public final class EmailImageEncoder {
     /** A signature's own picture is drawn at most 600 × 200; kept at twice that. */
     static final int SIGNATURE_PICTURE_MAX_WIDTH_PX = 1200;
     static final int SIGNATURE_PICTURE_MAX_HEIGHT_PX = 400;
+
+    /** A confidential report's print logo is drawn at most an inch tall; kept sharp for 300 dpi with room to spare. */
+    static final int PRINT_LOGO_MAX_WIDTH_PX = 2400;
+    static final int PRINT_LOGO_MAX_HEIGHT_PX = 1200;
 
     /** Past this a picture is refused before its pixels are read. */
     static final long MAX_PIXELS = 40_000_000L;
@@ -121,9 +126,22 @@ public final class EmailImageEncoder {
      * PNG where it has transparency to keep, JPEG otherwise, so a photo-like banner stays small.
      */
     public static Optional<EncodedImage> signaturePicture(byte[] content) {
-        return decode(content, SIGNATURE_PICTURE_MAX_WIDTH_PX).map(source -> {
-            double scale = Math.min(1.0, Math.min((double) SIGNATURE_PICTURE_MAX_WIDTH_PX / source.getWidth(),
-                    (double) SIGNATURE_PICTURE_MAX_HEIGHT_PX / source.getHeight()));
+        return fitted(content, SIGNATURE_PICTURE_MAX_WIDTH_PX, SIGNATURE_PICTURE_MAX_HEIGHT_PX);
+    }
+
+    /**
+     * A logo uploaded for confidential reports, which are printed rather than mailed: fitted inside a box large enough
+     * for print and never enlarged, so a small upload stays as small as it was and the page can say so.
+     */
+    public static Optional<EncodedImage> printLogo(byte[] content) {
+        return fitted(content, PRINT_LOGO_MAX_WIDTH_PX, PRINT_LOGO_MAX_HEIGHT_PX);
+    }
+
+    /** PNG where the picture has transparency to keep, JPEG otherwise, fitted inside the box and never enlarged. */
+    private static Optional<EncodedImage> fitted(byte[] content, int maxWidth, int maxHeight) {
+        return decode(content, maxWidth).map(source -> {
+            double scale = Math.min(1.0, Math.min((double) maxWidth / source.getWidth(),
+                    (double) maxHeight / source.getHeight()));
             int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
             int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
             if (source.getColorModel().hasAlpha()) {

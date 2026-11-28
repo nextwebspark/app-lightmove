@@ -160,6 +160,20 @@ class EmailImageEncoderTest {
         assertThat(EmailImageEncoder.signaturePicture(picture(40, 40, "gif"))).isEmpty();
     }
 
+    @Test
+    @DisplayName("a report's print logo keeps print resolution and its transparency, and a small one is never enlarged")
+    void printLogoKeepsPrintResolution() throws Exception {
+        EncodedImage large = EmailImageEncoder.printLogo(picture(3600, 1200, "png")).orElseThrow();
+        EncodedImage small = EmailImageEncoder.printLogo(picture(420, 140, "jpg")).orElseThrow();
+
+        assertThat(large.contentType()).isEqualTo("image/png");
+        assertThat(large.width()).isEqualTo(2400);
+        assertThat(large.height()).isEqualTo(800);
+        assertThat(small.contentType()).isEqualTo("image/jpeg");
+        assertThat(small.width()).isEqualTo(420);
+        assertThat(EmailImageEncoder.printLogo("%PDF-1.7".getBytes(StandardCharsets.UTF_8))).isEmpty();
+    }
+
     private static byte[] chunk(String type, byte[] data) {
         byte[] typeBytes = type.getBytes(StandardCharsets.ISO_8859_1);
         java.util.zip.CRC32 crc = new java.util.zip.CRC32();

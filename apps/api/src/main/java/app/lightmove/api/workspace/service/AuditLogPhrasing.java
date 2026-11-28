@@ -173,6 +173,11 @@ public class AuditLogPhrasing {
         on(WorkspaceEventType.POSITION_TEMPLATE_HIDDEN, line -> "Hid a role template");
         on(WorkspaceEventType.POSITION_TEMPLATE_SHOWN, line -> "Showed a role template again");
         on(WorkspaceEventType.POSITION_TEMPLATES_IMPORTED, line -> "Imported role templates");
+        on(WorkspaceEventType.REPORT_BRANDING_UPDATED, line -> switch (String.valueOf(line.text("kind"))) {
+            case "logoSet" -> "Uploaded a print logo for confidential reports";
+            case "logoRemoved" -> "Removed the print logo of confidential reports";
+            default -> "Changed the branding of confidential reports";
+        });
         on(ProjectEventType.CANDIDATE_TAG_CREATED, line -> "Added a candidate tag");
         on(ProjectEventType.CANDIDATE_TAG_UPDATED, line -> "Changed a candidate tag");
         on(ProjectEventType.PERSON_SUPPRESSION_ADDED, line -> "Added someone to the suppression list");

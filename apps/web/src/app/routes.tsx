@@ -54,6 +54,8 @@ import { SettingsNotificationsPage } from "../features/settings/pages/SettingsNo
 import { SettingsTaskPresetsPage } from "../features/settings/pages/SettingsTaskPresetsPage";
 import { PipelineStagesPage } from "../features/settings/pages/PipelineStagesPage";
 import { SettingsIntegrationsPage } from "../features/settings/pages/SettingsIntegrationsPage";
+import { ReportTemplatesPage } from "../features/confidentialreports/pages/ReportTemplatesPage";
+import { StandardBrandingPage } from "../features/confidentialreports/pages/StandardBrandingPage";
 import { SettingsDataRetentionPage } from "../features/settings/pages/SettingsDataRetentionPage";
 import { SettingsMeetingsPage } from "../features/settings/pages/SettingsMeetingsPage";
 import { SettingsGeneralPage } from "../features/settings/pages/SettingsGeneralPage";
@@ -215,6 +217,8 @@ export function AppRoutes() {
           <Route path="/settings/task-presets" element={<SettingsTaskPresetsPage />} />
           <Route path="/settings/integrations" element={<SettingsIntegrationsPage />} />
           <Route path="/settings/data" element={<SettingsDataRetentionPage />} />
+          <Route path="/settings/report-templates" element={<ReportTemplatesPage />} />
+          <Route path="/settings/report-templates/standard" element={<StandardBrandingPage />} />
           <Route path="/settings/templates" element={<TemplateListPage scope="workspace" />} />
           <Route path="/settings/templates/new" element={<TemplateEditorPage scope="workspace" />} />
           <Route path="/settings/templates/:code" element={<TemplateEditorPage scope="workspace" />} />

@@ -33,6 +33,9 @@ public enum WorkspaceEventType implements AuditEventType {
     POSITION_TEMPLATE_SHOWN,
     POSITION_TEMPLATES_IMPORTED,
 
+    /** Standard's branding: {@code kind} says which — the colours and credit line, or the print logo set or removed. */
+    REPORT_BRANDING_UPDATED,
+
     MAILBOX_CONNECTED,
     MAILBOX_DISCONNECTED,
     /** Written until V148 made the time zone the profile's ({@code PROFILE_UPDATED} now); kept so older rows read. */

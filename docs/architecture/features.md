@@ -260,6 +260,13 @@ Nothing converted is stored; the download is audited with `format=pdf`, and each
 `RateLimitGuard` budget. A converter that cannot answer is `DOCUMENT_PDF_UNAVAILABLE`, a file it refuses
 `DOCUMENT_PDF_NOT_CONVERTIBLE` (`docs/candidate-documents.md`, "PDF download"). The confidential report renders
 through the same seam.
+**Confidential reports** (`docs/confidential-reports.md`, `confidentialreport`; `core/docx`) are the document a firm
+sends its client on one candidate, laid out in a Word template. `core/docx`'s `DocxTemplateRenderer` fills a template's
+mustache tags (`{{path}}`, sections, `{{@picture}}`) on the package's own XML, a section spanning the smallest piece of
+the layout holding both its tags, and never reads a value as a tag. The built-in **Standard** template is kept as XML
+parts under `resources/confidentialreport/standard`, recoloured to the workspace's accent; Settings → Confidential
+report templates (`REPORT_TEMPLATE_MANAGE`, V257) brands it — accent, the "Prepared with Uncava" line, a print logo —
+and previews it on a fictional candidate. Creating a report from the Assessment tab is the next step.
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads

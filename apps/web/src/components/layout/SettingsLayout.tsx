@@ -64,7 +64,7 @@ export function SettingsLayout() {
 }
 
 /** Pages that draw a form beside its preview, which the narrow column would stack. */
-const WIDE_PAGES = new Set(["/settings/signature"]);
+const WIDE_PAGES = new Set(["/settings/signature", "/settings/report-templates/standard"]);
 
 const GROUP_ORDER: SettingsGroupLabel[] = ["Your account", "Workspace"];
 

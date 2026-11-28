@@ -1,0 +1,924 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+  <w:body>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="CoverLabel"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Confidential report</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="CoverName"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{candidate.name}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="CoverRole"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Candidate for {{position.title}}</w:t>
+      </w:r>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblStyle w:val="ReportLayout"/>
+        <w:tblW w:w="840" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
+        <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="840"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr>
+          <w:trHeight w:val="45" w:hRule="exact"/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="840" w:type="dxa"/>
+            <w:shd w:val="clear" w:color="auto" w:fill="1F2A37"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="RuleCell"/>
+            </w:pPr>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:r>
+        <w:br w:type="page"/>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SectionHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#details}}Candidate details</w:t>
+      </w:r>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblStyle w:val="ReportRows"/>
+        <w:tblW w:w="9746" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
+        <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="2700"/>
+        <w:gridCol w:w="7046"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="2700" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="FactLabel"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#rows}}{{label}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="7046" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="FactValue"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{value}}</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:r>
+              <w:t xml:space="preserve">{{/rows}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/details}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SectionHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#package}}Package</w:t>
+      </w:r>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblStyle w:val="ReportLayout"/>
+        <w:tblW w:w="9746" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
+        <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="4543"/>
+        <w:gridCol w:w="660"/>
+        <w:gridCol w:w="4543"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="4543" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ColumnLabel"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#current}}Current</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:rStyle w:val="LabelAside"/>
+              </w:rPr>
+              <w:t xml:space="preserve"> · {{currency}}</w:t>
+            </w:r>
+          </w:p>
+          <w:tbl>
+            <w:tblPr>
+              <w:tblStyle w:val="ReportRows"/>
+              <w:tblW w:w="4543" w:type="dxa"/>
+              <w:tblLayout w:type="fixed"/>
+              <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+            </w:tblPr>
+            <w:tblGrid>
+              <w:gridCol w:w="2900"/>
+              <w:gridCol w:w="1643"/>
+            </w:tblGrid>
+            <w:tr>
+              <w:trPr>
+                <w:cantSplit/>
+              </w:trPr>
+              <w:tc>
+                <w:tcPr>
+                  <w:tcW w:w="2900" w:type="dxa"/>
+                </w:tcPr>
+                <w:p>
+                  <w:r>
+                    <w:t xml:space="preserve">{{#lines}}{{label}}</w:t>
+                  </w:r>
+                </w:p>
+              </w:tc>
+              <w:tc>
+                <w:tcPr>
+                  <w:tcW w:w="1643" w:type="dxa"/>
+                </w:tcPr>
+                <w:p>
+                  <w:pPr>
+                    <w:pStyle w:val="FigureValue"/>
+                  </w:pPr>
+                  <w:r>
+                    <w:t xml:space="preserve">{{value}}</w:t>
+                  </w:r>
+                </w:p>
+                <w:p>
+                  <w:r>
+                    <w:t xml:space="preserve">{{/lines}}</w:t>
+                  </w:r>
+                </w:p>
+              </w:tc>
+            </w:tr>
+          </w:tbl>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="PackageTotal"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Total</w:t>
+            </w:r>
+            <w:r>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">{{total}}{{/current}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="660" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="4543" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ColumnLabel"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#expected}}Expected</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:rStyle w:val="LabelAside"/>
+              </w:rPr>
+              <w:t xml:space="preserve"> · {{currency}}</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ExpectedTotal"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#total}}{{total}}</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:rStyle w:val="Aside"/>
+              </w:rPr>
+              <w:t xml:space="preserve"> total package{{/total}}</w:t>
+            </w:r>
+          </w:p>
+          <w:tbl>
+            <w:tblPr>
+              <w:tblStyle w:val="ReportRows"/>
+              <w:tblW w:w="4543" w:type="dxa"/>
+              <w:tblLayout w:type="fixed"/>
+              <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+            </w:tblPr>
+            <w:tblGrid>
+              <w:gridCol w:w="2900"/>
+              <w:gridCol w:w="1643"/>
+            </w:tblGrid>
+            <w:tr>
+              <w:trPr>
+                <w:cantSplit/>
+              </w:trPr>
+              <w:tc>
+                <w:tcPr>
+                  <w:tcW w:w="2900" w:type="dxa"/>
+                </w:tcPr>
+                <w:p>
+                  <w:r>
+                    <w:t xml:space="preserve">{{#lines}}{{label}}</w:t>
+                  </w:r>
+                </w:p>
+              </w:tc>
+              <w:tc>
+                <w:tcPr>
+                  <w:tcW w:w="1643" w:type="dxa"/>
+                </w:tcPr>
+                <w:p>
+                  <w:pPr>
+                    <w:pStyle w:val="FigureValue"/>
+                  </w:pPr>
+                  <w:r>
+                    <w:t xml:space="preserve">{{value}}</w:t>
+                  </w:r>
+                </w:p>
+                <w:p>
+                  <w:r>
+                    <w:t xml:space="preserve">{{/lines}}</w:t>
+                  </w:r>
+                </w:p>
+              </w:tc>
+            </w:tr>
+          </w:tbl>
+          <w:p>
+            <w:r>
+              <w:t xml:space="preserve">{{/expected}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Note"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#note}}{{note}}{{/note}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/package}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SectionHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#career}}Career summary</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="EmployerName"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#employers}}{{name}}</w:t>
+      </w:r>
+      <w:r>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rStyle w:val="Aside"/>
+        </w:rPr>
+        <w:t xml:space="preserve">{{span}}</w:t>
+      </w:r>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblStyle w:val="ReportRows"/>
+        <w:tblW w:w="9746" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
+        <w:tblBorders>
+          <w:bottom w:val="single" w:sz="4" w:space="0" w:color="E3E6EA"/>
+          <w:insideH w:val="nil"/>
+        </w:tblBorders>
+        <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="2250"/>
+        <w:gridCol w:w="7496"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="2250" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="Muted"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#roles}}{{dates}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="7496" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ItemTitle"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{title}}</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ItemText"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#remit}}{{remit}}{{/remit}}</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ReportBullet"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#bullets}}{{.}}{{/bullets}}</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:r>
+              <w:t xml:space="preserve">{{/roles}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/employers}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/career}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SectionHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#education}}Education and training</w:t>
+      </w:r>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblStyle w:val="ReportRows"/>
+        <w:tblW w:w="9746" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
+        <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="2250"/>
+        <w:gridCol w:w="7496"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="2250" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="Muted"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#schools}}{{when}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="7496" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ItemTitle"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{name}}</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ItemText"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#detail}}{{detail}}{{/detail}}</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:r>
+              <w:t xml:space="preserve">{{/schools}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ColumnLabel"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#training}}Training and certificates</w:t>
+      </w:r>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblStyle w:val="ReportRows"/>
+        <w:tblW w:w="9746" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
+        <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="2250"/>
+        <w:gridCol w:w="7496"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="2250" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="Muted"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#items}}{{when}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="7496" w:type="dxa"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ItemTitle"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{name}}</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="ItemText"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#detail}}{{detail}}{{/detail}}</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:r>
+              <w:t xml:space="preserve">{{/items}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/training}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/education}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SectionHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#evaluation}}Evaluation</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SubHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#summary}}Summary</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="BodyText"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#paragraphs}}{{.}}{{/paragraphs}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/summary}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SubHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#brings}}What the candidate brings</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ReportBullet"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#items}}{{.}}{{/items}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/brings}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SubHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#style}}Personality and working style</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="BodyText"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#paragraphs}}{{.}}{{/paragraphs}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/style}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SubHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#motivation}}Motivation</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="BodyText"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#paragraphs}}{{.}}{{/paragraphs}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/motivation}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/evaluation}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="SectionHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#competencies}}Competency assessment</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Muted"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{intro}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="OverallScore"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Overall score</w:t>
+      </w:r>
+      <w:r>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:caps w:val="0"/>
+          <w:spacing w:val="0"/>
+          <w:sz w:val="39"/>
+          <w:szCs w:val="39"/>
+        </w:rPr>
+        <w:t xml:space="preserve">{{overall}}</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rStyle w:val="Aside"/>
+          <w:caps w:val="0"/>
+          <w:spacing w:val="0"/>
+        </w:rPr>
+        <w:t xml:space="preserve"> / 100</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="GroupHeading"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#groups}}{{label}}</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rStyle w:val="LabelAside"/>
+          <w:sz w:val="18"/>
+          <w:szCs w:val="18"/>
+        </w:rPr>
+        <w:t xml:space="preserve"> · {{share}}</w:t>
+      </w:r>
+      <w:r>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:caps w:val="0"/>
+          <w:spacing w:val="0"/>
+          <w:color w:val="1A1D21"/>
+          <w:sz w:val="20"/>
+          <w:szCs w:val="20"/>
+        </w:rPr>
+        <w:t xml:space="preserve">{{points}}</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rStyle w:val="Aside"/>
+          <w:caps w:val="0"/>
+          <w:spacing w:val="0"/>
+        </w:rPr>
+        <w:t xml:space="preserve"> / {{max}}</w:t>
+      </w:r>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblStyle w:val="ReportRows"/>
+        <w:tblW w:w="9746" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
+        <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="5346"/>
+        <w:gridCol w:w="3300"/>
+        <w:gridCol w:w="1100"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="5346" w:type="dxa"/>
+            <w:vAlign w:val="center"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="FactValue"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">{{#rows}}{{name}}</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:rStyle w:val="Aside"/>
+                <w:color w:val="9AA1AA"/>
+                <w:sz w:val="16"/>
+                <w:szCs w:val="16"/>
+              </w:rPr>
+              <w:t xml:space="preserve">  {{weight}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="3300" w:type="dxa"/>
+            <w:vAlign w:val="center"/>
+          </w:tcPr>
+          <w:p>
+            <w:r>
+              <w:t xml:space="preserve">{{@bar}}</w:t>
+            </w:r>
+            <w:r>
+              <w:drawing>
+                <wp:inline distT="0" distB="0" distL="0" distR="0">
+                  <wp:extent cx="1905000" cy="95250"/>
+                  <wp:effectExtent l="0" t="0" r="0" b="0"/>
+                  <wp:docPr id="1" name="Rating"/>
+                  <wp:cNvGraphicFramePr>
+                    <a:graphicFrameLocks noChangeAspect="1"/>
+                  </wp:cNvGraphicFramePr>
+                  <a:graphic>
+                    <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                      <pic:pic>
+                        <pic:nvPicPr>
+                          <pic:cNvPr id="1" name="Rating"/>
+                          <pic:cNvPicPr/>
+                        </pic:nvPicPr>
+                        <pic:blipFill>
+                          <a:blip r:embed="rId9"/>
+                          <a:stretch>
+                            <a:fillRect/>
+                          </a:stretch>
+                        </pic:blipFill>
+                        <pic:spPr>
+                          <a:xfrm>
+                            <a:off x="0" y="0"/>
+                            <a:ext cx="1905000" cy="95250"/>
+                          </a:xfrm>
+                          <a:prstGeom prst="rect">
+                            <a:avLst/>
+                          </a:prstGeom>
+                        </pic:spPr>
+                      </pic:pic>
+                    </a:graphicData>
+                  </a:graphic>
+                </wp:inline>
+              </w:drawing>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:w="1100" w:type="dxa"/>
+            <w:vAlign w:val="center"/>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="FigureValue"/>
+            </w:pPr>
+            <w:r>
+              <w:rPr>
+                <w:b/>
+              </w:rPr>
+              <w:t xml:space="preserve">{{score}}</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:rStyle w:val="Aside"/>
+              </w:rPr>
+              <w:t xml:space="preserve"> / 10</w:t>
+            </w:r>
+          </w:p>
+          <w:p>
+            <w:r>
+              <w:t xml:space="preserve">{{/rows}}</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/groups}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">{{/competencies}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ConsultantLabel"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Consultant contact</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ConsultantName"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{consultant.name}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ConsultantBlock"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#consultant.titleLine}}{{consultant.titleLine}}{{/consultant.titleLine}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ConsultantBlock"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#consultant.contactLine}}{{consultant.contactLine}}{{/consultant.contactLine}}</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="CreditLine"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">{{#report.creditLine}}Prepared with Uncava{{/report.creditLine}}</w:t>
+      </w:r>
+    </w:p>
+    <w:sectPr>
+      <w:headerReference w:type="default" r:id="rId5"/>
+      <w:headerReference w:type="first" r:id="rId6"/>
+      <w:footerReference w:type="default" r:id="rId7"/>
+      <w:footerReference w:type="first" r:id="rId8"/>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="1760" w:right="1080" w:bottom="1500" w:left="1080" w:header="600" w:footer="600" w:gutter="0"/>
+      <w:titlePg/>
+    </w:sectPr>
+  </w:body>
+</w:document>
