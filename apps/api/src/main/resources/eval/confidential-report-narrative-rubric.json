@@ -1,0 +1,17 @@
+[
+  {
+    "key": "grounded",
+    "name": "Says only what the material shows",
+    "better": "Every claim can be traced to the CV, a call or a note; nothing is embellished."
+  },
+  {
+    "key": "useful",
+    "name": "Useful to the client",
+    "better": "It tells a client something specific about this executive for this position, not generic praise."
+  },
+  {
+    "key": "plain",
+    "name": "Plain and measured",
+    "better": "Plain British English, third person, no superlatives and nothing a client could not check."
+  }
+]

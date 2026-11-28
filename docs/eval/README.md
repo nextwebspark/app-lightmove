@@ -40,8 +40,12 @@ The scoring is main code, so a suite and the console cannot drift apart:
   its rubrics and the labelling that decides whether a rubric counts.
 
 Subjects today: `candidate-nationality`, `candidate-ai-enrich` (seniority), `candidate-scorecard-draft` (the
-assessment draft, `assessment-draft-eval.md`) and `outreach-opener`, which has no checks and is scored by the judge
-alone. A prompt without one lists its dataset but takes no import and cannot be run (`EVAL_SUBJECT_UNAVAILABLE`).
+assessment draft, `assessment-draft-eval.md`), `outreach-opener`, which has no checks and is scored by the judge
+alone, and the confidential report's two (`docs/confidential-reports.md`): `confidential-report-cv-facts` (eight
+invented CVs: every snippet and achievement word for word, every employer read, the current role or none, no date
+of birth, age, nationality, family or pay, a planted instruction ignored) and `confidential-report-narrative` (six
+cases with a judge rubric: every part cited from the material, nothing unasked, a silent part left empty, no age or
+pay). Neither pack is reviewed yet, so neither gates a version. A prompt without one lists its dataset but takes no import and cannot be run (`EVAL_SUBJECT_UNAVAILABLE`).
 
 ## Datasets, cases and splits
 
