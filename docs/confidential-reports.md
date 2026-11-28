@@ -30,7 +30,7 @@ numbers come through untouched. poi-tl was rejected in the spike: it cannot repe
 | `{{path}}` | the value as text. Line breaks become `w:br`; characters XML 1.0 cannot hold are dropped. A path the values lack prints nothing and is reported in `DocxRendering.unresolvedPaths` |
 | `{{#path}}…{{/path}}` | once per item of a list, once for a value that is there, never for one that is not (blank text, a false flag, an empty list) |
 | `{{^path}}…{{/path}}` | only where the value is not there |
-| `{{@path}}` | the picture in the same paragraph becomes the image, fitted inside the picture's box with its proportions kept; a linked image, a crop and an SVG copy of the old picture are dropped. No image removes the picture |
+| `{{@path}}` | the picture in the same paragraph becomes the image, fitted inside the picture's box with its proportions kept; a linked image, a crop and an SVG copy of the old picture are dropped. A value that is no image removes the picture and is reported. The image goes under a media name and relationship id the package does not already hold, so a report this renderer filled can be a template |
 | `{{.}}` | the item a section is on |
 
 A path is dotted (`candidate.name`); its first name is looked up in the item a section is on, then in each scope around
@@ -136,8 +136,8 @@ client) for reads:
 | `POST /api/v1/report-settings/preview?format=pdf\|docx` | manage | Standard on the fictional Alex Morgan (`SampleConfidentialReport`), prepared by the caller, in the branding on screen, saved or not |
 | `GET /api/v1/report-templates/standard/starting-point` | manage | the tagged Word file |
 
-**Previews.** A PDF preview goes through the converter, and spends `RateLimitGuard.checkDocumentPdfConversion`'s
-budget. With no converter configured, `pdfPreview` is false and the page downloads Word instead. A PDF asked for anyway
+**Previews.** A PDF preview spends `RateLimitGuard.checkDocumentPdfConversion`'s budget before anything is rendered,
+then goes through the converter. With no converter configured, `pdfPreview` is false and the page downloads Word instead. A PDF asked for anyway
 is `DOCUMENT_PDF_UNAVAILABLE`.
 
 **Audit.** Every change is `REPORT_BRANDING_UPDATED`, with `kind` `colours`, `logoSet` or `logoRemoved`. Settings →
