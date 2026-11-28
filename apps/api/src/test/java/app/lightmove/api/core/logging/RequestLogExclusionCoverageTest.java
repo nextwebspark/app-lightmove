@@ -21,9 +21,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
-import org.springframework.core.type.filter.AnnotationTypeFilter;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
@@ -95,12 +92,9 @@ class RequestLogExclusionCoverageTest {
     }
 
     private static Set<String> textQueryParameters() throws ClassNotFoundException, IOException {
-        ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
-        scanner.addIncludeFilter(new AnnotationTypeFilter(Controller.class));
         Set<String> names = new TreeSet<>();
-        for (var definition : scanner.findCandidateComponents("app.lightmove.api")) {
-            Class<?> controller = Class.forName(definition.getBeanClassName());
-            for (Method method : controller.getMethods()) {
+        for (Class<?> controller : ControllerClasses.all()) {
+            for (Method method : controller.getDeclaredMethods()) {
                 for (Parameter parameter : method.getParameters()) {
                     if (!parameter.isAnnotationPresent(RequestParam.class)) {
                         continue;
