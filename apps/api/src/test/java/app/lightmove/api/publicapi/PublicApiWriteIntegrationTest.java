@@ -117,7 +117,7 @@ class PublicApiWriteIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("each write asks its own scope, and a workspace key cannot be given one")
+    @DisplayName("each write asks its own scope")
     void scopes() throws Exception {
         String admin = adminOf(domain);
         String projectId = project(admin, "Chief Financial Officer");
@@ -140,13 +140,87 @@ class PublicApiWriteIntegrationTest extends FlowTestSupport {
                 "{\"stage\":\"shortlisted\"}", 200).get("stage").asText()).isEqualTo("shortlisted");
         assertThat(spaCandidate(admin, projectId, candidateId).get("triageStatus").asText())
                 .as("the company carried its executive with it").isEqualTo("shortlisted");
+    }
 
-        MvcResult serviceKey = mvc.perform(post("/api/v1/workspace/api-keys").header("Authorization", "Bearer " + admin)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"name":"BI","kind":"SERVICE","scopes":["candidates:read","candidates:write"]}"""))
-                .andExpect(status().isBadRequest()).andReturn();
-        assertThat(body(serviceKey).get("code").asText()).isEqualTo("API_KEY_WORKSPACE_WRITE_UNAVAILABLE");
+    @Test
+    @DisplayName("a workspace key writes as its own service account: named on the change, in no roster, signing in nowhere")
+    void workspaceKeyWritesAsItsServiceAccount() throws Exception {
+        String admin = adminOf(domain);
+        String projectId = project(admin, "Chief Financial Officer");
+        String candidateId = map(admin, projectId, capture(admin, projectId, "ACWA Power"), "Layla Haddad");
+        allowWrites(admin, true, false);
+        JsonNode key = createKey(admin, """
+                {"name":"ATS sync","kind":"SERVICE","scopes":["candidates:write"]}""");
+        String secret = key.get("secret").asText();
+
+        assertThat(send(put(PROJECTS + "/" + projectId + "/candidates/" + candidateId + "/status"), secret,
+                "{\"status\":\"contacted\"}", 200).get("status").asText()).isEqualTo("contacted");
+
+        Map<String, Object> account = db.queryForMap("""
+                select u.id, u.kind, u.full_name, u.email, u.password_hash
+                from app_lm_api_key k join app_lm_user u on u.id = k.service_user_id
+                where k.id = ?::uuid""", key.at("/key/id").asText());
+        assertThat(account.get("kind")).isEqualTo("SERVICE");
+        assertThat(account.get("full_name")).isEqualTo("ATS sync (workspace key)");
+        assertThat((String) account.get("email")).endsWith("@service.uncava.invalid");
+        assertThat(account.get("password_hash")).isNull();
+        String serviceUserId = account.get("id").toString();
+        assertThat(db.queryForObject("""
+                select count(*) from app_lm_person_activity where project_id = ?::uuid and actor_user_id = ?::uuid""",
+                Integer.class, projectId, serviceUserId)).as("the executive's history names the key's account")
+                .isPositive();
+        assertThat(db.queryForObject("""
+                select metadata->>'via' from app_lm_audit_event
+                where event_type = 'CAPABILITY_CALL' and actor_user_id = ?::uuid""", String.class, serviceUserId))
+                .isEqualTo("API_KEY_SERVICE");
+        assertThat(db.queryForObject("select count(*) from app_lm_workspace_member where user_id = ?::uuid",
+                Integer.class, serviceUserId)).as("no membership, so no roster, seat or picker").isZero();
+
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"%s\",\"password\":\"anything\"}".formatted(account.get("email"))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Uncava-On-Behalf-Of narrows a workspace key to a member's own reach, and is refused from a personal key")
+    void onBehalfOfOnlyNarrows() throws Exception {
+        String admin = adminOf(domain);
+        String finance = project(admin, "Chief Financial Officer");
+        String retail = project(admin, "Head of Retail");
+        String financeCandidate = map(admin, finance, capture(admin, finance, "ACWA Power"), "Layla Haddad");
+        String retailCandidate = map(admin, retail, capture(admin, retail, "Majid Al Futtaim"), "Omar Saleh");
+        String sara = seatedResearcher(admin, retail);
+        String saraId = workspaceMemberUserId(admin, "sara@" + domain);
+        allowWrites(admin, true, false);
+        String service = secret(admin, """
+                {"name":"ATS sync","kind":"SERVICE","scopes":["candidates:write"]}""");
+
+        assertThat(send(put(PROJECTS + "/" + finance + "/candidates/" + financeCandidate + "/status")
+                        .header("Uncava-On-Behalf-Of", saraId), service, "{\"status\":\"contacted\"}", 403)
+                .get("code").asText()).as("Sara has no seat on Finance").isEqualTo("FORBIDDEN");
+        send(put(PROJECTS + "/" + retail + "/candidates/" + retailCandidate + "/status")
+                .header("Uncava-On-Behalf-Of", saraId), service, "{\"status\":\"contacted\"}", 200);
+        assertThat(db.queryForObject("""
+                select count(*) from app_lm_person_activity where project_id = ?::uuid and actor_user_id = ?::uuid""",
+                Integer.class, retail, saraId)).as("the change is Sara's").isPositive();
+        assertThat(db.queryForObject("""
+                select metadata->>'onBehalfOf' from app_lm_audit_event
+                where event_type = 'CAPABILITY_CALL' and target_id = ? and outcome = 'SUCCESS'""",
+                String.class, retail)).isEqualTo(saraId);
+        assertThat(send(put(PROJECTS + "/" + retail + "/candidates/" + retailCandidate + "/status")
+                        .header("Uncava-On-Behalf-Of", UUID.randomUUID().toString()), service,
+                "{\"status\":\"engaged\"}", 400).get("code").asText()).isEqualTo("API_KEY_ON_BEHALF_OF_INVALID");
+
+        String saraKey = secret(sara, """
+                {"name":"Sara's sync","scopes":["candidates:write"]}""");
+        assertThat(send(put(PROJECTS + "/" + retail + "/candidates/" + retailCandidate + "/status")
+                        .header("Uncava-On-Behalf-Of", saraId), saraKey, "{\"status\":\"engaged\"}", 400)
+                .get("code").asText()).as("a personal key acts for its owner alone")
+                .isEqualTo("API_KEY_ON_BEHALF_OF_INVALID");
+    }
+
+    private String workspaceMemberUserId(String admin, String email) throws Exception {
+        return db.queryForObject("select id::text from app_lm_user where email = ?", String.class, email);
     }
 
     @Test

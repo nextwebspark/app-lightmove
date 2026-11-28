@@ -277,9 +277,12 @@ workspace admin's switch for that door (`app_lm_workspace.public_api_writes_allo
 by default, and apart, since an AI app is a different risk from a script), then the owner's live `ProjectAction` — the
 action the SPA's route asks, re-read every call. The order is deliberate: a caller the switch or scope refuses learns
 nothing about the position, and a removal's `If-Match` is read only past the gate. A write brings its read, so a key
-never changes what it cannot read back. Two things are held back on purpose until their pieces exist: a **workspace key
-holds no write** (it has no user to attribute a change to; it waits for a service account of its own), and an **OAuth
-grant holds no write** (the consent screen offers reads only, so the step-up filter never sends a client to ask for a
+never changes what it cannot read back. A **workspace key writes as its own service account** (V250): an `app_lm_user` row of
+kind `SERVICE`, named after the key, with no password, an address under `.invalid` and no membership — so every
+`created_by` and activity line has someone to name, and nothing signs in as it or reaches a roster, a seat count or a
+picker (a password reset skips it). It works every position of its workspace and runs none of them: the gate grants it
+`WORK_VIEW`/`WORK_EXECUTE` alone. `Uncava-On-Behalf-Of` narrows it to an active staff member's own reach and puts the
+change in their name; it never widens, and a personal key may not send it. An **OAuth grant holds no write** still (the consent screen offers reads only, so the step-up filter never sends a client to ask for a
 scope no consent grants — the tool guard answers in a result instead). MCP offers **no removal**: a destructive tool
 waits for a confirmation the user gives the server, never one the model can give itself. `CapabilityCatalog` refuses
 the start on a capability the gate could not check, and `docs/public-api/capabilities.json` is its reviewed snapshot.

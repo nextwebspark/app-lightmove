@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **increment 1 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
+Status: **increments 1 and 2 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -577,19 +577,41 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
   It comes with the next batch of scopes.
 - **No `Idempotency-Key` yet (§5.8).** Every write so far is a `PUT` or a `DELETE`, which a client may retry. The key
   arrives with the first `POST`.
-- **Workspace keys and OAuth grants hold no write.** Increment 2 brings service accounts (§5.6). OAuth writes wait
+- **Workspace keys and OAuth grants hold no write.** Increment 2 brought service accounts (§5.6). OAuth writes wait
   for the consent screen's mockup (§5.4).
 - **Reads have not moved onto the catalog yet (Phase 0).** `PublicReadService` and the read tools are unchanged, and
   so are their contracts.
 - **The assistant is untouched.** It waits for Spring AI 2.1's `requiresConfirmation` (§5.5).
 
+### Increment 2 (built): service accounts
+
+- **V250.** `app_lm_user.kind` (`PERSON` or `SERVICE`) and `app_lm_api_key.service_user_id`.
+  - A workspace key's account is made with the key.
+  - Every existing workspace key was given one in the migration (checked against a seeded pre-V250 key).
+  - The account has no password, an `.invalid` address and no membership.
+  - A password reset skips it, and sign-in can never match it.
+- **Workspace-key writes.** A workspace key may hold write scopes.
+  - `CapabilityGate` answers it from its scopes alone: any position of its workspace, `WORK_VIEW`/`WORK_EXECUTE`, and
+    nothing that runs a position.
+  - Its changes are attributed to its account on REST and MCP alike.
+- **`Uncava-On-Behalf-Of`.**
+  - A workspace key's writes may name an active staff member. The call then runs under that member's live
+    permissions, and the change is in their name.
+  - The audit line keeps the key as the credential, with `onBehalfOf`.
+  - Refused from a personal key or for a non-member (`API_KEY_ON_BEHALF_OF_INVALID`).
+  - Resolved in the gate after the scope and the switch, so a refused caller learns nothing.
+- **Tests.**
+  - `PublicApiWriteIntegrationTest`:
+    - `workspaceKeyWritesAsItsServiceAccount`: attribution, no membership, sign-in refused;
+    - `onBehalfOfOnlyNarrows`.
+  - `McpWriteToolsIntegrationTest.workspaceKeyWritesAsItsServiceAccount`.
+
 ### Next increments, in order
 
-1. **Service accounts** (§5.6) and workspace-key writes, plus `Uncava-On-Behalf-Of`.
-2. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and
+1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and
    OAuth writes with step-up. All need mockups first.
-3. **The first `POST`s.** Add an executive and add a company from the universe, with `Idempotency-Key`. Move scopes
+2. **The first `POST`s.** Add an executive and add a company from the universe, with `Idempotency-Key`. Move scopes
    onto the catalog table.
-4. **Reads onto the catalog.** Then `OperationAuthorizationMatrixTest` across every capability.
-5. **The assistant.** Spring AI 2.1, its write tools from the catalog, and the generalised confirmation card.
-6. **Phases 2–6** as written in §7.
+3. **Reads onto the catalog.** Then `OperationAuthorizationMatrixTest` across every capability.
+4. **The assistant.** Spring AI 2.1, its write tools from the catalog, and the generalised confirmation card.
+5. **Phases 2–6** as written in §7.

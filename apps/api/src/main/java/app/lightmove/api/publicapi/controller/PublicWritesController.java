@@ -13,6 +13,7 @@ import app.lightmove.api.publicapi.dto.PublicStageChange;
 import app.lightmove.api.publicapi.dto.PublicStatusChange;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -66,6 +67,10 @@ public class PublicWritesController {
                     + "with a reason and note where that status asks for them, exactly as the status pill does.")
     @ApiResponse(responseCode = "200", description = "The executive as they now stand",
             headers = @Header(name = HttpHeaders.ETAG, description = "The executive's new version"))
+    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
+            description = "A workspace key only: the user id of an active staff member this change is made for. "
+                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
+            schema = @Schema(type = "string", format = "uuid"))
     public ResponseEntity<PublicCandidate> changeStatus(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -82,6 +87,10 @@ public class PublicWritesController {
                     + "executives stay where they are.")
     @ApiResponse(responseCode = "200", description = "The executive at their new stage",
             headers = @Header(name = HttpHeaders.ETAG, description = "The executive's new version"))
+    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
+            description = "A workspace key only: the user id of an active staff member this change is made for. "
+                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
+            schema = @Schema(type = "string", format = "uuid"))
     public ResponseEntity<PublicCandidate> moveCandidateStage(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -102,6 +111,10 @@ public class PublicWritesController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
     @ApiResponse(responseCode = "428", description = "No If-Match was sent (PRECONDITION_REQUIRED)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
+    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
+            description = "A workspace key only: the user id of an active staff member this change is made for. "
+                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
+            schema = @Schema(type = "string", format = "uuid"))
     public ResponseEntity<Void> removeCandidate(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,
@@ -119,6 +132,10 @@ public class PublicWritesController {
             description = "Needs `companies:write`. The executives still at the company's old stage move with it, "
                     + "as a drag on the Companies board does; anyone moved on their own stays put.")
     @ApiResponse(responseCode = "200", description = "The company at its new stage")
+    @Parameter(in = ParameterIn.HEADER, name = CapabilityCallers.ON_BEHALF_OF, required = false,
+            description = "A workspace key only: the user id of an active staff member this change is made for. "
+                    + "It is checked against their own access and recorded as theirs; it never widens the key's.",
+            schema = @Schema(type = "string", format = "uuid"))
     public PublicCompany moveCompanyStage(
             @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
             @Parameter(description = "The position's id") @PathVariable UUID projectId,

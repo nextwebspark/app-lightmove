@@ -79,6 +79,25 @@ class McpWriteToolsIntegrationTest extends McpFlowSupport {
     }
 
     @Test
+    @DisplayName("a workspace key's write over MCP is its service account's, on any position of its workspace")
+    void workspaceKeyWritesAsItsServiceAccount() throws Exception {
+        String admin = adminOf(domain);
+        String projectId = project(admin, "Chief Financial Officer");
+        String candidateId = mapped(admin, projectId, capture(admin, projectId, "ACWA Power"), "Layla Haddad");
+        allowWrites(admin, false, true);
+        String key = serviceKeyOf(admin, "candidates:write", "mcp:use");
+
+        assertThat(resultOf(tool(key, "uncava_move_candidate_stage", """
+                {"positionId":"%s","candidateId":"%s","stage":"declined"}""".formatted(projectId, candidateId)))
+                .get("fullName").asText()).isEqualTo("Layla Haddad");
+        assertThat(spaCandidate(admin, projectId, candidateId).get("triageStatus").asText()).isEqualTo("declined");
+        assertThat(db.queryForObject("""
+                select u.full_name from app_lm_audit_event a join app_lm_user u on u.id = a.actor_user_id
+                where a.event_type = 'CAPABILITY_CALL' and a.target_id = ? and a.outcome = 'SUCCESS'""",
+                String.class, projectId)).isEqualTo("MCP test (workspace key)");
+    }
+
+    @Test
     @DisplayName("a refusal is one plain sentence: no write scope, an unknown executive, a bad stage, no seat")
     void refusals() throws Exception {
         String admin = adminOf(domain);

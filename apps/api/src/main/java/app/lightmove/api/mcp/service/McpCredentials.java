@@ -52,7 +52,7 @@ public class McpCredentials {
             throw refused("The connection has ended");
         }
         return new McpCallerAuthentication(new McpCaller(McpCredentialKind.OAUTH, userId.get(), workspaceId.get(),
-                scopesOf(token.getClaim("scope")), token.getClaimAsString("client_id"), grantId.get()));
+                scopesOf(token.getClaim("scope")), token.getClaimAsString("client_id"), grantId.get(), null));
     }
 
     /** A key reaches the MCP server only once its owner opted it in. */
@@ -61,7 +61,7 @@ public class McpCredentials {
             throw refused("This key is not enabled for MCP");
         }
         return new McpCallerAuthentication(new McpCaller(McpCredentialKind.API_KEY, key.ownerUserId(),
-                key.workspaceId(), dataScopesAmong(key::holds), null, key.keyId()));
+                key.workspaceId(), dataScopesAmong(key::holds), null, key.keyId(), key.serviceUserId()));
     }
 
     /** The granted scopes, as an array or a space-separated string; anything this build does not know is dropped. */

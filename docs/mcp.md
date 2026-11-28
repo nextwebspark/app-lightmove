@@ -165,7 +165,8 @@ schema, with the same JSON as text for clients that read only text.
 | `uncava_move_company_stage` | A company's stage, with its executives still at its old stage | `companies:write` |
 
 - **Keys only, for now.** The consent screen offers reads alone, so an OAuth connection is told it cannot make the
-  change. Make a personal key with `mcp:use` and the write scope instead.
+  change. Make a key with `mcp:use` and the write scope instead. A personal key changes as you; a workspace key changes
+  any position as its own service account, named after the key.
 - **The workspace decides.** An admin allows changes through AI apps apart from changes through API keys
   (`PUT /api/v1/workspace/external-writes`, `{"publicApi": false, "mcp": true}`). Both are off until then.
 - **Never more than you could do.** The change is checked against your access to the position on every call, as

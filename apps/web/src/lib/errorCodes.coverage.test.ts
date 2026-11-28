@@ -15,7 +15,7 @@ const HANDLED_ELSEWHERE: Record<string, string> = {
   EXTERNAL_WRITES_DISABLED: "public API and MCP writes only",
   PRECONDITION_REQUIRED: "public API only: a removal sent without If-Match",
   PRECONDITION_FAILED: "public API only: an If-Match the record has moved past",
-  API_KEY_WORKSPACE_WRITE_UNAVAILABLE: "a write scope on a workspace key, which the key dialog does not offer",
+  API_KEY_ON_BEHALF_OF_INVALID: "public API only: a workspace key's Uncava-On-Behalf-Of header",
   MCP_CREDENTIAL_INVALID: "MCP server only",
   MCP_SCOPE_INSUFFICIENT: "MCP server only",
   MCP_REQUEST_TOO_LARGE: "MCP server only",

@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -38,6 +39,10 @@ public class ApiKey extends BaseEntity {
 
     @Column(name = "created_by", updatable = false)
     private UUID createdBy;
+
+    /** A workspace key's own account (V250), which every change it makes names; none for a personal key. */
+    @Column(name = "service_user_id", updatable = false)
+    private UUID serviceUserId;
 
     @Column(name = "name", nullable = false, length = MAX_NAME)
     private String name;
@@ -72,12 +77,16 @@ public class ApiKey extends BaseEntity {
     @Column(name = "revoked_reason", length = 32)
     private ApiKeyRevokeReason revokedReason;
 
-    public static ApiKey issued(UUID workspaceId, ApiKeyKind kind, UUID createdBy, String name, MintedApiKey minted,
-                                List<ApiKeyScope> scopes, Instant expiresAt) {
+    public static ApiKey issued(UUID workspaceId, ApiKeyKind kind, UUID createdBy, @Nullable UUID serviceUserId,
+                                String name, MintedApiKey minted, List<ApiKeyScope> scopes, Instant expiresAt) {
+        if ((kind == ApiKeyKind.SERVICE) != (serviceUserId != null)) {
+            throw new IllegalArgumentException("A workspace key, and only one, has a service account");
+        }
         ApiKey key = new ApiKey();
         key.workspaceId = workspaceId;
         key.kind = kind;
         key.ownerUserId = kind == ApiKeyKind.PERSONAL ? createdBy : null;
+        key.serviceUserId = serviceUserId;
         key.createdBy = createdBy;
         key.name = name;
         key.tokenHash = minted.hash();

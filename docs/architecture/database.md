@@ -833,3 +833,10 @@ key's scope CHECK widens to `candidates:write` and `companies:write`, held only 
 reads until it acts as a service account of its own); `app_lm_oauth_client` keeps V217's read-only list. Two booleans
 on `app_lm_workspace`, `public_api_writes_allowed` and `mcp_writes_allowed`, both `false` for every workspace, existing
 and new: the admin's switch for each door (`ExternalWriteSettingsService`), read by `CapabilityGate` on every write.
+
+V250 gives a workspace key a service account (`docs/architecture/api-mcp-write-access-plan.md` §5.6).
+`app_lm_user.kind` is `PERSON` or `SERVICE`; a `SERVICE` row has no password and an address under
+`service.uncava.invalid` (both by CHECK), is `ACTIVE`, and holds no membership, so it is in no roster, seat count or
+picker. `app_lm_api_key.service_user_id` names it, set exactly when the key is `SERVICE` (CHECK) and unique; every
+workspace key made before V250 was given one in the migration. The scope CHECK drops V249's personal-only rule for the
+write scopes.

@@ -66,9 +66,6 @@ public class ApiKeyService {
             access.requireAction(actorId, workspaceId, WorkspaceAction.WORKSPACE_MANAGE);
         }
         List<ApiKeyScope> scopes = scopesOf(request.scopes());
-        if (kind == ApiKeyKind.SERVICE && scopes.stream().anyMatch(ApiKeyScope::isWrite)) {
-            throw ApiException.of(ErrorCode.API_KEY_WORKSPACE_WRITE_UNAVAILABLE);
-        }
         Instant now = clock.instant();
         Instant expiresAt = now.plus(termOf(request.expiresInDays()));
         if (kind == ApiKeyKind.PERSONAL) {
@@ -79,7 +76,9 @@ public class ApiKeyService {
         }
 
         MintedApiKey minted = ApiKeySecrets.mint(kind);
-        ApiKey key = keys.save(ApiKey.issued(workspaceId, kind, actorId, request.name().strip(), minted, scopes,
+        String name = request.name().strip();
+        UUID serviceUserId = kind == ApiKeyKind.SERVICE ? users.save(User.serviceAccountFor(name)).getId() : null;
+        ApiKey key = keys.save(ApiKey.issued(workspaceId, kind, actorId, serviceUserId, name, minted, scopes,
                 expiresAt));
 
         audit.event(WorkspaceEventType.API_KEY_CREATED).actor(actorId).workspace(workspaceId)
