@@ -2,6 +2,7 @@ package app.lightmove.api.core.security.model;
 import app.lightmove.api.common.time.constant.DateFormatStyle;
 import app.lightmove.api.common.time.constant.TimeFormatStyle;
 import app.lightmove.api.core.persistence.model.BaseEntity;
+import app.lightmove.api.core.security.constant.UserKind;
 import app.lightmove.api.core.security.constant.UserStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,6 +26,9 @@ public class User extends BaseEntity {
 
     /** What a deleted account is called wherever its old rows are drawn. */
     public static final String FORMER_MEMBER_NAME = "Former member";
+
+    /** RFC 6761's reserved domain: mail to it is never delivered, so no reset or invitation ever reaches anyone. */
+    public static final String SERVICE_ACCOUNT_DOMAIN = "service.uncava.invalid";
 
     /** V25's reserved source: the person's own photo, or their removal of one. No registration id may take it. */
     public static final String UPLOADED_AVATAR_SOURCE = "USER";
@@ -97,6 +101,10 @@ public class User extends BaseEntity {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "kind", nullable = false, length = 16, updatable = false)
+    private UserKind kind = UserKind.PERSON;
+
     @Column(name = "failed_login_attempts", nullable = false)
     private int failedLoginAttempts;
 
@@ -149,6 +157,24 @@ public class User extends BaseEntity {
      */
     public boolean isAvatarEditable() {
         return true;
+    }
+
+    /**
+     * A workspace key's own account (V250): changes the key makes are attributed to it. No password and an address
+     * under {@code .invalid}, so it can neither sign in nor be sent a reset; it is given no membership.
+     */
+    public static User serviceAccountFor(String keyName) {
+        User user = new User();
+        user.email = "svc-" + UUID.randomUUID() + "@" + SERVICE_ACCOUNT_DOMAIN;
+        user.fullName = keyName + " (workspace key)";
+        user.status = UserStatus.ACTIVE;
+        user.emailVerifiedAt = Instant.now();
+        user.kind = UserKind.SERVICE;
+        return user;
+    }
+
+    public boolean isServiceAccount() {
+        return kind == UserKind.SERVICE;
     }
 
     /** The caller hashes; the domain never sees a plaintext credential. */

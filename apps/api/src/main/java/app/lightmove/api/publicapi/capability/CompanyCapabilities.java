@@ -32,7 +32,7 @@ public class CompanyCapabilities {
             action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP})
     public PublicCompany moveStage(CapabilityCaller caller, UUID projectId, UUID companyId, PublicStageChange change,
                                    @Nullable HttpServletRequest origin) {
-        companies.update(caller.userId(), caller.workspaceId(), projectId, companyId,
+        companies.update(caller.actorUserId(), caller.workspaceId(), projectId, companyId,
                 new UpdateTriageCompanyRequest(change.stage(), null, null), origin);
         return reads.companyOf(CapabilityCallers.readerOf(caller), projectId, companyId);
     }

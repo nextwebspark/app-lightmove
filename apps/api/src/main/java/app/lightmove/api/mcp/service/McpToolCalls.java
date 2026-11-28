@@ -100,9 +100,10 @@ public class McpToolCalls {
     public static CapabilityCaller capabilityCallerOf(McpTransportContext context) {
         McpCaller caller = callerOf(context);
         McpCallOrigin origin = context.get(McpCallOrigin.CONTEXT_KEY) instanceof McpCallOrigin found ? found : null;
-        return new CapabilityCaller(caller.workspaceId(), caller.userId(),
+        boolean service = caller.serviceUserId() != null;
+        return new CapabilityCaller(caller.workspaceId(), service ? caller.serviceUserId() : caller.userId(), service,
                 caller.credentialKind() == McpCredentialKind.OAUTH ? CallerVia.MCP_OAUTH : CallerVia.MCP_API_KEY,
-                caller.credentialId(), caller.clientId(), caller.scopes(),
+                caller.credentialId(), caller.clientId(), caller.scopes(), null,
                 origin == null ? null : origin.ipAddress(), origin == null ? null : origin.userAgent());
     }
 

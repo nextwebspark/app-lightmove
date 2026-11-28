@@ -7,6 +7,7 @@ import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.rbac.ProjectAccess;
 import app.lightmove.api.core.security.rbac.ProjectAction;
+import app.lightmove.api.core.security.rbac.WorkspaceAccess;
 import app.lightmove.api.core.tenant.WorkspaceScope;
 import app.lightmove.api.project.repository.ProjectRepository;
 import jakarta.validation.ConstraintViolation;
@@ -37,6 +38,7 @@ import org.springframework.stereotype.Component;
 public class CapabilityGate {
 
     private final ProjectAccess projectAccess;
+    private final WorkspaceAccess workspaceAccess;
     private final ProjectRepository projects;
     private final ExternalWritePolicy policy;
     private final LightMoveProperties properties;
@@ -59,8 +61,9 @@ public class CapabilityGate {
         try {
             // The caller's workspace by name: an MCP tool may run off the request's thread, where no principal is.
             Object result = WorkspaceScope.call(caller.workspaceId(), () -> {
-                authorize(capability, caller, projectId);
+                CapabilityCaller effective = authorize(capability, caller, projectId);
                 validate(arguments);
+                arguments[0] = effective;
                 return proceed(invocation);
             });
             record(capability, caller, projectId, started).record();
@@ -74,20 +77,14 @@ public class CapabilityGate {
         }
     }
 
-    private void authorize(Capability capability, CapabilityCaller caller, UUID projectId) {
+    /** The caller the body runs as: the one that came, or a workspace key narrowed to the member it acts for. */
+    private CapabilityCaller authorize(Capability capability, CapabilityCaller caller, UUID projectId) {
         CapabilitySurface surface = caller.via().surface();
         if (Arrays.stream(capability.surfaces()).noneMatch(surface::equals)) {
             throw new IllegalStateException(capability.name() + " is not offered on " + surface);
         }
-        if (capability.risk().writes()) {
-            if (!writesSwitchedOn(surface)) {
-                throw ApiException.of(ErrorCode.NOT_FOUND);
-            }
-            // A workspace key writes once it acts as a service account of its own; until then it never may.
-            if (caller.isService()) {
-                throw ApiException.withProperty(ErrorCode.API_KEY_SCOPE_MISSING, "requiredScope",
-                        capability.scope().value());
-            }
+        if (capability.risk().writes() && !writesSwitchedOn(surface)) {
+            throw ApiException.of(ErrorCode.NOT_FOUND);
         }
         if (!caller.holds(capability.scope())) {
             throw ApiException.withProperty(ErrorCode.API_KEY_SCOPE_MISSING, "requiredScope",
@@ -96,14 +93,30 @@ public class CapabilityGate {
         if (capability.risk().writes() && !policy.allowsWrites(caller.workspaceId(), surface)) {
             throw ApiException.of(ErrorCode.EXTERNAL_WRITES_DISABLED);
         }
-        if (caller.isService()) {
-            if (capability.action() != ProjectAction.WORK_VIEW) {
+        CapabilityCaller effective = onBehalfOf(caller);
+        if (effective.actsForWorkspace()) {
+            // A workspace key works every position of its workspace, as its scopes allow, and runs none of them.
+            if (capability.action() != ProjectAction.WORK_VIEW && capability.action() != ProjectAction.WORK_EXECUTE) {
                 throw ApiException.of(ErrorCode.FORBIDDEN);
             }
-            projects.requireInWorkspace(projectId, caller.workspaceId());
+            projects.requireInWorkspace(projectId, effective.workspaceId());
         } else {
-            projectAccess.requireAction(caller.userId(), caller.workspaceId(), projectId, capability.action());
+            projectAccess.requireAction(effective.actorUserId(), effective.workspaceId(), projectId,
+                    capability.action());
         }
+        return effective;
+    }
+
+    /** Narrows, never widens: the member must be active staff here, and their own permissions then bound the call. */
+    private CapabilityCaller onBehalfOf(CapabilityCaller caller) {
+        UUID member = caller.onBehalfOf();
+        if (member == null) {
+            return caller;
+        }
+        if (!caller.actsForWorkspace() || !workspaceAccess.isStaff(member, caller.workspaceId())) {
+            throw ApiException.of(ErrorCode.API_KEY_ON_BEHALF_OF_INVALID);
+        }
+        return caller.actingFor(member);
     }
 
     private boolean writesSwitchedOn(CapabilitySurface surface) {
@@ -141,7 +154,7 @@ public class CapabilityGate {
     private AuditService.Builder record(Capability capability, CapabilityCaller caller, UUID projectId,
                                         Instant started) {
         return audit.event(ProjectEventType.CAPABILITY_CALL)
-                .actor(caller.userId())
+                .actor(caller.actorUserId())
                 .workspace(caller.workspaceId())
                 .target(AuditService.PROJECT_TARGET, projectId)
                 .origin(caller.ipAddress(), caller.userAgent())
@@ -149,6 +162,7 @@ public class CapabilityGate {
                 .detail("via", caller.via().name())
                 .detail("credentialId", caller.credentialId().toString())
                 .detailIfPresent("clientId", caller.clientId())
+                .detailIfPresent("onBehalfOf", caller.onBehalfOf() == null ? null : caller.onBehalfOf().toString())
                 .detail("latencyMs", Duration.between(started, clock.instant()).toMillis());
     }
 }

@@ -37,7 +37,7 @@ public class CandidateCapabilities {
             action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP})
     public Versioned<PublicCandidate> changeStatus(CapabilityCaller caller, UUID projectId, UUID candidateId,
                                                    PublicStatusChange change, @Nullable HttpServletRequest origin) {
-        candidates.changeStatus(caller.userId(), caller.workspaceId(), projectId, candidateId,
+        candidates.changeStatus(caller.actorUserId(), caller.workspaceId(), projectId, candidateId,
                 new UpdateCandidateStatusRequest(change.status(), change.reasonId(), change.note()), origin);
         return readBack(caller, projectId, candidateId);
     }
@@ -46,7 +46,7 @@ public class CandidateCapabilities {
             action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP})
     public Versioned<PublicCandidate> moveStage(CapabilityCaller caller, UUID projectId, UUID candidateId,
                                                 PublicStageChange change, @Nullable HttpServletRequest origin) {
-        candidates.changeTriageStatus(caller.userId(), caller.workspaceId(), projectId, candidateId,
+        candidates.changeTriageStatus(caller.actorUserId(), caller.workspaceId(), projectId, candidateId,
                 new UpdateCandidateTriageStatusRequest(change.stage()), origin);
         return readBack(caller, projectId, candidateId);
     }
@@ -56,7 +56,7 @@ public class CandidateCapabilities {
             action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.DESTRUCTIVE, surfaces = PUBLIC_API)
     public void remove(CapabilityCaller caller, UUID projectId, UUID candidateId, IfMatch ifMatch,
                        @Nullable HttpServletRequest origin) {
-        candidates.remove(caller.userId(), caller.workspaceId(), projectId, candidateId, false, false,
+        candidates.remove(caller.actorUserId(), caller.workspaceId(), projectId, candidateId, false, false,
                 ifMatch.requiredVersion(), origin);
     }
 
