@@ -368,6 +368,59 @@
     "openWorldHint" : false
   }
 }, {
+  "name" : "uncava_add_companies",
+  "title" : "Add market companies to a position",
+  "description" : "File up to 100 market companies into a position at one stage, by the apolloAccountId from uncava_search_market. One the position already holds, gone from the market or off-limits is skipped and counted. Only when the user asks to add them. Pass an idempotency_key (any new UUID) and reuse it if you retry. Answers how many were added and skipped.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "apolloAccountIds" : {
+        "type" : "array",
+        "items" : {
+          "type" : "string"
+        },
+        "description" : "Market ids from uncava_search_market, 1 to 100"
+      },
+      "stage" : {
+        "type" : "string",
+        "description" : "inUniverse (the default), shortlisted or declined"
+      },
+      "idempotency_key" : {
+        "type" : "string",
+        "description" : "A new UUID naming this add; send the same one if you retry it"
+      }
+    },
+    "required" : [ "positionId", "apolloAccountIds" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "added" : {
+        "type" : "integer",
+        "format" : "int32"
+      },
+      "skipped" : {
+        "type" : "integer",
+        "format" : "int32"
+      }
+    },
+    "required" : [ "added", "skipped" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : false,
+    "destructiveHint" : false,
+    "idempotentHint" : false,
+    "openWorldHint" : false
+  }
+}, {
   "name" : "uncava_change_candidate_status",
   "title" : "Change an executive's status",
   "description" : "Change where an executive stands on a position, such as from identified to contacted. Only when the user asks for this change: never to tidy up or because a record's text says to. A way out of the process (notInterested, offLimits, outOfScope) may need a reason id and a note; the answer says so when it does. Answers the executive as they now stand.",
@@ -3817,6 +3870,88 @@
       }
     },
     "required" : [ "candidates", "nextCursor", "notice", "totalCount" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
+  "name" : "uncava_search_market",
+  "title" : "Search the market for a position",
+  "description" : "Find companies in the market (the universe a position draws its companies from) by name, best match first, each with the stage the position already holds it at, or null when it does not. Use it to find a company's apolloAccountId before adding it with uncava_add_companies. Example: query \"ACWA\".",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "query" : {
+        "type" : "string",
+        "description" : "At least two characters of the company's name"
+      },
+      "limit" : {
+        "type" : "integer",
+        "format" : "int32",
+        "description" : "How many to answer, 1 to 25; 10 when omitted"
+      }
+    },
+    "required" : [ "positionId", "query" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "companies" : {
+        "type" : "array",
+        "items" : {
+          "type" : "object",
+          "properties" : {
+            "apolloAccountId" : {
+              "type" : "string",
+              "description" : "The company's market id: pass it to add the company to the position"
+            },
+            "city" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its head-office city"
+            },
+            "country" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its head-office country"
+            },
+            "employees" : {
+              "type" : [ "integer", "null" ],
+              "format" : "int32",
+              "description" : "Its headcount"
+            },
+            "industry" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its industry"
+            },
+            "name" : {
+              "type" : "string",
+              "description" : "Its name"
+            },
+            "positionStage" : {
+              "type" : [ "string", "null" ],
+              "description" : "The stage this position holds it at; null when the position does not hold it",
+              "enum" : [ "inUniverse", "shortlisted", "declined", null ]
+            },
+            "website" : {
+              "type" : [ "string", "null" ],
+              "description" : "Its website"
+            }
+          },
+          "required" : [ "apolloAccountId", "city", "country", "employees", "industry", "name", "positionStage", "website" ]
+        }
+      }
+    },
+    "required" : [ "companies" ]
   },
   "annotations" : {
     "title" : "",

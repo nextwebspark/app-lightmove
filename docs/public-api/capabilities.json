@@ -23,9 +23,21 @@
   "risk" : "DESTRUCTIVE",
   "surfaces" : [ "PUBLIC_API" ]
 }, {
+  "name" : "companies.add",
+  "scope" : "companies:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
   "name" : "companies.move_stage",
   "scope" : "companies:write",
   "action" : "WORK_EXECUTE",
   "risk" : "UPDATE",
   "surfaces" : [ "PUBLIC_API", "MCP", "ASSISTANT" ]
+}, {
+  "name" : "companies.search_market",
+  "scope" : "companies:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
 } ]

@@ -110,7 +110,7 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `candidates.compensation:read` | Fills an executive's `compensation` (the package). Personal data |
 | `candidates.demographics:read` | Fills an executive's `gender` and `nationality`. Personal data; nationality can reveal ethnic origin (#922) |
 | `candidates:write` | Changes an executive's status and stage, and removes them from a position. Brings `candidates:read` |
-| `companies:write` | Changes a company's stage. Brings `companies:read` |
+| `companies:write` | Adds market companies to a position and changes a company's stage. Brings `companies:read` |
 
 - **Personal data:** without its scope, `contacts`, `compensation`, `gender` or `nationality` is `null`. It is never left out of the
   response, so a client can tell "not allowed" from "a field that does not exist".
@@ -143,6 +143,8 @@ ignore it.
 | `PUT /projects/{projectId}/candidates/{candidateId}/status` | `candidates:write` | `{ "status", "reasonId"?, "note"? }`: the executive's new status, with a reason and note where that status asks for them |
 | `PUT /projects/{projectId}/candidates/{candidateId}/stage` | `candidates:write` | `{ "stage" }`: moves this executive alone to `inUniverse`, `shortlisted` or `declined` |
 | `DELETE /projects/{projectId}/candidates/{candidateId}` | `candidates:write` | Removes the position's research on the person. Needs `If-Match` |
+| `GET /projects/{projectId}/market/companies?q=&limit=` | `companies:read` | The market's companies whose name matches, best first, each with the `positionStage` this position holds it at, or null |
+| `POST /projects/{projectId}/companies` | `companies:write` | `{ "apolloAccountIds": [...], "stage"? }`: files up to 100 market companies at one stage, as Strategy does. Already held, gone from the market or off-limits: skipped and counted. Send `Idempotency-Key` |
 | `PUT /projects/{projectId}/companies/{companyId}/stage` | `companies:write` | `{ "stage" }`: moves the company, with its executives still at its old stage |
 
 ```bash
