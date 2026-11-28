@@ -11,6 +11,18 @@
   "risk" : "UPDATE",
   "surfaces" : [ "PUBLIC_API", "MCP", "ASSISTANT" ]
 }, {
+  "name" : "candidates.get",
+  "scope" : "candidates:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "candidates.list",
+  "scope" : "candidates:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
   "name" : "candidates.move_stage",
   "scope" : "candidates:write",
   "action" : "WORK_EXECUTE",
@@ -27,6 +39,18 @@
   "scope" : "companies:write",
   "action" : "WORK_EXECUTE",
   "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "companies.get",
+  "scope" : "companies:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "companies.list",
+  "scope" : "companies:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
 }, {
   "name" : "companies.move_stage",
@@ -65,10 +89,28 @@
   "risk" : "ADDITIVE",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
 }, {
+  "name" : "projects.get",
+  "scope" : "projects:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "projects.list",
+  "scope" : "projects:read",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
   "name" : "projects.set_target_date",
   "scope" : "projects:write",
   "action" : "PROJECT_EDIT",
   "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "projects.summary",
+  "scope" : "projects:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
 }, {
   "name" : "tasks.change_status",
@@ -86,6 +128,12 @@
   "name" : "tasks.list",
   "scope" : "tasks:read",
   "action" : "WORK_EXECUTE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "universe.get",
+  "scope" : "companies:read",
+  "action" : "WORK_VIEW",
   "risk" : "READ",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
 } ]

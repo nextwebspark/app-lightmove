@@ -68,6 +68,10 @@ public class CapabilityCatalog {
             throw new IllegalStateException("Capability " + name + " is " + capability.risk() + " behind "
                     + scope.value());
         }
+        if (Arrays.stream(capability.alsoScopes())
+                .anyMatch(also -> also == ApiKeyScope.MCP_USE || also.isWrite() != capability.risk().writes())) {
+            throw new IllegalStateException("Capability " + name + " asks a scope unlike its own as well");
+        }
         if (capability.surfaces().length == 0) {
             throw new IllegalStateException("Capability " + name + " is offered on no surface");
         }

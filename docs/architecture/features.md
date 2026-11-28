@@ -1492,7 +1492,7 @@ with Swagger UI at `/api/v1/public/docs`. Its credential is an **API key** (V114
 `WORKSPACE_MANAGE` only), with scopes and an expiry, stored as a SHA-256 hash and shown once. Keys ride their own
 security chain (an opaque-token resource server, `ApiKeyIntrospector`) and open no other route, as a session's
 token opens none of these. Every call re-reads the key and its owner: a personal key reads only positions its
-owner holds `WORK_VIEW` on (`PublicApiAuthorizer`, `@RequirePublicScope`, `@RequirePublicProjectRead`) and dies
+owner holds `WORK_VIEW` on (`ReadCapabilities` behind `CapabilityGate`, as every write is) and dies
 with their staff access; a workspace key reads its whole workspace. Each route reads through the service the
 screens use and narrows to public DTOs: `contacts` and `compensation` only with their own scopes, a model's
 unconfirmed guess sent as null, and no note, AI assessment, `added_by` or custom field ever. Every read is

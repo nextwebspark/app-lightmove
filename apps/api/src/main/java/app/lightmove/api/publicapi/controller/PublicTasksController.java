@@ -5,6 +5,7 @@ import app.lightmove.api.publicapi.capability.CapabilityCallers;
 import app.lightmove.api.publicapi.capability.TaskCapabilities;
 import app.lightmove.api.publicapi.dto.PublicNewTask;
 import app.lightmove.api.publicapi.dto.PublicProblem;
+import app.lightmove.api.publicapi.service.PublicApiReadAudit;
 import app.lightmove.api.publicapi.dto.PublicTask;
 import app.lightmove.api.publicapi.dto.PublicTaskStatusChange;
 import app.lightmove.api.publicapi.dto.PublicTasks;
@@ -58,6 +59,7 @@ public class PublicTasksController {
 
     private final TaskCapabilities tasks;
     private final CapabilityCallers callers;
+    private final PublicApiReadAudit audit;
     private final PublicIdempotency idempotency;
 
     @GetMapping("/{projectId}/candidates/{candidateId}/tasks")
@@ -69,7 +71,9 @@ public class PublicTasksController {
                             @Parameter(description = "The executive's id within the position")
                             @PathVariable UUID candidateId,
                             HttpServletRequest request) {
-        return tasks.list(callers.of(key, request), projectId, candidateId);
+        PublicTasks found = tasks.list(callers.of(key, request), projectId, candidateId);
+        audit.record(key, projectId, request, found.tasks().size());
+        return found;
     }
 
     @PostMapping(path = "/{projectId}/candidates/{candidateId}/tasks", consumes = MediaType.APPLICATION_JSON_VALUE)
