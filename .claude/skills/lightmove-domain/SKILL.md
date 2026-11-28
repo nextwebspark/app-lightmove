@@ -283,7 +283,10 @@ kind `SERVICE`, named after the key, with no password, an address under `.invali
 picker (a password reset skips it). It works every position of its workspace and runs none of them: the gate grants it
 `WORK_VIEW`/`WORK_EXECUTE` alone. `Uncava-On-Behalf-Of` narrows it to an active staff member's own reach and puts the
 change in their name; it never widens, and a personal key may not send it. An **OAuth grant holds no write** still (the consent screen offers reads only, so the step-up filter never sends a client to ask for a
-scope no consent grants — the tool guard answers in a result instead). MCP offers **no removal**: a destructive tool
+scope no consent grants — the tool guard answers in a result instead). The **assistant is a third door** onto the same capabilities (`CallerVia.ASSISTANT`, V251): its model only
+*proposes* (`ChangeProposalTools` stores a `ProposedChange` on the turn, its target found in the authorised mandate),
+and the turn's own person confirms, once, each change then running as them through the gate — so the model never
+holds a change it can make by itself, and the workspace's switches for keys and AI apps do not apply. MCP offers **no removal**: a destructive tool
 waits for a confirmation the user gives the server, never one the model can give itself. `CapabilityCatalog` refuses
 the start on a capability the gate could not check, and `docs/public-api/capabilities.json` is its reviewed snapshot.
 
