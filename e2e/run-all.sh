@@ -102,6 +102,9 @@ step api/21-outreach-conversations.sh
 # The platform console with two-factor and the prompt registry on, as application-e2e.yml sets them. Leaves
 # its cast in platform.env for spa/platform.mjs.
 step api/22-platform-console.sh
+# Confidential reports: Standard's branding, then one report drafted from the record (AI is off on a new workspace),
+# created into Documents and created again. Needs no model and no PDF converter.
+step api/23-confidential-report.sh
 
 step_node spa/run.mjs
 step_node spa/roles.mjs
