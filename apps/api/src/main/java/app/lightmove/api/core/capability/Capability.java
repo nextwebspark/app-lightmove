@@ -26,6 +26,9 @@ public @interface Capability {
 
     ApiKeyScope scope();
 
+    /** Further scopes the capability needs as well, every one of them, as a stage read with its executives does. */
+    ApiKeyScope[] alsoScopes() default {};
+
     /** The project action the SPA's own route asks; none for a capability gated on a {@link #workspaceAction}. */
     ProjectAction[] action() default {};
 

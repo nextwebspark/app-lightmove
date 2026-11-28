@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **increments 1–8 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
+Status: **increments 1–9 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -718,6 +718,22 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
     without on-behalf-of; a member without a seat refused the edit; the MCP flow.
   - Two new `CapabilityCatalogTest` cases.
 
+### Increment 9 (built): every read behind the same gate
+
+- **`ReadCapabilities`.** The eight original reads are now capabilities over the same `PublicReadService` calls:
+  `projects.list`, `projects.get`, `projects.summary`, `companies.list`, `companies.get`, `candidates.list`,
+  `candidates.get` and `universe.get`.
+  - `projects.list` is gated on `PROJECT_BROWSE`. The roles that can hold a key (`ADMIN`, `MEMBER`) already hold it,
+    and a workspace key may browse without on-behalf-of.
+  - `universe.get` asks two scopes through the new `alsoScopes`.
+- **Callers.** The REST read routes and the MCP read tools now call them.
+- **Removed.** `@RequirePublicScope`, `@RequirePublicProjectRead` and `PublicApiAuthorizer`'s SpEL entry points are
+  gone. What remains of it is the MCP tools' position pre-check, which keeps their refusal sentences.
+- **Audit.** A read's success is its surface's line (`PUBLIC_API_READ`, `MCP_TOOL_CALL`); a write's, and every
+  refusal, is `CAPABILITY_CALL`. The newer REST reads (market, tasks, documents) gained their `PUBLIC_API_READ`.
+- **Proof that nothing moved for callers:** `docs/public-api/openapi.json` and `docs/mcp/tools.json` are
+  byte-identical, and every existing read test is green. Only `capabilities.json` grew.
+
 ### Next increments, in order
 
 1. **Screens.** Write scopes in Settings → API keys, the workspace switches, write scopes on the consent screen, and
@@ -725,6 +741,7 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 2. **Notes.** Company and person notes need a decision first. Notes are documented as never leaving through the API
    today (`docs/public-api.md`), so a `notes:read` scope changes a promise customers were given. `notes:write` alone is
    the smaller step. Move scopes onto the catalog table at the same time.
-3. **Reads onto the catalog.** Then `OperationAuthorizationMatrixTest` across every capability.
+3. **`OperationAuthorizationMatrixTest`** across every capability in the catalog, now that every read and write is
+   one.
 4. **The assistant's card** (with its mockup), its playbook and eval cases; then more capabilities on its surface.
 5. **Phases 2–6** as written in §7.

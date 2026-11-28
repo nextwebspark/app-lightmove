@@ -7,7 +7,9 @@ import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.rbac.ProjectAccess;
 import app.lightmove.api.core.security.rbac.ProjectAction;
+import app.lightmove.api.core.security.apikey.ApiKeyScope;
 import app.lightmove.api.core.security.rbac.WorkspaceAccess;
+import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import app.lightmove.api.core.tenant.WorkspaceScope;
 import app.lightmove.api.project.repository.ProjectRepository;
 import jakarta.validation.ConstraintViolation;
@@ -16,7 +18,9 @@ import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -67,7 +71,11 @@ public class CapabilityGate {
                 arguments[0] = effective;
                 return proceed(invocation);
             });
-            record(capability, caller, projectId, started).record();
+            // A read's success is its surface's line (PUBLIC_API_READ, MCP_TOOL_CALL), counting the rows that left;
+            // a write's is this one, and so is every refusal.
+            if (capability.risk().writes()) {
+                record(capability, caller, projectId, started).record();
+            }
             return result;
         } catch (RuntimeException refused) {
             record(capability, caller, projectId, started).failed()
@@ -87,17 +95,22 @@ public class CapabilityGate {
         if (capability.risk().writes() && !writesSwitchedOn(surface)) {
             throw ApiException.of(ErrorCode.NOT_FOUND);
         }
-        if (!caller.holds(capability.scope())) {
-            throw ApiException.withProperty(ErrorCode.API_KEY_SCOPE_MISSING, "requiredScope",
-                    capability.scope().value());
+        for (ApiKeyScope scope : scopesOf(capability)) {
+            if (!caller.holds(scope)) {
+                throw ApiException.withProperty(ErrorCode.API_KEY_SCOPE_MISSING, "requiredScope", scope.value());
+            }
         }
         if (capability.risk().writes() && !policy.allowsWrites(caller.workspaceId(), surface)) {
             throw ApiException.of(ErrorCode.EXTERNAL_WRITES_DISABLED);
         }
         CapabilityCaller effective = onBehalfOf(caller);
         if (capability.workspaceAction().length == 1) {
-            // What no single position holds — opening one, whose creator becomes its lead — is a person's to do.
+            // What no single position holds — opening one, whose creator becomes its lead — is a person's to do. A
+            // workspace key's one exception is browsing the workspace's positions, which it reads in whole already.
             if (effective.actsForWorkspace()) {
+                if (capability.workspaceAction()[0] == WorkspaceAction.PROJECT_BROWSE && !capability.risk().writes()) {
+                    return effective;
+                }
                 throw ApiException.of(ErrorCode.API_KEY_ON_BEHALF_OF_REQUIRED);
             }
             workspaceAccess.requireAction(effective.actorUserId(), effective.workspaceId(),
@@ -127,6 +140,12 @@ public class CapabilityGate {
             throw ApiException.of(ErrorCode.API_KEY_ON_BEHALF_OF_INVALID);
         }
         return caller.actingFor(member);
+    }
+
+    private static List<ApiKeyScope> scopesOf(Capability capability) {
+        List<ApiKeyScope> scopes = new ArrayList<>(List.of(capability.scope()));
+        scopes.addAll(List.of(capability.alsoScopes()));
+        return scopes;
     }
 
     private boolean writesSwitchedOn(CapabilitySurface surface) {

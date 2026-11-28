@@ -6,6 +6,7 @@ import app.lightmove.api.publicapi.capability.DocumentCapabilities;
 import app.lightmove.api.publicapi.capability.DocumentFile;
 import app.lightmove.api.publicapi.dto.PublicDocuments;
 import app.lightmove.api.publicapi.dto.PublicProblem;
+import app.lightmove.api.publicapi.service.PublicApiReadAudit;
 import app.lightmove.api.publicapi.service.PublicIdempotency;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -69,6 +70,7 @@ public class PublicDocumentsController {
 
     private final DocumentCapabilities documents;
     private final CapabilityCallers callers;
+    private final PublicApiReadAudit audit;
     private final PublicIdempotency idempotency;
 
     @GetMapping(path = DOCUMENTS, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -80,7 +82,9 @@ public class PublicDocumentsController {
                                 @Parameter(description = "The executive's id within the position")
                                 @PathVariable UUID candidateId,
                                 HttpServletRequest request) {
-        return documents.list(callers.of(key, request), projectId, candidateId);
+        PublicDocuments found = documents.list(callers.of(key, request), projectId, candidateId);
+        audit.record(key, projectId, request, found.documents().size());
+        return found;
     }
 
     @GetMapping(DOCUMENTS + "/{documentId}/versions/{versionId}/content")
@@ -98,6 +102,7 @@ public class PublicDocumentsController {
                                              HttpServletRequest request) {
         DocumentFile file = documents.download(callers.of(key, request), projectId, candidateId, documentId,
                 versionId, request);
+        audit.record(key, projectId, request, 1);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .contentLength(file.file().sizeBytes())

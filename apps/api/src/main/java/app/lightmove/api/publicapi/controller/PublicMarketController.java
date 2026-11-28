@@ -5,6 +5,7 @@ import app.lightmove.api.publicapi.capability.CapabilityCallers;
 import app.lightmove.api.publicapi.capability.CompanyCapabilities;
 import app.lightmove.api.publicapi.dto.PublicMarketCompanies;
 import app.lightmove.api.publicapi.dto.PublicProblem;
+import app.lightmove.api.publicapi.service.PublicApiReadAudit;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -41,6 +42,7 @@ public class PublicMarketController {
 
     private final CompanyCapabilities companies;
     private final CapabilityCallers callers;
+    private final PublicApiReadAudit audit;
 
     @GetMapping("/{projectId}/market/companies")
     @Tag(name = "Companies")
@@ -58,6 +60,8 @@ public class PublicMarketController {
                     maximum = "25", defaultValue = "10"))
             @RequestParam(required = false) Integer limit,
             HttpServletRequest request) {
-        return companies.searchMarket(callers.of(key, request), projectId, query, limit);
+        PublicMarketCompanies found = companies.searchMarket(callers.of(key, request), projectId, query, limit);
+        audit.record(key, projectId, request, found.companies().size());
+        return found;
     }
 }

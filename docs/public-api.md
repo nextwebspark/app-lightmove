@@ -277,7 +277,7 @@ npx @openapitools/openapi-generator-cli generate \
   answer 404, its docs included. Existing keys are kept and work again once it is turned back on.
 - **Writes switch:** `PUBLIC_API_WRITES_ENABLED` (`deploy.yml`, default `false`) — off, every write route answers 404
   whatever a workspace allows. The test profile turns it on.
-- **Capabilities are a snapshot too.** Every write is a `@Capability` method (`publicapi/capability`) behind
+- **Capabilities are a snapshot too.** Every read and write is a `@Capability` method (`publicapi/capability`) behind
   `CapabilityGate` (`core/capability`), which checks the switch, the scope, the workspace's own switch and the owner's
   project action in that order. `CapabilityCatalogContractTest` diffs the catalog against
   `docs/public-api/capabilities.json`; after a deliberate change run

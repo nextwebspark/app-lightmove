@@ -269,7 +269,8 @@ model proposed and no researcher confirmed is sent as null: outside the product 
 Notes, the AI assessment, the nationality reading, `added_by` and custom fields never leave. Every read is an
 audit line (`PUBLIC_API_READ`) naming the key — data leaving through a key is an export.
 
-**A write is a capability, and three parties must agree to it** (V250, `docs/architecture/api-mcp-write-access-plan.md`).
+**Every public read and write is a capability** (reads since increment 9: `ReadCapabilities`, the same gate, the
+surface's own audit line for a read's success). **A write needs three parties to agree** (V250, `docs/architecture/api-mcp-write-access-plan.md`).
 Every write the public API or MCP offers is a `@Capability` method (`publicapi/capability`) calling the service the
 screens call, and `CapabilityGate` (`core/capability`) stands in front of each one: the deployment's switch for that
 door (`PUBLIC_API_WRITES_ENABLED`, `MCP_WRITES_ENABLED`; off, a 404 and no tool listed), the key's write scope, the
