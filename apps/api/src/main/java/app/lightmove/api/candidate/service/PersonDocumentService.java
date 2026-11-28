@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.candidate.constant.DocumentDownloadFormat;
 import app.lightmove.api.candidate.constant.PersonDocumentCategory;
 import app.lightmove.api.candidate.dto.PersonDocumentResponse;
 import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
@@ -7,6 +8,7 @@ import app.lightmove.api.candidate.dto.PersonDocumentVersionResponse;
 import app.lightmove.api.candidate.dto.UpdatePersonDocumentRequest;
 import app.lightmove.api.candidate.model.AttachableDocument;
 import app.lightmove.api.candidate.model.FiledPersonDocument;
+import app.lightmove.api.candidate.model.PdfDocumentFile;
 import app.lightmove.api.candidate.model.PersonDocument;
 import app.lightmove.api.candidate.model.PersonDocumentVersion;
 import app.lightmove.api.candidate.model.StagedDocumentFile;
@@ -21,6 +23,8 @@ import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.config.PersonDocumentSettings;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
+import app.lightmove.api.core.pdf.service.PdfConverter;
+import app.lightmove.api.core.ratelimit.service.RateLimitGuard;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.rbac.WorkspaceAccess;
 import app.lightmove.api.core.security.rbac.WorkspaceAction;
@@ -29,6 +33,7 @@ import app.lightmove.api.core.storage.constant.DocumentFormat;
 import app.lightmove.api.core.storage.service.DocumentStore;
 import app.lightmove.api.core.text.service.FileNameSanitizer;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -37,7 +42,6 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
@@ -82,12 +86,15 @@ public class PersonDocumentService {
     private final AuditService audit;
     private final PersonDocumentSettings settings;
     private final PositionRedaction positionRedaction;
+    private final PdfConverter pdfConverter;
+    private final RateLimitGuard rateLimit;
 
     public PersonDocumentService(PersonRepository people, PersonDocumentRepository documents,
                                  PersonDocumentVersionRepository versions, PersonDocumentWriter writer,
                                  DocumentStore store, UserRepository users, WorkspaceAccess workspaceAccess,
                                  AuditService audit, LightMoveProperties properties,
-                                 PositionRedaction positionRedaction) {
+                                 PositionRedaction positionRedaction, PdfConverter pdfConverter,
+                                 RateLimitGuard rateLimit) {
         this.people = people;
         this.documents = documents;
         this.versions = versions;
@@ -98,6 +105,8 @@ public class PersonDocumentService {
         this.audit = audit;
         this.settings = properties.personDocuments();
         this.positionRedaction = positionRedaction;
+        this.pdfConverter = pdfConverter;
+        this.rateLimit = rateLimit;
     }
 
     @Transactional(readOnly = true)
@@ -184,17 +193,31 @@ public class PersonDocumentService {
     @Transactional(readOnly = true)
     public StoredDocumentFile fileOf(UUID userId, UUID workspaceId, UUID personId, UUID documentId, UUID versionId,
                                      boolean preview, HttpServletRequest httpRequest) {
-        people.requireInWorkspace(personId, workspaceId);
-        documents.requireOnPerson(documentId, workspaceId, personId);
-        PersonDocumentVersion version = versions.findByIdAndDocumentId(versionId, documentId)
-                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
-        audit.event(ProjectEventType.PERSON_DOCUMENT_DOWNLOADED).actor(userId).workspace(workspaceId)
-                .target(PERSON_TARGET, personId).from(httpRequest)
-                .detail("documentId", documentId.toString())
-                .detail("versionId", versionId.toString())
-                .detail("preview", Boolean.toString(preview))
-                .record();
+        PersonDocumentVersion version = versionOn(workspaceId, personId, documentId, versionId);
+        recordDownload(userId, workspaceId, personId, version, preview, DocumentDownloadFormat.ORIGINAL, httpRequest);
         return version.toStoredFile(isPreviewable(version.getContentType()));
+    }
+
+    /**
+     * The version as a PDF, audited as a download: a Word, ODT or RTF file converted on the way out, a PDF as it is,
+     * anything else refused. Nothing converted is kept, and no transaction is held while the converter works.
+     */
+    public PdfDocumentFile pdfOf(UUID userId, UUID workspaceId, UUID personId, UUID documentId, UUID versionId,
+                                 HttpServletRequest httpRequest) {
+        PersonDocumentVersion version = versionOn(workspaceId, personId, documentId, versionId);
+        DocumentFormat format = DocumentFormat.ofContentType(version.getContentType())
+                .filter(accepted -> accepted == DocumentFormat.PDF || pdfConverter.converts(accepted))
+                .orElseThrow(() -> ApiException.of(ErrorCode.DOCUMENT_PDF_FORMAT_UNSUPPORTED));
+        StoredDocumentFile stored = version.toStoredFile(true);
+        String fileName = pdfNameOf(version.getFileName());
+        if (format == DocumentFormat.PDF) {
+            recordDownload(userId, workspaceId, personId, version, false, DocumentDownloadFormat.PDF, httpRequest);
+            return new PdfDocumentFile(fileName, stored.sizeBytes(), () -> open(stored));
+        }
+        rateLimit.checkDocumentPdfConversion(userId, httpRequest);
+        byte[] pdf = converted(stored, format);
+        recordDownload(userId, workspaceId, personId, version, false, DocumentDownloadFormat.PDF, httpRequest);
+        return new PdfDocumentFile(fileName, pdf.length, () -> new ByteArrayInputStream(pdf));
     }
 
     /**
@@ -216,6 +239,32 @@ public class PersonDocumentService {
             return store.open(file.storageKey());
         } catch (IOException failure) {
             throw new UncheckedIOException("could not open a stored person document", failure);
+        }
+    }
+
+    private PersonDocumentVersion versionOn(UUID workspaceId, UUID personId, UUID documentId, UUID versionId) {
+        people.requireInWorkspace(personId, workspaceId);
+        documents.requireOnPerson(documentId, workspaceId, personId);
+        return versions.findByIdAndDocumentId(versionId, documentId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+    }
+
+    private void recordDownload(UUID userId, UUID workspaceId, UUID personId, PersonDocumentVersion version,
+                                boolean preview, DocumentDownloadFormat format, HttpServletRequest httpRequest) {
+        audit.event(ProjectEventType.PERSON_DOCUMENT_DOWNLOADED).actor(userId).workspace(workspaceId)
+                .target(PERSON_TARGET, personId).from(httpRequest)
+                .detail("documentId", version.getDocumentId().toString())
+                .detail("versionId", version.getId().toString())
+                .detail("preview", Boolean.toString(preview))
+                .detail("format", format.value())
+                .record();
+    }
+
+    private byte[] converted(StoredDocumentFile file, DocumentFormat format) {
+        try (InputStream source = store.open(file.storageKey())) {
+            return pdfConverter.toPdf(source, format);
+        } catch (IOException failure) {
+            throw new UncheckedIOException("could not read a stored person document", failure);
         }
     }
 
@@ -307,15 +356,16 @@ public class PersonDocumentService {
         return users.findAllById(ids).stream().collect(Collectors.toMap(User::getId, Function.identity()));
     }
 
-    private static PersonDocumentResponse toDto(PersonDocument document, List<PersonDocumentVersion> stack,
-                                                Map<UUID, User> named, UUID userId, boolean mayRemoveAny) {
+    private PersonDocumentResponse toDto(PersonDocument document, List<PersonDocumentVersion> stack,
+                                         Map<UUID, User> named, UUID userId, boolean mayRemoveAny) {
         User filer = named.get(document.getCreatedBy());
         List<PersonDocumentVersionResponse> files = stack.stream().map(version -> {
             User uploader = named.get(version.getUploadedBy());
             return new PersonDocumentVersionResponse(version.getId(), version.getVersionNo(), version.getFileName(),
                     version.getContentType(), version.getSizeBytes(), version.getUploadedBy(),
                     uploader == null ? null : uploader.getFullName(), version.getUploadedAt(),
-                    isPreviewable(version.getContentType()), mayRemoveAny || version.isUploadedBy(userId));
+                    isPreviewable(version.getContentType()), isPdfConvertible(version.getContentType()),
+                    mayRemoveAny || version.isUploadedBy(userId));
         }).toList();
         return new PersonDocumentResponse(document.getId(), document.getCategory().value(), document.getTitle(),
                 document.isPrimaryCv(), document.getProjectId(), document.getProjectTitle(), document.getCreatedBy(),
@@ -324,8 +374,17 @@ public class PersonDocumentService {
     }
 
     private static boolean isPreviewable(String contentType) {
-        return Arrays.stream(DocumentFormat.values())
-                .anyMatch(format -> format.previewable() && format.contentType().equals(contentType));
+        return DocumentFormat.ofContentType(contentType).filter(DocumentFormat::previewable).isPresent();
+    }
+
+    private boolean isPdfConvertible(String contentType) {
+        return DocumentFormat.ofContentType(contentType).filter(pdfConverter::converts).isPresent();
+    }
+
+    /** {@code Board CV.docx} downloads as {@code Board CV.pdf}; a name with no extension gains one. */
+    private static String pdfNameOf(String fileName) {
+        int dot = fileName.lastIndexOf('.');
+        return (dot > 0 ? fileName.substring(0, dot) : fileName) + ".pdf";
     }
 
     private static Instant latestUploadOf(PersonDocumentResponse card) {

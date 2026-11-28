@@ -11,13 +11,15 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "npm run dev:db && concurrently -n api,web -c yellow,cyan \"npm:dev:api\" \"npm:dev:web\"",
+    "dev": "npm run dev:db && concurrently -n api,web,pdf -c yellow,cyan,magenta \"npm:dev:api\" \"npm:dev:web\" \"npm:dev:pdf-converter\"",
     "dev:api": "./ops/dev/api.sh",
     "dev:stop": "./ops/dev/stop.sh",
     "dev:web": "npm run dev --workspace=apps/web",
     "dev:db": "./ops/dev/db.sh up",
-    "dev:db:down": "./ops/dev/db.sh down",
+    "dev:db:down": "./ops/dev/db.sh down && ./ops/dev/pdf-converter.sh down",
     "dev:db:reset": "./ops/dev/db.sh reset",
+    "dev:pdf-converter": "./ops/dev/pdf-converter.sh up",
+    "dev:pdf-converter:down": "./ops/dev/pdf-converter.sh down",
     "dev:db:psql": "./ops/dev/db.sh psql",
     "dev:db:apollo": "./ops/dev/db.sh apollo-pull",
     "dev:db:seed-report": "./ops/dev/db.sh seed-report",

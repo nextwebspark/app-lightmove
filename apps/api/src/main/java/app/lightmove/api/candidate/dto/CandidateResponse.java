@@ -9,7 +9,8 @@ import java.util.UUID;
 /**
  * One executive mapped for a mandate: the profile is the shared person's; {@code status}, {@code source} and
  * {@code customFields} the mandate's. A client seat reads this, so notes, the AI assessment and who filed the row are
- * never on it. {@code companyName} is the write-time snapshot, surviving its company's removal.
+ * never on it, nor on a client seat's read what a move would take ({@code compensation.expectations}).
+ * {@code companyName} is the write-time snapshot, surviving its company's removal.
  */
 public record CandidateResponse(
         UUID id,

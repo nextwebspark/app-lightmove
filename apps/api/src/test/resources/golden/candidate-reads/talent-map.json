@@ -12,6 +12,14 @@
       "baseSalary" : 300000,
       "bonus" : 50000,
       "currency" : "USD",
+      "expectations" : {
+        "availableFrom" : null,
+        "expectedBaseSalary" : null,
+        "expectedPackageNote" : null,
+        "expectedTotalPackage" : null,
+        "mobility" : null,
+        "mobilityNote" : null
+      },
       "longTermIncentive" : null,
       "longTermIncentiveTypes" : [ ],
       "noticePeriod" : null
@@ -92,6 +100,14 @@
       "baseSalary" : null,
       "bonus" : null,
       "currency" : null,
+      "expectations" : {
+        "availableFrom" : null,
+        "expectedBaseSalary" : null,
+        "expectedPackageNote" : null,
+        "expectedTotalPackage" : null,
+        "mobility" : null,
+        "mobilityNote" : null
+      },
       "longTermIncentive" : null,
       "longTermIncentiveTypes" : [ ],
       "noticePeriod" : null

@@ -95,6 +95,17 @@ class AuditLogPhrasingTest {
                 .isEqualTo("Permanently deleted a candidate");
     }
 
+    @Test
+    @DisplayName("a document downloaded as a PDF says so; one previewed or downloaded as it is does not")
+    void documentDownloadsNameTheirFormat() {
+        assertThat(phrase("PERSON_DOCUMENT_DOWNLOADED", Map.of("preview", "false", "format", "pdf"), null,
+                WorkspaceMode.COMPANY)).isEqualTo("Downloaded a candidate's document as a PDF");
+        assertThat(phrase("PERSON_DOCUMENT_DOWNLOADED", Map.of("preview", "false", "format", "original"), null,
+                WorkspaceMode.COMPANY)).isEqualTo("Downloaded a candidate's document");
+        assertThat(phrase("PERSON_DOCUMENT_DOWNLOADED", Map.of("preview", "true"), null, WorkspaceMode.COMPANY))
+                .isEqualTo("Previewed a candidate's document");
+    }
+
     private String phrase(String code, Map<String, Object> metadata, String targetName, WorkspaceMode mode) {
         return phrasing.phrase(new AuditLine(code, AuditOutcome.SUCCESS, metadata, targetName, mode));
     }

@@ -1,11 +1,14 @@
 package app.lightmove.api.candidate.controller;
 
+import app.lightmove.api.candidate.constant.DocumentDownloadFormat;
 import app.lightmove.api.candidate.dto.PersonDocumentResponse;
 import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
 import app.lightmove.api.candidate.dto.UpdatePersonDocumentRequest;
+import app.lightmove.api.candidate.model.PdfDocumentFile;
 import app.lightmove.api.candidate.model.StoredDocumentFile;
 import app.lightmove.api.candidate.service.PersonDocumentService;
 import app.lightmove.api.candidate.service.PersonRecordService;
+import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.core.security.model.AuthPrincipal;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.RequireProjectPermission;
@@ -13,6 +16,7 @@ import app.lightmove.api.core.security.rbac.RequireWorkspacePermission;
 import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -133,11 +137,11 @@ public class PersonDocumentController {
                                                                    @PathVariable UUID documentId,
                                                                    @PathVariable UUID versionId,
                                                                    @RequestParam(defaultValue = "false") boolean preview,
+                                                                   @RequestParam(required = false) String format,
                                                                    HttpServletRequest httpRequest) {
         UUID workspaceId = principal.requireWorkspaceId();
-        return send(documents.fileOf(principal.userId(), workspaceId,
-                records.personOf(workspaceId, projectId, candidateId), documentId, versionId, preview, httpRequest),
-                preview);
+        return download(principal.userId(), workspaceId, records.personOf(workspaceId, projectId, candidateId),
+                documentId, versionId, preview, format, httpRequest);
     }
 
     // ── through the workspace's Candidates page ──────────────────────────────
@@ -207,9 +211,23 @@ public class PersonDocumentController {
                                                          @PathVariable UUID personId, @PathVariable UUID documentId,
                                                          @PathVariable UUID versionId,
                                                          @RequestParam(defaultValue = "false") boolean preview,
+                                                         @RequestParam(required = false) String format,
                                                          HttpServletRequest httpRequest) {
-        return send(documents.fileOf(principal.userId(), principal.requireWorkspaceId(), personId, documentId,
-                versionId, preview, httpRequest), preview);
+        return download(principal.userId(), principal.requireWorkspaceId(), personId, documentId, versionId, preview,
+                format, httpRequest);
+    }
+
+    /** {@code ?format=pdf} always downloads, whatever {@code preview} says. */
+    private ResponseEntity<Resource> download(UUID userId, UUID workspaceId, UUID personId, UUID documentId,
+                                              UUID versionId, boolean preview, String format,
+                                              HttpServletRequest httpRequest) {
+        DocumentDownloadFormat asked = ApiValueEnum.parse(DocumentDownloadFormat.class, format,
+                DocumentDownloadFormat.ORIGINAL, "download format");
+        if (asked == DocumentDownloadFormat.PDF) {
+            return sendPdf(documents.pdfOf(userId, workspaceId, personId, documentId, versionId, httpRequest));
+        }
+        return send(documents.fileOf(userId, workspaceId, personId, documentId, versionId, preview, httpRequest),
+                preview);
     }
 
     /**
@@ -220,15 +238,26 @@ public class PersonDocumentController {
      */
     private ResponseEntity<Resource> send(StoredDocumentFile file, boolean preview) {
         boolean inline = preview && file.previewable();
-        ContentDisposition disposition = (inline ? ContentDisposition.inline() : ContentDisposition.attachment())
-                .filename(file.fileName(), StandardCharsets.UTF_8)
-                .build();
+        return fileResponse(inline ? ContentDisposition.inline() : ContentDisposition.attachment(), file.fileName(),
+                inline ? MediaType.parseMediaType(file.contentType()) : MediaType.APPLICATION_OCTET_STREAM,
+                file.sizeBytes(), documents.open(file));
+    }
+
+    /** An attachment typed as the PDF it is. */
+    private static ResponseEntity<Resource> sendPdf(PdfDocumentFile pdf) {
+        return fileResponse(ContentDisposition.attachment(), pdf.fileName(), MediaType.APPLICATION_PDF,
+                pdf.sizeBytes(), pdf.content().get());
+    }
+
+    private static ResponseEntity<Resource> fileResponse(ContentDisposition.Builder disposition, String fileName,
+                                                         MediaType contentType, long sizeBytes, InputStream content) {
         return ResponseEntity.ok()
-                .contentType(inline ? MediaType.parseMediaType(file.contentType()) : MediaType.APPLICATION_OCTET_STREAM)
-                .contentLength(file.sizeBytes())
+                .contentType(contentType)
+                .contentLength(sizeBytes)
                 .cacheControl(CacheControl.noStore().cachePrivate())
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        disposition.filename(fileName, StandardCharsets.UTF_8).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
-                .body(new InputStreamResource(documents.open(file)));
+                .body(new InputStreamResource(content));
     }
 }

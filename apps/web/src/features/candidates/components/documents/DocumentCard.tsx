@@ -16,8 +16,9 @@ const MENU_ITEM =
 
 /**
  * One document as `Candidates.dc.html` draws it: its latest file, Preview for a PDF or image, Download,
- * Upload new version, a menu to rename, recategorise, mark the primary CV or delete, and its versions
- * on request. Deleting asks first, because the timeline keeps no copy of the name.
+ * Upload new version, a menu to download a Word file as a PDF (first, as `Position.dc.html` orders it),
+ * rename, recategorise, mark the primary CV or delete, and its versions on request. Deleting asks first,
+ * because the timeline keeps no copy of the name.
  */
 export function DocumentCard({
   document,
@@ -136,6 +137,20 @@ export function DocumentCard({
           >
             {(close) => (
               <div role="menu" aria-label={`${document.title} actions`}>
+                {latest.pdfConvertible && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={MENU_ITEM}
+                    onClick={() => {
+                      close();
+                      void documents.downloadPdf(document, latest);
+                    }}
+                  >
+                    <Icon d={ICONS.download} size={13} className="text-u-text3" />
+                    Download as PDF
+                  </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"

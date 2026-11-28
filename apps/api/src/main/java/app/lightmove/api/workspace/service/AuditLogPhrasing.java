@@ -135,7 +135,8 @@ public class AuditLogPhrasing {
                 "candidates") + (line.is("selected", "true") ? " (a selection)" : ""));
         on(ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED, line -> "Started an export of everything held on a candidate");
         on(ProjectEventType.PERSON_DOCUMENT_DOWNLOADED, line -> line.is("preview", "true")
-                ? "Previewed a candidate's document" : "Downloaded a candidate's document");
+                ? "Previewed a candidate's document"
+                : "Downloaded a candidate's document" + (line.is("format", "pdf") ? " as a PDF" : ""));
         on(ProjectEventType.OUTREACH_ATTACHMENT_DOWNLOADED, line -> "Downloaded an email attachment");
         on(ProjectEventType.NOTETAKER_RECORDING_DOWNLOADED, line -> "Downloaded a call recording");
         on(WorkspaceEventType.AUDIT_LOG_EXPORTED, line -> "Exported the audit log ("

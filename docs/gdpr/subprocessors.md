@@ -45,6 +45,7 @@ Tables: V248 (`docs/architecture/database.md`). What is kept and for how long: [
 | Provider | Service | What it receives | Where in code | Region | Role |
 |---|---|---|---|---|---|
 | Google Cloud | Cloud Run | every request and response | `.github/workflows/deploy.yml` (`REGION`) | `us-central1` | sub-processor and Uncava's processor |
+| Google Cloud | Cloud Run `pdf-converter` (Download as PDF) | one document's bytes while it is converted, under a neutral name; nothing kept | `core/pdf/service/GotenbergPdfConverter`, `ops/pdf-converter` | the API's region | **no new sub-processor**: Uncava's own Gotenberg service in Uncava's own project, on the Cloud Run row above |
 | Google Cloud | Cloud SQL `bright-gcc` | the whole database | `application.yml` datasource | `us-central1`, single zone | sub-processor and Uncava's processor |
 | Google Cloud | Cloud Storage `hak-talent-mapping-lightmove-documents` | CVs, documents, photos, email attachments, workspace export zips | `core/storage/service/GcsDocumentStore` | `us-central1` | sub-processor |
 | Google Cloud | Vertex AI (Gemini chat, `text-embedding-004`) | candidate dossiers, notes, CV text and call transcripts with contacts taken out (`ContactRedaction`); position briefs; assistant chats | `core/llm/**`, `CandidateAiEnricher`, `CandidateNationalityClassifier`, `CandidateScorecardDrafter`, `MeetingSummariser`, `AssistantService` | **`global`** (`GOOGLE_CLOUD_LOCATION` unset; kept until the triggers in [residency-adr.md](residency-adr.md) §1) | sub-processor |

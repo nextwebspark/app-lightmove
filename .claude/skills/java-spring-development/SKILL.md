@@ -80,6 +80,10 @@ core/
   crypto/      model/(EncryptionContext)  config/(SecretCipherConfig)
                service/(SecretCipher, TinkSecretCipher, UnconfiguredSecretCipher)
                                                           (every secret the app stores — encrypted, never logged)
+  pdf/         config/(PdfConverterConfig)
+               service/(PdfConverter, GotenbergPdfConverter, UnconfiguredPdfConverter)
+                                                          (office document → PDF through our own Gotenberg service,
+                                                           ops/pdf-converter; an ID token per call, not a vendor)
   persistence/ model/(BaseEntity)
   logging/     service/(CorrelationId, CorrelationIdFilter)
   llm/         every model call: PromptCalls and StructuredPrompt (what a caller asks through), PromptSource and

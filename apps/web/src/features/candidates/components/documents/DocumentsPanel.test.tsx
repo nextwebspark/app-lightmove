@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../../components/ui/Toast";
 import { ApiRequestError } from "../../../../lib/apiClient";
+import { saveBlob } from "../../../../lib/saveBlob";
 import * as documentsApi from "../../api/documentsApi";
 import type { DocumentScope } from "../../api/documentsApi";
 import type { PersonDocument } from "../../api/types";
@@ -15,7 +16,10 @@ vi.mock("../../api/documentsApi", async (importOriginal) => ({
   listDocuments: vi.fn(),
   uploadDocument: vi.fn(),
   uploadVersion: vi.fn(),
+  documentPdf: vi.fn(),
 }));
+
+vi.mock("../../../../lib/saveBlob", () => ({ saveBlob: vi.fn() }));
 
 const scope: DocumentScope = { kind: "person", personId: "p1" };
 
@@ -42,6 +46,7 @@ const cv: PersonDocument = {
       uploadedByName: "Yousef Iman",
       uploadedAt: "2026-09-12T09:40:00Z",
       previewable: true,
+      pdfConvertible: false,
       removable: false,
     },
     {
@@ -54,6 +59,30 @@ const cv: PersonDocument = {
       uploadedByName: "Yara Haddad",
       uploadedAt: "2026-04-14T10:20:00Z",
       previewable: false,
+      pdfConvertible: true,
+      removable: true,
+    },
+  ],
+};
+
+const reference: PersonDocument = {
+  ...cv,
+  id: "d2",
+  category: "reference",
+  title: "Reference from Emirates NBD",
+  primaryCv: false,
+  versions: [
+    {
+      id: "r1",
+      versionNo: 1,
+      fileName: "Reference_Emirates_NBD.docx",
+      contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      sizeBytes: 54_000,
+      uploadedBy: "u1",
+      uploadedByName: "Yara Haddad",
+      uploadedAt: "2026-08-02T11:00:00Z",
+      previewable: false,
+      pdfConvertible: true,
       removable: true,
     },
   ],
@@ -159,5 +188,55 @@ describe("DocumentsPanel", () => {
     expect(within(latest).getByRole("button", { name: "Delete" })).toBeDisabled();
     expect(within(first).getByRole("button", { name: "Delete" })).toBeEnabled();
     expect(within(first).queryByRole("button", { name: "Preview" })).not.toBeInTheDocument();
+  });
+
+  it("offers Download as PDF first for a Word document, and never for a PDF", async () => {
+    const user = userEvent.setup();
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([cv, reference]);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Reference from Emirates NBD" }));
+    const wordMenu = screen.getByRole("menu", { name: "Reference from Emirates NBD actions" });
+    expect(within(wordMenu).getAllByRole("menuitem")[0]).toHaveAccessibleName("Download as PDF");
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "More for Fatima Al Mazrouei CV" }));
+    const pdfMenu = screen.getByRole("menu", { name: "Fatima Al Mazrouei CV actions" });
+    expect(within(pdfMenu).queryByRole("menuitem", { name: "Download as PDF" })).not.toBeInTheDocument();
+  });
+
+  it("saves the converted PDF under the document's own name", async () => {
+    const user = userEvent.setup();
+    const converted = new Blob(["%PDF-1.7"], { type: "application/pdf" });
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([reference]);
+    vi.mocked(documentsApi.documentPdf).mockResolvedValue(converted);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Reference from Emirates NBD" }));
+    await user.click(screen.getByRole("menuitem", { name: "Download as PDF" }));
+
+    expect(documentsApi.documentPdf).toHaveBeenCalledWith(scope, "d2", "r1");
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(converted, "Reference_Emirates_NBD.pdf"));
+  });
+
+  it("says why when the PDF cannot be made", async () => {
+    const user = userEvent.setup();
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([reference]);
+    vi.mocked(documentsApi.documentPdf).mockRejectedValue(
+      new ApiRequestError({
+        code: "DOCUMENT_PDF_UNAVAILABLE",
+        detail: "The PDF could not be made just now",
+        status: 503,
+        correlationId: "c",
+      }),
+    );
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Reference from Emirates NBD" }));
+    await user.click(screen.getByRole("menuitem", { name: "Download as PDF" }));
+
+    expect(
+      await screen.findByText("The PDF couldn't be made just now. Try again in a moment, or download the original."),
+    ).toBeInTheDocument();
   });
 });
