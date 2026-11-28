@@ -3197,6 +3197,115 @@
     "openWorldHint" : false
   }
 }, {
+  "name" : "uncava_list_documents",
+  "title" : "List an executive's documents",
+  "description" : "List the documents filed on one of a position's executives (CVs, cover letters, references and others), each with its files' names, types, sizes and dates. The contents are not readable through this tool.",
+  "inputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "positionId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The position's id, from uncava_search_positions"
+      },
+      "candidateId" : {
+        "type" : "string",
+        "format" : "uuid",
+        "description" : "The executive's id, from uncava_list_candidates"
+      }
+    },
+    "required" : [ "positionId", "candidateId" ]
+  },
+  "outputSchema" : {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "type" : "object",
+    "properties" : {
+      "documents" : {
+        "type" : "array",
+        "items" : {
+          "type" : "object",
+          "properties" : {
+            "category" : {
+              "type" : "string",
+              "description" : "cv, cover_letter, reference, certificate, assessment or other"
+            },
+            "createdAt" : {
+              "type" : "string",
+              "format" : "date-time",
+              "description" : "When it was first filed"
+            },
+            "id" : {
+              "type" : "string",
+              "format" : "uuid",
+              "description" : "The document's id"
+            },
+            "primaryCv" : {
+              "type" : "boolean",
+              "description" : "Whether it is the person's main CV"
+            },
+            "title" : {
+              "type" : "string",
+              "description" : "Its title"
+            },
+            "updatedAt" : {
+              "type" : "string",
+              "format" : "date-time",
+              "description" : "When it last changed"
+            },
+            "versions" : {
+              "description" : "Its files, newest first",
+              "type" : "array",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "contentType" : {
+                    "type" : "string",
+                    "description" : "Its media type"
+                  },
+                  "fileName" : {
+                    "type" : "string",
+                    "description" : "Its file name"
+                  },
+                  "id" : {
+                    "type" : "string",
+                    "format" : "uuid",
+                    "description" : "The file's id"
+                  },
+                  "sizeBytes" : {
+                    "type" : "integer",
+                    "format" : "int64",
+                    "description" : "Its size in bytes"
+                  },
+                  "uploadedAt" : {
+                    "type" : "string",
+                    "format" : "date-time",
+                    "description" : "When it was filed"
+                  },
+                  "versionNo" : {
+                    "type" : "integer",
+                    "format" : "int32",
+                    "description" : "Its number among the document's files, from 1"
+                  }
+                },
+                "required" : [ "contentType", "fileName", "id", "sizeBytes", "uploadedAt", "versionNo" ]
+              }
+            }
+          },
+          "required" : [ "category", "createdAt", "id", "primaryCv", "title", "updatedAt", "versions" ]
+        }
+      }
+    },
+    "required" : [ "documents" ]
+  },
+  "annotations" : {
+    "title" : "",
+    "readOnlyHint" : true,
+    "destructiveHint" : false,
+    "idempotentHint" : true,
+    "openWorldHint" : false
+  }
+}, {
   "name" : "uncava_list_tasks",
   "title" : "List an executive's tasks",
   "description" : "List the tasks planned on one of a position's executives: the open ones, soonest due first, then the latest done, each with who it is for and when it is due.",

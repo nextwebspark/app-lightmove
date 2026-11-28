@@ -1,6 +1,6 @@
 # Plan: write access for the public API, MCP and the assistant
 
-Status: **increments 1–6 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
+Status: **increments 1–7 built** (§11), on the recommended answers to §10. The rest is the plan for what follows.
 
 ## 1. Goal
 
@@ -683,6 +683,22 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
   name one (`API_KEY_ON_BEHALF_OF_REQUIRED`).
 - **Tests:** `PublicApiTasksIntegrationTest` (4) covers plan, replay, list and done; the team rule; another position's
   task; scopes; workspace key with and without on-behalf-of; and the MCP flow.
+
+### Increment 7 (built): documents
+
+- **New scopes** (V255): `documents:read` and `documents:write`, keys only. A CV is personal data, so the read is never
+  implied by `candidates:read`.
+- **`documents.list` and `documents.download`.**
+  - `documents.list` is on REST and MCP; `documents.download` is on REST only.
+  - The download is always an attachment, octet-stream with `nosniff`.
+  - Each download is audited by the service as the drawer's is (`PERSON_DOCUMENT_DOWNLOADED`).
+- **`documents.upload`** (REST multipart).
+  - It goes through `PersonDocumentService.upload`, so the drawer's size and type rules, the name-based versioning and
+    the category guess all hold.
+  - It runs once per `Idempotency-Key`, fingerprinted by name, category and the bytes' SHA-256.
+- **MCP lists documents and never hands a model their contents.**
+- **Tests:** `PublicApiDocumentsIntegrationTest` (2) covers file, replay, list, the audited attachment download, the
+  scope (`candidates:write` reads no CV), a disguised file refused, and MCP names without contents.
 
 ### Next increments, in order
 

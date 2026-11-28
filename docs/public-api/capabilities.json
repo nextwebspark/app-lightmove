@@ -41,6 +41,24 @@
   "risk" : "READ",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
 }, {
+  "name" : "documents.download",
+  "scope" : "documents:read",
+  "action" : "WORK_EXECUTE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "documents.list",
+  "scope" : "documents:read",
+  "action" : "WORK_EXECUTE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "documents.upload",
+  "scope" : "documents:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
   "name" : "tasks.change_status",
   "scope" : "tasks:write",
   "action" : "WORK_EXECUTE",
