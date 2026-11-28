@@ -152,7 +152,7 @@ still saved and shows up in History.
 A card's stage is the one the mandate held when the card was made (`TriageCompanyReadService.stagesOf`:
 by account id, else by name — the rule a capture uses), stored on the turn and not re-read.
 
-## Proposing changes (V251)
+## Proposing changes (V252)
 
 With `lightmove.assistant.writes-enabled` on (`ASSISTANT_WRITES_ENABLED`, off by default until the panel draws the
 card), the model is also offered three proposals (`ChangeProposalTools`):
@@ -194,7 +194,7 @@ The panel's card for these waits for its mockup. Until then the switch stays off
 | Table | Row |
 |---|---|
 | `app_lm_assistant_thread` | One chat: `workspace_id`, `user_id`, `project_id`, `title`. Private to its user. |
-| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer), `proposed_changes` and `changes_applied` (jsonb, V251: the changes proposed, and what became of each once confirmed). |
+| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer), `proposed_changes` and `changes_applied` (jsonb, V252: the changes proposed, and what became of each once confirmed). |
 
 ## Security
 

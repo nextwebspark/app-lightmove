@@ -269,7 +269,7 @@ model proposed and no researcher confirmed is sent as null: outside the product 
 Notes, the AI assessment, the nationality reading, `added_by` and custom fields never leave. Every read is an
 audit line (`PUBLIC_API_READ`) naming the key — data leaving through a key is an export.
 
-**A write is a capability, and three parties must agree to it** (V249, `docs/architecture/api-mcp-write-access-plan.md`).
+**A write is a capability, and three parties must agree to it** (V250, `docs/architecture/api-mcp-write-access-plan.md`).
 Every write the public API or MCP offers is a `@Capability` method (`publicapi/capability`) calling the service the
 screens call, and `CapabilityGate` (`core/capability`) stands in front of each one: the deployment's switch for that
 door (`PUBLIC_API_WRITES_ENABLED`, `MCP_WRITES_ENABLED`; off, a 404 and no tool listed), the key's write scope, the
@@ -277,13 +277,13 @@ workspace admin's switch for that door (`app_lm_workspace.public_api_writes_allo
 by default, and apart, since an AI app is a different risk from a script), then the owner's live `ProjectAction` — the
 action the SPA's route asks, re-read every call. The order is deliberate: a caller the switch or scope refuses learns
 nothing about the position, and a removal's `If-Match` is read only past the gate. A write brings its read, so a key
-never changes what it cannot read back. A **workspace key writes as its own service account** (V250): an `app_lm_user` row of
+never changes what it cannot read back. A **workspace key writes as its own service account** (V251): an `app_lm_user` row of
 kind `SERVICE`, named after the key, with no password, an address under `.invalid` and no membership — so every
 `created_by` and activity line has someone to name, and nothing signs in as it or reaches a roster, a seat count or a
 picker (a password reset skips it). It works every position of its workspace and runs none of them: the gate grants it
 `WORK_VIEW`/`WORK_EXECUTE` alone. `Uncava-On-Behalf-Of` narrows it to an active staff member's own reach and puts the
 change in their name; it never widens, and a personal key may not send it. An **OAuth grant holds no write** still (the consent screen offers reads only, so the step-up filter never sends a client to ask for a
-scope no consent grants — the tool guard answers in a result instead). The **assistant is a third door** onto the same capabilities (`CallerVia.ASSISTANT`, V251): its model only
+scope no consent grants — the tool guard answers in a result instead). The **assistant is a third door** onto the same capabilities (`CallerVia.ASSISTANT`, V252): its model only
 *proposes* (`ChangeProposalTools` stores a `ProposedChange` on the turn, its target found in the authorised mandate),
 and the turn's own person confirms, once, each change then running as them through the gate — so the model never
 holds a change it can make by itself, and the workspace's switches for keys and AI apps do not apply. MCP offers **no removal**: a destructive tool

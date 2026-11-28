@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The admin's say over writes from outside the SPA (V249), read by the capability gate on every write. */
+/** The admin's say over writes from outside the SPA (V250), read by the capability gate on every write. */
 @Service
 @RequiredArgsConstructor
 public class ExternalWriteSettingsService implements ExternalWritePolicy {

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * What a key may read or change, and {@link #MCP_USE}, where it may reach it from. V249's CHECK lists the same tokens.
+ * What a key may read or change, and {@link #MCP_USE}, where it may reach it from. V250's CHECK lists the same tokens.
  * A write scope is a key's alone for now: an OAuth client is offered only {@link #oauthScopes()}, the reads.
  */
 public enum ApiKeyScope implements ApiValueEnum {

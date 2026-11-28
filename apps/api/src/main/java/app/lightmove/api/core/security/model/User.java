@@ -160,7 +160,7 @@ public class User extends BaseEntity {
     }
 
     /**
-     * A workspace key's own account (V250): changes the key makes are attributed to it. No password and an address
+     * A workspace key's own account (V251): changes the key makes are attributed to it. No password and an address
      * under {@code .invalid}, so it can neither sign in nor be sent a reset; it is given no membership.
      */
     public static User serviceAccountFor(String keyName) {

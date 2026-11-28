@@ -549,11 +549,11 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
     It then runs the call under `WorkspaceScope` and writes one `CAPABILITY_CALL` audit line.
   - `CapabilityCatalog` fails the start on a capability the gate could not check.
   - `docs/public-api/capabilities.json` is the snapshot, guarded by `CapabilityCatalogContractTest`.
-- **Scopes** (V249): `candidates:write` and `companies:write`.
+- **Scopes** (V250): `candidates:write` and `companies:write`.
   - A write brings its read.
   - Personal keys only.
   - OAuth clients keep the read list (`ApiKeyScope.oauthScopes()`).
-- **Workspace switches** (V249): `public_api_writes_allowed` and `mcp_writes_allowed`, both off.
+- **Workspace switches** (V250): `public_api_writes_allowed` and `mcp_writes_allowed`, both off.
   - Set with `GET/PUT /api/v1/workspace/external-writes` under `WORKSPACE_MANAGE`.
   - Each change is audited.
 - **Deployment switches**: `PUBLIC_API_WRITES_ENABLED` and `MCP_WRITES_ENABLED`, both off by default.
@@ -585,9 +585,9 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 
 ### Increment 2 (built): service accounts
 
-- **V250.** `app_lm_user.kind` (`PERSON` or `SERVICE`) and `app_lm_api_key.service_user_id`.
+- **V251.** `app_lm_user.kind` (`PERSON` or `SERVICE`) and `app_lm_api_key.service_user_id`.
   - A workspace key's account is made with the key.
-  - Every existing workspace key was given one in the migration (checked against a seeded pre-V250 key).
+  - Every existing workspace key was given one in the migration (checked against a seeded pre-V251 key).
   - The account has no password, an `.invalid` address and no membership.
   - A password reset skips it, and sign-in can never match it.
 - **Workspace-key writes.** A workspace key may hold write scopes.
@@ -614,7 +614,7 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
 - **Proposals, not writes.** `ChangeProposalTools` lets the model propose an executive's status, an executive's stage
   and a company's stage. None of them writes.
   - Each is found in the authorised mandate.
-  - Each is stored on the turn (V251).
+  - Each is stored on the turn (V252).
   - Each is summarised in the workspace's own words.
 - **The person's confirmation runs the change.**
   - It is `POST /assistant/turns/{id}/changes`, from the turn's own person, once, naming stored changes only.
@@ -636,7 +636,7 @@ Backend only. The settings and consent screens wait for their mockups, so nothin
   - The body is an allowlist: name, title, the position's company, status, LinkedIn, country, city.
   - It maps onto the Add form's request (`SaveCandidateRequest.ofIntegration`), so its rules hold: duplicates,
     suppression, a held profile, and the company held to the position.
-- **`Idempotency-Key`** (V252, `PublicIdempotency`).
+- **`Idempotency-Key`** (V253, `PublicIdempotency`).
   - Keys are per credential and live 24 hours.
   - A request's fingerprint is its route and its body.
   - A replay answers the stored result with `Idempotent-Replayed: true`. A reused key is 422; one whose first request

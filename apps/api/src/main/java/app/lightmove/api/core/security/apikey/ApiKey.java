@@ -40,7 +40,7 @@ public class ApiKey extends BaseEntity {
     @Column(name = "created_by", updatable = false)
     private UUID createdBy;
 
-    /** A workspace key's own account (V250), which every change it makes names; none for a personal key. */
+    /** A workspace key's own account (V251), which every change it makes names; none for a personal key. */
     @Column(name = "service_user_id", updatable = false)
     private UUID serviceUserId;
 

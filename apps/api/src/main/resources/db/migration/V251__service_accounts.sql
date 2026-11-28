@@ -32,7 +32,7 @@ ALTER TABLE app_lm_api_key ADD CONSTRAINT app_lm_api_key_service_user_chk
 CREATE UNIQUE INDEX app_lm_api_key_service_user_uk ON app_lm_api_key (service_user_id)
     WHERE service_user_id IS NOT NULL;
 
--- A workspace key may now hold V249's write scopes.
+-- A workspace key may now hold V250's write scopes.
 ALTER TABLE app_lm_api_key DROP CONSTRAINT app_lm_api_key_scopes_chk;
 ALTER TABLE app_lm_api_key ADD CONSTRAINT app_lm_api_key_scopes_chk CHECK (
     jsonb_typeof(scopes) = 'array'

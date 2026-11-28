@@ -25,7 +25,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * A create asked twice with one {@code Idempotency-Key} runs once (V252): the first claims the key, runs, and stores
+ * A create asked twice with one {@code Idempotency-Key} runs once (V253): the first claims the key, runs, and stores
  * its answer; a retry with the same request is answered from the store; the same key with a different request is
  * refused ({@code IDEMPOTENCY_KEY_REUSED}), and one while the first still runs is told to wait
  * ({@code IDEMPOTENCY_IN_PROGRESS}). A first request that fails gives its key back, so the retry runs. Keys are per

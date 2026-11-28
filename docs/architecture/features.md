@@ -1485,16 +1485,16 @@ unconfirmed guess sent as null, and no note, AI assessment, `added_by` or custom
 audited (`PUBLIC_API_READ`), budgets are per key and per IP, spent before the database
 (`lightmove.public-api.*`, per instance), and `PUBLIC_API_ENABLED=false` answers 404 for all of it. The
 contract is held by `docs/public-api/openapi.json`, which `PublicApiContractTest` regenerates and diffs, so a
-change to what integrations see is reviewed in its PR. **Writes** (V249, `docs/architecture/api-mcp-write-access-plan.md`)
+change to what integrations see is reviewed in its PR. **Writes** (V250, `docs/architecture/api-mcp-write-access-plan.md`)
 are `@Capability` methods in `publicapi/capability`, each calling the service the screens call, shared by the public
 routes (`PublicWritesController`) and the MCP write tools (`McpWriteTools`) alike, and each behind `CapabilityGate`
 (`core/capability`): the deployment's switch for that door, the key's write scope (`candidates:write`,
-`companies:write`, a write bringing its read; a workspace key writes as its own service account, V250, and
+`companies:write`, a write bringing its read; a workspace key writes as its own service account, V251, and
 `Uncava-On-Behalf-Of` narrows it to a member), the workspace admin's own switch for keys and for
 AI apps (`PUT /workspace/external-writes`, both off by default), then the owner's live `ProjectAction`. Each call is a
 `CAPABILITY_CALL` audit line; an executive answers an `ETag` of its version, a removal needs `If-Match`, and an add
-(`POST …/candidates`, `uncava_add_candidate`) runs once per `Idempotency-Key` (V252, `PublicIdempotency`). The
-assistant is a third door onto the same capabilities: its model proposes (`ChangeProposalTools`, V251) and the
+(`POST …/candidates`, `uncava_add_candidate`) runs once per `Idempotency-Key` (V253, `PublicIdempotency`). The
+assistant is a third door onto the same capabilities: its model proposes (`ChangeProposalTools`, V252) and the
 person confirms each change, which then runs as them.
 `docs/public-api/capabilities.json` is the catalog's reviewed snapshot. `pairing` is the one place a stage's companies are
 paired with their executives — the talent map, the export and the public universe read all go through

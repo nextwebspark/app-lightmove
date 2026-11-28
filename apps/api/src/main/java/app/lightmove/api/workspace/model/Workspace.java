@@ -139,11 +139,11 @@ public class Workspace extends BaseEntity {
     @Column(nullable = false, length = 32)
     private WorkspaceStatus status = WorkspaceStatus.ACTIVE;
 
-    /** Whether personal keys holding a write scope may change data through the public API (V249). */
+    /** Whether personal keys holding a write scope may change data through the public API (V250). */
     @Column(name = "public_api_writes_allowed", nullable = false)
     private boolean publicApiWritesAllowed;
 
-    /** Whether AI apps connected over MCP may change data (V249). */
+    /** Whether AI apps connected over MCP may change data (V250). */
     @Column(name = "mcp_writes_allowed", nullable = false)
     private boolean mcpWritesAllowed;
 
