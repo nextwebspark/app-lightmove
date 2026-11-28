@@ -10,10 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * The worker's side of the report table, in SQL: a claim skips a row another instance holds, a stale claim is taken
- * again, and one taken three times over is given up. Every statement runs in the caller's workspace scope.
- */
+/** The worker's claims on the report table, in SQL, each in the caller's workspace scope. */
 @Component
 @RequiredArgsConstructor
 class ConfidentialReportClaims {
@@ -50,7 +47,7 @@ class ConfidentialReportClaims {
                 """, workspaceId, Timestamp.from(staleBefore), MAX_CLAIMS);
     }
 
-    /** Says the worker is still on it; false when another instance has taken the report, or it was discarded. */
+    /** False when another instance has taken the report, or it was discarded. */
     boolean pulse(ClaimedReport report) {
         return jdbc.update("""
                 UPDATE app_lm_confidential_report SET heartbeat_at = now()

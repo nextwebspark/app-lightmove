@@ -1,5 +1,8 @@
 package app.lightmove.api.confidentialreport.service;
 
+import static app.lightmove.api.confidentialreport.service.NullSafe.orEmpty;
+import static app.lightmove.api.confidentialreport.service.NullSafe.withoutNulls;
+
 import app.lightmove.api.confidentialreport.constant.NarrativePart;
 import app.lightmove.api.confidentialreport.model.DraftEvidence;
 import app.lightmove.api.confidentialreport.model.ReportNarrative;
@@ -11,17 +14,16 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
- * One model call writing the parts of a report's evaluation the assessment's own report lacks — summary, what they
- * bring, working style, motivation — from the CV, the calls and the notes. Each part cites the passages it rests on;
- * code keeps a part only where at least one of them is in the material word for word, so nothing ungrounded is drafted.
+ * One model call writing the evaluation's parts nobody wrote; code keeps a part only where a passage it cites is in the
+ * material word for word, so nothing ungrounded is drafted.
  */
 @Slf4j
 @Service
@@ -67,7 +69,7 @@ public class ReportNarrativeWriter {
         }
         ModelAnswer answered = ask(position, wanted, cv, transcripts, notes);
         if (answered != null && answered.summary() != null && BlockedAnswer.matches(answered.summary().text())) {
-            if (present(transcripts)) {
+            if (StringUtils.hasText(transcripts)) {
                 log.info("The report narrative was asked again without the call transcripts the guard stopped");
                 return write(position, wanted, cv, "", notes);
             }
@@ -85,7 +87,7 @@ public class ReportNarrativeWriter {
         grounded(answered.motivation(), material).filter(part -> wanted.contains(NarrativePart.MOTIVATION))
                 .ifPresent(part -> parts.put(NarrativePart.MOTIVATION, part));
         if (wanted.contains(NarrativePart.BRINGS) && answered.brings() != null) {
-            String points = nonNull(answered.brings().points()).stream().filter(ReportNarrativeWriter::present)
+            String points = withoutNulls(answered.brings().points()).stream().filter(StringUtils::hasText)
                     .map(String::strip).limit(4).collect(Collectors.joining("\n"));
             grounded(new ModelPart(points, answered.brings().sources()), material)
                     .ifPresent(part -> parts.put(NarrativePart.BRINGS, part));
@@ -97,9 +99,9 @@ public class ReportNarrativeWriter {
         return prompt.ask(ModelAnswer.class, user -> user.text(USER_MESSAGE)
                 .param("position", position)
                 .param("parts", wanted.stream().map(ReportNarrativeWriter::askFor).collect(Collectors.joining("\n")))
-                .param("cv", present(cv) ? cv : NONE)
-                .param("transcripts", present(transcripts) ? transcripts : NONE)
-                .param("notes", present(notes) ? notes : NONE));
+                .param("cv", StringUtils.hasText(cv) ? cv : NONE)
+                .param("transcripts", StringUtils.hasText(transcripts) ? transcripts : NONE)
+                .param("notes", StringUtils.hasText(notes) ? notes : NONE));
     }
 
     private static String askFor(NarrativePart part) {
@@ -113,30 +115,18 @@ public class ReportNarrativeWriter {
 
     /** The part with the passages found in the material; none found, the part is not kept. */
     private static Optional<WrittenPart> grounded(ModelPart part, VerbatimText material) {
-        if (part == null || !present(part.text())) {
+        if (part == null || !StringUtils.hasText(part.text())) {
             return Optional.empty();
         }
         List<DraftEvidence> evidence = new ArrayList<>();
-        for (ModelSource source : nonNull(part.sources())) {
+        for (ModelSource source : withoutNulls(part.sources())) {
             if (material.contains(source.quote())) {
-                evidence.add(new DraftEvidence(present(source.from()) ? source.from().strip() : "Source",
+                evidence.add(new DraftEvidence(StringUtils.hasText(source.from()) ? source.from().strip() : "Source",
                         source.quote().strip()));
             }
         }
         return evidence.isEmpty() ? Optional.empty()
                 : Optional.of(new WrittenPart(part.text().strip(), evidence));
-    }
-
-    private static boolean present(String value) {
-        return value != null && !value.isBlank();
-    }
-
-    private static String orEmpty(String value) {
-        return value == null ? "" : value;
-    }
-
-    private static <T> List<T> nonNull(List<T> values) {
-        return values == null ? List.of() : values.stream().filter(Objects::nonNull).toList();
     }
 
     private record ModelAnswer(ModelPart summary, ModelPoints brings, ModelPart workingStyle, ModelPart motivation) {}

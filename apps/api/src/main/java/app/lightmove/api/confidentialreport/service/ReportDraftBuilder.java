@@ -1,5 +1,7 @@
 package app.lightmove.api.confidentialreport.service;
 
+import static app.lightmove.api.confidentialreport.service.NullSafe.orEmpty;
+
 import app.lightmove.api.candidate.constant.BackgroundField;
 import app.lightmove.api.candidate.constant.Mobility;
 import app.lightmove.api.candidate.constant.ScorecardStatus;
@@ -47,13 +49,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.util.StringUtils;
 
-/**
- * Merges a report's sources into its draft, each kind of value by its own order. Career, education and languages: the
- * CV, then the record. Interview facts: the record, then a call nobody has applied yet — and where the two disagree,
- * both, for the researcher to pick. The evaluation: the Assessment tab's report, then a call, then what the model wrote.
- * No model call and no database here.
- */
+/** Merges a report's sources into its draft, each kind of value in its own order (docs/confidential-reports.md). */
 final class ReportDraftBuilder {
 
     static final String FROM_CV = "CV";
@@ -72,7 +70,7 @@ final class ReportDraftBuilder {
         }
         Set<NarrativePart> wanted = EnumSet.noneOf(NarrativePart.class);
         for (NarrativePart part : NarrativePart.values()) {
-            boolean written = present(assessed(sources, part))
+            boolean written = StringUtils.hasText(assessed(sources, part))
                     || (part == NarrativePart.MOTIVATION && newestCall(sources, CallSuggestionKind.MOTIVATION)
                             .isPresent());
             if (!written) {
@@ -129,7 +127,7 @@ final class ReportDraftBuilder {
      * role: the record has moved on since the CV was written.
      */
     static boolean isOutOfDate(CvFacts cv, CandidateResponse candidate) {
-        if (!present(candidate.title()) || cv.employers().isEmpty()) {
+        if (!StringUtils.hasText(candidate.title()) || cv.employers().isEmpty()) {
             return false;
         }
         if (cv.currentRole() == null) {
@@ -169,10 +167,10 @@ final class ReportDraftBuilder {
     /** The record's value; a call's where the record has none; both, unsettled, where they differ. */
     private static DraftField recordOrCall(DraftFieldKey key, String onRecord, PendingCallSuggestion call,
                                            String inCall) {
-        if (!present(inCall)) {
+        if (!StringUtils.hasText(inCall)) {
             return DraftField.of(key, onRecord, ReportSource.RECORD);
         }
-        if (!present(onRecord)) {
+        if (!StringUtils.hasText(onRecord)) {
             return DraftField.evidenced(key, inCall, ReportSource.CALL, callLabel(call), callEvidence(call));
         }
         if (VerbatimText.normalised(onRecord).equals(VerbatimText.normalised(inCall))) {
@@ -200,7 +198,8 @@ final class ReportDraftBuilder {
         }
         String email = Optional.ofNullable(contacts.emails()).orElse(List.of()).stream()
                 .filter(Objects::nonNull)
-                .filter(candidate -> CandidateEmail.PERSONAL.equals(candidate.kind()) && present(candidate.address()))
+                .filter(candidate -> CandidateEmail.PERSONAL.equals(candidate.kind())
+                        && StringUtils.hasText(candidate.address()))
                 .sorted(Comparator.comparing(CandidateEmailDto::primary).reversed())
                 .map(CandidateEmailDto::address)
                 .findFirst().orElse(null);
@@ -208,8 +207,9 @@ final class ReportDraftBuilder {
                 .filter(Objects::nonNull)
                 .filter(candidate -> !CandidateEmail.WORK.equals(candidate.kind()))
                 .sorted(Comparator.comparing(CandidatePhoneDto::primary).reversed())
-                .map(candidate -> present(candidate.international()) ? candidate.international() : candidate.number())
-                .filter(ReportDraftBuilder::present)
+                .map(candidate -> StringUtils.hasText(candidate.international()) ? candidate.international()
+                        : candidate.number())
+                .filter(StringUtils::hasText)
                 .findFirst().orElse(null);
         return joined(SEPARATOR, email, phone);
     }
@@ -217,7 +217,7 @@ final class ReportDraftBuilder {
     private static DraftField languagesOf(CandidateResponse candidate, List<CvLanguage> fromCv) {
         if (!fromCv.isEmpty()) {
             String spoken = fromCv.stream()
-                    .map(language -> present(language.level())
+                    .map(language -> StringUtils.hasText(language.level())
                             ? language.language() + " (" + language.level() + ")" : language.language())
                     .collect(Collectors.joining(SEPARATOR));
             return DraftField.evidenced(DraftFieldKey.LANGUAGES, spoken, ReportSource.CV, FROM_CV,
@@ -225,7 +225,7 @@ final class ReportDraftBuilder {
                             .map(snippet -> new DraftEvidence(FROM_CV, snippet)).toList());
         }
         List<String> onRecord = candidate.languages() == null ? List.of() : candidate.languages();
-        return DraftField.of(DraftFieldKey.LANGUAGES, onRecord.stream().filter(ReportDraftBuilder::present)
+        return DraftField.of(DraftFieldKey.LANGUAGES, onRecord.stream().filter(StringUtils::hasText)
                 .map(String::strip).collect(Collectors.joining(SEPARATOR)), ReportSource.RECORD);
     }
 
@@ -234,7 +234,7 @@ final class ReportDraftBuilder {
         Mobility mobility = ApiValueEnum.fromValue(Mobility.class, expectations.mobility());
         String onRecord = mobility == null ? expectations.mobilityNote()
                 : joined(" — ", mobility.label(), expectations.mobilityNote());
-        if (present(onRecord)) {
+        if (StringUtils.hasText(onRecord)) {
             return DraftField.of(DraftFieldKey.MOBILITY, onRecord, ReportSource.RECORD);
         }
         return newestCall(sources, CallSuggestionKind.OPEN_TO_RELOCATE)
@@ -246,7 +246,7 @@ final class ReportDraftBuilder {
     private static DraftField evaluationOf(ReportSources sources, ReportNarrative narrative, NarrativePart part) {
         DraftFieldKey key = keyOf(part);
         String assessed = assessed(sources, part);
-        if (present(assessed)) {
+        if (StringUtils.hasText(assessed)) {
             return DraftField.evidenced(key, assessed, ReportSource.ASSESSMENT, FROM_ASSESSMENT, List.of());
         }
         if (part == NarrativePart.MOTIVATION) {
@@ -292,10 +292,10 @@ final class ReportDraftBuilder {
         String employer = null;
         List<CareerLines.Role> roles = new ArrayList<>();
         for (CandidateCareerEntryDto entry : career.stream().filter(Objects::nonNull).toList()) {
-            if (!present(entry.company()) && !present(entry.title())) {
+            if (!StringUtils.hasText(entry.company()) && !StringUtils.hasText(entry.title())) {
                 continue;
             }
-            String company = present(entry.company()) ? entry.company().strip() : "";
+            String company = StringUtils.hasText(entry.company()) ? entry.company().strip() : "";
             if (employer != null && !employer.equals(company)) {
                 entries.add(new DraftEntry(employer, CareerLines.write(roles), ReportSource.RECORD, List.of()));
                 roles = new ArrayList<>();
@@ -315,7 +315,7 @@ final class ReportDraftBuilder {
                         role.achievements()))
                 .toList();
         return new DraftEntry(employer.name(), CareerLines.write(roles), ReportSource.CV,
-                employer.roles().stream().map(CvEmployerRole::snippet).filter(ReportDraftBuilder::present).distinct()
+                employer.roles().stream().map(CvEmployerRole::snippet).filter(StringUtils::hasText).distinct()
                         .map(snippet -> new DraftEvidence(FROM_CV, snippet)).toList());
     }
 
@@ -325,7 +325,7 @@ final class ReportDraftBuilder {
         }
         List<CandidateEducationEntryDto> education = candidate.education() == null ? List.of()
                 : candidate.education();
-        return education.stream().filter(Objects::nonNull).filter(entry -> present(entry.school()))
+        return education.stream().filter(Objects::nonNull).filter(entry -> StringUtils.hasText(entry.school()))
                 .map(entry -> new DraftEntry(entry.school().strip(), orEmpty(joined(SEPARATOR, entry.degree(),
                         entry.period())), ReportSource.RECORD, List.of()))
                 .toList();
@@ -353,11 +353,12 @@ final class ReportDraftBuilder {
     private static String callLabel(PendingCallSuggestion call) {
         String day = call.callStartsAt() == null ? null : "Call" + SEPARATOR + CALL_DAY.format(call.callStartsAt());
         String label = day == null ? "Call" : day;
-        return present(call.at()) ? label + ", " + call.at().strip() : label;
+        return StringUtils.hasText(call.at()) ? label + ", " + call.at().strip() : label;
     }
 
     private static List<DraftEvidence> callEvidence(PendingCallSuggestion call) {
-        return present(call.said()) ? List.of(new DraftEvidence(callLabel(call), call.said().strip())) : List.of();
+        return StringUtils.hasText(call.said())
+                ? List.of(new DraftEvidence(callLabel(call), call.said().strip())) : List.of();
     }
 
     private static MoveExpectationsDto expectationsOf(CandidateResponse candidate) {
@@ -368,21 +369,13 @@ final class ReportDraftBuilder {
 
     private static boolean hasWrittenReport(ScorecardReportDto report) {
         return report != null && Stream.of(report.careerSummary(), report.coreValue(), report.concerns(),
-                report.workingStyle(), report.motivation()).anyMatch(ReportDraftBuilder::present);
+                report.workingStyle(), report.motivation()).anyMatch(StringUtils::hasText);
     }
 
     /** The present parts, stripped and joined; null where none is. */
     static String joined(String separator, String... parts) {
-        String text = Stream.of(parts).filter(ReportDraftBuilder::present).map(String::strip)
+        String text = Stream.of(parts).filter(StringUtils::hasText).map(String::strip)
                 .collect(Collectors.joining(separator));
         return text.isEmpty() ? null : text;
-    }
-
-    private static boolean present(String text) {
-        return text != null && !text.isBlank();
-    }
-
-    private static String orEmpty(String text) {
-        return text == null ? "" : text.strip();
     }
 }

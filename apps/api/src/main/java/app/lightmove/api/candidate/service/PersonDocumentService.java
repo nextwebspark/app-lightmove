@@ -153,10 +153,8 @@ public class PersonDocumentService {
     }
 
     /**
-     * A Word file Uncava made for the person on a position — a confidential report — filed as the next version of
-     * {@code documentId} while that document is still on the person, or else as a document of its own named
-     * {@code title}. Audited as an upload is; never refused as a duplicate, since a document made again from the same
-     * draft is made again on purpose.
+     * A file Uncava made (a confidential report): the next version of {@code documentId} while it is on the person,
+     * else a document of its own. Never refused as a duplicate: one made again from the same draft is made on purpose.
      */
     public PersonDocumentUploadResponse fileGenerated(UUID userId, UUID workspaceId, UUID personId, UUID projectId,
                                                       @Nullable UUID documentId, String title, String fileName,

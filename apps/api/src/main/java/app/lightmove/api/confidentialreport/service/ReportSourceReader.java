@@ -38,10 +38,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads what a draft is made from, inside the report's workspace scope: the staff read of the record, the position,
- * the chosen CV's text, the assessment, the calls' pending suggestions, and the transcripts and notes
- * the model may quote. Contacts are taken out of every text a prompt sees, and each text is held to its own share. A
- * person whose processing is restricted is refused here, by {@code dossierOf}, as every model run on a person is.
+ * What a draft is made from, read in the report's workspace scope, with contacts taken out of every text a prompt sees.
+ * A restricted person is refused here by {@code dossierOf}, as every model run on a person is.
  */
 @Component
 @RequiredArgsConstructor

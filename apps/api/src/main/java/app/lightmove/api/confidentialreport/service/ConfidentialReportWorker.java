@@ -40,10 +40,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Drafts confidential reports one at a time: reads the sources, asks the model for the CV's facts and the evaluation's
- * missing parts, merges them, and leaves the draft for review. Woken when a draft is asked for and on a tick, walking
- * only the workspaces with one waiting. No transaction is held across a model call; the claim's heartbeat is beaten
- * before each, and a report another instance took, or the researcher discarded, is left as it is.
+ * Drafts confidential reports one at a time, woken when one is asked for and on a tick. No transaction is held across a
+ * model call, and the claim's heartbeat is beaten before each.
  */
 @Slf4j
 @Component

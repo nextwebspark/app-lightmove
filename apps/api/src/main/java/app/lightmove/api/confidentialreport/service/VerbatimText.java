@@ -5,9 +5,8 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Whether a passage the model gave is in the text it was given, word for word: compared without case, with runs of
- * whitespace as one space and Word's curly quotes and long dashes as plain ones, so a faithful copy of a passage that
- * wrapped across lines still counts and anything reworded does not.
+ * Whether a passage the model gave is in the text it was given, word for word: case, whitespace runs, curly quotes and
+ * long dashes are folded, so a faithful copy that wrapped across lines counts and anything reworded does not.
  */
 final class VerbatimText {
 

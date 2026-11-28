@@ -2,7 +2,6 @@ package app.lightmove.api.confidentialreport.repository;
 
 import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
 import jakarta.persistence.LockModeType;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,7 +19,4 @@ public interface CandidateConfidentialReportRepository extends JpaRepository<Can
 
     Optional<CandidateConfidentialReport> findByWorkspaceIdAndProjectIdAndPersonId(UUID workspaceId, UUID projectId,
                                                                                    UUID personId);
-
-    List<CandidateConfidentialReport> findByWorkspaceIdAndPersonIdOrderByCreatedAtDesc(UUID workspaceId,
-                                                                                       UUID personId);
 }
