@@ -380,8 +380,116 @@
       }
     },
     "/api/v1/public/projects/{projectId}/candidates/{candidateId}" : {
+      "delete" : {
+        "description" : "Needs `candidates:write`, and `If-Match` carrying the `ETag` you last read, so a removal named from a stale view is refused. Removes this position's research on the person; their company and their place on other positions stay.",
+        "operationId" : "removeCandidate",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The executive's id within the position",
+          "in" : "path",
+          "name" : "candidateId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The ETag of the executive as you last read them",
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Removed"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A field is missing, out of range or not one of its values (VALIDATION_FAILED), or the body names a field this route does not take"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the write scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the key's owner may not change this position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position or record in the key's workspace (NOT_FOUND)"
+          },
+          "412" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The executive changed since that ETag (PRECONDITION_FAILED)"
+          },
+          "428" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No If-Match was sent (PRECONDITION_REQUIRED)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Remove an executive from a position",
+        "tags" : [ "Candidates" ]
+      },
       "get" : {
-        "description" : "Needs `candidates:read`. `contacts` and `compensation` follow the same scopes as on the candidates route.",
+        "description" : "Needs `candidates:read`. `contacts` and `compensation` follow the same scopes as on the candidates route. The `ETag` header is the executive's version: send it back as `If-Match` to remove them.",
         "operationId" : "getCandidate",
         "parameters" : [ {
           "description" : "The position's id",
@@ -411,7 +519,13 @@
                 }
               }
             },
-            "description" : "The executive"
+            "description" : "The executive",
+            "headers" : {
+              "ETag" : {
+                "description" : "The executive's version on this position",
+                "style" : "simple"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -465,6 +579,216 @@
           }
         },
         "summary" : "Get one of a position's executives",
+        "tags" : [ "Candidates" ]
+      }
+    },
+    "/api/v1/public/projects/{projectId}/candidates/{candidateId}/stage" : {
+      "put" : {
+        "description" : "Needs `candidates:write`. Moves this executive alone; their company and its other executives stay where they are.",
+        "operationId" : "moveCandidateStage",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The executive's id within the position",
+          "in" : "path",
+          "name" : "candidateId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StageChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Candidate"
+                }
+              }
+            },
+            "description" : "The executive at their new stage",
+            "headers" : {
+              "ETag" : {
+                "description" : "The executive's new version",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A field is missing, out of range or not one of its values (VALIDATION_FAILED), or the body names a field this route does not take"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the write scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the key's owner may not change this position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position or record in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Move an executive to another stage",
+        "tags" : [ "Candidates" ]
+      }
+    },
+    "/api/v1/public/projects/{projectId}/candidates/{candidateId}/status" : {
+      "put" : {
+        "description" : "Needs `candidates:write`. Moves the executive to a status of the workspace's pipeline, with a reason and note where that status asks for them, exactly as the status pill does.",
+        "operationId" : "changeCandidateStatus",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The executive's id within the position",
+          "in" : "path",
+          "name" : "candidateId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Candidate"
+                }
+              }
+            },
+            "description" : "The executive as they now stand",
+            "headers" : {
+              "ETag" : {
+                "description" : "The executive's new version",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A field is missing, out of range or not one of its values (VALIDATION_FAILED), or the body names a field this route does not take"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the write scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the key's owner may not change this position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position or record in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Change an executive's status",
         "tags" : [ "Candidates" ]
       }
     },
@@ -689,6 +1013,105 @@
         "tags" : [ "Companies" ]
       }
     },
+    "/api/v1/public/projects/{projectId}/companies/{companyId}/stage" : {
+      "put" : {
+        "description" : "Needs `companies:write`. The executives still at the company's old stage move with it, as a drag on the Companies board does; anyone moved on their own stays put.",
+        "operationId" : "moveCompanyStage",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "The company's id within the position",
+          "in" : "path",
+          "name" : "companyId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StageChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Company"
+                }
+              }
+            },
+            "description" : "The company at its new stage"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A field is missing, out of range or not one of its values (VALIDATION_FAILED), or the body names a field this route does not take"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the write scope (API_KEY_SCOPE_MISSING), the workspace does not allow changes through keys (EXTERNAL_WRITES_DISABLED), or the key's owner may not change this position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position or record in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Move a company to another stage",
+        "tags" : [ "Companies" ]
+      }
+    },
     "/api/v1/public/projects/{projectId}/summary" : {
       "get" : {
         "description" : "Needs `projects:read`. Its companies at each stage, its executives at each status and its dates, in one call: the counts the companies and candidates routes would page through.",
@@ -891,7 +1314,7 @@
             "description" : "What the key may read",
             "items" : {
               "type" : "string",
-              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "mcp:use" ]
+              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "candidates:write", "companies:write", "mcp:use" ]
             }
           },
           "workspaceId" : {
@@ -1575,6 +1998,18 @@
           }
         }
       },
+      "StageChange" : {
+        "type" : "object",
+        "properties" : {
+          "stage" : {
+            "type" : "string",
+            "description" : "The stage to move to",
+            "enum" : [ "inUniverse", "shortlisted", "declined" ],
+            "pattern" : "inUniverse|shortlisted|declined"
+          }
+        },
+        "required" : [ "stage" ]
+      },
       "StageCounts" : {
         "type" : "object",
         "description" : "How many companies a position has filed at each stage",
@@ -1598,6 +2033,30 @@
             "example" : 12
           }
         }
+      },
+      "StatusChange" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "type" : "string",
+            "description" : "A note on why, for a reason that asks for one",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "reasonId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Why they left the process, for a status that asks for a reason"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "A status key of the workspace's pipeline, such as contacted or interested",
+            "example" : "contacted",
+            "maxLength" : 40,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "status" ]
       },
       "Timeline" : {
         "type" : "object",

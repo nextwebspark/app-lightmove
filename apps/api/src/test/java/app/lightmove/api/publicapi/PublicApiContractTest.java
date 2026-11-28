@@ -57,7 +57,7 @@ class PublicApiContractTest {
     }
 
     @Test
-    @DisplayName("the spec is well-formed 3.1: public paths only, every operation named and secured, every $ref resolves")
+    @DisplayName("the spec is well-formed 3.1: public paths only, every operation named, a write naming its refusals, every $ref resolves")
     void wellFormed() throws Exception {
         JsonNode spec = spec();
 
@@ -68,10 +68,15 @@ class PublicApiContractTest {
         List<String> operationIds = new ArrayList<>();
         spec.get("paths").forEach(path -> path.properties().forEach(entry -> {
             JsonNode operation = entry.getValue();
-            assertThat(entry.getKey()).isEqualTo("get");
+            assertThat(entry.getKey()).isIn("get", "put", "delete");
             assertThat(operation.get("operationId").asText()).isNotBlank();
             assertThat(operation.get("summary").asText()).isNotBlank();
-            assertThat(operation.get("responses").propertyNames()).contains("200", "401", "429");
+            assertThat(operation.get("responses").propertyNames()).contains("401", "429")
+                    .containsAnyOf("200", "204");
+            if (!entry.getKey().equals("get")) {
+                assertThat(operation.get("responses").propertyNames()).as("a write names its refusals")
+                        .contains("400", "403", "404");
+            }
             operationIds.add(operation.get("operationId").asText());
         }));
         assertThat(operationIds).doesNotHaveDuplicates();

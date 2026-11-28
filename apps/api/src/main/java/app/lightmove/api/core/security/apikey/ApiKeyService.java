@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -65,6 +66,9 @@ public class ApiKeyService {
             access.requireAction(actorId, workspaceId, WorkspaceAction.WORKSPACE_MANAGE);
         }
         List<ApiKeyScope> scopes = scopesOf(request.scopes());
+        if (kind == ApiKeyKind.SERVICE && scopes.stream().anyMatch(ApiKeyScope::isWrite)) {
+            throw ApiException.of(ErrorCode.API_KEY_WORKSPACE_WRITE_UNAVAILABLE);
+        }
         Instant now = clock.instant();
         Instant expiresAt = now.plus(termOf(request.expiresInDays()));
         if (kind == ApiKeyKind.PERSONAL) {
@@ -144,11 +148,15 @@ public class ApiKeyService {
                 .record();
     }
 
-    /** Deduplicated, in the enum's order, so two keys asking the same thing store the same list. */
+    /**
+     * Deduplicated, in the enum's order, so two keys asking the same thing store the same list; a write brings the
+     * read it implies, so a key never holds a change it cannot read back.
+     */
     private static List<ApiKeyScope> scopesOf(Collection<String> tokens) {
         Set<ApiKeyScope> asked = tokens.stream()
                 .map(token -> ApiValueEnum.require(ApiKeyScope.class, token, "scope"))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(HashSet::new));
+        Set.copyOf(asked).forEach(scope -> scope.impliedRead().ifPresent(asked::add));
         if (ApiKeyScope.dataScopes().stream().noneMatch(asked::contains)) {
             throw ApiException.of(ErrorCode.API_KEY_READS_NOTHING);
         }

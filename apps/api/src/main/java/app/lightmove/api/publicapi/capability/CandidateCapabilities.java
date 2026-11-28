@@ -1,0 +1,67 @@
+package app.lightmove.api.publicapi.capability;
+
+import static app.lightmove.api.core.capability.CapabilitySurface.MCP;
+import static app.lightmove.api.core.capability.CapabilitySurface.PUBLIC_API;
+
+import app.lightmove.api.candidate.dto.UpdateCandidateStatusRequest;
+import app.lightmove.api.candidate.dto.UpdateCandidateTriageStatusRequest;
+import app.lightmove.api.candidate.service.CandidateService;
+import app.lightmove.api.core.capability.Capabilities;
+import app.lightmove.api.core.capability.Capability;
+import app.lightmove.api.core.capability.CapabilityCaller;
+import app.lightmove.api.core.capability.CapabilityRisk;
+import app.lightmove.api.core.security.apikey.ApiKeyScope;
+import app.lightmove.api.core.security.rbac.ProjectAction;
+import app.lightmove.api.publicapi.dto.PublicCandidate;
+import app.lightmove.api.publicapi.dto.PublicStageChange;
+import app.lightmove.api.publicapi.dto.PublicStatusChange;
+import app.lightmove.api.publicapi.service.PublicReadService;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A position's executives, changed through the service the screens change them with, so every rule those apply
+ * holds here too. Each answers the executive as the caller now reads them. {@code origin} is the HTTP request where
+ * there is one, so the service's own audit line keeps its address.
+ */
+@Capabilities
+@RequiredArgsConstructor
+public class CandidateCapabilities {
+
+    private final CandidateService candidates;
+    private final PublicReadService reads;
+
+    @Capability(name = "candidates.change_status", scope = ApiKeyScope.CANDIDATES_WRITE,
+            action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP})
+    public Versioned<PublicCandidate> changeStatus(CapabilityCaller caller, UUID projectId, UUID candidateId,
+                                                   PublicStatusChange change, @Nullable HttpServletRequest origin) {
+        candidates.changeStatus(caller.userId(), caller.workspaceId(), projectId, candidateId,
+                new UpdateCandidateStatusRequest(change.status(), change.reasonId(), change.note()), origin);
+        return readBack(caller, projectId, candidateId);
+    }
+
+    @Capability(name = "candidates.move_stage", scope = ApiKeyScope.CANDIDATES_WRITE,
+            action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.UPDATE, surfaces = {PUBLIC_API, MCP})
+    public Versioned<PublicCandidate> moveStage(CapabilityCaller caller, UUID projectId, UUID candidateId,
+                                                PublicStageChange change, @Nullable HttpServletRequest origin) {
+        candidates.changeTriageStatus(caller.userId(), caller.workspaceId(), projectId, candidateId,
+                new UpdateCandidateTriageStatusRequest(change.stage()), origin);
+        return readBack(caller, projectId, candidateId);
+    }
+
+    /** Takes this position's research on the person and nothing else: their company and other positions stay. */
+    @Capability(name = "candidates.remove", scope = ApiKeyScope.CANDIDATES_WRITE,
+            action = ProjectAction.WORK_EXECUTE, risk = CapabilityRisk.DESTRUCTIVE, surfaces = PUBLIC_API)
+    public void remove(CapabilityCaller caller, UUID projectId, UUID candidateId, IfMatch ifMatch,
+                       @Nullable HttpServletRequest origin) {
+        candidates.remove(caller.userId(), caller.workspaceId(), projectId, candidateId, false, false,
+                ifMatch.requiredVersion(), origin);
+    }
+
+    private Versioned<PublicCandidate> readBack(CapabilityCaller caller, UUID projectId, UUID candidateId) {
+        return new Versioned<>(reads.candidate(CapabilityCallers.readerOf(caller), projectId, candidateId),
+                candidates.versionOf(caller.workspaceId(), projectId, candidateId));
+    }
+}

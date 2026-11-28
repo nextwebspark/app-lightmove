@@ -55,9 +55,12 @@ class McpEndpointIntegrationTest extends McpFlowSupport {
                 .containsExactlyInAnyOrder("uncava_whoami", "uncava_search_positions", "uncava_get_position",
                         "uncava_list_companies", "uncava_list_candidates", "uncava_get_universe",
                         "uncava_get_position_summary", "uncava_get_candidate", "uncava_get_company",
-                        "uncava_search_candidates");
-        assertThat(tools.valueStream().map(tool -> tool.at("/annotations/readOnlyHint").asBoolean()))
-                .as("every tool reads and changes nothing").containsOnly(true);
+                        "uncava_search_candidates", "uncava_change_candidate_status", "uncava_move_candidate_stage",
+                        "uncava_move_company_stage");
+        assertThat(tools.valueStream().filter(tool -> tool.at("/annotations/readOnlyHint").asBoolean())
+                .map(tool -> tool.get("name").asText()))
+                .as("every tool but the three writes reads and changes nothing")
+                .hasSize(10).noneMatch(name -> name.startsWith("uncava_change_") || name.startsWith("uncava_move_"));
         assertThat(context.getBeanNamesForType(StatelessToolCallbackConverterAutoConfiguration.class))
                 .as("no ToolCallback bean is ever converted into a tool").isEmpty();
 

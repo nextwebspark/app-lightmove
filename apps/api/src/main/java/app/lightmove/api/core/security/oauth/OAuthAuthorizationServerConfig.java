@@ -175,7 +175,7 @@ public class OAuthAuthorizationServerConfig {
                                             methods.add("S256");
                                         })
                                         .scopes(scopes -> scopes.addAll(
-                                                ApiKeyScope.dataScopes().stream().map(ApiKeyScope::value).toList()))
+                                                ApiKeyScope.oauthScopes().stream().map(ApiKeyScope::value).toList()))
                                         .tokenRevocationEndpointAuthenticationMethods(methods -> {
                                             methods.clear();
                                             methods.add(ClientAuthenticationMethod.NONE.getValue());

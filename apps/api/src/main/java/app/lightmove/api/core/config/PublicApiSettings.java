@@ -11,5 +11,7 @@ public record PublicApiSettings(
         @DefaultValue("300") int requestsPerMinutePerIp,
         @DefaultValue("90d") Duration defaultKeyTtl,
         @DefaultValue("365d") Duration maxKeyTtl,
-        @DefaultValue("10") int maxActiveKeysPerUser
+        @DefaultValue("10") int maxActiveKeysPerUser,
+        /** Off: every write route answers 404. On, a workspace's admin still decides whether its keys may write. */
+        @DefaultValue("false") boolean writesEnabled
 ) {}

@@ -1,7 +1,7 @@
 # Uncava Public API
 
-Read-only JSON access to a workspace's positions, their companies and their executives, for an ATS, a BI
-tool or a script.
+JSON access to a workspace's positions, their companies and their executives, for an ATS, a BI tool or a script:
+reading all of them, and changing where an executive or a company stands (see **Changing data**).
 
 - **Interactive docs (Swagger UI):** `https://beta.uncava.com/api/v1/public/docs`
 - **OpenAPI 3.1 document:** `https://beta.uncava.com/api/v1/public/openapi.json`. The same file is committed at
@@ -101,7 +101,7 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 
 ## Scopes
 
-| Scope | Reads |
+| Scope | Allows |
 |---|---|
 | `projects:read` | Positions: title, client, stage, type, dates and counts |
 | `companies:read` | Each position's companies |
@@ -109,12 +109,57 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `candidates.contacts:read` | Fills an executive's `contacts` (emails and phones). Personal data |
 | `candidates.compensation:read` | Fills an executive's `compensation` (the package). Personal data |
 | `candidates.demographics:read` | Fills an executive's `gender` and `nationality`. Personal data; nationality can reveal ethnic origin (#922) |
+| `candidates:write` | Changes an executive's status and stage, and removes them from a position. Brings `candidates:read`. Personal keys only |
+| `companies:write` | Changes a company's stage. Brings `companies:read`. Personal keys only |
 
 - **Personal data:** without its scope, `contacts`, `compensation`, `gender` or `nationality` is `null`. It is never left out of the
   response, so a client can tell "not allowed" from "a field that does not exist".
 - **AI guesses:** an executive's `seniority`, `nationality`, `gender` and `yearsExperience` are `null` while
   they are only a model's guess that nobody has confirmed.
 - **Never sent:** notes, AI assessments, who added a row, and custom columns.
+
+## Changing data
+
+A personal key can change where an executive or a company stands on a position, as the screens do. Three things
+must all say yes:
+
+1. **The key holds the write scope.** `candidates:write` or `companies:write`. Ticking a write gives the key its read
+   too. A workspace key cannot hold a write yet.
+2. **The workspace allows it.** An admin turns on changes through API keys, apart from changes through AI apps
+   (`PUT /api/v1/workspace/external-writes`, `{"publicApi": true, "mcp": false}`). Both are off until then.
+3. **The key's owner could make the change on screen.** They must be able to work the position, re-checked on every
+   request, exactly as the screens check it.
+
+| Route | Scope | Does |
+|---|---|---|
+| `PUT /projects/{projectId}/candidates/{candidateId}/status` | `candidates:write` | `{ "status", "reasonId"?, "note"? }`: the executive's new status, with a reason and note where that status asks for them |
+| `PUT /projects/{projectId}/candidates/{candidateId}/stage` | `candidates:write` | `{ "stage" }`: moves this executive alone to `inUniverse`, `shortlisted` or `declined` |
+| `DELETE /projects/{projectId}/candidates/{candidateId}` | `candidates:write` | Removes the position's research on the person. Needs `If-Match` |
+| `PUT /projects/{projectId}/companies/{companyId}/stage` | `companies:write` | `{ "stage" }`: moves the company, with its executives still at its old stage |
+
+```bash
+# Mark an executive contacted
+curl -s -X PUT "$BASE/projects/$PROJECT_ID/candidates/$CANDIDATE_ID/status" \
+  -H "Authorization: Bearer $UNCAVA_API_KEY" -H "Content-Type: application/json" \
+  -d '{"status":"contacted"}'
+
+# Remove one, naming the version you read
+ETAG=$(curl -sI "$BASE/projects/$PROJECT_ID/candidates/$CANDIDATE_ID" -H "Authorization: Bearer $UNCAVA_API_KEY" \
+  | awk -F': ' 'tolower($1)=="etag"{print $2}' | tr -d '\r')
+curl -s -X DELETE "$BASE/projects/$PROJECT_ID/candidates/$CANDIDATE_ID" \
+  -H "Authorization: Bearer $UNCAVA_API_KEY" -H "If-Match: $ETAG"
+```
+
+- **A write answers the record as it now stands.** An executive's answer, and every read of one, carries an `ETag`:
+  their version on the position.
+- **A removal names the version it read.** Without `If-Match` it is `428 PRECONDITION_REQUIRED`. With a version the
+  executive has moved past, or a weak or wildcard tag, it is `412 PRECONDITION_FAILED`: read them again and decide
+  again.
+- **A body takes its fields and no others.** A field the route does not take is `400 VALIDATION_FAILED`, never
+  silently ignored.
+- **A `PUT` can be retried.** Sending the same status or stage twice leaves the same result.
+- **Every change is audited** with the key that made it, and lands in the executive's history as a change by the
+  key's owner.
 
 ## Paging
 
@@ -163,7 +208,10 @@ Switch on `code`, never on `detail`. Quote `correlationId` when asking for suppo
 | 400 | `PUBLIC_API_UNIVERSE_TOO_LARGE` | A universe too large for one call; page instead |
 | 401 | `API_KEY_INVALID` | The key is missing, malformed, unknown, revoked or expired, or its owner lost access |
 | 403 | `API_KEY_SCOPE_MISSING` | The key lacks the scope the route needs (`requiredScope` names it) |
-| 403 | `FORBIDDEN` | A personal key's owner is not on that position |
+| 403 | `FORBIDDEN` | A personal key's owner is not on that position, or may not change it |
+| 403 | `EXTERNAL_WRITES_DISABLED` | A write in a workspace whose admin has not allowed changes through API keys |
+| 412 | `PRECONDITION_FAILED` | `If-Match` names a version the record has moved past |
+| 428 | `PRECONDITION_REQUIRED` | A removal sent without `If-Match` |
 
 A personal key reads a position as its owner's seat: an owner seated only as the client reads no one hidden from the
 client — staff's switch, a restriction, or a declined or withdrawn share (#1488). A workspace key reads as staff.
@@ -188,6 +236,14 @@ npx @openapitools/openapi-generator-cli generate \
   pipeline can never rewrite the file it checks.
 - **Kill switch:** the repository variable `PUBLIC_API_ENABLED=false` (`deploy.yml`) makes every public route
   answer 404, its docs included. Existing keys are kept and work again once it is turned back on.
+- **Writes switch:** `PUBLIC_API_WRITES_ENABLED` (`deploy.yml`, default `false`) — off, every write route answers 404
+  whatever a workspace allows. The test profile turns it on.
+- **Capabilities are a snapshot too.** Every write is a `@Capability` method (`publicapi/capability`) behind
+  `CapabilityGate` (`core/capability`), which checks the switch, the scope, the workspace's own switch and the owner's
+  project action in that order. `CapabilityCatalogContractTest` diffs the catalog against
+  `docs/public-api/capabilities.json`; after a deliberate change run
+  `UPDATE_CAPABILITIES_SNAPSHOT=true ./mvnw test -Dtest=CapabilityCatalogContractTest`. The design and what comes next:
+  `docs/architecture/api-mcp-write-access-plan.md`.
 - **Limits:** set by `lightmove.public-api.*`: the default and maximum key lifetime, the per-user key ceiling,
   and the two per-minute budgets.
 - **Secret scanning:** register a GitHub secret-scanning custom pattern for the key format, so a committed key

@@ -2,9 +2,12 @@ package app.lightmove.api.mcp.service;
 
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
+import app.lightmove.api.core.capability.CallerVia;
+import app.lightmove.api.core.capability.CapabilityCaller;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.tenant.WorkspaceScope;
+import app.lightmove.api.mcp.constant.McpCredentialKind;
 import app.lightmove.api.mcp.model.McpCallOrigin;
 import app.lightmove.api.mcp.model.McpCaller;
 import app.lightmove.api.mcp.model.McpToolRefusal;
@@ -91,6 +94,16 @@ public class McpToolCalls {
         }
         log.error("An MCP tool failed", failed);
         return new McpToolRefusal(COULD_NOT_ANSWER);
+    }
+
+    /** The caller as a capability sees it: the same workspace, user, credential and scopes, and where it came from. */
+    public static CapabilityCaller capabilityCallerOf(McpTransportContext context) {
+        McpCaller caller = callerOf(context);
+        McpCallOrigin origin = context.get(McpCallOrigin.CONTEXT_KEY) instanceof McpCallOrigin found ? found : null;
+        return new CapabilityCaller(caller.workspaceId(), caller.userId(),
+                caller.credentialKind() == McpCredentialKind.OAUTH ? CallerVia.MCP_OAUTH : CallerVia.MCP_API_KEY,
+                caller.credentialId(), caller.clientId(), caller.scopes(),
+                origin == null ? null : origin.ipAddress(), origin == null ? null : origin.userAgent());
     }
 
     /** The caller the transport put in the context; a tool reached without one is a wiring fault, never a guest. */

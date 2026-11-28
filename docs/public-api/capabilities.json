@@ -1,0 +1,25 @@
+[ {
+  "name" : "candidates.change_status",
+  "scope" : "candidates:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "candidates.move_stage",
+  "scope" : "candidates:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "candidates.remove",
+  "scope" : "candidates:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "DESTRUCTIVE",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "companies.move_stage",
+  "scope" : "companies:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+} ]

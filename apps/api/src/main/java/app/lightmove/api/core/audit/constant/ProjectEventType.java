@@ -145,6 +145,9 @@ public enum ProjectEventType implements AuditEventType {
     /** One MCP tool call, from an AI client's token or an opted-in key: what it read, never its arguments. */
     MCP_TOOL_CALL,
 
+    /** One capability called through the public API or MCP, refused or not: who, through which credential, never the arguments. */
+    CAPABILITY_CALL,
+
     OUTREACH_SEQUENCE_CREATED,
     OUTREACH_SEQUENCE_UPDATED,
     OUTREACH_SEQUENCE_DELETED,
