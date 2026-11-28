@@ -81,10 +81,11 @@ Refuse a message whose signature does not match, or whose timestamp is more than
   `CapabilityCallContext`, which `CapabilityGate` sets while a capability runs.
 - **Sending.** `WebhookDispatcher` finds workspaces with deliveries due
   (`app_lm_workspaces_with_webhook_deliveries_due`). In each workspace's scope it claims rows with `SKIP LOCKED` under
-  a five-minute lease and commits before sending through `WebhookTransport` (`GuardedHttpClient.post`). It then
-  records the outcome. An hourly sweep calls `app_lm_purge_old_webhook_deliveries`.
+  a ten-minute lease, longer than a whole batch can take, and commits before sending through `WebhookTransport` (`GuardedHttpClient.post`). It then
+  records the outcome, fenced on the claim it answers, so a late answer never overwrites a newer one. The endpoint's
+  failure count moves in one SQL statement. An hourly sweep calls `app_lm_purge_old_webhook_deliveries`.
 - **Management.** `/api/v1/workspace/webhooks` is `WORKSPACE_MANAGE`: list, create (secret once), `PATCH` (events,
   `enabled`), delete, `POST …/secret` to rotate, `POST …/test`, `GET …/deliveries` and `POST …/deliveries/{id}/redeliver`.
   Audit lines (`WEBHOOK_ENDPOINT_*`, `WEBHOOK_SECRET_ROTATED`) name the endpoint's host, never its path, which often
   carries the receiver's own token.
-- **The screen** waits for its mockup (`SettingsWebhooks.dc.html`, uncava-design #27).
+- **The screen** is `features/webhooks` (Settings → Webhooks), drawn in `SettingsWebhooks.dc.html` (uncava-design #27).

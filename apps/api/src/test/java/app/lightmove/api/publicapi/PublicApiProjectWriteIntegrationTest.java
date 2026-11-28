@@ -56,6 +56,32 @@ class PublicApiProjectWriteIntegrationTest extends McpFlowSupport {
     }
 
     @Test
+    @DisplayName("a key's claim whose request died with its instance is taken over; a live one is still waited on")
+    void takesOverAClaimThatNeverFinished() throws Exception {
+        String admin = adminOf(domain);
+        allowWrites(admin);
+        String key = keyOf(admin, "projects:write");
+        String body = "{\"title\":\"Group CFO\",\"newClientName\":\"Group Finance\"}";
+        String keyId = db.queryForObject("""
+                select k.id::text from app_lm_api_key k join app_lm_user u on u.id = k.owner_user_id
+                where u.email = ? order by k.created_at desc limit 1""", String.class, "alok@" + domain);
+        String workspaceId = db.queryForObject("select workspace_id::text from app_lm_api_key where id = ?::uuid",
+                String.class, keyId);
+        String claimed = """
+                insert into app_lm_idempotency_record (workspace_id, credential_id, idempotency_key, fingerprint, status,
+                                                       created_at, expires_at)
+                values (?::uuid, ?::uuid, ?, 'x', 'IN_PROGRESS', now() - ?::interval, now() + interval '23 hours')""";
+
+        db.update(claimed, workspaceId, keyId, "died-1", "10 minutes");
+        send(post(PROJECTS).header("Idempotency-Key", "died-1"), key, body, 201);
+
+        // A fresh claim is still held: its stored request (a different one) is answered, never run over.
+        db.update(claimed, workspaceId, keyId, "running-1", "10 seconds");
+        assertThat(body(send(post(PROJECTS).header("Idempotency-Key", "running-1"), key, body, 422)).get("code")
+                .asText()).isEqualTo("IDEMPOTENCY_KEY_REUSED");
+    }
+
+    @Test
     @DisplayName("a client is named once, a workspace key opens only for a member, and only the team edits it")
     void keepsTheScreensRules() throws Exception {
         String admin = adminOf(domain);

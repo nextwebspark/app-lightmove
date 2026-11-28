@@ -9,11 +9,14 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /** An admin's HTTPS address for webhook events (V260). Its secret is held encrypted, never raw. */
+// Only changed columns are written: the dispatcher counts failures in SQL, and an admin's edit must not undo a count.
 @Entity
+@DynamicUpdate
 @Table(name = "app_lm_webhook_endpoint")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -80,19 +83,5 @@ public class WebhookEndpoint extends BaseEntity {
     /** Off by an admin's hand: nothing more is sent until it is turned back on. */
     public void disable() {
         this.status = DISABLED;
-    }
-
-    public void delivered() {
-        this.consecutiveFailures = 0;
-    }
-
-    /** Answers whether this failure switched it off. */
-    public boolean failed(int disableAfter) {
-        consecutiveFailures++;
-        if (isActive() && consecutiveFailures >= disableAfter) {
-            status = DISABLED;
-            return true;
-        }
-        return false;
     }
 }

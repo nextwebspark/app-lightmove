@@ -100,11 +100,12 @@ class TenantResolversIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("no resolver is executable by PUBLIC: each reaches past row-level security")
+    @DisplayName("no resolver or sweep is executable by PUBLIC: each reaches past row-level security")
     void noResolverIsPublic() {
         List<String> open = fixture.queryForList("""
                 SELECT proname FROM pg_proc p
-                WHERE (proname LIKE 'app\\_lm\\_resolve\\_%' OR proname LIKE 'app\\_lm\\_workspaces\\_%')
+                WHERE (proname LIKE 'app\\_lm\\_resolve\\_%' OR proname LIKE 'app\\_lm\\_workspaces\\_%'
+                       OR proname LIKE 'app\\_lm\\_purge\\_%')
                   AND pronamespace = 'public'::regnamespace AND prosecdef
                   AND EXISTS (SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl
                               WHERE acl.grantee = 0 AND acl.privilege_type = 'EXECUTE')""", String.class);

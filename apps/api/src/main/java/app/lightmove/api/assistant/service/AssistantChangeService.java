@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -37,6 +38,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * change commits on its own, so one refused change leaves the others made; and what became of each is written last.
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class AssistantChangeService {
 
@@ -57,15 +59,18 @@ public class AssistantChangeService {
                 Set.copyOf(ApiKeyScope.dataScopes()), null, clientIps.resolve(httpRequest),
                 httpRequest.getHeader("User-Agent"));
         List<AppliedChange> results = new ArrayList<>();
-        asked.values().forEach(confirmed -> results.add(apply(caller, claimed.projectId(),
-                claimed.changes().get(confirmed.index()), confirmed, httpRequest)));
-
-        ChangesOutcome outcome = new ChangesOutcome(List.copyOf(results), true);
-        transactions.executeWithoutResult(status -> turns.findById(turnId).ifPresent(turn -> {
-            turn.recordChanges(outcome);
-            turns.save(turn);
-        }));
-        return outcome;
+        try {
+            asked.values().forEach(confirmed -> results.add(apply(caller, claimed.projectId(),
+                    claimed.changes().get(confirmed.index()), confirmed, httpRequest)));
+        } finally {
+            // Whatever escaped, the turn never stays claimed: what ran is recorded, and the card shows it.
+            ChangesOutcome recorded = new ChangesOutcome(List.copyOf(results), results.size() == asked.size());
+            transactions.executeWithoutResult(status -> turns.findById(turnId).ifPresent(turn -> {
+                turn.recordChanges(recorded);
+                turns.save(turn);
+            }));
+        }
+        return new ChangesOutcome(List.copyOf(results), true);
     }
 
     private Claimed claim(UUID turnId, UUID userId, UUID workspaceId, Set<Integer> indexes) {
@@ -104,6 +109,10 @@ public class AssistantChangeService {
             return new AppliedChange(confirmed.index(), true, null);
         } catch (ApiException refused) {
             return new AppliedChange(confirmed.index(), false, refused.getCode().name());
+        } catch (RuntimeException failed) {
+            // A concurrent edit's lock failure or a database error refuses this change alone.
+            log.error("Assistant change {} of turn {} failed", confirmed.index(), caller.credentialId(), failed);
+            return new AppliedChange(confirmed.index(), false, ErrorCode.INTERNAL_ERROR.name());
         }
     }
 

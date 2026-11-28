@@ -39,9 +39,10 @@ public class WebhookDispatcher {
     static final int DISABLE_AFTER = 20;
     static final List<Duration> BACKOFF = List.of(Duration.ofMinutes(1), Duration.ofMinutes(5),
             Duration.ofMinutes(30), Duration.ofHours(2), Duration.ofHours(6), Duration.ofHours(24));
-    private static final Duration LEASE = Duration.ofMinutes(5);
+    private static final int BATCH = 20;
+    /** Longer than a whole batch can take to send (BATCH × the transport's 10 s deadline), so a claim never lapses mid-batch. */
+    public static final Duration LEASE = Duration.ofMinutes(10);
     private static final Duration KEPT = Duration.ofDays(30);
-    private static final int BATCH = 50;
 
     private final EveryWorkspace workspaces;
     private final TenantResolvers resolvers;
@@ -91,24 +92,25 @@ public class WebhookDispatcher {
         Optional<WebhookEndpoint> found = transactions.execute(status ->
                 endpoints.findByIdAndWorkspaceId(delivery.endpointId(), workspaceId));
         if (found == null || found.isEmpty() || !found.get().isActive()) {
-            transactions.executeWithoutResult(status -> deliveries.gaveUp(delivery.id(), null,
+            transactions.executeWithoutResult(status -> deliveries.gaveUp(delivery, null,
                     "The endpoint is switched off"));
             return false;
         }
         WebhookEndpoint endpoint = found.get();
-        String secret = cipher.decrypt(endpoint.getSecretCiphertext(),
-                new EncryptionContext(workspaceId, SECRET_PURPOSE));
-        byte[] body = delivery.payload().getBytes(StandardCharsets.UTF_8);
-        long timestamp = clock.instant().getEpochSecond();
-        Map<String, String> headers = Map.of(
-                "webhook-id", delivery.eventId().toString(),
-                "webhook-timestamp", Long.toString(timestamp),
-                "webhook-signature", WebhookSigner.sign(secret, delivery.eventId().toString(), timestamp, body),
-                "User-Agent", "Uncava-Webhooks/1");
-
         Integer statusCode = null;
         String error = null;
         try {
+            // Inside the try: a secret that no longer decrypts is a failed attempt, counted toward switching the
+            // endpoint off, never a row left SENDING to be claimed again for ever.
+            String secret = cipher.decrypt(endpoint.getSecretCiphertext(),
+                    new EncryptionContext(workspaceId, SECRET_PURPOSE));
+            byte[] body = delivery.payload().getBytes(StandardCharsets.UTF_8);
+            long timestamp = clock.instant().getEpochSecond();
+            Map<String, String> headers = Map.of(
+                    "webhook-id", delivery.eventId().toString(),
+                    "webhook-timestamp", Long.toString(timestamp),
+                    "webhook-signature", WebhookSigner.sign(secret, delivery.eventId().toString(), timestamp, body),
+                    "User-Agent", "Uncava-Webhooks/1");
             statusCode = transport.post(URI.create(endpoint.getUrl()), headers, body);
         } catch (GuardedFetchFailure failure) {
             error = failure.kind().name();
@@ -120,25 +122,21 @@ public class WebhookDispatcher {
         String why = ok ? null : error != null ? error : "HTTP " + statusCode;
         Instant at = clock.instant();
         transactions.executeWithoutResult(status -> {
-            WebhookEndpoint current = endpoints.findByIdAndWorkspaceId(endpoint.getId(), workspaceId).orElse(null);
             if (ok) {
-                deliveries.delivered(delivery.id(), answered, at);
-                if (current != null) {
-                    current.delivered();
+                if (deliveries.delivered(delivery, answered, at)) {
+                    deliveries.endpointDelivered(endpoint.getId());
                 }
                 return;
             }
-            if (delivery.attempts() > BACKOFF.size()) {
-                deliveries.gaveUp(delivery.id(), answered, why);
-            } else {
-                deliveries.retryAt(delivery.id(), answered, why, at.plus(BACKOFF.get(delivery.attempts() - 1)));
-            }
-            if (current != null && current.failed(DISABLE_AFTER)) {
+            boolean recorded = delivery.attempts() > BACKOFF.size()
+                    ? deliveries.gaveUp(delivery, answered, why)
+                    : deliveries.retryAt(delivery, answered, why, at.plus(BACKOFF.get(delivery.attempts() - 1)));
+            if (recorded && deliveries.endpointFailed(endpoint.getId(), DISABLE_AFTER)) {
                 audit.event(ProjectEventType.WEBHOOK_ENDPOINT_DISABLED).workspace(workspaceId)
-                        .detail("endpointId", current.getId().toString())
-                        .detail("host", URI.create(current.getUrl()).getHost())
+                        .detail("endpointId", endpoint.getId().toString())
+                        .detail("host", URI.create(endpoint.getUrl()).getHost())
                         .record();
-                log.warn("Webhook endpoint {} switched off after {} failed deliveries", current.getId(),
+                log.warn("Webhook endpoint {} switched off after {} failed deliveries", endpoint.getId(),
                         DISABLE_AFTER);
             }
         });

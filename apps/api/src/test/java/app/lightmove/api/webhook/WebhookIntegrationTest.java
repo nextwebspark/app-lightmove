@@ -12,6 +12,9 @@ import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.RecordingWebhookTransport;
 import app.lightmove.api.mcp.McpFlowSupport;
+import app.lightmove.api.core.tenant.WorkspaceScope;
+import app.lightmove.api.webhook.model.WebhookDeliveryRow;
+import app.lightmove.api.webhook.service.WebhookDeliveries;
 import app.lightmove.api.webhook.service.WebhookDispatcher;
 import app.lightmove.api.webhook.service.WebhookSigner;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +29,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -40,6 +44,8 @@ class WebhookIntegrationTest extends McpFlowSupport {
     @Autowired @FixtureJdbc JdbcTemplate db;
     @Autowired RecordingWebhookTransport transport;
     @Autowired WebhookDispatcher dispatcher;
+    @Autowired WebhookDeliveries deliveries;
+    @Autowired TransactionTemplate transactions;
 
     @AfterEach
     void resetTransport() {
@@ -66,6 +72,9 @@ class WebhookIntegrationTest extends McpFlowSupport {
                 "candidate.status_changed"), 400).get("code").asText()).isEqualTo("VALIDATION_FAILED");
         assertThat(expect(post(WEBHOOKS), admin, endpoint("https://hooks.example.com/uncava", "note.added"), 400)
                 .get("code").asText()).isEqualTo("VALIDATION_FAILED");
+        assertThat(expect(post(WEBHOOKS), admin, endpoint("HTTPS://hooks.example.com/upper",
+                "candidate.status_changed"), 201).at("/endpoint/url").asText())
+                .as("a scheme in capitals is stored as https://").isEqualTo("https://hooks.example.com/upper");
 
         inviteAndAccept(admin, "Sara Al-Mansour", "sara@" + domain, "MEMBER");
         expect(get(WEBHOOKS), login("sara@" + domain), null, 403);
@@ -74,7 +83,7 @@ class WebhookIntegrationTest extends McpFlowSupport {
                 .asText();
         assertThat(rotated).startsWith("whsec_").isNotEqualTo(secret);
         expect(delete(WEBHOOKS + "/" + endpointId), admin, null, 204);
-        assertThat(expect(get(WEBHOOKS), admin, null, 200)).isEmpty();
+        assertThat(expect(get(WEBHOOKS), admin, null, 200)).hasSize(1);
     }
 
     @Test
@@ -155,6 +164,9 @@ class WebhookIntegrationTest extends McpFlowSupport {
         assertThat(expect(get(WEBHOOKS), firm.admin, null, 200).get(0).get("status").asText())
                 .isEqualTo("DISABLED");
 
+        // Its delivery still waiting is given up while the endpoint is off; only a finished one is sent again.
+        dispatcher.dispatchDue(Instant.now().plusSeconds(3600));
+        assertThat(transport.sentTo(host)).as("nothing goes to an endpoint switched off").hasSize(2);
         transport.answer(url -> 200);
         expect(patch(WEBHOOKS + "/" + endpointId), firm.admin, "{\"enabled\":true}", 200);
         String deliveryId = log.get(0).get("id").asText();
@@ -164,6 +176,48 @@ class WebhookIntegrationTest extends McpFlowSupport {
         assertThat(transport.sentTo(host).get(2).headers().get("webhook-id"))
                 .as("a redelivery keeps the event's id").isEqualTo(transport.sentTo(host).get(0).headers()
                         .get("webhook-id"));
+    }
+
+    @Test
+    @DisplayName("an executive mapped from the talent pool is heard as one added, as one added on the form is")
+    void hearsEveryDoorThatMapsSomeone() throws Exception {
+        Firm firm = firm();
+        String host = "hooks-" + UUID.randomUUID() + ".example.com";
+        expect(post(WEBHOOKS), firm.admin, endpoint("https://" + host + "/in", "candidate.added"), 201);
+        String elsewhere = project(firm.admin, "Head of Retail");
+        String personId = db.queryForObject("select person_id::text from app_lm_project_candidate where id = ?::uuid",
+                String.class, firm.candidateId);
+
+        expect(post("/api/v1/candidates/bulk/position"), firm.admin,
+                "{\"projectId\":\"%s\",\"personIds\":[\"%s\"]}".formatted(elsewhere, personId), 200);
+        dispatcher.dispatchDue(Instant.now());
+
+        List<RecordingWebhookTransport.Sent> sent = transport.sentTo(host);
+        assertThat(sent).hasSize(1);
+        assertThat(json.readTree(sent.getFirst().body()).at("/data/positionId").asText()).isEqualTo(elsewhere);
+        assertThat(json.readTree(sent.getFirst().body()).at("/data/personId").asText()).isEqualTo(personId);
+    }
+
+    @Test
+    @DisplayName("an answer to a claim that lapsed and was taken again never overwrites the newer claim's outcome")
+    void fencesAnOutcomeOnItsClaim() throws Exception {
+        Firm firm = firm();
+        String endpointId = expect(post(WEBHOOKS), firm.admin, endpoint("https://hooks.example.com/fenced",
+                "candidate.status_changed"), 201).at("/endpoint/id").asText();
+        expect(post(WEBHOOKS + "/" + endpointId + "/test"), firm.admin, null, 202);
+        UUID workspaceId = UUID.fromString(db.queryForObject(
+                "select workspace_id::text from app_lm_webhook_endpoint where id = ?::uuid", String.class, endpointId));
+
+        WebhookDeliveryRow claimed = WorkspaceScope.call(workspaceId, () -> transactions.execute(status ->
+                deliveries.claimDue(workspaceId, Instant.now(), WebhookDispatcher.LEASE, 20).getFirst()));
+        db.update("update app_lm_webhook_delivery set attempts = attempts + 1 where id = ?::uuid",
+                claimed.id().toString());
+
+        Boolean recorded = WorkspaceScope.call(workspaceId, () -> transactions.execute(status ->
+                deliveries.delivered(claimed, 200, Instant.now())));
+        assertThat(recorded).as("the claim was taken again since").isFalse();
+        assertThat(db.queryForObject("select status from app_lm_webhook_delivery where id = ?::uuid", String.class,
+                claimed.id().toString())).isEqualTo("SENDING");
     }
 
     private record Firm(String admin, String projectId, String candidateId) {}

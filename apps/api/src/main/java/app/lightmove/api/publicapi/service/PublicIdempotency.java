@@ -37,6 +37,8 @@ import tools.jackson.databind.ObjectMapper;
 public class PublicIdempotency {
 
     static final Duration LIFETIME = Duration.ofHours(24);
+    /** Far past any create's request timeout: a claim older than this belongs to a request that died with its instance. */
+    static final Duration CLAIM_LEASE = Duration.ofMinutes(5);
     private static final Pattern KEY = Pattern.compile("[\\x21-\\x7E]{1,255}");
 
     private final JdbcTemplate jdbc;
@@ -88,17 +90,22 @@ public class PublicIdempotency {
         }
     }
 
-    /** True when this request now holds the key; an expired holder is cleared first, as though it were gone. */
+    /**
+     * True when this request now holds the key. An expired record is cleared first, as though it were gone, and so is
+     * a claim whose request never finished: an instance that died mid-create would otherwise answer every retry
+     * IDEMPOTENCY_IN_PROGRESS for a day.
+     */
     private boolean claim(UUID workspaceId, UUID credentialId, String key, String fingerprint) {
         Instant now = clock.instant();
         jdbc.update("DELETE FROM app_lm_idempotency_record WHERE credential_id = ? AND idempotency_key = ? "
-                + "AND expires_at <= ?", credentialId, key, Timestamp.from(now));
+                + "AND (expires_at <= ? OR (status = 'IN_PROGRESS' AND created_at <= ?))", credentialId, key,
+                Timestamp.from(now), Timestamp.from(now.minus(CLAIM_LEASE)));
         return jdbc.update("""
                 INSERT INTO app_lm_idempotency_record
-                    (workspace_id, credential_id, idempotency_key, fingerprint, status, expires_at)
-                VALUES (?, ?, ?, ?, 'IN_PROGRESS', ?)
+                    (workspace_id, credential_id, idempotency_key, fingerprint, status, created_at, expires_at)
+                VALUES (?, ?, ?, ?, 'IN_PROGRESS', ?, ?)
                 ON CONFLICT (credential_id, idempotency_key) DO NOTHING""",
-                workspaceId, credentialId, key, fingerprint, Timestamp.from(now.plus(LIFETIME))) == 1;
+                workspaceId, credentialId, key, fingerprint, Timestamp.from(now), Timestamp.from(now.plus(LIFETIME))) == 1;
     }
 
     private Answer held(UUID credentialId, String key, String fingerprint) {

@@ -24,6 +24,9 @@ public class WebhookDeliveries {
 
     private static final String COLUMNS = "id, endpoint_id, event_id, event_type, payload::text, status, attempts, "
             + "last_status_code, last_error, created_at, delivered_at";
+    /** The log never answers a payload, so it never reads one. */
+    private static final String LOG_COLUMNS = "id, endpoint_id, event_id, event_type, NULL AS payload, status, "
+            + "attempts, last_status_code, last_error, created_at, delivered_at";
 
     private final JdbcTemplate jdbc;
 
@@ -47,32 +50,54 @@ public class WebhookDeliveries {
                 Timestamp.from(now.plus(lease)), workspaceId, Timestamp.from(now), limit);
     }
 
-    public void delivered(UUID id, int statusCode, Instant at) {
-        jdbc.update("""
-                UPDATE app_lm_webhook_delivery SET status = 'DELIVERED', last_status_code = ?, last_error = NULL,
-                       delivered_at = ? WHERE id = ?""", statusCode, Timestamp.from(at), id);
+    // Each outcome is fenced on the claim it answers (still SENDING, same attempt): a late answer to a claim that
+    // lapsed and was taken again never overwrites the newer claim's outcome.
+    private static final String CLAIMED = " WHERE id = ? AND status = 'SENDING' AND attempts = ?";
+
+    public boolean delivered(WebhookDeliveryRow claim, int statusCode, Instant at) {
+        return jdbc.update("UPDATE app_lm_webhook_delivery SET status = 'DELIVERED', last_status_code = ?, "
+                + "last_error = NULL, delivered_at = ?" + CLAIMED, statusCode, Timestamp.from(at), claim.id(),
+                claim.attempts()) == 1;
     }
 
-    public void retryAt(UUID id, Integer statusCode, String error, Instant next) {
-        jdbc.update("""
-                UPDATE app_lm_webhook_delivery SET status = 'PENDING', last_status_code = ?, last_error = ?,
-                       next_attempt_at = ? WHERE id = ?""", statusCode, error, Timestamp.from(next), id);
+    public boolean retryAt(WebhookDeliveryRow claim, Integer statusCode, String error, Instant next) {
+        return jdbc.update("UPDATE app_lm_webhook_delivery SET status = 'PENDING', last_status_code = ?, "
+                + "last_error = ?, next_attempt_at = ?" + CLAIMED, statusCode, error, Timestamp.from(next), claim.id(),
+                claim.attempts()) == 1;
     }
 
-    public void gaveUp(UUID id, Integer statusCode, String error) {
-        jdbc.update("""
-                UPDATE app_lm_webhook_delivery SET status = 'FAILED', last_status_code = ?, last_error = ?
-                 WHERE id = ?""", statusCode, error, id);
+    public boolean gaveUp(WebhookDeliveryRow claim, Integer statusCode, String error) {
+        return jdbc.update("UPDATE app_lm_webhook_delivery SET status = 'FAILED', last_status_code = ?, "
+                + "last_error = ?" + CLAIMED, statusCode, error, claim.id(), claim.attempts()) == 1;
+    }
+
+    /** Atomic, so two instances answering deliveries to one endpoint never lose a count to a version check. */
+    public void endpointDelivered(UUID endpointId) {
+        jdbc.update("UPDATE app_lm_webhook_endpoint SET consecutive_failures = 0 WHERE id = ? "
+                + "AND consecutive_failures <> 0", endpointId);
+    }
+
+    /** Counts a failure; answers whether this one switched the endpoint off. */
+    public boolean endpointFailed(UUID endpointId, int disableAfter) {
+        List<Boolean> switched = jdbc.query("""
+                UPDATE app_lm_webhook_endpoint SET consecutive_failures = consecutive_failures + 1,
+                       status = CASE WHEN status = 'ACTIVE' AND consecutive_failures + 1 >= ? THEN 'DISABLED'
+                                     ELSE status END
+                 WHERE id = ?
+                RETURNING status = 'DISABLED' AND consecutive_failures = ?""",
+                (rs, rowNum) -> rs.getBoolean(1), disableAfter, endpointId, disableAfter);
+        return !switched.isEmpty() && switched.getFirst();
     }
 
     public List<WebhookDeliveryRow> recentOf(UUID endpointId, Instant since, int limit) {
-        return jdbc.query("SELECT " + COLUMNS + " FROM app_lm_webhook_delivery WHERE endpoint_id = ? "
+        return jdbc.query("SELECT " + LOG_COLUMNS + " FROM app_lm_webhook_delivery WHERE endpoint_id = ? "
                         + "AND created_at >= ? ORDER BY created_at DESC LIMIT ?", WebhookDeliveries::row,
                 endpointId, Timestamp.from(since), limit);
     }
 
     public Optional<WebhookDeliveryRow> latestOf(UUID endpointId) {
-        return recentOf(endpointId, Instant.EPOCH, 1).stream().findFirst();
+        return jdbc.query("SELECT " + LOG_COLUMNS + " FROM app_lm_webhook_delivery WHERE endpoint_id = ? "
+                + "ORDER BY created_at DESC LIMIT 1", WebhookDeliveries::row, endpointId).stream().findFirst();
     }
 
     /** The same event, sent again as a new delivery with its own attempts; its event id is kept for deduping. */
@@ -81,7 +106,7 @@ public class WebhookDeliveries {
                 INSERT INTO app_lm_webhook_delivery (workspace_id, endpoint_id, event_id, event_type, payload,
                                                      next_attempt_at, created_at)
                 SELECT workspace_id, endpoint_id, event_id, event_type, payload, ?, ?
-                  FROM app_lm_webhook_delivery WHERE id = ? AND endpoint_id = ?""",
+                  FROM app_lm_webhook_delivery WHERE id = ? AND endpoint_id = ? AND status IN ('DELIVERED', 'FAILED')""",
                 Timestamp.from(at), Timestamp.from(at), deliveryId, endpointId) == 1;
     }
 

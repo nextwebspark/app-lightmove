@@ -484,8 +484,6 @@ public class CandidateService {
             added.detail("exitReasonId", reason.getId().toString());
         }
         added.record();
-        events.publishEvent(new CandidateAdded(workspaceId, projectId, candidate.getId(), candidate.getPerson().getId(),
-                userId));
         return responses.toDto(candidate);
     }
 
@@ -1350,6 +1348,9 @@ public class CandidateService {
         Candidate candidate = candidates.save(Candidate.mapped(projectId, userId, triageCompanyId,
                 triageStatusOfCompany(projectId, triageCompanyId), person, source, status, details));
         candidate.giveExitReasonIfAny(reason, exitNote, userId);
+        // Every door that maps someone files here (the Add form, a capture, research, an import), so a webhook hears
+        // each one once.
+        events.publishEvent(new CandidateAdded(workspaceId, projectId, candidate.getId(), person.getId(), userId));
         activity.record(candidate, userId,
                 known.isPresent() ? PersonActivityKind.MAPPED : PersonActivityKind.ADDED_TO_POOL,
                 PersonActivityDetails.of("door", source).and("reason", reason == null ? null : reason.getLabel()));
@@ -1435,6 +1436,7 @@ public class CandidateService {
                 continue;
             }
             Candidate candidate = candidates.save(Candidate.mappedFromPool(projectId, userId, person, startingStatus));
+            events.publishEvent(new CandidateAdded(workspaceId, projectId, candidate.getId(), person.getId(), userId));
             activity.record(candidate, userId, PersonActivityKind.MAPPED,
                     PersonActivityDetails.of("door", CandidateSource.MANUAL));
             employerResolver.knownEmployerOf(workspaceId, person, rows).ifPresentOrElse(
