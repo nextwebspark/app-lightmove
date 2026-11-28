@@ -651,6 +651,15 @@ answer workspace ids (the console's read and the retry pass's walk), `app_lm_cou
 counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
 `SUPER_ADMIN`.
 
+V257 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
+confidential report template. One row per workspace (`workspace_id` unique, cascade), written on the first save and
+absent before it, which reads as the defaults: `accent_colour` (`#RRGGBB`, upper case, CHECK; default `#1F2A37`),
+`show_credit_line` (default true), and a print logo as `print_logo_storage_key` (under `ws/{workspace}/report-settings/`),
+`print_logo_content_type` (PNG or JPEG), `print_logo_file_name`, `print_logo_width_px` and `print_logo_height_px`, all
+present or all null (CHECK). No account column: who changed it is `REPORT_BRANDING_UPDATED` in the audit trail. Forced
+RLS on its `workspace_id`. Seeds `REPORT_TEMPLATE_MANAGE` to the workspace ADMIN role. V250–V256 are claimed by an
+unmerged branch.
+
 V249 adds what an executive expects of a move to `app_lm_person` (`MoveExpectations`, docs/candidate-crm.md):
 `expected_base_salary` and `expected_total_package` (bigint, in the record's `compensation_currency`, never converted;
 null is not established, never nought), `expected_package_note` (≤ 200), `mobility` (`NONE` · `COUNTRY` · `REGION` ·
