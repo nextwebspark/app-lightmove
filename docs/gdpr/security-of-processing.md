@@ -117,8 +117,8 @@ instance to CMEK means a new instance and a migration.
   stack trace is masked (`PersonalDataLogMasker`: emails, LinkedIn profile links, phones written with `+`).
 - **Cloud Run's own request log** (`run.googleapis.com/requests`) records each request's full URL, query string
   included, and is outside the application's reach. A search or lookup is a `GET` whose query holds what was typed or
-  captured: an email address, a name, a LinkedIn link. Two `_Default` exclusions in `ops/gcp/bootstrap.sh` keep such
-  entries from being stored at all:
+  captured: an email address, a name, a LinkedIn link. A privacy link carries its token in the path itself. Three
+  `_Default` exclusions in `ops/gcp/bootstrap.sh` keep such entries from being stored at all:
   - `email-images`: the email-picture route, a record of who opened what.
   - `query-terms` (#1494, decision F10): any request whose query carries `q=`, `search=`, `executiveQuery=`, `name=`
     or `linkedinUrl=`, or a raw token in `token=` or `t=`.
@@ -129,6 +129,16 @@ instance to CMEK means a new instance and a migration.
       and the Recall live webhook's shared secret. Tokens are never stored raw, the request log included.
     - `RequestLogExclusionCoverageTest` fails when a controller adds a text query parameter that the filter and the
       safe-to-log list both leave out. That includes the keys `PoolCriteria` reads from the Candidates page's raw query.
+  - `path-tokens` (#1505): the person's privacy page, `/privacy/{token}`, and its API calls,
+    `/api/v1/privacy/links/{token}/**`. The stop link in every outreach email is one of those calls (`/opt-out`).
+    The filter is anchored after the host, so a staff route that ends in `/privacy` is still logged.
+    - `PathTokenExclusionCoverageTest` reads every path variable of the API's controllers and the SPA's routes. Each
+      must be a token, an id or a value known safe to log, and every token route must match an exclusion.
+    - A profile photo's link (`/api/v1/avatars/{token}`) stays logged: it is stored raw by design and opens only
+      that picture.
+    - The application's own lines never print such a token either. The request line names the route template, and
+      `PersonalDataLogMasker` takes the token out of any such URI a line quotes: a 4xx line's API path, or the page
+      link a mail provider's error echoes back.
 - **What the exclusion costs:** those requests have no platform log line, so Logs Explorer and the daily
   `ops/gcp/log-digest` do not see them (the digest's status and 5xx counts miss them). The application's own masked
   `request` line and any ERROR line remain. Cloud Run's built-in request metrics are not logs and are unaffected. **Open:** does
