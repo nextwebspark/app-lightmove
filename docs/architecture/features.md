@@ -266,7 +266,13 @@ mustache tags (`{{path}}`, sections, `{{@picture}}`) on the package's own XML, a
 the layout holding both its tags, and never reads a value as a tag. The built-in **Standard** template is kept as XML
 parts under `resources/confidentialreport/standard`, recoloured to the workspace's accent; Settings → Confidential
 report templates (`REPORT_TEMPLATE_MANAGE`, V257) brands it — accent, the "Prepared with Uncava" line, a print logo —
-and previews it on a fictional candidate. Creating a report from the Assessment tab is the next step.
+and previews it on a fictional candidate. A report is created per candidate per position (V258): `POST …/confidential-report`
+queues a draft that `ConfidentialReportWorker` fills from the record, the chosen CV (`confidential-report-cv-facts`,
+every item checked word for word against the CV), the Assessment tab's report, calls nobody has applied and, for the
+parts nobody wrote, `confidential-report-narrative` (each part citing passages the code finds in the material);
+the researcher picks wherever the record and a call disagree, and Create renders Standard into the person's Documents
+(`CONFIDENTIAL_REPORT`, a version per re-create), with the package and scores read live. The Assessment tab's screens
+are the next step.
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads
@@ -759,7 +765,7 @@ failure there is a call cut off, stopped by the safety filter, or unbindable (on
 also would not bind is counted once); a guard refusal is the input's, not
 the prompt's, and is shown but not held against a version.
 Its API (#1317, `promptregistry`, under `/api/v1/platform/prompts` and `/ai-models`): `PROMPT_MANAGE` reads the list
-(`PlatformPrompt` names the seventeen), a prompt's versions and a version's text, saves a new version (text, model from
+(`PlatformPrompt` names the nineteen), a prompt's versions and a version's text, saves a new version (text, model from
 `AiModelCatalog`, settings inside that model's bounds, a change note; `PromptContract` keeps a prompt's `{variables}`)
 and runs **Try it** (`PromptTrial`, one bean beside each structured caller, a fictional input through the feature's own
 call path on the tried version's model and settings; `LlmBudget.PROMPT_TRIAL`). A save naming no model is on the
