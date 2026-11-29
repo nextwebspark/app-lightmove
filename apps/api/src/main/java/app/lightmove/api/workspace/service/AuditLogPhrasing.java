@@ -178,6 +178,14 @@ public class AuditLogPhrasing {
             case "logoRemoved" -> "Removed the print logo of confidential reports";
             default -> "Changed the branding of confidential reports";
         });
+        on(WorkspaceEventType.REPORT_TEMPLATE_CHANGED, line -> switch (String.valueOf(line.text("kind"))) {
+            case "uploaded" -> "Uploaded a confidential report template";
+            case "replaced" -> "Replaced a confidential report template's file";
+            case "published" -> "Published a confidential report template";
+            case "deleted" -> "Deleted a confidential report template";
+            default -> "Changed a confidential report template";
+        });
+        on(WorkspaceEventType.REPORT_TEMPLATE_DEFAULT_SET, line -> "Chose the template new confidential reports start in");
         on(ProjectEventType.CANDIDATE_TAG_CREATED, line -> "Added a candidate tag");
         on(ProjectEventType.CANDIDATE_TAG_UPDATED, line -> "Changed a candidate tag");
         on(ProjectEventType.PERSON_SUPPRESSION_ADDED, line -> "Added someone to the suppression list");

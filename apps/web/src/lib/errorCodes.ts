@@ -85,6 +85,18 @@ export type ApiErrorCode =
   | "DOCUMENT_PDF_FORMAT_UNSUPPORTED"
   | "REPORT_LOGO_UNREADABLE"
   | "REPORT_LOGO_TOO_LARGE"
+  | "REPORT_TEMPLATE_NOT_WORD"
+  | "REPORT_TEMPLATE_TOO_LARGE"
+  | "REPORT_TEMPLATE_HAS_MACROS"
+  | "REPORT_TEMPLATE_UNREADABLE"
+  | "REPORT_TEMPLATE_TAGS_UNKNOWN"
+  | "REPORT_TEMPLATE_TAGS_BROKEN"
+  | "REPORT_TEMPLATE_NOT_READY"
+  | "REPORT_TEMPLATE_BEING_READ"
+  | "REPORT_TEMPLATE_TAGGED_BY_HAND"
+  | "REPORT_TEMPLATE_NOT_PUBLISHED"
+  | "REPORT_TEMPLATE_LIMIT"
+  | "REPORT_TEMPLATE_STALE"
   | "CONFIDENTIAL_REPORT_IN_PROGRESS"
   | "CONFIDENTIAL_REPORT_NOT_READY"
   | "CONFIDENTIAL_REPORT_NOT_SETTLED"
@@ -372,6 +384,22 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   DOCUMENT_PDF_FORMAT_UNSUPPORTED: "Only Word, ODT and RTF documents can be downloaded as a PDF.",
   REPORT_LOGO_UNREADABLE: "That logo couldn't be read. Upload a PNG or JPEG.",
   REPORT_LOGO_TOO_LARGE: "That logo is over 2 MB. Save a smaller copy and upload it again.",
+  REPORT_TEMPLATE_NOT_WORD: "Upload the Word version of this template (.docx).",
+  REPORT_TEMPLATE_TOO_LARGE: "That template is over 10 MB. Save a smaller copy and upload it again.",
+  REPORT_TEMPLATE_HAS_MACROS:
+    "That template holds macros. Save it as a plain Word document (.docx) and upload it again.",
+  REPORT_TEMPLATE_UNREADABLE: "That Word file couldn't be opened. Save it again in Word and upload the copy.",
+  REPORT_TEMPLATE_TAGS_UNKNOWN:
+    "Some of the template's tags aren't ones Uncava fills. Fix them in Word and upload it again.",
+  REPORT_TEMPLATE_TAGS_BROKEN:
+    "The template's tags don't pair up. Check each {{#…}} has its {{/…}}, then upload it again.",
+  REPORT_TEMPLATE_NOT_READY: "This template isn't ready yet. Confirm what's flagged, or read it again.",
+  REPORT_TEMPLATE_BEING_READ: "This template is still being read. Try again when it's done.",
+  REPORT_TEMPLATE_TAGGED_BY_HAND:
+    "This template carries its own tags. Change them in Word and replace the file.",
+  REPORT_TEMPLATE_NOT_PUBLISHED: "Publish this template before making it the default.",
+  REPORT_TEMPLATE_LIMIT: "Your workspace has reached the limit for report templates. Delete one to upload another.",
+  REPORT_TEMPLATE_STALE: "This template changed since you opened it. Reload it to see the latest.",
   CONFIDENTIAL_REPORT_IN_PROGRESS: "A draft of this report is still being made. It will be ready in a moment.",
   CONFIDENTIAL_REPORT_NOT_READY: "This report's draft isn't here: it expired, or a new one is being made.",
   CONFIDENTIAL_REPORT_NOT_SETTLED:

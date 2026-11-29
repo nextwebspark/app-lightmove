@@ -33,6 +33,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -142,6 +143,13 @@ public class ReportSettingsService {
         return settings.findByWorkspaceId(workspaceId).orElseGet(() -> ReportSettings.defaultsFor(workspaceId));
     }
 
+    /** The template new reports start in: an uploaded one, or Standard where null. */
+    void startIn(UUID workspaceId, @Nullable UUID templateId) {
+        ReportSettings saved = settingsOf(workspaceId);
+        saved.startIn(templateId);
+        settings.saveAndFlush(saved);
+    }
+
     EncodedImage read(PrintLogoFile logo) {
         try (InputStream content = store.open(logo.storageKey())) {
             return new EncodedImage(content.readAllBytes(), logo.contentType(), logo.widthPx(), logo.heightPx());
@@ -163,7 +171,7 @@ public class ReportSettingsService {
     }
 
     /** A report is never attached to another, so its own category is not one to tick. */
-    private static Set<PersonDocumentCategory> categoriesOf(List<String> tokens) {
+    static Set<PersonDocumentCategory> categoriesOf(List<String> tokens) {
         Set<PersonDocumentCategory> categories = EnumSet.noneOf(PersonDocumentCategory.class);
         for (String token : tokens) {
             PersonDocumentCategory category = ApiValueEnum.require(PersonDocumentCategory.class, token,

@@ -60,6 +60,6 @@ public class ReportPreviewService {
 
     private ReportConsultant consultantOf(UUID userId) {
         User user = users.findById(userId).orElseThrow();
-        return new ReportConsultant(user.getFullName(), user.getTitle(), user.getEmail(), user.getPhone());
+        return ReportConsultant.of(user);
     }
 }
