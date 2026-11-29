@@ -17,8 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Proves the Google GenAI embedding call. Reads no workspace data, so authentication alone gates it; it is billed, so
- * it is capped per user by {@link LlmBudgetGuard} ({@link LlmRateLimitSettings}). The AI shortlist verdict that sat
- * beside it is gone (#1470): no model output may decide who is shortlisted or declined.
+ * it is capped per user by {@link LlmBudgetGuard} ({@link LlmRateLimitSettings}).
  */
 @RestController
 @RequestMapping("/api/v1/llm")

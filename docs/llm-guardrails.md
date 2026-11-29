@@ -8,9 +8,11 @@ or the caller misbehaves — and by the time a second feature wanted the model, 
 
 `CandidateShortlistService` put a **job brief and a candidate profile into the prompt as free text**,
 with no guard on what that text could say, no bound on how long the call could take, and no handling of
-a reply that came back wrong. (That shortlist verdict was removed in #1470; no shipped prompt answers in prose
-now, and the prose path is held by a test-only prompt, `prompts/prose-fixture.st` through `TestProsePrompt`.) And the call had no bound of any kind: a hung Vertex held a request
+a reply that came back wrong. And the call had no bound of any kind: a hung Vertex held a request
 thread, and the user's browser, for as long as it liked.
+
+The shortlist verdict was removed in #1470; the prose path is now held by the test-only
+`prompts/prose-fixture.st` (`TestProsePrompt`).
 
 Left alone, the next feature to call the model would have inherited all of it and probably copied
 whatever the previous one happened to do. So the policy belongs in `core/llm`, applied per prompt from
