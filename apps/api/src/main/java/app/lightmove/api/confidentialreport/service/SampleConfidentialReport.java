@@ -52,7 +52,7 @@ final class SampleConfidentialReport {
                                         "Financial planning, reporting and the group's IFRS conversion.", List.of())))),
                 List.of(new ReportStudy("2015 – 2017", "Westbrook Business School", "Executive MBA"),
                         new ReportStudy("2003 – 2007", "Northfield University", "BSc Accounting")),
-                List.of(new ReportStudy("", "Chartered accountant", "A professional accounting body's membership")),
+                List.of(new ReportStudy("2009", "Chartered accountant", "A professional accounting body's membership")),
                 new ReportEvaluation(
                         List.of("Group Finance Director at Harbourline Holdings since 2022, running group treasury, tax"
                                 + " and corporate finance across a construction and automotive portfolio. Led the 2023"

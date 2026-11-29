@@ -4,10 +4,11 @@ import app.lightmove.api.confidentialreport.constant.TemplateReadFailure;
 import app.lightmove.api.confidentialreport.model.ClaimedTemplateRead;
 import app.lightmove.api.confidentialreport.model.ReportTemplateQueued;
 import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
+import app.lightmove.api.confidentialreport.model.TaggedTemplate;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
+import app.lightmove.api.confidentialreport.repository.ReportTemplateRepository;
 import app.lightmove.api.confidentialreport.repository.ReportTemplateVersionRepository;
-import app.lightmove.api.confidentialreport.service.TemplateMapReader.ReadTemplate;
 import app.lightmove.api.core.concurrent.service.ClaimedJobDrainer;
 import app.lightmove.api.core.tenant.TenantResolvers;
 import app.lightmove.api.core.tenant.WorkspaceScope;
@@ -19,10 +20,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -30,10 +31,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Reads uploaded templates' files, one at a time per instance: woken when one is uploaded or read again, and on a tick
- * for any an instance dropped. The tagged copy is written before the row that names it, and the row is written only
- * while the claim is still this one, so a file replaced or a template deleted meanwhile is left as it is. Read again, a
- * part the admin confirmed in the last reading is kept where the new one puts a part at the same place.
+ * Reads uploaded templates' files, one at a time per instance. A row is written only while the claim is still this one,
+ * and read again, a part the admin confirmed is kept where the new reading puts a part at the same place.
  */
 @Slf4j
 @Component
@@ -42,6 +41,7 @@ public class ReportTemplateWorker {
     static final Duration STALE_AFTER = Duration.ofMinutes(5);
 
     private final ReportTemplateClaims claims;
+    private final ReportTemplateRepository templates;
     private final ReportTemplateVersionRepository versions;
     private final ReportTemplateFiles files;
     private final TemplateMapReader reader;
@@ -50,10 +50,11 @@ public class ReportTemplateWorker {
     private final Clock clock;
     private final ClaimedJobDrainer<ClaimedTemplateRead> drainer;
 
-    ReportTemplateWorker(ReportTemplateClaims claims, ReportTemplateVersionRepository versions,
-                         ReportTemplateFiles files, TemplateMapReader reader, TenantResolvers resolvers,
-                         TransactionTemplate transactions, Clock clock) {
+    ReportTemplateWorker(ReportTemplateClaims claims, ReportTemplateRepository templates,
+                         ReportTemplateVersionRepository versions, ReportTemplateFiles files, TemplateMapReader reader,
+                         TenantResolvers resolvers, TransactionTemplate transactions, Clock clock) {
         this.claims = claims;
+        this.templates = templates;
         this.versions = versions;
         this.files = files;
         this.reader = reader;
@@ -106,19 +107,26 @@ public class ReportTemplateWorker {
                 TemplateMapping earlier = versions.findByIdAndWorkspaceId(claimed.versionId(), claimed.workspaceId())
                         .map(ReportTemplateVersion::getMapping).orElse(null);
                 byte[] original = files.read(claimed.originalStorageKey());
-                ReadTemplate read = reader.read(original, claimed.hint());
-                ReadTemplate kept = earlier == null ? read : withConfirmed(read, earlier, original);
+                TemplateMapping mapped = reader.mapped(original, claimed.hint());
+                TaggedTemplate read = reader.tagged(original, earlier == null ? mapped : withConfirmed(mapped, earlier));
                 if (!claims.pulse(claimed)) {
                     return;
                 }
-                key = files.keep(claimed.workspaceId(), "tagged", kept.tagged());
-                String written = key;
-                if (!finish(claimed, version -> version.read(kept.mapping(), written))) {
+                key = files.keep(claimed.workspaceId(), "tagged", read.tagged());
+                Kept kept = keep(claimed, read.mapping(), key);
+                if (!kept.written()) {
                     files.deleteQuietly(key);
+                    return;
+                }
+                if (kept.unnamed() != null && !kept.unnamed().equals(claimed.originalStorageKey())) {
+                    files.deleteQuietly(kept.unnamed());
+                }
+                if (earlier == null) {
+                    speaksAsRead(claimed, read.mapping().language());
                 }
             } catch (TemplateReadFailedException failed) {
                 log.info("Report template {} could not be read: {}", claimed.versionId(), failed.failure());
-                finish(claimed, version -> version.failed(failed.failure()));
+                fail(claimed, failed.failure());
             } catch (RuntimeException failure) {
                 if (key != null) {
                     files.deleteQuietly(key);
@@ -127,45 +135,66 @@ public class ReportTemplateWorker {
                     return;
                 }
                 log.error("Report template {} stopped unexpectedly", claimed.versionId(), failure);
-                finish(claimed, version -> version.failed(TemplateReadFailure.STOPPED_UNEXPECTEDLY));
+                fail(claimed, TemplateReadFailure.STOPPED_UNEXPECTEDLY);
             }
         });
     }
 
-    /** The admin's confirmed parts, where the new reading has a part at the same place, then tagged again. */
-    private ReadTemplate withConfirmed(ReadTemplate read, TemplateMapping earlier, byte[] original) {
+    /** The admin's confirmed parts, where the new reading has a part at the same place. */
+    private static TemplateMapping withConfirmed(TemplateMapping read, TemplateMapping earlier) {
         Map<String, TemplatePart> confirmed = earlier.parts().stream().filter(TemplatePart::confirmed)
                 .collect(Collectors.toMap(ReportTemplateWorker::placeOf, Function.identity(), (first, later) -> first));
         if (confirmed.isEmpty()) {
             return read;
         }
-        List<TemplatePart> parts = read.mapping().parts().stream()
-                .map(part -> {
-                    TemplatePart kept = confirmed.get(placeOf(part));
-                    return kept == null ? part : new TemplatePart(part.id(), kept.paragraph(), kept.replace(),
-                            kept.kind(), kept.field(), kept.label(), kept.instruction(), kept.ifEmpty(), kept.asks(),
-                            kept.guidance(), kept.drops(), kept.sure(), true);
-                })
+        List<TemplatePart> parts = read.parts().stream()
+                .map(part -> Optional.ofNullable(confirmed.get(placeOf(part)))
+                        .map(kept -> kept.renumbered(part.id())).orElse(part))
                 .toList();
-        return reader.tagged(original, read.mapping().withParts(ignored -> parts));
+        return read.withParts(ignored -> TemplateMapChecks.withoutFilledDrops(parts));
     }
 
     private static String placeOf(TemplatePart part) {
         return part.paragraph() + "|" + (part.replace() == null ? "" : part.replace());
     }
 
-    private boolean finish(ClaimedTemplateRead claimed, Consumer<ReportTemplateVersion> change) {
-        Boolean written = transactions.execute(status -> versions
+    /** The reading kept on the row, and the tagged copy it named before, which no row names now. */
+    private Kept keep(ClaimedTemplateRead claimed, TemplateMapping mapping, String key) {
+        Kept kept = transactions.execute(status -> versions
                 .findLockedByIdAndWorkspaceId(claimed.versionId(), claimed.workspaceId())
                 .filter(version -> version.isClaimedBy(claimed.token()))
                 .map(version -> {
-                    change.accept(version);
+                    String before = version.getTaggedStorageKey();
+                    version.read(mapping, key);
                     versions.saveAndFlush(version);
-                    return true;
+                    return new Kept(true, before);
                 })
-                .orElse(false));
-        return Boolean.TRUE.equals(written);
+                .orElse(new Kept(false, null)));
+        return kept == null ? new Kept(false, null) : kept;
     }
+
+    private void fail(ClaimedTemplateRead claimed, TemplateReadFailure why) {
+        transactions.executeWithoutResult(status -> versions
+                .findLockedByIdAndWorkspaceId(claimed.versionId(), claimed.workspaceId())
+                .filter(version -> version.isClaimedBy(claimed.token()))
+                .ifPresent(version -> {
+                    version.failed(why);
+                    versions.saveAndFlush(version);
+                }));
+    }
+
+    /** A file's first reading names its language; an admin may change it after, and reading again keeps theirs. */
+    private void speaksAsRead(ClaimedTemplateRead claimed, String language) {
+        transactions.executeWithoutResult(status -> templates
+                .findLockedByIdAndWorkspaceId(claimed.templateId(), claimed.workspaceId())
+                .filter(template -> claimed.versionId().equals(template.getCurrentVersionId()))
+                .ifPresent(template -> {
+                    template.speaks(language);
+                    templates.saveAndFlush(template);
+                }));
+    }
+
+    private record Kept(boolean written, @Nullable String unnamed) {}
 
     private Instant staleBefore() {
         return clock.instant().minus(STALE_AFTER);

@@ -1,6 +1,7 @@
 package app.lightmove.api.confidentialreport.service;
 
 import app.lightmove.api.core.docx.service.DocxPackage;
+import app.lightmove.api.core.docx.service.DocxXml;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,8 +12,6 @@ import java.util.Map;
  * table marked with crosses. Nobody in it exists.
  */
 public final class FictionalReportTemplate {
-
-    private static final String W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
     private FictionalReportTemplate() {
     }
@@ -48,7 +47,7 @@ public final class FictionalReportTemplate {
                 <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
                 </Relationships>"""));
         parts.put(DocxPackage.DOCUMENT, utf8("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
-                + "<w:document xmlns:w=\"" + W + "\"><w:body>" + body + "<w:sectPr/></w:body></w:document>"));
+                + "<w:document xmlns:w=\"" + DocxXml.W + "\"><w:body>" + body + "<w:sectPr/></w:body></w:document>"));
         return DocxPackage.of(parts).write();
     }
 

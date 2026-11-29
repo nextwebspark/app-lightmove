@@ -8,7 +8,7 @@ import java.util.List;
  * and the others are removed from the tagged copy.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record TemplateChoice(String id, List<ChoiceOption> options, int keep, boolean sure, boolean confirmed) {
+public record TemplateChoice(String id, List<TemplateChoiceOption> options, int keep, boolean sure, boolean confirmed) {
 
     public TemplateChoice {
         options = options == null ? List.of() : List.copyOf(options);
@@ -17,8 +17,4 @@ public record TemplateChoice(String id, List<ChoiceOption> options, int keep, bo
     public TemplateChoice keeping(int option) {
         return new TemplateChoice(id, options, option, sure, true);
     }
-
-    /** One layout: its title and the paragraphs it runs over, first and last inclusive. */
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ChoiceOption(String title, String from, String to) {}
 }

@@ -134,6 +134,94 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("read again, a published default goes back to draft and Standard, keeps what was confirmed, and "
+            + "waits to be published until the reading is done")
+    void readingAgainSendsItBackToDraft() throws Exception {
+        firm("Rereading Firm");
+        model.answerWhenSystemContains(MAP_PROMPT, READING);
+        String id = body(upload(fictionalTemplate(), null).andExpect(status().isCreated()).andReturn())
+                .get("id").asText();
+        JsonNode read = awaitRead(id);
+        JsonNode confirmed = body(postTo(id, "/parts/" + partId(read, "Current package") + "/confirm",
+                versionBody(read)).andExpect(status().isOk()).andReturn());
+        confirmed = body(postTo(id, "/parts/" + partId(confirmed, "Hobbies") + "/confirm", versionBody(confirmed))
+                .andExpect(status().isOk()).andReturn());
+        JsonNode rated = body(mvc.perform(put(TEMPLATES + "/" + id + "/rating").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":%d,\"bands\":[2,4,6,8],\"examples\":true}"
+                                .formatted(confirmed.get("version").asLong())))
+                .andExpect(status().isOk()).andReturn());
+        postTo(id, "/publish", versionBody(rated)).andExpect(status().isOk());
+        mvc.perform(put(TEMPLATES + "/default").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"templateId\":\"" + id + "\"}"))
+                .andExpect(status().isNoContent());
+        AtomicReference<String> whileRead = new AtomicReference<>();
+        model.whileNextPromptIsAnsweredWhenSystemContains(MAP_PROMPT, () -> {
+            try {
+                JsonNode reading = body(mvc.perform(get(TEMPLATES + "/" + id).header("Authorization", bearer()))
+                        .andReturn());
+                whileRead.set(codeOf(postTo(id, "/publish", versionBody(reading)).andReturn()));
+            } catch (Exception failure) {
+                whileRead.set(failure.toString());
+            }
+        });
+
+        JsonNode again = body(postTo(id, "/read-again", "{\"version\":%d,\"hint\":\"The table is the career\"}"
+                .formatted(rated.get("version").asLong())).andExpect(status().isOk()).andReturn());
+        assertThat(again.get("status").asText()).isEqualTo("draft");
+        assertThat(list().get(0).get("isDefault").asBoolean()).isFalse();
+        JsonNode reread = awaitRead(id);
+
+        assertThat(whileRead.get()).isEqualTo("REPORT_TEMPLATE_BEING_READ");
+        assertThat(model.prompts().getLast().getUserMessage().getText()).contains("The table is the career");
+        assertThat(reread.get("unconfirmed").asLong()).as("the rating is the reading's again; the parts are kept")
+                .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("a new file is a new version and a new draft; another workspace never reaches either")
+    void replacingTheFileStartsAgain() throws Exception {
+        firm("Replacing Firm");
+        model.answerWhenSystemContains(MAP_PROMPT, READING);
+        String id = body(upload(fictionalTemplate(), null).andExpect(status().isCreated()).andReturn())
+                .get("id").asText();
+        awaitRead(id);
+
+        JsonNode replaced = body(mvc.perform(multipart(HttpMethod.PUT, TEMPLATES + "/" + id + "/file")
+                        .file(fictionalTemplate()).header("Authorization", bearer()))
+                .andExpect(status().isOk()).andReturn());
+
+        assertThat(replaced.get("versionNo").asInt()).isEqualTo(2);
+        assertThat(replaced.get("status").asText()).isEqualTo("draft");
+        assertThat(awaitRead(id).get("readStatus").asText()).isEqualTo("read");
+        String other = "rana@" + domain;
+        createWorkspace(verifiedUser("Rana Haddad", other), "Other Firm");
+        mvc.perform(get(TEMPLATES + "/" + id).header("Authorization", "Bearer " + login(other)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("a reading the model cannot give is failed with its reason, and read again once it can")
+    void anUnreachableModelFailsTheReading() throws Exception {
+        firm("Failing Firm");
+        model.failWhenSystemContains(MAP_PROMPT, new IllegalStateException("the model is down"));
+
+        String id = body(upload(fictionalTemplate(), null).andExpect(status().isCreated()).andReturn())
+                .get("id").asText();
+        JsonNode failed = awaitRead(id);
+
+        assertThat(failed.get("readStatus").asText()).isEqualTo("failed");
+        assertThat(failed.get("readFailure").asText()).isEqualTo("aiUnavailable");
+        assertThat(codeOf(mvc.perform(post(TEMPLATES + "/" + id + "/preview?format=docx")
+                .header("Authorization", bearer())).andExpect(status().isConflict()).andReturn()))
+                .isEqualTo("REPORT_TEMPLATE_NOT_READY");
+        model.reset();
+        model.answerWhenSystemContains(MAP_PROMPT, READING);
+        postTo(id, "/read-again", versionBody(failed)).andExpect(status().isOk());
+        assertThat(awaitRead(id).get("readStatus").asText()).isEqualTo("read");
+    }
+
+    @Test
     @DisplayName("a file carrying its own tags is read as it is; a tag Uncava does not fill is named")
     void aTaggedFileIsReadAsItIs() throws Exception {
         firm("Tagged Firm");
@@ -181,7 +269,7 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("a member lists the templates but changes none, and a client seat reaches none")
+    @DisplayName("a member lists the templates but changes none")
     void onlyAnAdminManagesTemplates() throws Exception {
         firm("Member Template Firm");
         String memberAddress = "member@" + domain;

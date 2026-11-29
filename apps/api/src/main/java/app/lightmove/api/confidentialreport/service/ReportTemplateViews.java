@@ -13,7 +13,9 @@ import app.lightmove.api.confidentialreport.dto.TemplateSectionResponse;
 import app.lightmove.api.confidentialreport.model.ReportTemplate;
 import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
 import app.lightmove.api.confidentialreport.model.TemplateChoice;
+import app.lightmove.api.confidentialreport.model.TemplateChoiceOption;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
+import app.lightmove.api.confidentialreport.model.TemplateOutline;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
 import app.lightmove.api.confidentialreport.model.TemplateRating;
 import app.lightmove.api.confidentialreport.model.TemplateRepeat;
@@ -22,9 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -49,11 +49,10 @@ final class ReportTemplateViews {
                 version == null ? null : version.getFileName(), template.getCreatedAt(), template.getUpdatedAt());
     }
 
-    /** {@code positionOf}: where a paragraph, or a row's first paragraph, comes in the file as uploaded. */
-    static ReportTemplateResponse of(ReportTemplate template, ReportTemplateVersion version, boolean isDefault,
-                                     Function<String, Integer> positionOf) {
+    static ReportTemplateResponse of(ReportTemplate template, ReportTemplateVersion version, boolean isDefault) {
         TemplateMapping mapping = version.getMapping();
-        List<TemplateSectionResponse> sections = mapping == null ? List.of() : sectionsOf(mapping, positionOf);
+        List<TemplateSectionResponse> sections = mapping == null ? List.of()
+                : sectionsOf(mapping, version.getOutline());
         return new ReportTemplateResponse(template.getId(), template.getName(), template.getStatus().value(),
                 template.getLanguage(), isDefault, version.getVersion(), version.getVersionNo(), version.getFileName(),
                 version.getReadStatus().value(),
@@ -68,29 +67,28 @@ final class ReportTemplateViews {
     static List<TemplateFieldResponse> fields() {
         return Arrays.stream(ReportTemplateField.values())
                 .map(field -> new TemplateFieldResponse(field.value(), field.label(),
-                        field.shape().name().toLowerCase(Locale.ROOT),
+                        field.shape().value(),
                         field.repeat() == null ? null : field.repeat().value(), field.sensitive()))
                 .toList();
     }
 
-    private static List<TemplateSectionResponse> sectionsOf(TemplateMapping mapping,
-                                                            Function<String, Integer> positionOf) {
+    private static List<TemplateSectionResponse> sectionsOf(TemplateMapping mapping, TemplateOutline outline) {
         Map<String, Grouped> groups = new LinkedHashMap<>();
         groups.put(BEFORE_ANY_SECTION, new Grouped());
         mapping.sections().forEach(section -> groups.putIfAbsent(section.title(), new Grouped()));
         groups.put(HEADERS_AND_FOOTERS, new Grouped());
         for (TemplatePart part : mapping.parts()) {
-            groups.get(sectionOf(part.paragraph(), mapping.sections(), positionOf)).parts.add(partOf(part, mapping));
+            groups.get(sectionOf(part.paragraph(), mapping.sections(), outline)).parts.add(partOf(part, mapping));
         }
         for (TemplateRepeat repeat : mapping.repeats()) {
-            groups.get(sectionOf(repeat.from(), mapping.sections(), positionOf)).repeats
+            groups.get(sectionOf(repeat.from(), mapping.sections(), outline)).repeats
                     .add(new TemplateRepeatResponse(repeat.id(), repeat.field().value(), repeat.field().label(),
-                            repeat.overRows(), !repeat.sure() && !repeat.confirmed()));
+                            repeat.overRows()));
         }
         for (TemplateChoice choice : mapping.choices()) {
-            groups.get(sectionOf(choice.options().getFirst().from(), mapping.sections(), positionOf)).choices
+            groups.get(sectionOf(choice.options().getFirst().from(), mapping.sections(), outline)).choices
                     .add(new TemplateChoiceResponse(choice.id(),
-                            choice.options().stream().map(TemplateChoice.ChoiceOption::title).toList(), choice.keep(),
+                            choice.options().stream().map(TemplateChoiceOption::title).toList(), choice.keep(),
                             !choice.sure() && !choice.confirmed(), choice.confirmed()));
         }
         List<TemplateSectionResponse> sections = new ArrayList<>();
@@ -102,14 +100,14 @@ final class ReportTemplateViews {
         return sections;
     }
 
-    private static String sectionOf(String id, List<TemplateSection> sections, Function<String, Integer> positionOf) {
+    private static String sectionOf(String id, List<TemplateSection> sections, TemplateOutline outline) {
         if (!id.startsWith("d.")) {
             return HEADERS_AND_FOOTERS;
         }
-        int at = positionOf.apply(id);
+        int at = outline.positionOf(id);
         String title = BEFORE_ANY_SECTION;
         for (TemplateSection section : sections) {
-            if (positionOf.apply(section.from()) <= at) {
+            if (outline.positionOf(section.from()) <= at) {
                 title = section.title();
             }
         }
@@ -127,7 +125,8 @@ final class ReportTemplateViews {
 
     private static TemplateRatingResponse ratingOf(TemplateRating rating) {
         return new TemplateRatingResponse(rating.levels(), rating.style().value(), rating.bands(), rating.examples(),
-                rating.fixedRows(), !rating.sure() && !rating.confirmed(), rating.confirmed());
+                rating.examples() ? List.of() : rating.rowNames(), !rating.sure() && !rating.confirmed(),
+                rating.confirmed());
     }
 
     private static final class Grouped {

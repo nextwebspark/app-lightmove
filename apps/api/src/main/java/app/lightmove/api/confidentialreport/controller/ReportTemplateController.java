@@ -9,10 +9,11 @@ import app.lightmove.api.confidentialreport.dto.ReportTemplateSummaryResponse;
 import app.lightmove.api.confidentialreport.dto.TemplateChoiceChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplatePartChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplateRatingChangeRequest;
+import app.lightmove.api.confidentialreport.dto.TemplateReadAgainRequest;
 import app.lightmove.api.confidentialreport.dto.TemplateVersionRequest;
 import app.lightmove.api.confidentialreport.model.ReportFile;
 import app.lightmove.api.confidentialreport.service.ReportPreviewService;
-import app.lightmove.api.confidentialreport.service.ReportTemplatePreview;
+import app.lightmove.api.confidentialreport.service.ReportTemplatePreviewService;
 import app.lightmove.api.confidentialreport.service.ReportTemplateReview;
 import app.lightmove.api.confidentialreport.service.ReportTemplateService;
 import app.lightmove.api.core.security.model.AuthPrincipal;
@@ -52,7 +53,7 @@ public class ReportTemplateController {
     private final ReportPreviewService previews;
     private final ReportTemplateService templates;
     private final ReportTemplateReview review;
-    private final ReportTemplatePreview templatePreviews;
+    private final ReportTemplatePreviewService templatePreviews;
 
     /** Standard as a tagged Word file, without the credit line, to change in Word and upload as the firm's own. */
     @GetMapping("/standard/starting-point")
@@ -116,7 +117,7 @@ public class ReportTemplateController {
     @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
     public ReportTemplateResponse readAgain(@AuthenticationPrincipal AuthPrincipal principal,
                                             @PathVariable UUID templateId,
-                                            @Valid @RequestBody TemplateVersionRequest request) {
+                                            @Valid @RequestBody TemplateReadAgainRequest request) {
         return templates.readAgain(principal.userId(), principal.requireWorkspaceId(), templateId, request);
     }
 

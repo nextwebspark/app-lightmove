@@ -6,10 +6,8 @@ import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /**
- * What reading an uploaded template found, as the review page shows and edits it, and what its tagged copy is written
- * from: the template's own sections, each part with what fills it, the runs of rows or paragraphs that repeat, the
- * places that offer two layouts, and its rating scale. {@code taggedByHand} is a file uploaded with its tags in it,
- * read as it is; {@code standardTags}, one whose tags are Standard's own (its starting point, changed in Word).
+ * What reading an uploaded template found, as the review page edits it and its tagged copy is written from. {@code
+ * standardTags} is a file whose tags are Standard's own: its starting point, changed in Word.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record TemplateMapping(String language, List<TemplateSection> sections, List<TemplatePart> parts,
@@ -26,7 +24,6 @@ public record TemplateMapping(String language, List<TemplateSection> sections, L
     /** What the admin still has to confirm before the template can be published. */
     public long unconfirmed() {
         return parts.stream().filter(part -> !part.settled()).count()
-                + repeats.stream().filter(repeat -> !repeat.sure() && !repeat.confirmed()).count()
                 + choices.stream().filter(choice -> !choice.sure() && !choice.confirmed()).count()
                 + (rating != null && !rating.sure() && !rating.confirmed() ? 1 : 0);
     }
@@ -49,7 +46,9 @@ public record TemplateMapping(String language, List<TemplateSection> sections, L
         return new TemplateMapping(language, sections, parts, repeats, choices, changed, taggedByHand, standardTags);
     }
 
-    public TemplateMapping withLanguage(String changed) {
-        return new TemplateMapping(changed, sections, parts, repeats, choices, rating, taggedByHand, standardTags);
+    /** Values only: the repeats and the rating dropped, for when the sections around the values cannot be drawn. */
+    public TemplateMapping withoutSections(List<TemplatePart> changedParts) {
+        return new TemplateMapping(language, sections, changedParts, List.of(), choices, null, taggedByHand,
+                standardTags);
     }
 }

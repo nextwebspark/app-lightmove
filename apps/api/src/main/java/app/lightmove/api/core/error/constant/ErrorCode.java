@@ -364,8 +364,18 @@ public enum ErrorCode {
     /** A file uploaded with tags in it that do not pair up. */
     REPORT_TEMPLATE_TAGS_BROKEN(HttpStatus.BAD_REQUEST, "The template's tags do not pair up"),
 
-    /** Publish asked of a template still being read, read with parts to confirm, or not read at all. */
-    REPORT_TEMPLATE_NOT_READY(HttpStatus.CONFLICT, "This template is not ready to publish yet"),
+    /** Publish asked of a template with parts left to confirm, or a preview of one whose reading failed. */
+    REPORT_TEMPLATE_NOT_READY(HttpStatus.CONFLICT, "This template is not ready yet"),
+
+    /** A change, publish or preview asked of a template whose file is still being read. */
+    REPORT_TEMPLATE_BEING_READ(HttpStatus.CONFLICT, "This template is still being read"),
+
+    /** A reading asked of a file uploaded with its own tags: they change in Word, and the file is replaced. */
+    REPORT_TEMPLATE_TAGGED_BY_HAND(HttpStatus.CONFLICT,
+            "This template carries its own tags. Change them in Word and replace the file"),
+
+    /** A draft template made the default: new reports start only in a published one. */
+    REPORT_TEMPLATE_NOT_PUBLISHED(HttpStatus.CONFLICT, "Publish this template before making it the default"),
 
     /** Past the uploaded templates a workspace keeps ({@code ReportTemplateService.MOST_TEMPLATES}). */
     REPORT_TEMPLATE_LIMIT(HttpStatus.CONFLICT, "Your workspace has reached the limit for report templates"),

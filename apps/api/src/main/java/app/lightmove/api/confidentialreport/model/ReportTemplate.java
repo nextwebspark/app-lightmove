@@ -8,7 +8,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -75,15 +74,11 @@ public class ReportTemplate extends BaseEntity {
     }
 
     public void attachByDefault(Set<PersonDocumentCategory> categories) {
-        Set<PersonDocumentCategory> ordered = EnumSet.noneOf(PersonDocumentCategory.class);
-        ordered.addAll(categories);
-        this.defaultAttachments = List.copyOf(ordered);
+        this.defaultAttachments = List.copyOf(ReportSettings.inDeclaredOrder(categories));
     }
 
     public Set<PersonDocumentCategory> attachedByDefault() {
-        Set<PersonDocumentCategory> ordered = EnumSet.noneOf(PersonDocumentCategory.class);
-        ordered.addAll(defaultAttachments);
-        return ordered;
+        return ReportSettings.inDeclaredOrder(defaultAttachments);
     }
 
     public void publish() {

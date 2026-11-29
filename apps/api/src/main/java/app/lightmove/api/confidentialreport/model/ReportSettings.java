@@ -118,7 +118,7 @@ public class ReportSettings extends BaseEntity {
                 printLogoWidthPx, printLogoHeightPx));
     }
 
-    private static Set<PersonDocumentCategory> inDeclaredOrder(Collection<PersonDocumentCategory> categories) {
+    static Set<PersonDocumentCategory> inDeclaredOrder(Collection<PersonDocumentCategory> categories) {
         Set<PersonDocumentCategory> ordered = EnumSet.noneOf(PersonDocumentCategory.class);
         ordered.addAll(categories);
         return ordered;

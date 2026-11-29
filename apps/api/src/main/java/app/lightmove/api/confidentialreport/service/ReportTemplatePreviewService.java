@@ -17,7 +17,6 @@ import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.pdf.service.PdfConverter;
 import app.lightmove.api.core.ratelimit.service.RateLimitGuard;
-import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.repository.UserRepository;
 import app.lightmove.api.core.storage.constant.DocumentFormat;
 import app.lightmove.api.workspace.service.FirmService;
@@ -30,13 +29,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * An uploaded template drawn on the fictional candidate Standard's preview uses, from its tagged copy as it stands, in
- * the workspace's branding and prepared by the admin looking at it. A template carrying Standard's own tags is filled
- * as Standard is. A PDF spends the same budget as any document downloaded as a PDF; Word does not.
+ * An uploaded template drawn on the fictional candidate Standard's preview uses, in the workspace's branding and
+ * prepared by the admin looking at it. A PDF spends the same budget as any document downloaded as a PDF.
  */
 @Service
 @RequiredArgsConstructor
-public class ReportTemplatePreview {
+public class ReportTemplatePreviewService {
 
     private final ReportTemplateService templates;
     private final ReportTemplateFiles files;
@@ -51,27 +49,26 @@ public class ReportTemplatePreview {
     public ReportFile preview(UUID userId, UUID workspaceId, UUID templateId, ReportPreviewFormat format,
                               HttpServletRequest httpRequest) {
         ReportTemplate template = templates.templateOf(workspaceId, templateId);
-        ReportTemplateVersion version = templates.currentOf(template);
+        ReportTemplateVersion version = ReportTemplateService.taggedOf(templates.currentOf(template));
         TemplateMapping mapping = version.getMapping();
-        if (version.getTaggedStorageKey() == null || mapping == null) {
-            throw ApiException.of(ErrorCode.REPORT_TEMPLATE_NOT_READY);
-        }
         if (format == ReportPreviewFormat.PDF) {
+            if (!pdfConverter.converts(DocumentFormat.DOCX)) {
+                throw ApiException.of(ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
+            }
             rateLimit.checkDocumentPdfConversion(userId, httpRequest);
         }
         ReportBranding brand = branding.brandingOf(workspaceId);
-        ReportConsultant consultant = consultantOf(userId);
-        String clientLabel = ReportWording.clientLabel(firms.brandOf(workspaceId).mode());
-        LocalDate today = LocalDate.now(clock);
+        ReportConsultant consultant = ReportConsultant.of(users.findById(userId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND)));
+        ConfidentialReport sample = SampleConfidentialReport.of(LocalDate.now(clock),
+                ReportWording.clientLabel(firms.brandOf(workspaceId).mode()), consultant);
         TemplateFields fields;
         if (mapping.standardTags()) {
-            ConfidentialReport sample = SampleConfidentialReport.of(today, clientLabel, consultant);
             fields = StandardReportFields.of(sample, brand);
         } else {
             TemplateRanges ranges = new TemplateRanges(DocxOutline.of(DocxPackage.read(
                     files.read(version.getOriginalStorageKey()))));
-            fields = TemplatePreviewFields.of(mapping, TemplateTagger.customTags(mapping, ranges), brand, consultant,
-                    today, clientLabel);
+            fields = TemplatePreviewFields.of(mapping, TemplateTagger.customTags(mapping, ranges), sample, brand);
         }
         byte[] docx = renderer.render(files.read(version.getTaggedStorageKey()), fields,
                 new DocxProperties("Preview: " + template.getName(), "", consultant.name(), brand.firmName()))
@@ -81,10 +78,5 @@ public class ReportTemplatePreview {
             return new ReportFile(name + ".docx", docx);
         }
         return new ReportFile(name + ".pdf", pdfConverter.toPdf(new ByteArrayInputStream(docx), DocumentFormat.DOCX));
-    }
-
-    private ReportConsultant consultantOf(UUID userId) {
-        User user = users.findById(userId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
-        return new ReportConsultant(user.getFullName(), user.getTitle(), user.getEmail(), user.getPhone());
     }
 }

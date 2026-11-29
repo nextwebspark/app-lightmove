@@ -27,4 +27,9 @@ public enum TemplatePartKind implements ApiValueEnum {
     UNSUPPORTED("unsupported");
 
     private final String value;
+
+    /** Filled with something, rather than kept as the template has it. */
+    public boolean fills() {
+        return this != STATIC && this != UNSUPPORTED;
+    }
 }

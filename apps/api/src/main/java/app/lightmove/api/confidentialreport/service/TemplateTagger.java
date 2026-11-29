@@ -1,6 +1,5 @@
 package app.lightmove.api.confidentialreport.service;
 
-import app.lightmove.api.confidentialreport.constant.RatingStyle;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
@@ -19,17 +18,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Writes an uploaded template's tags from what reading it found, onto the file as uploaded: the tagged copy is a
- * function of the two, so any change on the review page is the same edit made again from the start. Values first, then
- * the sections around them from the innermost out (a part hidden when empty, then each repeat, then the rating's), and
- * last the removals (a layout not kept, example bullets, example rating rows), so no edit's place moves before it is
- * made. An empty value's "Not disclosed" is the report's to write, not a tag's.
+ * Writes the tags onto the file as uploaded, so a change on the review page is the same edit made again from the start.
+ * Values first, then the sections around them innermost out, removals last: no edit's place moves before it is made.
  */
 final class TemplateTagger {
 
@@ -87,8 +84,13 @@ final class TemplateTagger {
     static Map<String, String> customTags(TemplateMapping mapping, TemplateRanges ranges) {
         Map<String, String> tags = new LinkedHashMap<>();
         Set<String> taken = new HashSet<>();
+        mapping.parts().stream().map(TemplatePart::tag).filter(Objects::nonNull).forEach(taken::add);
         for (TemplatePart part : mapping.parts()) {
             if (part.field() != ReportTemplateField.CUSTOM) {
+                continue;
+            }
+            if (part.tag() != null) {
+                tags.put(part.id(), part.tag());
                 continue;
             }
             boolean inRepeat = mapping.repeats().stream()
@@ -181,33 +183,30 @@ final class TemplateTagger {
     }
 
     private static void levelOf(DocxOutline outline, String row, TemplateRating rating, String prefix) {
-        if (rating.style() == RatingStyle.COLUMN_MARK) {
-            for (int level = 0; level < rating.levelCells().size(); level++) {
-                String flag = prefix + "levelIs" + (level + 1);
-                String mark = rating.mark() == null || rating.mark().isBlank() ? "●" : rating.mark();
-                firstOfCell(outline, row, rating.levelCells().get(level)).ifPresent(paragraph ->
-                        outline.replace(paragraph, null, "{{#" + flag + "}}" + mark + "{{/" + flag + "}}"));
-            }
-            return;
-        }
         if (rating.levelCells().isEmpty()) {
             return;
         }
         int cell = rating.levelCells().getFirst();
         switch (rating.style()) {
+            case COLUMN_MARK -> markColumns(outline, row, rating, prefix);
             case BAR -> outline.paragraphsOfRow(row).stream()
                     .filter(id -> outline.paragraph(id).filter(paragraph -> paragraph.cell() == cell
                             && paragraph.picture()).isPresent())
                     .findFirst()
-                    .or(() -> firstOfCell(outline, row, cell))
                     .ifPresent(paragraph -> outline.append(paragraph, "{{@" + prefix + "levelBar}}"));
             case WORD -> firstOfCell(outline, row, cell)
                     .ifPresent(paragraph -> outline.replace(paragraph, null, "{{" + prefix + "level}}"));
             case SYMBOLS -> firstOfCell(outline, row, cell)
                     .ifPresent(paragraph -> outline.replace(paragraph, null, "{{" + prefix + "levelSymbols}}"));
-            default -> {
-                return;
-            }
+        }
+    }
+
+    private static void markColumns(DocxOutline outline, String row, TemplateRating rating, String prefix) {
+        String mark = rating.mark() == null || rating.mark().isBlank() ? "●" : rating.mark();
+        for (int level = 0; level < rating.levelCells().size(); level++) {
+            String flag = prefix + "levelIs" + (level + 1);
+            firstOfCell(outline, row, rating.levelCells().get(level)).ifPresent(paragraph ->
+                    outline.replace(paragraph, null, "{{#" + flag + "}}" + mark + "{{/" + flag + "}}"));
         }
     }
 

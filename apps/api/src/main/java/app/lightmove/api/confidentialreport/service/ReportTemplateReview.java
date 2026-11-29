@@ -13,15 +13,15 @@ import app.lightmove.api.confidentialreport.dto.TemplateRatingChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplateVersionRequest;
 import app.lightmove.api.confidentialreport.model.ReportTemplate;
 import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
+import app.lightmove.api.confidentialreport.model.TaggedTemplate;
 import app.lightmove.api.confidentialreport.model.TemplateChoice;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
 import app.lightmove.api.confidentialreport.model.TemplateRating;
 import app.lightmove.api.confidentialreport.repository.ReportTemplateRepository;
 import app.lightmove.api.confidentialreport.repository.ReportTemplateVersionRepository;
-import app.lightmove.api.confidentialreport.service.TemplateMapReader.ReadTemplate;
+import app.lightmove.api.core.docx.model.OutlineParagraph;
 import app.lightmove.api.core.docx.service.DocxOutline;
-import app.lightmove.api.core.docx.service.DocxPackage;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import java.math.BigDecimal;
@@ -30,14 +30,13 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The field review page's changes to what reading a template found: what fills a part, a part confirmed as read, the
- * layout kept where there are several, the rating's bands. A change that moves a tag tags the file as uploaded again,
- * outside the row's lock, and is kept only where nobody changed the template meanwhile. A file uploaded with its own
- * tags keeps them: only a part's label, instruction and empty value change, or a confirmation.
+ * The field review page's changes to a template's reading. A change that moves a tag tags the file as uploaded again,
+ * outside the row's lock, and is kept only where nobody changed the template meanwhile.
  */
 @Service
 @RequiredArgsConstructor
@@ -62,14 +61,16 @@ public class ReportTemplateReview {
                         ApiException.withField(ErrorCode.VALIDATION_FAILED, "field", "Pick one of the fields shown"));
         String label = blankToNull(request.label());
         String instruction = blankToNull(request.instruction());
-        refuseWhatCannotFill(kind, field, label, instruction, part);
-        if (field != null && field.repeat() != null && !inItsRepeat(read, mapping, field, part)) {
+        if (mapping.taggedByHand() && (kind != part.kind() || field != part.field())) {
+            throw ApiException.of(ErrorCode.REPORT_TEMPLATE_TAGGED_BY_HAND);
+        }
+        byte[] original = files.read(read.getOriginalStorageKey());
+        DocxOutline outline = ReportTemplateFiles.outlineOf(original);
+        refuseWhatCannotFill(kind, field, label, instruction, part, outline);
+        if (field != null && field.repeat() != null && !inItsRepeat(new TemplateRanges(outline), mapping, field,
+                part)) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "field",
                     "That field belongs inside its repeated block: pick it for a part there");
-        }
-        if (mapping.taggedByHand() && (kind != part.kind() || field != part.field())) {
-            throw ApiException.userFacing(ErrorCode.VALIDATION_FAILED,
-                    "This template carries its own tags: change what fills a part in Word and replace the file");
         }
         boolean sensitive = field != null && field.sensitive();
         TemplatePart changed = part.filledWith(kind, field, sensitive ? null : label, sensitive ? null : instruction,
@@ -78,7 +79,7 @@ public class ReportTemplateReview {
         boolean retag = !mapping.taggedByHand() && (kind != part.kind() || field != part.field()
                 || ifEmpty != part.ifEmpty() || (field == ReportTemplateField.CUSTOM
                 && !Objects.equals(label, part.label())));
-        return kept(read, next, retag);
+        return kept(read, next, retag ? original : null);
     }
 
     public ReportTemplateResponse confirmPart(UUID workspaceId, UUID templateId, String partId,
@@ -89,7 +90,7 @@ public class ReportTemplateReview {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "instruction",
                     "Say what the AI should write here before confirming it");
         }
-        return kept(read, read.getMapping().withParts(parts -> replaced(parts, part.confirmedAsIs())), false);
+        return kept(read, read.getMapping().withParts(parts -> replaced(parts, part.confirmedAsIs())), null);
     }
 
     public ReportTemplateResponse changeChoice(UUID workspaceId, UUID templateId, String choiceId,
@@ -104,7 +105,8 @@ public class ReportTemplateReview {
         List<TemplateChoice> choices = mapping.choices().stream()
                 .map(each -> each.id().equals(choiceId) ? each.keeping(request.keep()) : each)
                 .toList();
-        return kept(read, mapping.withChoices(choices), request.keep() != choice.keep());
+        return kept(read, mapping.withChoices(choices), request.keep() != choice.keep()
+                ? files.read(read.getOriginalStorageKey()) : null);
     }
 
     /** Each band must end above the one before it and below 10: a score on a boundary takes the higher level. */
@@ -128,7 +130,8 @@ public class ReportTemplateReview {
         }
         TemplateMapping next = read.getMapping().withRating(rating.confirmedWith(List.copyOf(bands),
                 request.examples()));
-        return kept(read, next, request.examples() != rating.examples());
+        return kept(read, next, request.examples() != rating.examples()
+                ? files.read(read.getOriginalStorageKey()) : null);
     }
 
     private ReportTemplateVersion readable(UUID workspaceId, UUID templateId, long readVersion) {
@@ -137,21 +140,24 @@ public class ReportTemplateReview {
         if (version.getVersion() != readVersion) {
             throw ApiException.of(ErrorCode.REPORT_TEMPLATE_STALE);
         }
-        if (version.getMapping() == null || version.isBeingRead()) {
+        if (version.isBeingRead()) {
+            throw ApiException.of(ErrorCode.REPORT_TEMPLATE_BEING_READ);
+        }
+        if (version.getMapping() == null) {
             throw ApiException.of(ErrorCode.REPORT_TEMPLATE_NOT_READY);
         }
         return version;
     }
 
     /**
-     * Tags the file as uploaded again where a tag moves, writes the new copy, and keeps both under the row's lock only
-     * if the row is still the one read; the copy no row names any more is deleted after.
+     * Tags {@code original} again where a tag moves (it is null where none does), writes the new copy, and keeps both
+     * under the row's lock only if the row is still the one read; the copy no row names any more is deleted after.
      */
-    private ReportTemplateResponse kept(ReportTemplateVersion read, TemplateMapping next, boolean retag) {
+    private ReportTemplateResponse kept(ReportTemplateVersion read, TemplateMapping next, byte @Nullable [] original) {
         String newKey = null;
         TemplateMapping mapping = next;
-        if (retag) {
-            ReadTemplate tagged = reader.tagged(files.read(read.getOriginalStorageKey()), next);
+        if (original != null) {
+            TaggedTemplate tagged = reader.taggedAsChanged(original, next);
             mapping = tagged.mapping();
             newKey = files.keep(read.getWorkspaceId(), "tagged", tagged.tagged());
         }
@@ -188,32 +194,36 @@ public class ReportTemplateReview {
         }
     }
 
-    private boolean inItsRepeat(ReportTemplateVersion read, TemplateMapping mapping, ReportTemplateField field,
-                                TemplatePart part) {
-        TemplateRanges ranges = new TemplateRanges(DocxOutline.of(DocxPackage.read(
-                files.read(read.getOriginalStorageKey()))));
+    private static boolean inItsRepeat(TemplateRanges ranges, TemplateMapping mapping, ReportTemplateField field,
+                                       TemplatePart part) {
         return mapping.repeats().stream().anyMatch(repeat -> repeat.field() == field.repeat()
                 && ranges.contains(repeat.from(), repeat.to(), part.paragraph()));
     }
 
-    private static void refuseWhatCannotFill(TemplatePartKind kind, ReportTemplateField field, String label,
-                                             String instruction, TemplatePart part) {
-        boolean fills = kind != TemplatePartKind.STATIC && kind != TemplatePartKind.UNSUPPORTED;
-        if (fills && field == null) {
+    private static void refuseWhatCannotFill(TemplatePartKind kind, @Nullable ReportTemplateField field,
+                                             @Nullable String label, @Nullable String instruction, TemplatePart part,
+                                             DocxOutline outline) {
+        if (kind.fills() && field == null) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "field", "Pick what fills this part");
         }
-        if (fills && !TemplateMapChecks.fits(kind, field)) {
+        if (kind.fills() && !TemplateMapChecks.fits(kind, field)) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "field",
                     "That field cannot fill this kind of part");
+        }
+        if (kind == TemplatePartKind.IMAGE && outline.paragraph(part.paragraph())
+                .filter(OutlineParagraph::picture).isEmpty()) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "kind",
+                    "Only a picture in the template can be replaced by one");
         }
         if (field == ReportTemplateField.CUSTOM && (label == null || instruction == null)) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "instruction",
                     "Give the part a label and say what the AI should write");
         }
         if (field == ReportTemplateField.CUSTOM
-                && TemplateMapChecks.sensitiveAsked(part.asks() + " " + label).isPresent()) {
+                && new TemplateMapChecks(outline).asksWhatIsNeverWritten(part, label, instruction)) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "field",
-                    "A person's age, family, nationality or gender is never written by the AI: pick its field");
+                    "A person's age, family, nationality, gender, religion, health or ethnicity is never written by "
+                            + "the AI: pick its field, or keep the part as it is");
         }
     }
 

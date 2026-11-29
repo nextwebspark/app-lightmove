@@ -16,93 +16,93 @@ import org.jspecify.annotations.Nullable;
 @Accessors(fluent = true)
 public enum ReportTemplateField implements ApiValueEnum {
 
-    REPORT_DATE("report.date", "Date of the report", FieldShape.TEXT),
-    FIRM_NAME("firm.name", "Firm name", FieldShape.TEXT),
-    FIRM_LOGO("firm.logo", "Firm logo", FieldShape.IMAGE),
-    POSITION_TITLE("position.title", "Position", FieldShape.TEXT),
-    POSITION_CLIENT("position.client", "Client", FieldShape.TEXT),
-    CONSULTANT_NAME("consultant.name", "Consultant's name", FieldShape.TEXT),
-    CONSULTANT_TITLE("consultant.title", "Consultant's title", FieldShape.TEXT),
-    CONSULTANT_EMAIL("consultant.email", "Consultant's email", FieldShape.TEXT),
-    CONSULTANT_PHONE("consultant.phone", "Consultant's phone", FieldShape.TEXT),
+    REPORT_DATE("report.date", "Date of the report", TemplateFieldShape.TEXT),
+    FIRM_NAME("firm.name", "Firm name", TemplateFieldShape.TEXT),
+    FIRM_LOGO("firm.logo", "Firm logo", TemplateFieldShape.IMAGE),
+    POSITION_TITLE("position.title", "Position", TemplateFieldShape.TEXT),
+    POSITION_CLIENT("position.client", "Client", TemplateFieldShape.TEXT),
+    CONSULTANT_NAME("consultant.name", "Consultant's name", TemplateFieldShape.TEXT),
+    CONSULTANT_TITLE("consultant.title", "Consultant's title", TemplateFieldShape.TEXT),
+    CONSULTANT_EMAIL("consultant.email", "Consultant's email", TemplateFieldShape.TEXT),
+    CONSULTANT_PHONE("consultant.phone", "Consultant's phone", TemplateFieldShape.TEXT),
 
-    CANDIDATE_NAME("candidate.name", "Candidate's name", FieldShape.TEXT),
-    CANDIDATE_CURRENT_TITLE("candidate.currentTitle", "Current title", FieldShape.TEXT),
-    CANDIDATE_CURRENT_EMPLOYER("candidate.currentEmployer", "Current employer", FieldShape.TEXT),
-    CANDIDATE_LOCATION("candidate.location", "Location", FieldShape.TEXT),
-    CANDIDATE_CONTACT("candidate.contact", "Contact (personal email and phone)", FieldShape.TEXT),
-    CANDIDATE_EMAIL("candidate.email", "Personal email", FieldShape.TEXT),
-    CANDIDATE_PHONE("candidate.phone", "Phone", FieldShape.TEXT),
-    CANDIDATE_LANGUAGES("candidate.languages", "Languages", FieldShape.TEXT),
-    CANDIDATE_NOTICE_PERIOD("candidate.noticePeriod", "Notice period", FieldShape.TEXT),
-    CANDIDATE_AVAILABLE_FROM("candidate.availableFrom", "Available from", FieldShape.TEXT),
-    CANDIDATE_MOBILITY("candidate.mobility", "Mobility", FieldShape.TEXT),
-    CANDIDATE_PHOTO("candidate.photo", "Photograph", FieldShape.IMAGE),
-    CANDIDATE_NATIONALITY("candidate.nationality", "Nationality", FieldShape.TEXT, true),
-    CANDIDATE_AGE("candidate.age", "Age or year of birth", FieldShape.TEXT, true),
-    CANDIDATE_MARITAL_STATUS("candidate.maritalStatus", "Marital status", FieldShape.TEXT, true),
-    CANDIDATE_GENDER("candidate.gender", "Gender", FieldShape.TEXT, true),
+    CANDIDATE_NAME("candidate.name", "Candidate's name", TemplateFieldShape.TEXT),
+    CANDIDATE_CURRENT_TITLE("candidate.currentTitle", "Current title", TemplateFieldShape.TEXT),
+    CANDIDATE_CURRENT_EMPLOYER("candidate.currentEmployer", "Current employer", TemplateFieldShape.TEXT),
+    CANDIDATE_LOCATION("candidate.location", "Location", TemplateFieldShape.TEXT),
+    CANDIDATE_CONTACT("candidate.contact", "Contact (personal email and phone)", TemplateFieldShape.TEXT),
+    CANDIDATE_EMAIL("candidate.email", "Personal email", TemplateFieldShape.TEXT),
+    CANDIDATE_PHONE("candidate.phone", "Phone", TemplateFieldShape.TEXT),
+    CANDIDATE_LANGUAGES("candidate.languages", "Languages", TemplateFieldShape.TEXT),
+    CANDIDATE_NOTICE_PERIOD("candidate.noticePeriod", "Notice period", TemplateFieldShape.TEXT),
+    CANDIDATE_AVAILABLE_FROM("candidate.availableFrom", "Available from", TemplateFieldShape.TEXT),
+    CANDIDATE_MOBILITY("candidate.mobility", "Mobility", TemplateFieldShape.TEXT),
+    CANDIDATE_PHOTO("candidate.photo", "Photograph", TemplateFieldShape.IMAGE),
+    CANDIDATE_NATIONALITY("candidate.nationality", "Nationality", TemplateFieldShape.TEXT, true),
+    CANDIDATE_AGE("candidate.age", "Age or year of birth", TemplateFieldShape.TEXT, true),
+    CANDIDATE_MARITAL_STATUS("candidate.maritalStatus", "Marital status", TemplateFieldShape.TEXT, true),
+    CANDIDATE_GENDER("candidate.gender", "Gender", TemplateFieldShape.TEXT, true),
 
-    PACKAGE_CURRENCY("package.currency", "Package currency", FieldShape.TEXT),
-    PACKAGE_CURRENT_TOTAL("package.current.total", "Current package, total", FieldShape.TEXT),
-    PACKAGE_CURRENT_BASE("package.current.base", "Current base salary", FieldShape.TEXT),
-    PACKAGE_CURRENT_BONUS("package.current.bonus", "Current bonus", FieldShape.TEXT),
-    PACKAGE_CURRENT_ALLOWANCES("package.current.allowances", "Current allowances", FieldShape.TEXT),
-    PACKAGE_CURRENT_LTIP("package.current.ltip", "Current long-term incentive", FieldShape.TEXT),
-    PACKAGE_EXPECTED_TOTAL("package.expected.total", "Expected package, total", FieldShape.TEXT),
-    PACKAGE_EXPECTED_BASE("package.expected.base", "Expected base salary", FieldShape.TEXT),
-    PACKAGE_EXPECTED_NOTE("package.expected.note", "Expectations in their words", FieldShape.TEXT),
+    PACKAGE_CURRENCY("package.currency", "Package currency", TemplateFieldShape.TEXT),
+    PACKAGE_CURRENT_TOTAL("package.current.total", "Current package, total", TemplateFieldShape.TEXT),
+    PACKAGE_CURRENT_BASE("package.current.base", "Current base salary", TemplateFieldShape.TEXT),
+    PACKAGE_CURRENT_BONUS("package.current.bonus", "Current bonus", TemplateFieldShape.TEXT),
+    PACKAGE_CURRENT_ALLOWANCES("package.current.allowances", "Current allowances", TemplateFieldShape.TEXT),
+    PACKAGE_CURRENT_LTIP("package.current.ltip", "Current long-term incentive", TemplateFieldShape.TEXT),
+    PACKAGE_EXPECTED_TOTAL("package.expected.total", "Expected package, total", TemplateFieldShape.TEXT),
+    PACKAGE_EXPECTED_BASE("package.expected.base", "Expected base salary", TemplateFieldShape.TEXT),
+    PACKAGE_EXPECTED_NOTE("package.expected.note", "Expectations in their words", TemplateFieldShape.TEXT),
 
-    CAREER("career.employers", "Career, each employer", FieldShape.REPEAT),
-    EMPLOYER_NAME("career.employers.name", "Employer", FieldShape.TEXT, CAREER),
-    EMPLOYER_SPAN("career.employers.span", "Years at the employer", FieldShape.TEXT, CAREER),
-    ROLES("career.employers.roles", "Roles at the employer", FieldShape.REPEAT, CAREER),
-    ROLE_TITLE("career.employers.roles.title", "Role title", FieldShape.TEXT, ROLES),
-    ROLE_DATES("career.employers.roles.dates", "Role dates", FieldShape.TEXT, ROLES),
-    ROLE_REMIT("career.employers.roles.remit", "Remit", FieldShape.TEXT, ROLES),
-    ROLE_ACHIEVEMENTS("career.employers.roles.achievements", "Achievements", FieldShape.LIST, ROLES),
+    CAREER("career.employers", "Career, each employer", TemplateFieldShape.REPEAT),
+    EMPLOYER_NAME("career.employers.name", "Employer", TemplateFieldShape.TEXT, CAREER),
+    EMPLOYER_SPAN("career.employers.span", "Years at the employer", TemplateFieldShape.TEXT, CAREER),
+    ROLES("career.employers.roles", "Roles at the employer", TemplateFieldShape.REPEAT, CAREER),
+    ROLE_TITLE("career.employers.roles.title", "Role title", TemplateFieldShape.TEXT, ROLES),
+    ROLE_DATES("career.employers.roles.dates", "Role dates", TemplateFieldShape.TEXT, ROLES),
+    ROLE_REMIT("career.employers.roles.remit", "Remit", TemplateFieldShape.TEXT, ROLES),
+    ROLE_ACHIEVEMENTS("career.employers.roles.achievements", "Achievements", TemplateFieldShape.LIST, ROLES),
 
-    EDUCATION("education.schools", "Education, each school", FieldShape.REPEAT),
-    SCHOOL_NAME("education.schools.name", "School", FieldShape.TEXT, EDUCATION),
-    SCHOOL_WHEN("education.schools.when", "Years", FieldShape.TEXT, EDUCATION),
-    SCHOOL_DETAIL("education.schools.detail", "Qualification", FieldShape.TEXT, EDUCATION),
-    TRAINING("training.items", "Training and certificates, each", FieldShape.REPEAT),
-    TRAINING_NAME("training.items.name", "Course or certificate", FieldShape.TEXT, TRAINING),
-    TRAINING_WHEN("training.items.when", "Year", FieldShape.TEXT, TRAINING),
-    TRAINING_DETAIL("training.items.detail", "Detail", FieldShape.TEXT, TRAINING),
+    EDUCATION("education.schools", "Education, each school", TemplateFieldShape.REPEAT),
+    SCHOOL_NAME("education.schools.name", "School", TemplateFieldShape.TEXT, EDUCATION),
+    SCHOOL_WHEN("education.schools.when", "Years", TemplateFieldShape.TEXT, EDUCATION),
+    SCHOOL_DETAIL("education.schools.detail", "Qualification", TemplateFieldShape.TEXT, EDUCATION),
+    TRAINING("training.items", "Training and certificates, each", TemplateFieldShape.REPEAT),
+    TRAINING_NAME("training.items.name", "Course or certificate", TemplateFieldShape.TEXT, TRAINING),
+    TRAINING_WHEN("training.items.when", "Year", TemplateFieldShape.TEXT, TRAINING),
+    TRAINING_DETAIL("training.items.detail", "Detail", TemplateFieldShape.TEXT, TRAINING),
 
-    EVALUATION_SUMMARY("evaluation.summary", "Summary", FieldShape.PROSE),
-    EVALUATION_BRINGS("evaluation.brings", "What they bring", FieldShape.LIST),
-    EVALUATION_WORKING_STYLE("evaluation.workingStyle", "Personality and working style", FieldShape.PROSE),
-    EVALUATION_MOTIVATION("evaluation.motivation", "Motivation", FieldShape.PROSE),
+    EVALUATION_SUMMARY("evaluation.summary", "Summary", TemplateFieldShape.PROSE),
+    EVALUATION_BRINGS("evaluation.brings", "What they bring", TemplateFieldShape.LIST),
+    EVALUATION_WORKING_STYLE("evaluation.workingStyle", "Personality and working style", TemplateFieldShape.PROSE),
+    EVALUATION_MOTIVATION("evaluation.motivation", "Motivation", TemplateFieldShape.PROSE),
 
-    COMPETENCIES("competencies.rows", "Competencies, each", FieldShape.REPEAT),
-    COMPETENCY_NAME("competencies.rows.name", "Competency", FieldShape.TEXT, COMPETENCIES),
-    COMPETENCY_WEIGHT("competencies.rows.weight", "Weight", FieldShape.TEXT, COMPETENCIES),
-    COMPETENCY_SCORE("competencies.rows.score", "Score out of 10", FieldShape.TEXT, COMPETENCIES),
+    COMPETENCIES("competencies.rows", "Competencies, each", TemplateFieldShape.REPEAT),
+    COMPETENCY_NAME("competencies.rows.name", "Competency", TemplateFieldShape.TEXT, COMPETENCIES),
+    COMPETENCY_WEIGHT("competencies.rows.weight", "Weight", TemplateFieldShape.TEXT, COMPETENCIES),
+    COMPETENCY_SCORE("competencies.rows.score", "Score out of 10", TemplateFieldShape.TEXT, COMPETENCIES),
 
     /** A part the template asks for that Uncava holds no field for: the AI writes it to the part's instruction. */
-    CUSTOM("custom", "Written by the AI to an instruction", FieldShape.PROSE);
+    CUSTOM("custom", "Written by the AI to an instruction", TemplateFieldShape.PROSE);
 
     private final String value;
     private final String label;
-    private final FieldShape shape;
+    private final TemplateFieldShape shape;
     private final boolean sensitive;
     private final @Nullable ReportTemplateField repeat;
 
-    ReportTemplateField(String value, String label, FieldShape shape) {
+    ReportTemplateField(String value, String label, TemplateFieldShape shape) {
         this(value, label, shape, false, null);
     }
 
-    ReportTemplateField(String value, String label, FieldShape shape, boolean sensitive) {
+    ReportTemplateField(String value, String label, TemplateFieldShape shape, boolean sensitive) {
         this(value, label, shape, sensitive, null);
     }
 
-    ReportTemplateField(String value, String label, FieldShape shape, ReportTemplateField repeat) {
+    ReportTemplateField(String value, String label, TemplateFieldShape shape, ReportTemplateField repeat) {
         this(value, label, shape, false, repeat);
     }
 
-    ReportTemplateField(String value, String label, FieldShape shape, boolean sensitive,
+    ReportTemplateField(String value, String label, TemplateFieldShape shape, boolean sensitive,
                         @Nullable ReportTemplateField repeat) {
         this.value = value;
         this.label = label;
@@ -125,14 +125,5 @@ public enum ReportTemplateField implements ApiValueEnum {
         return Arrays.stream(values())
                 .filter(field -> field.repeat == within && field.tag().equals(tag))
                 .findFirst();
-    }
-
-    /** What a field holds, and so the kinds of part it can fill. */
-    public enum FieldShape {
-        TEXT,
-        PROSE,
-        LIST,
-        REPEAT,
-        IMAGE
     }
 }

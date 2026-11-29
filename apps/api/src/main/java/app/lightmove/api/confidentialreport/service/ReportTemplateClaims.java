@@ -29,11 +29,10 @@ class ReportTemplateClaims {
                               WHERE workspace_id = ? AND claims < ?
                                 AND (read_status = 'QUEUED' OR (read_status = 'READING' AND heartbeat_at < ?))
                               ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-                RETURNING id, workspace_id, template_id, original_storage_key, hint, requested_by
+                RETURNING id, workspace_id, template_id, original_storage_key, hint
                 """, (row, index) -> new ClaimedTemplateRead(row.getObject("id", UUID.class),
                         row.getObject("workspace_id", UUID.class), row.getObject("template_id", UUID.class),
-                        row.getString("original_storage_key"), row.getString("hint"),
-                        row.getObject("requested_by", UUID.class), token),
+                        row.getString("original_storage_key"), row.getString("hint"), token),
                 token, workspaceId, MAX_CLAIMS, Timestamp.from(staleBefore));
         return claimed.stream().findFirst();
     }

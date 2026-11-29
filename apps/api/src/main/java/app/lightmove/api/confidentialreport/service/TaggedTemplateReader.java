@@ -2,7 +2,7 @@ package app.lightmove.api.confidentialreport.service;
 
 import app.lightmove.api.confidentialreport.constant.ReportAccent;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
-import app.lightmove.api.confidentialreport.constant.ReportTemplateField.FieldShape;
+import app.lightmove.api.confidentialreport.constant.TemplateFieldShape;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
@@ -32,9 +32,8 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
- * A template uploaded with its tags in it, read as it is: every tag must be one Uncava fills (a field, a part written
- * to an instruction, a rating level) or every tag one of Standard's own, as in Standard's starting point changed in
- * Word; and the file must draw. A part written to an instruction has none yet, so it waits for the admin.
+ * A template uploaded with its tags in it, read as it is: its tags all Uncava's fields, or all Standard's own (its
+ * starting point changed in Word), and the file must draw. A custom part has no instruction yet, so it waits.
  */
 @Component
 class TaggedTemplateReader {
@@ -45,7 +44,6 @@ class TaggedTemplateReader {
     private static final Pattern LEVEL = Pattern.compile("level|levelBar|levelSymbols|levelIs\\d{1,2}");
     private static final Pattern FIXED_LEVEL = Pattern.compile("ratings\\.r\\d{1,3}\\.(level|levelBar|levelSymbols|"
             + "levelIs\\d{1,2})");
-    private static final DocxProperties NO_PROPERTIES = new DocxProperties("", "", "", "");
 
     private final DocxTemplateRenderer renderer;
     private final Set<String> standardTags;
@@ -73,13 +71,16 @@ class TaggedTemplateReader {
         }
         if (!unknown.isEmpty()) {
             if (standardTags.containsAll(pathsOf(outline.tags()))) {
-                drawable(docx);
-                return new TemplateMapping("en", List.of(), List.of(), List.of(), List.of(), null, true, true);
+                TemplateMapping standard = new TemplateMapping("en", List.of(), List.of(), List.of(), List.of(),
+                        null, true, true);
+                drawable(docx, standard, outline);
+                return standard;
             }
             throw ApiException.withProperty(ErrorCode.REPORT_TEMPLATE_TAGS_UNKNOWN, "tags", List.copyOf(unknown));
         }
-        drawable(docx);
-        return new TemplateMapping("en", List.of(), parts, repeats, List.of(), null, true, false);
+        TemplateMapping mapping = new TemplateMapping("en", List.of(), parts, repeats, List.of(), null, true, false);
+        drawable(docx, mapping, outline);
+        return mapping;
     }
 
     private void read(TemplateTag tag, OutlineParagraph paragraph, Deque<Open> open, List<TemplatePart> parts,
@@ -87,20 +88,20 @@ class TaggedTemplateReader {
         if (tag.kind() == TemplateTagKind.CLOSE) {
             if (!open.isEmpty() && open.peek().path().equals(tag.path())) {
                 Open closed = open.pop();
-                if (closed.field() != null && closed.field().shape() == FieldShape.REPEAT) {
+                if (closed.field() != null && closed.field().shape() == TemplateFieldShape.REPEAT) {
                     repeats.add(new TemplateRepeat("repeat-" + (repeats.size() + 1), closed.field(),
-                            closed.paragraph(), paragraph.id(), true, true));
+                            closed.paragraph(), paragraph.id(), true));
                 }
             }
             return;
         }
         if (".".equals(tag.path())) {
             Open list = open.peek();
-            if (list == null || list.field() == null || list.field().shape() != FieldShape.LIST) {
+            if (list == null || list.field() == null || list.field().shape() != TemplateFieldShape.LIST) {
                 unknown.add(tag.path());
                 return;
             }
-            parts.add(part(parts, paragraph, TemplatePartKind.LIST, list.field(), null));
+            parts.add(part(parts, paragraph, TemplatePartKind.LIST, list.field(), null, null));
             return;
         }
         Optional<ReportTemplateField> field = resolve(tag.path(), open);
@@ -112,10 +113,11 @@ class TaggedTemplateReader {
             open.push(new Open(tag.path(), field.orElse(null), paragraph.id()));
             return;
         }
-        field.filter(found -> found.shape() != FieldShape.LIST && found.shape() != FieldShape.REPEAT)
+        field.filter(found -> found.shape() != TemplateFieldShape.LIST && found.shape() != TemplateFieldShape.REPEAT)
                 .ifPresent(found -> parts.add(part(parts, paragraph,
                         tag.kind() == TemplateTagKind.IMAGE ? TemplatePartKind.IMAGE : kindOf(found), found,
-                        found == ReportTemplateField.CUSTOM ? labelOf(tag.path()) : null)));
+                        found == ReportTemplateField.CUSTOM ? labelOf(tag.path()) : null,
+                        found == ReportTemplateField.CUSTOM ? tag.path() : null)));
     }
 
     private static Optional<ReportTemplateField> resolve(String path, Deque<Open> open) {
@@ -140,16 +142,16 @@ class TaggedTemplateReader {
     }
 
     private static TemplatePart part(List<TemplatePart> parts, OutlineParagraph paragraph, TemplatePartKind kind,
-                                     ReportTemplateField field, @Nullable String label) {
+                                     ReportTemplateField field, @Nullable String label, @Nullable String tag) {
         String asks = TAG_TEXT.matcher(paragraph.text()).replaceAll("").strip();
         boolean custom = field == ReportTemplateField.CUSTOM;
         return new TemplatePart("part-" + (parts.size() + 1), paragraph.id(), null, kind, field, label, null,
                 field.sensitive() ? TemplateIfEmpty.NOT_DISCLOSED : TemplateIfEmpty.BLANK,
-                asks.isEmpty() ? (label == null ? field.label() : label) : asks, false, List.of(), !custom, false);
+                asks.isEmpty() ? (label == null ? field.label() : label) : asks, false, List.of(), tag, !custom, false);
     }
 
     private static TemplatePartKind kindOf(ReportTemplateField field) {
-        return field.shape() == FieldShape.PROSE ? TemplatePartKind.NARRATIVE : TemplatePartKind.VALUE;
+        return field.shape() == TemplateFieldShape.PROSE ? TemplatePartKind.NARRATIVE : TemplatePartKind.VALUE;
     }
 
     /** {@code custom.reasonForChange} → "Reason for change". */
@@ -160,10 +162,13 @@ class TaggedTemplateReader {
         return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
     }
 
-    private void drawable(byte[] docx) {
+    /** Drawn empty and with every section filled, so a tag misplaced inside a section is found too. */
+    private void drawable(byte[] docx, TemplateMapping mapping, DocxOutline outline) {
         try {
-            renderer.render(docx, TemplateFields.builder().build(), NO_PROPERTIES);
-        } catch (TemplateSyntaxException broken) {
+            renderer.render(docx, TemplateFields.builder().build(), DocxProperties.NONE);
+            renderer.render(docx, TemplatePreviewFields.probe(mapping, TemplateTagger.customTags(mapping,
+                    new TemplateRanges(outline))), DocxProperties.NONE);
+        } catch (TemplateSyntaxException | IllegalArgumentException broken) {
             throw ApiException.userFacing(ErrorCode.REPORT_TEMPLATE_TAGS_BROKEN,
                     "The template's tags do not pair up. Check each {{#…}} has its {{/…}}, then upload it again.",
                     broken.getMessage());
@@ -179,7 +184,7 @@ class TaggedTemplateReader {
     private record Open(String path, @Nullable ReportTemplateField field, String paragraph) {
 
         boolean isRepeat() {
-            return field != null && field.shape() == FieldShape.REPEAT;
+            return field != null && field.shape() == TemplateFieldShape.REPEAT;
         }
     }
 }

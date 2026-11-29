@@ -80,7 +80,6 @@ COMMENT ON TABLE app_lm_report_template_version IS
     'One file of a confidential report template, as uploaded and as read and tagged. Tenant data: every read filters by '
     'workspace_id.';
 
-CREATE INDEX app_lm_report_template_version_template_idx ON app_lm_report_template_version (template_id);
 CREATE INDEX app_lm_report_template_version_due_idx ON app_lm_report_template_version (workspace_id, created_at)
     WHERE read_status IN ('QUEUED', 'READING');
 CREATE INDEX app_lm_report_template_version_requested_by_idx ON app_lm_report_template_version (requested_by)

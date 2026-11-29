@@ -6,11 +6,11 @@ import static app.lightmove.api.core.text.service.SuppliedText.blankToNull;
 import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.RatingStyle;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
-import app.lightmove.api.confidentialreport.constant.ReportTemplateField.FieldShape;
+import app.lightmove.api.confidentialreport.constant.TemplateFieldShape;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
 import app.lightmove.api.confidentialreport.model.TemplateChoice;
-import app.lightmove.api.confidentialreport.model.TemplateChoice.ChoiceOption;
+import app.lightmove.api.confidentialreport.model.TemplateChoiceOption;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
 import app.lightmove.api.confidentialreport.model.TemplateRating;
@@ -20,6 +20,7 @@ import app.lightmove.api.core.docx.model.OutlineParagraph;
 import app.lightmove.api.core.docx.model.OutlineRow;
 import app.lightmove.api.core.docx.service.DocxOutline;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -30,11 +31,8 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The model's reading of a template, held to the template: every id it names is in the outline, every word it replaces
- * is in its paragraph, every field is one Uncava fills and fits the part, every repeat is a run of one table or one
- * part and nests in its parent, every choice's options are runs that do not overlap. What does not hold is dropped, or
- * kept and marked unsure for the admin. A part that asks for a person's age, marital status, nationality, gender or the
- * like is only ever filled from the matching field, never written.
+ * The model's reading of a template held to the template: what does not hold is dropped, or kept and flagged for the
+ * admin. A part asking for a person's age, family, nationality or gender is only ever filled from its field.
  */
 final class TemplateMapChecks {
 
@@ -44,14 +42,18 @@ final class TemplateMapChecks {
     static final int LONGEST_SECTION = 60;
     private static final int MOST_LEVELS = 10;
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}");
-    private static final Map<Pattern, ReportTemplateField> SENSITIVE_ASKS = Map.of(
-            Pattern.compile("(?i)\\b(born|birth|age|ages|year of birth|wiek|urodz)"), ReportTemplateField.CANDIDATE_AGE,
-            Pattern.compile("(?i)\\b(marital|married|spouse|children|family|stan cywilny)"),
-            ReportTemplateField.CANDIDATE_MARITAL_STATUS,
-            Pattern.compile("(?i)\\b(nationality|citizenship|narodowo|obywatel)"),
-            ReportTemplateField.CANDIDATE_NATIONALITY,
-            Pattern.compile("(?i)\\b(gender|sex|płeć)\\b"), ReportTemplateField.CANDIDATE_GENDER);
-    private static final Pattern NEVER_FILLED = Pattern.compile("(?i)\\b(religio|health|disabilit|ethnic|race)");
+    private static final List<Map.Entry<Pattern, ReportTemplateField>> SENSITIVE_ASKS = List.of(
+            Map.entry(Pattern.compile("(?iU)\\b(born|birth|birthday|age|aged|ages|year of birth|date of birth|wiek"
+                    + "|urodz\\w*)\\b"), ReportTemplateField.CANDIDATE_AGE),
+            Map.entry(Pattern.compile("(?iU)\\b(marital|married|spouse|partner's|children|family status|stan cywilny)"
+                    + "\\b"), ReportTemplateField.CANDIDATE_MARITAL_STATUS),
+            Map.entry(Pattern.compile("(?iU)\\b(nationality|nationalities|citizenship|narodowo\\w*|obywatel\\w*)\\b"),
+                    ReportTemplateField.CANDIDATE_NATIONALITY),
+            Map.entry(Pattern.compile("(?iU)\\b(gender|sex|płeć)\\b"), ReportTemplateField.CANDIDATE_GENDER));
+    private static final Pattern NEVER_FILLED = Pattern.compile(
+            "(?iU)\\b(religion|religious|faith|health|medical|disability|disabilities|disabled|ethnicity|ethnic|race"
+                    + "|wyznanie)\\b");
+    private static final int LONGEST_ROW_LABEL = 80;
 
     private final DocxOutline outline;
     private final TemplateRanges ranges;
@@ -85,7 +87,7 @@ final class TemplateMapChecks {
     private List<TemplateRepeat> repeatsOf(List<ModelRepeat> answered) {
         List<TemplateRepeat> repeats = new ArrayList<>();
         for (ModelRepeat repeat : withoutNulls(answered)) {
-            ReportTemplateField field = fieldOf(repeat.field()).filter(found -> found.shape() == FieldShape.REPEAT)
+            ReportTemplateField field = fieldOf(repeat.field()).filter(found -> found.shape() == TemplateFieldShape.REPEAT)
                     .orElse(null);
             if (field == null || repeat.from() == null || repeat.to() == null
                     || !ranges.isRun(repeat.from(), repeat.to())) {
@@ -101,25 +103,25 @@ final class TemplateMapChecks {
                 continue;
             }
             repeats.add(new TemplateRepeat("repeat-" + (repeats.size() + 1), field, repeat.from(), repeat.to(),
-                    Boolean.TRUE.equals(repeat.sure()), false));
+                    Boolean.TRUE.equals(repeat.sure())));
         }
         return repeats;
     }
 
     private List<TemplateChoice> choicesOf(List<ModelChoice> answered) {
         List<TemplateChoice> choices = new ArrayList<>();
-        List<ChoiceOption> taken = new ArrayList<>();
+        List<TemplateChoiceOption> taken = new ArrayList<>();
         for (ModelChoice choice : withoutNulls(answered)) {
-            List<ChoiceOption> options = withoutNulls(choice.options()).stream()
+            List<TemplateChoiceOption> options = withoutNulls(choice.options()).stream()
                     .filter(option -> option.from() != null && option.to() != null)
                     .filter(option -> !option.from().contains(".r") && ranges.isRun(option.from(), option.to()))
-                    .map(option -> new ChoiceOption(Optional.ofNullable(blankToNull(option.title()))
+                    .map(option -> new TemplateChoiceOption(Optional.ofNullable(blankToNull(option.title()))
                             .map(title -> cut(title, LONGEST_SECTION)).orElse(firstWordsOf(option.from())),
                             option.from(), option.to()))
                     .toList();
             boolean apart = true;
-            List<ChoiceOption> seen = new ArrayList<>(taken);
-            for (ChoiceOption option : options) {
+            List<TemplateChoiceOption> seen = new ArrayList<>(taken);
+            for (TemplateChoiceOption option : options) {
                 apart &= seen.stream().noneMatch(other -> overlaps(other.from(), other.to(), option.from(),
                         option.to()));
                 seen.add(option);
@@ -162,7 +164,12 @@ final class TemplateMapChecks {
             levels.add(blankToNull(named) == null ? "" : cut(named, LONGEST_SECTION));
         }
         boolean examples = !Boolean.FALSE.equals(rating.examples());
-        List<String> fixedRows = examples ? List.of() : ranges.rowsBetween(rating.from(), rating.to()).stream()
+        boolean sure = Boolean.TRUE.equals(rating.sure());
+        if (style == RatingStyle.BAR && !barsDrawn(rating.from(), rating.to(), levelCells.getFirst(), examples)) {
+            style = RatingStyle.WORD;
+            sure = false;
+        }
+        List<String> rowNames = ranges.rowsBetween(rating.from(), rating.to()).stream()
                 .map(row -> outline.paragraphsOfRow(row).stream().map(outline::paragraph).flatMap(Optional::stream)
                         .filter(paragraph -> paragraph.cell() == nameCell).map(OutlineParagraph::text)
                         .filter(text -> !text.isBlank()).findFirst().orElse(""))
@@ -170,13 +177,23 @@ final class TemplateMapChecks {
         String mark = blankToNull(rating.mark()) == null ? null : cut(rating.mark().strip(), 4);
         return new TemplateRating(rating.from(), rating.to(), nameCell, style == RatingStyle.COLUMN_MARK ? levelCells
                 : List.of(levelCells.getFirst()), style, mark, levels, TemplateRating.equalBands(levelCount),
-                examples, fixedRows, Boolean.TRUE.equals(rating.sure()), false);
+                examples, rowNames, sure, false);
+    }
+
+    /** A bar is the template's own picture, resized: each row it is drawn in must hold one in the level's cell. */
+    private boolean barsDrawn(String from, String to, int cell, boolean examples) {
+        List<String> rows = ranges.rowsBetween(from, to);
+        return !rows.isEmpty() && (examples ? rows.subList(0, 1) : rows).stream()
+                .allMatch(row -> outline.paragraphsOfRow(row).stream().map(outline::paragraph)
+                        .flatMap(Optional::stream)
+                        .anyMatch(paragraph -> paragraph.cell() == cell && paragraph.picture()));
     }
 
     private List<TemplatePart> partsOf(List<ModelPart> answered, List<TemplateRepeat> repeats) {
         List<TemplatePart> parts = new ArrayList<>();
         Set<String> wholeParagraphs = new HashSet<>();
         Set<String> replaced = new HashSet<>();
+        Map<String, String> unreplaced = new HashMap<>();
         for (ModelPart part : withoutNulls(answered)) {
             OutlineParagraph paragraph = part.paragraph() == null ? null
                     : outline.paragraph(part.paragraph()).orElse(null);
@@ -195,6 +212,15 @@ final class TemplateMapChecks {
                     : !replaced.add(paragraph.id() + "|" + replace)) {
                 continue;
             }
+            if (replace != null) {
+                String left = unreplaced.getOrDefault(paragraph.id(), paragraph.text());
+                int at = left.indexOf(replace);
+                if (at < 0) {
+                    continue;
+                }
+                unreplaced.put(paragraph.id(), left.substring(0, at) + "\0".repeat(replace.length())
+                        + left.substring(at + replace.length()));
+            }
             String asks = Optional.ofNullable(blankToNull(part.asks())).map(text -> cut(text, LONGEST_ASKS))
                     .orElseGet(() -> cut(paragraph.text().isBlank() ? "(empty)" : paragraph.text(), LONGEST_ASKS));
             ReportTemplateField field = part.field() == null ? null : fieldOf(part.field()).orElse(null);
@@ -202,21 +228,30 @@ final class TemplateMapChecks {
                     .orElse(null);
             String instruction = Optional.ofNullable(blankToNull(part.instruction()))
                     .map(text -> cut(text, LONGEST_INSTRUCTION)).orElse(null);
-            Optional<ReportTemplateField> sensitive = sensitiveAsked(asks + " " + (label == null ? "" : label));
+            String around = contextOf(paragraph, replace, asks, label, instruction);
+            Optional<ReportTemplateField> sensitive = sensitiveAsked(around);
             if (sensitive.isPresent() && field != sensitive.get()) {
                 field = sensitive.get();
                 kind = TemplatePartKind.VALUE;
                 sure = false;
             }
-            if (NEVER_FILLED.matcher(asks).find()) {
+            if (NEVER_FILLED.matcher(around).find()) {
                 field = null;
-                kind = TemplatePartKind.STATIC;
+                kind = TemplatePartKind.UNSUPPORTED;
+                sure = false;
+            }
+            if (kind == TemplatePartKind.NARRATIVE && field != null && field.shape() == TemplateFieldShape.LIST) {
+                kind = TemplatePartKind.LIST;
+            }
+            if (kind == TemplatePartKind.IMAGE && !paragraph.picture()) {
+                kind = TemplatePartKind.UNSUPPORTED;
+                sure = false;
             }
             if (field != null && field.sensitive()) {
                 instruction = null;
                 label = null;
             }
-            boolean fills = kind != TemplatePartKind.STATIC && kind != TemplatePartKind.UNSUPPORTED;
+            boolean fills = kind.fills();
             if (fills && (field == null || !fits(kind, field) || !placed(field, paragraph.id(), repeats)
                     || (field == ReportTemplateField.CUSTOM && (label == null || instruction == null)))) {
                 sure = false;
@@ -225,8 +260,11 @@ final class TemplateMapChecks {
                     field = null;
                 }
             }
-            if (kind == TemplatePartKind.STATIC || kind == TemplatePartKind.UNSUPPORTED) {
+            if (!kind.fills()) {
                 field = null;
+            }
+            if (inUnsureRepeat(paragraph.id(), repeats)) {
+                sure = false;
             }
             TemplateIfEmpty ifEmpty = part.ifEmpty() == null ? null
                     : ApiValueEnum.fromValue(TemplateIfEmpty.class, part.ifEmpty());
@@ -238,24 +276,63 @@ final class TemplateMapChecks {
             }
             parts.add(new TemplatePart("part-" + (parts.size() + 1), paragraph.id(), replace, kind, field, label,
                     instruction, ifEmpty, asks, Boolean.TRUE.equals(part.guidance()),
-                    dropsOf(part.drops(), paragraph.id()), sure, false));
+                    dropsOf(part.drops(), paragraph.id()), null, sure, false));
         }
+        return withoutFilledDrops(parts);
+    }
+
+    /** No part drops a paragraph another part fills. */
+    static List<TemplatePart> withoutFilledDrops(List<TemplatePart> parts) {
         Set<String> filling = new HashSet<>(parts.stream().map(TemplatePart::paragraph).toList());
         return parts.stream()
-                .map(part -> part.drops().stream().anyMatch(filling::contains) ? withoutDrops(part, filling) : part)
+                .map(part -> part.drops().stream().anyMatch(filling::contains)
+                        ? part.withDrops(part.drops().stream().filter(drop -> !filling.contains(drop)).toList())
+                        : part)
                 .toList();
+    }
+
+    /**
+     * A custom part written to what it asks: refused where a person's age, family, nationality or gender, or their
+     * religion, health or ethnicity, is what the template, the label or the instruction asks for.
+     */
+    boolean asksWhatIsNeverWritten(TemplatePart part, String label, String instruction) {
+        String around = outline.paragraph(part.paragraph())
+                .map(paragraph -> contextOf(paragraph, part.replace(), part.asks(), label, instruction))
+                .orElse(part.asks() + " " + label + " " + instruction);
+        return sensitiveAsked(around).isPresent() || NEVER_FILLED.matcher(around).find();
+    }
+
+    /**
+     * What a part is asked for: its own words, the label and instruction it is given, the rest of its line where it
+     * fills a blank in one, and the short label cells beside it in its table row.
+     */
+    private String contextOf(OutlineParagraph paragraph, @Nullable String replace, String asks, @Nullable String label,
+                             @Nullable String instruction) {
+        StringBuilder around = new StringBuilder(asks);
+        around.append(' ').append(label == null ? "" : label).append(' ').append(instruction == null ? "" : instruction);
+        if (replace != null) {
+            around.append(' ').append(paragraph.text().replace(replace, " "));
+        }
+        if (paragraph.row() != null) {
+            outline.paragraphsOfRow(paragraph.row()).stream()
+                    .filter(id -> !id.equals(paragraph.id()))
+                    .map(outline::paragraph).flatMap(Optional::stream)
+                    .map(OutlineParagraph::text)
+                    .filter(text -> text.length() <= LONGEST_ROW_LABEL)
+                    .forEach(text -> around.append(' ').append(text));
+        }
+        return around.toString();
+    }
+
+    private boolean inUnsureRepeat(String paragraph, List<TemplateRepeat> repeats) {
+        return repeats.stream().anyMatch(repeat -> !repeat.sure()
+                && ranges.contains(repeat.from(), repeat.to(), paragraph));
     }
 
     private List<String> dropsOf(List<String> drops, String own) {
         return withoutNulls(drops).stream().distinct()
                 .filter(drop -> !drop.equals(own) && outline.positionOf(drop) >= 0)
                 .toList();
-    }
-
-    private static TemplatePart withoutDrops(TemplatePart part, Set<String> filling) {
-        return new TemplatePart(part.id(), part.paragraph(), part.replace(), part.kind(), part.field(), part.label(),
-                part.instruction(), part.ifEmpty(), part.asks(), part.guidance(),
-                part.drops().stream().filter(drop -> !filling.contains(drop)).toList(), part.sure(), part.confirmed());
     }
 
     /** A child field belongs inside a repeat of its parent; outside one it would print nothing. */
@@ -267,17 +344,16 @@ final class TemplateMapChecks {
 
     static boolean fits(TemplatePartKind kind, ReportTemplateField field) {
         return switch (kind) {
-            case VALUE -> field.shape() == FieldShape.TEXT || field.shape() == FieldShape.PROSE;
-            case NARRATIVE -> field.shape() == FieldShape.PROSE || field.shape() == FieldShape.TEXT
-                    || field.shape() == FieldShape.LIST;
-            case LIST -> field.shape() == FieldShape.LIST;
-            case IMAGE -> field.shape() == FieldShape.IMAGE;
+            case VALUE -> field.shape() == TemplateFieldShape.TEXT || field.shape() == TemplateFieldShape.PROSE;
+            case NARRATIVE -> field.shape() == TemplateFieldShape.PROSE || field.shape() == TemplateFieldShape.TEXT;
+            case LIST -> field.shape() == TemplateFieldShape.LIST;
+            case IMAGE -> field.shape() == TemplateFieldShape.IMAGE;
             case STATIC, UNSUPPORTED -> false;
         };
     }
 
     static Optional<ReportTemplateField> sensitiveAsked(String asked) {
-        return SENSITIVE_ASKS.entrySet().stream()
+        return SENSITIVE_ASKS.stream()
                 .filter(entry -> entry.getKey().matcher(asked).find())
                 .map(Map.Entry::getValue)
                 .findFirst();

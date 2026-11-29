@@ -2,6 +2,7 @@ package app.lightmove.api.confidentialreport.service;
 
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.constant.TemplateReadFailure;
+import app.lightmove.api.confidentialreport.model.TaggedTemplate;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
 import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelAnswer;
@@ -11,18 +12,19 @@ import app.lightmove.api.core.docx.model.TemplateSyntaxException;
 import app.lightmove.api.core.docx.service.DocxOutline;
 import app.lightmove.api.core.docx.service.DocxPackage;
 import app.lightmove.api.core.docx.service.DocxTemplateRenderer;
+import app.lightmove.api.core.error.constant.ErrorCode;
+import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.llm.model.BlockedAnswer;
 import app.lightmove.api.core.llm.service.StructuredPrompt;
 import app.lightmove.api.core.llm.service.StructuredPromptFactory;
-import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
- * Reads an uploaded template once: its outline to the model, the answer held to the template by {@link
- * TemplateMapChecks}, then tagged and the tagged copy drawn once with nothing in it, so a tag Word or the renderer
- * would refuse never reaches a report. Where the sections the reading proposed cannot be drawn, the values are kept and
- * the sections dropped and flagged, rather than the reading lost.
+ * Reads an uploaded template once with the model and tags it. A tagged copy is kept only once it draws, both empty and
+ * with every section filled, so a tag the renderer would refuse never reaches a report.
  */
 @Slf4j
 @Service
@@ -40,7 +42,6 @@ public class TemplateMapReader {
 
     private static final String BLOCKED = "{\"parts\":[{\"paragraph\":\"" + BlockedAnswer.MARKER
             + "\",\"kind\":\"static\",\"field\":null}]}";
-    private static final DocxProperties NO_PROPERTIES = new DocxProperties("", "", "", "");
 
     private final StructuredPrompt prompt;
     private final DocxTemplateRenderer renderer;
@@ -50,8 +51,13 @@ public class TemplateMapReader {
         this.renderer = renderer;
     }
 
-    /** {@code hint}: an admin's word on what the last reading got wrong, or null. */
-    ReadTemplate read(byte[] original, String hint) {
+    /** Read and tagged in one: the Try it's path. */
+    TaggedTemplate read(byte[] original, @Nullable String hint) {
+        return tagged(original, mapped(original, hint));
+    }
+
+    /** What the model reads in {@code original}, held to it; {@code hint} is an admin's word on the last reading. */
+    TemplateMapping mapped(byte[] original, @Nullable String hint) {
         DocxOutline outline;
         String text;
         try {
@@ -72,19 +78,25 @@ public class TemplateMapReader {
         if (mapping.filled() == 0) {
             throw new TemplateReadFailedException(TemplateReadFailure.NOTHING_FOUND, "no part it could fill");
         }
-        return tagged(original, mapping);
+        return mapping;
     }
 
-    /** The tagged copy of {@code original} for {@code mapping}, with what could not be drawn dropped and flagged. */
-    ReadTemplate tagged(byte[] original, TemplateMapping mapping) {
+    /**
+     * The tagged copy of {@code original} for a reading. Where its sections cannot be drawn they are dropped, and every
+     * part they held flagged, rather than the reading lost.
+     */
+    TaggedTemplate tagged(byte[] original, TemplateMapping mapping) {
         try {
             return drawn(original, mapping);
         } catch (TemplateSyntaxException | IllegalArgumentException unrenderable) {
             log.info("A template's sections could not be drawn, so they are dropped for the admin to confirm: {}",
                     unrenderable.getMessage());
-            TemplateMapping valuesOnly = new TemplateMapping(mapping.language(), mapping.sections(),
-                    mapping.parts().stream().map(TemplateMapReader::shownEvenWhenEmpty).toList(), List.of(),
-                    mapping.choices(), null, false, false);
+            TemplateRanges ranges = new TemplateRanges(DocxOutline.of(DocxPackage.read(original)));
+            TemplateMapping valuesOnly = mapping.withoutSections(mapping.parts().stream()
+                    .map(part -> !inASection(part, mapping, ranges) ? part
+                            : part.ifEmpty() == TemplateIfEmpty.HIDE ? part.withIfEmpty(TemplateIfEmpty.BLANK).flagged()
+                            : part.flagged())
+                    .toList());
             try {
                 return drawn(original, valuesOnly);
             } catch (TemplateSyntaxException | IllegalArgumentException stillUnrenderable) {
@@ -93,13 +105,34 @@ public class TemplateMapReader {
         }
     }
 
-    private ReadTemplate drawn(byte[] original, TemplateMapping mapping) {
-        byte[] tagged = TemplateTagger.tag(original, mapping);
-        renderer.render(tagged, TemplateFields.builder().build(), NO_PROPERTIES);
-        return new ReadTemplate(mapping, tagged);
+    /** An admin's change, tagged: refused, never cut back, where the template cannot draw it. */
+    TaggedTemplate taggedAsChanged(byte[] original, TemplateMapping mapping) {
+        try {
+            return drawn(original, mapping);
+        } catch (TemplateSyntaxException | IllegalArgumentException unrenderable) {
+            log.info("A change to a template's reading could not be drawn: {}", unrenderable.getMessage());
+            throw ApiException.userFacing(ErrorCode.VALIDATION_FAILED,
+                    "That change cannot be drawn in this template. Undo it, or fix the template in Word");
+        }
     }
 
-    private ModelAnswer asked(String outline, String hint) {
+    private TaggedTemplate drawn(byte[] original, TemplateMapping mapping) {
+        byte[] tagged = TemplateTagger.tag(original, mapping);
+        Map<String, String> customTags = TemplateTagger.customTags(mapping,
+                new TemplateRanges(DocxOutline.of(DocxPackage.read(original))));
+        renderer.render(tagged, TemplateFields.builder().build(), DocxProperties.NONE);
+        renderer.render(tagged, TemplatePreviewFields.probe(mapping, customTags), DocxProperties.NONE);
+        return new TaggedTemplate(mapping, tagged);
+    }
+
+    private static boolean inASection(TemplatePart part, TemplateMapping mapping, TemplateRanges ranges) {
+        return part.ifEmpty() == TemplateIfEmpty.HIDE || mapping.repeats().stream()
+                .anyMatch(repeat -> ranges.contains(repeat.from(), repeat.to(), part.paragraph()))
+                || (mapping.rating() != null
+                && ranges.contains(mapping.rating().from(), mapping.rating().to(), part.paragraph()));
+    }
+
+    private ModelAnswer asked(String outline, @Nullable String hint) {
         try {
             return prompt.ask(ModelAnswer.class, user -> user.text(USER_MESSAGE)
                     .param("outline", outline)
@@ -112,16 +145,4 @@ public class TemplateMapReader {
             throw new TemplateReadFailedException(TemplateReadFailure.AI_UNAVAILABLE, "the model could not be reached");
         }
     }
-
-    private static TemplatePart shownEvenWhenEmpty(TemplatePart part) {
-        if (part.ifEmpty() != TemplateIfEmpty.HIDE) {
-            return part;
-        }
-        return new TemplatePart(part.id(), part.paragraph(), part.replace(), part.kind(), part.field(), part.label(),
-                part.instruction(), TemplateIfEmpty.BLANK, part.asks(), part.guidance(), part.drops(), false,
-                part.confirmed());
-    }
-
-    /** What reading a template found, and its tagged copy. */
-    record ReadTemplate(TemplateMapping mapping, byte[] tagged) {}
 }

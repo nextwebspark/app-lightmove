@@ -156,4 +156,8 @@ public class ReportTemplateVersion extends BaseEntity {
     public boolean isBeingRead() {
         return readStatus == TemplateReadStatus.QUEUED || readStatus == TemplateReadStatus.READING;
     }
+
+    public boolean isRead() {
+        return readStatus == TemplateReadStatus.READ;
+    }
 }

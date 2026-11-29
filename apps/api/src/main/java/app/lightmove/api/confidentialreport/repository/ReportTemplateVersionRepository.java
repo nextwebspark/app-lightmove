@@ -2,6 +2,7 @@ package app.lightmove.api.confidentialreport.repository;
 
 import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,9 +18,11 @@ public interface ReportTemplateVersionRepository extends JpaRepository<ReportTem
 
     List<ReportTemplateVersion> findByTemplateIdAndWorkspaceId(UUID templateId, UUID workspaceId);
 
+    List<ReportTemplateVersion> findByIdInAndWorkspaceId(Collection<UUID> ids, UUID workspaceId);
+
     @Query("SELECT coalesce(max(version.versionNo), 0) FROM ReportTemplateVersion version"
-            + " WHERE version.templateId = :templateId")
-    int latestVersionNoOf(@Param("templateId") UUID templateId);
+            + " WHERE version.templateId = :templateId AND version.workspaceId = :workspaceId")
+    int latestVersionNoOf(@Param("templateId") UUID templateId, @Param("workspaceId") UUID workspaceId);
 
     /** Held until the transaction ends: the worker's write and the admin's edits are made one after the other. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -9,16 +9,14 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * An uploaded template as the model reads it: one line per paragraph, its id, what it is and its text, contacts taken
- * out; and the fields it can be filled with. A paragraph's text is cut, since a template's example prose says nothing
- * more about where it goes for being long.
+ * An uploaded template as the model reads it: one line per paragraph, its id, what it is and its text cut short,
+ * contacts taken out; and the fields it can be filled with.
  */
 final class TemplateOutlineText {
 
@@ -73,7 +71,7 @@ final class TemplateOutlineText {
     static String fields() {
         return Arrays.stream(ReportTemplateField.values())
                 .map(field -> "- " + field.value() + " — " + field.label() + " — "
-                        + field.shape().name().toLowerCase(Locale.ROOT)
+                        + field.shape().value()
                         + (field.repeat() == null ? "" : "; under " + field.repeat().value())
                         + (field.sensitive() ? "; never written by the AI" : ""))
                 .collect(Collectors.joining("\n"));
