@@ -37,10 +37,12 @@ public enum AiUse {
                     + " from the team's notes and recorded calls, never from your career history, profile or CV;"
                     + " without a note or a call that speaks to one, it is left unscored and marked as insufficient"
                     + " evidence. Each drafted score and section lists the notes, calls, documents or profile it rests"
-                    + " on. The weighting and the total are calculated by the software, not by the model. Every"
-                    + " drafted value stays marked as the AI's until a consultant edits it or reviews and submits the"
-                    + " assessment. It can be asked for only while the workspace holding your record has AI-drafted"
-                    + " assessments switched on."),
+                    + " on. The weighting and the total are calculated by the software, not by the model, in whole"
+                    + " points. Each drafted score and section stays marked as the AI's draft until a consultant"
+                    + " confirms it, changes it or clears it, one at a time; nothing is submitted until every draft has"
+                    + " been confirmed by a person. What the AI drafted and what the consultant decided are kept side by"
+                    + " side, seen only by the team. It can be asked for only while the workspace holding your record"
+                    + " has AI-drafted assessments switched on."),
 
     MEETING_SUMMARY("meeting-summary-system.st", "Call notes from the Notetaker",
             "When a consultant records a call with you through the Notetaker, a language model reads the transcript"

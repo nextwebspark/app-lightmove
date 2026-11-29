@@ -23,6 +23,8 @@ changes. Copy no mockup draws — toasts, errors, banners, empty states — foll
 | **Nationality** | citizenship, by country — never where someone lives, and never an origin group | Western expat, South Asian, Arab expat |
 | **Other / fewer than 3** | the Diversity chapter's folded row: every group too small to show alone, so no individual is identifiable | Other, small groups |
 | **Held back so no one is identifiable** | a report figure the server does not send: a group with 1 or 2 of a kind, even folded, counted only as a headcount | suppressed, hidden, redacted |
+| **AI draft** | an assessment score or section the AI wrote that nobody has confirmed, changed or cleared yet; each is confirmed on its own, and Mark reviewed & submit waits until none is left (#1469) | AI-suggested, sparkle |
+| **AI-assisted** | the report footer's line once the team has confirmed, changed or cleared an AI draft on the position; its title says how | AI-generated, made by AI |
 | **Universe** | the companies a position has taken from the market (In universe / Shortlisted / Declined) | triage |
 | **Out of process** | a status that takes whoever holds it out of the search — not interested, screened out, declined offer — whatever stage it sits under | terminal, dead |
 | **Reason** (for leaving the process) | why someone left a position at an out-of-process status (Not interested, Withdrew, Client rejected…), picked from the workspace's own list; staff-only | rejection reason, disposition, archive reason |

@@ -689,6 +689,21 @@ unrecognised), then adds `app_lm_person_local_national_chk` and `nationality ~ '
 only through `PersonBackgroundService`; read by the staff drawers, the reports (aggregate), the public API and MCP
 under `candidates.demographics:read`, and the subject access export (`SELECT *`).
 
+V265 makes every AI score a person's to confirm (#1469, counsel C5; `docs/gdpr/ai-controls-922.md`). It adds
+`app_lm_candidate_scorecard.ai_draft_origins` (jsonb object, `{}` by default): for each key still in `ai_drafted`, the
+prompt id and version that drafted it and when, so the person's decision is counted against that version; a key drafted
+before V265 has none and falls back to `ai_drafted_at`. It creates `app_lm_candidate_assessment_ai_decision`, one row per
+decision on an AI draft, written in the transaction that adopted it: `workspace_id`, `scorecard_id` (cascade with the
+scorecard, so with the mapping and the person), `candidate_id` (cascade), `draft_key` (`ai_drafted`'s key —
+`PANEL:name` or `report:<section>`), `prompt_id`/`prompt_version`, `ai_score` (0–10), `ai_text`, `ai_sources` (jsonb
+array, the `EvidenceSource`s the draft cited), `drafted_at`, `outcome` (`KEPT` · `CHANGED` · `CLEARED` · `SCORED`, the
+last a criterion the AI found too little evidence for that a person scored — no AI draft, never counted as one),
+`final_score`, `final_text`, `decided_by` (set null with the account; named at read time, never stored) and
+`decided_at`. Indexed on `(scorecard_id, decided_at DESC)` and `candidate_id`. Forced RLS on its `workspace_id` in the
+same file. Staff-only (`GET …/assessment/ai-decisions`); a client seat reads only the report's `aiAssisted`, whether any
+row other than `SCORED` exists on the position. In the subject access export (`assessmentAiDecisions`) and the
+retention schedule.
+
 V231 adds `app_lm_dashboard` (docs/custom-dashboards.md): a member's custom dashboard on a position (`project_id`, composite key to the project's workspace) or across the workspace (null) — `owner_user_id` (cascade with the account), `name` (≤ 80, never blank), `shared`, and `widgets` jsonb, an array of `{queryId, chart, options, title, layout: {x, y, w, h}}` (twelve-column grid; rows saved before it carry `size` instead, flowed into place by the SPA) naming charts of the server's query library. The choice only, never a figure: every chart is answered live. Forced RLS on its `workspace_id`. Staff-only.
 
 V230 cancels the open tasks an executive's removal orphaned before #1402 (`candidate_id` null and an `UNMAPPED` activity line for the person on the position at or after the task's creation; a rule task filed for someone never mapped has no such line and stays open), releasing a rule task's key as `Task.releaseRuleKey` does. Data only.
