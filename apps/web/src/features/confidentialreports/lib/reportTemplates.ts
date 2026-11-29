@@ -1,0 +1,194 @@
+import type {
+  ReportTemplate,
+  ReportTemplateSummary,
+  TemplateField,
+  TemplateIfEmpty,
+  TemplatePart,
+  TemplatePartChange,
+  TemplatePartKind,
+  TemplateRating,
+  TemplateReadFailure,
+  TemplateReadStatus,
+} from "../api/types";
+
+/** What a part's "Filled with" picks besides a field: the AI writes it, or the template's own words stay. */
+export const AI_WRITES = "custom";
+export const KEPT_AS_IS = "kept";
+
+/** What the AI is told for a part it writes, until the admin says better. */
+export const DEFAULT_INSTRUCTION = "Write this part from the CV, the record, calls and notes, in the template's language.";
+
+const LONGEST_LABEL = 80;
+
+export const IF_EMPTY_OPTIONS: readonly { value: TemplateIfEmpty; label: string }[] = [
+  { value: "hide", label: "Hide the row" },
+  { value: "notDisclosed", label: "“Not disclosed”" },
+  { value: "blank", label: "Leave blank" },
+];
+
+/** The languages a report can be written in; one a template was read in beyond these is shown as its code. */
+export const REPORT_LANGUAGES: readonly { value: string; label: string }[] = [
+  { value: "en", label: "English" },
+  { value: "ar", label: "Arabic" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+  { value: "es", label: "Spanish" },
+  { value: "it", label: "Italian" },
+  { value: "nl", label: "Dutch" },
+  { value: "pl", label: "Polish" },
+  { value: "pt", label: "Portuguese" },
+  { value: "tr", label: "Turkish" },
+];
+
+const FIELD_GROUPS: Record<string, string> = {
+  report: "Report",
+  firm: "Firm",
+  position: "Position",
+  consultant: "Consultant",
+  candidate: "Candidate",
+  package: "Package",
+  career: "Career",
+  education: "Education",
+  training: "Training",
+  evaluation: "Assessment report",
+  competencies: "Competencies",
+};
+
+export function isBeingRead(status: TemplateReadStatus | null | undefined): boolean {
+  return status === "queued" || status === "reading";
+}
+
+/** The fields a part can be filled with, grouped as the picker shows them: a picture part takes only a picture. */
+export function fieldGroupsFor(part: TemplatePart, fields: TemplateField[]): { label: string; fields: TemplateField[] }[] {
+  const groups = new Map<string, TemplateField[]>();
+  for (const field of fields) {
+    if (field.shape === "repeat" || field.key === AI_WRITES) continue;
+    if ((field.shape === "image") !== (part.kind === "image")) continue;
+    const group = FIELD_GROUPS[field.key.split(".")[0]] ?? "Other";
+    groups.set(group, [...(groups.get(group) ?? []), field]);
+  }
+  return [...groups].map(([label, inGroup]) => ({ label, fields: inGroup }));
+}
+
+/** The picker's value for a part as it stands. */
+export function filledWithOf(part: TemplatePart): string {
+  if (part.kind === "static" || part.kind === "unsupported" || !part.field) return KEPT_AS_IS;
+  return part.field;
+}
+
+/** What a part is changed to when the admin picks `value`, keeping its words, instruction and empty value. */
+export function changeFor(
+  template: ReportTemplate,
+  part: TemplatePart,
+  value: string,
+  overrides: Partial<Pick<TemplatePartChange, "instruction" | "ifEmpty">> = {},
+): TemplatePartChange {
+  const base = { version: template.version, ifEmpty: overrides.ifEmpty ?? part.ifEmpty };
+  if (value === KEPT_AS_IS) {
+    return { ...base, kind: "static", field: null, label: null, instruction: null };
+  }
+  if (value === AI_WRITES) {
+    return {
+      ...base,
+      kind: "narrative",
+      field: AI_WRITES,
+      label: (part.label ?? part.asks).slice(0, LONGEST_LABEL),
+      instruction: overrides.instruction ?? part.instruction ?? DEFAULT_INSTRUCTION,
+    };
+  }
+  const field = template.fields.find((each) => each.key === value);
+  return { ...base, kind: kindFor(part.kind, field?.shape), field: value, label: null, instruction: null };
+}
+
+function kindFor(current: TemplatePartKind, shape: TemplateField["shape"] | undefined): TemplatePartKind {
+  if (shape === "image") return "image";
+  if (shape === "list") return "list";
+  if (shape === "prose") return current === "value" ? "value" : "narrative";
+  return current === "narrative" ? "narrative" : "value";
+}
+
+/** What the part's row says of it beside the picker. */
+export function kindLabelOf(part: TemplatePart): { label: string; tone: "inferred" | "neutral" | "offlimits" } | null {
+  if (part.kind === "unsupported") return { label: "Not understood", tone: "offlimits" };
+  if (part.field === AI_WRITES) return { label: "AI writes", tone: "inferred" };
+  if (part.kind === "static") return { label: "Kept as is", tone: "neutral" };
+  return null;
+}
+
+export function partsOf(template: ReportTemplate): TemplatePart[] {
+  return template.sections.flatMap((section) => section.parts);
+}
+
+export function notUnderstoodOf(template: ReportTemplate): number {
+  return partsOf(template).filter((part) => part.kind === "unsupported").length;
+}
+
+export function countOfParts(count: number): string {
+  return `${count} ${count === 1 ? "part" : "parts"}`;
+}
+
+/** The list row's second line: the file, then where it has got to. */
+export function statusLineOf(template: ReportTemplateSummary): string {
+  const file = template.fileName ? `${template.fileName} · ` : "";
+  if (isBeingRead(template.readStatus)) return `${file}being read`;
+  if (template.readStatus === "failed") return `${file}${readFailureOf(template.readFailure).title.toLowerCase()}`;
+  if (template.status === "draft") {
+    return template.unconfirmed > 0
+      ? `${file}${countOfParts(template.unconfirmed)} ${template.unconfirmed === 1 ? "needs" : "need"} you`
+      : `${file}ready to publish`;
+  }
+  return `${file}${countOfParts(template.filled)} filled`;
+}
+
+/** Why a reading failed, and what to do about it. */
+export function readFailureOf(failure: TemplateReadFailure | null): { title: string; line: string } {
+  switch (failure) {
+    case "tooLarge":
+      return {
+        title: "Too long to read",
+        line: "The template has more text than one reading takes. Remove example passages it repeats, then replace the file.",
+      };
+    case "aiUnavailable":
+      return { title: "Couldn't be read", line: "The AI couldn't be reached. Read it again in a few minutes." };
+    case "nothingFound":
+      return {
+        title: "Nothing to fill found",
+        line: "No part of the template matched what Uncava knows about a candidate. Read it again with a hint, or tag it in Word.",
+      };
+    case "unreadable":
+      return { title: "Couldn't be opened", line: "Save the template again in Word and replace the file." };
+    default:
+      return { title: "Couldn't be read", line: "The reading stopped before it finished. Read it again." };
+  }
+}
+
+/** Each band ends above the one before it and below 10. */
+export function bandsAreValid(bands: readonly number[]): boolean {
+  return bands.every((band, index) => Number.isFinite(band) && band > (index === 0 ? 0 : bands[index - 1]) && band < 10);
+}
+
+/** Equal bands over 0–10: five levels give 2, 4, 6 and 8. */
+export function equalBandsOf(levels: number): number[] {
+  return Array.from({ length: Math.max(levels - 1, 0) }, (_, step) => Math.round(((step + 1) * 100) / levels) / 10);
+}
+
+const STYLE_LINES: Record<TemplateRating["style"], string> = {
+  bar: "drawn as the length of a bar",
+  columnMark: "a mark in the level's column",
+  word: "the level's name written out",
+  symbols: "a run of filled and empty symbols",
+};
+
+export function ratingLineOf(rating: TemplateRating): string {
+  return `${rating.levels.length} levels · ${STYLE_LINES[rating.style]}`;
+}
+
+/** Why Publish waits, or null when it can go ahead. */
+export function publishBlockedBy(template: ReportTemplate): string | null {
+  if (isBeingRead(template.readStatus)) return "Wait for the reading to finish to publish";
+  if (template.readStatus === "failed") return "Read it again, or replace the file, to publish";
+  if (template.unconfirmed > 0) {
+    return `Confirm the ${template.unconfirmed} flagged ${template.unconfirmed === 1 ? "part" : "parts"} to publish`;
+  }
+  return null;
+}

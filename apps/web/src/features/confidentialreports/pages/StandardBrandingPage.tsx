@@ -13,6 +13,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import type { PersonDocumentCategory } from "../../candidates/api/types";
 import { DOCUMENT_CATEGORIES } from "../../candidates/lib/documents";
 import * as reportSettingsApi from "../api/reportSettingsApi";
+import * as reportTemplatesApi from "../api/reportTemplatesApi";
 import type { ReportSettings } from "../api/types";
 import { StandardPreview, type PreviewLogo } from "../components/StandardPreview";
 import { ACCENT_SWATCHES, contrastOnWhite, MIN_PRINT_CONTRAST, normalisedAccent } from "../lib/accentColour";
@@ -74,6 +75,12 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
   const printLogoUrl = usePrintLogoUrl(saved.printLogo ? (saved.updatedAt ?? "saved") : null);
   const workspaceLogoUrl = user?.workspace?.company?.logoUrl ?? null;
   const firmName = user?.workspace?.name ?? "";
+
+  const templates = useQuery({
+    queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY,
+    queryFn: ({ signal }) => reportTemplatesApi.listReportTemplates(signal),
+  });
+  const standardIsDefault = templates.isSuccess && !templates.data.some((template) => template.isDefault);
 
   const afterChange = (next: ReportSettings) => queryClient.setQueryData(reportSettingsApi.REPORT_SETTINGS_KEY, next);
 
@@ -171,7 +178,9 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
             <span className="rounded-sm bg-u-surface px-1.5 py-0.5 type-tag text-u-text3 ring-1 ring-u-border">
               Built in
             </span>
-            <span className="rounded-sm bg-u-accent-tint px-1.5 py-0.5 type-tag text-u-accent">Default</span>
+            {standardIsDefault && (
+              <span className="rounded-sm bg-u-accent-tint px-1.5 py-0.5 type-tag text-u-accent">Default</span>
+            )}
           </div>
           <p className="mt-1 max-w-[620px] font-mono text-note text-u-text3">
             Uncava's layout in your branding: the cover, candidate details, package, career, education, the evaluation,

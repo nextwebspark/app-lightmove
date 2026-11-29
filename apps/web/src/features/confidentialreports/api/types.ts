@@ -167,3 +167,131 @@ export interface ConfidentialReportDraftPayload {
   /** Document ids, in the order their pages follow the report. */
   attachments?: string[];
 }
+
+// ── Uploaded templates (`/report-templates`) ──
+
+export type ReportTemplateStatus = "draft" | "ready";
+export type TemplateReadStatus = "queued" | "reading" | "read" | "failed";
+export type TemplateReadFailure = "unreadable" | "tooLarge" | "aiUnavailable" | "nothingFound" | "stoppedUnexpectedly";
+export type TemplatePartKind = "value" | "list" | "narrative" | "image" | "static" | "unsupported";
+export type TemplateIfEmpty = "hide" | "notDisclosed" | "blank";
+export type TemplateRatingStyle = "bar" | "columnMark" | "word" | "symbols";
+export type TemplateFieldShape = "text" | "prose" | "list" | "repeat" | "image";
+
+/** One uploaded template in the Settings list. */
+export interface ReportTemplateSummary {
+  id: string;
+  name: string;
+  status: ReportTemplateStatus;
+  language: string;
+  isDefault: boolean;
+  readStatus: TemplateReadStatus | null;
+  readFailure: TemplateReadFailure | null;
+  filled: number;
+  unconfirmed: number;
+  fileName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A part of a template: what it asks in its own words, what fills it, and whether it waits for an admin. */
+export interface TemplatePart {
+  id: string;
+  asks: string;
+  kind: TemplatePartKind;
+  /** A catalogue key, or `custom` for a part the AI writes to its instruction. */
+  field: string | null;
+  fieldLabel: string | null;
+  label: string | null;
+  instruction: string | null;
+  ifEmpty: TemplateIfEmpty;
+  guidance: boolean;
+  sensitive: boolean;
+  /** The repeat its field belongs to, e.g. `career.employers.roles`. */
+  repeat: string | null;
+  flagged: boolean;
+  confirmed: boolean;
+}
+
+export interface TemplateRepeat {
+  id: string;
+  field: string;
+  fieldLabel: string;
+  rows: boolean;
+}
+
+export interface TemplateChoice {
+  id: string;
+  options: string[];
+  keep: number;
+  flagged: boolean;
+  confirmed: boolean;
+}
+
+export interface TemplateRating {
+  /** Lowest first; a level the template leaves unnamed is "". */
+  levels: string[];
+  style: TemplateRatingStyle;
+  /** The score out of 10 each level from the second starts at. */
+  bands: number[];
+  examples: boolean;
+  /** What the template's rows name. */
+  rows: string[];
+  flagged: boolean;
+  confirmed: boolean;
+}
+
+export interface TemplateField {
+  key: string;
+  label: string;
+  shape: TemplateFieldShape;
+  repeat: string | null;
+  sensitive: boolean;
+}
+
+export interface TemplateSection {
+  title: string;
+  parts: TemplatePart[];
+  repeats: TemplateRepeat[];
+  choices: TemplateChoice[];
+}
+
+/** An uploaded template as the field review page reads it; `version` goes back with every change. */
+export interface ReportTemplate {
+  id: string;
+  name: string;
+  status: ReportTemplateStatus;
+  language: string;
+  isDefault: boolean;
+  version: number;
+  versionNo: number;
+  fileName: string;
+  readStatus: TemplateReadStatus;
+  readFailure: TemplateReadFailure | null;
+  hint: string | null;
+  taggedByHand: boolean;
+  standardTags: boolean;
+  fontWarnings: string[];
+  defaultAttachments: PersonDocumentCategory[];
+  filled: number;
+  unconfirmed: number;
+  sections: TemplateSection[];
+  rating: TemplateRating | null;
+  fields: TemplateField[];
+  updatedAt: string;
+}
+
+export interface TemplatePartChange {
+  version: number;
+  kind: TemplatePartKind;
+  field: string | null;
+  label: string | null;
+  instruction: string | null;
+  ifEmpty: TemplateIfEmpty;
+}
+
+export interface ReportTemplateChange {
+  name?: string;
+  language?: string;
+  defaultAttachments?: PersonDocumentCategory[];
+}

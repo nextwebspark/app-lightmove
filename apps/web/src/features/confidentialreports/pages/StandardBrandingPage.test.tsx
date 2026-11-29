@@ -10,6 +10,7 @@ import { aUser, aWorkspace } from "../../../test/fixtures/user";
 import type { User } from "../../auth/api/types";
 import * as reportSettingsApi from "../api/reportSettingsApi";
 import type { ReportSettings } from "../api/types";
+import * as reportTemplatesApi from "../api/reportTemplatesApi";
 import { StandardBrandingPage } from "./StandardBrandingPage";
 
 vi.mock("../api/reportSettingsApi", async (importOriginal) => ({
@@ -21,6 +22,10 @@ vi.mock("../api/reportSettingsApi", async (importOriginal) => ({
   getPrintLogo: vi.fn(),
   downloadPreview: vi.fn(),
   downloadStandardStartingPoint: vi.fn(),
+}));
+vi.mock("../api/reportTemplatesApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/reportTemplatesApi")>()),
+  listReportTemplates: vi.fn(),
 }));
 vi.mock("../../../lib/saveBlob", () => ({ saveBlob: vi.fn() }));
 
@@ -60,6 +65,7 @@ describe("StandardBrandingPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(reportSettingsApi.getReportSettings).mockResolvedValue(DEFAULTS);
+    vi.mocked(reportTemplatesApi.listReportTemplates).mockResolvedValue([]);
     vi.mocked(reportSettingsApi.getPrintLogo).mockResolvedValue(new Blob(["png"], { type: "image/png" }));
     URL.createObjectURL = vi.fn(() => "blob:logo");
     URL.revokeObjectURL = vi.fn();
