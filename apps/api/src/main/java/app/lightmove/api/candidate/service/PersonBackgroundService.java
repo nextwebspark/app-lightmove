@@ -7,6 +7,7 @@ import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.dto.PersonBackgroundResponse;
 import app.lightmove.api.candidate.dto.UpdatePersonBackgroundRequest;
 import app.lightmove.api.candidate.model.Candidate;
+import app.lightmove.api.candidate.model.ImportedBackground;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonDemographics;
 import app.lightmove.api.candidate.model.RetiredInference;
@@ -41,7 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PersonBackgroundService {
 
-    /** Read in pages: a report asks for every executive of a mandate at once. */
     private static final int IDS_PER_QUERY = 1000;
 
     private final ProjectRepository projects;
@@ -74,22 +74,30 @@ public class PersonBackgroundService {
     }
 
     /**
-     * A spreadsheet row's cells laid over what is held, as an import overlays every other field: a blank cell keeps
-     * the stored value, and no cell clears one. {@code nationality} is a code the importer already resolved.
+     * An import's rows laid over what is held, as an import overlays every other field: a blank cell keeps the stored
+     * value, and no cell clears one. One read for every row, not two per row, in sheet order, so a person on two rows
+     * keeps the later. Each {@code nationality} is a code the importer already resolved.
      */
     @Transactional
-    public void recordFromImport(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
-                                 LocalNational localNational, String nationality, Gender gender,
+    public void recordFromImport(UUID userId, UUID workspaceId, UUID projectId, List<ImportedBackground> rows,
                                  HttpServletRequest httpRequest) {
-        if (localNational == null && nationality == null && gender == null) {
+        List<ImportedBackground> stated = rows.stream().filter(row -> !row.statesNothing()).toList();
+        if (stated.isEmpty()) {
             return;
         }
         projects.requireInWorkspace(projectId, workspaceId);
-        Candidate candidate = candidates.requireInProject(candidateId, projectId);
-        Person person = candidate.getPerson();
-        write(candidate, userId, localNational != null ? localNational : person.getLocalNational(),
-                nationality != null ? nationalityOf(nationality) : person.getNationality(),
-                gender != null ? gender : person.getGender(), ContactSource.CSV, httpRequest);
+        Map<UUID, Candidate> filed = withPersonById(projectId, stated.stream()
+                .map(ImportedBackground::candidateId).distinct().toList());
+        for (ImportedBackground row : stated) {
+            Candidate candidate = filed.get(row.candidateId());
+            if (candidate == null) {
+                continue;
+            }
+            Person person = candidate.getPerson();
+            write(candidate, userId, row.localNational() != null ? row.localNational() : person.getLocalNational(),
+                    row.nationality() != null ? nationalityOf(row.nationality()) : person.getNationality(),
+                    row.gender() != null ? row.gender() : person.getGender(), ContactSource.CSV, httpRequest);
+        }
     }
 
     /**
@@ -103,14 +111,21 @@ public class PersonBackgroundService {
             return Map.of();
         }
         projects.requireInWorkspace(projectId, workspaceId);
-        List<UUID> ids = new ArrayList<>(candidateIds);
         Map<UUID, PersonDemographics> confirmed = new HashMap<>();
+        withPersonById(projectId, candidateIds)
+                .forEach((id, candidate) -> confirmed.put(id, confirmedOf(candidate.getPerson())));
+        return confirmed;
+    }
+
+    /** Read in pages: a report or an import asks for every executive of a mandate at once. */
+    private Map<UUID, Candidate> withPersonById(UUID projectId, Collection<UUID> candidateIds) {
+        List<UUID> ids = new ArrayList<>(candidateIds);
+        Map<UUID, Candidate> found = new HashMap<>();
         for (int from = 0; from < ids.size(); from += IDS_PER_QUERY) {
             List<UUID> page = ids.subList(from, Math.min(from + IDS_PER_QUERY, ids.size()));
-            candidates.findWithPersonByProjectIdAndIdIn(projectId, page)
-                    .forEach(row -> confirmed.put(row.getId(), confirmedOf(row.getPerson())));
+            candidates.findWithPersonByProjectIdAndIdIn(projectId, page).forEach(row -> found.put(row.getId(), row));
         }
-        return confirmed;
+        return found;
     }
 
     private void write(Candidate candidate, UUID userId, LocalNational localNational, String nationality,

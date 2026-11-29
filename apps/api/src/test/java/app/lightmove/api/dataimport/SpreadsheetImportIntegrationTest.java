@@ -169,12 +169,12 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
                 Full Name,Local national,Nationality,Gender
                 Layla Haddad,Not a local national,Lebanese,F
                 Hind Al Suwaidi,UAE national,United Arab Emirates,female
-                Omar Farouk,Maybe,Martian,
+                Omar Farouk,Maybe,Martian,Unsure
                 """);
 
         assertThat(summary.get("candidatesCreated").asInt()).isEqualTo(3);
         assertThat(summary.get("rowErrors")).isEmpty();
-        assertThat(summary.get("rowWarnings")).hasSize(2);
+        assertThat(summary.get("rowWarnings")).as("Local national, Nationality and Gender alike").hasSize(3);
         assertThat(summary.get("rowWarnings").findValuesAsString("rowNumber")).containsOnly("3");
         assertThat(candidates(admin, projectId).get("candidates").get(0).has("nationality")).isFalse();
         assertThat(db.queryForList("""
