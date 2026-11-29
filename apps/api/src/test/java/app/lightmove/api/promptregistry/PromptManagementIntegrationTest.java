@@ -471,6 +471,27 @@ class PromptManagementIntegrationTest extends PositionTemplateFlowSupport {
     }
 
     @Test
+    @DisplayName("a retired prompt's stored versions stay, but it is not listed and its pages are not found (#1470)")
+    void aRetiredPromptIsNeitherListedNorOpened() throws Exception {
+        String admin = superAdmin();
+        String asShipped = "The shortlist verdict, as an older release shipped it.";
+        sync.sync(List.of(new BundledPrompt(RETIRED_SHORTLIST_ID, asShipped, BundledPrompts.sha256Of(asShipped))));
+        int stored = store.productionOf(RETIRED_SHORTLIST_ID).orElseThrow().version();
+
+        assertThat(getJson(admin, PROMPTS)).extracting(prompt -> prompt.get("id").asString())
+                .doesNotContain(RETIRED_SHORTLIST_ID);
+        String retired = PROMPTS + "/" + RETIRED_SHORTLIST_ID;
+        for (MockHttpServletRequestBuilder route : List.of(get(retired), get(retired + "/versions/" + stored),
+                get(retired + "/usage"), post(retired + "/versions/" + stored + "/trial"),
+                post(retired + "/versions").contentType(MediaType.APPLICATION_JSON).content(save("Text")),
+                put(retired + "/production").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":" + stored + ",\"reason\":\"Bring it back\"}"))) {
+            refused(404, "NOT_FOUND", mvc.perform(route.header("Authorization", bearer(admin))).andReturn());
+        }
+        assertThat(store.version(RETIRED_SHORTLIST_ID, stored)).as("the history is append-only and kept").isPresent();
+    }
+
+    @Test
     @DisplayName("nobody without the platform role is told any of it exists, and saving does not carry putting live")
     void theRoutesAreGuarded() throws Exception {
         Firm firm = firm("Ordinary Firm", "admin");
