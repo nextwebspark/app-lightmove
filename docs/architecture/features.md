@@ -944,7 +944,7 @@ drawn whether or not the deployment offers the people controls), which the email
 `SUBPROCESSOR_NOTICE_CLOSED`. The console lists each notice with counts and reads one notice's objections workspace by
 workspace — its one tenant read (`docs/platform-console.md`).
 
-**Migrations** (`migration`, V264; `docs/migration-console.md`, `docs/data-migration.md` Phase 2). A super admin starts
+**Migrations** (`migration`, V265; `docs/migration-console.md`, `docs/data-migration.md` Phase 2). A super admin starts
 a firm's migration from **Platform → Migrations** (`features/platform/migrations`, `/platform/migrations`): the firm's
 workspace, the source system and a label. It makes the migration's own service account and founds a sandbox beside
 the firm's workspace that nobody is a member of (`SandboxWorkspaces`). The firm's export is uploaded in 8 MiB parts

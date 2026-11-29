@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A firm's data migration (V264), with the names the console shows beside its ids. A name is null once its person is
+ * A firm's data migration (V265), with the names the console shows beside its ids. A name is null once its person is
  * erased; the sandbox's is null once it is gone.
  */
 public record Migration(

@@ -18,7 +18,7 @@ A later step shows on the stepper but cannot be opened until its part ships.
 
 ## Nobody from Uncava joins the firm
 
-- **A migration is console data** (`app_lm_migration`, V264): ids, a label, the export's name and size, the check's
+- **A migration is console data** (`app_lm_migration`, V265): ids, a label, the export's name and size, the check's
   counts and problem codes. It carries no `workspace_id`; it names the firm's workspace.
 - **It has its own account.** Creating a migration makes a `SERVICE` user named "Uncava migration M-0012", with no
   password, no sign-in and no membership (`User.serviceAccountForMigration`). Rows the load writes name it, or the

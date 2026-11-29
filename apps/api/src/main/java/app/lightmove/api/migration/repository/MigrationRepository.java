@@ -20,7 +20,7 @@ import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The migrations (V264): a platform table, read and written from the console and by the check worker, never from a
+ * The migrations (V265): a platform table, read and written from the console and by the check worker, never from a
  * workspace. The names it joins in are the workspaces' and the people's, read off global tables.
  */
 @Repository

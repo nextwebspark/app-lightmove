@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** The parts of an upload that have arrived (V264), by number. Sizes only; the bytes are in the document store. */
+/** The parts of an upload that have arrived (V265), by number. Sizes only; the bytes are in the document store. */
 @Repository
 @RequiredArgsConstructor
 public class MigrationPartRepository {

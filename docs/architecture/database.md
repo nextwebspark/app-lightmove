@@ -920,7 +920,7 @@ it) and `last_loaded_at`; `person_id` cascades it away with the person, and a `P
 user. The user CHECK holds it to an address under `former.uncava.invalid` and no password, as V251 does for `SERVICE`,
 so a placeholder blocks nobody's real address. Both tables are under forced RLS. No existing CHECK is relaxed.
 
-V264 is the migration console's first part (`docs/migration-console.md`, `docs/data-migration.md` Phase 2: M3, M8).
+V265 is the migration console's first part (`docs/migration-console.md`, `docs/data-migration.md` Phase 2: M3, M8).
 `app_lm_migration` is console data with no `workspace_id`, like V248's notice: the firm's workspace
 (`firm_workspace_id`), its sandbox (`sandbox_workspace_id`), the migration's own `SERVICE` account (one per migration),
 the source system and label, and the uploaded bundle's state (`NONE`, `UPLOADING`, `QUEUED`, `CHECKING`, `PASSED`,
