@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.0</version>
+		<version>4.1.3</version>
 		<relativePath/>
 	</parent>
 
@@ -42,13 +42,12 @@
 		<springdoc.version>3.1.1</springdoc.version>
 		<spring-ai.version>2.0.2</spring-ai.version>
 		<spring-ai-agent-utils.version>0.13.0</spring-ai-agent-utils.version>
-		<!-- Overrides the 11.0.22 Boot 4.1.0 manages, which carries three critical
-		     authentication advisories (CVE-2026-65905, CVE-2026-65182, CVE-2026-68525).
-		     Remove once the parent manages 11.0.25 or later. -->
-		<tomcat.version>11.0.25</tomcat.version>
-		<!-- Overrides the 7.0.8 Boot 4.1.0 manages, whose spring-webmvc carries a critical remote code
-		     execution advisory (CVE-2026-47884, XsltView). Remove once the parent manages 7.0.9 or later. -->
-		<spring-framework.version>7.0.9</spring-framework.version>
+		<!-- Overrides the 1.62.0 Boot 4.1.3 manages (GHSA-ccrj-gw8r-854m), which google-cloud-storage pulls in.
+		     Remove once the parent manages 1.67.0 or later. -->
+		<opentelemetry.version>1.67.0</opentelemetry.version>
+		<!-- No parent manages Guava: google-cloud-storage 2.55.0 brings 33.4.0-jre (GHSA-xxph-c9ww-hj94).
+		     Remove once google-cloud-storage brings 33.7.2 or later itself. -->
+		<guava.version>33.8.0-jre</guava.version>
 	</properties>
 
 	<dependencyManagement>
@@ -59,6 +58,11 @@
 				<version>${spring-ai.version}</version>
 				<type>pom</type>
 				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>com.google.guava</groupId>
+				<artifactId>guava</artifactId>
+				<version>${guava.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
