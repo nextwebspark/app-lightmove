@@ -238,6 +238,11 @@ export interface Report {
   market: ReportMarket;
   remuneration: ReportRemuneration;
   diversity: ReportDiversity;
+  /**
+   * A person decided on an AI draft on an assessment of the position (#1469): the footer says AI-assisted. The one
+   * thing a client seat learns of any assessment.
+   */
+  aiAssisted: boolean;
 }
 
 /**

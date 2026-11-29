@@ -97,7 +97,19 @@ function ReportBody({ project, report }: { project: Project; report: Report }) {
         ) : undefined}
         footer={
           <>
-            Talent mapping report, prepared for {project.clientName} — confidential. Generated{" "}
+            Talent mapping report, prepared for {project.clientName} — confidential
+            {report.aiAssisted && (
+              <>
+                {" · "}
+                <span
+                  title="Parts of the research behind this report were drafted with AI and confirmed by our consultants."
+                  className="cursor-help underline decoration-dotted underline-offset-2"
+                >
+                  AI-assisted
+                </span>
+              </>
+            )}
+            . Generated{" "}
             {formatRelativeTime(report.head.generatedAt)}, live from the mandate's rows.
             {report.head.truncated && " Row caps were hit: the chapters describe a sample."}
           </>
