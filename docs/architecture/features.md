@@ -221,11 +221,21 @@ uncounted. A stale save is `CANDIDATE_ASSESSMENT_STALE`; it is staff-only (`WORK
 **Assess with AI** (V136, `POST …/candidates/{id}/assessment/ai`, answered while the consultant waits) drafts it:
 `CandidateScorecardDrafter` sends the `CandidateDossier`, the person's notes and documents (below) and the brief's
 `AssessmentBrief` seam (role, criteria, competencies with ids — never compensation or the internal context) and gets
-back, per competency, evidence naming its source then a 0–10 score against an anchored rubric — a note, a reference
-or a CV can state a behaviour; read from the career alone a score is held to 3–7 and marked "Inferred from …", and
-null only with nothing on file — and the five sections; the weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, or one still in
-`ai_drafted` (an untouched earlier draft, sparkled in the tab) — never a consultant's; an edit takes a value out of
-`ai_drafted`, and **Mark reviewed & submit** adopts every AI value. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
+back, per competency, evidence naming its source, the ids of the material it rests on and a 0–10 score against an
+anchored rubric, and the five sections with theirs. Every block the model reads is led by an id — `P` the profile,
+`N1…` the notes, `T1…` the calls, `D1…` the documents — and `MaterialText.sources` resolves each to an
+`EvidenceSource` (kind, the note's, meeting's or document's id, a label such as "Note · Yara Haddad" built here and
+never sent, and its date), stored on the score (`CriterionScore.sources`) or the section (`ScorecardReport.evidence`)
+and drawn as the tab's **Sources** chips. **Behaviour is evidenced, never inferred** (counsel decision C5, #1469):
+`BehaviouralEvidenceRule` drops an id the material did not hold, then a behavioural competency or the working style or
+motivation section left without a note or a call behind it holds nothing and is marked `insufficientEvidence` — with
+neither on file, the behavioural competencies are not even asked. A technical score may rest on any source (read from
+the career alone it stays 3–7 and says "Inferred from …"); a technical score or another section citing nothing is
+no draft. The weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, an
+insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier draft, sparkled in the tab) — never a
+consultant's; a mark never enters `ai_drafted`, there being no AI value to confirm. An edit takes a value out of
+`ai_drafted` and drops its sources (a save never names any: they are the server's, kept for a value saved as it was),
+and **Mark reviewed & submit** adopts every AI value. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
 position's own `WORK_EXECUTE` routes (`…/candidates/{id}/positions|notes|timeline`, `PersonCrmController`).
 **A position's timeline is that position's alone** (`PersonTimelineService.positionTimelineOf`): its own lines and the
 person-level kinds (`PERSON_LEVEL_KINDS`: profile, contacts, tags, owner, do not contact, documents) wherever they were

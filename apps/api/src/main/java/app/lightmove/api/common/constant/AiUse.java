@@ -31,11 +31,15 @@ public enum AiUse {
                     + " position's brief: for each competency the brief scores, the evidence it found and a score from"
                     + " 0 to 10 against a fixed scale, and a written report. It reads your profile, the team's notes,"
                     + " the documents on file and the transcripts of calls the team recorded with you, contact details"
-                    + " taken out; it is never given your compensation. A score read from your career alone is held"
-                    + " between 3 and 7 and marked as inferred. The weighting and the total are calculated by the"
-                    + " software, not by the model. Every drafted value stays marked as the AI's until a consultant"
-                    + " edits it or reviews and submits the assessment. It can be asked for only while the workspace"
-                    + " holding your record has AI-drafted assessments switched on."),
+                    + " taken out; it is never given your compensation. Technical competencies may be scored from any"
+                    + " of these. Behavioural competencies, your working style and your motivation are drafted only"
+                    + " from the team's notes and recorded calls, never from your career history, profile or CV;"
+                    + " without a note or a call that speaks to one, it is left unscored and marked as insufficient"
+                    + " evidence. Each drafted score and section lists the notes, calls, documents or profile it rests"
+                    + " on. The weighting and the total are calculated by the software, not by the model. Every"
+                    + " drafted value stays marked as the AI's until a consultant edits it or reviews and submits the"
+                    + " assessment. It can be asked for only while the workspace holding your record has AI-drafted"
+                    + " assessments switched on."),
 
     MEETING_SUMMARY("meeting-summary-system.st", "Call notes from the Notetaker",
             "When a consultant records a call with you through the Notetaker, a language model reads the transcript"
