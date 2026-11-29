@@ -167,6 +167,20 @@ class CandidateScorecardTest {
     }
 
     @Test
+    @DisplayName("a mark on a criterion the brief dropped, carried through a save, stays a mark")
+    void aRetiredMarkStaysAMark() {
+        CandidateScorecard scorecard = scorecard();
+        CriterionScore lacking = CriterionScore.lackingEvidence(CompetencyPanel.BEHAVIOURAL, "Board presence", 40);
+        scorecard.applyAiDraft(List.of(lacking, capitalMarkets(7, "Led the IPO.")), ScorecardReport.empty(),
+                Instant.now());
+
+        scorecard.record(List.of(capitalMarkets(7, "Led the IPO."), lacking), ScorecardReport.empty(), false,
+                CONSULTANT, Instant.now());
+
+        assertThat(scorecard.getScores()).contains(lacking);
+    }
+
+    @Test
     @DisplayName("a later draft writes over an insufficient-evidence mark, and a mark over the AI's own older value")
     void aMarkIsNobodysJudgement() {
         CandidateScorecard scorecard = scorecard();

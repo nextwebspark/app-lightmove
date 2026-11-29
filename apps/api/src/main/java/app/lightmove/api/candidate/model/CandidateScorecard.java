@@ -238,6 +238,10 @@ public class CandidateScorecard extends BaseEntity {
         Map<String, CriterionScore> held = byKey(scores);
         Map<String, CriterionScore> kept = new LinkedHashMap<>();
         for (CriterionScore sent : newScores) {
+            if (sent.insufficientEvidence()) {
+                kept.putIfAbsent(sent.matchKey(), sent);
+                continue;
+            }
             CriterionScore was = held.get(sent.matchKey());
             boolean unchanged = was != null && !was.holdsNothing() && sent.sameJudgementAs(was);
             kept.putIfAbsent(sent.matchKey(), new CriterionScore(sent.panel(), sent.name(), sent.weight(),
