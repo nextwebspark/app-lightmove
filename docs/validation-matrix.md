@@ -289,7 +289,7 @@ is held back rather than sent (the step does not save until it is named) and the
 | Company note body | the note editor's Markdown, ≤ 10000 stored (held under the box) | `@NotBlank @Size(10000)`; V143's CHECK; kind and format as a person's | toast |
 | Company note, change / delete / restore | Edit, Delete (Undo) offered to its author or an admin | else `COMPANY_NOTE_NOT_YOURS` (403); a client seat 403 on every notes route | toast |
 | Delete / restore a note | Delete at once, Undo on the toast | author or `WORKSPACE_MANAGE`, else `PERSON_NOTE_NOT_YOURS` (403); restore of a purged note 404; a live note answers as it is | toast |
-| Assessment score | stepper 0–10 or unscored; an insufficient-evidence one reads "—", − disabled, + starts at 1 | `@Min(0) @Max(10)`, null allowed; sources and `insufficientEvidence` are the server's — a save naming either is ignored, a value saved as it was keeps its sources, a changed one loses them | toast |
+| Assessment score | stepper 0–10 or unscored; an insufficient-evidence one reads "—", − disabled, + starts at 1 | `@Min(0) @Max(10)`, null allowed; sources and `insufficientEvidence` are the server's — a save naming either is `VALIDATION_FAILED` (no such field), a value saved as it was keeps its sources, a changed one loses them | toast |
 | Assessment evidence | `maxLength` 2000 | `@Size(2000)` | toast |
 | Assessment report section | `maxLength` 4000 | `@Size(4000)` each | toast |
 | Assessment save | sends the version it opened | `CANDIDATE_ASSESSMENT_STALE` (409) on any other | banner, Reload, keeping mine |

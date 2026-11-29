@@ -1967,6 +1967,8 @@ describe("CandidateDrawer", () => {
       points: 0,
       evidence: null,
       aiDrafted: false,
+      sources: [],
+      insufficientEvidence: false,
     });
     const blank: CandidateScorecard = {
       status: "draft",
@@ -1995,6 +1997,7 @@ describe("CandidateDrawer", () => {
       retired: [],
       report: { careerSummary: null, coreValue: null, concerns: null, workingStyle: null, motivation: null },
       reportAiDrafted: [],
+      reportEvidence: {},
       aiDraftedAt: null,
       updatedAt: null,
       updatedByName: null,
@@ -2009,6 +2012,11 @@ describe("CandidateDrawer", () => {
 
       await openTab("Assessment");
       expect(await screen.findByText("0 / 2 criteria scored", { exact: false })).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone",
+        ),
+      ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
 
       // The first press lands mid-scale; two more make it a 7 — 7/10 of Treasury's 60.
@@ -2109,6 +2117,96 @@ describe("CandidateDrawer", () => {
       expect(within(concerns).getByRole("img", { name: "AI-drafted" })).toBeInTheDocument();
     });
 
+    it("names what each drafted score and section rests on, until a person changes it", async () => {
+      const call = { kind: "transcript" as const, refId: "m1", label: "Call", at: "2026-09-14T10:00:00Z" };
+      const sourced: CandidateScorecard = {
+        ...blank,
+        version: 1,
+        aiDraftedAt: "2026-10-14T10:00:00Z",
+        panels: [
+          {
+            ...blank.panels[0],
+            criteria: [
+              {
+                ...criterion("technical", "Treasury", 100, 60),
+                score: 8,
+                evidence: "Ran group treasury",
+                aiDrafted: true,
+                sources: [
+                  { kind: "document", refId: "d1", label: "CV · Fatima_CV.pdf", at: null },
+                  { kind: "profile", refId: null, label: "LinkedIn profile", at: null },
+                ],
+              },
+            ],
+          },
+          {
+            ...blank.panels[1],
+            criteria: [
+              { ...criterion("behavioural", "Leadership", 100, 40), score: 7, aiDrafted: true, sources: [call] },
+            ],
+          },
+        ],
+        report: { ...blank.report, motivation: "Wants group scope." },
+        reportAiDrafted: ["motivation"],
+        reportEvidence: { motivation: { sources: [call], insufficientEvidence: false } },
+      };
+      vi.mocked(scorecardApi.getScorecard).mockResolvedValue(sourced);
+      renderDrawer({ candidate: yasmin, company: null });
+      await openTab("Assessment");
+
+      const lists = await screen.findAllByRole("list", { name: "Sources" });
+      expect(within(lists[0]).getAllByRole("listitem").map((chip) => chip.textContent)).toEqual([
+        "CV · Fatima_CV.pdf",
+        "LinkedIn profile",
+      ]);
+      expect(within(lists[1]).getByRole("listitem")).toHaveTextContent(/^Call · 14 Sep 2026$/);
+
+      await userEvent.click(screen.getByRole("button", { name: "Lower Treasury" }));
+      expect(screen.getAllByRole("list", { name: "Sources" })).toHaveLength(1);
+
+      await userEvent.click(screen.getByRole("radio", { name: "Assessment report" }));
+      expect(screen.getByRole("list", { name: "Sources" })).toHaveTextContent("Call · 14 Sep 2026");
+    });
+
+    it("draws a behavioural score and section the AI had no note or call for as insufficient evidence", async () => {
+      const lacking: CandidateScorecard = {
+        ...blank,
+        version: 1,
+        aiDraftedAt: "2026-10-14T10:00:00Z",
+        panels: [
+          blank.panels[0],
+          {
+            ...blank.panels[1],
+            criteria: [{ ...criterion("behavioural", "Leadership", 100, 40), insufficientEvidence: true }],
+          },
+        ],
+        reportEvidence: { workingStyle: { sources: [], insufficientEvidence: true } },
+      };
+      vi.mocked(scorecardApi.getScorecard).mockResolvedValue(lacking);
+      renderDrawer({ candidate: yasmin, company: null });
+      await openTab("Assessment");
+
+      expect(
+        await screen.findByText(
+          "Insufficient evidence — add a note or log a call to score this. Uncava does not score behaviour from a career history.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Leadership score")).toHaveTextContent("—");
+      expect(screen.getByRole("button", { name: "Lower Leadership" })).toBeDisabled();
+      expect(screen.queryByRole("list", { name: "Sources" })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Raise Leadership" }));
+      expect(screen.getByLabelText("Leadership score")).toHaveTextContent("1");
+      expect(screen.queryByText(/^Insufficient evidence — add a note or log a call to score this/)).toBeNull();
+
+      await userEvent.click(screen.getByRole("radio", { name: "Assessment report" }));
+      expect(
+        screen.getByText(
+          "Insufficient evidence — add a note or log a call to draft this. Uncava does not score behaviour from a career history.",
+        ),
+      ).toBeInTheDocument();
+    });
+
     it("holds the tab still while the AI drafts, so nothing typed meanwhile is lost to its answer", async () => {
       vi.mocked(scorecardApi.getScorecard).mockResolvedValue(blank);
       vi.mocked(scorecardApi.assessWithAi).mockReturnValue(new Promise(() => {}));
@@ -2117,7 +2215,7 @@ describe("CandidateDrawer", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Assess with AI" }));
 
-      expect(await screen.findByText("The AI is reading the profile, notes and documents…")).toBeInTheDocument();
+      expect(await screen.findByText("The AI is reading the profile, notes, calls and documents…")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Raise Treasury" })).toBeDisabled();
       expect(screen.getByRole("button", { name: "Mark reviewed & submit" })).toBeDisabled();
     });

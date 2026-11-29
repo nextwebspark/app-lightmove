@@ -234,7 +234,7 @@ the career alone it stays 3–7 and says "Inferred from …"); a technical score
 no draft. The weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, an
 insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier draft, sparkled in the tab) — never a
 consultant's; a mark never enters `ai_drafted`, there being no AI value to confirm. An edit takes a value out of
-`ai_drafted` and drops its sources (a save never names any: they are the server's, kept for a value saved as it was),
+`ai_drafted` and drops its sources (they are the server's: a save naming any is refused, and a value saved as it was keeps them),
 and **Mark reviewed & submit** adopts every AI value. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
 position's own `WORK_EXECUTE` routes (`…/candidates/{id}/positions|notes|timeline`, `PersonCrmController`).
 **A position's timeline is that position's alone** (`PersonTimelineService.positionTimelineOf`): its own lines and the
