@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, Modal, useToast } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
-import { codeOf, messageFor } from "../../../lib/errorCodes";
+import { codeOf, messageFor, messageForCode } from "../../../lib/errorCodes";
 import { countOf, formatInstantDate } from "../../../lib/format";
 import { saveBlob } from "../../../lib/saveBlob";
 import { useAuth } from "../../auth/AuthProvider";
@@ -18,10 +18,12 @@ import {
   entryText,
   expectedPackageOf,
   isAwaitingValue,
+  isDraftGone,
   LONG_FIELDS,
   LONGEST_VALUE,
   longestOf,
   payloadOf,
+  previewFileNameOf,
   sourceOf,
   stateOf,
   valueOf,
@@ -186,7 +188,7 @@ export function ConfidentialReportReview({
   const nameField = fieldOf("candidateName");
   const unnamed = !nameField || valueOf(nameField, edits.fields.candidateName).trim() === "";
   const pending = actions.keep.isPending || actions.create.isPending;
-  const error = actions.keep.error ?? actions.create.error;
+  const error = actions.keep.error ?? actions.create.error ?? actions.preview.error;
   const isStale = codeOf(error) === "CONFIDENTIAL_REPORT_STALE";
   const canCreate = awaiting === 0 && !unnamed && !isStale;
   const attachments = edits.attachments ?? draft.attachments;
@@ -198,6 +200,11 @@ export function ConfidentialReportReview({
     edits.reset();
     actions.keep.reset();
     actions.create.reset();
+    actions.preview.reset();
+  };
+
+  const sayIfGone = (failure: unknown) => {
+    if (isDraftGone(codeOf(failure) ?? undefined)) toast.error(messageForCode("CONFIDENTIAL_REPORT_NOT_READY"));
   };
 
   const close = () => {
@@ -210,7 +217,10 @@ export function ConfidentialReportReview({
       close();
       return;
     }
-    actions.keep.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), { onSuccess: close });
+    actions.keep.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), {
+      onSuccess: close,
+      onError: sayIfGone,
+    });
   };
 
   const handleDismiss = () => {
@@ -221,8 +231,7 @@ export function ConfidentialReportReview({
 
   const handlePreview = () =>
     actions.preview.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), {
-      onSuccess: (pdf) => saveBlob(pdf, `${candidateName.trim().replace(/\s+/g, "_")}_Confidential_report_preview.pdf`),
-      onError: (failure) => toast.error(messageFor(failure)),
+      onSuccess: (pdf) => saveBlob(pdf, previewFileNameOf(nameField ? valueOf(nameField, edits.fields.candidateName) : candidateName)),
     });
 
   const handleReload = () => {
@@ -237,6 +246,7 @@ export function ConfidentialReportReview({
         forgetEdits();
         onCreated();
       },
+      onError: sayIfGone,
     });
   };
 
@@ -451,7 +461,7 @@ export function ConfidentialReportReview({
             variant="secondary"
             title="The report as it stands, your changes included; nothing is saved or filed"
             loading={actions.preview.isPending}
-            disabled={pending || isStale}
+            disabled={pending || isStale || unnamed}
             onClick={handlePreview}
           >
             <Icon d={ICONS.eye} size={13} />

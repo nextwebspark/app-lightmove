@@ -182,12 +182,15 @@ person document it was filed as.
 | `failed` | `cvUnreadable` (pick another CV, or none), `aiUnavailable`, `processingRestricted`, `stoppedUnexpectedly` | start again, or discard (never once a report was created) |
 
 **Expiry** (`ConfidentialReportDraftExpiry`, V265). A draft in review, or a failed one, that nobody has changed for
-30 days (`lightmove.retention.confidential-report-drafts-after`, whatever `RETENTION_ENABLED` says) expires, every six
-hours (`lightmove.confidential-report.expiry-interval`) over every live workspace. One never created goes with its row,
-as a discard would. One started over a created report goes alone: the row is that report again, `created` with no
-draft, so Edit and re-create waits for a new draft, and a Keep or Create still open on it is
-`CONFIDENTIAL_REPORT_NOT_READY`. A draft being made is the worker's. The report answers `expiresAt` while it can
-expire, and the card names the day in the draft's last week.
+30 days (`lightmove.retention.confidential-report-drafts-after`, whatever `RETENTION_ENABLED` says) expires, hourly
+(`lightmove.retention.sweep-interval`) over every live workspace. "Changed" is the draft's own clock
+(`draft_changed_at`, every write the application makes to the row), not `updated_at`, which a deleted CV version,
+document or account also moves. One never created goes with its row, as a discard would. One started over a created
+report goes alone: the row is that report again, `created` with no draft, so Edit and re-create waits for a new
+draft, and a Keep or Create still open on it is `CONFIDENTIAL_REPORT_NOT_READY` (a never-created one, gone with its
+row, `NOT_FOUND`); the panel then says why before it closes. A draft being made is the worker's. The report answers
+`expiresAt` while it can expire, and the card names the day in the draft's last week. Neither that line nor the
+expired note on Edit and re-create is in the mockup yet: both are copy of ours, to be drawn.
 
 Starting is refused while a draft is being made (`CONFIDENTIAL_REPORT_IN_PROGRESS`), before any AI budget is spent:
 start, keep, Create and discard each take the row's lock first, so two presses at once are answered one after the
@@ -515,8 +518,9 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
   seat, an unseated member and another workspace; a draft started over a created report is not discarded, and the
   export still names the AI that drafted the first; the PDF carries the ticked documents in order, bookmarked, and
   leaves out one deleted; a password-protected attachment is refused at Create, naming it, before anything is filed;
-  a preview draws the panel's edits and keeps nothing, and is refused at an old version; a draft unchanged a month
-  expires, with its row where none was created, alone where one was.
+  a preview draws the panel's edits into the file converted and keeps nothing, and is refused at an old version or
+  with no name; a draft unchanged a month expires, with its row where none was created, alone where one was; one
+  being made is left however old, a failed one expires, and `updated_at` alone moves nothing.
 - `ReportAttachmentList` through `ConfidentialReportCard.test.tsx`, and `reportAttachments.test.ts`.
 - `DocxOutlineTest`, `DocxSanitiserTest`: stable ids, both text-box copies, a replace clear of tags; comments, tracked
   changes, bound data, properties, thumbnails, fetching fields, ids per part, macros and ActiveX, image metadata, fonts.
@@ -528,4 +532,4 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
   tags; refusals; a member; reading again (being read, back to draft and Standard, confirmed parts kept); a new file;
   another workspace; an unreachable model.
 - e2e `23-confidential-report.sh` 23.23–23.27: only what can be attached is kept, pinned at Create, and named gone once
-  deleted.
+  deleted; 23.13d the expiry a draft answers, 23.15a a preview with no converter, 23.32b a client seat refused one.

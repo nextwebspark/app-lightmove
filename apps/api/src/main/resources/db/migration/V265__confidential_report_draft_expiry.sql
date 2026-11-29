@@ -5,5 +5,12 @@ ALTER TABLE app_lm_confidential_report DROP CONSTRAINT app_lm_confidential_repor
 ALTER TABLE app_lm_confidential_report ADD CONSTRAINT app_lm_confidential_report_draft_chk
     CHECK (draft IS NOT NULL OR status IN ('QUEUED', 'RUNNING', 'FAILED', 'CREATED'));
 
-CREATE INDEX app_lm_confidential_report_expiry_idx ON app_lm_confidential_report (workspace_id, updated_at)
+-- The draft's own clock: updated_at also moves when a deleted CV version, document or account clears a reference to it,
+-- which would put a draft nobody touched a month further off.
+ALTER TABLE app_lm_confidential_report ADD COLUMN draft_changed_at timestamptz;
+UPDATE app_lm_confidential_report SET draft_changed_at = updated_at;
+ALTER TABLE app_lm_confidential_report ALTER COLUMN draft_changed_at SET DEFAULT now();
+ALTER TABLE app_lm_confidential_report ALTER COLUMN draft_changed_at SET NOT NULL;
+
+CREATE INDEX app_lm_confidential_report_expiry_idx ON app_lm_confidential_report (workspace_id, draft_changed_at)
     WHERE status IN ('REVIEW', 'FAILED');

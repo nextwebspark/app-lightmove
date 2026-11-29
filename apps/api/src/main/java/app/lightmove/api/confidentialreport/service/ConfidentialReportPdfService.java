@@ -1,5 +1,6 @@
 package app.lightmove.api.confidentialreport.service;
 
+import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.candidate.constant.PersonDocumentCategory;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.model.FiledDocument;
@@ -35,10 +36,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 /**
- * A created report as the client receives it: the filed document's newest version as a PDF, as Documents makes it,
- * then each attachment pinned at Create and still on file. Only the PDF carries them; the DOCX is the report alone.
- * Every document that leaves is on its own trail, and a restricted person's report does not leave. A draft's preview
- * is the report alone, drawn with the panel's edits and saved nowhere.
+ * A report as a PDF: a created one as the client receives it, the newest version then each attachment pinned at Create;
+ * a draft's preview, the report alone with the panel's edits, saved nowhere. A restricted person's report never leaves.
  */
 @Service
 @RequiredArgsConstructor
@@ -101,24 +100,22 @@ public class ConfidentialReportPdfService {
                                 ConfidentialReportDraftRequest edits, HttpServletRequest httpRequest) {
         CandidateResponse candidate = candidates.get(workspaceId, projectId, candidateId, ProjectAudience.STAFF);
         candidates.dossierOf(workspaceId, projectId, candidateId);
-        CandidateConfidentialReport report = reports
+        CandidateConfidentialReport report = ConfidentialReportService.reviewableAt(reports
                 .findByWorkspaceIdAndProjectIdAndPersonId(workspaceId, projectId, candidate.personId())
-                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
-        if (!report.isReviewable()) {
-            throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_NOT_READY);
-        }
-        if (report.getVersion() != edits.version()) {
-            throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_STALE);
-        }
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND)), edits.version());
         ReportDraft draft = ReportDraftEdits.apply(report.getDraft(), edits);
+        ConfidentialReportService.refuseUnnamed(draft);
+        if (!pdfConverter.converts(DocumentFormat.DOCX)) {
+            throw ApiException.of(ErrorCode.DOCUMENT_PDF_UNAVAILABLE);
+        }
         rateLimit.checkDocumentPdfConversion(userId, httpRequest);
         byte[] docx = filer.docxOf(userId, report, draft, candidate);
         byte[] pdf = pdfConverter.toPdf(new ByteArrayInputStream(docx), DocumentFormat.DOCX);
         audit.projectEvent(ProjectEventType.CONFIDENTIAL_REPORT_PREVIEWED, userId, workspaceId, projectId, httpRequest)
                 .detail("candidateId", candidateId.toString())
                 .record();
-        String fileName = ConfidentialReportFiler.fileNameOf(candidate.fullName());
-        return new ReportFile(fileName.substring(0, fileName.length() - ".docx".length()) + "_preview.pdf", pdf);
+        return new ReportFile(ConfidentialReportFiler.previewFileNameOf(
+                draft.valueOf(DraftFieldKey.CANDIDATE_NAME).orElseThrow()), pdf);
     }
 
     /**

@@ -1,5 +1,7 @@
 package app.lightmove.api.confidentialreport.service;
 
+import app.lightmove.api.confidentialreport.constant.ReportStatus;
+import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.tenant.EveryWorkspace;
 import java.sql.Timestamp;
@@ -8,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -35,13 +38,14 @@ public class ConfidentialReportDraftExpiry {
         this.expiresAfter = properties.retention().confidentialReportDraftsAfter();
     }
 
-    /** When a draft last changed at {@code updatedAt} expires. */
-    public Instant expiryOf(Instant updatedAt) {
-        return updatedAt.plus(expiresAfter);
+    /** When the report's draft expires; null where it does not: none yet, being made, or created. */
+    public @Nullable Instant expiresAtOf(CandidateConfidentialReport report) {
+        boolean expires = report.getStatus() == ReportStatus.REVIEW || report.getStatus() == ReportStatus.FAILED;
+        return expires ? report.getDraftChangedAt().plus(expiresAfter) : null;
     }
 
-    @Scheduled(fixedDelayString = "${lightmove.confidential-report.expiry-interval:PT6H}",
-            initialDelayString = "${lightmove.confidential-report.expiry-interval:PT6H}")
+    @Scheduled(fixedDelayString = "${lightmove.retention.sweep-interval}",
+            initialDelayString = "${lightmove.retention.sweep-interval}")
     public void scheduledExpiry() {
         expireAt(clock.instant());
     }
@@ -60,13 +64,13 @@ public class ConfidentialReportDraftExpiry {
         int deleted = jdbc.update("""
                 DELETE FROM app_lm_confidential_report
                  WHERE workspace_id = :workspaceId AND status IN ('REVIEW', 'FAILED')
-                   AND person_document_id IS NULL AND updated_at < :cutoff
+                   AND person_document_id IS NULL AND draft_changed_at < :cutoff
                 """, parameters);
         int reverted = jdbc.update("""
                 UPDATE app_lm_confidential_report
                    SET status = 'CREATED', draft = NULL, failure = NULL, version = version + 1
                  WHERE workspace_id = :workspaceId AND status IN ('REVIEW', 'FAILED')
-                   AND person_document_id IS NOT NULL AND updated_at < :cutoff
+                   AND person_document_id IS NOT NULL AND draft_changed_at < :cutoff
                 """, parameters);
         return deleted + reverted;
     }

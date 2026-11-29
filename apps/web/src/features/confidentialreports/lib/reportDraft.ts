@@ -173,3 +173,17 @@ export function expectedPackageOf(pay: CandidateCompensation | null | undefined)
       : `${currency}${formatNumber(expected.expectedBaseSalary ?? 0)} base`;
   return expected.expectedPackageNote ? `${figures} — ${expected.expectedPackageNote}` : figures;
 }
+
+/** Short enough that the server's file-name limit never cuts the extension, as Create names the report. */
+const LONGEST_FILE_STEM = 200;
+
+/** "Fatima_Al_Mazrouei_Confidential_report_preview.pdf": Create's name for the report, marked as a preview. */
+export function previewFileNameOf(candidateName: string): string {
+  const stem = candidateName.trim().replace(/\s+/g, "_").slice(0, LONGEST_FILE_STEM);
+  return `${stem}_Confidential_report_preview.pdf`;
+}
+
+/** A Keep or Create answered so has found the draft gone: expired, or replaced by a new one being made. */
+export function isDraftGone(code: string | undefined): boolean {
+  return code === "CONFIDENTIAL_REPORT_NOT_READY" || code === "NOT_FOUND";
+}

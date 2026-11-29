@@ -401,7 +401,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   REPORT_TEMPLATE_LIMIT: "Your workspace has reached the limit for report templates. Delete one to upload another.",
   REPORT_TEMPLATE_STALE: "This template changed since you opened it. Reload it to see the latest.",
   CONFIDENTIAL_REPORT_IN_PROGRESS: "A draft of this report is still being made. It will be ready in a moment.",
-  CONFIDENTIAL_REPORT_NOT_READY: "This report has no draft to review yet.",
+  CONFIDENTIAL_REPORT_NOT_READY: "This report's draft isn't here: it expired, or a new one is being made.",
   CONFIDENTIAL_REPORT_NOT_SETTLED:
     "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report.",
   CONFIDENTIAL_REPORT_STALE: "This draft changed since you opened it. Reload it to see the latest.",
