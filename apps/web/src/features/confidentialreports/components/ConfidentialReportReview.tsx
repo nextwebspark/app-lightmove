@@ -1,12 +1,16 @@
+import { useQuery } from "@tanstack/react-query";
 import { useRef, type ReactNode } from "react";
-import { Button, Modal } from "../../../components/ui";
+import { Icon, ICONS } from "../../../components/layout/Icon";
+import { Button, Modal, useToast } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { countOf, formatInstantDate } from "../../../lib/format";
+import { saveBlob } from "../../../lib/saveBlob";
 import { useAuth } from "../../auth/AuthProvider";
 import type { CandidateCompensation } from "../../candidates/api/types";
 import type { CandidateScorecard } from "../../candidates/api/scorecardTypes";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { getReportSettings, REPORT_SETTINGS_KEY } from "../api/reportSettingsApi";
 import type { ConfidentialReport, DraftEntry, DraftFieldKey, DraftNotice } from "../api/types";
 import {
   chipOf,
@@ -166,6 +170,12 @@ export function ConfidentialReportReview({
   const vocabulary = useWorkspaceVocabulary();
   const { user } = useAuth();
   const edits = useReportEdits();
+  const toast = useToast();
+  const settings = useQuery({
+    queryKey: REPORT_SETTINGS_KEY,
+    queryFn: ({ signal }) => getReportSettings(signal),
+    enabled: open,
+  });
   const scroller = useRef<HTMLDivElement>(null);
   const draft = report.draft;
   if (!draft) return null;
@@ -208,6 +218,12 @@ export function ConfidentialReportReview({
     if (actions.keep.isError || isStale) close();
     else handleKeep();
   };
+
+  const handlePreview = () =>
+    actions.preview.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), {
+      onSuccess: (pdf) => saveBlob(pdf, `${candidateName.trim().replace(/\s+/g, "_")}_Confidential_report_preview.pdf`),
+      onError: (failure) => toast.error(messageFor(failure)),
+    });
 
   const handleReload = () => {
     forgetEdits();
@@ -428,6 +444,21 @@ export function ConfidentialReportReview({
       dismissible={!pending}
       title="Review confidential report"
       subtitle={`${candidateName} · ${positionTitle} · Standard template`}
+      headerAside={
+        settings.data?.pdfPreview ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            title="The report as it stands, your changes included; nothing is saved or filed"
+            loading={actions.preview.isPending}
+            disabled={pending || isStale}
+            onClick={handlePreview}
+          >
+            <Icon d={ICONS.eye} size={13} />
+            Preview PDF
+          </Button>
+        ) : undefined
+      }
       closeButton
       fills
       className="h-[90dvh] md:w-[1040px]"

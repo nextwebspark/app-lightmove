@@ -52,3 +52,12 @@ export function discardConfidentialReport(projectId: string, candidateId: string
 export function downloadConfidentialReportPdf(projectId: string, candidateId: string): Promise<Blob> {
   return requestBlob(`${reportUrl(projectId, candidateId)}/pdf`);
 }
+
+/** The draft with the panel's edits, saved nowhere, as a PDF of the report alone. */
+export function previewConfidentialReport(
+  projectId: string,
+  candidateId: string,
+  payload: ConfidentialReportDraftPayload,
+): Promise<Blob> {
+  return requestBlob(`${reportUrl(projectId, candidateId)}/preview`, { method: "POST", body: payload });
+}

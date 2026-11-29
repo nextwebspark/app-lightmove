@@ -6,6 +6,7 @@ import {
   discardConfidentialReport,
   getConfidentialReport,
   keepConfidentialReportDraft,
+  previewConfidentialReport,
   startConfidentialReport,
 } from "../api/confidentialReportApi";
 import type {
@@ -61,8 +62,11 @@ export function useConfidentialReport(projectId: string, candidateId: string) {
     mutationFn: () => discardConfidentialReport(projectId, candidateId),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: key }),
   });
+  const preview = useMutation({
+    mutationFn: (payload: ConfidentialReportDraftPayload) => previewConfidentialReport(projectId, candidateId, payload),
+  });
 
-  return { report, start, keep, create, discard, scope };
+  return { report, start, keep, create, discard, preview, scope };
 }
 
 export type ConfidentialReportActions = ReturnType<typeof useConfidentialReport>;

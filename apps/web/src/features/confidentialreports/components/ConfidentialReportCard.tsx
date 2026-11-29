@@ -290,7 +290,12 @@ function CreatedRow({
               </p>
               <MenuItem
                 icon={ICONS.pencil}
-                note="Change the values and create it again, as the next version"
+                note={
+                  report.draft
+                    ? "Change the values and create it again, as the next version"
+                    : "Its draft has expired; start a new draft to change it"
+                }
+                disabled={!report.draft}
                 onSelect={() => {
                   close();
                   onEdit();
@@ -349,7 +354,10 @@ function retryCvOf(report: ConfidentialReport): string | null | undefined {
   return report.failure === "cvUnreadable" ? null : report.cvVersionId;
 }
 
-/** "Draft ready · 1 value to settle · 2 empty", or that nothing waits. */
+/** A draft is said to expire only in its last week, so the line stays short until then. */
+const EXPIRY_NOTICE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** "Draft ready · 1 value to settle · 2 empty", or that nothing waits; and when it expires, in its last week. */
 function reviewLineOf(report: ConfidentialReport): string {
   const fields = report.draft?.fields ?? [];
   const unsettled = fields.filter((field) => stateOf(field, undefined) === "unsettled").length;
@@ -357,7 +365,10 @@ function reviewLineOf(report: ConfidentialReport): string {
   const waits = [unsettled ? `${countOf(unsettled, "value")} to settle` : null, empty ? `${empty} empty` : null].filter(
     Boolean,
   );
-  return `Draft ready · ${waits.join(" · ") || "nothing waits on you"}`;
+  const expiresSoon =
+    report.expiresAt !== null && new Date(report.expiresAt).getTime() - Date.now() <= EXPIRY_NOTICE_MS;
+  const expiry = expiresSoon ? ` · expires ${formatInstantDate(report.expiresAt)}` : "";
+  return `Draft ready · ${waits.join(" · ") || "nothing waits on you"}${expiry}`;
 }
 
 function Frame({ children }: { children: ReactNode }) {
