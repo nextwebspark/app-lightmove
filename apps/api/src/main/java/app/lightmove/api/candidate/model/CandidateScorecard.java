@@ -171,7 +171,8 @@ public class CandidateScorecard extends BaseEntity {
             if (heldByPerson || (proposed.holdsNothing() && !proposed.insufficientEvidence())) {
                 continue;
             }
-            changed |= !proposed.sameJudgementAs(held) || proposed.insufficientEvidence() != held.insufficientEvidence();
+            boolean markFlipped = held != null && proposed.insufficientEvidence() != held.insufficientEvidence();
+            changed |= !proposed.sameJudgementAs(held) || markFlipped;
             merged.put(key, proposed);
             // There is no AI value to confirm, so an insufficient-evidence mark is never the AI's draft.
             if (proposed.insufficientEvidence()) {
