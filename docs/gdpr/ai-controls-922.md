@@ -7,7 +7,7 @@ with #930 (step 7).
 |---|---|---|
 | Per-workspace AI switches | V216 | Settings → Data & retention → AI on people |
 | Gender and nationality behind their own API scope | V217 | `candidates.demographics:read` on API keys and AI apps |
-| No AI-inferred gender or nationality, for anyone (#1468, counsel C1/C2) | V250 | the background call, the switches |
+| No AI-inferred gender or nationality, for anyone (#1468, counsel C1/C2) | V263 | the background call, the switches |
 
 ## No inferred gender or nationality (#1468)
 
@@ -21,7 +21,7 @@ workspace, so they are no longer switches. Since #1468:
   are a person's own entry, typed or imported.
 - The Settings card says "Uncava never guesses a person's nationality or gender."
 
-V250 switched `ai_infer_gender` and `ai_infer_nationality` off everywhere, then cleared every gender and nationality
+V263 switched `ai_infer_gender` and `ai_infer_nationality` off everywhere, then cleared every gender and nationality
 still flagged in `ai_inferred_fields` (and its `ai_inferred_by` source) and every `ai_nationality_reading`, on the
 person and on V91's frozen copy, bumping the person's `version`. A value a person typed, imported or confirmed stayed.
 The switches go off first so the revision still serving during the deploy stops asking, and an answer in flight
@@ -48,7 +48,7 @@ and every drafted value stays marked as the AI's.
 Until #1468, Infer gender and Infer nationality were switches too, and turning one off cleared that inference's
 unconfirmed values in the same transaction (`InferredBackgroundEraser`), behind a confirmation that counted them
 (`GET /workspace/ai-controls/inferred-background`). The audit event carried `genderCleared` and `nationalityCleared`
-counts. V250 did the same clear once, for every workspace, and the code is gone.
+counts. V263 did the same clear once, for every workspace, and the code is gone.
 
 ### Defaults ⚖️
 
@@ -71,7 +71,7 @@ them makes a key with the scope. The consent screen offers only the scopes an AI
 ## DSAR "logic involved" text
 
 `AiUse` (the subject access export's Art. 15(1)(h) text) says which switch governs the assessment draft, and that a
-language model never proposes a nationality or a gender. `NATIONALITY` is gone: V250 left no reading to explain.
+language model never proposes a nationality or a gender. `NATIONALITY` is gone: V263 left no reading to explain.
 
 ## Left for #930 and later ⚖️
 

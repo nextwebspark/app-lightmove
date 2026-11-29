@@ -119,14 +119,14 @@ NULL is "nobody recorded it" and is deliberately not a fourth value, because "no
 "recorded as other" are different facts and the report counts them apart.
 V78 adds `app_lm_project_candidate.ai_inferred_fields` jsonb — the keys (`nationality`, `gender`,
 `yearsExperience`, and since #563 `seniority`) holding a model's proposal that no researcher has
-changed since. Since V250 only `yearsExperience` and `seniority` (#1468).
+changed since. Since V263 only `yearsExperience` and `seniority` (#1468).
 V79 adds `app_lm_project_candidate.ai_assessment` jsonb — the AI enrichment's summary, per-panel
 score with positives and negatives, and source links; the model's own reading, replaced whole per run.
 V80 adds `ai_enrich_failed_at` — the last AI enrichment run that produced nothing. Both are frozen since V136,
 unmapped and unwritten, left for a later cleanup to drop. Saving the drawer's Background section (`confirmBackground`)
 confirms its AI values and clears `ai_inferred_fields`.
 V83 adds `app_lm_project_candidate.ai_nationality_reading` jsonb — the nationality classifier's last
-reading (category or Unknown, confidence, evidence, rule), replaced whole per run and staff-only. Cleared by V250
+reading (category or Unknown, confidence, evidence, rule), replaced whole per run and staff-only. Cleared by V263
 and no longer written (#1468).
 `app_lm_vendor_person` and `app_lm_vendor_people_search` (V87) are the people cache, V64's shape and
 tenant rule for people: every record a billed search or lookup returned, keyed on the profile slug,
@@ -476,7 +476,7 @@ person and its workspace (V193's policy already fences a row with a workspace), 
 by partial unique index on the content's SHA-256.
 V216 adds #922's four AI switches to `app_lm_workspace` (`ai_infer_gender`, `ai_infer_nationality`,
 `ai_draft_assessments`, `ai_enrich_automatically`): every workspace that existed is backfilled `true`, then the default
-becomes `false`, so a workspace founded since starts with all four off (`docs/gdpr/ai-controls-922.md`). V250 turned
+becomes `false`, so a workspace founded since starts with all four off (`docs/gdpr/ai-controls-922.md`). V263 turned
 the two inference switches off everywhere; nothing reads them since #1468.
 V217 adds `candidates.demographics:read` to the scopes CHECKs of `app_lm_api_key` and `app_lm_oauth_client`: gender and
 nationality leave over the public API and MCP only under it.
@@ -662,7 +662,7 @@ lengths are CHECKs matching `MoveExpectationsDto`. Written whole by the Compensa
 carries null — and leave in the subject access export's `person` section with the rest of the row.
 No new table, so no policy: the person's row-level security already covers the columns.
 
-V250 removes the AI's demographic inference (#1468, counsel C1/C2; `docs/gdpr/ai-controls-922.md`). It sets
+V263 removes the AI's demographic inference (#1468, counsel C1/C2; `docs/gdpr/ai-controls-922.md`). It sets
 `ai_infer_gender` and `ai_infer_nationality` false on every workspace first, so the revision still serving stops
 asking and a write in flight waits on the row; then, on `app_lm_person` and V91's frozen copy on
 `app_lm_project_candidate`, it nulls each gender and nationality still flagged in `ai_inferred_fields`, takes both

@@ -98,7 +98,7 @@ Cross-workspace suppression is not built (#920) ⚖️.
 
 - **Gender and nationality inference.** Nationality can reveal ethnic origin (Art. 9), and legitimate interests is not
   an Art. 9 condition. Counsel decided (C2) that no model infers a nationality, origin or gender, for anyone; #1468
-  removed both inferences and V250 cleared what the AI had left (`ai-controls-922.md`). A nationality a person records
+  removed both inferences and V263 cleared what the AI had left (`ai-controls-922.md`). A nationality a person records
   is still special-category data in effect ⚖️. See [dpia.md](dpia.md) §4.
 - **Compensation** is not special-category data, but it is sensitive in effect; the firm should hold it only where the
   executive gave it or it is needed for the role ⚖️.

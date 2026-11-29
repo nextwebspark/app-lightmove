@@ -44,8 +44,8 @@ BEGIN
         ai_nationality_reading = NULL
     WHERE ai_inferred_fields ?| ARRAY['gender', 'nationality'] OR ai_nationality_reading IS NOT NULL;
 
-    RAISE NOTICE 'V250 cleared on people: % AI genders, % AI nationalities, % nationality readings', person_genders,
+    RAISE NOTICE 'V263 cleared on people: % AI genders, % AI nationalities, % nationality readings', person_genders,
         person_nationalities, person_readings;
-    RAISE NOTICE 'V250 cleared on V91''s frozen mapping copy: % AI genders, % AI nationalities, % nationality readings',
+    RAISE NOTICE 'V263 cleared on V91''s frozen mapping copy: % AI genders, % AI nationalities, % nationality readings',
         mapping_genders, mapping_nationalities, mapping_readings;
 END $$;

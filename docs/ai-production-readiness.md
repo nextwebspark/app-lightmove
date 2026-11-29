@@ -35,7 +35,7 @@ Without these four, the first bad day is an incident rather than a bug report. E
 **What goes wrong without it.** Until #1468 the enrichment prompt inferred **gender from a name and pronouns** and a classifier inferred **nationality from a profile**, writing both into real candidate columns flagged only by `ai_inferred_fields`; the assessment still scores the person 0–10. Hiring is a regulated use of AI: the EU AI Act lists it as high-risk, and GDPR and UAE PDPL both treat these attributes as special. Vertex AI runs at `location: global` (`GOOGLE_CLOUD_LOCATION` is unset), so a call may be served from any region, whatever the client's contract says. It stays there while the Flash models are global-only (`docs/gdpr/residency-adr.md` §1, #925).
 
 **Done when:**
-- gender and nationality are never inferred — ✅ #1468 (counsel C1/C2): both inferences removed for everyone, and V250
+- gender and nationality are never inferred — ✅ #1468 (counsel C1/C2): both inferences removed for everyone, and V263
   cleared every value and reading the AI had left;
 - the report's diversity chapter never counts an AI value — ✅ #1468: the AI proposes neither, so it counts only what
   a person recorded;

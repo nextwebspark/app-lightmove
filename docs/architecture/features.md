@@ -542,7 +542,7 @@ chapter divides by the executives who have one on file, not by the headcount, so
 recorded reads as unmeasured rather than as a pool of one gender. **The AI on an executive** is ungrounded
 Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher`) and
 the assessment draft (above). **No AI infers a nationality, an origin or a gender (#1468, counsel C1/C2):** the
-nationality classifier is gone, the background call proposes neither, and V250 cleared every value the AI had left.
+nationality classifier is gone, the background call proposes neither, and V263 cleared every value the AI had left.
 **What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds two
 switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Draft assessments with AI and
 AI-enrich on capture. Off, Assess with AI is `AI_ASSESSMENT_DISABLED` and the worker below runs nothing. Workspaces

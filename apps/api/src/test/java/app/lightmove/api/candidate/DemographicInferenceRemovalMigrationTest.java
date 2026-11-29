@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** V250: every gender and nationality the AI left goes, with every reading; what a person recorded stays. */
+/** V263: every gender and nationality the AI left goes, with every reading; what a person recorded stays. */
 class DemographicInferenceRemovalMigrationTest {
 
     private static final UUID USER = UUID.fromString("00000000-0000-0000-0000-0000000250a1");
@@ -30,16 +30,16 @@ class DemographicInferenceRemovalMigrationTest {
     private static final UUID UNTOUCHED = UUID.fromString("00000000-0000-0000-0000-0000000250c4");
 
     @Test
-    @DisplayName("V250 turns both switches off and clears only the AI's genders, nationalities and readings")
+    @DisplayName("V263 turns both switches off and clears only the AI's genders, nationalities and readings")
     void clearsWhatTheAiInferred() throws Exception {
         try (PostgreSQLContainer postgres = new PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))) {
             postgres.start();
-            migrateTo(postgres, "249");
+            migrateTo(postgres, "262");
             try (Connection connection = connect(postgres)) {
                 seed(connection);
             }
 
-            migrateTo(postgres, "250");
+            migrateTo(postgres, "263");
 
             try (Connection connection = connect(postgres)) {
                 Map<String, String> aiGender = personOf(connection, AI_GENDER);
