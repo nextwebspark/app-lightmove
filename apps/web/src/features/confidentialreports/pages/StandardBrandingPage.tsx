@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, CardsSkeleton, Input, Toggle, useToast } from "../../../components/ui";
-import { CheckBox } from "../../../components/ui/FilterCheckRow";
 import { useRadioGroupKeys } from "../../../components/ui/useRadioGroupKeys";
 import { cn } from "../../../lib/cn";
 import { formatDate } from "../../../lib/datetime";
@@ -11,19 +10,18 @@ import { messageFor, messageForCode } from "../../../lib/errorCodes";
 import { saveBlob } from "../../../lib/saveBlob";
 import { useAuth } from "../../auth/AuthProvider";
 import type { PersonDocumentCategory } from "../../candidates/api/types";
-import { DOCUMENT_CATEGORIES } from "../../candidates/lib/documents";
 import * as reportSettingsApi from "../api/reportSettingsApi";
+import * as reportTemplatesApi from "../api/reportTemplatesApi";
 import type { ReportSettings } from "../api/types";
+import { AttachmentCategoryTicks } from "../components/AttachmentCategoryTicks";
+import { ReportTemplatesBackLink } from "../components/ReportTemplatesBackLink";
 import { StandardPreview, type PreviewLogo } from "../components/StandardPreview";
+import { TemplatePill } from "../components/TemplatePills";
 import { ACCENT_SWATCHES, contrastOnWhite, MIN_PRINT_CONTRAST, normalisedAccent } from "../lib/accentColour";
+import { REPORT_TEMPLATES_PATH } from "../lib/reportTemplates";
 import { usePrintLogoUrl } from "../lib/usePrintLogoUrl";
 
-export const REPORT_TEMPLATES_PATH = "/settings/report-templates";
-
 const MAX_PRINT_LOGO_BYTES = 2 * 1024 * 1024;
-
-/** A report is never attached to another, so its own category is not one to tick. */
-const ATTACHABLE_CATEGORIES = DOCUMENT_CATEGORIES.filter((category) => category.value !== "confidential_report");
 
 /**
  * Settings → Confidential report templates → Standard → Branding (`SettingsReportTemplates.dc.html`). A print logo is
@@ -75,6 +73,12 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
   const workspaceLogoUrl = user?.workspace?.company?.logoUrl ?? null;
   const firmName = user?.workspace?.name ?? "";
 
+  const templates = useQuery({
+    queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY,
+    queryFn: ({ signal }) => reportTemplatesApi.listReportTemplates(signal),
+  });
+  const standardIsDefault = templates.isSuccess && !templates.data.some((template) => template.isDefault);
+
   const afterChange = (next: ReportSettings) => queryClient.setQueryData(reportSettingsApi.REPORT_SETTINGS_KEY, next);
 
   const save = useMutation({
@@ -115,13 +119,6 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
     onError: (error) => toast.error(messageFor(error)),
   });
 
-  const toggleAttachment = (category: PersonDocumentCategory) =>
-    setAttachDraft(
-      defaultAttachments.includes(category)
-        ? defaultAttachments.filter((ticked) => ticked !== category)
-        : [...defaultAttachments, category],
-    );
-
   const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -160,18 +157,11 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
     <>
       <div className="mb-[18px] flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-[1_1_360px]">
-          <Link
-            to={REPORT_TEMPLATES_PATH}
-            className="mb-2 inline-flex items-center gap-1.5 text-note font-medium text-u-text3 hover:text-u-text"
-          >
-            ← Confidential report templates
-          </Link>
+          <ReportTemplatesBackLink />
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="type-title">Standard</h1>
-            <span className="rounded-sm bg-u-surface px-1.5 py-0.5 type-tag text-u-text3 ring-1 ring-u-border">
-              Built in
-            </span>
-            <span className="rounded-sm bg-u-accent-tint px-1.5 py-0.5 type-tag text-u-accent">Default</span>
+            <TemplatePill tone="neutral">Built in</TemplatePill>
+            {standardIsDefault && <TemplatePill tone="accent">Default</TemplatePill>}
           </div>
           <p className="mt-1 max-w-[620px] font-mono text-note text-u-text3">
             Uncava's layout in your branding: the cover, candidate details, package, career, education, the evaluation,
@@ -341,23 +331,12 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
               Ticked on every new report; the researcher can untick them or tick more. They are added untouched at the
               end of the PDF, never to the Word file.
             </p>
-            <div className="mt-3 flex flex-wrap gap-x-[18px] gap-y-2">
-              {ATTACHABLE_CATEGORIES.map((category) => {
-                const ticked = defaultAttachments.includes(category.value);
-                return (
-                  <button
-                    key={category.value}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={ticked}
-                    onClick={() => toggleAttachment(category.value)}
-                    className="inline-flex items-center gap-2 py-0.5 text-body text-u-text"
-                  >
-                    <CheckBox checked={ticked} />
-                    {category.label}
-                  </button>
-                );
-              })}
+            <div className="mt-3">
+              <AttachmentCategoryTicks
+                label="Attach by default"
+                ticked={defaultAttachments}
+                onChange={setAttachDraft}
+              />
             </div>
           </section>
 

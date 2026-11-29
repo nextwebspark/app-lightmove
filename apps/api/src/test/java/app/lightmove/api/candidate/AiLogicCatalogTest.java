@@ -33,6 +33,8 @@ class AiLogicCatalogTest {
             Map.entry("eval-judge-system.st", "compares two answers to a synthetic eval case in the platform console;"
                     + " reads no workspace's data and stores nothing about a person"),
             Map.entry("import-column-mapping-system.st", "maps spreadsheet headers; never sees a cell value"),
+            Map.entry("confidential-report-template-map-system.st", "reads a firm's report template, contacts"
+                    + " removed, for where each part goes; no person in or out"),
             Map.entry("position-extract-assessment-system.st", "reads a position description; no person"),
             Map.entry("position-extract-context-system.st", "reads a position description; no person"),
             Map.entry("position-extract-details-system.st", "reads a position description; no person"),

@@ -15,7 +15,9 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 | 3.2b | The create dialog, the review panel and the Assessment card | **Built** |
 | 3.3 | Documents attached at the end of the PDF (V272) | **Built** |
 | 3.4 | The review's Preview PDF, and drafts that expire after 30 days unchanged (V273) | **Built** |
-| 4 | Uploaded templates, mapped once by AI and confirmed by an admin | Later |
+| 4.1a | Uploaded templates: upload, clean, read once by AI and tagged, confirmed on the review API, published (V274) | **Built** |
+| 4.1b | The Settings list, upload dialog and field review page for uploaded templates | **Built** |
+| 4.2 | Creating a report in an uploaded template: custom parts written, rating levels, "Not disclosed" | Later |
 
 ## The Word renderer (`core/docx`)
 
@@ -370,9 +372,142 @@ person's PDF is refused.
   follow it only in the created report's PDF.
 - Not yet: Create from another template (step 4).
 
+## Uploaded templates (step 4.1a, V274)
+
+A firm's own Word template is uploaded once, read once by the model, tagged, and confirmed by an admin before anyone
+uses it. Reports in it come in 4.2.
+
+**Upload** (`ReportTemplateFiles`, `DocxSanitiser`): a `.docx` by its bytes and name (a PDF is
+`REPORT_TEMPLATE_NOT_WORD`), at most 10 MB (`REPORT_TEMPLATE_TOO_LARGE`), within `DocxPackage`'s bounds
+(`REPORT_TEMPLATE_UNREADABLE`), with no macros or ActiveX controls (`REPORT_TEMPLATE_HAS_MACROS`; refused, never
+cleaned). It is then cleaned and kept that way:
+
+- what reaches out: external relationships (hyperlinks stay), an attached template, and fields that fetch or run on
+  update (`INCLUDEPICTURE`, `INCLUDETEXT`, `LINK`, `DDE`…), which keep the text they last showed;
+- what carries an earlier document: comments and the people who made them, tracked changes (insertions kept, deletions
+  dropped), content controls bound to custom XML (unwrapped, the XML removed), document variables, custom properties,
+  the page-one thumbnail, an imported chunk, its authors, company and hyperlink list, and its pictures' EXIF, XMP and
+  text chunks.
+
+A relationship id is removed only from the part it belongs to: the same `rId1` in a header is another relationship.
+Fonts the PDF converter does not carry (`ConvertedFonts`, beside the converter) are named (`fontWarnings`): the PDF uses
+a close match, the Word file keeps them. At most 20 templates a workspace (`REPORT_TEMPLATE_LIMIT`; two uploads at the
+same moment can pass it by one). A name given is at most 120 characters; one taken from the file name is cut to fit.
+
+**Already tagged.** A file whose text carries `{{…}}` tags is read as it is, with no model (`TaggedTemplateReader`):
+every tag must be a field below (in a repeat, the field's last name), a part written to an instruction
+(`custom.name` at the top, `customName` in a repeat), a rating level (`level`, `levelBar`, `levelSymbols`, `levelIsN`
+in `competencies.rows`; `ratings.rN.…` for a fixed framework), or every tag one of Standard's own — Standard's starting
+point changed in Word (`standardTags`, filled as Standard is). Otherwise `REPORT_TEMPLATE_TAGS_UNKNOWN` naming them
+(`tags`), or `REPORT_TEMPLATE_TAGS_BROKEN` where they do not pair up or do not draw. A part written to an instruction
+waits for one, and keeps the tag the file gave it whatever its label is changed to.
+
+**Reading** (`ReportTemplateWorker`, `confidential-report-template-map`, `LlmBudget.REPORT_TEMPLATE` spent at upload,
+replace and read again). `DocxOutline` names every paragraph (`d.p12` in the body, `h1.p2`, `f1.p1`) and table row
+(`d.t2.r3`), the same on every read of the same file; a text box once, from Word's own copy, its older copy edited in
+step. The model sees one line per paragraph (style, list, picture, text box, row and cell, text cut at 240 characters,
+contacts removed; over 60,000 characters is `tooLarge`) and the fields below, and answers the template's sections,
+its parts, its repeats, its places offering two layouts ("… or …") and its rating. `TemplateMapChecks` holds the
+answer to the template: ids it names exist, words it replaces are in their paragraph, fields fit the part (a value, a
+list, prose, a picture), a field of a repeat sits inside one, repeats are runs of one table or one part that nest
+rather than cross, choices' options do not overlap, a rating's cells are in its rows, a second replace in a paragraph
+does not take words the first already took, a picture part has a picture to replace, and a bar a picture in each row
+it is drawn in (else it is written as the level's name, flagged). A narrative filled from a list is a list. A repeat
+the reading was unsure of flags each part inside it. A part whose words, label, instruction, the rest of its line or
+the label cells beside it ask age, birth, marital status, nationality or gender is only ever its sensitive field,
+never written by the AI; one asking religion, health, disability or ethnicity is kept as the template has it, flagged.
+Each is matched as a whole word ("Agency" is not age). What does not hold is dropped, or kept and flagged.
+
+**Fields** (`ReportTemplateField`): report date; firm name and logo; position and client; the consultant's name,
+title, email and phone; the candidate's name, current title and employer, location, contact, email, phone, languages,
+notice, availability, mobility and photograph; sensitive nationality, age, marital status and gender; the package's
+currency, current total, base, bonus, allowances and long-term incentive, expected total, base and note; career
+(each employer's name and years, each role's title, dates, remit and achievements); education and training (name,
+when, detail); the evaluation's summary, what they bring, working style and motivation; competencies (name, weight,
+score); and `custom`, a part the template asks for that no field holds, written by the AI to its instruction (4.2).
+
+**Tagging** (`TemplateTagger`): the tagged copy is a function of the file as uploaded and the reading, so every change
+on the review page tags it again from the start. Values first (in a paragraph's place of the words it replaces, or of
+the whole paragraph); then the sections around them from the innermost out — a part hidden when empty wraps its table
+row where it is the row's only value, else its paragraph; then each repeat; then the rating's row; last the removals
+(a layout not kept, example bullets after a list, the rating's example rows). A replace never lands inside a tag
+already written. The copy is drawn twice before it is kept: empty, and on the fictional candidate with every section
+filled (`TemplatePreviewFields.probe`), so a tag inside a repeat is drawn too. Where a reading's sections cannot be
+drawn, the repeats and rating are dropped and every part they held flagged rather than the reading lost; an admin's
+change that cannot be drawn is refused (`VALIDATION_FAILED`) instead. "Not disclosed" for an empty sensitive value is
+the report's to write (4.2), not a tag's.
+
+**Rating** (`TemplateRating`): the rows, the cell naming each competency, how a level is drawn (`bar` a picture,
+`columnMark` a mark under a level's column, `word`, `symbols`), the levels lowest first, and bands: the score out of
+10 each level from the second starts at, equal by default (five levels: 2, 4, 6, 8; a score on a boundary takes the
+higher level). Example rows become one row repeated per competency; a fixed framework's rows stay. The response's
+`rows` are what the rows name, whichever they are.
+
+**Review** (`ReportTemplateReview`, against the version the page read, else `REPORT_TEMPLATE_STALE`): what fills a part
+(kind, field, a custom part's label and instruction, what an empty value does); a part confirmed as read; the layout
+kept; the rating's bands and whether its rows are examples. A change that moves a tag tags the file again outside the
+row's lock and is kept only where nobody changed it meanwhile. A file tagged by hand keeps its tags: change them in
+Word and replace the file (`REPORT_TEMPLATE_TAGGED_BY_HAND`). A custom part is refused where it would write any of the
+sensitive things above. While a file is read, a change, publish, preview or tagged download is
+`REPORT_TEMPLATE_BEING_READ`; publish then waits until nothing is flagged (`REPORT_TEMPLATE_NOT_READY`, also a preview
+of a reading that failed). Read again with a hint keeps the parts already confirmed where the new reading puts a part at
+the same place, and the tagged copy it replaces is deleted. A new file or a reading again makes the template a draft;
+if it was the default, new reports go back to Standard until it is published and made the default again
+(`REPORT_TEMPLATE_NOT_PUBLISHED` for a draft). A file's first reading names its language; an admin may change it, and
+reading again keeps theirs.
+
+**Routes** under `/api/v1/report-templates` (`REPORT_TEMPLATE_MANAGE`; the list `PROJECT_BROWSE`):
+
+| Route | Does |
+|---|---|
+| `GET` | the uploaded templates: status, default, where reading is, parts filled and to confirm |
+| `POST` (multipart `file`, `name?`) | upload; 201 with the template, read at once where tagged, else queued |
+| `PUT /default` | `{templateId}` a published template, or null for Standard |
+| `GET /{id}` | the review page's template: sections with parts, repeats and choices; the rating; every field |
+| `PATCH /{id}` | `{name?, language?, defaultAttachments?}` |
+| `PUT /{id}/file` | a new file, a new version, read again; the template is a draft again. Earlier versions stay with the template until it is deleted |
+| `POST /{id}/read-again` | `{version, hint?}` |
+| `PUT /{id}/parts/{partId}` · `POST …/confirm` | what fills a part · confirmed as read |
+| `PUT /{id}/choices/{choiceId}` · `PUT /{id}/rating` | the layout kept · the bands and examples |
+| `POST /{id}/publish` | ready for researchers |
+| `GET /{id}/tagged` | the tagged copy, to change in Word and upload back |
+| `POST /{id}/preview?format=pdf\|docx` | the tagged copy on the fictional Alex Morgan; a PDF spends the conversion budget |
+| `DELETE /{id}` | reports created in it stay in Documents; a default goes back to Standard |
+
+**Audit.** `REPORT_TEMPLATE_CHANGED` (`kind` uploaded, replaced, published, deleted) and `REPORT_TEMPLATE_DEFAULT_SET`.
+
+**Screens** (step 4.1b; `SettingsReportTemplates*.dc.html`):
+
+- **The list** (`ReportTemplatesPage`): Standard first, then the firm's own, each with its status, its file and where it
+  has got to ("3 parts need you", "ready to publish", "being read"), the Default tag on whichever new reports start in,
+  and its actions behind ⋯ with a dot while a draft waits: Make default (Standard, or a published template), Review
+  fields, Download tagged template, Replace file, Delete (a confirm that says a default goes back to Standard). The list
+  polls while a file is read.
+- **Upload** (`UploadTemplateDialog`): a dropped or chosen `.docx` (over 10 MB is refused before it is sent, here and
+  on Replace file), then the reading followed step by step by polling the template; once read, what it fills, what it
+  did not understand and how many parts wait, and the name researchers see, kept on Review fields or on Close. A
+  refusal says why and what to do (PDF, macros, size, unknown tags named). Closing leaves it reading in the list.
+- **Field review** (`ReportTemplateReviewPage`, `/settings/report-templates/:id`): the summary and any font the PDF
+  matches rather than draws; the report's language and the documents attached by default; each section's parts
+  (`TemplatePartRow`) with what the template asks, what fills it (a field, "AI writes it" with its instruction, or "Kept
+  as it is") and what an empty value does, grouped under the repeats they sit in; each layout choice; the rating scale
+  (`TemplateRatingBlock`: bands checked as they are typed, the rows as examples or a framework, kept on Save scale or
+  Confirm). Every other change is kept the moment it is made, one after another, each against the version the last
+  one left, and no control is disabled while one is sent, so focus stays where it was. The picker offers only what
+  can fill the part: a picture only a picture (`picture`), a repeat's own fields only inside it (`within`, the repeats
+  the part sits in, outermost first), and "AI writes it" never for a picture. A flagged part, choice or scale has its
+  Confirm; a part the AI writes is confirmed only with an instruction, and one read with no label takes its words as
+  one. Confirm holds a part to the same checks a change does. Publish says what holds it. While the file is read the
+  page says so and polls; a failed reading says why, and "Read it again" takes a hint. A template deleted elsewhere
+  sends the page back to the list. A file tagged by hand keeps its fields, and changes only instructions and empty
+  values.
+
 ## Data protection
 
-The settings row holds no personal data: no person and no account, since who changed it is in the audit trail. A
+The settings row holds no personal data: no person and no account, since who changed it is in the audit trail. An
+uploaded template is the firm's; what it shows of an earlier candidate is cleaned out of its properties, comments and
+tracked changes at upload, and its text reaches the model with contacts removed. Its files sit under `ws/{id}/` and go
+with a workspace purge, and with the template. A
 print logo is the firm's own, and a workspace purge removes it with everything under `ws/{id}/`. Previews are
 generated on a fictional candidate and nothing is kept.
 
@@ -414,5 +549,17 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
   with no name; a draft unchanged a month expires, with its row where none was created, alone where one was; one
   being made is left however old, a failed one expires, and `updated_at` alone moves nothing.
 - `ReportAttachmentList` through `ConfidentialReportCard.test.tsx`, and `reportAttachments.test.ts`.
+- `DocxOutlineTest`, `DocxSanitiserTest`: stable ids, both text-box copies, a replace clear of tags; comments, tracked
+  changes, bound data, properties, thumbnails, fetching fields, ids per part, macros and ActiveX, image metadata, fonts.
+- `TemplateMapChecksTest`: what holds, an unsure repeat, the sensitive guard over the row and the instruction, whole
+  words, overlapping replaces, a list narrative, a picture part with no picture, a bar with none.
+- `TemplateTaggerTest`, `TemplateOutlineTextTest`, `ConvertedFontsTest`: the tagged copy drawn on a candidate and on the
+  probe, custom tags, a file's own tag kept; contacts out of what the model sees; the converter's fonts.
+- `ReportTemplatesPage.test.tsx`, `ReportTemplateReviewPage.test.tsx`, `reportTemplates.test.ts`: the list and its
+  actions, an upload followed to its fields and a refusal, a part's field and instruction kept at once, a confirm,
+  Publish held and then done, bands out of order held, reading again with a hint, a failed reading.
+- `ReportTemplatesIntegrationTest`: upload → read → confirm → publish → default → preview → delete; a file with its own
+  tags; refusals; a member; reading again (being read, back to draft and Standard, confirmed parts kept); a new file;
+  another workspace; an unreachable model.
 - e2e `23-confidential-report.sh` 23.23–23.27: only what can be attached is kept, pinned at Create, and named gone once
   deleted; 23.13d the expiry a draft answers, 23.15a a preview with no converter, 23.32b a client seat refused one.

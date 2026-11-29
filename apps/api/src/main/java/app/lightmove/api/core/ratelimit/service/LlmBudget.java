@@ -55,6 +55,9 @@ public enum LlmBudget {
     /** One confidential report drafted from the Assessment tab — spent when it is asked for, whatever it calls. */
     CONFIDENTIAL_REPORT("confidential-report", LlmRateLimitSettings::defaultRequestsPerMinute),
 
+    /** One uploaded report template read by the model — spent when it is uploaded or read again. */
+    REPORT_TEMPLATE("report-template", LlmRateLimitSettings::defaultRequestsPerMinute),
+
     /** One Try it of a prompt version in the platform console. */
     PROMPT_TRIAL("prompt-trial", LlmRateLimitSettings::defaultRequestsPerMinute),
 

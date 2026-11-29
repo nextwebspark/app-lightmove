@@ -329,6 +329,8 @@ export interface ApiError {
   duplicateOf?: { documentId: string; versionNo: number };
   /** Present on a confidential report's attachment refusals: the document that would not go into the PDF. */
   documentId?: string;
+  /** Present on REPORT_TEMPLATE_TAGS_UNKNOWN: the template's tags Uncava does not fill. */
+  tags?: string[];
   /** Present on INSUFFICIENT_CREDITS: what the find costs and what the workspace has. */
   required?: number;
   available?: number;

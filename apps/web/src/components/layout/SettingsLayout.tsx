@@ -54,7 +54,7 @@ export function SettingsLayout() {
           ? "flex h-full w-full flex-col"
           : cn(
               "mx-auto px-4 pb-[60px] pt-5 sm:px-7 sm:pt-7",
-              WIDE_PAGES.has(pathname) ? "max-w-[1080px]" : "max-w-[760px]",
+              isWide(pathname) ? "max-w-[1080px]" : "max-w-[760px]",
             )
       }
     >
@@ -63,8 +63,12 @@ export function SettingsLayout() {
   );
 }
 
-/** Pages that draw a form beside its preview, which the narrow column would stack. */
-const WIDE_PAGES = new Set(["/settings/signature", "/settings/report-templates/standard"]);
+/** Pages that draw a form beside its preview, or a three-column review, which the narrow column would squeeze. */
+const WIDE_PAGES = new Set(["/settings/signature"]);
+
+function isWide(pathname: string): boolean {
+  return WIDE_PAGES.has(pathname) || pathname.startsWith("/settings/report-templates/");
+}
 
 const GROUP_ORDER: SettingsGroupLabel[] = ["Your account", "Workspace"];
 

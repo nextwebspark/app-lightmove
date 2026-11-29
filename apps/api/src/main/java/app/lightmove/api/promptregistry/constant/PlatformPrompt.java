@@ -54,6 +54,9 @@ public enum PlatformPrompt {
     CONFIDENTIAL_REPORT_NARRATIVE("confidential-report-narrative", "Confidential report narrative",
             "Writes the parts of a confidential report's evaluation the assessment lacks, each cited.",
             PromptKind.STRUCTURED),
+    CONFIDENTIAL_REPORT_TEMPLATE_MAP("confidential-report-template-map", "Confidential report template map",
+            "Reads an uploaded report template's layout once and matches each part to what Uncava fills.",
+            PromptKind.STRUCTURED),
     EVAL_JUDGE("eval-judge", "Eval judge",
             "Compares two answers to the same eval case against a rubric and picks the better.",
             PromptKind.STRUCTURED);

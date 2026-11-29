@@ -57,6 +57,10 @@ public class ReportSettings extends BaseEntity {
     @Column(name = "default_attachments", nullable = false, columnDefinition = "jsonb")
     private List<PersonDocumentCategory> defaultAttachments;
 
+    /** The uploaded template a new report starts in (V274); none is Standard. */
+    @Column(name = "default_template_id")
+    private @Nullable UUID defaultTemplateId;
+
     public static ReportSettings defaultsFor(UUID workspaceId) {
         ReportSettings settings = new ReportSettings();
         settings.workspaceId = workspaceId;
@@ -73,6 +77,10 @@ public class ReportSettings extends BaseEntity {
 
     public void attachByDefault(Set<PersonDocumentCategory> categories) {
         this.defaultAttachments = List.copyOf(inDeclaredOrder(categories));
+    }
+
+    public void startIn(@Nullable UUID templateId) {
+        this.defaultTemplateId = templateId;
     }
 
     public void brand(String accentColour, boolean showCreditLine) {
@@ -110,7 +118,7 @@ public class ReportSettings extends BaseEntity {
                 printLogoWidthPx, printLogoHeightPx));
     }
 
-    private static Set<PersonDocumentCategory> inDeclaredOrder(Collection<PersonDocumentCategory> categories) {
+    static Set<PersonDocumentCategory> inDeclaredOrder(Collection<PersonDocumentCategory> categories) {
         Set<PersonDocumentCategory> ordered = EnumSet.noneOf(PersonDocumentCategory.class);
         ordered.addAll(categories);
         return ordered;

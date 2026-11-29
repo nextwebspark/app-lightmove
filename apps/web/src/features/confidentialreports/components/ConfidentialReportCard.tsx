@@ -19,6 +19,7 @@ import type { ConfidentialReport, ConfidentialReportFailure } from "../api/types
 import { stateOf } from "../lib/reportDraft";
 import { isDrafting, useConfidentialReport, type ConfidentialReportActions } from "../lib/useConfidentialReport";
 import { ConfidentialReportReview } from "./ConfidentialReportReview";
+import { WaitingDot } from "./WaitingDot";
 import { CreateConfidentialReportDialog } from "./CreateConfidentialReportDialog";
 
 const FAILURES: Record<ConfidentialReportFailure, string> = {
@@ -332,12 +333,7 @@ function CreatedRow({
             </>
           )}
         </ActionMenu>
-        {gone.length > 0 && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-1 top-1 size-[7px] rounded-full bg-u-signal ring-2 ring-u-surface"
-          />
-        )}
+        {gone.length > 0 && <WaitingDot />}
       </span>
     </Row>
   );

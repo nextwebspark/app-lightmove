@@ -277,7 +277,11 @@ The person's own documents can follow the report in its PDF, untouched (V272): t
 settings name the categories ticked by default), pinned at Create, and bound after the report's last page by
 `GET …/confidential-report/pdf` (`ReportPdfBinder`, PDFBox), each with a bookmark; the DOCX is the report alone.
 The review's Preview PDF draws the draft with its unsaved edits (`POST …/preview`), and a draft unchanged for 30 days
-expires (V273, `ConfidentialReportDraftExpiry`).
+expires (V273, `ConfidentialReportDraftExpiry`). A firm's own Word template (V274) is uploaded, cleaned
+(`DocxSanitiser`), read once by `confidential-report-template-map` over `DocxOutline`'s numbered paragraphs, held to the
+file by `TemplateMapChecks` and tagged by `TemplateTagger`; an admin confirms what the reading was unsure of and
+publishes it on Settings → Confidential reports (`ReportTemplateReviewPage`, every change kept as it is made). A file
+carrying its own tags, Standard's starting point included, is read as it is.
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads
