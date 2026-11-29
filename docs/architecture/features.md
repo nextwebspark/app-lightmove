@@ -230,8 +230,8 @@ and drawn as the tab's **Sources** chips. **Behaviour is evidenced, never inferr
 `BehaviouralEvidenceRule` drops an id the material did not hold, then a behavioural competency or the working style or
 motivation section left without a note or a call behind it holds nothing and is marked `insufficientEvidence` — with
 neither on file, the behavioural competencies are not even asked. A technical score may rest on any source (read from
-the career alone it stays 3–7 and says "Inferred from …"); a technical score or another section citing nothing is
-no draft. The weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, an
+the career alone it stays 3–7 and says "Inferred from …"); a technical score or another section citing nothing, or a
+technical score the model itself marks insufficient, is no draft. The weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, an
 insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier draft, sparkled in the tab) — never a
 consultant's; a mark never enters `ai_drafted`, there being no AI value to confirm. An edit takes a value out of
 `ai_drafted` and drops its sources (they are the server's: a save naming any is refused, and a value saved as it was keeps them),

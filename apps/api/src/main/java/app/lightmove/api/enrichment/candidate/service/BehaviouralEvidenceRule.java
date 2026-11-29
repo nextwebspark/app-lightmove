@@ -14,8 +14,8 @@ import java.util.Set;
  * Counsel decision C5 (#1469), held by the server whatever the model answered: behaviour is scored and written only
  * from what a note or a call transcript records, never read from a career history. A cited id the material did not
  * hold is dropped first. A behavioural competency, or the working style or motivation section, left with no note or
- * call behind it holds nothing and is marked insufficient evidence; anything else left with no source at all is no
- * draft.
+ * call behind it holds nothing and is marked insufficient evidence; anything else left with no source at all, or a
+ * technical competency the model itself said it lacked evidence for, is no draft.
  */
 final class BehaviouralEvidenceRule {
 
@@ -42,7 +42,8 @@ final class BehaviouralEvidenceRule {
         }
         CriterionScore drafted = new CriterionScore(competency.panel(), competency.name(), competency.weight(),
                 score, evidence, sources, false);
-        return sources.isEmpty() || drafted.holdsNothing() ? Optional.empty() : Optional.of(drafted);
+        return saidInsufficient || sources.isEmpty() || drafted.holdsNothing() ? Optional.empty()
+                : Optional.of(drafted);
     }
 
     static CriterionScore lackingEvidenceFor(BriefCompetency competency) {

@@ -98,6 +98,12 @@ class BehaviouralEvidenceRuleTest {
     }
 
     @Test
+    @DisplayName("a technical score the model itself says lacks evidence is no draft, whatever it cites")
+    void aTechnicalScoreTheModelDoubtsIsNoDraft() {
+        assertThat(rule.scoreOf(CAPITAL_MARKETS, 6, "The CV states it.", List.of("D1"), true)).isEmpty();
+    }
+
+    @Test
     @DisplayName("working style and motivation are written only from a note or a call; the other sections from any source")
     void sectionsFollowTheSameRule() {
         BehaviouralEvidenceRule.ReportSectionDraft fromProfile =
