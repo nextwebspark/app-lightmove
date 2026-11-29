@@ -276,6 +276,8 @@ draws each state, and its review panel shows every value with its source chip fo
 The person's own documents can follow the report in its PDF, untouched (V264): ticked on the review panel (report
 settings name the categories ticked by default), pinned at Create, and bound after the report's last page by
 `GET …/confidential-report/pdf` (`ReportPdfBinder`, PDFBox), each with a bookmark; the DOCX is the report alone.
+The review's Preview PDF draws the draft with its unsaved edits (`POST …/preview`), and a draft unchanged for 30 days
+expires (V265, `ConfidentialReportDraftExpiry`).
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads

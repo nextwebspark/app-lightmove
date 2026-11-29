@@ -14,6 +14,7 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 | 3.2a | Creating a report: the draft and its sources, the AI's two reads, Create into Documents (V263) | Built |
 | 3.2b | The create dialog, the review panel and the Assessment card | **Built** |
 | 3.3 | Documents attached at the end of the PDF (V264) | **Built** |
+| 3.4 | The review's Preview PDF, and drafts that expire after 30 days unchanged (V265) | **Built** |
 | 4 | Uploaded templates, mapped once by AI and confirmed by an admin | Later |
 
 ## The Word renderer (`core/docx`)
@@ -175,8 +176,16 @@ person document it was filed as.
 |---|---|---|
 | `queued` → `running` | `POST` asked for a draft; `ConfidentialReportWorker` is making it | `review`, or `failed` |
 | `review` | the draft waits for the researcher | Keep as draft, Create, or discard (never once a report was created) |
-| `created` | filed in Documents; the draft is kept | edit and Create again (a new version of the same document), or start a new draft |
+| `created` | filed in Documents; the draft is kept, unless a newer one expired | edit and Create again (a new version of the same document), or start a new draft |
 | `failed` | `cvUnreadable` (pick another CV, or none), `aiUnavailable`, `processingRestricted`, `stoppedUnexpectedly` | start again, or discard (never once a report was created) |
+
+**Expiry** (`ConfidentialReportDraftExpiry`, V265). A draft in review, or a failed one, that nobody has changed for
+30 days (`lightmove.retention.confidential-report-drafts-after`, whatever `RETENTION_ENABLED` says) expires, every six
+hours (`lightmove.confidential-report.expiry-interval`) over every live workspace. One never created goes with its row,
+as a discard would. One started over a created report goes alone: the row is that report again, `created` with no
+draft, so Edit and re-create waits for a new draft, and a Keep or Create still open on it is
+`CONFIDENTIAL_REPORT_NOT_READY`. A draft being made is the worker's. The report answers `expiresAt` while it can
+expire, and the card names the day in the draft's last week.
 
 Starting is refused while a draft is being made (`CONFIDENTIAL_REPORT_IN_PROGRESS`), before any AI budget is spent:
 start, keep, Create and discard each take the row's lock first, so two presses at once are answered one after the
@@ -273,6 +282,7 @@ document is linked, so the next Create stacks a version on it.
 | `PUT /draft` | Keep as draft: `{version, fields?: [{key, value?, picked?}], career?, education?, training?, attachments?}` |
 | `POST /create` | the same body, then Create |
 | `GET /pdf` | the created report as a PDF, its attachments after its last page (below); the DOCX is the document's own route |
+| `POST /preview` | the Keep body, its edits applied but kept nowhere, as a PDF of the report alone; read at `version` (`CONFIDENTIAL_REPORT_STALE` otherwise); spends the PDF conversion budget; `DOCUMENT_PDF_UNAVAILABLE` with no converter |
 | `DELETE` | discard a draft or a failed one, never one being made; 204 |
 
 A restricted person is refused at start and at Create (`PERSON_PROCESSING_RESTRICTED`); one restricted while drafting
@@ -284,8 +294,9 @@ fails `processingRestricted`.
 an unknown key; the attachment refusals below.
 
 **Audit.** `CONFIDENTIAL_REPORT_REQUESTED` (with `cvSent` and `aiAllowed`), `CONFIDENTIAL_REPORT_CREATED` (with the
-document and how many attachments it pinned), `CONFIDENTIAL_REPORT_DISCARDED`; the filing itself is the document's own
-`PERSON_DOCUMENT_ADDED` or `PERSON_DOCUMENT_VERSION_ADDED`.
+document and how many attachments it pinned), `CONFIDENTIAL_REPORT_PREVIEWED` (a draft's PDF downloaded, nothing kept),
+`CONFIDENTIAL_REPORT_DISCARDED`; the filing itself is the document's own `PERSON_DOCUMENT_ADDED` or
+`PERSON_DOCUMENT_VERSION_ADDED`.
 
 ## Attachments (step 3.3, V264)
 
@@ -351,7 +362,10 @@ person's PDF is refused.
   moved with the arrow keys on its handle. Upload a document files one as the person's (category guessed from its
   name) and ticks it; a file already on file with the same bytes ticks that one instead. The one Create refused is
   marked until it is unticked.
-- Not yet: the mockup's Preview PDF and Create from another template (step 4).
+- **Preview PDF**, in the review's header where the converter takes Word: the draft as it stands, the edits on screen
+  included, drawn as Create would draw it and downloaded; nothing is kept or filed. The report alone: the attachments
+  follow it only in the created report's PDF.
+- Not yet: Create from another template (step 4).
 
 ## Data protection
 
@@ -360,7 +374,7 @@ print logo is the firm's own, and a workspace purge removes it with everything u
 generated on a fictional candidate and nothing is kept.
 
 A report's draft is the person's data: staff only, never on `CandidateResponse`. It goes with the person and the
-mapping (cascade), and with a discard. A subject access export includes it (`confidentialReports`, with
+mapping (cascade), with a discard, and after 30 days unchanged (Expiry, above). A subject access export includes it (`confidentialReports`, with
 `AiUse.REPORT_CV_FACTS` and `AiUse.REPORT_NARRATIVE` wherever the model was ever asked for either, whatever it answered
 and whether the draft was then written or failed: `ai_read_cv` and `ai_wrote_evaluation` are set in the worker's
 fenced finish and kept past a new draft, since the document the old one went into stays); the created report is one
@@ -392,7 +406,9 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
   discarded; a failed draft still names its AI uses; a stale claim taken again, then given up after three; a client
   seat, an unseated member and another workspace; a draft started over a created report is not discarded, and the
   export still names the AI that drafted the first; the PDF carries the ticked documents in order, bookmarked, and
-  leaves out one deleted; a password-protected attachment is refused at Create, naming it, before anything is filed.
+  leaves out one deleted; a password-protected attachment is refused at Create, naming it, before anything is filed;
+  a preview draws the panel's edits and keeps nothing, and is refused at an old version; a draft unchanged a month
+  expires, with its row where none was created, alone where one was.
 - `ReportAttachmentList` through `ConfidentialReportCard.test.tsx`, and `reportAttachments.test.ts`.
 - e2e `23-confidential-report.sh` 23.23–23.27: only what can be attached is kept, pinned at Create, and named gone once
   deleted.

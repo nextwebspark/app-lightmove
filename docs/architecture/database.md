@@ -651,6 +651,10 @@ answer workspace ids (the console's read and the retry pass's walk), `app_lm_cou
 counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
 `SUPER_ADMIN`.
 
+V265 lets a created confidential report hold no draft (`app_lm_confidential_report_draft_chk` now allows `CREATED`
+with a null `draft`) and indexes `(workspace_id, updated_at)` where `REVIEW` or `FAILED`: a draft unchanged for 30 days
+expires (`ConfidentialReportDraftExpiry`), going with its row where none was ever created, alone where one was.
+
 V264 adds the documents a confidential report's PDF carries after its last page (docs/confidential-reports.md,
 "Attachments"): `app_lm_report_settings.default_attachments` (jsonb array of `PersonDocumentCategory` names, default
 `["CV"]`, CHECK: an array within CV · COVER_LETTER · REFERENCE · CERTIFICATE · ASSESSMENT · OTHER), the categories a new

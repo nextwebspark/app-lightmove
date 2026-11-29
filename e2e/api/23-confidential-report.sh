@@ -157,6 +157,7 @@ case "$CONTACT" in
   *harbourline.example*) fail 23.13c "…never the employer's mailbox" "contact was [$CONTACT]" ;;
   *) pass 23.13c "…never the employer's mailbox" ;;
 esac
+check 23.13d "…and says when it expires unless it is changed" yes "$([ "$(json '.expiresAt')" != null ] && echo yes || echo no)"
 VERSION=$(json '.version')
 
 http PUT "$REPORT/draft" -H 'Content-Type: application/json' \
@@ -167,6 +168,10 @@ check 23.14a "…which is the lead's now" you "$(json '.draft.fields[] | select(
 http PUT "$REPORT/draft" -H 'Content-Type: application/json' \
   -d "$(jq -nc --argjson v "$VERSION" '{version:$v, fields:[]}')" -H "$RESEARCHER"
 check_code 23.15 "a draft read before that edit cannot be kept over it" 409 CONFIDENTIAL_REPORT_STALE
+
+get "$REPORT" -H "$LEAD"
+post_json "$REPORT/preview" "$(jq -nc --argjson v "$(json '.version')" '{version:$v, fields:[]}')" -H "$LEAD"
+check_code 23.15a "with no converter here, a draft's PDF preview is not made" 503 DOCUMENT_PDF_UNAVAILABLE
 
 get "$REPORT" -H "$LEAD"
 VERSION=$(json '.version')
@@ -261,6 +266,8 @@ get "$REPORT" -H "$REP"
 check_status 23.32 "the client representative reads none of it" 403
 post_json "$REPORT" '{}' -H "$REP"
 check_status 23.32a "…and starts none" 403
+post_json "$REPORT/preview" '{"version":0,"fields":[]}' -H "$REP"
+check_status 23.32b "…nor previews one" 403
 
 get "$REPORT" -H "$OUTSIDER"
 check_code 23.33 "another workspace's admin finds nothing — the mandate does not exist for them" 404 NOT_FOUND
