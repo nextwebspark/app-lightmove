@@ -53,11 +53,13 @@ Find executives / People Search (rules) ───────┘          │
 | ~~Nationality reading~~ | removed (#1468, counsel C2): no model infers a nationality, origin or gender; V263 cleared every value and reading the AI had left | — | — |
 | Years of experience, seniority (`AiUse.BACKGROUND`) | proposes a missing value; never a gender | a consultant confirms or changes it | never replaces a value already held |
 | Assessment draft (`AiUse.ASSESSMENT_DRAFT`) | drafts evidence and 0–10 scores per competency; software computes the weighted total | the consultant edits and submits; behavioural scores, working style and motivation are drafted only from notes and recorded calls, never from a career history, and otherwise marked insufficient evidence (C5, #1469); a technical score from career alone is held between 3 and 7; each drafted value lists its sources | `ai_draft_assessments`; refused for a restricted person |
+| ~~Shortlist or decline verdict~~ | removed (#1470, counsel C5): `POST /api/v1/llm/shortlist`, a stateless demo nothing called, and its `recruiter-shortlist` prompt are gone; no model output shortlists, declines or moves anyone | — | — |
 | Find executives ranking (`SuggestionJudge`, `SeatFit`) | fixed rules choose which search hits are filed as suggestions | a consultant decides whom to approach | no model ranks people; the brief becomes search words (`SearchWordsDrafter`) |
 | Diversity chapter of the report (`DiversityReporter`) | counts local-national status, citizenship and gender per position, in aggregate only | — | counts only values a person recorded (#1468, V264); any group with a cell of 1 or 2 folds into "Other / fewer than 3" or is held back before it leaves the server, every total counts shown cells only, a named disclosure carries no background, and pay by local-national status is staff-only; a client seat reads the report |
 
 **Art. 22.** No use produces a decision with legal or similarly significant effect without a human: every output is a
-draft a consultant reviews (`AiUse.NO_SOLELY_AUTOMATED_DECISION`). Whether the rule-based ranking is an automated
+draft a consultant reviews (`AiUse.NO_SOLELY_AUTOMATED_DECISION`), and no AI shortlist or decline verdict exists
+(#1470; see the UAE addendum). Whether the rule-based ranking is an automated
 decision about the people it leaves out is open ⚖️: it decides who is added, never who is rejected, and the consultant
 can search again.
 
@@ -88,6 +90,45 @@ Likelihood and severity: L(ow), M(edium), H(igh). Residual risk assumes the meas
 | R13 | Client representative reads staff-only data | L | M | client seats never receive notes, documents, tasks, assessments, AI readings or contacts | hide restricted people from client seats ⚖️ (#920) | L |
 | R14 | A dashboard chart singles out a person in a small group, or states an AI guess as fact | L | M | library queries only, no free-form builder; gender counted from researcher-recorded values only, and a level suppressed server-side when under 3 are recorded or any gender in it counts 1 or 2; workspace charts seat-gated; no nationality chart; staff only ([custom-dashboards.md](../custom-dashboards.md)) | — | L |
 
+## UAE addendum (PDPL Art. 18, DIFC Regulation 10)
+
+_For counsel (C4). Engineering facts read from the code on 2026-11-29; not legal advice._ Both provisions concern
+decisions a system makes about a person without a human, and AI systems that process personal data. What the product
+does:
+
+- **No AI shortlist or decline verdict exists.** The only one there was, `POST /api/v1/llm/shortlist` (a stateless
+  demo that read no workspace data and that nothing called), is removed with its prompt (#1470). Counsel named that
+  verdict as the one high-risk AI use (C3, C5).
+- **No AI output changes a pipeline stage.** A candidate leaves the process only when a person changes their status:
+  `PATCH /api/v1/projects/{projectId}/candidates/{candidateId}` (`WORK_EXECUTE`), through
+  `CandidateService.changeStatus`. A status out of the process that offers exit reasons refuses the move without one
+  (`CandidateExitReasons`, `EXIT_REASON_REQUIRED`), and every move is audited `CANDIDATE_UPDATED` with who, when,
+  the new status and the exit reason. The assistant only proposes a status or stage change; it applies when the
+  consultant confirms it under the answer, giving the reason. A change over the public API or MCP acts as the person
+  who owns the key (or a workspace key's named service account), needs the same reason, and is refused until a
+  workspace admin allows external changes.
+- **Any future verdict is a draft a named person signs off.** If a shortlist or decline recommendation is ever
+  built, it is stored as a draft, changes nothing by itself, and takes effect only when a named person signs it off,
+  logged with who and when; never automatic (C5). It would be a new `AiUse` and a new row in §4: a new prompt fails
+  `AiLogicCatalogTest` until it is explained.
+- **The rule-based ranking only adds people (C3).** `SuggestionJudge` and `SeatFit` are fixed rules with no model.
+  They choose which search hits Find executives files as suggestions, reject no one, and a consultant decides whom
+  to approach.
+
+The C5 controls, by the change that built each:
+
+| Control | Built |
+|---|---|
+| No AI inference of nationality or gender; background is recorded by a person only | #1564, #1569 |
+| Behavioural scores drafted only from notes and recorded calls; each drafted value names its sources | #1567 |
+| Every AI-drafted score confirmed separately by a person; the assessment cannot be submitted until each is | #1469 part 2 |
+| A log of the draft against what the person submitted | #1469 part 2 |
+| An AI-assisted label on what the AI drafted | #1469 part 2 |
+| No AI shortlist or decline verdict | #1470 |
+
+Left for counsel ⚖️ (C4): whether Regulation 10's high-risk status applies, a recognised certification scheme, and
+an Autonomous Systems Officer.
+
 ## 6. Consultation and sign-off
 
 - **Data subjects' views (Art. 35(9)):** [whether and how to seek them ⚖️].
@@ -100,3 +141,4 @@ Likelihood and severity: L(ow), M(edium), H(igh). Residual risk assumes the meas
 | Version | Date | By | Sign-off |
 |---|---|---|---|
 | Draft 1 | 2026-11-13 | engineering | [counsel] |
+| Draft 2 | 2026-11-29 | engineering: UAE addendum; §4 records the shortlist verdict's removal (#1470) | [counsel] |

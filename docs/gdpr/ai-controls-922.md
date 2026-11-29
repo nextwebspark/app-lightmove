@@ -9,6 +9,15 @@ with #930 (step 7).
 | Gender and nationality behind their own API scope | V217 | `candidates.demographics:read` on API keys and AI apps |
 | No AI-inferred gender or nationality, for anyone (#1468, counsel C1/C2) | V263 | the background call, the switches |
 | Background recorded by hand, staff-only: local-national status, citizenship, gender (#1468) | V264 | the staff drawers, `…/background` |
+| No AI shortlist or decline verdict (#1470, counsel C5) | — | `POST /api/v1/llm/shortlist` and its prompt removed |
+
+## No AI shortlist or decline verdict (#1470)
+
+Counsel names an AI verdict to shortlist or decline someone as the one high-risk AI use (C3, C5). The only one the
+code held was `POST /api/v1/llm/shortlist`, a stateless smoke test nothing called; it is removed with its service,
+its `recruiter-shortlist` prompt, its console entry and its budget. No AI output changes a candidate's status or
+stage: a person makes every move, with an exit reason where the status asks for one ([dpia.md](dpia.md), UAE
+addendum). The prompt's stored versions stay in the append-only registry, unlisted.
 
 ## No inferred gender or nationality (#1468)
 

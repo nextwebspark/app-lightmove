@@ -278,7 +278,7 @@ In AGENCY mode, show:
 
 ### Other prompts
 
-- `prompts/recruiter-shortlist-system.st` hard-codes "an executive search … agency". Pass the same `{hiringContext}` sentence so an in-house workspace isn't described as an agency.
+- `prompts/recruiter-shortlist-system.st` hard-coded "an executive search … agency"; the prompt is gone with the AI shortlist verdict (#1470).
 - `CandidateAiEnricher`, `ColumnMappingProposer` and the position proposers get no persona. They are unchanged.
 - Keep the position redactor pseudonymising the client name in both modes.
 
@@ -332,7 +332,7 @@ Each PR can ship on its own, and company mode never regresses.
 - `workspace/service/{OnboardingService,WorkspaceSettingsService,FirmService}.java`
 - `project/model/Client.java`, `project/service/ClientService.java`, `project/controller/ClientsController.java`, and the client DTOs
 - `assistant/service/{AssistantService,AssistantStarters,FirmContext}.java`, `assistant/tool/MandateTools.java`
-- `resources/prompts/{assistant-system,recruiter-shortlist-system}.st`
+- `resources/prompts/assistant-system.st`
 - Migrations `V84__workspace_mode.sql`, `V85__client_company_profile.sql` and `V86__client_persona.sql`
 
 **Web** (paths under `apps/web/src/`):
