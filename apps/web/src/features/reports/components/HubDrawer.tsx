@@ -53,9 +53,11 @@ export function HubDrawer({
                 />
               )}
               <DrawerMeter
-                label="GCC nationals"
-                pct={percent(hub.gccNationals, hub.count)}
-                valueLabel={`${percent(hub.gccNationals, hub.count)}%`}
+                label={`GCC nationals · ${hub.localNationalConfirmed} confirmed`}
+                pct={percent(hub.gccNationals, hub.localNationalConfirmed)}
+                valueLabel={
+                  hub.localNationalConfirmed > 0 ? `${percent(hub.gccNationals, hub.localNationalConfirmed)}%` : "—"
+                }
                 fillClass="bg-u-border-strong"
               />
             </div>

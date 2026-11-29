@@ -452,6 +452,25 @@ export function ImportSpreadsheetDialog({
             </div>
           )}
 
+          {summary.rowWarnings.length > 0 && (
+            <div>
+              <p className={`mb-1.5 ${LABEL}`}>
+                {summary.rowWarnings.length} {summary.rowWarnings.length === 1 ? "cell" : "cells"} left out
+              </p>
+              <ul className="max-h-[24dvh] overflow-y-auto rounded-lg border border-u-border">
+                {summary.rowWarnings.map((warning, index) => (
+                  <li
+                    key={`${warning.rowNumber}-${index}`}
+                    className="flex gap-2 border-b border-u-border px-2.5 py-1.5 font-mono text-[11.5px] text-u-text3 last:border-b-0"
+                  >
+                    <span className="flex-none text-u-text2">Row {warning.rowNumber}</span>
+                    <span className="min-w-0 flex-1">{warning.message}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={reset}>
               <Icon d={ICONS.uploadCloud} size={14} />

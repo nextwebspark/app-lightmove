@@ -48,8 +48,7 @@ const yasmin: Candidate = {
   linkedinUrl: null,
   locationCountry: "UAE",
   locationCity: "Dubai",
-  nationality: "Egyptian",
-  gender: "female",
+
   yearsExperience: 18,
   aiInferredFields: [],
   summary: null,
@@ -149,7 +148,7 @@ describe("Background AI", () => {
   });
 
   it("offers nothing once years and seniority are recorded, though nationality and gender are not", async () => {
-    const demographicsMissing: Candidate = { ...yasmin, nationality: null, gender: null };
+    const demographicsMissing: Candidate = { ...yasmin };
     vi.mocked(candidatesApi.getCandidate).mockResolvedValue(demographicsMissing);
     renderDrawer(true, demographicsMissing);
 

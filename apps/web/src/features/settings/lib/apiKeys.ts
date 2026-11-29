@@ -32,7 +32,7 @@ export const API_KEY_SCOPES: readonly ApiKeyScopeChoice[] = [
   read("candidates:read", "Each position's executives: profile, company and status."),
   read("candidates.contacts:read", "Their emails and phone numbers.", true),
   read("candidates.compensation:read", "Their salary, bonus, allowances and incentives.", true),
-  read("candidates.demographics:read", "Their gender and nationality, where your team recorded them.", true),
+  read("candidates.demographics:read", "Gender, nationality and local-national status your team recorded.", true),
   read("tasks:read", "The tasks on each position's executives: what is due, and for whom."),
   read("documents:read", "The documents on each position's executives, CVs included, and their files.", true),
   read("notes:read", "The notes your team keeps on each position's companies and executives.", true),

@@ -78,6 +78,8 @@ export interface TalentHub {
   interested: number;
   /** Counts, not shares, and each against its own denominator — divide by what the server states. */
   gccNationals: number;
+  /** The denominator for `gccNationals`: how many here have local-national status confirmed. */
+  localNationalConfirmed: number;
   female: number;
   /** The denominator for `female`: how many of this hub's executives have a gender on file at all. */
   recordedGender: number;
@@ -119,7 +121,6 @@ export interface Disclosure {
   company: string | null;
   title: string | null;
   country: string | null;
-  nationality: string | null;
   status: CandidateStatus;
   statusLabel?: string;
   pipelineStage?: CandidatePipelineStage;
@@ -136,25 +137,56 @@ export interface ReportRemuneration {
   disclosures: Disclosure[];
   /** Packages on file in another currency — counted, never converted. */
   otherCurrency: number;
+  /** Pay by local-national status, aggregated by the server: a disclosure names its executive, so carries none. */
+  localNationalPay: LocalNationalPay;
 }
 
+/**
+ * Disclosed total packages of GCC nationals against executives confirmed as no local national. Each median is null
+ * until both sides hold `reliableFrom` disclosures.
+ */
+export interface LocalNationalPay {
+  gccNationals: number;
+  notLocalNationals: number;
+  reliableFrom: number;
+  gccMedian: number | null;
+  notLocalMedian: number | null;
+}
+
+/** Executives by local-national status as the team confirmed it; `notConfirmed` is counted on neither side. */
+export interface LocalNationalSplit {
+  uaeNationals: number;
+  ksaNationals: number;
+  otherGccNationals: number;
+  notLocalNationals: number;
+  notConfirmed: number;
+}
+
+export interface LocalNationalLevel {
+  level: SeniorityLevel;
+  split: LocalNationalSplit;
+}
+
+/** One citizenship's headcount; the folded row (`countryCode` null) stands for `countries` countries too small to name. */
 export interface NationalityRow {
+  countryCode: string | null;
   nationality: string;
-  gcc: boolean;
-  byLevel: LevelCount[];
-  unclassified: number;
   total: number;
+  folded: boolean;
+  countries: number;
 }
 
 /**
  * One level's gender split, counted only from rows carrying one. The three add to the level's
- * *recorded* population, never to the level itself — everyone else is in `genderUnrecorded`.
+ * *recorded* population, never to the level itself — everyone else is in `genderUnrecorded`. The folded row's
+ * `level` is the chapter's `otherGroupLabel`, and `foldedLevels` names what it holds.
  */
 export interface GenderLevelRow {
-  level: SeniorityLevel;
+  level: string;
   female: number;
   male: number;
   other: number;
+  foldedLevels: SeniorityLevel[];
 }
 
 /** A gender split counted only from rows carrying one. */
@@ -164,16 +196,29 @@ export interface GenderSplit {
   other: number;
 }
 
+/**
+ * Chapter four, counted only from what the team recorded or confirmed (#1468) and only in aggregate: any group smaller
+ * than `smallestGroup` is folded into `otherGroupLabel` by the server.
+ */
 export interface ReportDiversity {
+  /** Every level somebody is mapped at. */
   levels: SeniorityLevel[];
+  smallestGroup: number;
+  otherGroupLabel: string;
+  localNationals: LocalNationalSplit;
+  localNationalByLevel: LocalNationalLevel[];
+  /** Citizenship by country, largest first, the folded row last. */
   nationalities: NationalityRow[];
-  unknownNationality: number;
-  gccNationals: number;
+  nationalityUnrecorded: number;
   genderByLevel: GenderLevelRow[];
+  /** Every recorded gender, with or without a level — the overall share's own counts. */
+  genderRecorded: GenderSplit;
   /** Recorded genders of executives with no seniority on file, which no level's split can hold. */
   genderWithoutLevel: GenderSplit;
   /** Executives with no gender on file. Never folded into `other`, which somebody did record. */
   genderUnrecorded: number;
+  /** Recorded at levels too small to show even folded together. */
+  genderHeldBack: number;
 }
 
 export interface Report {

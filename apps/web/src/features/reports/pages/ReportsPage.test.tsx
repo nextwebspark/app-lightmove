@@ -333,8 +333,7 @@ describe("ReportsPage", () => {
       linkedinUrl: null,
       locationCountry: "United Arab Emirates",
       locationCity: "Abu Dhabi",
-      nationality: "Saudi",
-      gender: null,
+
       yearsExperience: null,
       aiInferredFields: [],
       summary: null,
