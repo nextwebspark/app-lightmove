@@ -126,6 +126,40 @@ check 23.5a "…as a Word file" yes "$(is_word)"
 get /report-settings -H "$REP"
 check_status 23.6 "a client representative reads none of it" 403
 
+section "23.1b  uploaded templates"
+
+TEMPLATE_DIR="$RUN_DIR/23-templates"
+mkdir -p "$TEMPLATE_DIR"
+get /report-templates/standard/starting-point -H "$LEAD"
+cp "$RUN_DIR/.body" "$TEMPLATE_DIR/Our_report.docx"
+printf '%%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%%%EOF\n' > "$TEMPLATE_DIR/Our_report.pdf"
+
+http POST /report-templates -F "file=@$TEMPLATE_DIR/Our_report.pdf;type=application/pdf" -H "$LEAD"
+check_code 23.7 "a PDF is refused: templates are Word files" 400 REPORT_TEMPLATE_NOT_WORD
+http POST /report-templates -F "file=@$TEMPLATE_DIR/Our_report.docx" -H "$MEMBER"
+check_status 23.7a "a member uploads none" 403
+
+http POST /report-templates -F "file=@$TEMPLATE_DIR/Our_report.docx" -F "name=Our report" -H "$LEAD"
+check_status 23.8 "an admin uploads Standard's starting point, changed or not, as the firm's own" 201
+TEMPLATE=$(json '.id')
+check 23.8a "…which carries its own tags, so it is read at once, with no AI" read "$(json '.readStatus')"
+check 23.8b "…as Standard's tags" true "$(json '.standardTags')"
+post_json "/report-templates/$TEMPLATE/publish" "$(jq -nc --argjson v "$(json '.version')" '{version:$v}')" -H "$LEAD"
+check 23.8c "…and is published" ready "$(json '.status')"
+
+http PUT /report-templates/default -H 'Content-Type: application/json' \
+  -d "$(jq -nc --arg t "$TEMPLATE" '{templateId:$t}')" -H "$LEAD"
+check_status 23.9 "it becomes the template new reports start in" 204
+get /report-templates -H "$MEMBER"
+check 23.9a "…which any staff member sees in the list" true "$(json ".[] | select(.id == \"$TEMPLATE\") | .isDefault")"
+get /report-templates -H "$REP"
+check_status 23.9b "a client representative reads none of it" 403
+
+http DELETE "/report-templates/$TEMPLATE" -H "$LEAD"
+check_status 23.9c "it is deleted" 204
+get /report-templates -H "$LEAD"
+check 23.9d "…and the list is empty again" 0 "$(json 'length')"
+
 # --- a report ---------------------------------------------------------------------
 
 section "23.2  a report drafted, kept, created and created again"

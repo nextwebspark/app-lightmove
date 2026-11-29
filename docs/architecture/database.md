@@ -651,6 +651,16 @@ answer workspace ids (the console's read and the retry pass's walk), `app_lm_cou
 counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
 `SUPER_ADMIN`.
 
+V266 is the uploaded report templates (docs/confidential-reports.md, "Uploaded templates"):
+`app_lm_report_template` (workspace, name ≤ 120, `status` DRAFT · READY, `language`, `default_attachments` jsonb as
+V264's, `current_version_id` (SET NULL), `created_by` (SET NULL)) and `app_lm_report_template_version` (workspace,
+template (cascade), `version_no` unique per template, file name, size, sha256, `original_storage_key` (the cleaned
+upload), `tagged_storage_key`, `tagged_by_hand`, `read_status` QUEUED · READING · READ · FAILED with `read_failure`,
+`hint`, `outline` jsonb (paragraph order), `mapping` jsonb (`TemplateMapping`), `font_warnings`, `requested_by`, and the
+worker's claim columns; READ requires a tagged copy and a mapping, CHECK). Forced RLS on both; their files under
+`ws/{workspace}/report-templates/`. `app_lm_report_settings.default_template_id` (SET NULL) is the template new reports
+start in. `app_lm_workspaces_with_report_templates_due(stale_before)` is the reading worker's walk.
+
 V265 lets a created confidential report hold no draft (`app_lm_confidential_report_draft_chk` now allows `CREATED`
 with a null `draft`) and indexes `(workspace_id, updated_at)` where `REVIEW` or `FAILED`: a draft unchanged for 30 days
 expires (`ConfidentialReportDraftExpiry`), going with its row where none was ever created, alone where one was.
