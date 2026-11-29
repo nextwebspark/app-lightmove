@@ -322,9 +322,10 @@ REVIEWED` with `reviewed_at` set exactly when reviewed (CHECK), the scores a jso
 score, evidence}` snapshots and the report a jsonb object — and widens the activity kinds with `ASSESSMENT_REVIEWED`.
 V136 gives it `ai_drafted` (jsonb array: the criterion match keys and `report:<section>` still holding the AI's
 untouched draft) and `ai_drafted_at`, and freezes V79's `ai_assessment` and V80's `ai_enrich_failed_at`.
-No migration carries #1469: each score gains `sources` (the drafted-from `{kind, refId, label, at}`) and
-`insufficientEvidence`, and the report an `evidence` list of `{section, sources, insufficientEvidence}`, all additive in
-the same jsonb, so a row written before reads back with none and false.
+No migration carries #1469: each score gains `sources` (the drafted-from `{kind, refId, at}`, named at read time, so
+no colleague's name is stored; a `label` an early row carries is ignored) and `insufficientEvidence`, and the report an
+`evidence` list of `{section, sources, insufficientEvidence}`, all additive in the same jsonb, so a row written before
+reads back with none and false.
 V137 adds `app_lm_project.archived_at` / `archived_by` (both or neither, by CHECK), seeds `PROJECT_ARCHIVE` to LEAD
 alone, and adds `POSITION_ARCHIVED` to the enrollment's `stop_reason` CHECK. V138 gives `app_lm_client` the same pair.
 V139 makes the org chart's `(position_id, node_id)` uniqueness a constraint checked at commit (`DEFERRABLE INITIALLY

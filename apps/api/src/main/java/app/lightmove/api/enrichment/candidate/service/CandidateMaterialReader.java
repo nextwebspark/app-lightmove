@@ -34,8 +34,8 @@ import org.springframework.stereotype.Component;
  * text of the latest file of every document a text can be read from — an image or a scan without a text layer is left
  * out — and, for the assessment alone, the transcripts of the calls the position recorded with them. Emails and phone
  * numbers are taken out of all three, and each is held to a share of the prompt, so one long file or call never crowds
- * out the rest. Each block sent leads with the id a draft cites it by; what the id names to a consultant, the note's
- * author among it, stays here and is never sent.
+ * out the rest. Each block sent leads with the id a draft cites it by; the note, call or document the id points at
+ * stays here and is never sent.
  */
 @Component
 @RequiredArgsConstructor
@@ -54,8 +54,6 @@ class CandidateMaterialReader {
     static final int LEAST_TRANSCRIPT = 2_000;
     static final String TEAM_MARK = "(your team)";
     static final String EARLIER_CALLS_LEFT_OUT = "- earlier calls left out";
-    static final String NOTE_LABEL = "Note";
-    static final String CALL_LABEL = "Call";
 
     private static final Set<String> READABLE = Stream.of(DocumentFormat.PDF, DocumentFormat.DOCX, DocumentFormat.DOC,
             DocumentFormat.TXT).map(DocumentFormat::contentType).collect(Collectors.toSet());
@@ -95,7 +93,7 @@ class CandidateMaterialReader {
     }
 
     private DocumentToRead toRead(DocumentOnFile document) {
-        return new DocumentToRead(document.documentId(), document.title(), document.category(),
+        return new DocumentToRead(document.documentId(), document.title(), document.category(), document.uploadedAt(),
                 maxCharacters -> READABLE.contains(document.file().contentType())
                         ? textOf(document, maxCharacters) : null);
     }
@@ -122,7 +120,7 @@ class CandidateMaterialReader {
             String block = heading + CallTranscriptText.keepStartAndEnd(
                     ContactRedaction.redact(turnsOf(transcript)), room);
             read.add(block);
-            sources.put(id, new EvidenceSource(EvidenceSourceKind.TRANSCRIPT, transcript.meetingId(), CALL_LABEL,
+            sources.put(id, new EvidenceSource(EvidenceSourceKind.TRANSCRIPT, transcript.meetingId(),
                     transcript.startsAt()));
             left -= block.length();
         }
@@ -172,8 +170,7 @@ class CandidateMaterialReader {
                 break;
             }
             lines.add(line);
-            sources.put(id, new EvidenceSource(EvidenceSourceKind.NOTE, note.noteId(), noteLabelOf(note),
-                    note.writtenAt()));
+            sources.put(id, new EvidenceSource(EvidenceSourceKind.NOTE, note.noteId(), note.writtenAt()));
             total += line.length();
         }
         return lines;
@@ -185,7 +182,7 @@ class CandidateMaterialReader {
         int left = MAX_DOCUMENTS;
         for (DocumentToRead document : documents) {
             String id = EvidenceSourceKind.DOCUMENT.idPrefix() + (read.size() + 1);
-            String kind = labelOf(document.category().name());
+            String kind = document.category().label();
             String heading = "=== %s · %s: %s ===\n".formatted(id, kind, document.title());
             int room = Math.min(MAX_DOCUMENT, left - heading.length() - CUT.length());
             if (room <= 0) {
@@ -198,7 +195,7 @@ class CandidateMaterialReader {
             String block = heading + cut(ContactRedaction.redact(text), room);
             read.add(block);
             sources.put(id, new EvidenceSource(EvidenceSourceKind.DOCUMENT, document.documentId(),
-                    kind + " · " + document.title(), null));
+                    document.uploadedAt()));
             left -= block.length();
         }
         return read;
@@ -212,15 +209,6 @@ class CandidateMaterialReader {
             log.info("A person document was left out of an AI run: {}", unreadable.toString());
             return null;
         }
-    }
-
-    private static String noteLabelOf(NoteOnFile note) {
-        return note.authorName() == null ? NOTE_LABEL : NOTE_LABEL + " · " + note.authorName();
-    }
-
-    private static String labelOf(String constant) {
-        String spaced = constant.replace('_', ' ').toLowerCase(Locale.ROOT);
-        return constant.length() <= 2 ? constant : Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
     }
 
     private static String cut(String text, int max) {

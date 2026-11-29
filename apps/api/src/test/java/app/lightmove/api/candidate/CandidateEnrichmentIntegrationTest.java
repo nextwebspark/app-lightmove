@@ -857,6 +857,31 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
                         "Referee: calm under board pressure", "Mobile [phone removed]")
                 .doesNotContain("hand.typed@example.com", "987654", "050 555 0199");
         assertThat(usedUnits(projectId)).containsExactly(1);
+
+        String noteId = leadership.get("sources").get(0).get("refId").asText();
+        String authorId = db.queryForObject("SELECT author_user_id::text FROM app_lm_person_note WHERE id = ?::uuid",
+                String.class, noteId);
+        String author = db.queryForObject("SELECT full_name FROM app_lm_user WHERE id = ?::uuid", String.class,
+                authorId);
+        assertThat(leadership.get("sources").get(0).get("label").asText()).isEqualTo("Note · " + author);
+        assertThat(model.lastPrompt().getUserMessage().getText()).doesNotContain(author);
+        String stored = db.queryForObject("""
+                SELECT scores::text || report::text FROM app_lm_candidate_scorecard WHERE candidate_id = ?::uuid""",
+                String.class, candidateId);
+        assertThat(stored).as("a source stores what it points at, never whose it is").contains(noteId)
+                .doesNotContain(author).doesNotContain("\"label\"");
+
+        db.update("UPDATE app_lm_user SET full_name = 'Renamed Colleague' WHERE id = ?::uuid", authorId);
+        try {
+            JsonNode reread = body(mvc.perform(get(candidatesUrl(projectId) + "/" + candidateId + "/assessment")
+                            .header("Authorization", "Bearer " + adminToken))
+                    .andExpect(status().isOk())
+                    .andReturn());
+            assertThat(reread.get("panels").get(1).get("criteria").get(0).get("sources").get(0).get("label")
+                    .asText()).as("named as the author stands today").isEqualTo("Note · Renamed Colleague");
+        } finally {
+            db.update("UPDATE app_lm_user SET full_name = ? WHERE id = ?::uuid", author, authorId);
+        }
     }
 
     @Test

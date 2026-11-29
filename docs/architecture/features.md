@@ -224,9 +224,11 @@ uncounted. A stale save is `CANDIDATE_ASSESSMENT_STALE`; it is staff-only (`WORK
 back, per competency, evidence naming its source, the ids of the material it rests on and a 0–10 score against an
 anchored rubric, and the five sections with theirs. Every block the model reads is led by an id — `P` the profile,
 `N1…` the notes, `T1…` the calls, `D1…` the documents — and `MaterialText.sources` resolves each to an
-`EvidenceSource` (kind, the note's, meeting's or document's id, a label such as "Note · Yara Haddad" built here and
-never sent, and its date), stored on the score (`CriterionScore.sources`) or the section (`ScorecardReport.evidence`)
-and drawn as the tab's **Sources** chips. **Behaviour is evidenced, never inferred** (counsel decision C5, #1469):
+`EvidenceSource` (kind, the note's, meeting's or document's id, and when the note was written, the call held or the
+file uploaded), stored on the score (`CriterionScore.sources`) or the section (`ScorecardReport.evidence`) and drawn as
+the tab's **Sources** chips. A chip's words are never stored: `EvidenceSourceNaming` resolves them on every read, in
+one batch per kind, as the note's author ("Note · Yara Haddad") and the document ("CV · …") stand today — a deleted
+note or document reads "Note" or "Document", and a renamed or erased colleague's old name is nowhere in the row. **Behaviour is evidenced, never inferred** (counsel decision C5, #1469):
 `BehaviouralEvidenceRule` drops an id the material did not hold, then a behavioural competency or the working style or
 motivation section left without a note or a call behind it holds nothing and is marked `insufficientEvidence` — with
 neither on file, the behavioural competencies are not even asked. A technical score may rest on any source (read from

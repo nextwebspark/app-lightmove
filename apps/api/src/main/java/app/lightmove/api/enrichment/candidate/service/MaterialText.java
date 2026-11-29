@@ -23,8 +23,7 @@ record MaterialText(String notes, String documents, String transcripts, int note
     /** The profile's id: it is always sent, so a draft may always cite it. */
     static final String PROFILE_ID = EvidenceSourceKind.PROFILE.idPrefix();
 
-    static final EvidenceSource PROFILE = new EvidenceSource(EvidenceSourceKind.PROFILE, null, "LinkedIn profile",
-            null);
+    static final EvidenceSource PROFILE = new EvidenceSource(EvidenceSourceKind.PROFILE, null, null);
 
     static final MaterialText NONE = new MaterialText(NONE_ON_FILE, NONE_ON_FILE, 0, 0);
 

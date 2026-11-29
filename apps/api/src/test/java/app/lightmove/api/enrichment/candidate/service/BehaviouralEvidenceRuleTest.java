@@ -28,8 +28,8 @@ class BehaviouralEvidenceRuleTest {
 
     private static final MaterialText MATERIAL = CandidateMaterialReader.withCalls(CandidateMaterialReader.written(
             List.of(new NoteOnFile(null, PersonNoteKind.GENERAL, WRITTEN, null, "Took the team through a merger.",
-                    null, "Yara Haddad")),
-            List.of(new DocumentToRead(null, "CV", PersonDocumentCategory.CV, maxCharacters -> "Led the IPO."))),
+                    null)),
+            List.of(new DocumentToRead(null, "CV", PersonDocumentCategory.CV, null, maxCharacters -> "Led the IPO."))),
             List.of(new TranscriptOnFile(null, "Interview", WRITTEN, List.of(
                     new SpokenLine(WRITTEN.plusSeconds(30), "Layla Haddad", "I moved both teams.", false)))));
 

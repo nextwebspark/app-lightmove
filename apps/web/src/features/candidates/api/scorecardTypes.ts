@@ -5,13 +5,16 @@ export type ScorecardStatus = "draft" | "reviewed";
 
 export type EvidenceSourceKind = "profile" | "note" | "transcript" | "document";
 
-/** One piece of material an AI draft rests on, as its Sources chip names it ("Note · Yara Haddad", 16 Sep). */
+/**
+ * One piece of material an AI draft rests on, as its Sources chip names it ("Note · Yara Haddad", 16 Sep). The label
+ * is named as the note's author and the document stand today: "Note" or "Document" once either is gone.
+ */
 export interface EvidenceSource {
   kind: EvidenceSourceKind;
   /** The note's, meeting's or document's id; null for the profile. */
   refId: string | null;
   label: string;
-  /** When the note was written or the call held; null for the profile and a document. */
+  /** When the note was written, the call held or the file uploaded; null for the profile. */
   at: string | null;
 }
 

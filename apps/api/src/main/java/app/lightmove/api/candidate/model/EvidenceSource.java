@@ -6,11 +6,12 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * One piece of material an AI draft cited, resolved when it was drafted: what it is, the note, call or document it
- * points at, and the words and date its chip is drawn from ("Note · Yara Haddad", 16 Sep).
+ * One piece of material an AI draft cited, as stored: what it is, the note, call or document it points at, and when.
+ * Its chip's words ("Note · Yara Haddad") are resolved each time it is read, never stored, so no colleague's name
+ * outlives a rename or an erasure; the {@code label} an earlier row stored is ignored.
  *
  * @param refId the note's, the meeting's or the document's id; null for the profile, or a call booked outside the app
  * @param at    when the note was written, the call held or the file uploaded; null for the profile
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record EvidenceSource(EvidenceSourceKind kind, UUID refId, String label, Instant at) {}
+public record EvidenceSource(EvidenceSourceKind kind, UUID refId, Instant at) {}

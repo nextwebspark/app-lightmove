@@ -17,10 +17,9 @@ import org.junit.jupiter.api.Test;
 class CandidateScorecardTest {
 
     private static final UUID CONSULTANT = UUID.randomUUID();
-    private static final EvidenceSource PROFILE =
-            new EvidenceSource(EvidenceSourceKind.PROFILE, null, "LinkedIn profile", null);
+    private static final EvidenceSource PROFILE = new EvidenceSource(EvidenceSourceKind.PROFILE, null, null);
     private static final EvidenceSource NOTE = new EvidenceSource(EvidenceSourceKind.NOTE, UUID.randomUUID(),
-            "Note · Yara Haddad", Instant.parse("2026-09-16T09:00:00Z"));
+            Instant.parse("2026-09-16T09:00:00Z"));
 
     @Test
     @DisplayName("the AI fills what nobody scored and leaves a consultant's score and words alone")

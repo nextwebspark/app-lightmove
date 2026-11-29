@@ -42,10 +42,11 @@ class CandidateMaterialReaderTest {
     @Test
     @DisplayName("two long documents share the budget: the second is cut, never dropped, and an image is left out")
     void longDocumentsShareTheBudget() {
+        DocumentOnFile reference = document("Reference", PersonDocumentCategory.REFERENCE, DocumentFormat.DOCX);
         when(material.materialOf(PROJECT, CANDIDATE)).thenReturn(new CandidateMaterial(List.of(), List.of(
                 document("CV", PersonDocumentCategory.CV, DocumentFormat.PDF),
                 document("Photo", PersonDocumentCategory.OTHER, DocumentFormat.PNG),
-                document("Reference", PersonDocumentCategory.REFERENCE, DocumentFormat.DOCX))));
+                reference)));
         when(material.open(any())).thenAnswer(call -> new ByteArrayInputStream(new byte[] {1}));
         when(textReader.readUpTo(any(), anyInt()))
                 .thenAnswer(call -> "x".repeat(Math.min(25_000, (int) call.getArgument(1))));
@@ -56,11 +57,8 @@ class CandidateMaterialReaderTest {
         assertThat(text.documents()).contains("=== D1 · CV: CV ===", "=== D2 · Reference: Reference ===")
                 .doesNotContain("Photo");
         assertThat(text.sources()).containsOnlyKeys("D1", "D2");
-        assertThat(text.sources().get("D2")).satisfies(source -> {
-            assertThat(source.kind()).isEqualTo(EvidenceSourceKind.DOCUMENT);
-            assertThat(source.label()).isEqualTo("Reference · Reference");
-            assertThat(source.refId()).isNotNull();
-        });
+        assertThat(text.sources().get("D2")).isEqualTo(new EvidenceSource(EvidenceSourceKind.DOCUMENT,
+                reference.documentId(), reference.uploadedAt()));
         assertThat(text.documents().length()).isLessThanOrEqualTo(CandidateMaterialReader.MAX_DOCUMENTS + 2);
     }
 
@@ -92,23 +90,20 @@ class CandidateMaterialReaderTest {
     }
 
     @Test
-    @DisplayName("each note is cited by its id, and what the id names — its author among it — never reaches the model")
-    void aNoteIsCitedByIdAndNamedOnlyToTheConsultant() {
+    @DisplayName("each note is cited by its id, which points back at the note and never reaches the model")
+    void aNoteIsCitedById() {
         UUID noteId = UUID.randomUUID();
         Instant written = Instant.parse("2026-09-16T09:00:00Z");
         when(material.materialOf(PROJECT, CANDIDATE)).thenReturn(new CandidateMaterial(List.of(
-                new NoteOnFile(noteId, PersonNoteKind.GENERAL, written, null, "Calm with the board.", null,
-                        "Yara Haddad"),
-                new NoteOnFile(UUID.randomUUID(), PersonNoteKind.CALL, written, null, "Spoke briefly.", null, null)),
+                new NoteOnFile(noteId, PersonNoteKind.GENERAL, written, null, "Calm with the board.", null),
+                new NoteOnFile(UUID.randomUUID(), PersonNoteKind.CALL, written, null, "Spoke briefly.", null)),
                 List.of()));
 
         MaterialText text = reader.read(PROJECT, CANDIDATE);
 
         assertThat(text.notes()).contains("- N1 [General · 16 Sep 2026] Calm with the board.",
-                "- N2 [Call · 16 Sep 2026] Spoke briefly.").doesNotContain("Yara Haddad");
-        assertThat(text.sources().get("N1"))
-                .isEqualTo(new EvidenceSource(EvidenceSourceKind.NOTE, noteId, "Note · Yara Haddad", written));
-        assertThat(text.sources().get("N2").label()).isEqualTo("Note");
+                "- N2 [Call · 16 Sep 2026] Spoke briefly.").doesNotContain(noteId.toString());
+        assertThat(text.sources().get("N1")).isEqualTo(new EvidenceSource(EvidenceSourceKind.NOTE, noteId, written));
         assertThat(text.speaksToBehaviour()).isTrue();
         assertThat(text.citable()).containsOnlyKeys("P", "N1", "N2");
     }
@@ -146,7 +141,7 @@ class CandidateMaterialReaderTest {
 
         assertThat(text.transcriptCount()).isEqualTo(1);
         assertThat(text.sources()).containsExactly(Map.entry("T1",
-                new EvidenceSource(EvidenceSourceKind.TRANSCRIPT, meetingId, "Call", start)));
+                new EvidenceSource(EvidenceSourceKind.TRANSCRIPT, meetingId, start)));
         assertThat(text.withoutTranscripts().sources()).isEmpty();
         assertThat(text.transcripts()).startsWith("=== T1 · Call: First conversation · 12 Oct 2026 ===")
                 .contains("[00:05] Yara Haddad (your team): Tell me about the IPO.",
@@ -204,7 +199,6 @@ class CandidateMaterialReaderTest {
     }
 
     private static NoteOnFile note(PersonNoteKind kind, String body, NoteOutcome outcome) {
-        return new NoteOnFile(UUID.randomUUID(), kind, Instant.parse("2026-10-01T09:00:00Z"), null, body, outcome,
-                null);
+        return new NoteOnFile(UUID.randomUUID(), kind, Instant.parse("2026-10-01T09:00:00Z"), null, body, outcome);
     }
 }

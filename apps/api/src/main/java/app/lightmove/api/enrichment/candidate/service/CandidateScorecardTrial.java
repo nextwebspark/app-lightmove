@@ -68,12 +68,12 @@ class CandidateScorecardTrial implements PromptTrial {
             List.of(new NoteOnFile(null, PersonNoteKind.CALL, Instant.parse("2026-10-14T12:00:00Z"), null,
                             "Spoke for twenty minutes. She ran the 2023 refinancing herself, USD 310m across four "
                                     + "lenders, and said the hardest part was the covenant reset.",
-                            null, null),
+                            null),
                     new NoteOnFile(null, PersonNoteKind.GENERAL, Instant.parse("2026-10-02T12:00:00Z"), null,
                             "A former colleague describes her as calm in front of the board, less patient with "
                                     + "slow teams.",
-                            null, null)),
-            List.of(new DocumentToRead(null, "Board paper, March 2024", PersonDocumentCategory.OTHER,
+                            null)),
+            List.of(new DocumentToRead(null, "Board paper, March 2024", PersonDocumentCategory.OTHER, null,
                     maxCharacters -> "Written by the candidate. Proposes a single treasury policy for the group and "
                             + "a hedging limit of 60% of forecast fuel spend."))),
             List.of(new TranscriptOnFile(null, "First interview", CALL_START, List.of(

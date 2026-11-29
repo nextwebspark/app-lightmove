@@ -1,6 +1,7 @@
 package app.lightmove.api.candidate.dto;
 
 import app.lightmove.api.candidate.model.CriterionScore;
+import app.lightmove.api.candidate.model.EvidenceSourceNames;
 import app.lightmove.api.candidate.model.ScoredCriterion;
 import java.util.List;
 import java.util.Set;
@@ -25,17 +26,19 @@ public record ScorecardCriterionResponse(
         boolean insufficientEvidence
 ) {
 
-    static ScorecardCriterionResponse of(ScoredCriterion criterion, Set<String> aiDrafted) {
+    static ScorecardCriterionResponse of(ScoredCriterion criterion, Set<String> aiDrafted,
+                                         EvidenceSourceNames names) {
         return new ScorecardCriterionResponse(criterion.panel().value(), criterion.name(),
                 criterion.description(), criterion.weight(), criterion.weightInPanel(), criterion.maxPoints(),
                 criterion.score(), criterion.points(), criterion.evidence(),
                 aiDrafted.contains(CriterionScore.keyOf(criterion.panel(), criterion.name())),
-                EvidenceSourceResponse.listOf(criterion.sources()), criterion.insufficientEvidence());
+                EvidenceSourceResponse.listOf(criterion.sources(), names), criterion.insufficientEvidence());
     }
 
-    static ScorecardCriterionResponse retired(CriterionScore score, Set<String> aiDrafted) {
+    static ScorecardCriterionResponse retired(CriterionScore score, Set<String> aiDrafted,
+                                              EvidenceSourceNames names) {
         return new ScorecardCriterionResponse(score.panel().value(), score.name(), null, score.weight(), 0, 0,
                 score.score(), 0, score.evidence(), aiDrafted.contains(score.matchKey()),
-                EvidenceSourceResponse.listOf(score.sources()), score.insufficientEvidence());
+                EvidenceSourceResponse.listOf(score.sources(), names), score.insufficientEvidence());
     }
 }

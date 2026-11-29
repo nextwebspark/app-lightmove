@@ -2133,7 +2133,7 @@ describe("CandidateDrawer", () => {
                 evidence: "Ran group treasury",
                 aiDrafted: true,
                 sources: [
-                  { kind: "document", refId: "d1", label: "CV · Fatima_CV.pdf", at: null },
+                  { kind: "document", refId: "d1", label: "CV · Fatima_CV.pdf", at: "2026-03-12T08:00:00Z" },
                   { kind: "profile", refId: null, label: "LinkedIn profile", at: null },
                 ],
               },
@@ -2156,7 +2156,7 @@ describe("CandidateDrawer", () => {
 
       const lists = await screen.findAllByRole("list", { name: "Sources" });
       expect(within(lists[0]).getAllByRole("listitem").map((chip) => chip.textContent)).toEqual([
-        "CV · Fatima_CV.pdf",
+        "CV · Fatima_CV.pdf · 12 Mar 2026",
         "LinkedIn profile",
       ]);
       expect(within(lists[1]).getByRole("listitem")).toHaveTextContent(/^Call · 14 Sep 2026$/);

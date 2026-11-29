@@ -115,8 +115,7 @@ final class AssessmentCase {
             String outcome = textOf(note, "outcome");
             notes.add(new NoteOnFile(null, kind == null ? PersonNoteKind.GENERAL : PersonNoteKind.fromValue(kind),
                     dayOf(note).atTime(NOTE_HOUR, 0).toInstant(ZoneOffset.UTC), textOf(note, "aboutPosition"),
-                    textOf(note, "body"), outcome == null ? null : ApiValueEnum.fromValue(NoteOutcome.class, outcome),
-                    null));
+                    textOf(note, "body"), outcome == null ? null : ApiValueEnum.fromValue(NoteOutcome.class, outcome)));
         }
         notes.sort(Comparator.comparing(NoteOnFile::writtenAt).reversed());
 
@@ -126,7 +125,7 @@ final class AssessmentCase {
             String text = textOf(document, "text");
             documents.add(new DocumentToRead(null, textOf(document, "title"), category == null
                     ? PersonDocumentCategory.OTHER : ApiValueEnum.fromValue(PersonDocumentCategory.class, category),
-                    maxCharacters -> text));
+                    null, maxCharacters -> text));
         }
 
         List<TranscriptOnFile> transcripts = new ArrayList<>();
