@@ -237,7 +237,7 @@ class ExecutiveSourcingIntegrationTest extends FlowTestSupport {
         assertThat(cfo.get("source").asText()).isEqualTo("ai_sourced");
         assertThat(cfo.get("triageCompanyId").asText()).isEqualTo(dpWorld);
         assertThat(cfo.get("title").asText()).isEqualTo("Chief Financial Officer at DP World Jeddah");
-        assertThat(cfo.get("nationality").isNull()).as("no model infers a nationality (#1468)").isTrue();
+        assertThat(cfo.has("nationality")).as("no door but a person records background").isFalse();
         assertThat(enrichedByOf(cfo)).isEqualTo("CONTACTOUT");
 
         JsonNode again = add(projectId, dpWorld, "risalat-rehman");

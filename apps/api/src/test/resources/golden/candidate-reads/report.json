@@ -1,104 +1,55 @@
 {
   "diversity" : {
-    "gccNationals" : 2,
-    "genderByLevel" : [ {
-      "female" : 0,
-      "level" : "Board",
-      "male" : 0,
-      "other" : 0
-    }, {
+    "genderByLevel" : [ ],
+    "genderHeldBack" : 2,
+    "genderRecorded" : {
       "female" : 1,
-      "level" : "C-Suite",
-      "male" : 0,
-      "other" : 0
-    }, {
-      "female" : 0,
-      "level" : "N-1",
       "male" : 1,
       "other" : 0
-    }, {
-      "female" : 0,
-      "level" : "N-2",
-      "male" : 0,
-      "other" : 0
-    }, {
-      "female" : 0,
-      "level" : "N-3",
-      "male" : 0,
-      "other" : 0
-    } ],
+    },
     "genderUnrecorded" : 1,
     "genderWithoutLevel" : {
       "female" : 0,
       "male" : 0,
       "other" : 0
     },
-    "levels" : [ "Board", "C-Suite", "N-1", "N-2", "N-3" ],
-    "nationalities" : [ {
-      "byLevel" : [ {
-        "count" : 0,
-        "level" : "Board"
-      }, {
-        "count" : 1,
-        "level" : "C-Suite"
-      }, {
-        "count" : 0,
-        "level" : "N-1"
-      }, {
-        "count" : 0,
-        "level" : "N-2"
-      }, {
-        "count" : 0,
-        "level" : "N-3"
-      } ],
-      "gcc" : true,
-      "nationality" : "Saudi",
-      "total" : 1,
-      "unclassified" : 0
+    "levels" : [ "C-Suite", "N-1" ],
+    "localNationalByLevel" : [ {
+      "level" : "C-Suite",
+      "split" : {
+        "ksaNationals" : 1,
+        "notConfirmed" : 0,
+        "notLocalNationals" : 0,
+        "otherGccNationals" : 0,
+        "uaeNationals" : 0
+      }
     }, {
-      "byLevel" : [ {
-        "count" : 0,
-        "level" : "Board"
-      }, {
-        "count" : 0,
-        "level" : "C-Suite"
-      }, {
-        "count" : 1,
-        "level" : "N-1"
-      }, {
-        "count" : 0,
-        "level" : "N-2"
-      }, {
-        "count" : 0,
-        "level" : "N-3"
-      } ],
-      "gcc" : false,
-      "nationality" : "Arab expat, non-GCC",
-      "total" : 1,
-      "unclassified" : 0
-    }, {
-      "byLevel" : [ {
-        "count" : 0,
-        "level" : "Board"
-      }, {
-        "count" : 0,
-        "level" : "C-Suite"
-      }, {
-        "count" : 0,
-        "level" : "N-1"
-      }, {
-        "count" : 0,
-        "level" : "N-2"
-      }, {
-        "count" : 0,
-        "level" : "N-3"
-      } ],
-      "gcc" : true,
-      "nationality" : "Emirati",
-      "total" : 1,
-      "unclassified" : 1
+      "level" : "N-1",
+      "split" : {
+        "ksaNationals" : 0,
+        "notConfirmed" : 0,
+        "notLocalNationals" : 1,
+        "otherGccNationals" : 0,
+        "uaeNationals" : 0
+      }
     } ],
-    "unknownNationality" : 0
+    "localNationals" : {
+      "ksaNationals" : 1,
+      "notConfirmed" : 0,
+      "notLocalNationals" : 1,
+      "otherGccNationals" : 0,
+      "uaeNationals" : 1
+    },
+    "nationalities" : [ {
+      "countries" : 3,
+      "countryCode" : null,
+      "folded" : true,
+      "nationality" : "Other / fewer than 3",
+      "total" : 3
+    } ],
+    "nationalityUnrecorded" : 0,
+    "otherGroupLabel" : "Other / fewer than 3",
+    "smallestGroup" : 3
   },
   "head" : {
     "executivesMapped" : 3,
@@ -167,6 +118,7 @@
       "female" : 1,
       "gccNationals" : 1,
       "interested" : 1,
+      "localNationalConfirmed" : 1,
       "medianPackage" : 370000,
       "point" : null,
       "recordedGender" : 1
@@ -181,6 +133,7 @@
       "female" : 0,
       "gccNationals" : 0,
       "interested" : 0,
+      "localNationalConfirmed" : 1,
       "medianPackage" : null,
       "point" : null,
       "recordedGender" : 1
@@ -192,6 +145,7 @@
       "female" : 0,
       "gccNationals" : 1,
       "interested" : 0,
+      "localNationalConfirmed" : 1,
       "medianPackage" : null,
       "point" : null,
       "recordedGender" : 0
@@ -246,7 +200,6 @@
       "fixed" : 320000,
       "fullName" : "Yasmin El-Sayed",
       "id" : "<candidate:yasmin@cfo>",
-      "nationality" : "Saudi",
       "status" : "interested",
       "statusLabel" : "Screening arranged",
       "title" : "CFO",
@@ -255,6 +208,13 @@
     "fixedBand" : {
       "high" : 300000,
       "low" : 240000
+    },
+    "localNationalPay" : {
+      "gccMedian" : null,
+      "gccNationals" : 1,
+      "notLocalMedian" : null,
+      "notLocalNationals" : 0,
+      "reliableFrom" : 5
     },
     "otherCurrency" : 1,
     "packageBand" : {

@@ -84,7 +84,7 @@ class PublicApiReadIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("contacts, compensation, gender and nationality are null without their own scopes, a model's unconfirmed guess is null, and notes are never sent")
+    @DisplayName("contacts, compensation and background are null without their own scopes, a model's unconfirmed guess is null, and notes are never sent")
     void personalDataNeedsItsOwnScope() throws Exception {
         String admin = adminOf(domain);
         String projectId = project(admin, "Chief Financial Officer");
@@ -100,7 +100,8 @@ class PublicApiReadIntegrationTest extends FlowTestSupport {
                                  "note":"Prefers a call after six"}""".formatted(companyId)))
                 .andExpect(status().isCreated());
         db.update("""
-                update app_lm_person set gender = 'FEMALE', nationality = 'Emirati', seniority_level = 'N_MINUS_1',
+                update app_lm_person set gender = 'FEMALE', nationality = 'AE', local_national = 'UAE_NATIONAL',
+                    seniority_level = 'N_MINUS_1',
                     ai_inferred_fields = '["seniority"]'
                 where workspace_id = (select workspace_id from app_lm_project where id = ?::uuid)""", projectId);
         String url = PROJECTS + "/" + projectId + "/candidates";
@@ -115,6 +116,7 @@ class PublicApiReadIntegrationTest extends FlowTestSupport {
         assertThat(plain.get("compensation").isNull()).isTrue();
         assertThat(plain.get("gender").isNull()).as("gender needs candidates.demographics:read").isTrue();
         assertThat(plain.get("nationality").isNull()).isTrue();
+        assertThat(plain.get("localNational").isNull()).isTrue();
         assertThat(plain.has("customFields") || plain.has("aiInferredFields") || plain.has("note")).isFalse();
         assertThat(plainResult.getResponse().getContentAsString()).doesNotContain("Prefers a call");
 
@@ -123,7 +125,8 @@ class PublicApiReadIntegrationTest extends FlowTestSupport {
                  "candidates.demographics:read"]}"""),
                 url, 200).at("/data/0");
         assertThat(full.get("gender").asText()).isEqualTo("female");
-        assertThat(full.get("nationality").asText()).isEqualTo("Emirati");
+        assertThat(full.get("nationality").asText()).as("citizenship, as its ISO code").isEqualTo("AE");
+        assertThat(full.get("localNational").asText()).isEqualTo("uae_national");
         assertThat(full.get("seniority").isNull()).as("still the model's unconfirmed guess").isTrue();
         assertThat(full.at("/contacts/emails/0/address").asText()).isEqualTo("layla@acwa.example");
         assertThat(full.at("/contacts/emails/0/kind").asText()).isEqualTo("work");
@@ -138,7 +141,7 @@ class PublicApiReadIntegrationTest extends FlowTestSupport {
                 {"name":"Stale","scopes":["candidates:read","candidates.demographics:read"]}"""), url, 200)
                 .at("/data/0");
         assertThat(stale.get("gender").isNull()).as("a gender still flagged as the AI's never leaves (#1468)").isTrue();
-        assertThat(stale.get("nationality").asText()).isEqualTo("Emirati");
+        assertThat(stale.get("nationality").asText()).isEqualTo("AE");
     }
 
     @Test

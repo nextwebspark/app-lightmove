@@ -652,8 +652,7 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         capture(projectId, "Sample Person", "sample-profile");
 
         JsonNode researched = firstCandidateOf(projectId);
-        assertThat(researched.get("nationality").isNull()).isTrue();
-        assertThat(researched.get("gender").isNull()).isTrue();
+        assertNoBackground(researched);
         assertThat(researched.get("yearsExperience").asInt()).isEqualTo(14);
         assertThat(researched.get("seniority").asText()).isEqualTo("N-1");
         assertThat(researched.get("aiInferredFields")).extracting(JsonNode::asText)
@@ -691,7 +690,7 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         captureWith(projectId, "\"yearsExperience\":20,\"seniority\":\"C-Suite\"");
 
         JsonNode researched = firstCandidateOf(projectId);
-        assertThat(researched.get("nationality").isNull()).as("an empty nationality is no reason to ask").isTrue();
+        assertNoBackground(researched);
         assertThat(researched.get("aiInferredFields")).isEmpty();
         assertThat(model.prompts()).isEmpty();
     }
@@ -744,8 +743,7 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isOk())
                 .andReturn());
 
-        assertThat(filled.get("nationality").isNull()).isTrue();
-        assertThat(filled.get("gender").isNull()).isTrue();
+        assertNoBackground(filled);
         assertThat(filled.get("aiInferredFields")).hasSize(2);
         assertThat(model.prompts()).hasSize(1).allSatisfy(sent ->
                 assertThat(sent.getUserMessage().getText()).contains("Hand Typed", "Group CFO",
@@ -774,8 +772,7 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isOk())
                 .andReturn());
 
-        assertThat(filled.get("gender").isNull()).isTrue();
-        assertThat(filled.get("nationality").isNull()).isTrue();
+        assertNoBackground(filled);
         assertThat(filled.get("aiInferredFields")).extracting(JsonNode::asText)
                 .containsExactlyInAnyOrder("yearsExperience", "seniority");
         assertThat(model.prompts()).hasSize(1);
@@ -1129,5 +1126,13 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
                                 {"clientId":"%s","positionTitle":"%s"}
                                 """.formatted(clientId, positionTitle)))
                 .andReturn()).get("id").asText();
+    }
+
+    /** Background is the team's record alone: no research or model answer writes any of it (#1468). */
+    private void assertNoBackground(JsonNode candidate) {
+        assertThat(candidate.has("nationality")).as("background never rides the candidate read").isFalse();
+        assertThat(db.queryForMap("select gender, nationality, local_national from app_lm_person where id = ?::uuid",
+                candidate.get("personId").asText()))
+                .containsEntry("gender", null).containsEntry("nationality", null).containsEntry("local_national", null);
     }
 }

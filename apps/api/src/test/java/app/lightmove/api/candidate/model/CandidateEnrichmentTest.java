@@ -234,11 +234,12 @@ class CandidateEnrichmentTest {
     @Test
     @DisplayName("a gender or nationality the AI flagged before #1468 becomes the researcher's once they change it")
     void changingARetiredGuessClearsItsFlag() {
-        Person person = captured(detailsWithBackground("Emirati", Gender.MALE, null, null));
+        Person person = captured(detailsWithBackground(null, null));
+        person.recordBackground(null, "AE", Gender.MALE);
         ReflectionTestUtils.setField(person, "aiInferredFields",
                 new HashSet<>(Set.of(RetiredInference.GENDER, RetiredInference.NATIONALITY)));
 
-        person.describe(detailsWithBackground("Emirati", Gender.FEMALE, null, null), ContactSource.MANUAL);
+        person.recordBackground(LocalNational.UAE_NATIONAL, "AE", Gender.FEMALE);
 
         assertThat(person.getAiInferredFields()).as("the unchanged nationality stays a guess")
                 .containsExactly(RetiredInference.NATIONALITY);

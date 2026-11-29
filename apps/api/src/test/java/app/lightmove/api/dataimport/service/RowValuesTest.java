@@ -2,6 +2,8 @@ package app.lightmove.api.dataimport.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.lightmove.api.candidate.constant.Gender;
+import app.lightmove.api.candidate.constant.LocalNational;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -21,13 +23,41 @@ class RowValuesTest {
     @Test
     @DisplayName("a gender is read from the spellings files carry, whatever their case or punctuation")
     void genderSpellingsFold() {
-        assertThat(RowValues.gender("Female")).isEqualTo("female");
-        assertThat(RowValues.gender(" F ")).isEqualTo("female");
-        assertThat(RowValues.gender("woman")).isEqualTo("female");
-        assertThat(RowValues.gender("M")).isEqualTo("male");
-        assertThat(RowValues.gender("MALE")).isEqualTo("male");
-        assertThat(RowValues.gender("Non-binary")).isEqualTo("other");
-        assertThat(RowValues.gender("other")).isEqualTo("other");
+        assertThat(RowValues.gender("Female")).isEqualTo(Gender.FEMALE);
+        assertThat(RowValues.gender(" F ")).isEqualTo(Gender.FEMALE);
+        assertThat(RowValues.gender("woman")).isEqualTo(Gender.FEMALE);
+        assertThat(RowValues.gender("M")).isEqualTo(Gender.MALE);
+        assertThat(RowValues.gender("MALE")).isEqualTo(Gender.MALE);
+        assertThat(RowValues.gender("Non-binary")).isEqualTo(Gender.OTHER);
+        assertThat(RowValues.gender("other")).isEqualTo(Gender.OTHER);
+    }
+
+    @Test
+    @DisplayName("a nationality is read as citizenship from a code, a country or a demonym; an origin label is not one")
+    void nationalityIsReadAsACountryCode() {
+        assertThat(RowValues.nationality("Emirati")).isEqualTo("AE");
+        assertThat(RowValues.nationality(" saudi arabian ")).isEqualTo("SA");
+        assertThat(RowValues.nationality("United Kingdom")).isEqualTo("GB");
+        assertThat(RowValues.nationality("British")).isEqualTo("GB");
+        assertThat(RowValues.nationality("EG")).isEqualTo("EG");
+        assertThat(RowValues.nationality("in")).as("a lower-case code is a word").isNull();
+        assertThat(RowValues.nationality("Western expat")).isNull();
+        assertThat(RowValues.nationality("Martian")).isNull();
+        assertThat(RowValues.nationality("  ")).isNull();
+    }
+
+    @Test
+    @DisplayName("local-national status is read from its own labels, a Gulf demonym or a plain no")
+    void localNationalIsReadFromItsLabels() {
+        assertThat(RowValues.localNational("UAE national")).isEqualTo(LocalNational.UAE_NATIONAL);
+        assertThat(RowValues.localNational("emirati")).isEqualTo(LocalNational.UAE_NATIONAL);
+        assertThat(RowValues.localNational("KSA")).isEqualTo(LocalNational.KSA_NATIONAL);
+        assertThat(RowValues.localNational("Other GCC national")).isEqualTo(LocalNational.OTHER_GCC_NATIONAL);
+        assertThat(RowValues.localNational("Omani")).isEqualTo(LocalNational.OTHER_GCC_NATIONAL);
+        assertThat(RowValues.localNational("Not a local national")).isEqualTo(LocalNational.NOT_LOCAL_NATIONAL);
+        assertThat(RowValues.localNational("No")).isEqualTo(LocalNational.NOT_LOCAL_NATIONAL);
+        assertThat(RowValues.localNational("Yes")).as("yes names no Gulf country").isNull();
+        assertThat(RowValues.localNational("Egyptian")).isNull();
     }
 
     @Test
