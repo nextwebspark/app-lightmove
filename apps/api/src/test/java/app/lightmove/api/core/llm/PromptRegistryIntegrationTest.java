@@ -6,11 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.StubChatModel;
-import app.lightmove.api.candidate.service.CandidateShortlistService;
+import app.lightmove.api.TestProsePrompt;
 import app.lightmove.api.core.llm.constant.PromptKind;
 import app.lightmove.api.core.llm.model.BundledPrompt;
 import app.lightmove.api.core.llm.model.ServedPrompt;
 import app.lightmove.api.core.llm.service.BundledPrompts;
+import app.lightmove.api.core.llm.service.LlmCallPolicy;
+import app.lightmove.api.core.llm.service.PromptCalls;
 import app.lightmove.api.core.llm.service.PromptRegistryStore;
 import app.lightmove.api.core.llm.service.PromptRegistrySync;
 import app.lightmove.api.core.llm.service.PromptSource;
@@ -24,8 +26,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CyclicBarrier;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
@@ -40,7 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 })
 class PromptRegistryIntegrationTest {
 
-    private static final String SHORTLIST = "recruiter-shortlist";
+    private static final String PROSE_PROMPT = TestProsePrompt.PROMPT_ID;
 
     @Autowired BundledPrompts bundled;
     @Autowired PromptSource prompts;
@@ -49,14 +53,23 @@ class PromptRegistryIntegrationTest {
     @Autowired PromptRegistryStore store;
     @Autowired PlatformConfigReload reload;
     @Autowired TransactionTemplate transactions;
-    @Autowired CandidateShortlistService shortlist;
+    @Autowired ChatClient chatClient;
+    @Autowired PromptCalls promptCalls;
+    @Autowired LlmCallPolicy llmCalls;
     @Autowired StubChatModel model;
     @Autowired JdbcTemplate app;
     @Autowired @FixtureJdbc JdbcTemplate db;
 
+    private TestProsePrompt prose;
+
+    @BeforeEach
+    void callTheProsePrompt() {
+        prose = new TestProsePrompt(chatClient, promptCalls, llmCalls);
+    }
+
     @AfterEach
-    void serveTheShippedShortlistPromptAgain() {
-        db.update("DELETE FROM app_lm_platform_prompt_label WHERE prompt_id = ?", SHORTLIST);
+    void serveTheShippedProsePromptAgain() {
+        db.update("DELETE FROM app_lm_platform_prompt_label WHERE prompt_id = ?", PROSE_PROMPT);
         sync.sync(bundled.all());
         registry.reload();
         model.reset();
@@ -67,7 +80,7 @@ class PromptRegistryIntegrationTest {
     void everyPromptIsServedAsShipped() {
         List<BundledPrompt> shipped = bundled.all();
 
-        assertThat(shipped).hasSizeGreaterThanOrEqualTo(16);
+        assertThat(shipped).hasSizeGreaterThanOrEqualTo(15);
         for (BundledPrompt prompt : shipped) {
             ServedPrompt served = prompts.current(prompt.promptId(), PromptKind.PROSE);
             assertThat(served.body()).as(prompt.promptId()).isEqualTo(prompt.body());
@@ -109,14 +122,14 @@ class PromptRegistryIntegrationTest {
     @Test
     @DisplayName("another revision moving production to its own shipped text changes nothing this build serves")
     void anotherRevisionsShippedTextIsNotServedHere() {
-        int shipped = productionOf(SHORTLIST);
+        int shipped = productionOf(PROSE_PROMPT);
 
-        sync.sync(List.of(shippedAs(SHORTLIST, "Another revision's shortlist prompt.")));
+        sync.sync(List.of(shippedAs(PROSE_PROMPT, "Another revision's prose prompt.")));
         registry.reload();
 
-        assertThat(productionOf(SHORTLIST)).isNotEqualTo(shipped);
-        ServedPrompt served = prompts.current(SHORTLIST, PromptKind.PROSE);
-        assertThat(served.body()).isEqualTo(bundled.bodyOf(SHORTLIST));
+        assertThat(productionOf(PROSE_PROMPT)).isNotEqualTo(shipped);
+        ServedPrompt served = prompts.current(PROSE_PROMPT, PromptKind.PROSE);
+        assertThat(served.body()).isEqualTo(bundled.bodyOf(PROSE_PROMPT));
         assertThat(served.version()).isEqualTo(shipped);
     }
 
@@ -136,18 +149,18 @@ class PromptRegistryIntegrationTest {
     @Test
     @DisplayName("a version put live serves on an instance the notification reached, with no timed check")
     void aVersionPutLiveServesOnceTheNotificationArrives() {
-        int shipped = productionOf(SHORTLIST);
-        prompts.current(SHORTLIST, PromptKind.PROSE);
-        insertEdited(SHORTLIST, shipped + 200, "Weigh the candidate, at once.", null, null);
+        int shipped = productionOf(PROSE_PROMPT);
+        prompts.current(PROSE_PROMPT, PromptKind.PROSE);
+        insertEdited(PROSE_PROMPT, shipped + 200, "Answer at once.", null, null);
 
         transactions.executeWithoutResult(status -> {
-            store.moveProduction(SHORTLIST, shipped, shipped + 200, null, "tested");
+            store.moveProduction(PROSE_PROMPT, shipped, shipped + 200, null, "tested");
             reload.bump(RegistryPromptSource.SCOPE);
         });
 
         Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
-                assertThat(prompts.current(SHORTLIST, PromptKind.PROSE).body())
-                        .isEqualTo("Weigh the candidate, at once."));
+                assertThat(prompts.current(PROSE_PROMPT, PromptKind.PROSE).body())
+                        .isEqualTo("Answer at once."));
     }
 
     @Test
@@ -173,25 +186,25 @@ class PromptRegistryIntegrationTest {
     @Test
     @DisplayName("a version put live serves on an instance that only re-read the version numbers, model included")
     void aVersionPutLiveServesAfterTheBackstopCheck() {
-        int shipped = productionOf(SHORTLIST);
-        prompts.current(SHORTLIST, PromptKind.PROSE);
-        insertEdited(SHORTLIST, shipped + 100, "Weigh the candidate, briefly.", "gemini-3.8-flash",
+        int shipped = productionOf(PROSE_PROMPT);
+        prompts.current(PROSE_PROMPT, PromptKind.PROSE);
+        insertEdited(PROSE_PROMPT, shipped + 100, "Answer briefly.", "gemini-3.8-flash",
                 "{\"temperature\": 0.3}");
 
         transactions.executeWithoutResult(status -> {
-            store.moveProduction(SHORTLIST, shipped, shipped + 100, null, "tested");
+            store.moveProduction(PROSE_PROMPT, shipped, shipped + 100, null, "tested");
             reload.bump(RegistryPromptSource.SCOPE);
         });
         reload.recheck();
 
-        ServedPrompt served = prompts.current(SHORTLIST, PromptKind.PROSE);
-        assertThat(served.body()).isEqualTo("Weigh the candidate, briefly.");
+        ServedPrompt served = prompts.current(PROSE_PROMPT, PromptKind.PROSE);
+        assertThat(served.body()).isEqualTo("Answer briefly.");
         assertThat(served.version()).isEqualTo(shipped + 100);
         assertThat(served.modelId()).isEqualTo("gemini-3.8-flash");
         assertThat(served.settings().temperature()).isEqualTo(0.3);
 
-        shortlist.shortlist("a brief", "a profile");
-        assertThat(model.lastPrompt().getSystemMessage().getText()).isEqualTo("Weigh the candidate, briefly.");
+        prose.ask("Which sector is the brief in?");
+        assertThat(model.lastPrompt().getSystemMessage().getText()).isEqualTo("Answer briefly.");
         assertThat(model.lastPrompt().getOptions().getModel()).isEqualTo("gemini-3.8-flash");
         assertThat(model.lastPrompt().getOptions().getTemperature()).isEqualTo(0.3);
     }
@@ -199,14 +212,14 @@ class PromptRegistryIntegrationTest {
     @Test
     @DisplayName("every call is counted against the version that answered it, in counts and tokens only")
     void everyCallIsCountedAgainstItsVersion() {
-        int version = productionOf(SHORTLIST);
-        Map<String, Object> before = countsOf(SHORTLIST, version);
+        int version = productionOf(PROSE_PROMPT);
+        Map<String, Object> before = countsOf(PROSE_PROMPT, version);
 
-        shortlist.shortlist("a brief", "a profile");
-        shortlist.shortlist("a brief", "a profile");
-        shortlist.shortlist("a brief", "a profile");
+        prose.ask("Which sector is the brief in?");
+        prose.ask("Which sector is the brief in?");
+        prose.ask("Which sector is the brief in?");
 
-        Map<String, Object> after = countsOf(SHORTLIST, version);
+        Map<String, Object> after = countsOf(PROSE_PROMPT, version);
         assertThat(delta(before, after, "calls")).isEqualTo(3);
         assertThat(delta(before, after, "input_tokens")).isEqualTo(3L * StubChatModel.PROMPT_TOKENS);
         assertThat(delta(before, after, "output_tokens")).isEqualTo(3L * StubChatModel.COMPLETION_TOKENS);
@@ -217,7 +230,7 @@ class PromptRegistryIntegrationTest {
     void aFailedCountDoesNotFailTheCall() {
         db.execute("ALTER TABLE app_lm_platform_prompt_call_daily RENAME TO app_lm_platform_prompt_call_daily_away");
         try {
-            assertThat(shortlist.shortlist("a brief", "a profile")).isNotBlank();
+            assertThat(prose.ask("Which sector is the brief in?")).isNotBlank();
         } finally {
             db.execute("ALTER TABLE app_lm_platform_prompt_call_daily_away RENAME TO app_lm_platform_prompt_call_daily");
         }
@@ -231,7 +244,8 @@ class PromptRegistryIntegrationTest {
             registry.reload();
 
             Integer answeredAfterTheRead = transactions.execute(status -> {
-                assertThat(prompts.current(SHORTLIST, PromptKind.PROSE).body()).isEqualTo(bundled.bodyOf(SHORTLIST));
+                assertThat(prompts.current(PROSE_PROMPT, PromptKind.PROSE).body())
+                        .isEqualTo(bundled.bodyOf(PROSE_PROMPT));
                 return app.queryForObject("SELECT 1", Integer.class);
             });
 

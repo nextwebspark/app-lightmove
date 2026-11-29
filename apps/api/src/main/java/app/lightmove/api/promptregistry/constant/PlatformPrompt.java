@@ -34,8 +34,6 @@ public enum PlatformPrompt {
             "Proposes years of experience and seniority from a profile.", PromptKind.STRUCTURED, true),
     SOURCING_SEARCH_WORDS("executive-sourcing-words", "Sourcing search words",
             "Turns a brief into the words a people search uses.", PromptKind.STRUCTURED),
-    SHORTLIST("recruiter-shortlist", "Shortlist",
-            "Ranks the people found for a company against the brief.", PromptKind.PROSE),
     IMPORT_COLUMN_MAPPING("import-column-mapping", "Import column mapping",
             "Matches a spreadsheet's columns to Uncava's fields.", PromptKind.STRUCTURED),
     POSITION_DETAILS("position-extract-details", "Position details",
