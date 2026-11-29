@@ -7,7 +7,6 @@ import app.lightmove.api.core.pdf.service.UnconfiguredPdfConverter;
 import app.lightmove.api.core.storage.constant.DocumentFormat;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -32,6 +31,7 @@ public class RecordingPdfConverter implements PdfConverter {
     private static final Map<DocumentFormat, byte[]> ANSWERS = new EnumMap<>(DocumentFormat.class);
 
     private final List<DocumentFormat> converted = new CopyOnWriteArrayList<>();
+    private volatile byte[] lastSource;
     private volatile ErrorCode refusal;
     private volatile PdfConverter standIn;
 
@@ -52,7 +52,13 @@ public class RecordingPdfConverter implements PdfConverter {
     public void reset() {
         refusal = null;
         standIn = null;
+        lastSource = null;
         converted.clear();
+    }
+
+    /** The last file converted, as it was handed over. */
+    public byte[] lastSource() {
+        return lastSource;
     }
 
     public List<DocumentFormat> converted() {
@@ -75,7 +81,7 @@ public class RecordingPdfConverter implements PdfConverter {
             throw ApiException.of(refusal);
         }
         try {
-            source.transferTo(OutputStream.nullOutputStream());
+            lastSource = source.readAllBytes();
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }

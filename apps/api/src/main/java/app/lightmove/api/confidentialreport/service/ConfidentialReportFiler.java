@@ -25,7 +25,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** A settled draft drawn into Standard, with the package and scores as they are now, and filed in Documents. */
+/** A draft drawn into Standard, with the package and scores as they are now: filed in Documents, or for a preview. */
 @Component
 @RequiredArgsConstructor
 class ConfidentialReportFiler {
@@ -81,9 +81,17 @@ class ConfidentialReportFiler {
 
     /** "Fatima_Al_Mazrouei_Confidential_report.docx", as the mockup names it. */
     static String fileNameOf(String candidateName) {
+        return stemOf(candidateName) + ".docx";
+    }
+
+    static String previewFileNameOf(String candidateName) {
+        return stemOf(candidateName) + "_preview.pdf";
+    }
+
+    private static String stemOf(String candidateName) {
         String stem = candidateName.strip().replaceAll("\\s+", "_");
         return (stem.length() > LONGEST_FILE_STEM ? stem.substring(0, LONGEST_FILE_STEM) : stem)
-                + "_Confidential_report.docx";
+                + "_Confidential_report";
     }
 
     private ReportPosition positionOf(UUID workspaceId, UUID projectId) {
