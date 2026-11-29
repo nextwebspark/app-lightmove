@@ -11,9 +11,8 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * An executive paired with their universe company, where there is one — the pairing that gives an
- * executive a sector, done here so {@code triagecompany} never learns people exist. {@code demographics} is what the
- * team recorded, read through {@code PersonBackgroundService} since {@code CandidateResponse} never carries it.
+ * An executive paired with their universe company, if any, so {@code triagecompany} never learns people exist, and
+ * with the background the team recorded, which {@code CandidateResponse} never carries.
  */
 public record ExecutiveRow(CandidateResponse executive, TriageCompanyResponse company, int interestedFrom,
                            PersonDemographics demographics) {
