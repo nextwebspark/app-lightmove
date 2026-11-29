@@ -106,9 +106,12 @@ context still holds when the transaction commits and its after-commit listeners 
   so a workspace restored in its grace period keeps its authors.
 
 ### Phase 2 — Migration engine MVP + spreadsheets
-The first phase that migrates a real customer. Loads into **today's** tables; everything else is deferred.
+The first phase that migrates a real customer. Loads into **today's** tables; everything else is deferred. It ships in
+four parts, each deployable alone; [migration-console.md](migration-console.md) is the flow and says which part
+holds what.
 - [ ] M8 Platform-console migration screens (mockup): create migration, upload, map, dry run, reconcile, sign off, go live
-- [ ] M3 Staging tables with forced RLS
+  — part 1 has create, upload and check
+- [x] M3 Staging tables with forced RLS: `app_lm_migration_staged_record` (V264, part 1)
 - [ ] M4 Mapping: fields, statuses and stages (F22), exit reasons, users (F3), tags, custom columns
 - [ ] M5 Loader: people on positions, contacts, notes, documents, tasks, tags, scorecards
 - [ ] M6 Sandbox dry run, reconcile report, recorded sign-off

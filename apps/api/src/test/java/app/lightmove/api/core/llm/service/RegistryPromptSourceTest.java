@@ -230,6 +230,6 @@ class RegistryPromptSourceTest {
         return new LightMoveProperties(null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null,
-                new AiSettings(new PromptRegistrySettings(enabled)), null);
+                new AiSettings(new PromptRegistrySettings(enabled)), null, null);
     }
 }

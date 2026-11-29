@@ -50,6 +50,18 @@ describe("apiClient", () => {
     expect(init.credentials).toBe("include");
   });
 
+  it("sends a Blob as its raw bytes, never as JSON", async () => {
+    setAccessToken("token-abc");
+    fetchMock.mockResolvedValueOnce({ ok: true, status: 204, headers: new Headers() } as Response);
+    const part = new Blob(["zip bytes"]);
+
+    await request("/platform/migrations/m1/uploads/u1/parts/0", { method: "PUT", body: part });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.body).toBe(part);
+    expect(init.headers["Content-Type"]).toBe("application/octet-stream");
+  });
+
   it("refreshes once on a 401 and retries the original request", async () => {
     setAccessToken("expired");
 

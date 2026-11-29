@@ -901,3 +901,16 @@ became, with the source's created and updated dates, `imported_at` (the first lo
 it) and `last_loaded_at`; `person_id` cascades it away with the person, and a `PERSON` record must name itself there. `app_lm_former_colleague` ties a `FORMER_COLLEAGUE` user (the new third `kind`) to its workspace and source
 user. The user CHECK holds it to an address under `former.uncava.invalid` and no password, as V251 does for `SERVICE`,
 so a placeholder blocks nobody's real address. Both tables are under forced RLS. No existing CHECK is relaxed.
+
+V264 is the migration console's first part (`docs/migration-console.md`, `docs/data-migration.md` Phase 2: M3, M8).
+`app_lm_migration` is console data with no `workspace_id`, like V248's notice: the firm's workspace
+(`firm_workspace_id`), its sandbox (`sandbox_workspace_id`), the migration's own `SERVICE` account (one per migration),
+the source system and label, and the uploaded bundle's state (`NONE`, `UPLOADING`, `QUEUED`, `CHECKING`, `PASSED`,
+`PROBLEMS`, `FAILED`), name, size, SHA-256 and the check's `report` (counts and problems by place and code, never a
+value), with the check's claim (`check_attempts`, `check_claimed_at`). `ref_number` gives the console's `M-0012`.
+`app_lm_migration_part` records each arrived part of an upload by number and size; the bytes are stored under the
+firm's documents (`ws/{firm}/migrations/{id}/bundle/{uploadId}/`). `app_lm_migration_staged_record` is the staging
+table (M3): every record of a checked bundle as JSON, under the firm's `workspace_id` with forced RLS, unique by
+`(migration_id, entity, source_id)`, `PENDING` until a load gives it `LOADED`, `DEFERRED` or `REJECTED` with a
+reason. `app_lm_workspace.sandbox_for` names the firm a migration's sandbox stands in for. It seeds the
+`MIGRATION_MANAGE` platform action to `SUPER_ADMIN`.

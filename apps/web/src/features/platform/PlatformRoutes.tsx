@@ -9,6 +9,8 @@ import EvalCalibrationPage from "./evals/pages/EvalCalibrationPage";
 import EvalDatasetPage from "./evals/pages/EvalDatasetPage";
 import EvalRunPage from "./evals/pages/EvalRunPage";
 import EvalsPage from "./evals/pages/EvalsPage";
+import MigrationPage from "./migrations/pages/MigrationPage";
+import MigrationsPage from "./migrations/pages/MigrationsPage";
 import { PlatformLayout } from "./PlatformLayout";
 import { PLATFORM_HOME, visiblePlatformSections } from "./platformSections";
 import PromptListPage from "./prompts/pages/PromptListPage";
@@ -44,6 +46,10 @@ export default function PlatformRoutes() {
         <Route element={<RequirePlatformAction action="SUBPROCESSOR_NOTICE_MANAGE"><Outlet /></RequirePlatformAction>}>
           <Route path="subprocessors" element={<SubprocessorNoticesPage />} />
           <Route path="subprocessors/:noticeId" element={<SubprocessorNoticePage />} />
+        </Route>
+        <Route element={<RequirePlatformAction action="MIGRATION_MANAGE"><Outlet /></RequirePlatformAction>}>
+          <Route path="migrations" element={<MigrationsPage />} />
+          <Route path="migrations/:migrationId" element={<MigrationPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

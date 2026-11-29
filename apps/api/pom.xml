@@ -27,6 +27,7 @@
 		<logstash-encoder.version>8.1</logstash-encoder.version>
 		<commons-csv.version>1.14.1</commons-csv.version>
 		<poi.version>5.4.1</poi.version>
+		<commons-compress.version>1.27.1</commons-compress.version>
 		<pdfbox.version>3.0.5</pdfbox.version>
 		<commonmark.version>0.30.0</commonmark.version>
 		<jsoup.version>1.23.2</jsoup.version>
@@ -241,6 +242,14 @@
 			<groupId>org.apache.poi</groupId>
 			<artifactId>poi-ooxml</artifactId>
 			<version>${poi.version}</version>
+		</dependency>
+		<!-- A migration bundle read where it is stored (migration/service/StoredBundleChannel): its ZipFile takes a
+		     seekable channel, so a 2 GB bundle is checked without an instance holding it. The version poi-ooxml
+		     brings. -->
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-compress</artifactId>
+			<version>${commons-compress.version}</version>
 		</dependency>
 
 		<!-- Reading an attached position description. PDFBox 3's API is Loader.loadPDF(byte[]),

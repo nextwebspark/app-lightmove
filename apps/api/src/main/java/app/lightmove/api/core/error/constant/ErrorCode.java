@@ -134,6 +134,24 @@ public enum ErrorCode {
     SUBPROCESSOR_NOTICE_CLOSED(HttpStatus.CONFLICT,
             "This change has already taken effect, so it can no longer be objected to"),
 
+    /** A migration names a workspace that is deleted, suspended or itself a sandbox. */
+    MIGRATION_FIRM_NOT_ELIGIBLE(HttpStatus.CONFLICT, "That workspace cannot take a migration"),
+
+    /** A part or a finish for an upload that was never started, was replaced, or has already finished. */
+    MIGRATION_UPLOAD_NOT_OPEN(HttpStatus.CONFLICT, "This upload is no longer open. Choose the file again"),
+
+    /** Larger than {@code lightmove.migration.max-bundle-size}, said at the start or found as the parts arrive. */
+    MIGRATION_BUNDLE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "That file is larger than a migration takes"),
+
+    /** A part of the wrong size: every part but the last is exactly the part size. */
+    MIGRATION_PART_INVALID(HttpStatus.BAD_REQUEST, "Part of the file did not arrive whole. Choose the file again"),
+
+    /** A finish while parts are missing, or their sizes add up to another size than the one the upload started with. */
+    MIGRATION_UPLOAD_INCOMPLETE(HttpStatus.CONFLICT, "Some of the file has not arrived. Choose the file again"),
+
+    /** A new upload while the last one is being checked: the check would stage a file that is no longer there. */
+    MIGRATION_CHECK_RUNNING(HttpStatus.CONFLICT, "The file is being checked. Upload another once the check is done"),
+
     /** Account deletion, by a person with no password: the proof is a sign-in moments ago, as for two-factor. */
     ACCOUNT_SIGN_IN_AGAIN(HttpStatus.CONFLICT, "Sign in again, then delete your account within 10 minutes"),
 

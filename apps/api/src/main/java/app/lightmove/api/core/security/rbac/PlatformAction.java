@@ -28,5 +28,8 @@ public enum PlatformAction {
     PLATFORM_SETTINGS_MANAGE,
 
     /** Publish a sub-processor change, which emails every workspace's admins, and read the objections to it. */
-    SUBPROCESSOR_NOTICE_MANAGE
+    SUBPROCESSOR_NOTICE_MANAGE,
+
+    /** Run a firm's data migration: create it, upload and check its export, and load it into its sandbox. */
+    MIGRATION_MANAGE
 }

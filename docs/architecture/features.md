@@ -919,6 +919,15 @@ drawn whether or not the deployment offers the people controls), which the email
 `SUBPROCESSOR_NOTICE_CLOSED`. The console lists each notice with counts and reads one notice's objections workspace by
 workspace — its one tenant read (`docs/platform-console.md`).
 
+**Migrations** (`migration`, V264; `docs/migration-console.md`, `docs/data-migration.md` Phase 2). A super admin starts
+a firm's migration from **Platform → Migrations** (`features/platform/migrations`, `/platform/migrations`): the firm's
+workspace, the source system and a label. It makes the migration's own service account and founds a sandbox beside
+the firm's workspace that nobody is a member of (`SandboxWorkspaces`). The firm's export is uploaded in 8 MiB parts
+behind a fresh code, checked where it is stored (`MigrationCheckWorker`, `StoredBundleChannel`, `BundleValidator`)
+and staged under the firm's workspace (`app_lm_migration_staged_record`). The page shows what the bundle holds and
+its problems by place, never a value. Mapping, the dry run, the firm's review and go-live follow in Phase 2's later
+parts.
+
 
 **Back navigation** is one rule across the SPA. Opening something — a drawer, a side panel, a record, another view — is a
 step in history (`useAddressedPanel`, `lib/useAddressedPanel.ts`), so Back closes it and lands on the list as it was left;
