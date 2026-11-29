@@ -67,11 +67,7 @@ public class ReportTemplateReview {
         byte[] original = files.read(read.getOriginalStorageKey());
         DocxOutline outline = ReportTemplateFiles.outlineOf(original);
         refuseWhatCannotFill(kind, field, label, instruction, part, outline);
-        if (field != null && field.repeat() != null && !inItsRepeat(new TemplateRanges(outline), mapping, field,
-                part)) {
-            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "field",
-                    "That field belongs inside its repeated block: pick it for a part there");
-        }
+        refuseOutsideItsRepeat(field, part, mapping, outline);
         boolean sensitive = field != null && field.sensitive();
         TemplatePart changed = part.filledWith(kind, field, sensitive ? null : label, sensitive ? null : instruction,
                 ifEmpty);
@@ -86,9 +82,10 @@ public class ReportTemplateReview {
                                               TemplateVersionRequest request) {
         ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
         TemplatePart part = partOf(read.getMapping(), partId);
-        if (part.field() == ReportTemplateField.CUSTOM && (part.label() == null || part.instruction() == null)) {
-            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "instruction",
-                    "Say what the AI should write here before confirming it");
+        if (part.kind().fills()) {
+            DocxOutline outline = ReportTemplateFiles.outlineOf(files.read(read.getOriginalStorageKey()));
+            refuseWhatCannotFill(part.kind(), part.field(), part.label(), part.instruction(), part, outline);
+            refuseOutsideItsRepeat(part.field(), part, read.getMapping(), outline);
         }
         return kept(read, read.getMapping().withParts(parts -> replaced(parts, part.confirmedAsIs())), null);
     }
@@ -194,10 +191,19 @@ public class ReportTemplateReview {
         }
     }
 
-    private static boolean inItsRepeat(TemplateRanges ranges, TemplateMapping mapping, ReportTemplateField field,
-                                       TemplatePart part) {
-        return mapping.repeats().stream().anyMatch(repeat -> repeat.field() == field.repeat()
+    /** A field of a repeat fills a part only inside that repeat; outside it would print nothing. */
+    private static void refuseOutsideItsRepeat(@Nullable ReportTemplateField field, TemplatePart part,
+                                               TemplateMapping mapping, DocxOutline outline) {
+        if (field == null || field.repeat() == null) {
+            return;
+        }
+        TemplateRanges ranges = TemplateRanges.of(outline);
+        boolean inside = mapping.repeats().stream().anyMatch(repeat -> repeat.field() == field.repeat()
                 && ranges.contains(repeat.from(), repeat.to(), part.paragraph()));
+        if (!inside) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "field",
+                    "That field belongs inside its repeated block: pick it for a part there");
+        }
     }
 
     private static void refuseWhatCannotFill(TemplatePartKind kind, @Nullable ReportTemplateField field,

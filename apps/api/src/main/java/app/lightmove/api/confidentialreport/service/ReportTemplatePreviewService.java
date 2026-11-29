@@ -66,7 +66,7 @@ public class ReportTemplatePreviewService {
         if (mapping.standardTags()) {
             fields = StandardReportFields.of(sample, brand);
         } else {
-            TemplateRanges ranges = new TemplateRanges(DocxOutline.of(DocxPackage.read(
+            TemplateRanges ranges = TemplateRanges.of(DocxOutline.of(DocxPackage.read(
                     files.read(version.getOriginalStorageKey()))));
             fields = TemplatePreviewFields.of(mapping, TemplateTagger.customTags(mapping, ranges), sample, brand);
         }

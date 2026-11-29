@@ -222,6 +222,27 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("each part says the repeats it sits in, and a field of a repeat outside it cannot be confirmed")
+    void aPartKnowsWhereItSits() throws Exception {
+        firm("Placing Firm");
+        model.answerWhenSystemContains(MAP_PROMPT, READING.replace(
+                "{\"paragraph\":\"d.p7\",\"kind\":\"value\",\"field\":\"candidate.location\",\"asks\":\"Location\","
+                        + "\"sure\":true}",
+                "{\"paragraph\":\"d.p7\",\"kind\":\"value\",\"field\":\"career.employers.name\","
+                        + "\"asks\":\"Location\",\"sure\":true}"));
+        JsonNode read = awaitRead(body(upload(fictionalTemplate(), null).andExpect(status().isCreated()).andReturn())
+                .get("id").asText());
+
+        assertThat(partNamed(read, "Company").get("within").toString()).isEqualTo("[\"career.employers\"]");
+        assertThat(partNamed(read, "Name").get("within").toString()).isEqualTo("[]");
+        assertThat(partNamed(read, "Name").get("picture").asBoolean()).isFalse();
+        JsonNode misplaced = partNamed(read, "Location");
+        assertThat(misplaced.get("flagged").asBoolean()).isTrue();
+        assertThat(codeOf(postTo(read.get("id").asText(), "/parts/" + misplaced.get("id").asText() + "/confirm",
+                versionBody(read)).andExpect(status().isBadRequest()).andReturn())).isEqualTo("VALIDATION_FAILED");
+    }
+
+    @Test
     @DisplayName("a file carrying its own tags is read as it is; a tag Uncava does not fill is named")
     void aTaggedFileIsReadAsItIs() throws Exception {
         firm("Tagged Firm");
@@ -314,6 +335,17 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
     private JsonNode list() throws Exception {
         return body(mvc.perform(get(TEMPLATES).header("Authorization", bearer())).andExpect(status().isOk())
                 .andReturn());
+    }
+
+    private static JsonNode partNamed(JsonNode template, String asks) {
+        for (JsonNode section : template.get("sections")) {
+            for (JsonNode part : section.get("parts")) {
+                if (part.get("asks").asText().equals(asks)) {
+                    return part;
+                }
+            }
+        }
+        throw new AssertionError("no part asking " + asks);
     }
 
     private static String partId(JsonNode template, String asks) {

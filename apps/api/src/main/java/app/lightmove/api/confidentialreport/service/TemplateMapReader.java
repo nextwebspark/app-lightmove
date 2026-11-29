@@ -91,7 +91,7 @@ public class TemplateMapReader {
         } catch (TemplateSyntaxException | IllegalArgumentException unrenderable) {
             log.info("A template's sections could not be drawn, so they are dropped for the admin to confirm: {}",
                     unrenderable.getMessage());
-            TemplateRanges ranges = new TemplateRanges(DocxOutline.of(DocxPackage.read(original)));
+            TemplateRanges ranges = TemplateRanges.of(DocxOutline.of(DocxPackage.read(original)));
             TemplateMapping valuesOnly = mapping.withoutSections(mapping.parts().stream()
                     .map(part -> !inASection(part, mapping, ranges) ? part
                             : part.ifEmpty() == TemplateIfEmpty.HIDE ? part.withIfEmpty(TemplateIfEmpty.BLANK).flagged()
@@ -119,7 +119,7 @@ public class TemplateMapReader {
     private TaggedTemplate drawn(byte[] original, TemplateMapping mapping) {
         byte[] tagged = TemplateTagger.tag(original, mapping);
         Map<String, String> customTags = TemplateTagger.customTags(mapping,
-                new TemplateRanges(DocxOutline.of(DocxPackage.read(original))));
+                TemplateRanges.of(DocxOutline.of(DocxPackage.read(original))));
         renderer.render(tagged, TemplateFields.builder().build(), DocxProperties.NONE);
         renderer.render(tagged, TemplatePreviewFields.probe(mapping, customTags), DocxProperties.NONE);
         return new TaggedTemplate(mapping, tagged);

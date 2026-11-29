@@ -60,7 +60,7 @@ final class TemplateMapChecks {
 
     TemplateMapChecks(DocxOutline outline) {
         this.outline = outline;
-        this.ranges = new TemplateRanges(outline);
+        this.ranges = TemplateRanges.of(outline);
     }
 
     TemplateMapping checked(ModelAnswer answer) {

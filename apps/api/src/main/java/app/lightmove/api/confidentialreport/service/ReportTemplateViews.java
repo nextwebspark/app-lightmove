@@ -22,6 +22,7 @@ import app.lightmove.api.confidentialreport.model.TemplateRepeat;
 import app.lightmove.api.confidentialreport.model.TemplateSection;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,8 +78,10 @@ final class ReportTemplateViews {
         groups.put(BEFORE_ANY_SECTION, new Grouped());
         mapping.sections().forEach(section -> groups.putIfAbsent(section.title(), new Grouped()));
         groups.put(HEADERS_AND_FOOTERS, new Grouped());
+        TemplateRanges ranges = new TemplateRanges(outline);
         for (TemplatePart part : mapping.parts()) {
-            groups.get(sectionOf(part.paragraph(), mapping.sections(), outline)).parts.add(partOf(part, mapping));
+            groups.get(sectionOf(part.paragraph(), mapping.sections(), outline)).parts
+                    .add(partOf(part, mapping, outline, ranges));
         }
         for (TemplateRepeat repeat : mapping.repeats()) {
             groups.get(sectionOf(repeat.from(), mapping.sections(), outline)).repeats
@@ -114,13 +117,19 @@ final class ReportTemplateViews {
         return title;
     }
 
-    private static TemplatePartResponse partOf(TemplatePart part, TemplateMapping mapping) {
+    private static TemplatePartResponse partOf(TemplatePart part, TemplateMapping mapping, TemplateOutline outline,
+                                               TemplateRanges ranges) {
         ReportTemplateField field = part.field();
-        String repeat = field == null || field.repeat() == null ? null : field.repeat().value();
+        List<String> within = mapping.repeats().stream()
+                .filter(repeat -> ranges.contains(repeat.from(), repeat.to(), part.paragraph()))
+                .sorted(Comparator.comparingInt((TemplateRepeat repeat) -> -ranges.paragraphsOf(repeat.from(),
+                        repeat.to()).size()))
+                .map(repeat -> repeat.field().value())
+                .toList();
         return new TemplatePartResponse(part.id(), part.asks(), part.kind().value(),
                 field == null ? null : field.value(), field == null ? null : field.label(), part.label(),
                 part.instruction(), part.ifEmpty().value(), part.guidance(), field != null && field.sensitive(),
-                repeat, !part.settled(), part.confirmed());
+                within, outline.pictures().contains(part.paragraph()), !part.settled(), part.confirmed());
     }
 
     private static TemplateRatingResponse ratingOf(TemplateRating rating) {

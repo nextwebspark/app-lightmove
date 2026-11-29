@@ -167,7 +167,7 @@ class TaggedTemplateReader {
         try {
             renderer.render(docx, TemplateFields.builder().build(), DocxProperties.NONE);
             renderer.render(docx, TemplatePreviewFields.probe(mapping, TemplateTagger.customTags(mapping,
-                    new TemplateRanges(outline))), DocxProperties.NONE);
+                    TemplateRanges.of(outline))), DocxProperties.NONE);
         } catch (TemplateSyntaxException | IllegalArgumentException broken) {
             throw ApiException.userFacing(ErrorCode.REPORT_TEMPLATE_TAGS_BROKEN,
                     "The template's tags do not pair up. Check each {{#…}} has its {{/…}}, then upload it again.",

@@ -38,7 +38,7 @@ final class TemplateTagger {
     static byte[] tag(byte[] original, TemplateMapping mapping) {
         DocxPackage docx = DocxPackage.read(original);
         DocxOutline outline = DocxOutline.of(docx);
-        TemplateRanges ranges = new TemplateRanges(outline);
+        TemplateRanges ranges = TemplateRanges.of(outline);
         Map<String, String> custom = customTags(mapping, ranges);
         Set<String> removed = removedParagraphs(mapping, ranges);
         List<TemplatePart> parts = mapping.parts().stream()

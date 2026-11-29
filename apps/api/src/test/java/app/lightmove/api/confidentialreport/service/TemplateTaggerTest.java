@@ -62,7 +62,7 @@ class TemplateTaggerTest {
     void theTaggedCopyDrawsTheProbe() {
         byte[] tagged = TemplateTagger.tag(template, mapping);
         TemplateFields probe = TemplatePreviewFields.probe(mapping,
-                TemplateTagger.customTags(mapping, new TemplateRanges(outline)));
+                TemplateTagger.customTags(mapping, TemplateRanges.of(outline)));
 
         byte[] drawn = new DocxTemplateRenderer(Clock.systemUTC()).render(tagged, probe, DocxProperties.NONE)
                 .content();
@@ -76,7 +76,7 @@ class TemplateTaggerTest {
     @Test
     @DisplayName("a custom part gets a tag of its own, inside a repeat the item's own; one a file carried keeps it")
     void customPartsAreNamedFromTheirLabels() {
-        assertThat(TemplateTagger.customTags(mapping, new TemplateRanges(outline)).values())
+        assertThat(TemplateTagger.customTags(mapping, TemplateRanges.of(outline)).values())
                 .containsExactly("custom.hobbies");
         assertThat(TemplateTagger.camel("Reason for the change")).isEqualTo("reasonForTheChange");
         assertThat(TemplateTagger.camel("  ")).isEqualTo("part");
@@ -85,7 +85,7 @@ class TemplateTaggerTest {
                 TemplateIfEmpty.BLANK, "Hobbies", false, List.of(), "custom.reasonForChange", true, true);
         TemplateMapping byHand = new TemplateMapping("en", List.of(), List.of(carried), List.of(), List.of(), null,
                 true, false);
-        assertThat(TemplateTagger.customTags(byHand, new TemplateRanges(outline)).values())
+        assertThat(TemplateTagger.customTags(byHand, TemplateRanges.of(outline)).values())
                 .containsExactly("custom.reasonForChange");
     }
 }
