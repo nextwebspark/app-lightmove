@@ -85,6 +85,40 @@ class RankingIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an AI draft nobody has confirmed is unscored in the ranking: only a person's scores are tallied")
+    void anUnconfirmedAiDraftIsNotCounted() throws Exception {
+        firm("Ranking Draft Firm");
+        String cfo = mandate();
+        competencies(cfo, BRIEF);
+        String mixed = add(cfo, "Khalid Al Harbi");
+        String onlyDrafted = add(cfo, "Hamad Al Suwaidi");
+        assess(cfo, mixed, false, """
+                [{"panel":"technical","name":"Treasury","score":9},
+                 {"panel":"technical","name":"Reporting","score":7},
+                 {"panel":"behavioural","name":"Leadership","score":8,"evidence":"AI read"}]""");
+        assess(cfo, onlyDrafted, false, """
+                [{"panel":"behavioural","name":"Leadership","score":9}]""");
+        for (String candidateId : new String[] {mixed, onlyDrafted}) {
+            db.update("UPDATE app_lm_candidate_scorecard SET ai_drafted = ?::jsonb WHERE candidate_id = ?::uuid",
+                    "[\"" + LEADERSHIP + "\"]", candidateId);
+        }
+
+        JsonNode ranking = read(admin, cfo);
+        assertThat(ranking.get("notAssessedCount").asLong()).as("an AI draft alone assesses nobody").isEqualTo(1);
+        JsonNode candidates = ranking.get("candidates");
+        assertThat(candidates.findValuesAsString("fullName")).containsExactly("Khalid Al Harbi");
+        JsonNode assessment = candidates.get(0).get("assessment");
+        assertThat(assessment.get("scoredCount").asInt()).isEqualTo(2);
+        assertThat(assessment.get("unconfirmedCount").asInt()).isEqualTo(1);
+        JsonNode leadership = assessment.get("scores").get(2);
+        assertThat(leadership.get("key").asText()).isEqualTo(LEADERSHIP);
+        assertThat(leadership.get("score").isNull()).isTrue();
+        assertThat(leadership.get("hasEvidence").asBoolean()).isFalse();
+        assertThat(assessment.get("baselineOverall").asInt()).as("32 of 36 and 17 of 24").isEqualTo(49);
+        assertThat(assessment(cfo, mixed).get("overall").asInt()).as("the drawer still shows the draft").isEqualTo(81);
+    }
+
+    @Test
     @DisplayName("a scenario is kept, refused when stale or off 100, and cleared when it is the brief's weighting again")
     void scenarioIsKeptRefusedAndCleared() throws Exception {
         firm("Ranking Scenario Firm");

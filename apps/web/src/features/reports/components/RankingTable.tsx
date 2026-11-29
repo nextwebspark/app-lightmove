@@ -12,7 +12,7 @@ import { layoutColumnsOf, useGridLayout } from "../../../lib/useGridLayout";
 import type { GridSort } from "../../../lib/useGridSort";
 import { CandidateAvatar } from "../../candidates/components/CandidateAvatar";
 import type { RankedRow } from "../lib/ranking";
-import { rankShiftLabel, signedPoints, wholeNumber } from "../lib/rankingWording";
+import { rankShiftLabel, signedPoints, unscoredLabel, wholeNumber } from "../lib/rankingWording";
 
 interface RankingTableMeta {
   projectId: string;
@@ -279,7 +279,7 @@ function CandidateCell({ row, meta }: { row: RankedRow; meta?: RankingTableMeta 
 function flagsOf(row: RankedRow): string {
   const { processingRestricted, outOfProcess } = row.candidate;
   return [
-    row.unscoredCount > 0 ? `${row.unscoredCount} unscored` : null,
+    row.unscoredCount > 0 ? unscoredLabel(row.unscoredCount, row.candidate.assessment.unconfirmedCount) : null,
     outOfProcess ? "Out of process" : null,
     processingRestricted ? "Processing restricted" : null,
   ]

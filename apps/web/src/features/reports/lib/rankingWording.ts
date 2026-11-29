@@ -174,6 +174,13 @@ export function validateOf(pair: readonly [RankedRow, RankedRow], baselineLeader
   return `${open}Review the evidence behind the largest competency differences, and confirm which assessed competencies support ${possessive(baselineLeader)} baseline advantage before deciding.`;
 }
 
+/** An AI draft nobody has confirmed is counted as unscored, and said so. */
+export function unscoredLabel(unscored: number, unconfirmed: number): string {
+  return unconfirmed > 0
+    ? `${unscored} unscored (${unconfirmed} AI ${unconfirmed === 1 ? "draft" : "drafts"})`
+    : `${unscored} unscored`;
+}
+
 export function evidenceContextOf(candidate: RankedCandidate, formatDate: (iso: string) => string): string {
   const { assessment } = candidate;
   const reviewed =
@@ -186,7 +193,7 @@ export function evidenceContextOf(candidate: RankedCandidate, formatDate: (iso: 
     `evidence on ${evidenced} of ${assessment.criteriaCount}`,
   ];
   const unscored = assessment.criteriaCount - assessment.scoredCount;
-  if (unscored > 0) parts.push(`${unscored} unscored`);
+  if (unscored > 0) parts.push(unscoredLabel(unscored, assessment.unconfirmedCount));
   if (assessment.retiredCount > 0) {
     parts.push(`${assessment.retiredCount} retired ${assessment.retiredCount === 1 ? "score" : "scores"} not counted`);
   }

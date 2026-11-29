@@ -659,7 +659,10 @@ and quality is what is on file (a contact, a verified one, a base salary). A fif
 (the `reports` page's `chRank`), is staff-only too — `GET /projects/{id}/report/ranking`, `WORK_EXECUTE`, read
 through `CandidateScorecardService.rankingInputsOf`: every executive with a score against a current competency, draft
 or reviewed, at the brief's own weighting (the drawer's totals, an unscored competency earning nothing), the rest counted
-as not assessed, capped by `lightmove.report.max-ranked`. Beside it the position keeps **one shared scenario** (V204,
+as not assessed, capped by `lightmove.report.max-ranked`. An AI draft nobody has confirmed is no score here (#1469): it
+is sent unscored and counted in `unconfirmedCount`, the row's flag reading "2 unscored (1 AI draft)", so the drawer's
+total and the ranking's differ until a person confirms it, and an executive whose only scores are AI drafts is not
+assessed. Beside it the position keeps **one shared scenario** (V204,
 `RankingService`, `PUT …/report/ranking/scenario`): a technical share and competency weights the team tries out, with
 a rationale, version-locked (`RANKING_SCENARIO_STALE`), refused once the brief's competencies move under it
 (`RANKING_BRIEF_CHANGED`), and cleared by saving the brief's own weighting. It never writes the brief, and v1 draws no

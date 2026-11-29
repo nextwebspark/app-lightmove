@@ -40,6 +40,7 @@ function candidate(id: string, name: string, treasury: number | null, leadership
       scoredCount: [treasury, leadership].filter((score) => score !== null).length,
       criteriaCount: 2,
       retiredCount: 1,
+      unconfirmedCount: 0,
       scores: [
         { key: TREASURY.key, score: treasury, hasEvidence: true },
         { key: LEADERSHIP.key, score: leadership, hasEvidence: false },
@@ -112,6 +113,15 @@ describe("ranking wording", () => {
   it("says who reviewed an assessment, how much of it carries evidence and what is not counted", () => {
     expect(evidenceContextOf(MARCUS, () => "2 Nov 2026")).toBe(
       "Marcus: reviewed by Alok Kumar on 2 Nov 2026 · evidence on 1 of 2 · 1 retired score not counted.",
+    );
+  });
+
+  it("counts an AI draft nobody has confirmed among the unscored, and says so", () => {
+    const drafted = candidate("asha", "Asha Mehta", 7, null);
+    const withDraft = { ...drafted, assessment: { ...drafted.assessment, status: "draft" as const, unconfirmedCount: 1 } };
+
+    expect(evidenceContextOf(withDraft, () => "2 Nov 2026")).toBe(
+      "Asha: a draft, not yet reviewed · evidence on 1 of 2 · 1 unscored (1 AI draft) · 1 retired score not counted.",
     );
   });
 });

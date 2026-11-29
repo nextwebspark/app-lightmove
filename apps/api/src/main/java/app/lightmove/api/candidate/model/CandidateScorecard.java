@@ -108,6 +108,11 @@ public class CandidateScorecard extends BaseEntity {
         return scorecard;
     }
 
+    /** Every score but an AI draft nobody has confirmed yet: what a ranking may count (#1469). */
+    public List<CriterionScore> scoresOutsideAiDraft() {
+        return scores.stream().filter(score -> !aiDrafted.contains(score.matchKey())).toList();
+    }
+
     public static String draftKeyOf(ScorecardReportSection section) {
         return REPORT_KEY_PREFIX + section.value();
     }

@@ -87,8 +87,8 @@ public class CandidateScorecardService {
 
     /**
      * Every assessment of the position tallied against its brief, best first and cut at {@code cap}: the Ranking
-     * chapter's read. One holding no score against a competency the brief has today ranks nobody, so it is left out
-     * and counted as unassessed.
+     * chapter's read. An AI draft nobody has confirmed is tallied as unscored, so it never shapes the order (#1469); one
+     * left holding no score against a competency the brief has today ranks nobody, and is counted as unassessed.
      */
     @Transactional(readOnly = true)
     public ProjectScorecards rankingInputsOf(UUID workspaceId, UUID projectId, int cap) {
@@ -96,8 +96,8 @@ public class CandidateScorecardService {
         ScoringBrief brief = briefOf(workspaceId, projectId);
         record Tallied(CandidateScorecard scorecard, ScorecardTally tally) {}
         List<Tallied> assessed = scorecards.findByProjectIdAndWorkspaceId(projectId, workspaceId).stream()
-                .map(scorecard -> new Tallied(scorecard,
-                        ScorecardScoring.tally(brief.criteria(), brief.technicalShare(), scorecard.getScores())))
+                .map(scorecard -> new Tallied(scorecard, ScorecardScoring.tally(brief.criteria(),
+                        brief.technicalShare(), scorecard.scoresOutsideAiDraft())))
                 .filter(tallied -> tallied.tally().scoredCount() > 0)
                 .sorted(Comparator.comparingInt((Tallied tallied) -> tallied.tally().overall()).reversed()
                         .thenComparing(tallied -> tallied.scorecard().getCandidateId()))
@@ -125,11 +125,19 @@ public class CandidateScorecardService {
                     return new ScorecardStanding(RankedPerson.of(row, logoOf.get(row.getId())),
                             scorecard.getStatus(), scorecard.getUpdatedAt(), scorecard.getReviewedAt(),
                             scorecard.getReviewedBy() == null ? null : nameOf.get(scorecard.getReviewedBy()),
-                            tallied.tally());
+                            tallied.tally(), unconfirmedOf(scorecard, brief));
                 })
                 .toList();
         return new ProjectScorecards(brief.criteria(), brief.technicalShare(), standings, assessed.size(),
                 candidates.countByProjectId(projectId));
+    }
+
+    private static int unconfirmedOf(CandidateScorecard scorecard, ScoringBrief brief) {
+        return (int) brief.criteria().stream()
+                .map(ScorecardCriterion::matchKey)
+                .distinct()
+                .filter(scorecard.getAiDrafted()::contains)
+                .count();
     }
 
     @Transactional
