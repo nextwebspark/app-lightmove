@@ -10,3 +10,16 @@
 # id = "GHSA-xxxx-xxxx-xxxx"
 # ignoreUntil = 2026-12-31
 # reason = "No fixed version published; the affected parser is not reachable from our code."
+
+[[IgnoredVulns]]
+id = "GHSA-w5hq-g745-h8pq"
+ignoreUntil = 2027-02-27
+reason = """uuid 8.3.2, pinned exactly by @nylas/identity 3.2.0 (its latest) under the booking scheduler. The flaw needs \
+an output buffer passed to v3/v5/v6; Nylas only calls v4() with no arguments. Drop once Nylas moves to uuid 11.1.1+."""
+
+[[IgnoredVulns]]
+id = "GHSA-6jcc-5g8w-32mx"
+ignoreUntil = 2027-02-27
+reason = """i18next 23.16.8, required as ^23.11.5 by @nylas/web-elements, still so in its latest (2.7.1); the fix is only in 26.3.4. \
+The flaw needs addResourceBundle with deep and overwrite both true on attacker data; Nylas passes deep = false and \
+its own static translations. Drop once Nylas moves to i18next 26.3.4+."""
