@@ -200,8 +200,7 @@ public class CandidateScorecardService {
         for (CriterionScore score : drafted) {
             ScorecardCriterion criterion = briefByKey.get(score.matchKey());
             if (criterion != null) {
-                aligned.putIfAbsent(criterion.matchKey(), new CriterionScore(criterion.panel(), criterion.name(),
-                        criterion.weight(), score.score(), score.evidence()));
+                aligned.putIfAbsent(criterion.matchKey(), score.against(criterion));
             }
         }
         return new ArrayList<>(aligned.values());

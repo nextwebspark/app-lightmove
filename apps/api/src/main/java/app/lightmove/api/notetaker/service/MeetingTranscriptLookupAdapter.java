@@ -50,7 +50,7 @@ class MeetingTranscriptLookupAdapter implements MeetingTranscriptLookup {
     }
 
     private static TranscriptOnFile transcriptOf(MeetingRecording recording, Set<String> team) {
-        return new TranscriptOnFile(recording.getTitle(), recording.getStartsAt(), recording.getTranscript().stream()
+        return new TranscriptOnFile(recording.getMeetingId(), recording.getTitle(), recording.getStartsAt(), recording.getTranscript().stream()
                 .map(line -> new SpokenLine(line.at(), line.speaker(), line.text(),
                         TeamVoices.isTeam(team, line.speaker(), line.named())))
                 .toList());

@@ -15,12 +15,16 @@ import app.lightmove.api.candidate.repository.PersonDocumentRepository;
 import app.lightmove.api.candidate.repository.PersonDocumentVersionRepository;
 import app.lightmove.api.candidate.repository.PersonNoteRepository;
 import app.lightmove.api.common.note.NoteText;
+import app.lightmove.api.core.security.model.User;
+import app.lightmove.api.core.security.repository.UserRepository;
 import java.io.InputStream;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +50,7 @@ public class CandidateMaterialService {
     private final PersonDocumentVersionRepository versions;
     private final PersonDocumentService documentFiles;
     private final MeetingTranscriptLookup transcripts;
+    private final UserRepository users;
 
     /** Nothing when the executive is gone. */
     @Transactional(readOnly = true)
@@ -75,11 +80,13 @@ public class CandidateMaterialService {
     }
 
     private CandidateMaterial materialOf(Person person, UUID projectId) {
-        List<NoteOnFile> written = notes
-                .findReadableNewestFirst(person.getWorkspaceId(), person.getId(), NoteViewpoint.position(projectId))
-                .stream()
-                .map(note -> new NoteOnFile(note.getKind(), note.happenedAt(), note.getProjectTitle(),
-                        NoteText.forPrompt(note.getBody()), note.getOutcome()))
+        List<PersonNote> readable = notes
+                .findReadableNewestFirst(person.getWorkspaceId(), person.getId(), NoteViewpoint.position(projectId));
+        Map<UUID, String> authorNames = authorNamesOf(readable);
+        List<NoteOnFile> written = readable.stream()
+                .map(note -> new NoteOnFile(note.getId(), note.getKind(), note.happenedAt(), note.getProjectTitle(),
+                        NoteText.forPrompt(note.getBody()), note.getOutcome(),
+                        authorNames.get(note.getAuthorUserId())))
                 .toList();
         Map<UUID, PersonDocumentVersion> latest = new LinkedHashMap<>();
         versions.findByPersonIdOrderByVersionNoDesc(person.getId())
@@ -89,11 +96,19 @@ public class CandidateMaterialService {
                 .filter(document -> latest.containsKey(document.getId()))
                 .map(document -> {
                     PersonDocumentVersion version = latest.get(document.getId());
-                    return new DocumentOnFile(document.getTitle(), document.getCategory(), document.isPrimaryCv(),
+                    return new DocumentOnFile(document.getId(), document.getTitle(), document.getCategory(), document.isPrimaryCv(),
                             version.getUploadedAt(), version.toStoredFile(false));
                 })
                 .sorted(READING_ORDER)
                 .toList();
         return new CandidateMaterial(written, filed);
+    }
+
+    private Map<UUID, String> authorNamesOf(List<PersonNote> readable) {
+        List<UUID> authorIds = readable.stream().map(PersonNote::getAuthorUserId).filter(Objects::nonNull)
+                .distinct().toList();
+        return authorIds.isEmpty() ? Map.of() : users.findAllById(authorIds).stream()
+                .filter(user -> user.getFullName() != null && !user.getFullName().isBlank())
+                .collect(Collectors.toMap(User::getId, User::getFullName));
     }
 }

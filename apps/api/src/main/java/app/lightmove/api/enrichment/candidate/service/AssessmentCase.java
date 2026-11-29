@@ -102,15 +102,21 @@ final class AssessmentCase {
         return CandidateScorecardDrafter.idsOf(briefOf(input).competencies().competencies());
     }
 
+    /** The competencies the drafter puts to the model: no behavioural one when no note or call is on file. */
+    static Map<String, BriefCompetency> askedOf(JsonNode input) {
+        return CandidateScorecardDrafter.askedOf(competenciesOf(input), materialOf(input));
+    }
+
     /** Notes and calls newest first, as the material of a real person is read. */
     static MaterialText materialOf(JsonNode input) {
         List<NoteOnFile> notes = new ArrayList<>();
         for (JsonNode note : input.path(NOTES)) {
             String kind = textOf(note, "kind");
             String outcome = textOf(note, "outcome");
-            notes.add(new NoteOnFile(kind == null ? PersonNoteKind.GENERAL : PersonNoteKind.fromValue(kind),
+            notes.add(new NoteOnFile(null, kind == null ? PersonNoteKind.GENERAL : PersonNoteKind.fromValue(kind),
                     dayOf(note).atTime(NOTE_HOUR, 0).toInstant(ZoneOffset.UTC), textOf(note, "aboutPosition"),
-                    textOf(note, "body"), outcome == null ? null : ApiValueEnum.fromValue(NoteOutcome.class, outcome)));
+                    textOf(note, "body"), outcome == null ? null : ApiValueEnum.fromValue(NoteOutcome.class, outcome),
+                    null));
         }
         notes.sort(Comparator.comparing(NoteOnFile::writtenAt).reversed());
 
@@ -118,7 +124,7 @@ final class AssessmentCase {
         for (JsonNode document : input.path(DOCUMENTS)) {
             String category = textOf(document, "category");
             String text = textOf(document, "text");
-            documents.add(new DocumentToRead(textOf(document, "title"), category == null
+            documents.add(new DocumentToRead(null, textOf(document, "title"), category == null
                     ? PersonDocumentCategory.OTHER : ApiValueEnum.fromValue(PersonDocumentCategory.class, category),
                     maxCharacters -> text));
         }
@@ -131,7 +137,7 @@ final class AssessmentCase {
                 lines.add(new SpokenLine(start.plusSeconds(secondsOf(textOf(line, "at"))), textOf(line, "speaker"),
                         textOf(line, "text"), line.path("team").asBoolean(false)));
             }
-            transcripts.add(new TranscriptOnFile(textOf(transcript, "title"), start, lines));
+            transcripts.add(new TranscriptOnFile(null, textOf(transcript, "title"), start, lines));
         }
         transcripts.sort(Comparator.comparing(TranscriptOnFile::startsAt).reversed());
 

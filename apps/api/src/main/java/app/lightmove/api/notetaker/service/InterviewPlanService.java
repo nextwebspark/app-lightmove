@@ -269,8 +269,8 @@ public class InterviewPlanService {
         CandidateScorecardResponse scorecard = scorecards.read(workspaceId, projectId, recipient.candidateId());
         return scorecard.panels().stream()
                 .flatMap(panel -> panel.criteria().stream())
-                .filter(criterion -> criterion.score() != null && criterion.score() >= EVIDENCED_SCORE
-                        && !isBlank(criterion.evidence()))
+                .filter(criterion -> !criterion.insufficientEvidence() && criterion.score() != null
+                        && criterion.score() >= EVIDENCED_SCORE && !isBlank(criterion.evidence()))
                 .map(criterion -> InterviewPlanner.keyOf(criterion.name()))
                 .collect(Collectors.toUnmodifiableSet());
     }
