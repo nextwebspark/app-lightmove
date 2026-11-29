@@ -48,7 +48,10 @@ vi.mock("../api/candidatesApi", async (importOriginal) => ({
   lookUpProfile: vi.fn(),
   updateCandidate: vi.fn(),
   changeCandidateStatus: vi.fn(),
+  getBackground: vi.fn(),
+  saveBackground: vi.fn(),
 }));
+vi.mock("../../../lib/countries", () => import("../../../test/countries"));
 
 vi.mock("../api/personCrmApi", async (importOriginal) => ({
   ...(await importOriginal<typeof personCrmApi>()),
@@ -144,8 +147,6 @@ const yasmin: Candidate = {
   linkedinUrl: null,
   locationCountry: "UAE",
   locationCity: "Dubai",
-  nationality: "Egyptian",
-  gender: "female",
   yearsExperience: 18,
   aiInferredFields: [],
   summary: null,
@@ -387,6 +388,12 @@ describe("CandidateDrawer", () => {
     ]);
     vi.mocked(personCrmApi.getPersonNotes).mockResolvedValue([]);
     vi.mocked(poolApi.getPerson).mockResolvedValue(yasminRecord);
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: "not_local_national",
+      nationality: "EG",
+      gender: "female",
+      version: 4,
+    });
     vi.mocked(poolApi.tagCatalog).mockResolvedValue([shortlistTag]);
     vi.mocked(personCrmApi.getPositionHistory).mockResolvedValue({ entries: [], truncated: false });
     vi.mocked(notetakerApi.getNotetaker).mockResolvedValue({
@@ -447,6 +454,53 @@ describe("CandidateDrawer", () => {
     expect(payload.triageCompanyId).toBe("co1");
     // A blank field is an omission, not an empty string the network log would misreport as typed.
     expect(payload.title).toBeUndefined();
+  });
+
+  it("records an add's background through its own door after the add, filling only what nobody recorded", async () => {
+    vi.mocked(candidatesApi.createCandidate).mockResolvedValue(yasmin);
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: null,
+      nationality: "EG",
+      gender: null,
+      version: 7,
+    });
+    vi.mocked(candidatesApi.saveBackground).mockResolvedValue({
+      localNational: "not_local_national",
+      nationality: "EG",
+      gender: "female",
+      version: 8,
+    });
+    renderDrawer();
+
+    expect(screen.getByText("Background stays with your team — client contacts never see it on a profile."))
+      .toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/Full name/i), "Yasmin El-Sayed");
+    await userEvent.selectOptions(screen.getByLabelText(/^Local national/i), "Not a local national");
+    await userEvent.selectOptions(screen.getByLabelText(/^Nationality/i), "Qatar");
+    await userEvent.selectOptions(screen.getByLabelText(/^Gender/i), "Female");
+    await userEvent.click(screen.getByRole("button", { name: /^Add executive$/i }));
+
+    await waitFor(() => expect(candidatesApi.saveBackground).toHaveBeenCalled());
+    expect(vi.mocked(candidatesApi.createCandidate).mock.calls[0][1]).not.toHaveProperty("nationality");
+    // The person was already known as an Egyptian citizen: the add fills the rest, and leaves that standing.
+    expect(candidatesApi.saveBackground).toHaveBeenCalledWith("p1", yasmin.id, {
+      localNational: "not_local_national",
+      nationality: "EG",
+      gender: "female",
+      version: 7,
+    });
+  });
+
+  it("asks nothing of the background door when the add chose no background", async () => {
+    vi.mocked(candidatesApi.createCandidate).mockResolvedValue(yasmin);
+    renderDrawer();
+
+    await userEvent.type(screen.getByLabelText(/Full name/i), "Omar Haddad");
+    await userEvent.click(screen.getByRole("button", { name: /^Add executive$/i }));
+
+    await waitFor(() => expect(candidatesApi.createCandidate).toHaveBeenCalled());
+    expect(candidatesApi.getBackground).not.toHaveBeenCalled();
+    expect(candidatesApi.saveBackground).not.toHaveBeenCalled();
   });
 
   it("splits the language field and drops the blanks a trailing comma leaves", async () => {
@@ -1095,55 +1149,82 @@ describe("CandidateDrawer", () => {
     expect(screen.getByText(/^From brief$/i)).toBeInTheDocument();
   });
 
-  it("records a gender only where one is picked, and reads an unrecorded one as nothing", async () => {
-    vi.mocked(candidatesApi.updateCandidate).mockResolvedValue({ ...yasmin, gender: "male" });
-    renderDrawer({ candidate: { ...yasmin, gender: null }, company: null });
+  it("records background through its own door on the version it opened with, never the profile save", async () => {
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: null,
+      nationality: null,
+      gender: null,
+      version: 4,
+    });
+    vi.mocked(candidatesApi.saveBackground).mockResolvedValue({
+      localNational: "uae_national",
+      nationality: "AE",
+      gender: "male",
+      version: 5,
+    });
+    vi.mocked(candidatesApi.updateCandidate).mockResolvedValue(yasmin);
+    renderDrawer({ candidate: yasmin, company: null });
 
+    expect(await screen.findByText("Not confirmed")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Edit background/i })).toBeEnabled());
     await userEvent.click(screen.getByRole("button", { name: /Edit background/i }));
+    const local = screen.getByLabelText(/^Local national/i);
     const gender = screen.getByLabelText(/^Gender/i);
-    // Not recorded is the absence of a value, never a fourth gender.
+    // Not confirmed and Not recorded are the absence of a value, never a fifth status or a fourth gender.
+    expect(local).toHaveValue("");
+    expect(within(local).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Not confirmed",
+      "UAE national",
+      "KSA national",
+      "Other GCC national",
+      "Not a local national",
+    ]);
     expect(gender).toHaveValue("");
-    expect(within(gender).getByRole("option", { name: "Not recorded" })).toBeInTheDocument();
+    expect(screen.getByText("Counted in the Diversity report. Recorded by your team, never guessed.")).toBeInTheDocument();
+    expect(screen.getByText("Citizenship, not where they live.")).toBeInTheDocument();
+    expect(screen.getByText("Recorded by your team only. Shown to clients only as report totals.")).toBeInTheDocument();
 
+    await userEvent.selectOptions(local, "UAE national");
+    await userEvent.selectOptions(screen.getByLabelText(/^Nationality/i), "United Arab Emirates");
     await userEvent.selectOptions(gender, "Male");
     await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
 
     await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
-    expect(vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].gender).toBe("male");
+    expect(candidatesApi.saveBackground).toHaveBeenCalledWith("p1", yasmin.id, {
+      localNational: "uae_national",
+      nationality: "AE",
+      gender: "male",
+      version: 4,
+    });
+    const payload = vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2];
+    expect(payload).not.toHaveProperty("nationality");
+    expect(payload).not.toHaveProperty("gender");
   });
 
-  it("offers nationality as the eleven groups, and saves the one picked", async () => {
-    vi.mocked(candidatesApi.updateCandidate).mockResolvedValue({ ...yasmin, nationality: "Emirati" });
-    renderDrawer({ candidate: { ...yasmin, nationality: null }, company: null });
-
-    await userEvent.click(screen.getByRole("button", { name: /Edit background/i }));
-    const nationality = screen.getByLabelText(/^Nationality/i);
-    expect(nationality).toHaveValue("");
-    expect(within(nationality).getAllByRole("option")).toHaveLength(12);
-    expect(within(nationality).getByRole("option", { name: "Asian" })).toBeInTheDocument();
-    expect(within(nationality).getByRole("option", { name: "Other expat" })).toBeInTheDocument();
-
-    await userEvent.selectOptions(nationality, "Emirati");
-    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
-
-    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
-    expect(vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].nationality).toBe("Emirati");
-  });
-
-  it("keeps a stored nationality the eleven do not carry", async () => {
+  it("offers nationality as the country catalog by code, and writes no background when none of it changed", async () => {
     vi.mocked(candidatesApi.updateCandidate).mockResolvedValue(yasmin);
     renderDrawer({ candidate: yasmin, company: null });
 
+    expect(await screen.findByText("Egypt")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Edit background/i })).toBeEnabled());
     await userEvent.click(screen.getByRole("button", { name: /Edit background/i }));
     const nationality = screen.getByLabelText(/^Nationality/i);
-    expect(nationality).toHaveValue("Egyptian");
-    expect(within(nationality).getByRole("option", { name: "Egyptian (as recorded)" })).toBeInTheDocument();
+    expect(nationality).toHaveValue("EG");
+    expect(within(nationality).getAllByRole("option")).toHaveLength(9);
+    expect(within(nationality).getByRole("option", { name: "Not recorded" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
 
-    // Saving the section without touching the field says the stored value again, not a blank.
     await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
-    expect(vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].nationality).toBe("Egyptian");
+    expect(candidatesApi.saveBackground).not.toHaveBeenCalled();
+  });
+
+  it("shows the background tiles and the staff note to staff", async () => {
+    renderDrawer({ candidate: yasmin, company: null });
+
+    expect(await screen.findByText("Not a local national")).toBeInTheDocument();
+    expect(screen.getByText("Background stays with your team — client contacts never see it on a profile."))
+      .toBeInTheDocument();
   });
 
   it("writes a note about this position by default, and lists it with its author", async () => {

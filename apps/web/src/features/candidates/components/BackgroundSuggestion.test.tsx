@@ -48,7 +48,6 @@ const yasmin: Candidate = {
   linkedinUrl: null,
   locationCountry: "UAE",
   locationCity: "Dubai",
-
   yearsExperience: 18,
   aiInferredFields: [],
   summary: null,

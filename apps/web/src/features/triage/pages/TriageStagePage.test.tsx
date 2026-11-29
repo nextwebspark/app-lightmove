@@ -245,7 +245,6 @@ const yasmin: Candidate = {
   linkedinUrl: null,
   locationCountry: null,
   locationCity: null,
-
   yearsExperience: null,
   aiInferredFields: [],
   summary: null,
