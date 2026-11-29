@@ -46,7 +46,7 @@ public class User extends BaseEntity {
     private String passwordHash;
 
     @Setter
-    @Column(name = "full_name", nullable = false, length = 160)
+    @Column(name = "full_name", nullable = false, length = MAX_FULL_NAME)
     private String fullName;
 
     /** Descriptive only; authority is the workspace role. */

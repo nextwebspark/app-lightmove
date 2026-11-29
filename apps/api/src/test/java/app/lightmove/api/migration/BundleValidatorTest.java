@@ -134,6 +134,45 @@ class BundleValidatorTest {
     }
 
     @Test
+    @DisplayName("an attachment larger than its records say is read no further than that, and a negative size is wrong")
+    void oversizedAndNegativeAttachments() throws IOException {
+        Map<String, String> files = goodFiles();
+        files.put("document.jsonl", """
+                {"id":"d1","owner_entity":"person","owner_id":"p1","file":{"sha256":"%s","file_name":"cv.pdf","size":1}}
+                {"id":"d2","owner_entity":"person","owner_id":"p1","file":{"sha256":"%s","file_name":"cv.pdf","size":-4}}
+                """.formatted(CV_SHA, CV_SHA));
+        files.put("manifest.json", manifest(Map.of("person", 2L, "user", 1L, "note", 1L, "document", 2L)));
+
+        assertThat(validator.validate(zip(files, true)).problems()).extracting(BundleProblem::code, BundleProblem::line)
+                .containsExactlyInAnyOrder(tuple(BundleProblemCode.ATTACHMENT_SIZE_MISMATCH, 2L),
+                        tuple(BundleProblemCode.ATTACHMENT_SIZE_MISMATCH, 0L));
+    }
+
+    @Test
+    @DisplayName("an oversized manifest and a name the zip holds twice are refused")
+    void manifestSizeAndDuplicateEntries() throws IOException {
+        Map<String, String> files = goodFiles();
+        files.put("manifest.json", "{\"pad\":\"" + "x".repeat(BundleValidator.MAX_MANIFEST_BYTES) + "\"}");
+        assertThat(validator.validate(zip(files, true)).problems()).extracting(BundleProblem::code)
+                .containsExactly(BundleProblemCode.MANIFEST_TOO_LARGE);
+
+        Path bundle = Files.createTempFile(directory, "twice", ".zip");
+        try (OutputStream out = Files.newOutputStream(bundle); ZipOutputStream zip = new ZipOutputStream(out)) {
+            for (Map.Entry<String, String> file : goodFiles().entrySet()) {
+                zip.putNextEntry(new ZipEntry(file.getKey()));
+                zip.write(file.getValue().getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+            zip.putNextEntry(new ZipEntry(BundleValidator.ATTACHMENTS + CV_SHA));
+            zip.write(CV);
+            zip.closeEntry();
+        }
+        assertThat(validator.validate(withSecondEntry(bundle, "person.jsonl")).problems())
+                .extracting(BundleProblem::code, BundleProblem::file)
+                .contains(tuple(BundleProblemCode.DUPLICATE_ENTRY, "person.jsonl"));
+    }
+
+    @Test
     @DisplayName("a file that is no zip, and a zip with no manifest, are refused before anything is read")
     void notABundle() throws IOException {
         Path text = Files.writeString(directory.resolve("notes.txt"), "hello");
@@ -209,6 +248,38 @@ class BundleValidatorTest {
             }
         }
         return bundle;
+    }
+
+    /**
+     * {@code ZipOutputStream} refuses a duplicate name, so the second entry is written by renaming a same-length
+     * placeholder in the finished archive's bytes, local header and central directory alike.
+     */
+    private Path withSecondEntry(Path bundle, String name) throws IOException {
+        Path twice = Files.createTempFile(directory, "dup", ".zip");
+        String placeholder = "Z".repeat(name.length());
+        try (OutputStream out = Files.newOutputStream(twice); ZipOutputStream zip = new ZipOutputStream(out)) {
+            try (java.util.zip.ZipFile source = new java.util.zip.ZipFile(bundle.toFile())) {
+                for (ZipEntry entry : java.util.Collections.list(source.entries())) {
+                    zip.putNextEntry(new ZipEntry(entry.getName()));
+                    try (InputStream in = source.getInputStream(entry)) {
+                        in.transferTo(zip);
+                    }
+                    zip.closeEntry();
+                }
+            }
+            zip.putNextEntry(new ZipEntry(placeholder));
+            zip.write("{\"id\":\"p9\",\"full_name\":\"Someone Else\"}\n".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        byte[] bytes = Files.readAllBytes(twice);
+        byte[] from = placeholder.getBytes(StandardCharsets.UTF_8);
+        byte[] to = name.getBytes(StandardCharsets.UTF_8);
+        for (int i = 0; i + from.length <= bytes.length; i++) {
+            if (java.util.Arrays.equals(bytes, i, i + from.length, from, 0, from.length)) {
+                System.arraycopy(to, 0, bytes, i, to.length);
+            }
+        }
+        return Files.write(twice, bytes);
     }
 
     private static String sha256(byte[] bytes) {

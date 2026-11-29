@@ -41,7 +41,9 @@ CREATE POLICY app_lm_tenant ON app_lm_former_colleague
     WITH CHECK (app_lm_tenant_visible(workspace_id));
 
 -- F1: every migrated record's source id and the row it became, so a re-run or a delta finds it again instead of
--- writing it twice. person_id names the person a row belongs to, so erasing them takes their source ids too.
+-- writing it twice. person_id names the person a row belongs to, so erasing them takes their source ids too; a person's
+-- own record names them, which the retention guards rely on. imported_at is the first load and never moves, since a
+-- migrated person's retention period runs from it and loading a record again is no contact; last_loaded_at moves.
 CREATE TABLE app_lm_migration_record (
     id                  bigint       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     workspace_id        uuid         NOT NULL REFERENCES app_lm_workspace (id) ON DELETE CASCADE,
@@ -58,11 +60,14 @@ CREATE TABLE app_lm_migration_record (
     original_created_at timestamptz,
     original_updated_at timestamptz,
     imported_at         timestamptz  NOT NULL DEFAULT now(),
-    CONSTRAINT app_lm_migration_record_source_uk UNIQUE (workspace_id, source_system, source_entity, source_id)
+    last_loaded_at      timestamptz  NOT NULL DEFAULT now(),
+    CONSTRAINT app_lm_migration_record_source_uk UNIQUE (workspace_id, source_system, source_entity, source_id),
+    CONSTRAINT app_lm_migration_record_person_chk
+        CHECK (target_entity <> 'PERSON' OR (person_id IS NOT NULL AND person_id = target_id))
 );
 
-CREATE INDEX app_lm_migration_record_target_ix ON app_lm_migration_record (workspace_id, target_entity, target_id);
-CREATE INDEX app_lm_migration_record_person_ix ON app_lm_migration_record (person_id) WHERE person_id IS NOT NULL;
+CREATE INDEX app_lm_migration_record_target_idx ON app_lm_migration_record (workspace_id, target_entity, target_id);
+CREATE INDEX app_lm_migration_record_person_idx ON app_lm_migration_record (person_id) WHERE person_id IS NOT NULL;
 
 COMMENT ON TABLE app_lm_migration_record IS
     'A migrated record''s source system and id, and the Uncava row it became. Ids and dates only. Tenant data: forced RLS.';

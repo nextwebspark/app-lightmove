@@ -16,6 +16,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class ImportContextTest {
 
@@ -66,10 +67,45 @@ class ImportContextTest {
     }
 
     @Test
-    @DisplayName("a source time in the future is refused")
+    @DisplayName("a source time in the future is refused, beyond the skew two clocks may disagree by")
     void aFutureTimeIsRefused() {
         assertThatThrownBy(() -> new ImportedWrite(SourceSystem.EZEKIA, Instant.now().plus(Duration.ofDays(1))))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThat(new ImportedWrite(SourceSystem.EZEKIA, Instant.now().plus(ImportedWrite.CLOCK_SKEW).minusSeconds(5))
+                .occurredAt()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("work handed over from outside an import runs outside the import the executing thread holds")
+    void handedOverWorkNeverInheritsTheExecutingThreadsImport() {
+        AtomicReference<Boolean> quiet = new AtomicReference<>();
+        Runnable submittedOutside = ThreadContextPropagation.wrap(() -> quiet.set(ImportContext.isQuiet()));
+        ImportContext.run(new ImportedWrite(SourceSystem.BULLHORN, SOURCE_TIME), () -> {
+            submittedOutside.run();
+            assertThat(ImportContext.isImporting()).as("the executing thread's own import comes back").isTrue();
+        });
+        assertThat(quiet.get()).isFalse();
+    }
+
+    @Test
+    @DisplayName("an import is refused inside a transaction it could not outlast")
+    void anImportOpensBeforeItsTransaction() {
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            assertThatThrownBy(() -> ImportContext.run(ImportedWrite.asOfNow(SourceSystem.SPREADSHEET), () -> { }))
+                    .isInstanceOf(IllegalStateException.class);
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
+    }
+
+    @Test
+    @DisplayName("a write is stamped to the microsecond Postgres keeps")
+    void writeTimesAreMicroseconds() {
+        Instant withNanos = Instant.parse("2019-03-04T10:15:00.123456789Z");
+        ImportContext.run(new ImportedWrite(SourceSystem.THRIVE, withNanos), () -> assertThat(ImportContext.writeTime())
+                .isEqualTo(Instant.parse("2019-03-04T10:15:00.123456Z")));
+        assertThat(ImportContext.writeTime().getNano() % 1000).isZero();
     }
 
     @Test

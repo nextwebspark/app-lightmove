@@ -1,5 +1,7 @@
 package app.lightmove.api.migration.service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,6 +27,8 @@ final class HtmlMarkdown {
             "object", "svg", "button", "select", "input", "textarea");
     private static final Pattern LIST_LIKE_START = Pattern.compile("^(\\s*)([-+]|\\d{1,9}[.)])(\\s|$)");
     private static final Pattern MANY_BLANK_LINES = Pattern.compile("\\n{3,}");
+    /** A line of dashes or equals signs alone is a rule, or makes the line above it a heading. */
+    private static final Pattern RULE_OR_UNDERLINE = Pattern.compile("[-=][-= ]*");
 
     private HtmlMarkdown() {
     }
@@ -180,10 +184,12 @@ final class HtmlMarkdown {
      * "-", "+" or "1." escaped so it stays a sentence rather than becoming a list.
      */
     private static String tidy(String markdown) {
-        StringBuilder out = new StringBuilder();
+        List<String> lines = new ArrayList<>();
+        List<Boolean> laidOut = new ArrayList<>();
         for (String line : markdown.split("\n", -1)) {
             if (!line.isEmpty() && line.charAt(0) == OWN_LINE) {
-                out.append(line).append('\n');
+                lines.add(line);
+                laidOut.add(true);
                 continue;
             }
             String trimmed = line.strip();
@@ -193,11 +199,28 @@ final class HtmlMarkdown {
                 trimmed = marker.length() == 1
                         ? "\\" + trimmed
                         : marker.substring(0, marker.length() - 1) + "\\" + trimmed.substring(marker.length() - 1);
+            } else if (RULE_OR_UNDERLINE.matcher(trimmed).matches()) {
+                trimmed = "\\" + trimmed;
             }
-            out.append(trimmed).append('\n');
+            lines.add(trimmed);
+            laidOut.add(false);
         }
-        String joined = MANY_BLANK_LINES.matcher(out.toString()).replaceAll("\n\n").strip();
-        return joined.endsWith("\\") ? joined.substring(0, joined.length() - 1).stripTrailing() : joined;
+        // A line break that ends a paragraph breaks nothing and would print as a backslash: "<div>Thanks<br></div>".
+        for (int i = 0; i < lines.size(); i++) {
+            boolean endsBlock = i == lines.size() - 1 || lines.get(i + 1).isBlank();
+            if (!laidOut.get(i) && endsBlock && endsWithHardBreak(lines.get(i))) {
+                lines.set(i, lines.get(i).substring(0, lines.get(i).length() - 1).stripTrailing());
+            }
+        }
+        return MANY_BLANK_LINES.matcher(String.join("\n", lines)).replaceAll("\n\n").strip();
+    }
+
+    private static boolean endsWithHardBreak(String line) {
+        int backslashes = 0;
+        for (int i = line.length() - 1; i >= 0 && line.charAt(i) == '\\'; i--) {
+            backslashes++;
+        }
+        return backslashes % 2 == 1;
     }
 
     private static String stripOwnLine(String line) {

@@ -48,6 +48,18 @@ class ImportedTextTest {
     }
 
     @Test
+    @DisplayName("a line of dashes or equals signs stays text, never a rule or a heading")
+    void rulesAndUnderlinesAreEscaped() {
+        assertThat(html("<p>Name<br>===</p><p>---</p><p>--</p>")).isEqualTo("Name\\\n\\===\n\n\\---\n\n\\--");
+    }
+
+    @Test
+    @DisplayName("a line break that ends a block leaves no backslash behind")
+    void aTrailingBreakInABlockIsDropped() {
+        assertThat(html("<div>Thanks<br></div><div>Omar<br></div>")).isEqualTo("Thanks\n\nOmar");
+    }
+
+    @Test
     @DisplayName("scripts and styles vanish; headings and quotes stay")
     void dropsAndBlocks() {
         assertThat(html("<style>p{}</style><script>x()</script><h2>Call</h2><blockquote>Said yes</blockquote>"))

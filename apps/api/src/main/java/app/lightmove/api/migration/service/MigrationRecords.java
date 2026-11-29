@@ -42,8 +42,8 @@ public class MigrationRecords {
         if (known.isPresent()) {
             MigrationRecord row = known.get();
             if (!row.becameThe(target)) {
-                throw new IllegalStateException("Source record " + source.entity() + " " + row.getId()
-                        + " already became another row");
+                throw new IllegalStateException("Source record " + source.system() + " " + source.entity() + " "
+                        + source.id() + " already became another " + row.getTargetEntity() + " row");
             }
             row.reloaded(dates, clock.instant());
             return row;

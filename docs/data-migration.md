@@ -87,16 +87,23 @@ context still holds when the transaction commits and its after-commit listeners 
 - **Dates.** Every `BaseEntity` row written inside takes `sourceTime` as its `created_at` (`@ImportAwareCreationTimestamp`),
   as do `PersonActivity.occurredAt` and `PersonDocumentVersion.uploadedAt`. `ImportedWrite.asOfNow` writes as of now.
   `updated_at` is always the real time.
-- **Quiet.** `NotificationRules` writes no bell (so no digest or email follows) and `WebhookEventRecorder` records no
-  event. `ThreadContextPropagation` carries the context into `@Async` work. Enrichment is never set off by a filing
-  that is not a plugin capture, so an import researches nobody unless asked, as the spreadsheet import's offer does.
-  Overdue reminders look back two days only, so a migrated task long past due never rings.
+- **Order.** `ImportContext.call` refuses to open inside a live transaction: the quiet must outlast the commit, when
+  webhook events are recorded and bells handed off.
+- **Quiet.** Exactly two things are gated: `NotificationRules` writes no bell (so no digest or email follows) and
+  `WebhookEventRecorder` records no event. `ThreadContextPropagation` binds the submitter's context, or none, into
+  `@Async` work. Enrichment is never set off by a filing that is not a plugin capture, so an import researches nobody
+  unless asked, as the spreadsheet import's offer does. Overdue reminders look back two days only, so a migrated task
+  long past due never rings.
 - **Writes.** A migration writes through entry points made for it, like `PersonNoteService.fileImported`: they refuse
-  to run outside an `ImportContext`, and they ask no seat of an author who is a placeholder. Each record's
+  to run outside an `ImportContext` (`isImporting()`), ask no seat of the author, and check through `ImportedAuthors`
+  that the author is a member of the workspace, current or past, or one of its own former colleagues. Each record's
   `MigrationRecords.remember` runs in the same transaction as its write. The batch audit event belongs to the Phase 2
   loader.
-- **Retention.** A person's `MigrationRecord` (target `PERSON`) starts their never-contacted and candidate-retention
-  periods at `imported_at`, whatever their backdated `created_at`.
+- **Retention.** A person's `MigrationRecord` (`MigratedTarget.person`) starts their never-contacted and
+  candidate-retention periods at `imported_at`, whatever their backdated `created_at`. It is the first load: a delta
+  moves `last_loaded_at` only.
+- **Placeholders' names** are cleared at the workspace's purge (`FormerColleagueWorkspacePurge`), not at its deletion,
+  so a workspace restored in its grace period keeps its authors.
 
 ### Phase 2 — Migration engine MVP + spreadsheets
 The first phase that migrates a real customer. Loads into **today's** tables; everything else is deferred.

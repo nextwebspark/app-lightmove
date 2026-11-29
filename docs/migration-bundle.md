@@ -78,8 +78,13 @@ logged. It checks:
   date formats;
 - ids are unique within an entity, and every reference resolves (a second pass, so memory holds ids rather than
   references);
-- every attachment is present, with the size and SHA-256 its records state;
-- paths that are absolute or climb out (`..`) are refused.
+- every attachment is present, with the size and SHA-256 its records state, read no further than that size, so a highly
+  compressed entry is never inflated in full;
+- paths that are absolute or climb out (`..`), and any name the zip holds twice, are refused;
+- a manifest is at most 1 MB and a record line at most 4 MB.
+
+The schema may use only the keywords and formats `BundleSchema` applies; any other fails the load, so a rule the
+validator would not enforce can never sit in the schema looking enforced.
 
 A bundle is loaded only once its report has no problems.
 

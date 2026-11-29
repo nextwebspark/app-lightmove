@@ -28,8 +28,8 @@ good against a rule that asks nobody); at most `never-contacted-per-run` (500) a
 and an audit line naming the rule. It needs `DATA_PROTECTION_ENABLED` as well as `RETENTION_ENABLED`, and Settings
 states its period (`neverContactedMonths` on the retention read) only while it runs. A person migrated from another
 platform keeps the source's creation date, so for both rules their period runs from the import
-(`app_lm_migration_record.imported_at`, docs/data-migration.md F5), and contact history the migration carried counts as
-contact. `WorkspacePurge` (#926,
+(`app_lm_migration_record.imported_at`, docs/data-migration.md F5): the first load, which a later load of the same record
+never moves, since loading again is no contact. Contact history the migration carried counts as contact. `WorkspacePurge` (#926,
 `lightmove.retention.workspace-purge-interval`) is how a workspace goes: a deleted workspace's members lose access at
 once, and `lightmove.retention.deleted-workspaces-after` (30 days ⚖️) later every row of every table carrying its
 `workspace_id` is deleted — but the audit trail and the billing records, kept by id — with every file under its
@@ -107,7 +107,7 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_client_representative` | name, email, user | a client's hiring manager | while the client record lives | removed by staff, workspace purge | — |
 | `app_lm_member_availability` | user, working hours | booking pages, send windows | while a member | workspace purge, account deletion | — |
 | `app_lm_api_key` | owner user | public API access | until revoked or expired | revoked, member removed, account deletion | — |
-| `app_lm_former_colleague` | placeholder user (a migrated record's author who never joined) | migration (F3) | with the workspace; the placeholder's name is cleared when the workspace is deleted | workspace deletion | `FormerColleagueWorkspaceDeletion` |
+| `app_lm_former_colleague` | placeholder user (a migrated record's author who never joined) | migration (F3) | with the workspace; the placeholder's name is cleared at its purge, not its deletion, so a restored workspace keeps it | workspace purge | `FormerColleagueWorkspacePurge` |
 | `app_lm_oauth_authorization` | user, token hashes | AI-app connections (MCP) | while the grant lives | disconnected, refresh replayed, password change, account deletion | — |
 | `app_lm_mailbox_authorization` | user | a mailbox connect in flight | until the connect completes | completion, account deletion | — |
 | `app_lm_mailbox_connection` | user, address, sealed refresh token | sending from the consultant's own mailbox | while connected | disconnected, workspace purge, account deletion | — |

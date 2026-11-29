@@ -17,8 +17,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * A migrated record's source id and the row it became (V262, F1). {@code importedAt} is always the real time of the
- * load, never the source's: retention counts a migrated person's period from it (F5).
+ * A migrated record's source id and the row it became (V262, F1). {@code importedAt} is the real time of the first load,
+ * never the source's and never a later load's: retention counts a migrated person's period from it (F5), and loading a
+ * record again is no contact. {@code lastLoadedAt} is the latest load.
  */
 @Entity
 @Table(name = "app_lm_migration_record")
@@ -59,8 +60,11 @@ public class MigrationRecord {
     @Column(name = "original_updated_at")
     private Instant originalUpdatedAt;
 
-    @Column(name = "imported_at", nullable = false)
+    @Column(name = "imported_at", nullable = false, updatable = false)
     private Instant importedAt;
+
+    @Column(name = "last_loaded_at", nullable = false)
+    private Instant lastLoadedAt;
 
     public static MigrationRecord of(UUID workspaceId, SourceRecordKey source, MigratedTarget target,
                                      SourceDates dates, Instant now) {
@@ -75,6 +79,7 @@ public class MigrationRecord {
         row.originalCreatedAt = dates.createdAt();
         row.originalUpdatedAt = dates.updatedAt();
         row.importedAt = now;
+        row.lastLoadedAt = now;
         return row;
     }
 
@@ -82,10 +87,10 @@ public class MigrationRecord {
         return targetEntity == target.entity() && targetId.equals(target.id());
     }
 
-    /** A delta run loads the record again: its source dates are the latest, and its import is now. */
+    /** A delta run loads the record again: its source dates are the latest; when it was first imported stays. */
     public void reloaded(SourceDates dates, Instant now) {
         this.originalCreatedAt = dates.createdAt();
         this.originalUpdatedAt = dates.updatedAt();
-        this.importedAt = now;
+        this.lastLoadedAt = now;
     }
 }

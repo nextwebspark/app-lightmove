@@ -18,6 +18,7 @@ import app.lightmove.api.migration.constant.MigratedEntity;
 import app.lightmove.api.migration.model.MigratedTarget;
 import app.lightmove.api.migration.model.SourceDates;
 import app.lightmove.api.migration.model.SourceRecordKey;
+import app.lightmove.api.migration.service.FormerColleagueWorkspacePurge;
 import app.lightmove.api.migration.service.FormerColleagues;
 import app.lightmove.api.migration.service.MigrationRecords;
 import app.lightmove.api.retention.service.NeverContactedErasure;
@@ -54,6 +55,7 @@ class MigrationFoundationIntegrationTest extends PipelineFlowSupport {
     @Autowired private MigrationRecords records;
     @Autowired private NeverContactedErasure neverContacted;
     @Autowired private ApplicationEventPublisher events;
+    @Autowired private FormerColleagueWorkspacePurge formerColleaguePurge;
 
     private String projectId;
     private String researcher;
@@ -152,7 +154,33 @@ class MigrationFoundationIntegrationTest extends PipelineFlowSupport {
         inWorkspace(() -> transactions.executeWithoutResult(status ->
                 events.publishEvent(new WorkspaceDeleted(workspace(), deletedBy, Instant.now()))));
         assertThat(db.queryForObject("select full_name from app_lm_user where id = ?", String.class,
-                placeholders.getFirst())).isEqualTo("Former member");
+                placeholders.getFirst())).as("a deleted workspace may still be restored").isEqualTo("Omar Gone");
+
+        inWorkspace(() -> formerColleaguePurge.beforePurge(workspace()));
+        inWorkspace(() -> formerColleaguePurge.beforePurge(workspace()));
+        assertThat(db.queryForList("select full_name from app_lm_user where id = any (?)", String.class,
+                (Object) placeholders.toArray(UUID[]::new))).as("its purge takes their names, as often as it runs")
+                .containsOnly("Former member");
+    }
+
+    @Test
+    @DisplayName("a migrated note names only a member or a former colleague of its own workspace")
+    void anAuthorFromElsewhereIsRefused() {
+        UUID ownColleague = imported(() -> colleagues.placeholderFor(workspace(), SourceSystem.EZEKIA, "u-1",
+                "Rita Own"));
+        UUID elsewhere = db.queryForObject("""
+                insert into app_lm_user (email, full_name, status, kind)
+                values ('former-' || gen_random_uuid() || '@former.uncava.invalid', 'Rita Elsewhere', 'ACTIVE',
+                        'FORMER_COLLEAGUE')
+                returning id""", UUID.class);
+
+        assertThat(imported(() -> notes.fileImported(workspace(), personId, null, PersonNoteKind.GENERAL,
+                "By our own colleague", NoteFormat.PLAIN, ownColleague))).isNotNull();
+        assertThat(imported(() -> notes.fileImported(workspace(), personId, null, PersonNoteKind.GENERAL,
+                "By a member", NoteFormat.PLAIN, adminUuid()))).isNotNull();
+        assertThatThrownBy(() -> imported(() -> notes.fileImported(workspace(), personId, null,
+                PersonNoteKind.GENERAL, "Borrowed author", NoteFormat.PLAIN, elsewhere)))
+                .as("another workspace's placeholder").isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -171,6 +199,12 @@ class MigrationFoundationIntegrationTest extends PipelineFlowSupport {
         assertThatThrownBy(() -> imported(() -> records.remember(workspace(), source,
                 new MigratedTarget(MigratedEntity.PERSON, UUID.randomUUID(), null), SourceDates.UNKNOWN)))
                 .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> db.update("""
+                insert into app_lm_migration_record (workspace_id, source_system, source_entity, source_id,
+                    target_entity, target_id)
+                values (?::uuid, 'CLOCKWORK', 'person', 'p-2', 'PERSON', ?)""", workspaceId, personId))
+                .as("a person's own record names them").isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("app_lm_migration_record_person_chk");
     }
 
     @Test
@@ -183,8 +217,9 @@ class MigrationFoundationIntegrationTest extends PipelineFlowSupport {
                 + " where id = ?::uuid", adminUuid(), archived);
         db.update("update app_lm_person set created_at = ? where id = ?::uuid", Timestamp.from(SOURCE_TIME), quiet);
         UUID quietId = UUID.fromString(quiet);
-        imported(() -> records.remember(workspace(), new SourceRecordKey(SourceSystem.THRIVE, "person", "t-9"),
-                new MigratedTarget(MigratedEntity.PERSON, quietId, quietId), new SourceDates(SOURCE_TIME, null)));
+        SourceRecordKey source = new SourceRecordKey(SourceSystem.THRIVE, "person", "t-9");
+        imported(() -> records.remember(workspace(), source, MigratedTarget.person(quietId),
+                new SourceDates(SOURCE_TIME, null)));
 
         neverContacted.eraseAt(Instant.now());
         assertThat(db.queryForObject("select count(*) from app_lm_person where id = ?", Long.class, quietId))
@@ -192,6 +227,10 @@ class MigrationFoundationIntegrationTest extends PipelineFlowSupport {
 
         db.update("update app_lm_migration_record set imported_at = now() - interval '7 months'"
                 + " where person_id = ?", quietId);
+        imported(() -> records.remember(workspace(), source, MigratedTarget.person(quietId),
+                new SourceDates(SOURCE_TIME, Instant.now().minusSeconds(60))));
+        assertThat(db.queryForObject("select imported_at < now() - interval '6 months' from app_lm_migration_record"
+                + " where person_id = ?", Boolean.class, quietId)).as("loading again is no contact").isTrue();
         neverContacted.eraseAt(Instant.now());
         assertThat(db.queryForObject("select count(*) from app_lm_person where id = ?", Long.class, quietId))
                 .as("six months after the import, never contacted").isZero();

@@ -13,4 +13,6 @@ public interface FormerColleagueRepository extends JpaRepository<FormerColleague
             UUID workspaceId, SourceSystem sourceSystem, String sourceUserId);
 
     List<FormerColleague> findByWorkspaceId(UUID workspaceId);
+
+    boolean existsByWorkspaceIdAndUserId(UUID workspaceId, UUID userId);
 }

@@ -8,6 +8,7 @@ import app.lightmove.api.migration.model.SourceRecordKey;
 import app.lightmove.api.migration.repository.FormerColleagueRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -42,11 +43,14 @@ public class FormerColleagues {
                 });
     }
 
-    /** A deleted workspace's placeholders lose their names; the rows stay so whatever still names them resolves. */
-    @Transactional(propagation = Propagation.MANDATORY)
+    /**
+     * A purged workspace's placeholders lose their names: the user rows are global, so its purge does not reach them,
+     * and they stay so whatever still names them resolves. Safe to repeat.
+     */
+    @Transactional
     public void forgetAllOf(UUID workspaceId) {
         Instant now = clock.instant();
-        colleagues.findByWorkspaceId(workspaceId).forEach(colleague -> users.findById(colleague.getUserId())
-                .ifPresent(user -> user.forgetFormerColleague(now)));
+        List<UUID> userIds = colleagues.findByWorkspaceId(workspaceId).stream().map(FormerColleague::getUserId).toList();
+        users.findAllById(userIds).forEach(user -> user.forgetFormerColleague(now));
     }
 }

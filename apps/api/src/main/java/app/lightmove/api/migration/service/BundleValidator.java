@@ -49,6 +49,9 @@ public class BundleValidator {
     public static final String ATTACHMENTS = "attachments/";
     public static final int MAX_LISTED = 500;
     public static final int MAX_LINE_CHARS = 4 * 1024 * 1024;
+    public static final int MAX_MANIFEST_BYTES = 1024 * 1024;
+    /** A file named by two records with two sizes is read no further than this: neither size can be trusted. */
+    public static final long MAX_ATTACHMENT_BYTES = 2L * 1024 * 1024 * 1024;
 
     private final JsonMapper json = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
     private final BundleSchema schema = BundleSchema.load(json);
@@ -69,6 +72,11 @@ public class BundleValidator {
     private BundleReport validate(ZipFile zip, Problems problems) throws IOException {
         zip.stream().map(ZipEntry::getName).filter(BundleValidator::isUnsafe)
                 .forEach(name -> problems.add(new BundleProblem(name, 0, null, BundleProblemCode.UNSAFE_PATH, null)));
+        // A name the zip holds twice is two files to whoever streams it: one could pass here and the other be loaded.
+        Set<String> entryNames = new HashSet<>();
+        zip.stream().map(ZipEntry::getName).filter(name -> !entryNames.add(name)).distinct()
+                .forEach(name -> problems.add(new BundleProblem(name, 0, null, BundleProblemCode.DUPLICATE_ENTRY,
+                        null)));
         ZipEntry manifestEntry = zip.getEntry(MANIFEST);
         if (manifestEntry == null) {
             problems.add(new BundleProblem(MANIFEST, 0, null, BundleProblemCode.MISSING_MANIFEST, null));
@@ -76,7 +84,12 @@ public class BundleValidator {
         }
         JsonNode manifest;
         try (InputStream in = zip.getInputStream(manifestEntry)) {
-            manifest = json.readTree(in);
+            byte[] bytes = in.readNBytes(MAX_MANIFEST_BYTES + 1);
+            if (bytes.length > MAX_MANIFEST_BYTES) {
+                problems.add(new BundleProblem(MANIFEST, 0, null, BundleProblemCode.MANIFEST_TOO_LARGE, null));
+                return problems.report(null, Map.of());
+            }
+            manifest = json.readTree(bytes);
         } catch (JacksonException malformed) {
             problems.add(new BundleProblem(MANIFEST, 0, null, BundleProblemCode.NOT_JSON, null));
             return problems.report(null, Map.of());
@@ -109,7 +122,7 @@ public class BundleValidator {
             String entity = file.getKey();
             Set<String> seen = ids.computeIfAbsent(entity, ignored -> new HashSet<>());
             long records = readRecords(zip, file.getValue(), problems, (record, line) -> {
-                String id = record.path("id").isString() ? record.get("id").asString() : null;
+                String id = idOf(record);
                 BundleSchema.Findings findings = problems.at(file.getValue(), line, id);
                 schema.check(record, schema.entity(entity), "", new FieldsOnly(findings, attachments, problems,
                         file.getValue(), line, id));
@@ -127,7 +140,7 @@ public class BundleValidator {
         for (Map.Entry<String, String> file : files.entrySet()) {
             String entity = file.getKey();
             readRecords(zip, file.getValue(), Problems.IGNORED, (record, line) -> {
-                String id = record.path("id").isString() ? record.get("id").asString() : null;
+                String id = idOf(record);
                 schema.check(record, schema.entity(entity), "", new ReferencesOnly(ids, problems.at(file.getValue(),
                         line, id)));
             });
@@ -200,22 +213,33 @@ public class BundleValidator {
                 problems.add(new BundleProblem(path, 0, null, BundleProblemCode.MISSING_ATTACHMENT, null));
                 continue;
             }
+            // Read no further than the size the records state: a highly compressed entry is not inflated in full to
+            // prove it is too big.
+            long declared = attachment.getValue();
+            long limit = declared >= 0 ? declared + 1 : MAX_ATTACHMENT_BYTES;
             MessageDigest digest = sha256();
             long size = 0;
             try (InputStream in = new DigestInputStream(zip.getInputStream(entry), digest)) {
                 byte[] buffer = new byte[64 * 1024];
                 int read;
-                while ((read = in.read(buffer)) != -1) {
+                while (size < limit && (read = in.read(buffer, 0, (int) Math.min(buffer.length, limit - size))) != -1) {
                     size += read;
                 }
             }
-            if (attachment.getValue() >= 0 && size != attachment.getValue()) {
-                problems.add(new BundleProblem(path, 0, null, BundleProblemCode.ATTACHMENT_SIZE_MISMATCH, null));
+            if (declared < 0 || size != declared) {
+                if (declared >= 0) {
+                    problems.add(new BundleProblem(path, 0, null, BundleProblemCode.ATTACHMENT_SIZE_MISMATCH, null));
+                }
+                continue;
             }
             if (!HexFormat.of().formatHex(digest.digest()).equals(attachment.getKey())) {
                 problems.add(new BundleProblem(path, 0, null, BundleProblemCode.ATTACHMENT_CHECKSUM_MISMATCH, null));
             }
         }
+    }
+
+    private static @Nullable String idOf(JsonNode record) {
+        return record.path("id").isString() ? record.get("id").asString() : null;
     }
 
     private static @Nullable SourceSystem sourceOf(JsonNode manifest) {
@@ -253,9 +277,13 @@ public class BundleValidator {
         public void reference(String entity, String referencedId, String field) {
         }
 
-        /** One file named by two records with two sizes cannot match both. */
+        /** One file named by two records with two sizes cannot match both, and no file has a negative size. */
         @Override
         public void attachment(String sha256, long size, String field) {
+            if (size < 0) {
+                problems.add(new BundleProblem(file, line, id, BundleProblemCode.ATTACHMENT_SIZE_MISMATCH, field));
+                return;
+            }
             Long known = attachments.putIfAbsent(sha256, size);
             if (known != null && known != size) {
                 attachments.put(sha256, -1L);

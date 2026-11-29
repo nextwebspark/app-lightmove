@@ -9,6 +9,7 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,9 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * The bundle's JSON Schema (docs/migration-bundle.md), read from the classpath and applied by {@link BundleValidator},
  * so the file is the one definition: the subset of JSON Schema it uses, plus {@code x-ref} (the entity a value points
- * at) and {@code x-ref-by} (the sibling field that names it).
+ * at) and {@code x-ref-by} (the sibling field that names it). A keyword or format outside that subset fails the load,
+ * so a schema change this class does not enforce cannot pass for one it does. Immutable once loaded, so one instance
+ * serves concurrent validations.
  */
 final class BundleSchema {
 
@@ -36,15 +39,67 @@ final class BundleSchema {
         void attachment(String sha256, long size, String field);
     }
 
+    static final Set<String> ROOT_KEYWORDS = Set.of("$schema", "$id", "title", "description", "$defs");
+    static final Set<String> KEYWORDS = Set.of("type", "enum", "required", "properties", "additionalProperties",
+            "items", "minLength", "maxLength", "pattern", "format", "$ref", "description", "x-ref", "x-ref-by");
+    static final Set<String> FORMATS = Set.of("date-time", "date");
+
     private final JsonNode root;
     private final Map<String, JsonNode> entities;
-    private final Map<String, Pattern> patterns = new LinkedHashMap<>();
+    private final Map<String, Pattern> patterns;
 
     private BundleSchema(JsonNode root) {
         this.root = root;
         Map<String, JsonNode> byName = new LinkedHashMap<>();
         root.path("$defs").path("entities").properties().forEach(entry -> byName.put(entry.getKey(), entry.getValue()));
         this.entities = Collections.unmodifiableMap(byName);
+        Map<String, Pattern> compiled = new HashMap<>();
+        for (Map.Entry<String, JsonNode> keyword : root.properties()) {
+            if (!ROOT_KEYWORDS.contains(keyword.getKey())) {
+                throw new IllegalStateException("The bundle schema uses " + keyword.getKey() + ", which it cannot apply");
+            }
+        }
+        for (Map.Entry<String, JsonNode> definition : root.path("$defs").properties()) {
+            JsonNode schemas = definition.getValue();
+            if (definition.getKey().equals("entities")) {
+                schemas.properties().forEach(entity -> requireSupported(entity.getValue(), compiled));
+            } else {
+                requireSupported(schemas, compiled);
+            }
+        }
+        this.patterns = Map.copyOf(compiled);
+    }
+
+    static BundleSchema parse(JsonMapper json, String schema) {
+        return new BundleSchema(json.readTree(schema));
+    }
+
+    private static void requireSupported(JsonNode schema, Map<String, Pattern> compiled) {
+        for (Map.Entry<String, JsonNode> keyword : schema.properties()) {
+            String name = keyword.getKey();
+            JsonNode value = keyword.getValue();
+            if (!KEYWORDS.contains(name)) {
+                throw new IllegalStateException("The bundle schema uses " + name + ", which it cannot apply");
+            }
+            switch (name) {
+                case "format" -> {
+                    if (!FORMATS.contains(value.asString(""))) {
+                        throw new IllegalStateException("The bundle schema uses format " + value.asString("")
+                                + ", which it cannot apply");
+                    }
+                }
+                case "pattern" -> compiled.computeIfAbsent(value.asString(), Pattern::compile);
+                case "properties" -> value.properties().forEach(child -> requireSupported(child.getValue(), compiled));
+                case "items" -> requireSupported(value, compiled);
+                case "additionalProperties" -> {
+                    if (value.isObject()) {
+                        requireSupported(value, compiled);
+                    }
+                }
+                default -> {
+                }
+            }
+        }
     }
 
     static BundleSchema load(JsonMapper json) {
@@ -152,7 +207,7 @@ final class BundleSchema {
             findings.problem(BundleProblemCode.TOO_LONG, field);
         }
         if (schema.has("pattern")) {
-            Pattern pattern = patterns.computeIfAbsent(schema.get("pattern").asString(), Pattern::compile);
+            Pattern pattern = patterns.get(schema.get("pattern").asString());
             if (!pattern.matcher(text).find()) {
                 findings.problem(BundleProblemCode.BAD_FORMAT, field);
             }

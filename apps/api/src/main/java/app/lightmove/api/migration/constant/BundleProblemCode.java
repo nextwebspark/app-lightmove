@@ -4,7 +4,9 @@ package app.lightmove.api.migration.constant;
 public enum BundleProblemCode {
     NOT_A_BUNDLE,
     UNSAFE_PATH,
+    DUPLICATE_ENTRY,
     MISSING_MANIFEST,
+    MANIFEST_TOO_LARGE,
     UNKNOWN_ENTITY,
     MISSING_FILE,
     COUNT_MISMATCH,
