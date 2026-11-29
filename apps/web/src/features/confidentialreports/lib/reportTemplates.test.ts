@@ -38,14 +38,25 @@ describe("reportTemplates", () => {
     expect(filledWithOf(aTemplatePart({ kind: "unsupported", field: null }))).toBe(KEPT_AS_IS);
   });
 
-  it("offers a picture part only pictures, and any other part no picture or repeat", () => {
+  it("offers a picture only pictures, any other part no picture, and a repeat's fields only inside it", () => {
     const template = aReportTemplate();
-    const keysOf = (kind: "image" | "value") =>
-      fieldGroupsFor(aTemplatePart({ kind }), template.fields).flatMap((group) => group.fields.map((f) => f.key));
+    const keysOf = (part: Parameters<typeof aTemplatePart>[0]) =>
+      fieldGroupsFor(aTemplatePart(part), template.fields).flatMap((group) => group.fields.map((f) => f.key));
 
-    expect(keysOf("image")).toEqual(["firm.logo"]);
-    expect(keysOf("value")).not.toContain("firm.logo");
-    expect(keysOf("value")).not.toContain("career.employers");
+    expect(keysOf({ kind: "static", picture: true })).toEqual(["firm.logo"]);
+    expect(keysOf({})).not.toContain("firm.logo");
+    expect(keysOf({})).not.toContain("career.employers");
+    expect(keysOf({})).not.toContain("career.employers.name");
+    expect(keysOf({ within: ["career.employers"] })).toContain("career.employers.name");
+  });
+
+  it("keeps a written part's missing instruction missing when only its empty value changes", () => {
+    const part = aTemplatePart({ kind: "narrative", field: "custom", label: "Reason", instruction: null });
+
+    expect(changeFor(aReportTemplate(), part, AI_WRITES, { ifEmpty: "blank" })).toMatchObject({
+      instruction: null,
+      ifEmpty: "blank",
+    });
   });
 
   it("says where a template has got to in the list", () => {

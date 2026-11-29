@@ -207,8 +207,10 @@ export interface TemplatePart {
   ifEmpty: TemplateIfEmpty;
   guidance: boolean;
   sensitive: boolean;
-  /** The repeat its field belongs to, e.g. `career.employers.roles`. */
-  repeat: string | null;
+  /** The repeats it sits in, outermost first, e.g. `career.employers`, `career.employers.roles`. */
+  within: string[];
+  /** Its paragraph holds a picture a picture field can replace. */
+  picture: boolean;
   flagged: boolean;
   confirmed: boolean;
 }

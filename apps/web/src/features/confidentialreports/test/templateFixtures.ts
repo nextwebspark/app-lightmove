@@ -8,6 +8,7 @@ import type {
 
 export const TEMPLATE_FIELDS: TemplateField[] = [
   { key: "firm.logo", label: "Firm logo", shape: "image", repeat: null, sensitive: false },
+  { key: "position.client", label: "Client", shape: "text", repeat: null, sensitive: false },
   { key: "candidate.name", label: "Candidate's name", shape: "text", repeat: null, sensitive: false },
   { key: "candidate.location", label: "Location", shape: "text", repeat: null, sensitive: false },
   { key: "candidate.age", label: "Age or year of birth", shape: "text", repeat: null, sensitive: true },
@@ -32,7 +33,8 @@ export function aTemplatePart(overrides: Partial<TemplatePart> = {}): TemplatePa
     ifEmpty: "hide",
     guidance: false,
     sensitive: false,
-    repeat: null,
+    within: [],
+    picture: false,
     flagged: false,
     confirmed: false,
     ...overrides,
@@ -103,7 +105,7 @@ export function aReportTemplate(overrides: Partial<ReportTemplate> = {}): Report
             asks: "Company",
             field: "career.employers.name",
             fieldLabel: "Employer",
-            repeat: "career.employers",
+            within: ["career.employers"],
           }),
         ],
         repeats: [{ id: "repeat-1", field: "career.employers", fieldLabel: "Career, each employer", rows: true }],

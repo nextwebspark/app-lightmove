@@ -1,9 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
-import { Button, Field, Input, Modal, Spinner } from "../../../components/ui";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Button, Field, Input, Modal, Spinner, useToast } from "../../../components/ui";
 import { FileDropzone } from "../../../components/ui/FileDropzone";
 import { ApiRequestError } from "../../../lib/apiClient";
-import { cn } from "../../../lib/cn";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { formatBytes } from "../../candidates/lib/documents";
 import {
@@ -14,37 +13,29 @@ import {
   uploadReportTemplate,
 } from "../api/reportTemplatesApi";
 import type { ReportTemplate } from "../api/types";
-import { countOfParts, isBeingRead, notUnderstoodOf, readFailureOf } from "../lib/reportTemplates";
+import {
+  countOfParts,
+  isBeingRead,
+  READING_POLL_MS,
+  readFailureOf,
+  TEMPLATE_REFUSALS,
+  templateFileRefusal,
+  WORD_FILES,
+  type TemplateRefusal,
+} from "../lib/reportTemplates";
+import { TemplateRefusalNotice, TemplateSummaryLines } from "./TemplateNotices";
 
-const POLL_MS = 1500;
 const LONGEST_NAME = 120;
-const MOST_BYTES = 10 * 1024 * 1024;
 
 type Stage =
   | { kind: "choose" }
   | { kind: "sending"; file: File }
   | { kind: "read"; file: File; templateId: string }
-  | { kind: "refused"; file: File | null; title: string; line: string };
+  | { kind: "refused"; file: File; refusal: TemplateRefusal };
 
-const TOO_LARGE = {
-  title: "This file is over 10 MB",
-  line: "Most of a template's size is its pictures. In Word, compress them (File › Compress Pictures) and upload the file again.",
-};
-
-const REFUSALS: Partial<Record<string, { title: string; line: string }>> = {
-  REPORT_TEMPLATE_TOO_LARGE: TOO_LARGE,
-  REPORT_TEMPLATE_NOT_WORD: {
-    title: "Upload the Word version of this template",
-    line: "A PDF can't be filled in. Open the template in Word and save it as a Word Document (.docx), or ask whoever made it for the Word file.",
-  },
-  REPORT_TEMPLATE_HAS_MACROS: {
-    title: "This file contains macros",
-    line: "Uncava doesn't take Word files with macros. In Word, save a copy as a Word Document (.docx) and upload that.",
-  },
-};
-
-function refusalOf(error: unknown): { title: string; line: string } {
-  const known = REFUSALS[codeOf(error) ?? ""];
+function refusalOf(error: unknown): TemplateRefusal {
+  const code = codeOf(error);
+  const known = code ? TEMPLATE_REFUSALS[code] : undefined;
   if (known) return known;
   const tags = error instanceof ApiRequestError ? (error.problem.tags ?? []) : [];
   const line = messageFor(error);
@@ -57,7 +48,7 @@ function refusalOf(error: unknown): { title: string; line: string } {
 /**
  * Upload a confidential report template (`SettingsReportTemplatesDialogs.dc.html`): a Word file is checked, then read
  * once while the dialog follows it, and lands as a Draft whose flagged parts the field review page confirms. Closing
- * leaves it reading in the list.
+ * leaves it reading in the list, under any name typed here.
  */
 export function UploadTemplateDialog({
   open,
@@ -69,45 +60,41 @@ export function UploadTemplateDialog({
   onReview: (templateId: string) => void;
 }) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [stage, setStage] = useState<Stage>({ kind: "choose" });
-  const [name, setName] = useState<string | null>(null);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
   const templateId = stage.kind === "read" ? stage.templateId : null;
   const reading = useQuery({
-    queryKey: reportTemplateKey(templateId ?? "none"),
-    queryFn: ({ signal }) => getReportTemplate(templateId ?? "", signal),
-    enabled: templateId !== null,
-    refetchInterval: (query) => (isBeingRead(query.state.data?.readStatus) ? POLL_MS : false),
+    queryKey: reportTemplateKey(templateId ?? ""),
+    queryFn: templateId ? ({ signal }) => getReportTemplate(templateId, signal) : skipToken,
+    refetchInterval: (query) =>
+      query.state.status !== "error" && isBeingRead(query.state.data?.readStatus) ? READING_POLL_MS : false,
   });
   const template = templateId ? reading.data : undefined;
 
-  const upload = useMutation({
-    mutationFn: (file: File) => uploadReportTemplate(file),
-    onSuccess: (uploaded, file) => {
-      queryClient.setQueryData(reportTemplateKey(uploaded.id), uploaded);
-      void queryClient.invalidateQueries({ queryKey: REPORT_TEMPLATES_KEY, exact: true });
-      setName(uploaded.name);
-      setStage({ kind: "read", file, templateId: uploaded.id });
-    },
-    onError: (error, file) => setStage({ kind: "refused", file, ...refusalOf(error) }),
-  });
+  const upload = useMutation({ mutationFn: (file: File) => uploadReportTemplate(file) });
   const rename = useMutation({
-    mutationFn: ({ id, newName }: { id: string; newName: string }) => changeReportTemplate(id, { name: newName }),
+    mutationFn: ({ id, name }: { id: string; name: string }) => changeReportTemplate(id, { name }),
     onSuccess: (renamed) => {
       queryClient.setQueryData(reportTemplateKey(renamed.id), renamed);
       void queryClient.invalidateQueries({ queryKey: REPORT_TEMPLATES_KEY, exact: true });
-      finish(renamed.id);
     },
   });
 
   const reset = () => {
     setStage({ kind: "choose" });
-    setName(null);
+    setNameDraft(null);
     upload.reset();
     rename.reset();
   };
 
+  const wantedName = template && nameDraft !== null && nameDraft.trim() !== "" ? nameDraft.trim() : null;
+  const renamed = wantedName !== null && wantedName !== template?.name;
+
   const close = () => {
+    const keepName = template && renamed && wantedName ? { id: template.id, name: wantedName } : null;
     reset();
+    if (keepName) rename.mutate(keepName, { onError: (error) => toast.error(messageFor(error)) });
     void queryClient.invalidateQueries({ queryKey: REPORT_TEMPLATES_KEY, exact: true });
     onClose();
   };
@@ -118,19 +105,26 @@ export function UploadTemplateDialog({
   };
 
   const handleFile = (file: File) => {
-    if (file.size > MOST_BYTES) {
-      setStage({ kind: "refused", file, ...TOO_LARGE });
+    const refusal = templateFileRefusal(file);
+    if (refusal) {
+      setStage({ kind: "refused", file, refusal });
       return;
     }
     setStage({ kind: "sending", file });
-    upload.mutate(file);
+    upload.mutate(file, {
+      onSuccess: (uploaded) => {
+        queryClient.setQueryData(reportTemplateKey(uploaded.id), uploaded);
+        void queryClient.invalidateQueries({ queryKey: REPORT_TEMPLATES_KEY, exact: true });
+        setStage({ kind: "read", file, templateId: uploaded.id });
+      },
+      onError: (error) => setStage({ kind: "refused", file, refusal: refusalOf(error) }),
+    });
   };
 
   const handleReview = () => {
     if (!template) return;
-    const wanted = (name ?? template.name).trim();
-    if (wanted && wanted !== template.name) {
-      rename.mutate({ id: template.id, newName: wanted });
+    if (renamed && wantedName) {
+      rename.mutate({ id: template.id, name: wantedName }, { onSuccess: () => finish(template.id) });
     } else {
       finish(template.id);
     }
@@ -139,7 +133,7 @@ export function UploadTemplateDialog({
   const file = stage.kind === "choose" ? null : stage.file;
   const failed = template?.readStatus === "failed";
   const done = template?.readStatus === "read";
-  const nameValue = name ?? template?.name ?? "";
+  const name = nameDraft ?? template?.name ?? "";
 
   return (
     <Modal
@@ -163,7 +157,7 @@ export function UploadTemplateDialog({
             </Button>
           )}
           {done && (
-            <Button size="md" loading={rename.isPending} disabled={!nameValue.trim()} onClick={handleReview}>
+            <Button size="md" loading={rename.isPending} disabled={!name.trim()} onClick={handleReview}>
               Review fields
             </Button>
           )}
@@ -173,7 +167,7 @@ export function UploadTemplateDialog({
       {stage.kind === "choose" && (
         <>
           <FileDropzone
-            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            accept={WORD_FILES}
             label="Choose a Word file"
             title="Drop a Word file here, or choose one"
             hint=".docx · up to 10 MB"
@@ -198,14 +192,17 @@ export function UploadTemplateDialog({
       )}
 
       {done && template && (
-        <ReadSummary template={template} name={nameValue} onName={setName} renameError={rename.error} />
+        <ReadSummary
+          template={template}
+          name={name}
+          onName={setNameDraft}
+          renameError={rename.error ? messageFor(rename.error) : undefined}
+        />
       )}
 
-      {failed && template && (
-        <Refusal {...readFailureOf(template.readFailure)} />
-      )}
+      {failed && template && <TemplateRefusalNotice refusal={readFailureOf(template.readFailure)} className="mt-4" />}
 
-      {stage.kind === "refused" && <Refusal title={stage.title} line={stage.line} />}
+      {stage.kind === "refused" && <TemplateRefusalNotice refusal={stage.refusal} className="mt-4" />}
     </Modal>
   );
 }
@@ -257,29 +254,14 @@ function ReadSummary({
   template: ReportTemplate;
   name: string;
   onName: (name: string) => void;
-  renameError: unknown;
+  renameError: string | undefined;
 }) {
-  const notUnderstood = notUnderstoodOf(template);
   return (
     <div className="mt-4">
       <div className="type-heading text-u-text">
         {template.standardTags ? "Read from Standard's own tags" : `We'll fill ${countOfParts(template.filled)}`}
       </div>
-      <ul className="mt-2 flex flex-col gap-1.5">
-        {!template.standardTags && (
-          <SummaryLine tone="direct">
-            {countOfParts(template.filled)} filled from the CV, the record and the assessment
-          </SummaryLine>
-        )}
-        {notUnderstood > 0 && (
-          <SummaryLine tone="offlimits">
-            {countOfParts(notUnderstood)} not understood, kept as the template has {notUnderstood === 1 ? "it" : "them"}
-          </SummaryLine>
-        )}
-        {template.taggedByHand && !template.standardTags && (
-          <SummaryLine tone="neutral">Its own tags are used as they are</SummaryLine>
-        )}
-      </ul>
+      <TemplateSummaryLines template={template} showToConfirm={false} className="mt-2 flex-col" />
       {template.unconfirmed > 0 && (
         <div className="mt-3 flex gap-2 rounded-u-control border border-u-inferred/35 bg-u-inferred-tint px-3 py-2.5 text-note text-u-text2">
           <span aria-hidden="true" className="text-u-inferred">
@@ -292,38 +274,10 @@ function ReadSummary({
         </div>
       )}
       <div className="mt-4">
-        <Field
-          label="Name"
-          hint="What researchers see when they pick a template."
-          error={renameError ? messageFor(renameError) : undefined}
-        >
+        <Field label="Name" hint="What researchers see when they pick a template." error={renameError}>
           <Input value={name} maxLength={LONGEST_NAME} onChange={(event) => onName(event.target.value)} />
         </Field>
       </div>
-    </div>
-  );
-}
-
-const DOT_TONES = {
-  direct: "bg-u-direct",
-  offlimits: "bg-u-offlimits",
-  neutral: "bg-u-text3",
-} as const;
-
-function SummaryLine({ tone, children }: { tone: keyof typeof DOT_TONES; children: ReactNode }) {
-  return (
-    <li className="flex items-center gap-2 text-body text-u-text2">
-      <span aria-hidden="true" className={cn("size-[7px] flex-none rounded-full", DOT_TONES[tone])} />
-      {children}
-    </li>
-  );
-}
-
-function Refusal({ title, line }: { title: string; line: string }) {
-  return (
-    <div role="alert" className="mt-4 rounded-u-control border border-u-offlimits/40 bg-u-offlimits-tint px-3 py-2.5">
-      <div className="text-body font-medium text-u-text">{title}</div>
-      <div className="mt-1 text-note text-u-text2">{line}</div>
     </div>
   );
 }

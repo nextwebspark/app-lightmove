@@ -11,10 +11,10 @@ const TONES = {
   offlimits: "bg-u-offlimits-tint text-u-offlimits",
 } as const;
 
-export type PillTone = keyof typeof TONES;
+type TemplatePillTone = keyof typeof TONES;
 
 /** The mockups' small uppercase tag: Built in, Default, Draft, Ready, AI writes. */
-export function TemplatePill({ tone, children }: { tone: PillTone; children: ReactNode }) {
+export function TemplatePill({ tone, children }: { tone: TemplatePillTone; children: ReactNode }) {
   return <span className={cn("inline-block flex-none rounded-sm px-1.5 py-0.5 type-tag", TONES[tone])}>{children}</span>;
 }
 

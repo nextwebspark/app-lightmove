@@ -26,20 +26,21 @@ export function TemplateChoiceBlock({
     >
       <p className="text-note text-u-text2">
         The template offers {choice.options.length === 2 ? "two layouts" : "several layouts"} here, joined by “or”. Each
-        report keeps one; the others are removed from it:
+        report keeps one:
       </p>
       <div role="radiogroup" aria-label="Keep which layout" className="mt-2 flex flex-wrap gap-2" {...keys}>
         {choice.options.map((title, index) => {
           const kept = index === choice.keep;
           return (
             <button
-              key={title}
+              key={index}
               type="button"
               role="radio"
               aria-checked={kept}
               tabIndex={kept ? 0 : -1}
-              disabled={pending}
-              onClick={() => onKeep(index)}
+              onClick={() => {
+                if (index !== choice.keep) onKeep(index);
+              }}
               className={cn(
                 "flex min-w-0 flex-[1_1_220px] items-center gap-2 rounded-u-control border px-3 py-2.5 text-start text-body text-u-text",
                 kept ? "border-u-accent bg-u-accent-tint" : "border-u-border bg-u-raised",
@@ -61,7 +62,7 @@ export function TemplateChoiceBlock({
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <TemplatePill tone="inferred">AI unsure · confirm</TemplatePill>
           <span className="min-w-0 flex-1 text-note text-u-text2">
-            The reading kept “{choice.options[choice.keep]}”. Keep it, or pick the other.
+            The reading kept “{choice.options[choice.keep]}”. The other is removed from each report.
           </span>
           <Button size="xs" variant="secondary" disabled={pending} onClick={() => onKeep(choice.keep)}>
             Confirm

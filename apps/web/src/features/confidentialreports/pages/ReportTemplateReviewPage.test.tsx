@@ -4,12 +4,18 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
+import { aUser, aWorkspace } from "../../../test/fixtures/user";
+import type { WorkspaceMode } from "../../auth/api/types";
 import * as reportSettingsApi from "../api/reportSettingsApi";
 import * as reportTemplatesApi from "../api/reportTemplatesApi";
 import type { ReportSettings, ReportTemplate } from "../api/types";
 import { aReportTemplate, aTemplatePart } from "../test/templateFixtures";
 import { ReportTemplateReviewPage } from "./ReportTemplateReviewPage";
 
+const session = vi.hoisted(() => ({ mode: "COMPANY" as WorkspaceMode }));
+vi.mock("../../auth/AuthProvider", () => ({
+  useAuth: () => ({ user: aUser({ workspace: aWorkspace({ mode: session.mode }) }) }),
+}));
 vi.mock("../api/reportSettingsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/reportSettingsApi")>()),
   getReportSettings: vi.fn(),
@@ -82,6 +88,16 @@ describe("ReportTemplateReviewPage", () => {
     expect(screen.getByText("Confirm the 2 flagged parts to publish")).toBeInTheDocument();
   });
 
+  it("names the client field in the workspace's own words", async () => {
+    session.mode = "COMPANY";
+    renderPage(aReportTemplate());
+
+    const picker = await screen.findByRole("combobox", { name: "What fills “Name”" });
+
+    expect(within(picker).getByRole("option", { name: "Business unit" })).toBeInTheDocument();
+    expect(within(picker).queryByRole("option", { name: "Client" })).not.toBeInTheDocument();
+  });
+
   it("keeps a new field for a part the moment it is picked, in the field's kind", async () => {
     vi.mocked(reportTemplatesApi.changeTemplatePart).mockResolvedValue(aReportTemplate({ version: 5 }));
     renderPage(aReportTemplate());
@@ -121,6 +137,37 @@ describe("ReportTemplateReviewPage", () => {
     await waitFor(() => expect(reportTemplatesApi.confirmTemplatePart).toHaveBeenCalledWith("t1", "part-3", 5));
   });
 
+  it("sends each change against the version the one before it left", async () => {
+    vi.mocked(reportTemplatesApi.changeTemplatePart)
+      .mockResolvedValueOnce(aReportTemplate({ version: 5 }))
+      .mockResolvedValueOnce(aReportTemplate({ version: 6 }));
+    renderPage(aReportTemplate());
+
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "What fills “Name”" }), "candidate.location");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "If “Current package” is empty" }), "blank");
+
+    await waitFor(() => expect(reportTemplatesApi.changeTemplatePart).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(reportTemplatesApi.changeTemplatePart).mock.calls[1][2].version).toBe(5);
+  });
+
+  it("confirms a part the AI writes that was read with no label by giving it its words as one", async () => {
+    vi.mocked(reportTemplatesApi.changeTemplatePart).mockResolvedValue(aReportTemplate({ version: 5 }));
+    const unlabelled = aReportTemplate();
+    unlabelled.sections[2].parts[0] = { ...unlabelled.sections[2].parts[0], label: null };
+    renderPage(unlabelled);
+
+    await userEvent.click(within(await screen.findByTestId("part-part-5")).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() =>
+      expect(reportTemplatesApi.changeTemplatePart).toHaveBeenCalledWith(
+        "t1",
+        "part-5",
+        expect.objectContaining({ field: "custom", label: "Hobbies", instruction: "The candidate's hobbies, in a few words." }),
+      ),
+    );
+    expect(reportTemplatesApi.confirmTemplatePart).not.toHaveBeenCalled();
+  });
+
   it("publishes once nothing waits on the admin", async () => {
     vi.mocked(reportTemplatesApi.publishReportTemplate).mockResolvedValue({ ...settled(), status: "ready" });
     renderPage(settled());
@@ -129,7 +176,7 @@ describe("ReportTemplateReviewPage", () => {
 
     await waitFor(() => expect(reportTemplatesApi.publishReportTemplate).toHaveBeenCalledWith("t1", 4));
     expect(
-      await screen.findByText("Board shortlist profile is published: researchers can create reports in it"),
+      await screen.findByText("Board shortlist profile is ready: researchers can pick it on the Assessment tab"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Make default" })).toBeInTheDocument();
   });
@@ -163,7 +210,7 @@ describe("ReportTemplateReviewPage", () => {
 
   it("says why a reading failed, and reads it again without a hint", async () => {
     vi.mocked(reportTemplatesApi.readTemplateAgain).mockResolvedValue(aReportTemplate({ readStatus: "queued" }));
-    renderPage(aReportTemplate({ readStatus: "failed", readFailure: "aiUnavailable", sections: [], rating: null }));
+    renderPage(aReportTemplate({ readStatus: "failed", readFailure: "aiUnavailable" }));
 
     expect(await screen.findByText("The AI couldn't be reached. Read it again in a few minutes.")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "CAREER" })).not.toBeInTheDocument();

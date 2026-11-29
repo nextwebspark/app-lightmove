@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "../../../components/ui";
+import { Button, Input } from "../../../components/ui";
 import { useRadioGroupKeys } from "../../../components/ui/useRadioGroupKeys";
 import { cn } from "../../../lib/cn";
 import type { TemplateRating } from "../api/types";
@@ -63,18 +63,15 @@ export function TemplateRatingBlock({
                 {last ? (
                   <span>10</span>
                 ) : (
-                  <input
+                  <Input
                     inputMode="decimal"
                     aria-label={`Level ${index + 1} ends at`}
                     value={bandDrafts[index]}
-                    disabled={pending}
+                    invalid={!valid}
                     onChange={(event) =>
                       setBandDrafts((drafts) => drafts.map((draft, at) => (at === index ? event.target.value : draft)))
                     }
-                    className={cn(
-                      "w-[46px] rounded-sm border bg-u-raised px-1.5 py-1 text-center font-mono text-note text-u-text outline-none",
-                      valid ? "border-u-border-strong" : "border-u-offlimits",
-                    )}
+                    className="w-[46px] px-1.5 py-1 text-center text-note"
                   />
                 )}
               </span>
@@ -92,7 +89,6 @@ export function TemplateRatingBlock({
         <button
           type="button"
           className="font-medium text-u-accent hover:underline"
-          disabled={pending}
           onClick={() => setBandDrafts(equalBandsOf(levels).map(String))}
         >
           Equal bands
@@ -114,7 +110,6 @@ export function TemplateRatingBlock({
           <RowsOption
             mode="examples"
             chosen={mode}
-            disabled={pending}
             onPick={setMode}
             title="Example rows: replaced by the position's competencies"
             line="Each report lists the competencies of its own position's brief, scored on the Assessment tab."
@@ -122,7 +117,6 @@ export function TemplateRatingBlock({
           <RowsOption
             mode="fixed"
             chosen={mode}
-            disabled={pending}
             onPick={setMode}
             title="A fixed list: keep these rows"
             line="Each row takes the score of the scorecard criterion with the same name. A row with no match asks the researcher on the report."
@@ -164,14 +158,12 @@ export function TemplateRatingBlock({
 function RowsOption({
   mode,
   chosen,
-  disabled,
   onPick,
   title,
   line,
 }: {
   mode: RowsMode;
   chosen: RowsMode;
-  disabled: boolean;
   onPick: (mode: RowsMode) => void;
   title: string;
   line: string;
@@ -183,7 +175,6 @@ function RowsOption({
       role="radio"
       aria-checked={on}
       tabIndex={on ? 0 : -1}
-      disabled={disabled}
       onClick={() => onPick(mode)}
       className="flex w-full items-start gap-2.5 py-1.5 text-start"
     >

@@ -15,16 +15,20 @@ import * as reportTemplatesApi from "../api/reportTemplatesApi";
 import type { ReportTemplateSummary } from "../api/types";
 import { TemplatePill, TemplateStatusPill } from "../components/TemplatePills";
 import { UploadTemplateDialog } from "../components/UploadTemplateDialog";
-import { countOfParts, isBeingRead, statusLineOf } from "../lib/reportTemplates";
-import { REPORT_TEMPLATES_PATH } from "./StandardBrandingPage";
+import { WaitingDot } from "../components/WaitingDot";
+import {
+  countOfParts,
+  isBeingRead,
+  READING_POLL_MS,
+  reviewPathOf,
+  STANDARD_PATH,
+  statusLineOf,
+  templateFileRefusal,
+  WORD_FILES,
+} from "../lib/reportTemplates";
 
-const STANDARD_PATH = `${REPORT_TEMPLATES_PATH}/standard`;
-const ROW = "grid grid-cols-[minmax(0,1fr)_76px_100px_32px] items-center gap-3 px-3.5";
-const WORD_FILES = ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
-export function reviewPathOf(templateId: string): string {
-  return `${REPORT_TEMPLATES_PATH}/${encodeURIComponent(templateId)}`;
-}
+const ROW =
+  "grid grid-cols-[minmax(0,1fr)_76px_32px] items-center gap-3 px-3.5 md:grid-cols-[minmax(0,1fr)_76px_100px_32px]";
 
 /**
  * Settings → Confidential report templates (`SettingsReportTemplates.dc.html`, the list): Standard first, built in,
@@ -45,10 +49,14 @@ export function ReportTemplatesPage() {
   const templates = useQuery({
     queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY,
     queryFn: ({ signal }) => reportTemplatesApi.listReportTemplates(signal),
-    refetchInterval: (query) => (query.state.data?.some((each) => isBeingRead(each.readStatus)) ? 3000 : false),
+    refetchInterval: (query) =>
+      query.state.status !== "error" && query.state.data?.some((each) => isBeingRead(each.readStatus))
+        ? READING_POLL_MS
+        : false,
   });
 
-  const refreshList = () => queryClient.invalidateQueries({ queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY });
+  const refreshList = () =>
+    queryClient.invalidateQueries({ queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY, exact: true });
   const startingPoint = useMutation({
     mutationFn: () => reportSettingsApi.downloadStandardStartingPoint(),
     onSuccess: (blob) => saveBlob(blob, "Standard confidential report.docx"),
@@ -57,7 +65,7 @@ export function ReportTemplatesPage() {
   const makeDefault = useMutation({
     mutationFn: ({ id }: { id: string | null; name: string }) => reportTemplatesApi.makeDefaultTemplate(id),
     onSuccess: (_, { name }) => {
-      void refreshList();
+      void queryClient.invalidateQueries({ queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY });
       toast(`${name} is now the default for new reports`);
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -81,6 +89,7 @@ export function ReportTemplatesPage() {
     mutationFn: (template: ReportTemplateSummary) => reportTemplatesApi.deleteReportTemplate(template.id),
     onSuccess: (_, template) => {
       setDeleting(null);
+      queryClient.removeQueries({ queryKey: reportTemplatesApi.reportTemplateKey(template.id) });
       void refreshList();
       toast(`${template.name} deleted. Reports already created from it stay in Documents.`);
     },
@@ -90,7 +99,13 @@ export function ReportTemplatesPage() {
   const handleReplaceFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (file && replacing) replace.mutate({ template: replacing, file });
+    if (!file || !replacing) return;
+    const refusal = templateFileRefusal(file);
+    if (refusal) {
+      toast.error(`${refusal.title}. ${refusal.line}`);
+      return;
+    }
+    replace.mutate({ template: replacing, file });
   };
 
   const uploaded = templates.data ?? [];
@@ -131,7 +146,9 @@ export function ReportTemplatesPage() {
             <div role="row" className={cn(ROW, "border-b border-u-border py-2 type-summary-label text-u-text3")}>
               <span role="columnheader">Template</span>
               <span role="columnheader">Status</span>
-              <span role="columnheader">Updated</span>
+              <span role="columnheader" className="hidden md:block">
+                Updated
+              </span>
               <span />
             </div>
             <TemplateRow
@@ -244,7 +261,6 @@ export function ReportTemplatesPage() {
                             </MenuItem>
                             <MenuItem
                               icon={ICONS.uploadCloud}
-                              note="It is read again, then confirmed and published again"
                               onSelect={() => {
                                 close();
                                 setReplacing(template);
@@ -266,12 +282,7 @@ export function ReportTemplatesPage() {
                           </>
                         )}
                       </ActionMenu>
-                      {waits && (
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute right-0.5 top-0.5 size-[7px] rounded-full bg-u-signal ring-2 ring-u-raised"
-                        />
-                      )}
+                      {waits && <WaitingDot />}
                     </span>
                   }
                 />
@@ -355,7 +366,7 @@ function TemplateRow({
       <span role="cell">
         <TemplateStatusPill status={status} />
       </span>
-      <span role="cell" className="font-mono text-note text-u-text3">
+      <span role="cell" className="hidden font-mono text-note text-u-text3 md:block">
         {updated}
       </span>
       <span role="cell">{menu}</span>

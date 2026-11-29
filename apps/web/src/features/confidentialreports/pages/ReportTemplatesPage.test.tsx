@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
+import { messageFor } from "../../../lib/errorCodes";
 import { saveBlob } from "../../../lib/saveBlob";
 import * as reportSettingsApi from "../api/reportSettingsApi";
 import * as reportTemplatesApi from "../api/reportTemplatesApi";
@@ -179,6 +180,14 @@ describe("ReportTemplatesPage", () => {
     expect(await screen.findByText("Upload the Word version of this template")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Choose another file" }));
     expect(screen.getByLabelText("Choose a Word file")).toBeInTheDocument();
+  });
+
+  it("says the firm's templates could not be read rather than listing Standard alone", async () => {
+    vi.mocked(reportTemplatesApi.listReportTemplates).mockRejectedValue(failure("FORBIDDEN", 403));
+    renderPage();
+
+    expect(await screen.findByText(messageFor(failure("FORBIDDEN", 403)))).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Standard/ })).not.toBeInTheDocument();
   });
 
   it("says why the templates could not be read rather than drawing an empty list", async () => {

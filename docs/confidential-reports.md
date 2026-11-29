@@ -440,7 +440,8 @@ the report's to write (4.2), not a tag's.
 **Rating** (`TemplateRating`): the rows, the cell naming each competency, how a level is drawn (`bar` a picture,
 `columnMark` a mark under a level's column, `word`, `symbols`), the levels lowest first, and bands: the score out of
 10 each level from the second starts at, equal by default (five levels: 2, 4, 6, 8; a score on a boundary takes the
-higher level). Example rows become one row repeated per competency; a fixed framework's rows stay.
+higher level). Example rows become one row repeated per competency; a fixed framework's rows stay. The response's
+`rows` are what the rows name, whichever they are.
 
 **Review** (`ReportTemplateReview`, against the version the page read, else `REPORT_TEMPLATE_STALE`): what fills a part
 (kind, field, a custom part's label and instruction, what an empty value does); a part confirmed as read; the layout
@@ -482,19 +483,24 @@ reading again keeps theirs.
   and its actions behind ⋯ with a dot while a draft waits: Make default (Standard, or a published template), Review
   fields, Download tagged template, Replace file, Delete (a confirm that says a default goes back to Standard). The list
   polls while a file is read.
-- **Upload** (`UploadTemplateDialog`): a dropped or chosen `.docx` (over 10 MB is refused before it is sent), then the
-  reading followed step by step by polling the template; once read, what it fills, what it did not understand and how
-  many parts wait, and the name researchers see, kept as it is changed. A refusal says why and what to do (PDF, macros,
-  size, unknown tags named). Closing leaves it reading in the list.
+- **Upload** (`UploadTemplateDialog`): a dropped or chosen `.docx` (over 10 MB is refused before it is sent, here and
+  on Replace file), then the reading followed step by step by polling the template; once read, what it fills, what it
+  did not understand and how many parts wait, and the name researchers see, kept on Review fields or on Close. A
+  refusal says why and what to do (PDF, macros, size, unknown tags named). Closing leaves it reading in the list.
 - **Field review** (`ReportTemplateReviewPage`, `/settings/report-templates/:id`): the summary and any font the PDF
   matches rather than draws; the report's language and the documents attached by default; each section's parts
   (`TemplatePartRow`) with what the template asks, what fills it (a field, "AI writes it" with its instruction, or "Kept
-  as it is") and what an empty value does, grouped under the repeat they sit in; each layout choice; the rating scale
-  (`TemplateRatingBlock`: bands checked as they are typed, the rows as examples or a framework). Every change is kept
-  the moment it is made, against the version the page read. A flagged part, choice or scale has its Confirm; Publish
-  says what holds it. While the file is read the page says so and polls; a failed reading says why, and "Read it
-  again" takes a hint. A file tagged by hand keeps its fields, and changes only instructions and empty values.
-- The rating's `rows` are what its rows name, whether they are examples or a framework.
+  as it is") and what an empty value does, grouped under the repeats they sit in; each layout choice; the rating scale
+  (`TemplateRatingBlock`: bands checked as they are typed, the rows as examples or a framework, kept on Save scale or
+  Confirm). Every other change is kept the moment it is made, one after another, each against the version the last
+  one left, and no control is disabled while one is sent, so focus stays where it was. The picker offers only what
+  can fill the part: a picture only a picture (`picture`), a repeat's own fields only inside it (`within`, the repeats
+  the part sits in, outermost first), and "AI writes it" never for a picture. A flagged part, choice or scale has its
+  Confirm; a part the AI writes is confirmed only with an instruction, and one read with no label takes its words as
+  one. Confirm holds a part to the same checks a change does. Publish says what holds it. While the file is read the
+  page says so and polls; a failed reading says why, and "Read it again" takes a hint. A template deleted elsewhere
+  sends the page back to the list. A file tagged by hand keeps its fields, and changes only instructions and empty
+  values.
 
 ## Data protection
 

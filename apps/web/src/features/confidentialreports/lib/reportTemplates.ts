@@ -1,3 +1,4 @@
+import type { ApiErrorCode } from "../../../lib/errorCodes";
 import type {
   ReportTemplate,
   ReportTemplateSummary,
@@ -10,6 +11,49 @@ import type {
   TemplateReadFailure,
   TemplateReadStatus,
 } from "../api/types";
+
+export const REPORT_TEMPLATES_PATH = "/settings/report-templates";
+export const STANDARD_PATH = `${REPORT_TEMPLATES_PATH}/standard`;
+
+export function reviewPathOf(templateId: string): string {
+  return `${REPORT_TEMPLATES_PATH}/${encodeURIComponent(templateId)}`;
+}
+
+/** How often a template being read is asked again. */
+export const READING_POLL_MS = 2000;
+
+/** A Word file, as the picker filters it; the server decides. */
+export const WORD_FILES = ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+const MOST_TEMPLATE_BYTES = 10 * 1024 * 1024;
+
+/** Why a template is refused, and what to do about it. */
+export interface TemplateRefusal {
+  title: string;
+  line: string;
+}
+
+const TOO_LARGE: TemplateRefusal = {
+  title: "This file is over 10 MB",
+  line: "Most of a template's size is its pictures. In Word, compress them (File › Compress Pictures) and upload the file again.",
+};
+
+export const TEMPLATE_REFUSALS: Partial<Record<ApiErrorCode, TemplateRefusal>> = {
+  REPORT_TEMPLATE_TOO_LARGE: TOO_LARGE,
+  REPORT_TEMPLATE_NOT_WORD: {
+    title: "Upload the Word version of this template",
+    line: "A PDF can't be filled in. Open the template in Word and save it as a Word Document (.docx), or ask whoever made it for the Word file.",
+  },
+  REPORT_TEMPLATE_HAS_MACROS: {
+    title: "This file contains macros",
+    line: "Uncava doesn't take Word files with macros. In Word, save a copy as a Word Document (.docx) and upload that.",
+  },
+};
+
+/** A file refused before it is sent: only its size can be told here. */
+export function templateFileRefusal(file: File): TemplateRefusal | null {
+  return file.size > MOST_TEMPLATE_BYTES ? TOO_LARGE : null;
+}
 
 /** What a part's "Filled with" picks besides a field: the AI writes it, or the template's own words stay. */
 export const AI_WRITES = "custom";
@@ -58,12 +102,16 @@ export function isBeingRead(status: TemplateReadStatus | null | undefined): bool
   return status === "queued" || status === "reading";
 }
 
-/** The fields a part can be filled with, grouped as the picker shows them: a picture part takes only a picture. */
+/**
+ * The fields a part can be filled with, grouped as the picker shows them: a picture only a picture, any other part no
+ * picture, and a repeat's own fields only inside that repeat.
+ */
 export function fieldGroupsFor(part: TemplatePart, fields: TemplateField[]): { label: string; fields: TemplateField[] }[] {
   const groups = new Map<string, TemplateField[]>();
   for (const field of fields) {
     if (field.shape === "repeat" || field.key === AI_WRITES) continue;
-    if ((field.shape === "image") !== (part.kind === "image")) continue;
+    if ((field.shape === "image") !== part.picture) continue;
+    if (field.repeat && !part.within.includes(field.repeat)) continue;
     const group = FIELD_GROUPS[field.key.split(".")[0]] ?? "Other";
     groups.set(group, [...(groups.get(group) ?? []), field]);
   }
@@ -88,12 +136,13 @@ export function changeFor(
     return { ...base, kind: "static", field: null, label: null, instruction: null };
   }
   if (value === AI_WRITES) {
+    const wasWritten = part.field === AI_WRITES;
     return {
       ...base,
       kind: "narrative",
       field: AI_WRITES,
       label: (part.label ?? part.asks).slice(0, LONGEST_LABEL),
-      instruction: overrides.instruction ?? part.instruction ?? DEFAULT_INSTRUCTION,
+      instruction: overrides.instruction ?? (wasWritten ? part.instruction : (part.instruction ?? DEFAULT_INSTRUCTION)),
     };
   }
   const field = template.fields.find((each) => each.key === value);
@@ -113,6 +162,11 @@ export function kindLabelOf(part: TemplatePart): { label: string; tone: "inferre
   if (part.field === AI_WRITES) return { label: "AI writes", tone: "inferred" };
   if (part.kind === "static") return { label: "Kept as is", tone: "neutral" };
   return null;
+}
+
+/** A part the AI writes is confirmed only once it has an instruction, and a label to show it under. */
+export function needsInstruction(part: TemplatePart): boolean {
+  return part.field === AI_WRITES && !part.instruction?.trim();
 }
 
 export function partsOf(template: ReportTemplate): TemplatePart[] {
