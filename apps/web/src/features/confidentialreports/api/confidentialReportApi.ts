@@ -1,4 +1,4 @@
-import { request } from "../../../lib/apiClient";
+import { request, requestBlob } from "../../../lib/apiClient";
 import type { ConfidentialReport, ConfidentialReportDraftPayload, StartConfidentialReportPayload } from "./types";
 
 /**
@@ -46,4 +46,9 @@ export function createConfidentialReport(
 
 export function discardConfidentialReport(projectId: string, candidateId: string): Promise<void> {
   return request<void>(reportUrl(projectId, candidateId), { method: "DELETE" });
+}
+
+/** The created report as a PDF, with the documents pinned at Create after its last page. */
+export function downloadConfidentialReportPdf(projectId: string, candidateId: string): Promise<Blob> {
+  return requestBlob(`${reportUrl(projectId, candidateId)}/pdf`);
 }

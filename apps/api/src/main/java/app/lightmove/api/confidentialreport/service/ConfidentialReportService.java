@@ -15,6 +15,7 @@ import app.lightmove.api.confidentialreport.dto.ConfidentialReportResponse;
 import app.lightmove.api.confidentialreport.dto.StartConfidentialReportRequest;
 import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ConfidentialReportQueued;
+import app.lightmove.api.confidentialreport.model.ReportAttachment;
 import app.lightmove.api.confidentialreport.model.ReportDraft;
 import app.lightmove.api.confidentialreport.repository.CandidateConfidentialReportRepository;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
@@ -28,8 +29,11 @@ import app.lightmove.api.workspace.service.WorkspaceAiControlsReader;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -49,6 +53,7 @@ public class ConfidentialReportService {
     private final CandidateService candidates;
     private final PersonDocumentService documents;
     private final ConfidentialReportFiler filer;
+    private final ReportAttachments attachments;
     private final WorkspaceAiControlsReader aiControls;
     private final LlmBudgetGuard llmBudget;
     private final FairUseGuard fairUse;
@@ -61,7 +66,7 @@ public class ConfidentialReportService {
     public ConfidentialReportResponse read(UUID workspaceId, UUID projectId, UUID candidateId) {
         UUID personId = personOf(workspaceId, projectId, candidateId);
         return reports.findByWorkspaceIdAndProjectIdAndPersonId(workspaceId, projectId, personId)
-                .map(ConfidentialReportResponse::of)
+                .map(this::responseOf)
                 .orElseGet(ConfidentialReportResponse::none);
     }
 
@@ -106,7 +111,7 @@ public class ConfidentialReportService {
                 .detail("cvSent", Boolean.toString(aiAllowed && cvVersionId != null))
                 .detail("aiAllowed", Boolean.toString(aiAllowed))
                 .record();
-        return ConfidentialReportResponse.of(report);
+        return responseOf(report);
     }
 
     /** Keep as draft, against the version the researcher read. */
@@ -115,15 +120,16 @@ public class ConfidentialReportService {
                                            ConfidentialReportDraftRequest edits) {
         CandidateConfidentialReport report = reviewable(workspaceId, projectId,
                 personOf(workspaceId, projectId, candidateId), edits.version());
-        report.keep(ReportDraftEdits.apply(report.getDraft(), edits));
-        return ConfidentialReportResponse.of(reports.saveAndFlush(report));
+        report.keep(edited(report, edits));
+        return responseOf(reports.saveAndFlush(report));
     }
 
     /**
      * The edits are kept even when the draft is not settled, so nothing typed is lost to the refusal. The version moves
      * on before the document is filed, edited or not, so a second Create read at the same version is refused as stale
-     * rather than filing a document of its own. A draft started while the document was being made stays, and the
-     * document is still the one the next Create adds to.
+     * rather than filing a document of its own. An attachment that would not bind is refused before anything is
+     * filed. A draft started while the document was being made stays, and the document is still the one the next
+     * Create adds to.
      */
     public ConfidentialReportResponse create(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
                                              ConfidentialReportDraftRequest edits, HttpServletRequest httpRequest) {
@@ -132,7 +138,7 @@ public class ConfidentialReportService {
             CandidateConfidentialReport report = reviewable(workspaceId, projectId, candidate.personId(),
                     edits.version());
             entityManager.lock(report, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
-            report.keep(ReportDraftEdits.apply(report.getDraft(), edits));
+            report.keep(edited(report, edits));
             return reports.saveAndFlush(report);
         });
         ReportDraft draft = kept.getDraft();
@@ -140,23 +146,25 @@ public class ConfidentialReportService {
             throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_NOT_SETTLED);
         }
         refuseIfRestricted(workspaceId, projectId, candidateId);
+        List<ReportAttachment> carried = attachments.pin(workspaceId, candidate.personId(), draft.attachments());
         PersonDocumentUploadResponse filed = filer.file(userId, kept, candidate, httpRequest);
         UUID documentId = filed.document().id();
         CandidateConfidentialReport current = transactions.execute(status -> {
             CandidateConfidentialReport report = reports.findLockedByIdAndWorkspaceId(kept.getId(), workspaceId)
                     .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
             if (report.getVersion() == kept.getVersion() && !report.isInProgress()) {
-                report.created(draft, documentId);
+                report.created(draft, documentId, carried);
             } else {
-                report.filedAs(documentId);
+                report.filedAs(documentId, carried);
             }
             return reports.saveAndFlush(report);
         });
         audit.projectEvent(ProjectEventType.CONFIDENTIAL_REPORT_CREATED, userId, workspaceId, projectId, httpRequest)
                 .detail("candidateId", candidateId.toString())
                 .detail("documentId", documentId.toString())
+                .detail("attachments", Integer.toString(carried.size()))
                 .record();
-        return ConfidentialReportResponse.of(current);
+        return responseOf(current);
     }
 
     /** A created report is a document on file and stays, however many drafts were started since. */
@@ -177,6 +185,24 @@ public class ConfidentialReportService {
         audit.projectEvent(ProjectEventType.CONFIDENTIAL_REPORT_DISCARDED, userId, workspaceId, projectId, httpRequest)
                 .detail("candidateId", candidateId.toString())
                 .record();
+    }
+
+    /** Attachments sent are held to the person's documents that can be attached, in the order sent. */
+    private ReportDraft edited(CandidateConfidentialReport report, ConfidentialReportDraftRequest edits) {
+        ReportDraft edited = ReportDraftEdits.apply(report.getDraft(), edits);
+        if (edits.attachments() == null) {
+            return edited;
+        }
+        return edited.withAttachments(attachments.attachable(report.getWorkspaceId(), report.getPersonId(),
+                edited.attachments()));
+    }
+
+    private ConfidentialReportResponse responseOf(CandidateConfidentialReport report) {
+        Set<UUID> onFile = attachments.stillOnFile(report.getWorkspaceId(), report.getPersonId(),
+                        report.getAttachments()).stream()
+                .map(carried -> carried.version().versionId())
+                .collect(Collectors.toSet());
+        return ConfidentialReportResponse.of(report, onFile);
     }
 
     private CandidateConfidentialReport reviewable(UUID workspaceId, UUID projectId, UUID personId,

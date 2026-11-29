@@ -7,6 +7,7 @@ import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
 import app.lightmove.api.candidate.dto.PersonDocumentVersionResponse;
 import app.lightmove.api.candidate.dto.UpdatePersonDocumentRequest;
 import app.lightmove.api.candidate.model.AttachableDocument;
+import app.lightmove.api.candidate.model.FiledDocument;
 import app.lightmove.api.candidate.model.FiledPersonDocument;
 import app.lightmove.api.candidate.model.PdfDocumentFile;
 import app.lightmove.api.candidate.model.PersonDocument;
@@ -239,6 +240,42 @@ public class PersonDocumentService {
         byte[] pdf = converted(stored, format);
         recordDownload(userId, workspaceId, personId, version, false, DocumentDownloadFormat.PDF, httpRequest);
         return new PdfDocumentFile(fileName, pdf.length, () -> new ByteArrayInputStream(pdf));
+    }
+
+    /** The person's documents in the Documents panel's order, each with its newest version; none is audited. */
+    @Transactional(readOnly = true)
+    public List<FiledDocument> filedDocumentsOf(UUID workspaceId, UUID personId) {
+        Map<UUID, PersonDocumentVersion> newest = versions.findByPersonIdOrderByVersionNoDesc(personId).stream()
+                .collect(Collectors.toMap(PersonDocumentVersion::getDocumentId, Function.identity(),
+                        (latest, older) -> latest));
+        return documents.findByWorkspaceIdAndPersonId(workspaceId, personId).stream()
+                .filter(document -> newest.containsKey(document.getId()))
+                .map(document -> {
+                    PersonDocumentVersion latest = newest.get(document.getId());
+                    return new FiledDocument(document.getId(), document.getCategory(), document.getTitle(),
+                            document.isPrimaryCv(), latest.getId(),
+                            latest.toStoredFile(isPreviewable(latest.getContentType())), latest.getUploadedAt());
+                })
+                .sorted(Comparator.comparing(FiledDocument::primaryCv).reversed()
+                        .thenComparing(FiledDocument::category)
+                        .thenComparing(FiledDocument::latestUploadedAt, Comparator.reverseOrder()))
+                .toList();
+    }
+
+    /**
+     * A version that left inside another document's PDF, on its own trail as that document's download would be:
+     * {@code carrierId} is the document whose PDF carried it.
+     */
+    public void recordCarriedInPdf(UUID userId, UUID workspaceId, UUID personId, AttachableDocument carried,
+                                   UUID carrierId, HttpServletRequest httpRequest) {
+        audit.event(ProjectEventType.PERSON_DOCUMENT_DOWNLOADED).actor(userId).workspace(workspaceId)
+                .target(PERSON_TARGET, personId).from(httpRequest)
+                .detail("documentId", carried.documentId().toString())
+                .detail("versionId", carried.versionId().toString())
+                .detail("preview", Boolean.FALSE.toString())
+                .detail("format", DocumentDownloadFormat.PDF.value())
+                .detail("carriedBy", carrierId.toString())
+                .record();
     }
 
     /**

@@ -108,13 +108,14 @@ export function entryText(entries: DraftEntry[], edits: Record<number, string> |
 }
 
 /**
- * Only what the researcher touched: a field edited or picked, and a list sent whole once any of its entries changed,
- * so every untouched value keeps its source on the server.
+ * Only what the researcher touched: a field edited or picked, a list sent whole once any of its entries changed, so
+ * every untouched value keeps its source on the server, and the attachments once any was ticked, unticked or moved.
  */
 export function payloadOf(
   report: ConfidentialReport,
   fields: FieldEdits,
   entries: EntryEdits,
+  attachments: string[] | null = null,
 ): ConfidentialReportDraftPayload {
   const draft = report.draft;
   const payload: ConfidentialReportDraftPayload = {
@@ -125,6 +126,7 @@ export function payloadOf(
         : { key: key as DraftFieldKey, value: edit?.value ?? null },
     ),
   };
+  if (attachments) payload.attachments = attachments;
   if (!draft) return payload;
   for (const list of ["career", "education", "training"] as const) {
     const edited = entries[list];

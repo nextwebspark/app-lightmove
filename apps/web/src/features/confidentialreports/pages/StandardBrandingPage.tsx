@@ -3,12 +3,15 @@ import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, CardsSkeleton, Input, Toggle, useToast } from "../../../components/ui";
+import { CheckBox } from "../../../components/ui/FilterCheckRow";
 import { useRadioGroupKeys } from "../../../components/ui/useRadioGroupKeys";
 import { cn } from "../../../lib/cn";
 import { formatDate } from "../../../lib/datetime";
 import { messageFor, messageForCode } from "../../../lib/errorCodes";
 import { saveBlob } from "../../../lib/saveBlob";
 import { useAuth } from "../../auth/AuthProvider";
+import type { PersonDocumentCategory } from "../../candidates/api/types";
+import { DOCUMENT_CATEGORIES } from "../../candidates/lib/documents";
 import * as reportSettingsApi from "../api/reportSettingsApi";
 import type { ReportSettings } from "../api/types";
 import { StandardPreview, type PreviewLogo } from "../components/StandardPreview";
@@ -19,9 +22,12 @@ export const REPORT_TEMPLATES_PATH = "/settings/report-templates";
 
 const MAX_PRINT_LOGO_BYTES = 2 * 1024 * 1024;
 
+/** A report is never attached to another, so its own category is not one to tick. */
+const ATTACHABLE_CATEGORIES = DOCUMENT_CATEGORIES.filter((category) => category.value !== "confidential_report");
+
 /**
  * Settings → Confidential report templates → Standard → Branding (`SettingsReportTemplates.dc.html`). A print logo is
- * kept the moment it is uploaded; the colours and the credit line wait for Save branding.
+ * kept the moment it is uploaded; the colours, the credit line and the default attachments wait for Save branding.
  */
 export function StandardBrandingPage() {
   const settings = useQuery({
@@ -45,10 +51,12 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
   const { user } = useAuth();
   const [accentDraft, setAccentDraft] = useState<string | null>(null);
   const [creditLineDraft, setCreditLineDraft] = useState<boolean | null>(null);
+  const [attachDraft, setAttachDraft] = useState<PersonDocumentCategory[] | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const accentText = accentDraft ?? saved.accentColour;
   const showCreditLine = creditLineDraft ?? saved.showCreditLine;
+  const defaultAttachments = attachDraft ?? saved.defaultAttachments;
   const accent = normalisedAccent(accentText);
   const chosenSwatch = ACCENT_SWATCHES.findIndex((swatch) => swatch.hex === accent);
   const swatchKeys = useRadioGroupKeys(
@@ -59,7 +67,10 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
   const shownAccent = accent ?? saved.accentColour;
   const contrast = contrastOnWhite(shownAccent);
   const branding = { accentColour: shownAccent, showCreditLine };
-  const changed = accent !== saved.accentColour || showCreditLine !== saved.showCreditLine;
+  const changed =
+    accent !== saved.accentColour ||
+    showCreditLine !== saved.showCreditLine ||
+    !sameCategories(defaultAttachments, saved.defaultAttachments);
   const printLogoUrl = usePrintLogoUrl(saved.printLogo ? (saved.updatedAt ?? "saved") : null);
   const workspaceLogoUrl = user?.workspace?.company?.logoUrl ?? null;
   const firmName = user?.workspace?.name ?? "";
@@ -67,11 +78,12 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
   const afterChange = (next: ReportSettings) => queryClient.setQueryData(reportSettingsApi.REPORT_SETTINGS_KEY, next);
 
   const save = useMutation({
-    mutationFn: () => reportSettingsApi.putReportSettings(branding),
+    mutationFn: () => reportSettingsApi.putReportSettings({ ...branding, defaultAttachments }),
     onSuccess: (next) => {
       afterChange(next);
       setAccentDraft(null);
       setCreditLineDraft(null);
+      setAttachDraft(null);
       toast("Branding saved");
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -102,6 +114,13 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
     onSuccess: (blob) => saveBlob(blob, "Standard confidential report.docx"),
     onError: (error) => toast.error(messageFor(error)),
   });
+
+  const toggleAttachment = (category: PersonDocumentCategory) =>
+    setAttachDraft(
+      defaultAttachments.includes(category)
+        ? defaultAttachments.filter((ticked) => ticked !== category)
+        : [...defaultAttachments, category],
+    );
 
   const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -316,6 +335,32 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
             </span>
           </section>
 
+          <section aria-label="Attach by default" className="rounded-u-card border border-u-border bg-u-raised p-4">
+            <div className="type-heading text-u-text">Attach by default</div>
+            <p className="mt-0.5 text-note text-u-text3">
+              Ticked on every new report; the researcher can untick them or tick more. They are added untouched at the
+              end of the PDF, never to the Word file.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-x-[18px] gap-y-2">
+              {ATTACHABLE_CATEGORIES.map((category) => {
+                const ticked = defaultAttachments.includes(category.value);
+                return (
+                  <button
+                    key={category.value}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={ticked}
+                    onClick={() => toggleAttachment(category.value)}
+                    className="inline-flex items-center gap-2 py-0.5 text-body text-u-text"
+                  >
+                    <CheckBox checked={ticked} />
+                    {category.label}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           <div className="flex justify-end gap-2">
             <Button variant="secondary" size="md" onClick={() => navigate(REPORT_TEMPLATES_PATH)}>
               Cancel
@@ -365,6 +410,10 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
       </div>
     </>
   );
+}
+
+function sameCategories(a: readonly PersonDocumentCategory[], b: readonly PersonDocumentCategory[]): boolean {
+  return a.length === b.length && a.every((category) => b.includes(category));
 }
 
 function Warning({ children }: { children: ReactNode }) {

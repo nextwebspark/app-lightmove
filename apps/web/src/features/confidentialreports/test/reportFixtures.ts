@@ -18,6 +18,7 @@ export function aDraftedReport(overrides: Partial<ConfidentialReport> = {}): Con
     cvVersionId: "cv-v1",
     version: 3,
     documentId: null,
+    attachments: [],
     updatedAt: "2026-11-28T10:00:00Z",
     draft: {
       fields: [
@@ -70,6 +71,7 @@ export function aDraftedReport(overrides: Partial<ConfidentialReport> = {}): Con
       notices: ["assessmentDraft"],
       unsettled: 1,
       empty: 2,
+      attachments: [],
     },
     ...overrides,
   };

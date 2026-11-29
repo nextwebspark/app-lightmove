@@ -1,3 +1,5 @@
+import type { PersonDocumentCategory } from "../../candidates/api/types";
+
 /** A print logo as kept for reports: the name it was uploaded under and its size in pixels. */
 export interface ReportPrintLogo {
   fileName: string;
@@ -20,6 +22,8 @@ export interface ReportSettings {
   workspaceLogo: boolean;
   /** Whether a preview can be a PDF here; otherwise it downloads as Word. */
   pdfPreview: boolean;
+  /** The document categories a new draft ticks to follow the report in its PDF. */
+  defaultAttachments: PersonDocumentCategory[];
   /** Null until an admin first saves. */
   updatedAt: string | null;
 }
@@ -27,7 +31,11 @@ export interface ReportSettings {
 export interface ReportBrandingChange {
   accentColour: string;
   showCreditLine: boolean;
+  defaultAttachments: PersonDocumentCategory[];
 }
+
+/** What a preview draws: the branding, never which documents a report attaches. */
+export type ReportPreviewBranding = Omit<ReportBrandingChange, "defaultAttachments">;
 
 export type ReportPreviewFormat = "pdf" | "docx";
 
@@ -103,6 +111,17 @@ export interface ConfidentialReportDraft {
   notices: DraftNotice[];
   unsettled: number;
   empty: number;
+  /** The person's documents ticked to follow the report in its PDF, in order. */
+  attachments: string[];
+}
+
+/** A document a created report's PDF carries: the version pinned at Create, named as it was then. */
+export interface ReportAttachment {
+  documentId: string;
+  versionId: string;
+  fileName: string;
+  /** False once that version is deleted; the PDF then leaves it out. */
+  onFile: boolean;
 }
 
 export interface ConfidentialReport {
@@ -114,6 +133,8 @@ export interface ConfidentialReport {
   draft: ConfidentialReportDraft | null;
   /** The person document it was created as; null until it is. */
   documentId: string | null;
+  /** What that document's PDF carries after its last page; empty until it is created. */
+  attachments: ReportAttachment[];
   updatedAt: string | null;
 }
 
@@ -141,4 +162,6 @@ export interface ConfidentialReportDraftPayload {
   career?: DraftEntryEdit[];
   education?: DraftEntryEdit[];
   training?: DraftEntryEdit[];
+  /** Document ids, in the order their pages follow the report. */
+  attachments?: string[];
 }

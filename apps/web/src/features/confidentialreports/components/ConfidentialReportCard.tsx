@@ -1,3 +1,4 @@
+import { useMutation } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { ActionMenu, MenuItem } from "../../../components/ui/ActionMenu";
@@ -5,11 +6,14 @@ import { Button, useToast } from "../../../components/ui";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { cn } from "../../../lib/cn";
 import { messageFor } from "../../../lib/errorCodes";
-import { countOf, formatInstantDate } from "../../../lib/format";
+import { countOf, formatInstantDate, joinNames } from "../../../lib/format";
+import { saveBlob } from "../../../lib/saveBlob";
 import type { CandidateCompensation, PersonDocumentVersion } from "../../candidates/api/types";
 import type { CandidateScorecard } from "../../candidates/api/scorecardTypes";
+import { pdfFileNameOf } from "../../candidates/lib/documents";
 import { usePersonDocuments } from "../../candidates/lib/usePersonDocuments";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { downloadConfidentialReportPdf } from "../api/confidentialReportApi";
 import type { ConfidentialReport, ConfidentialReportFailure } from "../api/types";
 import { stateOf } from "../lib/reportDraft";
 import { isDrafting, useConfidentialReport, type ConfidentialReportActions } from "../lib/useConfidentialReport";
@@ -129,6 +133,8 @@ export function ConfidentialReportCard({
         )}
         {report.status === "created" && (
           <CreatedRow
+            projectId={projectId}
+            candidateId={candidateId}
             report={report}
             actions={actions}
             onEdit={() => setDialog("review")}
@@ -201,21 +207,33 @@ export function ConfidentialReportCard({
 }
 
 function CreatedRow({
+  projectId,
+  candidateId,
   report,
   actions,
   onEdit,
   onStartAgain,
   onOpenDocuments,
 }: {
+  projectId: string;
+  candidateId: string;
   report: ConfidentialReport;
   actions: ConfidentialReportActions;
   onEdit: () => void;
   onStartAgain: () => void;
   onOpenDocuments?: () => void;
 }) {
-  const { documents, download, downloadPdf } = usePersonDocuments(actions.scope);
+  const toast = useToast();
+  const { documents, download } = usePersonDocuments(actions.scope);
   const document = documents.data?.find((each) => each.id === report.documentId);
   const latest: PersonDocumentVersion | undefined = document?.versions[0];
+  const carried = report.attachments.filter((attachment) => attachment.onFile).map((attachment) => attachment.fileName);
+  const gone = report.attachments.filter((attachment) => !attachment.onFile).map((attachment) => attachment.fileName);
+  const pdf = useMutation({
+    mutationFn: () => downloadConfidentialReportPdf(projectId, candidateId),
+    onSuccess: (blob) => latest && saveBlob(blob, pdfFileNameOf(latest.fileName)),
+    onError: (failure) => toast.error(messageFor(failure)),
+  });
 
   const meta = latest
     ? ["Standard", `v${latest.versionNo}`, latest.uploadedByName, formatInstantDate(latest.uploadedAt)]
@@ -240,8 +258,9 @@ function CreatedRow({
         <Button
           size="xs"
           variant="secondary"
-          title="PDF of the report"
-          onClick={() => void downloadPdf(document, latest)}
+          title={carried.length > 0 ? `PDF, with ${joinNames(carried)} at the end` : "PDF of the report"}
+          loading={pdf.isPending}
+          onClick={() => pdf.mutate()}
         >
           <Icon d={ICONS.download} size={12} />
           PDF
@@ -258,45 +277,70 @@ function CreatedRow({
           DOCX
         </Button>
       )}
-      <ActionMenu label="More for this report" width={260} triggerClassName="size-[30px] border-u-border-strong">
-        {(close) => (
-          <>
-            <MenuItem
-              icon={ICONS.pencil}
-              note="Change the values and create it again, as the next version"
-              onSelect={() => {
-                close();
-                onEdit();
-              }}
-            >
-              Edit and re-create
-            </MenuItem>
-            <MenuItem
-              icon={ICONS.file}
-              note="Read the sources again; your edits to this draft are replaced"
-              onSelect={() => {
-                close();
-                onStartAgain();
-              }}
-            >
-              Start a new draft
-            </MenuItem>
-            {onOpenDocuments && (
+      <span className="relative flex-none">
+        <ActionMenu
+          label={gone.length > 0 ? "More for this report — an attached document was deleted" : "More for this report"}
+          width={260}
+          triggerClassName="size-[30px] border-u-border-strong"
+        >
+          {(close) => (
+            <>
+              <p className="border-b border-u-border px-2 pb-2 pt-1 text-meta text-u-text3">
+                {menuHeadOf(carried, gone)}
+              </p>
               <MenuItem
-                icon={ICONS.fileText}
+                icon={ICONS.pencil}
+                note="Change the values and create it again, as the next version"
                 onSelect={() => {
                   close();
-                  onOpenDocuments();
+                  onEdit();
                 }}
               >
-                Open in Documents
+                Edit and re-create
               </MenuItem>
-            )}
-          </>
+              <MenuItem
+                icon={ICONS.file}
+                note="Read the sources again; your edits to this draft are replaced"
+                onSelect={() => {
+                  close();
+                  onStartAgain();
+                }}
+              >
+                Start a new draft
+              </MenuItem>
+              {onOpenDocuments && (
+                <MenuItem
+                  icon={ICONS.fileText}
+                  onSelect={() => {
+                    close();
+                    onOpenDocuments();
+                  }}
+                >
+                  Open in Documents
+                </MenuItem>
+              )}
+            </>
+          )}
+        </ActionMenu>
+        {gone.length > 0 && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-1 top-1 size-[7px] rounded-full bg-u-signal ring-2 ring-u-surface"
+          />
         )}
-      </ActionMenu>
+      </span>
     </Row>
   );
+}
+
+/** What the PDF carries, or which attachment was deleted since and is left out. */
+function menuHeadOf(carried: readonly string[], gone: readonly string[]): string {
+  if (gone.length > 0) {
+    const one = gone.length === 1;
+    return `${joinNames(gone)} ${one ? "was" : "were"} deleted. The PDF now leaves ${one ? "it" : "them"} out.`;
+  }
+  const carries = carried.length > 0 ? countOf(carried.length, "attachment") : "no attachments";
+  return `The PDF carries ${carries}; the DOCX is the report alone.`;
 }
 
 /** A retry offers the CV the failed draft read, except the one that could not be read; otherwise the primary CV. */

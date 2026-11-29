@@ -75,9 +75,11 @@ jobs:
             --gh-annotations=false
             --fail-on-vuln=false
 
-      # Before Gate, so a blocked PR still files its findings where they can be read and triaged.
+      # Before Gate, so a blocked PR still files its findings where they can be read and triaged. Filing is best
+      # effort: where code scanning is off for the repository the upload is refused, and Gate still decides.
       - name: Upload
         if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: osv.sarif
@@ -159,9 +161,11 @@ jobs:
           ignore-unfixed: true
           exit-code: '0'
 
-      # Before Gate, so a blocked PR still files its findings where they can be read and triaged.
+      # Before Gate, so a blocked PR still files its findings where they can be read and triaged. Filing is best
+      # effort: where code scanning is off for the repository the upload is refused, and Gate still decides.
       - name: Upload
         if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-image.sarif
@@ -208,6 +212,7 @@ jobs:
 
       - name: Upload
         if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-pdf-converter.sarif

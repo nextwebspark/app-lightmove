@@ -1,5 +1,7 @@
 package app.lightmove.api.confidentialreport.service;
 
+import app.lightmove.api.candidate.constant.PersonDocumentCategory;
+import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.ReportAccent;
 import app.lightmove.api.confidentialreport.dto.ReportPrintLogoResponse;
 import app.lightmove.api.confidentialreport.dto.ReportSettingsResponse;
@@ -23,8 +25,12 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -64,12 +70,16 @@ public class ReportSettingsService {
         ReportSettings saved = settingsOf(workspaceId);
         String accent = ReportAccent.normalised(request.accentColour());
         saved.brand(accent, request.showCreditLine());
+        if (request.defaultAttachments() != null) {
+            saved.attachByDefault(categoriesOf(request.defaultAttachments()));
+        }
         saved = settings.saveAndFlush(saved);
         audit.event(WorkspaceEventType.REPORT_BRANDING_UPDATED).actor(userId).workspace(workspaceId)
                 .target(WORKSPACE_TARGET, workspaceId).from(httpRequest)
                 .detail("kind", "colours")
                 .detail("accentColour", accent)
                 .detail("showCreditLine", Boolean.toString(request.showCreditLine()))
+                .detail("defaultAttachments", valuesOf(saved.attachedByDefault()))
                 .record();
         return responseOf(workspaceId, saved);
     }
@@ -148,7 +158,27 @@ public class ReportSettingsService {
         String logoUrl = firms.brandOf(workspaceId).logoUrl();
         return new ReportSettingsResponse(saved.getAccentColour(), ReportAccent.DEFAULT, saved.isShowCreditLine(),
                 printLogo, logoUrl != null && !logoUrl.isBlank(), pdfConverter.converts(DocumentFormat.DOCX),
+                saved.attachedByDefault().stream().map(ApiValueEnum::value).toList(),
                 saved.getId() == null ? null : saved.getUpdatedAt());
+    }
+
+    /** A report is never attached to another, so its own category is not one to tick. */
+    private static Set<PersonDocumentCategory> categoriesOf(List<String> tokens) {
+        Set<PersonDocumentCategory> categories = EnumSet.noneOf(PersonDocumentCategory.class);
+        for (String token : tokens) {
+            PersonDocumentCategory category = ApiValueEnum.require(PersonDocumentCategory.class, token,
+                    "document category");
+            if (category == PersonDocumentCategory.CONFIDENTIAL_REPORT) {
+                throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "defaultAttachments",
+                        "A report is never attached to another report");
+            }
+            categories.add(category);
+        }
+        return categories;
+    }
+
+    private static String valuesOf(Set<PersonDocumentCategory> categories) {
+        return categories.stream().map(ApiValueEnum::value).collect(Collectors.joining(","));
     }
 
     private void put(String key, EncodedImage logo) {

@@ -55,6 +55,7 @@ public class ConfidentialReportWorker {
     private final ReportSourceReader sources;
     private final CvFactsReader cvFacts;
     private final ReportNarrativeWriter narrative;
+    private final ReportAttachments attachments;
     private final UsageRecorder usage;
     private final TenantResolvers resolvers;
     private final TransactionTemplate transactions;
@@ -63,13 +64,14 @@ public class ConfidentialReportWorker {
 
     ConfidentialReportWorker(ConfidentialReportClaims claims, CandidateConfidentialReportRepository reports,
                              ReportSourceReader sources, CvFactsReader cvFacts, ReportNarrativeWriter narrative,
-                             UsageRecorder usage, TenantResolvers resolvers, TransactionTemplate transactions,
-                             Clock clock) {
+                             ReportAttachments attachments, UsageRecorder usage, TenantResolvers resolvers,
+                             TransactionTemplate transactions, Clock clock) {
         this.claims = claims;
         this.reports = reports;
         this.sources = sources;
         this.cvFacts = cvFacts;
         this.narrative = narrative;
+        this.attachments = attachments;
         this.usage = usage;
         this.resolvers = resolvers;
         this.transactions = transactions;
@@ -165,7 +167,8 @@ public class ConfidentialReportWorker {
                     : narrative.writeWithoutCv(positionLine(read), wanted, careerOnRecord(read), read.transcripts(),
                             read.notes()));
         }
-        return ReportDraftBuilder.build(read, facts, written);
+        return ReportDraftBuilder.build(read, facts, written).withAttachments(
+                attachments.defaultsFor(claimed.workspaceId(), claimed.personId(), claimed.cvVersionId()));
     }
 
     /** Throws for a person restricted since the draft began; false when the claim is no longer this one. */

@@ -90,6 +90,10 @@ export type ApiErrorCode =
   | "CONFIDENTIAL_REPORT_NOT_SETTLED"
   | "CONFIDENTIAL_REPORT_STALE"
   | "CONFIDENTIAL_REPORT_ALREADY_CREATED"
+  | "CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED"
+  | "CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG"
+  | "CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE"
+  | "CONFIDENTIAL_REPORT_PDF_TOO_LARGE"
   | "EMAIL_IMAGE_UNREADABLE"
   | "EMAIL_IMAGE_TOO_LARGE"
   | "EMAIL_SIGNATURE_NOT_FOUND"
@@ -374,6 +378,14 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
     "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report.",
   CONFIDENTIAL_REPORT_STALE: "This draft changed since you opened it. Reload it to see the latest.",
   CONFIDENTIAL_REPORT_ALREADY_CREATED: "This report has been created and is in Documents.",
+  CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED:
+    "An attached PDF is password-protected, so it can't be added to the report's PDF. Untick it, or upload a copy without the password.",
+  CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG:
+    "An attached document runs over 60 pages, more than the report's PDF can carry. Untick it, or upload a shorter copy.",
+  CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE:
+    "An attached document couldn't be read, so it can't be added to the report's PDF. Untick it, or upload it again.",
+  CONFIDENTIAL_REPORT_PDF_TOO_LARGE:
+    "With these attachments the report's PDF would be too large. Untick some and try again.",
   EMAIL_IMAGE_UNREADABLE: "That picture could not be read. Use a JPEG or PNG.",
   EMAIL_IMAGE_TOO_LARGE: "That picture is too large. Use one under 5 MB.",
   EMAIL_SIGNATURE_NOT_FOUND: "That signature no longer exists. Pick another, or send without one.",

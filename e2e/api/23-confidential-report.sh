@@ -3,7 +3,8 @@
 # drafted, kept, created into the person's Documents, created again as a version — and who may reach any of it.
 #
 # No AI: a workspace founded today has AI-drafted assessments off, so the draft comes from the record alone and no
-# model is asked. No converter either: every file asserted here is the Word one.
+# model is asked. No converter either: every file asserted here is the Word one, and the PDF with its attachments is
+# ConfidentialReportIntegrationTest's.
 #
 # Builds its own cast: a lead (admin), a researcher seated on the mandate, a member seated nowhere, a client
 # representative attached to the mandate, and the admin of another workspace.
@@ -205,6 +206,46 @@ check 23.22a "…and is drafted" review "$(await_report review)"
 http DELETE "$REPORT" -H "$LEAD"
 check_code 23.22b "…but discarding it is refused, since the report stays in Documents" 409 \
   CONFIDENTIAL_REPORT_ALREADY_CREATED
+
+# --- attachments --------------------------------------------------------------------
+
+section "23.2b  documents the PDF carries after the report"
+
+ATTACH_DIR="$RUN_DIR/23-attach"
+mkdir -p "$ATTACH_DIR"
+printf '%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n' \
+  > "$ATTACH_DIR/Reference_Harbourline.pdf"
+printf 'Call notes\n' > "$ATTACH_DIR/Call_notes.txt"
+DOCS="/projects/$PROJECT/candidates/$CANDIDATE/documents"
+
+http POST "$DOCS" -F "file=@$ATTACH_DIR/Reference_Harbourline.pdf;type=application/pdf" -F category=reference -H "$LEAD"
+check_status 23.23 "the lead files a reference letter as a PDF" 201
+REFERENCE_DOC=$(json '.document.id')
+http POST "$DOCS" -F "file=@$ATTACH_DIR/Call_notes.txt;type=text/plain" -F category=other -H "$LEAD"
+NOTES_DOC=$(json '.document.id')
+
+get "$REPORT" -H "$LEAD"
+http PUT "$REPORT/draft" -H 'Content-Type: application/json' \
+  -d "$(jq -nc --argjson v "$(json '.version')" --arg r "$REFERENCE_DOC" --arg n "$NOTES_DOC" --arg d "$DOCUMENT" \
+       '{version:$v, fields:[], attachments:[$r, $n, $d]}')" -H "$LEAD"
+check_status 23.24 "the lead ticks the reference, a text note and the report itself" 200
+check 23.24a "…and only the reference stays: a text file and another report never go into a PDF" "$REFERENCE_DOC" \
+  "$(json '.draft.attachments | join(",")')"
+
+post_json "$REPORT/create" "$(jq -nc --argjson v "$(json '.version')" '{version:$v, fields:[]}')" -H "$LEAD"
+check_status 23.25 "the report is created with it" 200
+check 23.25a "…pinning the reference's version under its file name" "Reference_Harbourline.pdf:true" \
+  "$(json '.attachments[] | "\(.fileName):\(.onFile)"')"
+
+get "$REPORT/pdf" -H "$LEAD"
+check_code 23.26 "with no converter here, the report's PDF is not offered" 400 DOCUMENT_PDF_FORMAT_UNSUPPORTED
+get "$REPORT/pdf" -H "$REP"
+check_status 23.26a "…and a client representative reaches none of it" 403
+
+http DELETE "$DOCS/$REFERENCE_DOC" -H "$LEAD"
+check_status 23.27 "the reference is deleted from Documents" 204
+get "$REPORT" -H "$LEAD"
+check 23.27a "…and the report says its PDF now leaves it out" false "$(json '.attachments[0].onFile')"
 
 # --- who reaches it -----------------------------------------------------------------
 

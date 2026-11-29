@@ -1,5 +1,5 @@
 import { request, requestBlob } from "../../../lib/apiClient";
-import type { ReportBrandingChange, ReportPreviewFormat, ReportSettings } from "./types";
+import type { ReportBrandingChange, ReportPreviewBranding, ReportPreviewFormat, ReportSettings } from "./types";
 
 /**
  * Settings → Confidential report templates: Standard's branding, its print logo, a preview on a fictional candidate,
@@ -40,7 +40,7 @@ export function getPrintLogo(signal?: AbortSignal): Promise<Blob> {
 }
 
 /** Standard on a fictional candidate in branding not yet saved. */
-export function downloadPreview(branding: ReportBrandingChange, format: ReportPreviewFormat): Promise<Blob> {
+export function downloadPreview(branding: ReportPreviewBranding, format: ReportPreviewFormat): Promise<Blob> {
   return requestBlob(`${SETTINGS}/preview?format=${format}`, {
     method: "POST",
     body: branding,

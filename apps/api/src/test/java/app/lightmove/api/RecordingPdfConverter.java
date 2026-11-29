@@ -9,9 +9,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -19,21 +20,23 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
 /**
- * A converter that takes what Gotenberg takes, answers every document with a small PDF naming its format and remembers
- * what it was handed, unless a test has told it to refuse the file or to stand in for a deployment with none. The HTTP
- * client's own contract is {@code GotenbergPdfConverterTest}'s.
+ * A converter that takes what Gotenberg takes, answers every document with a real one-page PDF, the same bytes for
+ * each format, and remembers what it was handed, unless a test has told it to refuse the file or to stand in for a
+ * deployment with none. The HTTP client's own contract is {@code GotenbergPdfConverterTest}'s.
  */
 public class RecordingPdfConverter implements PdfConverter {
 
     private static final Set<DocumentFormat> CONVERTED = EnumSet.of(DocumentFormat.DOCX, DocumentFormat.DOC,
             DocumentFormat.ODT, DocumentFormat.RTF);
 
+    private static final Map<DocumentFormat, byte[]> ANSWERS = new EnumMap<>(DocumentFormat.class);
+
     private final List<DocumentFormat> converted = new CopyOnWriteArrayList<>();
     private volatile ErrorCode refusal;
     private volatile PdfConverter standIn;
 
-    public static byte[] pdfOf(DocumentFormat format) {
-        return ("%PDF-1.7\nconverted from " + format.name()).getBytes(StandardCharsets.US_ASCII);
+    public static synchronized byte[] pdfOf(DocumentFormat format) {
+        return ANSWERS.computeIfAbsent(format, any -> TestPdfs.pages(1)).clone();
     }
 
     /** Every call is refused with {@code code}, as the real one is when the service is down or the file is not readable. */

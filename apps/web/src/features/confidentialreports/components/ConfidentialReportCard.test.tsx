@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +23,7 @@ vi.mock("../api/confidentialReportApi", async (importOriginal) => ({
   keepConfidentialReportDraft: vi.fn(),
   createConfidentialReport: vi.fn(),
   discardConfidentialReport: vi.fn(),
+  downloadConfidentialReportPdf: vi.fn(),
 }));
 vi.mock("../../candidates/api/documentsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../candidates/api/documentsApi")>()),
@@ -47,6 +48,7 @@ const NONE: ConfidentialReport = {
   version: null,
   draft: null,
   documentId: null,
+  attachments: [],
   updatedAt: null,
 };
 
@@ -75,6 +77,32 @@ const CV: PersonDocument = {
       previewable: true,
       pdfConvertible: false,
       removable: true,
+    },
+  ],
+};
+
+const REFERENCE: PersonDocument = {
+  ...CV,
+  id: "ref-doc",
+  category: "reference",
+  title: "Reference Harbourline",
+  primaryCv: false,
+  versions: [{ ...CV.versions[0], id: "ref-v1", versionNo: 1, fileName: "Reference_Harbourline.pdf" }],
+};
+
+const FILED: PersonDocument = {
+  ...CV,
+  id: "report-doc",
+  category: "confidential_report",
+  primaryCv: false,
+  versions: [
+    {
+      ...CV.versions[0],
+      id: "report-v2",
+      versionNo: 2,
+      fileName: "Margot_Ellery_Confidential_report.docx",
+      contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      pdfConvertible: true,
     },
   ],
 };
@@ -366,22 +394,7 @@ describe("ConfidentialReportCard", () => {
     vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(
       aDraftedReport({ status: "created", documentId: "report-doc" }),
     );
-    const filed: PersonDocument = {
-      ...CV,
-      id: "report-doc",
-      category: "confidential_report",
-      primaryCv: false,
-      versions: [
-        {
-          ...CV.versions[0],
-          id: "report-v2",
-          versionNo: 2,
-          fileName: "Margot_Ellery_Confidential_report.docx",
-          pdfConvertible: true,
-        },
-      ],
-    };
-    vi.mocked(documentsApi.listDocuments).mockResolvedValue([CV, filed]);
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([CV, FILED]);
     const word = new Blob(["docx"]);
     vi.mocked(documentsApi.documentContent).mockResolvedValue(word);
     renderCard();
@@ -391,14 +404,114 @@ describe("ConfidentialReportCard", () => {
 
     await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(word, "Margot_Ellery_Confidential_report.docx"));
     const pdf = new Blob(["pdf"]);
-    vi.mocked(documentsApi.documentPdf).mockResolvedValue(pdf);
+    vi.mocked(reportApi.downloadConfidentialReportPdf).mockResolvedValue(pdf);
     await userEvent.click(screen.getByRole("button", { name: /PDF/ }));
 
     await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(pdf, "Margot_Ellery_Confidential_report.pdf"));
-    expect(documentsApi.documentPdf).toHaveBeenCalledWith(
+    expect(reportApi.downloadConfidentialReportPdf).toHaveBeenCalledWith("p1", "c1");
+    expect(screen.getByRole("button", { name: /PDF/ })).toHaveAttribute("title", "PDF of the report");
+  });
+
+  it("names what the PDF carries, and which attachment was deleted since and is left out", async () => {
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(
+      aDraftedReport({
+        status: "created",
+        documentId: "report-doc",
+        attachments: [
+          { documentId: "cv-doc", versionId: "cv-v2", fileName: "Margot_CV.pdf", onFile: true },
+          { documentId: "ref-doc", versionId: "ref-v1", fileName: "Reference_Harbourline.docx", onFile: false },
+        ],
+      }),
+    );
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([CV, FILED]);
+    renderCard();
+
+    expect(await screen.findByRole("button", { name: /PDF/ })).toHaveAttribute(
+      "title",
+      "PDF, with Margot_CV.pdf at the end",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "More for this report — an attached document was deleted" }),
+    );
+    expect(screen.getByText("Reference_Harbourline.docx was deleted. The PDF now leaves it out.")).toBeInTheDocument();
+  });
+
+  it("attaches the ticked documents in the order set, and marks the one Create could not add", async () => {
+    const drafted = aDraftedReport({
+      draft: { ...aDraftedReport().draft!, unsettled: 0, attachments: ["cv-doc"] },
+    });
+    drafted.draft!.fields = drafted.draft!.fields.map((field) =>
+      field.key === "noticePeriod" ? { ...field, value: "3 months", source: "record", settled: true } : field,
+    );
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(drafted);
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([CV, REFERENCE, FILED]);
+    vi.mocked(reportApi.createConfidentialReport).mockRejectedValue(
+      new ApiRequestError({
+        code: "CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED",
+        detail: "x",
+        status: 422,
+        correlationId: "none",
+        documentId: "ref-doc",
+      }),
+    );
+    renderCard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Review draft" }));
+    const list = await screen.findByRole("list", { name: "Documents to attach" });
+    expect(within(list).queryByText("Margot_Ellery_Confidential_report.docx")).not.toBeInTheDocument();
+    expect(within(list).getByRole("checkbox", { name: "Attach Margot_CV.pdf" })).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(within(list).getByRole("checkbox", { name: "Attach Reference_Harbourline.pdf" }));
+    within(list).getByRole("button", { name: "Move Reference_Harbourline.pdf" }).focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(screen.getByText("2 documents added after the report, in this order")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Create report" }));
+
+    await waitFor(() =>
+      expect(reportApi.createConfidentialReport).toHaveBeenCalledWith("p1", "c1", {
+        version: 3,
+        fields: [],
+        attachments: ["ref-doc", "cv-doc"],
+      }),
+    );
+    expect(await screen.findByText("Can't be added to the PDF — untick it to create the report")).toBeInTheDocument();
+    expect(screen.getByText(/An attached PDF is password-protected/)).toBeInTheDocument();
+  });
+
+  it("ticks a document uploaded from the review, and one already on file instead of a copy", async () => {
+    const drafted = aDraftedReport();
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(drafted);
+    vi.mocked(reportApi.keepConfidentialReportDraft).mockResolvedValue(drafted);
+    vi.mocked(documentsApi.uploadDocument).mockRejectedValue(
+      new ApiRequestError({
+        code: "PERSON_DOCUMENT_DUPLICATE",
+        detail: "x",
+        status: 409,
+        correlationId: "none",
+        duplicateOf: { documentId: "cv-doc", versionNo: 2 },
+      }),
+    );
+    renderCard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Review draft" }));
+    await screen.findByRole("list", { name: "Documents to attach" });
+    await userEvent.upload(screen.getByLabelText("Document to attach"), new File(["%PDF"], "Margot_CV copy.pdf"));
+    expect(await screen.findByRole("checkbox", { name: "Attach Margot_CV.pdf" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(documentsApi.uploadDocument).toHaveBeenCalledWith(
       { kind: "position", projectId: "p1", candidateId: "c1" },
-      "report-doc",
-      "report-v2",
+      expect.any(File),
+      { category: "cv", asNewDocument: false },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Keep as draft" }));
+
+    await waitFor(() =>
+      expect(reportApi.keepConfidentialReportDraft).toHaveBeenCalledWith("p1", "c1", {
+        version: 3,
+        fields: [],
+        attachments: ["cv-doc"],
+      }),
     );
   });
 
