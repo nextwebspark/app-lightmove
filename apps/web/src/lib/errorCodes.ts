@@ -92,6 +92,9 @@ export type ApiErrorCode =
   | "REPORT_TEMPLATE_TAGS_UNKNOWN"
   | "REPORT_TEMPLATE_TAGS_BROKEN"
   | "REPORT_TEMPLATE_NOT_READY"
+  | "REPORT_TEMPLATE_BEING_READ"
+  | "REPORT_TEMPLATE_TAGGED_BY_HAND"
+  | "REPORT_TEMPLATE_NOT_PUBLISHED"
   | "REPORT_TEMPLATE_LIMIT"
   | "REPORT_TEMPLATE_STALE"
   | "CONFIDENTIAL_REPORT_IN_PROGRESS"
@@ -390,7 +393,11 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
     "Some of the template's tags aren't ones Uncava fills. Fix them in Word and upload it again.",
   REPORT_TEMPLATE_TAGS_BROKEN:
     "The template's tags don't pair up. Check each {{#…}} has its {{/…}}, then upload it again.",
-  REPORT_TEMPLATE_NOT_READY: "This template isn't ready yet. Confirm what's flagged, then publish it.",
+  REPORT_TEMPLATE_NOT_READY: "This template isn't ready yet. Confirm what's flagged, or read it again.",
+  REPORT_TEMPLATE_BEING_READ: "This template is still being read. Try again when it's done.",
+  REPORT_TEMPLATE_TAGGED_BY_HAND:
+    "This template carries its own tags. Change them in Word and replace the file.",
+  REPORT_TEMPLATE_NOT_PUBLISHED: "Publish this template before making it the default.",
   REPORT_TEMPLATE_LIMIT: "Your workspace has reached the limit for report templates. Delete one to upload another.",
   REPORT_TEMPLATE_STALE: "This template changed since you opened it. Reload it to see the latest.",
   CONFIDENTIAL_REPORT_IN_PROGRESS: "A draft of this report is still being made. It will be ready in a moment.",
