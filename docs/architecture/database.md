@@ -883,3 +883,10 @@ signing secret encrypted under `SecretCipher`) and `app_lm_webhook_delivery` (on
 attempts, next attempt, outcome; kept 30 days). Both are under forced RLS. Two `SECURITY DEFINER` functions look across
 workspaces: `app_lm_workspaces_with_webhook_deliveries_due(at)` for the dispatcher, and
 `app_lm_purge_old_webhook_deliveries(before)` for the hourly sweep.
+
+V262 lays the foundation for migrating a firm from another platform (`docs/data-migration.md` Phase 1).
+`app_lm_migration_record` maps each migrated record's `(source_system, source_entity, source_id)` to the row it
+became, with the source's created and updated dates, `imported_at` (the first load, never moved: retention counts from
+it) and `last_loaded_at`; `person_id` cascades it away with the person, and a `PERSON` record must name itself there. `app_lm_former_colleague` ties a `FORMER_COLLEAGUE` user (the new third `kind`) to its workspace and source
+user. The user CHECK holds it to an address under `former.uncava.invalid` and no password, as V251 does for `SERVICE`,
+so a placeholder blocks nobody's real address. Both tables are under forced RLS. No existing CHECK is relaxed.

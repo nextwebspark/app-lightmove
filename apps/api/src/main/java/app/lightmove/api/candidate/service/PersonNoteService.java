@@ -15,12 +15,14 @@ import app.lightmove.api.candidate.repository.CandidateRepository;
 import app.lightmove.api.candidate.repository.DeletedPersonNoteRow;
 import app.lightmove.api.candidate.repository.PersonNoteRepository;
 import app.lightmove.api.candidate.repository.PersonRepository;
+import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.common.constant.NoteFormat;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
-import app.lightmove.api.common.constant.ApiValueEnum;
-import app.lightmove.api.common.constant.NoteFormat;
+import app.lightmove.api.core.migration.service.ImportContext;
+import app.lightmove.api.core.migration.service.ImportedAuthors;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.rbac.ProjectAccess;
 import app.lightmove.api.core.security.rbac.ProjectAction;
@@ -68,6 +70,7 @@ public class PersonNoteService {
     private final ProjectAccess projectAccess;
     private final PersonActivityRecorder activity;
     private final NoteMentions mentions;
+    private final ImportedAuthors importedAuthors;
     private final AuditService audit;
     private final LoggedNoteRules loggedNotes;
     private final PositionRedaction positionRedaction;
@@ -241,6 +244,30 @@ public class PersonNoteService {
         }
         save(person, candidate.getProjectId(), PersonNoteKind.GENERAL, null, text, NoteFormat.PLAIN, userId,
                 NoteOccurrence.NONE);
+    }
+
+    /**
+     * A migrated note (docs/data-migration.md, M5), only inside an {@link ImportContext}: dated by the source, in its
+     * author's name, whom a migration maps to a member or a former colleague of this workspace ({@link ImportedAuthors}),
+     * so no seat is asked of them. A logged call or meeting took place at the source's time; a plain note is dated by
+     * its writing alone (V185). Mentions are kept, and the import's quiet keeps anyone's bell from ringing for them.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID fileImported(UUID workspaceId, UUID personId, UUID aboutProjectId, PersonNoteKind kind, String body,
+                             NoteFormat format, UUID authorId) {
+        if (!ImportContext.isImporting()) {
+            throw new IllegalStateException("An imported note is filed only inside an import");
+        }
+        importedAuthors.requireAuthorIn(workspaceId, authorId);
+        Person person = people.requireInWorkspace(personId, workspaceId);
+        if (aboutProjectId != null && !candidates.existsByProjectIdAndPersonId(aboutProjectId, personId)) {
+            throw ApiException.of(ErrorCode.NOT_FOUND);
+        }
+        NoteOccurrence occurrence = kind == PersonNoteKind.GENERAL ? NoteOccurrence.NONE
+                : new NoteOccurrence(ImportContext.writeTime(), null, null, null);
+        PersonNote note = save(person, aboutProjectId, kind, null, body, format, authorId, occurrence);
+        mentions.keep(note, authorId);
+        return note.getId();
     }
 
     /**

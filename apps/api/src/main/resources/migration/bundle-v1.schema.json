@@ -1,0 +1,1923 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uncava.com/schemas/migration-bundle/v1.json",
+  "title": "Uncava migration bundle, version 1",
+  "description": "docs/migration-bundle.md. manifest.json follows $defs.manifest; each <entity>.jsonl holds one $defs.entities.<entity> per line. x-ref names the entity a value points at; x-ref-by names the field that does.",
+  "$defs": {
+    "manifest": {
+      "type": "object",
+      "required": [
+        "format",
+        "version",
+        "source",
+        "files"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "type": "string",
+          "enum": [
+            "uncava-migration-bundle"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "enum": [
+            1
+          ]
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "system",
+            "exported_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "system": {
+              "type": "string",
+              "enum": [
+                "INVENIAS",
+                "BULLHORN",
+                "CLOCKWORK",
+                "EZEKIA",
+                "THRIVE",
+                "SPREADSHEET",
+                "LINKEDIN_RECRUITER"
+              ]
+            },
+            "exported_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "label": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "extractor": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        },
+        "files": {
+          "type": "object",
+          "description": "One entry per entity present, keyed by entity name.",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "path",
+              "count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "count": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "file_name",
+        "size"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "file_name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "media_type": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "size": {
+          "type": "integer"
+        }
+      },
+      "description": "Bytes at attachments/<sha256> in the bundle."
+    },
+    "entities": {
+      "user": {
+        "description": "A colleague in the source system, current or former.",
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "company": {
+        "description": "A company the firm tracks: a client, a target, an employer.",
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "linkedin_url": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "industry": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "apollo_account_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "parent_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "company"
+          }
+        }
+      },
+      "person": {
+        "description": "A human the firm knows: candidate, contact or both.",
+        "type": "object",
+        "required": [
+          "id",
+          "full_name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "first_name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "headline": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "current_title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "current_company_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "company"
+          },
+          "current_company_name": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "linkedin_url": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "owner_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "do_not_contact": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "person_contact": {
+        "description": "An email, phone, address or web link of a person.",
+        "type": "object",
+        "required": [
+          "id",
+          "person_id",
+          "channel",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "EMAIL",
+              "PHONE",
+              "ADDRESS",
+              "WEB"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "WORK",
+              "PERSONAL",
+              "ASSISTANT",
+              "OTHER"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "primary": {
+            "type": "boolean"
+          }
+        }
+      },
+      "person_career": {
+        "description": "A dated job or education entry of a person.",
+        "type": "object",
+        "required": [
+          "id",
+          "person_id",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "EMPLOYMENT",
+              "EDUCATION"
+            ]
+          },
+          "organisation_name": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "company_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "company"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "client": {
+        "description": "A company the firm works for.",
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "company_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "company"
+          },
+          "owner_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "client_contact": {
+        "description": "A person in a role at a client.",
+        "type": "object",
+        "required": [
+          "id",
+          "client_id",
+          "person_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "client"
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "position": {
+        "description": "An assignment, search or job.",
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "client"
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "lead_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "team_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "x-ref": "user"
+            }
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "candidacy": {
+        "description": "A person on a position, at a stage.",
+        "type": "object",
+        "required": [
+          "id",
+          "position_id",
+          "person_id",
+          "stage"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "position_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "position"
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "stage": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "exit_reason": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "added_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "client_visible": {
+            "type": "boolean"
+          }
+        }
+      },
+      "stage_event": {
+        "description": "A candidacy's move into a stage, when and by whom.",
+        "type": "object",
+        "required": [
+          "id",
+          "candidacy_id",
+          "stage",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "candidacy_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "candidacy"
+          },
+          "stage": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          }
+        }
+      },
+      "note": {
+        "description": "A note, call, meeting or message log.",
+        "type": "object",
+        "required": [
+          "id",
+          "body"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "position_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "position"
+          },
+          "candidacy_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "candidacy"
+          },
+          "company_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "company"
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "client"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "GENERAL",
+              "CALL",
+              "MEETING",
+              "EMAIL",
+              "MESSAGE",
+              "OTHER"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "body": {
+            "type": "string"
+          },
+          "body_format": {
+            "type": "string",
+            "enum": [
+              "PLAIN",
+              "HTML",
+              "RTF"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "author_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "mention_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "x-ref": "user"
+            }
+          },
+          "pinned": {
+            "type": "boolean"
+          }
+        }
+      },
+      "assessment": {
+        "description": "A scorecard or written assessment of a person.",
+        "type": "object",
+        "required": [
+          "id",
+          "person_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "position_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "position"
+          },
+          "candidacy_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "candidacy"
+          },
+          "author_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "overall_score": {
+            "type": "number"
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "criterion"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "criterion": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "score": {
+                  "type": "number"
+                },
+                "comment": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "comment": {
+            "type": "string"
+          },
+          "comment_format": {
+            "type": "string",
+            "enum": [
+              "PLAIN",
+              "HTML",
+              "RTF"
+            ]
+          }
+        }
+      },
+      "document": {
+        "description": "A file on a person, company, client, position or candidacy.",
+        "type": "object",
+        "required": [
+          "id",
+          "owner_entity",
+          "owner_id",
+          "file"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "owner_entity": {
+            "type": "string",
+            "enum": [
+              "person",
+              "company",
+              "client",
+              "position",
+              "candidacy"
+            ]
+          },
+          "owner_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref-by": "owner_entity"
+          },
+          "file": {
+            "$ref": "#/$defs/file"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "uploaded_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "task": {
+        "description": "A to-do, open or done.",
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "DONE",
+              "CANCELLED"
+            ]
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "done_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assignee_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "position_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "position"
+          }
+        }
+      },
+      "email": {
+        "description": "A sent or received email.",
+        "type": "object",
+        "required": [
+          "id",
+          "direction"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "INBOUND",
+              "OUTBOUND"
+            ]
+          },
+          "person_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "x-ref": "person"
+            }
+          },
+          "position_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "position"
+          },
+          "sender_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "from_address": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "to_addresses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 320
+            }
+          },
+          "cc_addresses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 320
+            }
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "body": {
+            "type": "string"
+          },
+          "body_format": {
+            "type": "string",
+            "enum": [
+              "PLAIN",
+              "HTML",
+              "RTF"
+            ]
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/file"
+            }
+          }
+        }
+      },
+      "meeting": {
+        "description": "A meeting or interview that took place or was planned.",
+        "type": "object",
+        "required": [
+          "id",
+          "starts_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "person_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "x-ref": "person"
+            }
+          },
+          "position_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "position"
+          },
+          "attendee_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "x-ref": "user"
+            }
+          },
+          "notes": {
+            "type": "string"
+          },
+          "notes_format": {
+            "type": "string",
+            "enum": [
+              "PLAIN",
+              "HTML",
+              "RTF"
+            ]
+          }
+        }
+      },
+      "list": {
+        "description": "A list outside any position: a programme, tearsheet or hotlist.",
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "owner_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "list_member": {
+        "description": "A person or company on a list.",
+        "type": "object",
+        "required": [
+          "id",
+          "list_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "list_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "list"
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "company_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "company"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "added_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          }
+        }
+      },
+      "tag": {
+        "description": "A tag or category value.",
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "tagging": {
+        "description": "A tag on a record.",
+        "type": "object",
+        "required": [
+          "id",
+          "tag_id",
+          "target_entity",
+          "target_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "tag_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "tag"
+          },
+          "target_entity": {
+            "type": "string",
+            "enum": [
+              "person",
+              "company",
+              "client",
+              "position"
+            ]
+          },
+          "target_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref-by": "target_entity"
+          }
+        }
+      },
+      "custom_field": {
+        "description": "A field the firm defined.",
+        "type": "object",
+        "required": [
+          "id",
+          "target_entity",
+          "label",
+          "type"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "target_entity": {
+            "type": "string",
+            "enum": [
+              "person",
+              "company",
+              "client",
+              "position",
+              "candidacy"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "NUMBER",
+              "DATE",
+              "BOOLEAN",
+              "PICKLIST",
+              "MULTI_PICKLIST"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      },
+      "custom_value": {
+        "description": "A record's value of a custom field.",
+        "type": "object",
+        "required": [
+          "id",
+          "field_id",
+          "target_entity",
+          "target_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "field_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "custom_field"
+          },
+          "target_entity": {
+            "type": "string",
+            "enum": [
+              "person",
+              "company",
+              "client",
+              "position",
+              "candidacy"
+            ]
+          },
+          "target_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref-by": "target_entity"
+          },
+          "value": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "array"
+            ]
+          }
+        }
+      },
+      "placement": {
+        "description": "A placed candidate and the fee.",
+        "type": "object",
+        "required": [
+          "id",
+          "person_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "position_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "position"
+          },
+          "candidacy_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "candidacy"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date"
+          },
+          "salary": {
+            "type": "number"
+          },
+          "fee": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3
+          },
+          "placed_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          }
+        }
+      },
+      "consent": {
+        "description": "A consent, notice or do-not-contact event of a person.",
+        "type": "object",
+        "required": [
+          "id",
+          "person_id",
+          "purpose",
+          "status",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "GIVEN",
+              "WITHDRAWN",
+              "REFUSED",
+              "NOTIFIED"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "reference": {
+        "description": "A reference taken on a person.",
+        "type": "object",
+        "required": [
+          "id",
+          "person_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "referee_person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "referee_name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string"
+          },
+          "body_format": {
+            "type": "string",
+            "enum": [
+              "PLAIN",
+              "HTML",
+              "RTF"
+            ]
+          },
+          "author_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "taken_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "off_limits": {
+        "description": "An agreement not to approach a company's or client's people.",
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "company_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "company"
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "client"
+          },
+          "person_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "person"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "lead": {
+        "description": "A business-development lead or opportunity.",
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "extra": {
+            "type": "object",
+            "description": "Every source field with no column of its own, by its source name. Nothing is dropped."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "company_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "company"
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "client"
+          },
+          "owner_id": {
+            "type": "string",
+            "maxLength": 200,
+            "x-ref": "user"
+          },
+          "stage": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "value": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string",
+            "maxLength": 3
+          }
+        }
+      }
+    }
+  }
+}

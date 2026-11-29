@@ -4,6 +4,7 @@ import app.lightmove.api.candidate.model.CandidateAdded;
 import app.lightmove.api.candidate.model.CandidateStatusChanged;
 import app.lightmove.api.candidate.model.CandidateUnmapped;
 import app.lightmove.api.core.capability.CapabilityCallContext;
+import app.lightmove.api.core.migration.service.ImportContext;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.repository.UserRepository;
 import app.lightmove.api.project.model.Project;
@@ -24,9 +25,9 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.event.TransactionalEventListener;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -102,6 +103,9 @@ public class WebhookEventRecorder {
     }
 
     private void record(UUID workspaceId, WebhookEventType type, @Nullable UUID actorId, Map<String, Object> data) {
+        if (ImportContext.isQuiet()) {
+            return;
+        }
         List<WebhookEndpoint> listening = cached().endpointsOf
                 .computeIfAbsent(workspaceId, endpoints::findByWorkspaceIdOrderByCreatedAtAsc).stream()
                 .filter(endpoint -> endpoint.isActive() && endpoint.hears(type.value()))

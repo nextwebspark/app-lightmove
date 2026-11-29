@@ -84,7 +84,9 @@ core/
                service/(PdfConverter, GotenbergPdfConverter, UnconfiguredPdfConverter)
                                                           (office document → PDF through our own Gotenberg service,
                                                            ops/pdf-converter; an ID token per call, not a vendor)
-  persistence/ model/(BaseEntity)
+  persistence/ model/(BaseEntity, ImportAwareCreationTimestamp)
+  migration/   constant/(SourceSystem)  model/(ImportedWrite)  service/(ImportContext)
+                                                          (a migrated write: backdated and quiet; docs/data-migration.md)
   logging/     service/(CorrelationId, CorrelationIdFilter)
   llm/         every model call: PromptCalls and StructuredPrompt (what a caller asks through), PromptSource and
                RegistryPromptSource (the version serving now), AiModelCatalog, ChatModelProvider, LlmCallPolicy
