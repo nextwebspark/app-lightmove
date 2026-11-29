@@ -45,13 +45,17 @@ public class CandidateRetentionService {
 
     /**
      * Over {@code p}, the person, bound to {@code :workspaceId}, {@code :cutoff}, {@code :now} and
-     * {@code :consentKinds}. Each touch is its own range test
-     * rather than one {@code greatest(…)}, so the latest line is an index probe and only the due are read further.
+     * {@code :consentKinds}. A migrated person's period runs from their import, not their source's creation date (F5).
+     * Each touch is its own range test rather than one {@code greatest(…)}, so the latest line is an index probe and
+     * only the due are read further.
      */
     private static final String DUE_WHERE = """
             WHERE p.workspace_id = :workspaceId
               AND NOT p.processing_restricted
               AND p.created_at < :cutoff
+              AND NOT EXISTS (
+                  SELECT 1 FROM app_lm_migration_record r
+                  WHERE r.person_id = p.id AND r.target_entity = 'PERSON' AND r.imported_at >= :cutoff)
               AND (p.retention_kept_at IS NULL OR p.retention_kept_at < :cutoff)
               AND NOT EXISTS (
                   SELECT 1 FROM app_lm_person_activity a WHERE a.person_id = p.id AND a.occurred_at >= :cutoff

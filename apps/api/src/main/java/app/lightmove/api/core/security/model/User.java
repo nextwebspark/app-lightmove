@@ -30,6 +30,11 @@ public class User extends BaseEntity {
     /** RFC 6761's reserved domain: mail to it is never delivered, so no reset or invitation ever reaches anyone. */
     public static final String SERVICE_ACCOUNT_DOMAIN = "service.uncava.invalid";
 
+    /** The same reserved domain for a former colleague's placeholder (V262): it blocks nobody's real address. */
+    public static final String FORMER_COLLEAGUE_DOMAIN = "former.uncava.invalid";
+
+    public static final int MAX_FULL_NAME = 160;
+
     /** V25's reserved source: the person's own photo, or their removal of one. No registration id may take it. */
     public static final String UPLOADED_AVATAR_SOURCE = "USER";
 
@@ -175,6 +180,43 @@ public class User extends BaseEntity {
 
     public boolean isServiceAccount() {
         return kind == UserKind.SERVICE;
+    }
+
+    /**
+     * The author of migrated records who never joined (V262), under the name the source gave them: no password, an
+     * address under {@code .invalid} and no membership, so nobody signs in as it or is mailed through it.
+     */
+    public static User formerColleague(String sourceName) {
+        String name = sourceName.strip();
+        if (name.isEmpty()) {
+            name = FORMER_MEMBER_NAME;
+        }
+        if (name.codePointCount(0, name.length()) > MAX_FULL_NAME) {
+            name = name.substring(0, name.offsetByCodePoints(0, MAX_FULL_NAME)).strip();
+        }
+        User user = new User();
+        user.email = "former-" + UUID.randomUUID() + "@" + FORMER_COLLEAGUE_DOMAIN;
+        user.fullName = name;
+        user.status = UserStatus.ACTIVE;
+        user.emailVerifiedAt = Instant.now();
+        user.kind = UserKind.FORMER_COLLEAGUE;
+        return user;
+    }
+
+    public boolean isFormerColleague() {
+        return kind == UserKind.FORMER_COLLEAGUE;
+    }
+
+    /** A person's own account: the only kind with a mailbox, a password or a session. */
+    public boolean isPerson() {
+        return kind == UserKind.PERSON;
+    }
+
+    /** A placeholder's name goes with its workspace; the row stays so what it wrote still resolves. */
+    public void forgetFormerColleague(Instant now) {
+        this.fullName = FORMER_MEMBER_NAME;
+        this.status = UserStatus.DELETED;
+        this.deletedAt = now;
     }
 
     /** The caller hashes; the domain never sees a plaintext credential. */

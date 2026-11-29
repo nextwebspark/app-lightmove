@@ -1,0 +1,327 @@
+package app.lightmove.api.migration.service;
+
+import app.lightmove.api.core.migration.constant.SourceSystem;
+import app.lightmove.api.migration.constant.BundleProblemCode;
+import app.lightmove.api.migration.model.BundleProblem;
+import app.lightmove.api.migration.model.BundleReport;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Checks a migration bundle (docs/migration-bundle.md) against {@link BundleSchema} before anything is loaded from it:
+ * the manifest, every record's fields, every id unique within its entity, every reference resolving, and every
+ * attachment present with the size and SHA-256 its records state. Reads the zip in place and extracts nothing. Two
+ * passes, so memory holds the ids rather than the references: the first checks fields and collects ids, the second
+ * resolves references.
+ */
+@Component
+public class BundleValidator {
+
+    public static final String MANIFEST = "manifest.json";
+    public static final String ATTACHMENTS = "attachments/";
+    public static final int MAX_LISTED = 500;
+    public static final int MAX_LINE_CHARS = 4 * 1024 * 1024;
+
+    private final JsonMapper json = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
+    private final BundleSchema schema = BundleSchema.load(json);
+
+    public BundleReport validate(Path bundle) {
+        Problems problems = new Problems();
+        try (ZipFile zip = new ZipFile(bundle.toFile(), StandardCharsets.UTF_8)) {
+            return validate(zip, problems);
+        } catch (ZipException notZip) {
+            problems.add(new BundleProblem(bundle.getFileName().toString(), 0, null, BundleProblemCode.NOT_A_BUNDLE,
+                    null));
+            return problems.report(null, Map.of());
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException("The bundle could not be read", unreadable);
+        }
+    }
+
+    private BundleReport validate(ZipFile zip, Problems problems) throws IOException {
+        zip.stream().map(ZipEntry::getName).filter(BundleValidator::isUnsafe)
+                .forEach(name -> problems.add(new BundleProblem(name, 0, null, BundleProblemCode.UNSAFE_PATH, null)));
+        ZipEntry manifestEntry = zip.getEntry(MANIFEST);
+        if (manifestEntry == null) {
+            problems.add(new BundleProblem(MANIFEST, 0, null, BundleProblemCode.MISSING_MANIFEST, null));
+            return problems.report(null, Map.of());
+        }
+        JsonNode manifest;
+        try (InputStream in = zip.getInputStream(manifestEntry)) {
+            manifest = json.readTree(in);
+        } catch (JacksonException malformed) {
+            problems.add(new BundleProblem(MANIFEST, 0, null, BundleProblemCode.NOT_JSON, null));
+            return problems.report(null, Map.of());
+        }
+        schema.check(manifest, schema.manifest(), "", problems.at(MANIFEST, 0, null));
+        SourceSystem source = sourceOf(manifest);
+
+        Map<String, String> files = new LinkedHashMap<>();
+        Map<String, Long> declared = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonNode> entry : manifest.path("files").properties()) {
+            if (!schema.entityNames().contains(entry.getKey())) {
+                problems.add(new BundleProblem(MANIFEST, 0, null, BundleProblemCode.UNKNOWN_ENTITY,
+                        "files." + entry.getKey()));
+                continue;
+            }
+            String path = entry.getValue().path("path").asString("");
+            if (path.isEmpty() || zip.getEntry(path) == null || isUnsafe(path)) {
+                problems.add(new BundleProblem(MANIFEST, 0, null, BundleProblemCode.MISSING_FILE,
+                        "files." + entry.getKey()));
+                continue;
+            }
+            files.put(entry.getKey(), path);
+            declared.put(entry.getKey(), entry.getValue().path("count").asLong(-1));
+        }
+
+        Map<String, Set<String>> ids = new HashMap<>();
+        Map<String, Long> attachments = new HashMap<>();
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (Map.Entry<String, String> file : files.entrySet()) {
+            String entity = file.getKey();
+            Set<String> seen = ids.computeIfAbsent(entity, ignored -> new HashSet<>());
+            long records = readRecords(zip, file.getValue(), problems, (record, line) -> {
+                String id = record.path("id").isString() ? record.get("id").asString() : null;
+                BundleSchema.Findings findings = problems.at(file.getValue(), line, id);
+                schema.check(record, schema.entity(entity), "", new FieldsOnly(findings, attachments, problems,
+                        file.getValue(), line, id));
+                if (id != null && !seen.add(id)) {
+                    findings.problem(BundleProblemCode.DUPLICATE_ID, "id");
+                }
+            });
+            counts.put(entity, records);
+            if (records != declared.get(entity)) {
+                problems.add(new BundleProblem(MANIFEST, 0, null, BundleProblemCode.COUNT_MISMATCH,
+                        "files." + entity + ".count"));
+            }
+        }
+
+        for (Map.Entry<String, String> file : files.entrySet()) {
+            String entity = file.getKey();
+            readRecords(zip, file.getValue(), Problems.IGNORED, (record, line) -> {
+                String id = record.path("id").isString() ? record.get("id").asString() : null;
+                schema.check(record, schema.entity(entity), "", new ReferencesOnly(ids, problems.at(file.getValue(),
+                        line, id)));
+            });
+        }
+
+        checkAttachments(zip, attachments, problems);
+        return problems.report(source, counts);
+    }
+
+    private interface RecordVisitor {
+        void visit(JsonNode record, long line);
+    }
+
+    private long readRecords(ZipFile zip, String path, Problems problems, RecordVisitor visitor) throws IOException {
+        long records = 0;
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(zip.getInputStream(zip.getEntry(path)),
+                StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(CodingErrorAction.REPORT)))) {
+            long line = 0;
+            StringBuilder text = new StringBuilder();
+            while (true) {
+                text.setLength(0);
+                boolean tooLong = false;
+                int read;
+                while ((read = reader.read()) != -1 && read != '\n') {
+                    if (text.length() < MAX_LINE_CHARS) {
+                        text.append((char) read);
+                    } else {
+                        tooLong = true;
+                    }
+                }
+                if (read == -1 && text.isEmpty() && !tooLong) {
+                    break;
+                }
+                line++;
+                if (tooLong) {
+                    problems.add(new BundleProblem(path, line, null, BundleProblemCode.LINE_TOO_LONG, null));
+                    continue;
+                }
+                String content = text.toString().strip();
+                if (content.isEmpty()) {
+                    continue;
+                }
+                records++;
+                JsonNode record;
+                try {
+                    record = json.readTree(content);
+                } catch (JacksonException malformed) {
+                    problems.add(new BundleProblem(path, line, null, BundleProblemCode.NOT_JSON, null));
+                    continue;
+                }
+                if (!record.isObject()) {
+                    problems.add(new BundleProblem(path, line, null, BundleProblemCode.WRONG_TYPE, null));
+                    continue;
+                }
+                visitor.visit(record, line);
+            }
+        } catch (CharacterCodingException notUtf8) {
+            problems.add(new BundleProblem(path, 0, null, BundleProblemCode.NOT_JSON, null));
+        }
+        return records;
+    }
+
+    private static void checkAttachments(ZipFile zip, Map<String, Long> attachments, Problems problems)
+            throws IOException {
+        for (Map.Entry<String, Long> attachment : attachments.entrySet()) {
+            String path = ATTACHMENTS + attachment.getKey();
+            ZipEntry entry = zip.getEntry(path);
+            if (entry == null) {
+                problems.add(new BundleProblem(path, 0, null, BundleProblemCode.MISSING_ATTACHMENT, null));
+                continue;
+            }
+            MessageDigest digest = sha256();
+            long size = 0;
+            try (InputStream in = new DigestInputStream(zip.getInputStream(entry), digest)) {
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    size += read;
+                }
+            }
+            if (attachment.getValue() >= 0 && size != attachment.getValue()) {
+                problems.add(new BundleProblem(path, 0, null, BundleProblemCode.ATTACHMENT_SIZE_MISMATCH, null));
+            }
+            if (!HexFormat.of().formatHex(digest.digest()).equals(attachment.getKey())) {
+                problems.add(new BundleProblem(path, 0, null, BundleProblemCode.ATTACHMENT_CHECKSUM_MISMATCH, null));
+            }
+        }
+    }
+
+    private static @Nullable SourceSystem sourceOf(JsonNode manifest) {
+        String system = manifest.path("source").path("system").asString("");
+        for (SourceSystem known : SourceSystem.values()) {
+            if (known.name().equals(system)) {
+                return known;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isUnsafe(String name) {
+        return name.startsWith("/") || name.startsWith("\\") || name.contains("..") || name.contains(":");
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException(unavailable);
+        }
+    }
+
+    /** First pass: field problems and attachments; references wait for every id to be known. */
+    private record FieldsOnly(BundleSchema.Findings findings, Map<String, Long> attachments, Problems problems,
+                              String file, long line, @Nullable String id) implements BundleSchema.Findings {
+
+        @Override
+        public void problem(BundleProblemCode code, String field) {
+            findings.problem(code, field);
+        }
+
+        @Override
+        public void reference(String entity, String referencedId, String field) {
+        }
+
+        /** One file named by two records with two sizes cannot match both. */
+        @Override
+        public void attachment(String sha256, long size, String field) {
+            Long known = attachments.putIfAbsent(sha256, size);
+            if (known != null && known != size) {
+                attachments.put(sha256, -1L);
+                problems.add(new BundleProblem(file, line, id, BundleProblemCode.ATTACHMENT_SIZE_MISMATCH, field));
+            }
+        }
+    }
+
+    /** Second pass: only whether each reference names a record of its entity. */
+    private record ReferencesOnly(Map<String, Set<String>> ids, BundleSchema.Findings findings)
+            implements BundleSchema.Findings {
+
+        @Override
+        public void problem(BundleProblemCode code, String field) {
+        }
+
+        @Override
+        public void reference(String entity, String referencedId, String field) {
+            if (!ids.getOrDefault(entity, Set.of()).contains(referencedId)) {
+                findings.problem(BundleProblemCode.UNRESOLVED_REFERENCE, field);
+            }
+        }
+
+        @Override
+        public void attachment(String sha256, long size, String field) {
+        }
+    }
+
+    /** The first {@link #MAX_LISTED} problems, and how many there were. */
+    private static final class Problems {
+
+        static final Problems IGNORED = new Problems();
+
+        private final List<BundleProblem> listed = new ArrayList<>();
+        private long count;
+
+        void add(BundleProblem problem) {
+            if (this == IGNORED) {
+                return;
+            }
+            count++;
+            if (listed.size() < MAX_LISTED) {
+                listed.add(problem);
+            }
+        }
+
+        BundleSchema.Findings at(String file, long line, @Nullable String id) {
+            return new BundleSchema.Findings() {
+                @Override
+                public void problem(BundleProblemCode code, String field) {
+                    add(new BundleProblem(file, line, id, code, field));
+                }
+
+                @Override
+                public void reference(String entity, String referencedId, String field) {
+                }
+
+                @Override
+                public void attachment(String sha256, long size, String field) {
+                }
+            };
+        }
+
+        BundleReport report(@Nullable SourceSystem source, Map<String, Long> counts) {
+            return new BundleReport(source, Collections.unmodifiableMap(new LinkedHashMap<>(counts)),
+                    List.copyOf(listed), count);
+        }
+    }
+}
