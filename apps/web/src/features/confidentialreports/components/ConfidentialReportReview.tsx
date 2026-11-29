@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { Button, Modal } from "../../../components/ui";
+import { ApiRequestError } from "../../../lib/apiClient";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { countOf, formatInstantDate } from "../../../lib/format";
 import { useAuth } from "../../auth/AuthProvider";
@@ -25,6 +26,7 @@ import {
 import type { ConfidentialReportActions } from "../lib/useConfidentialReport";
 import { useReportEdits } from "../lib/useReportEdits";
 import { DisputedValueChoices } from "./DisputedValueChoices";
+import { ReportAttachmentList } from "./ReportAttachmentList";
 import { ReportCompetencies } from "./ReportCompetencies";
 import { ReportValueInput } from "./ReportValueInput";
 import { EmptyLine, NoticeLine, ReadOnlyRow, ReviewSection, ValueRow } from "./ReviewRows";
@@ -32,7 +34,15 @@ import { SourceChip } from "./SourceChip";
 import { ValueEvidence } from "./ValueEvidence";
 
 type SectionId =
-  "cover" | "details" | "package" | "career" | "education" | "evaluation" | "competencies" | "consultant";
+  | "cover"
+  | "details"
+  | "package"
+  | "career"
+  | "education"
+  | "evaluation"
+  | "competencies"
+  | "consultant"
+  | "attach";
 
 interface ReportSectionSpec {
   id: SectionId;
@@ -64,7 +74,15 @@ const SECTIONS: readonly ReportSectionSpec[] = [
   { id: "evaluation", title: "Evaluation", fields: ["summary", "brings", "workingStyle", "motivation"] },
   { id: "competencies", title: "Competency assessment", fields: [] },
   { id: "consultant", title: "Consultant", fields: [] },
+  { id: "attach", title: "Attach at the end", fields: [] },
 ];
+
+/** The refusals Create answers for one attachment, each naming it. */
+const ATTACHMENT_REFUSALS: ReadonlySet<string> = new Set([
+  "CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED",
+  "CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG",
+  "CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE",
+]);
 
 const FIELD_LABELS: Record<Exclude<DraftFieldKey, "client">, string> = {
   positionTitle: "Position",
@@ -161,6 +179,10 @@ export function ConfidentialReportReview({
   const error = actions.keep.error ?? actions.create.error;
   const isStale = codeOf(error) === "CONFIDENTIAL_REPORT_STALE";
   const canCreate = awaiting === 0 && !unnamed && !isStale;
+  const attachments = edits.attachments ?? draft.attachments;
+  const refusedDocumentId =
+    error instanceof ApiRequestError && ATTACHMENT_REFUSALS.has(error.code) ? (error.problem.documentId ?? null) : null;
+  const stillRefused = refusedDocumentId !== null && attachments.includes(refusedDocumentId);
 
   const forgetEdits = () => {
     edits.reset();
@@ -178,7 +200,7 @@ export function ConfidentialReportReview({
       close();
       return;
     }
-    actions.keep.mutate(payloadOf(report, edits.fields, edits.entries), { onSuccess: close });
+    actions.keep.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), { onSuccess: close });
   };
 
   const handleDismiss = () => {
@@ -194,7 +216,7 @@ export function ConfidentialReportReview({
 
   const handleCreate = () => {
     if (!canCreate) return;
-    actions.create.mutate(payloadOf(report, edits.fields, edits.entries), {
+    actions.create.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), {
       onSuccess: () => {
         forgetEdits();
         onCreated();
@@ -203,6 +225,7 @@ export function ConfidentialReportReview({
   };
 
   const waitsOf = (section: ReportSectionSpec) =>
+    (section.id === "attach" && stillRefused ? 1 : 0) +
     section.fields.filter((key) => {
       const field = fieldOf(key);
       return field !== undefined && stateOf(field, edits.fields[key]) !== "set";
@@ -376,6 +399,15 @@ export function ConfidentialReportReview({
           >
             {[user?.fullName, user?.title, user?.email, user?.phone].filter(Boolean).join(" · ")}
           </ReadOnlyRow>
+        );
+      case "attach":
+        return (
+          <ReportAttachmentList
+            scope={actions.scope}
+            ticked={attachments}
+            refusedDocumentId={stillRefused ? refusedDocumentId : null}
+            onChange={edits.setAttachments}
+          />
         );
     }
   };

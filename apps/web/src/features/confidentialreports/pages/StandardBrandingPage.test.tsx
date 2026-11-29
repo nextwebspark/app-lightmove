@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -40,6 +40,7 @@ const DEFAULTS: ReportSettings = {
   printLogo: null,
   workspaceLogo: false,
   pdfPreview: true,
+  defaultAttachments: ["cv"],
   updatedAt: null,
 };
 
@@ -97,9 +98,34 @@ describe("StandardBrandingPage", () => {
       expect(reportSettingsApi.putReportSettings).toHaveBeenCalledWith({
         accentColour: "#0F5C63",
         showCreditLine: false,
+        defaultAttachments: ["cv"],
       }),
     );
     expect(await screen.findByText("Branding saved")).toBeInTheDocument();
+  });
+
+  it("ticks the documents every new report attaches, never another report", async () => {
+    vi.mocked(reportSettingsApi.putReportSettings).mockResolvedValue({
+      ...DEFAULTS,
+      defaultAttachments: ["reference"],
+      updatedAt: "2026-10-04T09:00:00Z",
+    });
+    renderPage();
+
+    const attach = await screen.findByRole("region", { name: "Attach by default" });
+    expect(within(attach).getByRole("checkbox", { name: "CV" })).toHaveAttribute("aria-checked", "true");
+    expect(within(attach).queryByRole("checkbox", { name: "Confidential report" })).not.toBeInTheDocument();
+    await userEvent.click(within(attach).getByRole("checkbox", { name: "CV" }));
+    await userEvent.click(within(attach).getByRole("checkbox", { name: "Reference" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save branding" }));
+
+    await waitFor(() =>
+      expect(reportSettingsApi.putReportSettings).toHaveBeenCalledWith({
+        accentColour: "#1F2A37",
+        showCreditLine: true,
+        defaultAttachments: ["reference"],
+      }),
+    );
   });
 
   it("refuses a colour that is not six hex digits, and warns of one too light to print", async () => {

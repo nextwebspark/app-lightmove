@@ -24,6 +24,7 @@ const SETTINGS: ReportSettings = {
   printLogo: null,
   workspaceLogo: false,
   pdfPreview: true,
+  defaultAttachments: ["cv"],
   updatedAt: null,
 };
 
