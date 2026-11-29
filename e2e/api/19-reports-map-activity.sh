@@ -66,6 +66,15 @@ add_candidate() { # add_candidate AUTH JSON -> id
   json '.id'
 }
 
+# Background has its own staff-only door (#1468), saved over the version the read answers.
+record_background() { # record_background CANDIDATE_ID JSON_FIELDS
+  local url="/projects/$PROJECT/candidates/$1/background" version
+  get "$url" -H "$LEAD" >/dev/null
+  version=$(json '.version')
+  http PUT "$url" -H 'Content-Type: application/json' -H "$LEAD" \
+    -d "$(jq -nc --argjson v "$version" "{version:\$v} + $2")" >/dev/null
+}
+
 # --- the cast -------------------------------------------------------------------
 
 LEAD_NAME="Rhea Reporter"
@@ -126,22 +135,27 @@ check 19.3 "four companies are typed in, one per stage and a spare" "4" \
 
 FATIMA=$(add_candidate "$LEAD" "$(jq -nc --arg c "$AURORA" --arg ccy "${BRIEF_CCY:-AED}" \
   '{triageCompanyId:$c, fullName:"Fatima Al Mansoori", title:"Group CFO", seniority:"C-Suite",
-    gender:"female", nationality:"Emirati", locationCountry:"United Arab Emirates", locationCity:"Dubai",
+    locationCountry:"United Arab Emirates", locationCity:"Dubai",
     compensation:{currency:$ccy, baseSalary:1000000, allowances:100000, bonus:200000}, source:"manual"}')")
 KARIM=$(add_candidate "$LEAD" "$(jq -nc --arg c "$AURORA" --arg ccy "${BRIEF_CCY:-AED}" \
   '{triageCompanyId:$c, fullName:"Karim Mostafa", title:"Financial Controller", seniority:"N-1",
-    gender:"male", nationality:"Egyptian", locationCountry:"United Arab Emirates", locationCity:"Dubai",
+    locationCountry:"United Arab Emirates", locationCity:"Dubai",
     compensation:{currency:$ccy, baseSalary:500000}, source:"manual"}')")
 RANA=$(add_candidate "$LEAD" "$(jq -nc --arg c "$BASALT" --arg ccy "$OTHER_CCY" \
   '{triageCompanyId:$c, fullName:"Rana Haddad", title:"Chief Financial Officer", seniority:"C-Suite",
-    gender:"other", nationality:"Arab expat, non-GCC", locationCountry:"Saudi Arabia", locationCity:"Riyadh",
+    locationCountry:"Saudi Arabia", locationCity:"Riyadh",
     compensation:{currency:$ccy, baseSalary:300000}, source:"manual"}')")
 JAMES=$(add_candidate "$RESEARCHER" "$(jq -nc --arg c "$BASALT" \
   '{triageCompanyId:$c, fullName:"James Whitfield", title:"Head of Treasury", seniority:"N-1",
-    nationality:"British", source:"manual"}')")
+    source:"manual"}')")
 NOURA=$(add_candidate "$RESEARCHER" "$(jq -nc --arg c "$DELTA" \
   '{triageCompanyId:$c, fullName:"Noura Al Saud", title:"Chief Financial Officer", seniority:"C-Suite",
-    gender:"female", nationality:"Saudi", source:"manual"}')")
+    source:"manual"}')")
+record_background "$FATIMA" '{localNational:"uae_national", nationality:"AE", gender:"female"}'
+record_background "$KARIM" '{localNational:"not_local_national", nationality:"EG", gender:"male"}'
+record_background "$RANA" '{localNational:"not_local_national", nationality:"EG", gender:"other"}'
+record_background "$JAMES" '{nationality:"GB"}'
+record_background "$NOURA" '{localNational:"ksa_national", nationality:"SA", gender:"female"}'
 check 19.4 "five executives are mapped, three by the lead and two by the researcher" "3/2" \
   "$(sql "SELECT count(*) FILTER (WHERE u.email = '$LEAD_EMAIL') || '/' || count(*) FILTER (WHERE u.email = '$RESEARCHER_EMAIL')
           FROM app_lm_project_candidate c JOIN app_lm_user u ON u.id = c.added_by WHERE c.project_id = '$PROJECT'")"
@@ -201,23 +215,21 @@ check 19.34 "an executive with no base salary is not a disclosure at all" "0" \
 
 check 19.40 "diversity: one executive has no gender on file" "1" "$(rj '.diversity.genderUnrecorded')"
 check 19.41 "diversity: the gender split covers only the four recorded" "4" \
-  "$(rj '([.diversity.genderByLevel[] | .female + .male + .other] | add) + .diversity.genderWithoutLevel.female
-         + .diversity.genderWithoutLevel.male + .diversity.genderWithoutLevel.other')"
+  "$(rj '.diversity.genderRecorded.female + .diversity.genderRecorded.male + .diversity.genderRecorded.other')"
 check 19.42 "diversity: C-Suite is two women and one other" "2/0/1" \
   "$(rj '.diversity.genderByLevel[] | select(.level == "C-Suite") | "\(.female)/\(.male)/\(.other)"')"
-check 19.43 "diversity: N-1 is one man — the unrecorded one is not counted as anything" "0/1/0" \
-  "$(rj '.diversity.genderByLevel[] | select(.level == "N-1") | "\(.female)/\(.male)/\(.other)"')"
-check 19.44 "diversity: \"Egyptian\" is folded into its group at read time" "2" \
-  "$(rj '.diversity.nationalities[] | select(.nationality == "Arab expat, non-GCC") | .total')"
-check 19.45 "…and never rewritten on the row" "Egyptian" \
+check 19.43 "diversity: N-1's one recorded gender is too few to show even folded, so it is held back" "1/0" \
+  "$(rj '"\(.diversity.genderHeldBack)/\([.diversity.genderByLevel[] | select(.level == "N-1")] | length)"')"
+check 19.44 "diversity: citizenships under three fold together, naming no country" "5/4/0" \
+  "$(rj '"\([.diversity.nationalities[] | select(.folded) | .total] | add)/\([.diversity.nationalities[] | select(.folded) | .countries] | add)/\([.diversity.nationalities[] | select(.folded | not)] | length)"')"
+check 19.45 "nationality is citizenship, stored as its ISO code" "EG" \
   "$(sql "SELECT p.nationality FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.id = '$KARIM'")"
-check 19.46 "diversity: British counts as Western expat" "1" \
-  "$(rj '.diversity.nationalities[] | select(.nationality == "Western expat") | .total')"
-check 19.47 "diversity: the Gulf nationals are Emirati and Saudi" "2" "$(rj '.diversity.gccNationals')"
-check 19.48 "diversity: the GCC groups are flagged as such" "Emirati:true,Saudi:true" \
-  "$(rj '[.diversity.nationalities[] | select(.nationality == "Emirati" or .nationality == "Saudi")
-          | "\(.nationality):\(.gcc)"] | sort | join(",")')"
-check 19.49 "diversity: nobody's nationality is unknown" "0" "$(rj '.diversity.unknownNationality')"
+check 19.46 "diversity: local-national status is counted as confirmed, the unconfirmed apart" "1/1/0/2/1" \
+  "$(rj '.diversity.localNationals | "\(.uaeNationals)/\(.ksaNationals)/\(.otherGccNationals)/\(.notLocalNationals)/\(.notConfirmed)"')"
+check 19.47 "no named disclosure carries anyone's background" "false" \
+  "$(rj '[.remuneration.disclosures[] | has("nationality") or has("localNational")] | any')"
+check 19.48 "the report names no one's citizenship" "false" "$(rj 'tostring | contains("\"EG\"")')"
+check 19.49 "diversity: nobody's nationality is unrecorded" "0" "$(rj '.diversity.nationalityUnrecorded')"
 
 get "/projects/$PROJECT/report" -H "$REP"
 check_status 19.50 "a client seat may read the report (WORK_VIEW)" 200

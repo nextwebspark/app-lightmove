@@ -119,18 +119,28 @@ const DELTA = await capture("Delta Contracting", "declined", "Construction", "Ba
 const COMPANIES_SEEDED = 4;
 
 const EXECUTIVES = [
-  { triageCompanyId: AURORA, fullName: "Fatima Al Mansoori", title: "Group CFO", seniority: "C-Suite", gender: "female", nationality: "Emirati",
+  { triageCompanyId: AURORA, fullName: "Fatima Al Mansoori", title: "Group CFO", seniority: "C-Suite",
+    background: { localNational: "uae_national", nationality: "AE", gender: "female" },
     locationCountry: "United Arab Emirates", locationCity: "Dubai", compensation: { currency: CCY, baseSalary: 1000000, allowances: 100000, bonus: 200000 } },
-  { triageCompanyId: AURORA, fullName: "Karim Mostafa", title: "Financial Controller", seniority: "N-1", gender: "male", nationality: "Egyptian",
+  { triageCompanyId: AURORA, fullName: "Karim Mostafa", title: "Financial Controller", seniority: "N-1",
+    background: { localNational: "not_local_national", nationality: "EG", gender: "male" },
     locationCountry: "United Arab Emirates", locationCity: "Dubai", compensation: { currency: CCY, baseSalary: 500000 } },
-  { triageCompanyId: BASALT, fullName: "Rana Haddad", title: "Chief Financial Officer", seniority: "C-Suite", gender: "other", nationality: "Arab expat, non-GCC",
+  { triageCompanyId: BASALT, fullName: "Rana Haddad", title: "Chief Financial Officer", seniority: "C-Suite",
+    background: { localNational: "not_local_national", nationality: "EG", gender: "other" },
     locationCountry: "Saudi Arabia", locationCity: "Riyadh", compensation: { currency: OTHER_CCY, baseSalary: 300000 } },
-  { triageCompanyId: BASALT, fullName: "James Whitfield", title: "Head of Treasury", seniority: "N-1", nationality: "British" },
-  { triageCompanyId: DELTA, fullName: "Noura Al Saud", title: "Chief Financial Officer", seniority: "C-Suite", gender: "female", nationality: "Saudi" },
+  { triageCompanyId: BASALT, fullName: "James Whitfield", title: "Head of Treasury", seniority: "N-1",
+    background: { nationality: "GB" } },
+  { triageCompanyId: DELTA, fullName: "Noura Al Saud", title: "Chief Financial Officer", seniority: "C-Suite",
+    background: { localNational: "ksa_national", nationality: "SA", gender: "female" } },
 ];
-for (const executive of EXECUTIVES) {
+// Background is the team's record on its own staff-only door (#1468), saved over the version its read answers.
+for (const { background, ...executive } of EXECUTIVES) {
   const added = await api(`/projects/${PROJECT}/candidates`, { method: "POST", token, body: { ...executive, source: "manual" } });
   if (added.status !== 201) throw new Error(`seeding ${executive.fullName} answered ${added.status}: ${JSON.stringify(added.body)}`);
+  const url = `/projects/${PROJECT}/candidates/${added.body.id}/background`;
+  const held = await api(url, { token });
+  const saved = await api(url, { method: "PUT", token, body: { ...background, version: held.body.version } });
+  if (saved.status !== 200) throw new Error(`recording ${executive.fullName}'s background answered ${saved.status}`);
 }
 
 // Audit rows land asynchronously; the activity case reads them, so wait for the last one.
@@ -258,17 +268,17 @@ try {
     await page.goto(REPORTS_URL("dei"));
     await chapterHeading(page).waitFor({ timeout: 15000 });
     const d = REPORT.diversity;
-    const sum = (key) => d.genderByLevel.reduce((total, row) => total + row[key], 0) + (d.genderWithoutLevel?.[key] ?? 0);
-    const female = sum("female");
-    const recorded = female + sum("male") + sum("other");
+    const female = d.genderRecorded.female;
+    const recorded = female + d.genderRecorded.male + d.genderRecorded.other;
     const femaleTile = await tileRead(page, "Female, overall", `${Math.round((female / recorded) * 100)}%`);
     check("R1.7a", `Female, overall is ${female} of ${recorded} recorded`, `${Math.round((female / recorded) * 100)}%|${female} of ${recorded} recorded`,
       `${femaleTile.figure}|${femaleTile.sub}`);
     check("R1.7b", "the one executive with no gender is outside the denominator", `${EXECUTIVES.length - 1}|${d.genderUnrecorded}`,
       `${recorded}|1`);
-    const groups = d.nationalities.filter((row) => row.total > 0).length;
-    check("R1.7c", `Nationalities represented reads ${groups}`, `${groups}`,
-      (await tileRead(page, "Nationalities represented", `${groups}`)).figure);
+    const confirmed = Object.entries(d.localNationals).filter(([key]) => key !== "notConfirmed")
+      .reduce((total, [, count]) => total + count, 0);
+    check("R1.7c", `UAE nationals reads 1/${confirmed}, counted only where confirmed`, `1/${confirmed}`,
+      (await tileRead(page, "UAE nationals", `1/${confirmed}`)).figure);
     await benchmark(page, "diversity").waitFor({ timeout: 5000 });
     pass("R1.7d", "the cross-mandate diversity benchmark is marked not built");
     await shot("dei");
