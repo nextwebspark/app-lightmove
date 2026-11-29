@@ -23,8 +23,8 @@ It fills one position's companies and candidates and nothing else.
 | # | Phase | Status | PR | Deployed |
 |---|---|---|---|---|
 | 0 | Research and plan (this doc) | Shipped | [#1549](https://github.com/nextwebspark/app-lightmove/pull/1549) | — |
-| 1 | Import foundation | In progress | [#1555](https://github.com/nextwebspark/app-lightmove/pull/1555) | — |
-| 2 | Migration engine MVP + spreadsheets | Not started | — | — |
+| 1 | Import foundation | Shipped | [#1555](https://github.com/nextwebspark/app-lightmove/pull/1555) | — |
+| 2 | Migration engine MVP + spreadsheets | In progress | — | — |
 | 3 | Bullhorn + Invenias adapters | Not started | — | — |
 | 4 | Clockwork + Ezekia + Thrive adapters, delta and cutover | Not started | — | — |
 | 5 | Talent pool + duplicate review | Not started | — | — |
