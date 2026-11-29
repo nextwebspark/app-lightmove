@@ -124,6 +124,7 @@ import { focusNoteComposer } from "../../notes/lib/focusNoteComposer";
 type EditableSection = Exclude<ProfileFormSection, "note"> | "columns";
 
 const TAB_ID_PREFIX = "executive-drawer";
+const SUBMIT_BLOCKED_ID = "assessment-submit-blocked";
 
 /**
  * One executive, read first and edited a section at a time; each save is still a full replace, so a section can only
@@ -1198,20 +1199,39 @@ export function CandidateProfile({
   );
 }
 
-/** The Assessment tab's own foot: the scorecard saved as a draft, or reviewed and submitted. */
+/**
+ * The Assessment tab's own foot: the scorecard saved as a draft, or reviewed and submitted — never while an AI draft
+ * is still unconfirmed (#1469), with how many are left and a way to the first.
+ */
 function ScorecardFooterActions({ scorecard }: { scorecard: ScorecardEditor }) {
+  const pending = scorecard.pendingDrafts.length;
+  const isBlocked = pending > 0;
   return (
     <>
+      {isBlocked && (
+        <div className="ms-auto flex min-w-0 flex-col items-end">
+          <span id={SUBMIT_BLOCKED_ID} className="text-note font-medium whitespace-nowrap text-u-text2">
+            {pending} AI {pending === 1 ? "draft" : "drafts"} still to confirm
+          </span>
+          <button
+            type="button"
+            onClick={scorecard.showNextToConfirm}
+            className="text-note font-semibold whitespace-nowrap text-u-accent hover:underline"
+          >
+            Next to confirm
+          </button>
+        </div>
+      )}
       {scorecard.isDirty && (
-        <Button type="button" variant="ghost" className="ms-auto" onClick={scorecard.discard}>
+        <Button type="button" variant="ghost" className={cn(!isBlocked && "ms-auto")} onClick={scorecard.discard}>
           Discard
         </Button>
       )}
       <Button
         type="button"
         variant="secondary"
-        className={cn("whitespace-nowrap", !scorecard.isDirty && "ms-auto")}
-        disabled={!scorecard.isDirty || scorecard.isSaving || scorecard.isAssessing || !scorecard.saved.data}
+        className={cn("whitespace-nowrap", !scorecard.isDirty && !isBlocked && "ms-auto")}
+        disabled={!scorecard.isDirty || scorecard.isBusy || !scorecard.saved.data}
         loading={scorecard.isSaving && !scorecard.savingReviewed}
         onClick={() => scorecard.save(false)}
       >
@@ -1220,8 +1240,10 @@ function ScorecardFooterActions({ scorecard }: { scorecard: ScorecardEditor }) {
       <Button
         type="button"
         className="whitespace-nowrap"
-        disabled={scorecard.isSaving || scorecard.isAssessing || !scorecard.saved.data}
+        disabled={isBlocked || scorecard.isBusy || !scorecard.saved.data}
         loading={scorecard.savingReviewed}
+        title={isBlocked ? "Confirm every AI draft before you submit" : undefined}
+        aria-describedby={isBlocked ? SUBMIT_BLOCKED_ID : undefined}
         onClick={() => scorecard.save(true)}
       >
         Mark reviewed & submit

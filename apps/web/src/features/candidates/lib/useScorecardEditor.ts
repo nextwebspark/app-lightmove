@@ -5,11 +5,22 @@ import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { isBillingRefusal } from "../../billing/lib/billingView";
 import { PERSON_TIMELINE_KEY } from "../api/personCrmApi";
 import * as scorecardApi from "../api/scorecardApi";
-import type { CandidateScorecard, EvidenceSource, ScorecardCriterion, ScorecardReport } from "../api/scorecardTypes";
+import type {
+  AssessmentAiDecision,
+  CandidateScorecard,
+  EvidenceSource,
+  ScorecardCriterion,
+  ScorecardReport,
+} from "../api/scorecardTypes";
 import { scorecardDraftKey } from "./scorecardDrafts";
 import { criterionKey, tallyOf, type LiveTally } from "./scorecardScoring";
 
 export type ReportSection = keyof ScorecardReport;
+
+/** A report section's key as Confirm and the AI decisions log name it: the server's `report:<section>`. */
+export const reportDraftKey = (section: ReportSection) => `report:${section}`;
+
+export const isReportDraftKey = (key: string) => key.startsWith("report:");
 
 const REPORT_SECTIONS: readonly ReportSection[] = [
   "careerSummary",
@@ -43,6 +54,8 @@ interface ScorecardDraft extends ScorecardValues {
  * changes are kept in this tab's session too, so closing the drawer or the page by accident loses nothing —
  * reopening the executive brings them back, marked as restored. A save names the version it started from;
  * a teammate's save, or an AI draft, in between is refused (`CANDIDATE_ASSESSMENT_STALE`) rather than overwritten.
+ * Each AI draft is confirmed on its own (#1469): Confirm adopts it as it stands and lays any unsaved change back over
+ * the answer; a submit waits until no draft is left.
  */
 export function useScorecardEditor(projectId: string, candidateId: string, enabled: boolean) {
   const queryClient = useQueryClient();
@@ -52,6 +65,12 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
     queryFn: ({ signal }) => scorecardApi.getScorecard(projectId, candidateId, signal),
     enabled,
   });
+  const decisions = useQuery({
+    queryKey: scorecardApi.AI_DECISIONS_KEY(projectId, candidateId),
+    queryFn: ({ signal }) => scorecardApi.getAiDecisions(projectId, candidateId, signal),
+    enabled,
+  });
+  const [focusTarget, setFocusTarget] = useState<{ key: string } | null>(null);
   const [draft, setDraftState] = useState<ScorecardDraft | null>(() => readStoredDraft(candidateId));
   const latestDraft = useRef(draft);
   const [restored, setRestored] = useState(() => draft !== null);
@@ -88,6 +107,7 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
     },
     onSuccess: (answer, markReviewed) => {
       queryClient.setQueryData(scorecardApi.SCORECARD_KEY(projectId, candidateId), answer);
+      void queryClient.invalidateQueries({ queryKey: scorecardApi.AI_DECISIONS_KEY(projectId, candidateId) });
       setDraft(null);
       setRestored(false);
       setStale(false);
@@ -110,10 +130,33 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
       setDraft(null);
       setRestored(false);
       setStale(false);
-      toast("The AI drafted what was still open — check each score before you mark it reviewed");
+      toast("The AI drafted what was still open — confirm, change or clear each draft before you submit");
     },
     onError: (error) => {
       if (!isBillingRefusal(error)) toast.error(messageFor(error));
+    },
+  });
+
+  const confirming = useMutation({
+    mutationFn: (key: string) => {
+      const version = saved.data?.version;
+      if (version === undefined || version === null) throw new Error("The assessment has not loaded yet");
+      return scorecardApi.confirmAiDraft(projectId, candidateId, { version, key });
+    },
+    onSuccess: (answer) => {
+      queryClient.setQueryData(scorecardApi.SCORECARD_KEY(projectId, candidateId), answer);
+      void queryClient.invalidateQueries({ queryKey: scorecardApi.AI_DECISIONS_KEY(projectId, candidateId) });
+      const mine = latestDraft.current;
+      setDraft(mine ? rebased(mine, answer) : null);
+      setStale(false);
+    },
+    onError: (error) => {
+      if (codeOf(error) === "CANDIDATE_ASSESSMENT_STALE") {
+        setStale(true);
+        return;
+      }
+      if (codeOf(error) === "ASSESSMENT_DRAFT_ALREADY_DECIDED") void saved.refetch();
+      toast.error(messageFor(error));
     },
   });
 
@@ -142,6 +185,23 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
   };
   const isReportAsSaved = (section: ReportSection) =>
     saved.data !== undefined && (view?.report[section] ?? "") === (saved.data.report[section] ?? "");
+  const isAiDrafted = (key: string) => savedCriterion(key)?.aiDrafted === true && isAsSaved(key);
+  const isReportAiDrafted = (section: ReportSection) =>
+    saved.data?.reportAiDrafted.includes(section) === true && isReportAsSaved(section);
+  /**
+   * The AI drafts still waiting for a person, in the order the tab draws them: the brief's criteria, those it has since
+   * dropped, then the report. One changed here is no longer waiting — the save decides it.
+   */
+  const pendingDrafts: string[] = saved.data
+    ? [
+        ...saved.data.panels
+          .flatMap((panel) => panel.criteria)
+          .filter((criterion) => isAiDrafted(criterionKey(criterion.panel, criterion.name)))
+          .map((criterion) => criterion.key),
+        ...saved.data.retired.filter((criterion) => criterion.aiDrafted).map((criterion) => criterion.key),
+        ...REPORT_SECTIONS.filter(isReportAiDrafted).map(reportDraftKey),
+      ]
+    : [];
 
   return {
     saved,
@@ -153,13 +213,35 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
     isSaving: saving.isPending,
     savingReviewed: saving.isPending && saving.variables === true,
     isAssessing: assessing.isPending,
+    /** Whose turn a write is: nothing else may start while one is on its way. */
+    isBusy: saving.isPending || assessing.isPending || confirming.isPending,
+    confirmingKey: confirming.isPending ? confirming.variables : null,
+    pendingDrafts,
+    /** The assessment's AI decisions log, newest first; empty until it loads. */
+    decisions: decisions.data ?? [],
+    /** The latest decision a person made on the draft under `key`, if any. */
+    decisionOf: (key: string): AssessmentAiDecision | undefined =>
+      decisions.data?.find((decision) => decision.key === key),
+    /** What Next to confirm asked the tab to bring into view, and focus. */
+    focusTarget,
+    showNextToConfirm: () => {
+      const [next] = pendingDrafts;
+      if (next) setFocusTarget({ key: next });
+    },
+    confirm: (key: string) => confirming.mutate(key),
     scoreOf,
     evidenceOf: (key: string) => view?.scores[key]?.evidence ?? "",
     reportOf: (section: ReportSection) => view?.report[section] ?? "",
-    /** Still the AI's untouched draft — on file, and not changed here since. */
-    isAiDrafted: (key: string) => savedCriterion(key)?.aiDrafted === true && isAsSaved(key),
-    isReportAiDrafted: (section: ReportSection) =>
-      saved.data?.reportAiDrafted.includes(section) === true && isReportAsSaved(section),
+    /** Still the AI's draft — on file, and not changed here since — so a person has yet to confirm it. */
+    isAiDrafted,
+    isReportAiDrafted,
+    /** On file as the AI's draft, but changed here: the save will decide it as changed or cleared. */
+    isAiDraftChanged: (key: string) => savedCriterion(key)?.aiDrafted === true && !isAsSaved(key),
+    isReportAiDraftChanged: (section: ReportSection) =>
+      saved.data?.reportAiDrafted.includes(section) === true && !isReportAsSaved(section),
+    /** The AI found too little evidence to score it, and a score was given here, still to be saved. */
+    isScoredHere: (key: string) =>
+      savedCriterion(key)?.insufficientEvidence === true && (view?.scores[key]?.score ?? null) !== null,
     /** What the AI drafted a score from, while it is still the value on file. */
     sourcesOf: (key: string): readonly EvidenceSource[] =>
       isAsSaved(key) ? (savedCriterion(key)?.sources ?? []) : [],

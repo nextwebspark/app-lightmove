@@ -98,6 +98,8 @@ export type ApiErrorCode =
   | "PERSON_BACKGROUND_STALE"
   | "CANDIDATE_ASSESSMENT_NO_CRITERIA"
   | "CANDIDATE_ASSESSMENT_NOTHING_OPEN"
+  | "ASSESSMENT_UNCONFIRMED_SCORES"
+  | "ASSESSMENT_DRAFT_ALREADY_DECIDED"
   | "AI_ASSESSMENT_DISABLED"
   | "RANKING_SCENARIO_STALE"
   | "DASHBOARD_NOT_FOUND"
@@ -382,6 +384,8 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   CANDIDATE_TAG_EXISTS: "Your team already has that tag.",
   CANDIDATE_TAG_RETIRED: "That tag is retired. Restore it in Settings to use it again.",
   CANDIDATE_ASSESSMENT_STALE: "Someone saved this assessment after you opened it. Reload to keep your changes over theirs.",
+  ASSESSMENT_UNCONFIRMED_SCORES: "Confirm, change or clear every AI draft before you submit this assessment.",
+  ASSESSMENT_DRAFT_ALREADY_DECIDED: "That AI draft has already been confirmed, changed or cleared. Reload to see it.",
   PERSON_BACKGROUND_STALE: "This profile changed after you opened it. Reload to see the changes.",
   RANKING_SCENARIO_STALE: "Someone saved this scenario after you opened it. Reload to keep your changes over theirs.",
   RANKING_BRIEF_CHANGED: "The brief's competencies changed since you opened this. Reload to see them.",
