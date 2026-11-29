@@ -176,6 +176,41 @@ describe("ConfidentialReportCard", () => {
     expect(reportApi.keepConfidentialReportDraft).not.toHaveBeenCalled();
   });
 
+  it("a preview refused as stale waits on Reload, as a Keep would, and a nameless draft offers none", async () => {
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(aDraftedReport());
+    vi.mocked(reportApi.previewConfidentialReport).mockRejectedValue(failure("CONFIDENTIAL_REPORT_STALE", 409));
+    renderCard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Review draft" }));
+    await userEvent.click(await screen.findByRole("button", { name: /Preview PDF/ }));
+
+    expect(
+      await screen.findByText("This draft changed since you opened it. Reload it to see the latest."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reload" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Preview PDF/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Reload" }));
+    await userEvent.clear(screen.getByRole("textbox", { name: "Name" }));
+
+    expect(screen.getByRole("button", { name: /Preview PDF/ })).toBeDisabled();
+  });
+
+  it("says the draft is gone when a Keep finds it expired", async () => {
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(aDraftedReport());
+    vi.mocked(reportApi.keepConfidentialReportDraft).mockRejectedValue(failure("CONFIDENTIAL_REPORT_NOT_READY", 409));
+    renderCard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Review draft" }));
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(
+      aDraftedReport({ status: "created", documentId: "report-doc", draft: null }),
+    );
+    await userEvent.type(screen.getByRole("textbox", { name: "Location" }), " (Marina)");
+    await userEvent.click(screen.getByRole("button", { name: "Keep as draft" }));
+
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Location" })).not.toBeInTheDocument());
+    expect(screen.getByText("This report's draft isn't here: it expired, or a new one is being made.")).toBeInTheDocument();
+  });
+
   it("offers no preview where no converter makes PDFs", async () => {
     vi.mocked(reportSettingsApi.getReportSettings).mockResolvedValue({ ...SETTINGS, pdfPreview: false });
     vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(aDraftedReport());
@@ -199,6 +234,16 @@ describe("ConfidentialReportCard", () => {
     expect(await screen.findByText(/^Draft ready · 1 value to settle · 2 empty · expires /)).toBeInTheDocument();
   });
 
+  it("leaves the expiry out while the draft has weeks to go", async () => {
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(
+      aDraftedReport({ expiresAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString() }),
+    );
+    renderCard();
+
+    expect(await screen.findByText("Draft ready · 1 value to settle · 2 empty")).toBeInTheDocument();
+    expect(screen.queryByText(/expires/)).not.toBeInTheDocument();
+  });
+
   it("offers no Edit and re-create once the created report's draft has expired", async () => {
     vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(
       aDraftedReport({ status: "created", documentId: "report-doc", draft: null }),
@@ -209,6 +254,7 @@ describe("ConfidentialReportCard", () => {
 
     expect(screen.getByRole("menuitem", { name: /Edit and re-create/ })).toBeDisabled();
     expect(screen.getByText("Its draft has expired; start a new draft to change it")).toBeInTheDocument();
+    expect(screen.getByText("Read the sources again for a new draft to edit")).toBeInTheDocument();
   });
 
   it("names the report's reader in the workspace's own words", async () => {
