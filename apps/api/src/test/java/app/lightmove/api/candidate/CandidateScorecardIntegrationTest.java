@@ -60,6 +60,33 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("what a score rests on and whether it lacks evidence are the server's: a save naming either is ignored")
+    void aSaveCannotForgeSources() throws Exception {
+        firm("Sources Firm");
+        String cfo = mandate("Chief Financial Officer");
+        competencies(cfo, """
+                {"technical":[{"name":"Treasury","weight":100}],
+                 "behavioural":[{"name":"Leadership","weight":100}],"technicalShare":60}""");
+        String candidateId = add(cfo, "Mariam Al Suwaidi");
+
+        JsonNode saved = save(admin, cfo, candidateId, """
+                {"version":null,"markReviewed":false,
+                 "scores":[{"panel":"technical","name":"Treasury","score":8,"evidence":"Ran treasury",
+                            "sources":[{"kind":"note","label":"Note · Someone","refId":null}]},
+                           {"panel":"behavioural","name":"Leadership","score":null,"insufficientEvidence":true}],
+                 "report":{"careerSummary":"Twenty years.","sources":[{"kind":"profile"}]},
+                 "reportEvidence":{"careerSummary":{"sources":[{"kind":"profile"}]}}}""");
+
+        JsonNode treasury = saved.get("panels").get(0).get("criteria").get(0);
+        assertThat(treasury.get("score").asInt()).isEqualTo(8);
+        assertThat(treasury.get("sources")).isEmpty();
+        JsonNode leadership = saved.get("panels").get(1).get("criteria").get(0);
+        assertThat(leadership.get("insufficientEvidence").asBoolean()).isFalse();
+        assertThat(leadership.get("sources")).isEmpty();
+        assertThat(saved.get("reportEvidence").isEmpty()).isTrue();
+    }
+
+    @Test
     @DisplayName("a stale save is refused, and changing a reviewed assessment makes it a draft again")
     void staleSavesAreRefusedAndReviewIsUndoneByAnyChange() throws Exception {
         firm("Review Firm");

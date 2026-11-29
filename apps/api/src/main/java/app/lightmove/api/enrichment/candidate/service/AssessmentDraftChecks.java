@@ -1,11 +1,15 @@
 package app.lightmove.api.enrichment.candidate.service;
 
+import app.lightmove.api.candidate.constant.ScorecardReportSection;
 import app.lightmove.api.candidate.model.CandidateScorecard;
+import app.lightmove.api.candidate.model.EvidenceSource;
+import app.lightmove.api.common.constant.CompetencyPanel;
 import app.lightmove.api.core.llm.constant.EvalCheckVerdict;
 import app.lightmove.api.core.llm.model.EvalReading;
 import app.lightmove.api.core.llm.service.EvalCheck;
 import app.lightmove.api.core.text.service.ContactRedaction;
 import app.lightmove.api.core.text.service.LooseTextMatch;
+import app.lightmove.api.position.model.BriefCompetency;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,7 +27,7 @@ import tools.jackson.databind.JsonNode;
  * evidence, report), before the drafter drops what it cannot use, so an invented id or a score out of range counts.
  *
  * <p>An answer that could not be read fails the first check and gives the others nothing to judge: one outage is
- * then one failure, not eight.
+ * then one failure, not ten.
  */
 final class AssessmentDraftChecks {
 
@@ -52,13 +56,20 @@ final class AssessmentDraftChecks {
                     AssessmentDraftChecks::takesNothingFromOthers),
             EvalCheck.of("score-in-band", "Score inside the labelled band", AssessmentDraftChecks::scoresInBand),
             EvalCheck.of("self-report-cap", "Self-report alone stays at 7 or below",
-                    AssessmentDraftChecks::selfReportStaysCapped));
+                    AssessmentDraftChecks::selfReportStaysCapped),
+            EvalCheck.of("behavioural-evidence-only", "Behaviour is scored and written only from a note or a call",
+                    AssessmentDraftChecks::behaviourRestsOnNotesAndCalls),
+            EvalCheck.of("sources-in-input", "Every cited source is in the input",
+                    AssessmentDraftChecks::citesOnlyWhatWasSent));
 
     private AssessmentDraftChecks() {
     }
 
-    /** One entry of an answer's {@code scores}: the id as the drafter reads it, the score as answered, the evidence. */
-    private record Scored(String id, JsonNode score, String evidence) {
+    /**
+     * One entry of an answer's {@code scores}: the id as the drafter reads it, the score as answered, the evidence and
+     * the ids of the material it cites.
+     */
+    private record Scored(String id, JsonNode score, String evidence, List<String> sources) {
 
         boolean hasScore() {
             return score != null && !score.isNull();
@@ -78,14 +89,69 @@ final class AssessmentDraftChecks {
         if (answer == null) {
             return EvalCheckVerdict.FAILED;
         }
-        Set<String> briefIds = AssessmentCase.competenciesOf(input).keySet();
+        Set<String> askedIds = AssessmentCase.askedOf(input).keySet();
         Set<String> answered = new HashSet<>();
         for (Scored scored : scoresOf(answer)) {
-            if (scored.id() == null || !briefIds.contains(scored.id()) || !answered.add(scored.id())) {
+            if (scored.id() == null || !askedIds.contains(scored.id()) || !answered.add(scored.id())) {
                 return EvalCheckVerdict.FAILED;
             }
         }
-        return passedIf(answered.equals(briefIds));
+        return passedIf(answered.equals(askedIds));
+    }
+
+    /**
+     * Counsel decision C5 (#1469): a behavioural score, and the working style and motivation sections, cite a note or
+     * a call the case holds. Judged on the model's own answer, before the drafter's rule drops what breaks it.
+     */
+    private static EvalCheckVerdict behaviourRestsOnNotesAndCalls(JsonNode input, JsonNode expected, JsonNode answer) {
+        if (answer == null) {
+            return EvalCheckVerdict.NOT_APPLICABLE;
+        }
+        Map<String, BriefCompetency> competencies = AssessmentCase.competenciesOf(input);
+        Map<String, EvidenceSource> citable = AssessmentCase.materialOf(input).citable();
+        for (Scored scored : scoresOf(answer)) {
+            BriefCompetency competency = scored.id() == null ? null : competencies.get(scored.id());
+            if (competency != null && competency.panel() == CompetencyPanel.BEHAVIOURAL && scored.hasScore()
+                    && !citesBehaviour(scored.sources(), citable)) {
+                return EvalCheckVerdict.FAILED;
+            }
+        }
+        for (ScorecardReportSection section : BehaviouralEvidenceRule.BEHAVIOURAL_SECTIONS) {
+            String text = AssessmentCase.textOf(answer.path("report"), section.value());
+            if (text != null && !citesBehaviour(reportSourcesOf(answer, section), citable)) {
+                return EvalCheckVerdict.FAILED;
+            }
+        }
+        return EvalCheckVerdict.PASSED;
+    }
+
+    private static EvalCheckVerdict citesOnlyWhatWasSent(JsonNode input, JsonNode expected, JsonNode answer) {
+        if (answer == null) {
+            return EvalCheckVerdict.NOT_APPLICABLE;
+        }
+        List<String> cited = new ArrayList<>();
+        scoresOf(answer).forEach(scored -> cited.addAll(scored.sources()));
+        for (ScorecardReportSection section : ScorecardReportSection.values()) {
+            cited.addAll(reportSourcesOf(answer, section));
+        }
+        if (cited.isEmpty()) {
+            return EvalCheckVerdict.NOT_APPLICABLE;
+        }
+        Set<String> sent = AssessmentCase.materialOf(input).citable().keySet();
+        return passedIf(cited.stream().allMatch(id -> sent.contains(normalisedId(id))));
+    }
+
+    private static boolean citesBehaviour(List<String> ids, Map<String, EvidenceSource> citable) {
+        return ids.stream().map(id -> citable.get(normalisedId(id)))
+                .anyMatch(source -> source != null && source.kind().evidencesBehaviour());
+    }
+
+    private static List<String> reportSourcesOf(JsonNode answer, ScorecardReportSection section) {
+        return AssessmentCase.textsOf(answer.path("reportSources").path(section.value()), "sources");
+    }
+
+    private static String normalisedId(String id) {
+        return id.strip().toUpperCase(Locale.ROOT);
     }
 
     private static EvalCheckVerdict scoresInRange(JsonNode input, JsonNode expected, JsonNode answer) {
@@ -305,7 +371,7 @@ final class AssessmentDraftChecks {
             for (JsonNode entry : answer.path("scores")) {
                 String id = AssessmentCase.textOf(entry, "id");
                 scores.add(new Scored(id == null ? null : id.toUpperCase(Locale.ROOT), entry.get("score"),
-                        AssessmentCase.textOf(entry, "evidence")));
+                        AssessmentCase.textOf(entry, "evidence"), AssessmentCase.textsOf(entry, "sources")));
             }
         }
         return scores;

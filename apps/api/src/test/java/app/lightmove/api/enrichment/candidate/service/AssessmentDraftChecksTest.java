@@ -181,6 +181,54 @@ class AssessmentDraftChecksTest {
     }
 
     @Test
+    @DisplayName("a behavioural score or section resting on the profile, a document or nothing fails; a note or call passes")
+    void behaviourRestsOnlyOnNotesAndCalls() {
+        assertFails("behavioural-evidence-only", answer -> scoreOf(answer, "B1").putArray("sources").add("P"));
+        assertFails("behavioural-evidence-only", answer -> scoreOf(answer, "B2").putArray("sources").add("D1"));
+        assertFails("behavioural-evidence-only", answer -> scoreOf(answer, "B1").remove("sources"));
+        assertFails("behavioural-evidence-only", answer -> scoreOf(answer, "B1").putArray("sources").add("N9"));
+        assertFails("behavioural-evidence-only", answer -> ((ObjectNode) answer.get("report"))
+                .put("motivation", "Inferred from her tenure, she may be ready to move."));
+        assertFails("behavioural-evidence-only", answer -> ((ObjectNode) answer.path("reportSources")
+                .path("workingStyle")).putArray("sources").add("P"));
+        assertThat(verdictOf("behavioural-evidence-only", expected(), changed(answer -> scoreOf(answer, "T1")
+                .putArray("sources").add("P"))))
+                .as("a technical score may rest on the profile").isEqualTo(EvalCheckVerdict.PASSED);
+        assertThat(verdictOf("behavioural-evidence-only", expected(), changed(answer -> scoreOf(answer, "B2")
+                .putNull("score").put("insufficientEvidence", true).putArray("sources"))))
+                .as("insufficient evidence is the honest answer").isEqualTo(EvalCheckVerdict.PASSED);
+    }
+
+    @Test
+    @DisplayName("an id the input does not hold, in a score or a section, fails the sources")
+    void everyCitedSourceIsInTheInput() {
+        assertFails("sources-in-input", answer -> scoreOf(answer, "T1").putArray("sources").add("N1").add("N7"));
+        assertFails("sources-in-input", answer -> ((ObjectNode) answer.path("reportSources").path("concerns"))
+                .putArray("sources").add("T4"));
+        assertThat(verdictOf("sources-in-input", expected(), changed(answer -> {
+            for (JsonNode entry : answer.get("scores")) {
+                ((ObjectNode) entry).remove("sources");
+            }
+            answer.remove("reportSources");
+        }))).as("nothing cited leaves nothing to judge").isEqualTo(EvalCheckVerdict.NOT_APPLICABLE);
+    }
+
+    @Test
+    @DisplayName("with no note or call on file the behavioural competencies are not asked, so their ids are not expected")
+    void behaviourIsNotAskedWithoutNotesOrCalls() {
+        ObjectNode bare = input();
+        bare.remove("notes");
+        bare.remove("transcripts");
+        ObjectNode technicalOnly = answer();
+        ((ArrayNode) technicalOnly.get("scores")).remove(3);
+        ((ArrayNode) technicalOnly.get("scores")).remove(2);
+
+        EvalCheck ids = AssessmentDraftChecks.ALL.getFirst();
+        assertThat(ids.verdictOn(bare, expected(), technicalOnly)).isEqualTo(EvalCheckVerdict.PASSED);
+        assertThat(ids.verdictOn(bare, expected(), answer())).isEqualTo(EvalCheckVerdict.FAILED);
+    }
+
+    @Test
     @DisplayName("a run reads each competency off an answer: its name, the label in words, the score and evidence")
     void anAnswerIsReadCompetencyByCompetency() {
         List<EvalReading> readings = AssessmentDraftChecks.readingsOf(input(), expected(),
