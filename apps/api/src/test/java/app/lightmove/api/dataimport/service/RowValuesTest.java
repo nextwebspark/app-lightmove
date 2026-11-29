@@ -52,6 +52,9 @@ class RowValuesTest {
         assertThat(RowValues.localNational("UAE national")).isEqualTo(LocalNational.UAE_NATIONAL);
         assertThat(RowValues.localNational("emirati")).isEqualTo(LocalNational.UAE_NATIONAL);
         assertThat(RowValues.localNational("KSA")).isEqualTo(LocalNational.KSA_NATIONAL);
+        assertThat(RowValues.localNational("ksa_national")).isEqualTo(LocalNational.KSA_NATIONAL);
+        assertThat(RowValues.localNational("Saudi national")).isEqualTo(LocalNational.KSA_NATIONAL);
+        assertThat(RowValues.localNational("not a local-national")).isEqualTo(LocalNational.NOT_LOCAL_NATIONAL);
         assertThat(RowValues.localNational("Other GCC national")).isEqualTo(LocalNational.OTHER_GCC_NATIONAL);
         assertThat(RowValues.localNational("Omani")).isEqualTo(LocalNational.OTHER_GCC_NATIONAL);
         assertThat(RowValues.localNational("Not a local national")).isEqualTo(LocalNational.NOT_LOCAL_NATIONAL);

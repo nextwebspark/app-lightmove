@@ -90,8 +90,10 @@ class CandidateReadsGoldenIntegrationTest extends FlowTestSupport {
         alias(lina.get("id").asText(), "candidate:lina@cfo");
         alias(lina.get("personId").asText(), "person:lina");
 
-        background(admin, cfo, yasmin.get("id").asText(), "\"localNational\":\"ksa_national\",\"nationality\":\"SA\",\"gender\":\"female\"");
-        background(admin, cfo, omar.get("id").asText(), "\"localNational\":\"not_local_national\",\"nationality\":\"EG\",\"gender\":\"male\"");
+        background(admin, cfo, yasmin.get("id").asText(),
+                "\"localNational\":\"ksa_national\",\"nationality\":\"SA\",\"gender\":\"female\"");
+        background(admin, cfo, omar.get("id").asText(),
+                "\"localNational\":\"not_local_national\",\"nationality\":\"EG\",\"gender\":\"male\"");
         background(admin, cfo, lina.get("id").asText(), "\"localNational\":\"uae_national\",\"nationality\":\"AE\"");
 
         // The same person on a second mandate, with that mandate's own decision about her.

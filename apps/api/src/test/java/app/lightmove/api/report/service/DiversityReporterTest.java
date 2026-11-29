@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 class DiversityReporterTest {
 
     @Test
-    @DisplayName("a level shows its local-national split alone only when every cell, not confirmed included, is 0 or 3+")
+    @DisplayName("a level shows its local-national split alone only when every cell, not confirmed too, is 0 or 3+")
     void localNationalLevelsFoldUnderTheRule() {
         List<ExecutiveRow> rows = new ArrayList<>();
         rows.addAll(times(3, local(LocalNational.UAE_NATIONAL, "C-Suite")));

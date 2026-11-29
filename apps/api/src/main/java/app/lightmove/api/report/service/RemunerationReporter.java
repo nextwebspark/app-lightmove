@@ -67,7 +67,8 @@ class RemunerationReporter {
     private static LocalNationalPayDto localNationalPayOf(List<Long> gccPackages, List<Long> notLocalPackages) {
         boolean reliable = gccPackages.size() >= RELIABLE_FROM && notLocalPackages.size() >= RELIABLE_FROM;
         return new LocalNationalPayDto(gccPackages.size(), notLocalPackages.size(), RELIABLE_FROM,
-                reliable ? Packages.medianOf(gccPackages) : null, reliable ? Packages.medianOf(notLocalPackages) : null);
+                reliable ? Packages.medianOf(gccPackages) : null,
+                reliable ? Packages.medianOf(notLocalPackages) : null);
     }
 
     static CompensationBandDto fixedBandOf(CompensationDto brief) {

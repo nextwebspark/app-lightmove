@@ -91,7 +91,10 @@ public class Person extends BaseEntity {
     @Column(name = "location_city")
     private String locationCity;
 
-    /** Background is the team's alone (#1468): read and written through {@code PersonBackgroundService}, never a profile save. */
+    /**
+     * Background is the team's alone (#1468): read and written through {@code PersonBackgroundService}, never a
+     * profile save.
+     */
     @Enumerated(EnumType.STRING)
     @Column(name = "local_national", length = 24)
     private LocalNational localNational;

@@ -84,7 +84,8 @@ class PublicApiReadIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("contacts, compensation and background are null without their own scopes, a model's unconfirmed guess is null, and notes are never sent")
+    @DisplayName("contacts, compensation and background are null without their own scopes, a model's unconfirmed "
+            + "guess is null, and notes are never sent")
     void personalDataNeedsItsOwnScope() throws Exception {
         String admin = adminOf(domain);
         String projectId = project(admin, "Chief Financial Officer");

@@ -66,7 +66,8 @@ class PersonBackgroundIntegrationTest extends FlowTestSupport {
                         .header("Authorization", "Bearer " + admin))
                 .andExpect(status().isOk())
                 .andReturn());
-        assertThat(pool.get("localNational").asText()).as("the staff-only pool drawer reads it").isEqualTo("uae_national");
+        assertThat(pool.get("localNational").asText()).as("the staff-only pool drawer reads it")
+                .isEqualTo("uae_national");
         assertThat(pool.get("nationality").asText()).isEqualTo("AE");
 
         JsonNode line = body(mvc.perform(get("/api/v1/projects/" + cfo + "/candidates/" + candidateId + "/timeline")

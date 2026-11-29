@@ -134,7 +134,8 @@ class MarketShapeReporterTest {
         assertThat(hub(shape, "Bahrain").female()).as("held back with Oman, so the two are only ever seen together")
                 .isNull();
         int levelFemale = 7;
-        int shownFemale = shape.hubs().stream().filter(hub -> hub.female() != null).mapToInt(TalentHubDto::female).sum();
+        int shownFemale = shape.hubs().stream().filter(hub -> hub.female() != null)
+                .mapToInt(TalentHubDto::female).sum();
         assertThat(levelFemale - shownFemale).as("N-1's women less the shown hubs' is a group, never Oman's one")
                 .isGreaterThanOrEqualTo(SmallGroups.SMALLEST_SHOWN);
     }

@@ -293,9 +293,7 @@ final class RowValues {
             Map.entry("emirati", LocalNational.UAE_NATIONAL),
             Map.entry("ksa", LocalNational.KSA_NATIONAL),
             Map.entry("saudi", LocalNational.KSA_NATIONAL),
-            Map.entry("ksanational", LocalNational.KSA_NATIONAL),
             Map.entry("saudinational", LocalNational.KSA_NATIONAL),
-            Map.entry("uaenational", LocalNational.UAE_NATIONAL),
             Map.entry("qatari", LocalNational.OTHER_GCC_NATIONAL),
             Map.entry("kuwaiti", LocalNational.OTHER_GCC_NATIONAL),
             Map.entry("omani", LocalNational.OTHER_GCC_NATIONAL),
@@ -304,7 +302,6 @@ final class RowValues {
             Map.entry("no", LocalNational.NOT_LOCAL_NATIONAL),
             Map.entry("n", LocalNational.NOT_LOCAL_NATIONAL),
             Map.entry("notlocal", LocalNational.NOT_LOCAL_NATIONAL),
-            Map.entry("notalocalnational", LocalNational.NOT_LOCAL_NATIONAL),
             Map.entry("nonnational", LocalNational.NOT_LOCAL_NATIONAL),
             Map.entry("expat", LocalNational.NOT_LOCAL_NATIONAL),
             Map.entry("expatriate", LocalNational.NOT_LOCAL_NATIONAL));

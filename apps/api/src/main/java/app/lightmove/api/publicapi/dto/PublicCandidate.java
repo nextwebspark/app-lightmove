@@ -105,8 +105,8 @@ public record PublicCandidate(
     /** This executive with their free text rewritten — summary as prose, titles as lines — and every other field kept. */
     public PublicCandidate withFreeText(UnaryOperator<String> prose, UnaryOperator<String> line) {
         return new PublicCandidate(id, personId, companyId, companyName, fullName, line.apply(title), seniority, status,
-                statusLabel, outOfProcess, pipelineStage, linkedinUrl, city, country, localNational, nationality, gender,
-                yearsExperience, prose.apply(summary),
+                statusLabel, outOfProcess, pipelineStage, linkedinUrl, city, country, localNational, nationality,
+                gender, yearsExperience, prose.apply(summary),
                 career.stream()
                         .map(entry -> new PublicCareerEntry(entry.company(), line.apply(entry.title()), entry.period(),
                                 entry.location()))

@@ -30,7 +30,7 @@ class LocalNationalMigrationTest {
     private static final UUID PROJECT = UUID.fromString("00000000-0000-0000-0000-0000000264b3");
 
     @Test
-    @DisplayName("V264 maps Gulf demonyms to a code and a local-national status, countries to codes, and clears the rest")
+    @DisplayName("V264 maps Gulf demonyms to a code and a local-national status, countries to codes, clears the rest")
     void convertsHeldNationalities() throws Exception {
         try (PostgreSQLContainer postgres = new PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))) {
             postgres.start();
@@ -103,7 +103,8 @@ class LocalNationalMigrationTest {
     private static void seed(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.execute("""
-                    INSERT INTO app_lm_user (id, email, full_name) VALUES ('%s', 'citizenship@example.com', 'Seed User')"""
+                    INSERT INTO app_lm_user (id, email, full_name)
+                    VALUES ('%s', 'citizenship@example.com', 'Seed User')"""
                     .formatted(USER));
             statement.execute("""
                     INSERT INTO app_lm_workspace (id, name, slug, email_domain, created_by)
