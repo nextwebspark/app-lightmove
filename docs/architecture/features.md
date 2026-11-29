@@ -325,6 +325,7 @@ mapping step's "enrich from LinkedIn" box is ticked** (ticked by default): the f
 counted before anything is written and a file of more than `max-auto-enrich` (250), or past the month's fair use, is
 refused; what it filed is queued in `app_lm_import_enrichment_item` (V225) and researched behind the import by
 `ImportEnrichmentWorker`, filling only what the file left empty.
+**Migrating a firm in from another system** (assisted migration, the package format, the engine and its backlog) is designed, not built, in `docs/data-migration.md`.
 A stage also leaves as a file: **Export** (under the toolbar's Advanced ▾) downloads the whole stage —
 every row, not the page on screen, narrowed by the toolbar's search and whichever of the grid's three header filters
 are in force, rows as well as companies, so the file is what the screen was showing — carrying every
