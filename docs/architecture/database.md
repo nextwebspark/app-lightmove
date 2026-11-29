@@ -651,9 +651,9 @@ answer workspace ids (the console's read and the retry pass's walk), `app_lm_cou
 counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
 `SUPER_ADMIN`.
 
-V266 is the uploaded report templates (docs/confidential-reports.md, "Uploaded templates"):
+V274 is the uploaded report templates (docs/confidential-reports.md, "Uploaded templates"):
 `app_lm_report_template` (workspace, name ≤ 120, `status` DRAFT · READY, `language`, `default_attachments` jsonb as
-V264's, `current_version_id` (SET NULL), `created_by` (SET NULL)) and `app_lm_report_template_version` (workspace,
+V272's, `current_version_id` (SET NULL), `created_by` (SET NULL)) and `app_lm_report_template_version` (workspace,
 template (cascade), `version_no` unique per template, file name, size, sha256, `original_storage_key` (the cleaned
 upload), `tagged_storage_key`, `tagged_by_hand`, `read_status` QUEUED · READING · READ · FAILED with `read_failure`,
 `hint`, `outline` jsonb (paragraph order), `mapping` jsonb (`TemplateMapping`), `font_warnings`, `requested_by`, and the
@@ -661,13 +661,13 @@ worker's claim columns; READ requires a tagged copy and a mapping, CHECK). Force
 `ws/{workspace}/report-templates/`. `app_lm_report_settings.default_template_id` (SET NULL) is the template new reports
 start in. `app_lm_workspaces_with_report_templates_due(stale_before)` is the reading worker's walk.
 
-V265 lets a created confidential report hold no draft (`app_lm_confidential_report_draft_chk` now allows `CREATED`
+V273 lets a created confidential report hold no draft (`app_lm_confidential_report_draft_chk` now allows `CREATED`
 with a null `draft`), adds `draft_changed_at` (backfilled from `updated_at`, then set by every write the application
 makes, never by a foreign key a deletion clears) and indexes `(workspace_id, draft_changed_at)` where `REVIEW` or
 `FAILED`: a draft unchanged for 30 days expires (`ConfidentialReportDraftExpiry`), going with its row where none was
 ever created, alone where one was.
 
-V264 adds the documents a confidential report's PDF carries after its last page (docs/confidential-reports.md,
+V272 adds the documents a confidential report's PDF carries after its last page (docs/confidential-reports.md,
 "Attachments"): `app_lm_report_settings.default_attachments` (jsonb array of `PersonDocumentCategory` names, default
 `["CV"]`, CHECK: an array within CV · COVER_LETTER · REFERENCE · CERTIFICATE · ASSESSMENT · OTHER), the categories a new
 draft ticks; and `app_lm_confidential_report.attachments` (jsonb array, default `[]`, CHECK), the versions pinned at
@@ -675,7 +675,7 @@ Create as `{documentId, versionId, fileName}`, kept through a new draft until th
 version deleted since is read as gone, and its file name still names it. The draft's own choice is
 `draft.attachments`, document ids in order.
 
-V263 is `app_lm_confidential_report` (docs/confidential-reports.md): the latest confidential report on one person for
+V271 is `app_lm_confidential_report` (docs/confidential-reports.md): the latest confidential report on one person for
 one position (unique `project_id, person_id`; `workspace_id`, `project_id`, `person_id`, `candidate_id` cascade). `template`
 (`STANDARD`), `cv_version_id` (the CV the draft read, `SET NULL`), `status` (`QUEUED` · `RUNNING` · `REVIEW` · `CREATED` ·
 `FAILED`) with `failure` (`CV_UNREADABLE` · `AI_UNAVAILABLE` · `PROCESSING_RESTRICTED` · `STOPPED_UNEXPECTEDLY`, only when
@@ -690,7 +690,7 @@ on `(workspace_id, created_at)` where queued or running for the claim. Forced RL
 `app_lm_workspaces_with_confidential_reports_due(stale_before)` is the worker's walk (`SECURITY DEFINER`, ids out).
 `app_lm_person_document.category` gains `CONFIDENTIAL_REPORT`.
 
-V262 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
+V270 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
 confidential report template. One row per workspace (`workspace_id` unique, cascade), written on the first save and
 absent before it, which reads as the defaults: `accent_colour` (`#RRGGBB`, upper case, CHECK; default `#1F2A37`),
 `show_credit_line` (default true), and a print logo as `print_logo_storage_key` (under `ws/{workspace}/report-settings/`),

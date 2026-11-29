@@ -18,7 +18,7 @@ import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One file of a report template (V266): as uploaded and cleaned, what reading it found ({@link TemplateMapping}) and
+ * One file of a report template (V274): as uploaded and cleaned, what reading it found ({@link TemplateMapping}) and
  * the tagged copy reports are made from. The worker claims it in SQL to read it.
  */
 @Entity

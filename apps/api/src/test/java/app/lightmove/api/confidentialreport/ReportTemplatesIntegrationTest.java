@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Uploaded report templates end to end (V266): a firm's own Word file read once by the model, confirmed part by part,
+ * Uploaded report templates end to end (V274): a firm's own Word file read once by the model, confirmed part by part,
  * published and made the default; a file carrying its own tags read as it is; and what is refused at the door.
  */
 @IntegrationTest

@@ -10,12 +10,12 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 |---|---|---|
 | 1 | Expected package, mobility and availability on the record (`MoveExpectations`, V249) | Built |
 | 2 | The PDF converter, and Download as PDF for any Word document (`core/pdf`; `candidate-documents.md`) | Built |
-| 3.1 | The Standard template, the Word renderer, Standard's branding in Settings (V262) | Built |
-| 3.2a | Creating a report: the draft and its sources, the AI's two reads, Create into Documents (V263) | Built |
+| 3.1 | The Standard template, the Word renderer, Standard's branding in Settings (V270) | Built |
+| 3.2a | Creating a report: the draft and its sources, the AI's two reads, Create into Documents (V271) | Built |
 | 3.2b | The create dialog, the review panel and the Assessment card | **Built** |
-| 3.3 | Documents attached at the end of the PDF (V264) | **Built** |
-| 3.4 | The review's Preview PDF, and drafts that expire after 30 days unchanged (V265) | **Built** |
-| 4.1a | Uploaded templates: upload, clean, read once by AI and tagged, confirmed on the review API, published (V266) | **Built** |
+| 3.3 | Documents attached at the end of the PDF (V272) | **Built** |
+| 3.4 | The review's Preview PDF, and drafts that expire after 30 days unchanged (V273) | **Built** |
+| 4.1a | Uploaded templates: upload, clean, read once by AI and tagged, confirmed on the review API, published (V274) | **Built** |
 | 4.1b | The Settings list, upload dialog and field review page for uploaded templates | Later |
 | 4.2 | Creating a report in an uploaded template: custom parts written, rating levels, "Not disclosed" | Later |
 
@@ -102,14 +102,14 @@ paragraph. An admin changes it in Word and, from step 4, uploads it as their own
 
 ## Branding (Settings → Confidential report templates)
 
-`app_lm_report_settings` (V262) has one row per workspace, written on the first save. Without a row, the defaults apply:
+`app_lm_report_settings` (V270) has one row per workspace, written on the first save. Without a row, the defaults apply:
 
 | Setting | Default | Notes |
 |---|---|---|
 | `accent_colour` | `#1F2A37` | `#RRGGBB`, upper case (CHECK) |
 | `show_credit_line` | true | "Prepared with Uncava", on Standard's last page only |
 | print logo | none | `print_logo_*`: storage key, type, the name it was uploaded under, size; all or none (CHECK) |
-| `default_attachments` | `["CV"]` | the document categories a new draft ticks (V264); never `CONFIDENTIAL_REPORT` |
+| `default_attachments` | `["CV"]` | the document categories a new draft ticks (V272); never `CONFIDENTIAL_REPORT` |
 
 **Logo order.** A report is drawn with:
 
@@ -128,7 +128,7 @@ The bytes go to `ws/{workspace}/report-settings/` before the row changes. A repl
 the row has changed; a failed delete leaves an unreferenced file, never a row naming a missing one. The page warns
 under 600 px wide.
 
-**Routes.** `REPORT_TEMPLATE_MANAGE` (V262, ADMIN) for every change; `PROJECT_BROWSE` (any staff member, never a pure
+**Routes.** `REPORT_TEMPLATE_MANAGE` (V270, ADMIN) for every change; `PROJECT_BROWSE` (any staff member, never a pure
 client) for reads:
 
 | Route | Gate | Answers |
@@ -167,7 +167,7 @@ is `DOCUMENT_PDF_UNAVAILABLE`.
   Assessment, Other), and waits for Save branding too.
 - Upload and default templates come in step 4.
 
-## Creating a report (`ConfidentialReportService`, V263)
+## Creating a report (`ConfidentialReportService`, V271)
 
 One report per person per position: `app_lm_confidential_report` holds the latest draft, its job and, once created, the
 person document it was filed as.
@@ -181,7 +181,7 @@ person document it was filed as.
 | `created` | filed in Documents; the draft is kept, unless a newer one expired | edit and Create again (a new version of the same document), or start a new draft |
 | `failed` | `cvUnreadable` (pick another CV, or none), `aiUnavailable`, `processingRestricted`, `stoppedUnexpectedly` | start again, or discard (never once a report was created) |
 
-**Expiry** (`ConfidentialReportDraftExpiry`, V265). A draft in review, or a failed one, that nobody has changed for
+**Expiry** (`ConfidentialReportDraftExpiry`, V273). A draft in review, or a failed one, that nobody has changed for
 30 days (`lightmove.retention.confidential-report-drafts-after`, whatever `RETENTION_ENABLED` says) expires, hourly
 (`lightmove.retention.sweep-interval`) over every live workspace. "Changed" is the draft's own clock
 (`draft_changed_at`, every write the application makes to the row), not `updated_at`, which a deleted CV version,
@@ -203,7 +203,7 @@ links the next version to it. Nor is a draft being made (`CONFIDENTIAL_REPORT_IN
 worker running for a report that is gone.
 
 **The worker.** `ClaimedJobDrainer` (now in `core/concurrent`), woken after the asking transaction commits and on a
-tick (`lightmove.confidential-report.worker-tick`, 30 s). It walks only the workspaces V263's resolver names, claims in
+tick (`lightmove.confidential-report.worker-tick`, 30 s). It walks only the workspaces V271's resolver names, claims in
 `WorkspaceScope`, and before each model call beats the claim's heartbeat and reads the person's restriction again (one
 restricted since fails `processingRestricted`, and the model is asked nothing more). It writes its result under a row
 lock fenced on the claim's token, so a report claimed again after a stall (5 minutes; three claims at most, then
@@ -303,7 +303,7 @@ document and how many attachments it pinned), `CONFIDENTIAL_REPORT_PREVIEWED` (a
 `CONFIDENTIAL_REPORT_DISCARDED`; the filing itself is the document's own `PERSON_DOCUMENT_ADDED` or
 `PERSON_DOCUMENT_VERSION_ADDED`.
 
-## Attachments (step 3.3, V264)
+## Attachments (step 3.3, V272)
 
 The person's own documents can follow the report in its PDF, untouched: each file's own pages, no retyping and no AI.
 Only the PDF carries them; the DOCX is the report alone.
@@ -372,7 +372,7 @@ person's PDF is refused.
   follow it only in the created report's PDF.
 - Not yet: Create from another template (step 4).
 
-## Uploaded templates (step 4.1a, V266)
+## Uploaded templates (step 4.1a, V274)
 
 A firm's own Word template is uploaded once, read once by the model, tagged, and confirmed by an admin before anyone
 uses it. Reports in it come in 4.2; the screens in 4.1b.
