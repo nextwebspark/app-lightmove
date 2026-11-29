@@ -1,5 +1,6 @@
 package app.lightmove.api.report.service;
 
+import app.lightmove.api.candidate.service.CandidateScorecardService;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
@@ -31,6 +32,7 @@ public class ReportService {
     private final DiversityReporter diversity;
     private final TeamSourceLoader team;
     private final TeamPerformanceReporter teamPerformance;
+    private final CandidateScorecardService scorecards;
     private final Clock clock;
 
     public ReportResponse read(UUID workspaceId, UUID projectId, ProjectAudience audience) {
@@ -40,7 +42,8 @@ public class ReportService {
         ReportHeadDto head = new ReportHeadDto(gathered.universeTotal(), gathered.executivesTotal(),
                 gathered.isTruncated(), clock.instant());
         return new ReportResponse(head, progress.report(gathered, calendar), market.report(gathered),
-                remuneration.report(gathered, audience), diversity.report(gathered));
+                remuneration.report(gathered, audience), diversity.report(gathered),
+                scorecards.isAiAssisted(workspaceId, projectId));
     }
 
     /**
