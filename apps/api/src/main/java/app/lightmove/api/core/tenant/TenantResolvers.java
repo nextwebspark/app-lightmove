@@ -163,7 +163,7 @@ public class TenantResolvers {
                 Timestamp.from(staleBefore));
     }
 
-    /** A confidential report's draft waiting its turn, or claimed and not beaten on since {@code staleBefore} (V263). */
+    /** A confidential report's draft waiting its turn, or claimed and not beaten on since {@code staleBefore} (V271). */
     public List<UUID> workspacesWithConfidentialReportsDue(Instant staleBefore) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_confidential_reports_due(?)",
                 Timestamp.from(staleBefore));

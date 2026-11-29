@@ -20,7 +20,7 @@ import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A workspace's branding of the Standard template (V262) and the documents a new draft attaches (V264); the defaults
+ * A workspace's branding of the Standard template (V270) and the documents a new draft attaches (V272); the defaults
  * until an admin first saves it.
  */
 @Entity
