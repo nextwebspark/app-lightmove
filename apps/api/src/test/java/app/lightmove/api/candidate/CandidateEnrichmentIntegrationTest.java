@@ -57,14 +57,9 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
             List.of("Financial Planning"), List.of("English", "Arabic"),
             new EnrichedPhoto(PHOTO_BYTES, "image/jpeg"), EnrichmentVendor.BRIGHTDATA);
 
-    /**
-     * The stub answers both background prompts of a run with this one document, so it carries both shapes: the
-     * background call's fields and the nationality classifier's. Each call binds the half it asked for.
-     */
+    /** A model that volunteers a gender and a nationality it was never asked for: neither is kept (#1468). */
     private static final String AI_ENRICHMENT = """
-            {"category":"Emirati","confidence":"high","evidence_for":["Emiratisation graduate programme"],
-             "evidence_against":[],"rule_applied":"none",
-             "gender":"female","yearsExperience":14,"seniority":"N-1"}""";
+            {"gender":"female","nationality":"Emirati","yearsExperience":14,"seniority":"N-1"}""";
 
     /** What only the assessment prompt is answered with, picked out by its system text. */
     private static final String DRAFTING_PROMPT = "drafting an assessment";
@@ -657,12 +652,13 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         capture(projectId, "Sample Person", "sample-profile");
 
         JsonNode researched = firstCandidateOf(projectId);
-        assertThat(researched.get("nationality").asText()).isEqualTo("Emirati");
-        assertThat(researched.get("gender").asText()).isEqualTo("female");
+        assertThat(researched.get("nationality").isNull()).isTrue();
+        assertThat(researched.get("gender").isNull()).isTrue();
         assertThat(researched.get("yearsExperience").asInt()).isEqualTo(14);
         assertThat(researched.get("seniority").asText()).isEqualTo("N-1");
         assertThat(researched.get("aiInferredFields")).extracting(JsonNode::asText)
-                .containsExactlyInAnyOrder("nationality", "gender", "yearsExperience", "seniority");
+                .containsExactlyInAnyOrder("yearsExperience", "seniority");
+        assertThat(model.prompts()).as("one background call, and no nationality one").hasSize(1);
         assertThat(model.lastPrompt().getUserMessage().getText()).contains("Group CFO at Al Rawabi Dairy");
         assertThat(db.queryForMap("select metadata ->> 'scope' as scope, metadata ->> 'trigger' as trigger "
                         + "from app_lm_audit_event where event_type = 'CANDIDATE_AI_ENRICH_REQUESTED' and target_id = ?",
@@ -681,9 +677,7 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
 
         JsonNode researched = firstCandidateOf(projectId);
         assertThat(researched.get("yearsExperience").asInt()).isEqualTo(20);
-        assertThat(researched.get("nationality").asText()).isEqualTo("Emirati");
-        assertThat(researched.get("aiInferredFields")).extracting(JsonNode::asText)
-                .containsExactlyInAnyOrder("nationality", "gender", "seniority");
+        assertThat(researched.get("aiInferredFields")).extracting(JsonNode::asText).containsExactly("seniority");
     }
 
     @Test
@@ -694,11 +688,10 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         enricher.answerWith(RESEARCH);
         model.answerWith(AI_ENRICHMENT);
 
-        captureWith(projectId,
-                "\"yearsExperience\":20,\"nationality\":\"Saudi\",\"gender\":\"male\",\"seniority\":\"C-Suite\"");
+        captureWith(projectId, "\"yearsExperience\":20,\"seniority\":\"C-Suite\"");
 
         JsonNode researched = firstCandidateOf(projectId);
-        assertThat(researched.get("nationality").asText()).isEqualTo("Saudi");
+        assertThat(researched.get("nationality").isNull()).as("an empty nationality is no reason to ask").isTrue();
         assertThat(researched.get("aiInferredFields")).isEmpty();
         assertThat(model.prompts()).isEmpty();
     }
@@ -734,11 +727,8 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         assertThat(scorecard.get("report").get("concerns").asText()).isEqualTo("Reporting is unproven; probe it.");
         assertThat(scorecard.get("reportAiDrafted")).hasSize(5);
         assertThat(scorecard.get("aiDraftedAt").isNull()).isFalse();
-        assertThat(nationalityReadingOf(projectId, candidateId).get("category").asText()).isEqualTo("Emirati");
-        // The candidate read is also a client's read, so neither the assessment nor the reading rides on it.
-        JsonNode row = firstCandidateOf(projectId);
-        assertThat(row.has("aiAssessment")).isFalse();
-        assertThat(row.has("nationalityReading")).isFalse();
+        // The candidate read is also a client's read, so the assessment never rides on it.
+        assertThat(firstCandidateOf(projectId).has("aiAssessment")).isFalse();
     }
 
     @Test
@@ -748,19 +738,16 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         model.answerWith(AI_ENRICHMENT);
         String candidateId = handAdded(projectId);
         assertThat(model.lastPrompt()).isNull();
-        mvc.perform(get(candidatesUrl(projectId) + "/" + candidateId + "/nationality-reading")
-                        .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isNoContent());
 
         JsonNode filled = body(mvc.perform(post(candidatesUrl(projectId) + "/" + candidateId + "/background/ai")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andReturn());
 
-        assertThat(filled.get("nationality").asText()).isEqualTo("Emirati");
-        assertThat(filled.get("gender").asText()).isEqualTo("female");
-        assertThat(filled.get("aiInferredFields")).hasSize(4);
-        assertThat(model.prompts()).hasSize(2).allSatisfy(sent ->
+        assertThat(filled.get("nationality").isNull()).isTrue();
+        assertThat(filled.get("gender").isNull()).isTrue();
+        assertThat(filled.get("aiInferredFields")).hasSize(2);
+        assertThat(model.prompts()).hasSize(1).allSatisfy(sent ->
                 assertThat(sent.getUserMessage().getText()).contains("Hand Typed", "Group CFO",
                                 "Met in Riyadh, open to a move", "[email removed]", "[phone removed]")
                         .doesNotContain("hand.typed@example.com", "555", "987654"));
@@ -775,8 +762,8 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("with the workspace's AI switches off, neither gender nor nationality is proposed and Assess is refused")
-    void switchedOffInferencesAreNeitherAskedNorDrafted() throws Exception {
+    @DisplayName("with the workspace's AI switches off, Suggest with AI still proposes years and seniority, Assess is refused")
+    void switchedOffDraftingIsRefused() throws Exception {
         String projectId = mandateWithAiOff("Switched Off Firm");
         competencies(projectId, COMPETENCIES);
         model.answerWith(AI_ENRICHMENT);
@@ -791,10 +778,7 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         assertThat(filled.get("nationality").isNull()).isTrue();
         assertThat(filled.get("aiInferredFields")).extracting(JsonNode::asText)
                 .containsExactlyInAnyOrder("yearsExperience", "seniority");
-        assertThat(model.prompts()).as("the classifier is never asked").hasSize(1);
-        mvc.perform(get(candidatesUrl(projectId) + "/" + candidateId + "/nationality-reading")
-                        .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isNoContent());
+        assertThat(model.prompts()).hasSize(1);
 
         model.reset();
         String refused = codeOf(mvc.perform(post(candidatesUrl(projectId) + "/" + candidateId + "/assessment/ai")
@@ -803,34 +787,6 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
                 .andReturn());
         assertThat(refused).isEqualTo("AI_ASSESSMENT_DISABLED");
         assertThat(model.prompts()).isEmpty();
-    }
-
-    @Test
-    @DisplayName("gender and nationality switched off while the model answers are not written back over the clear")
-    void aSwitchTurnedOffMidRunDropsWhatItCovered() throws Exception {
-        String projectId = mandate("Mid Run Firm");
-        model.answerWith(AI_ENRICHMENT);
-        String candidateId = handAdded(projectId);
-        model.whileNextPromptIsAnswered(() -> db.update("""
-                UPDATE app_lm_workspace SET ai_infer_gender = false, ai_infer_nationality = false
-                WHERE id = (SELECT workspace_id FROM app_lm_project WHERE id = ?::uuid)
-                """, projectId));
-
-        JsonNode filled = body(mvc.perform(post(candidatesUrl(projectId) + "/" + candidateId + "/background/ai")
-                        .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isOk())
-                .andReturn());
-
-        assertThat(model.prompts()).as("both were asked before the switches went off").hasSize(2);
-        assertThat(filled.get("gender").isNull()).isTrue();
-        assertThat(filled.get("nationality").isNull()).isTrue();
-        assertThat(filled.get("aiInferredFields")).extracting(JsonNode::asText)
-                .containsExactlyInAnyOrder("yearsExperience", "seniority");
-        assertThat(db.queryForObject("""
-                SELECT person.ai_nationality_reading IS NULL FROM app_lm_person person
-                JOIN app_lm_project_candidate mapping ON mapping.person_id = person.id
-                WHERE mapping.id = ?::uuid
-                """, Boolean.class, candidateId)).isTrue();
     }
 
     @Test
@@ -911,9 +867,6 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         mvc.perform(post(candidatesUrl(projectId) + "/" + candidateId + "/assessment/ai")
                         .header("Authorization", "Bearer " + clientToken))
                 .andExpect(status().isForbidden());
-        mvc.perform(get(candidatesUrl(projectId) + "/" + candidateId + "/nationality-reading")
-                        .header("Authorization", "Bearer " + clientToken))
-                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -924,15 +877,14 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         model.answerWith(AI_ENRICHMENT);
         String candidateId = capture(projectId, "Sample Person", "sample-profile");
         int enrich = versionOf("candidate-ai-enrich");
-        int classifier = versionOf("candidate-nationality");
         db.update("""
                 UPDATE app_lm_person SET ai_inferred_by = jsonb_build_object(
-                    'gender', jsonb_build_object('promptId', 'candidate-ai-enrich', 'version', ?),
-                    'nationality', jsonb_build_object('promptId', 'candidate-nationality', 'version', ?))
+                    'seniority', jsonb_build_object('promptId', 'candidate-ai-enrich', 'version', ?),
+                    'yearsExperience', jsonb_build_object('promptId', 'candidate-ai-enrich', 'version', ?))
                 WHERE id = (SELECT person_id FROM app_lm_project_candidate WHERE id = ?::uuid)
-                """, enrich, classifier, candidateId);
+                """, enrich, enrich, candidateId);
         long changedBefore = decided("changed", "candidate-ai-enrich", enrich);
-        long acceptedBefore = decided("accepted", "candidate-nationality", classifier);
+        long acceptedBefore = decided("accepted", "candidate-ai-enrich", enrich);
 
         saveProfile(projectId, candidateId, "\"note\":\"Called on Monday\"");
         assertThat(decided("changed", "candidate-ai-enrich", enrich)).as("an unrelated save decides nothing")
@@ -943,15 +895,14 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fullName":"%s","linkedinUrl":"%s","source":"extension","seniority":"%s",
-                                 "nationality":"%s","gender":"male","yearsExperience":%d,"confirmBackground":true}
+                                {"fullName":"%s","linkedinUrl":"%s","source":"extension","seniority":"N-2",
+                                 "yearsExperience":%d,"confirmBackground":true}
                                 """.formatted(row.get("fullName").asText(), row.get("linkedinUrl").asText(),
-                                row.get("seniority").asText(), row.get("nationality").asText(),
                                 row.get("yearsExperience").asInt())))
                 .andExpect(status().isOk());
 
         assertThat(decided("changed", "candidate-ai-enrich", enrich)).isEqualTo(changedBefore + 1);
-        assertThat(decided("accepted", "candidate-nationality", classifier)).isEqualTo(acceptedBefore + 1);
+        assertThat(decided("accepted", "candidate-ai-enrich", enrich)).isEqualTo(acceptedBefore + 1);
         assertThat(db.queryForObject("""
                 SELECT ai_inferred_by IS NULL FROM app_lm_person
                 WHERE id = (SELECT person_id FROM app_lm_project_candidate WHERE id = ?::uuid)
@@ -978,29 +929,12 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
         String candidateId = capture(projectId, "Sample Person", "sample-profile");
 
         saveProfile(projectId, candidateId, "\"note\":\"Called on Monday\"");
-        assertThat(firstCandidateOf(projectId).get("aiInferredFields")).hasSize(4);
+        assertThat(firstCandidateOf(projectId).get("aiInferredFields")).hasSize(2);
 
         saveProfile(projectId, candidateId, "\"confirmBackground\":true");
         JsonNode confirmed = firstCandidateOf(projectId);
         assertThat(confirmed.get("aiInferredFields")).isEmpty();
-        assertThat(confirmed.get("nationality").asText()).isEqualTo("Emirati");
-    }
-
-    @Test
-    @DisplayName("a medium reading is kept as a suggestion on the staff read and leaves nationality empty")
-    void aMediumReadingIsOnlyASuggestion() throws Exception {
-        String projectId = mandate("Medium Reading Firm");
-        enricher.answerWith(RESEARCH);
-        model.answerWith(AI_ENRICHMENT.replace("\"confidence\":\"high\"", "\"confidence\":\"medium\""));
-
-        String candidateId = capture(projectId, "Sample Person", "sample-profile");
-
-        JsonNode row = firstCandidateOf(projectId);
-        assertThat(row.get("nationality").isNull()).isTrue();
-        assertThat(row.get("aiInferredFields")).extracting(JsonNode::asText).doesNotContain("nationality");
-        JsonNode reading = nationalityReadingOf(projectId, candidateId);
-        assertThat(reading.get("category").asText()).isEqualTo("Emirati");
-        assertThat(reading.get("confidence").asText()).isEqualTo("medium");
+        assertThat(confirmed.get("seniority").asText()).isEqualTo("N-1");
     }
 
     @Test
@@ -1069,22 +1003,14 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"fullName":"%s","linkedinUrl":"%s","source":"extension","seniority":"%s",
-                                 "nationality":"%s","gender":"%s","yearsExperience":%d,%s}
+                                 "yearsExperience":%d,%s}
                                 """.formatted(row.get("fullName").asText(), row.get("linkedinUrl").asText(),
-                                row.get("seniority").asText(), row.get("nationality").asText(),
-                                row.get("gender").asText(), row.get("yearsExperience").asInt(), patch)))
+                                row.get("seniority").asText(), row.get("yearsExperience").asInt(), patch)))
                 .andExpect(status().isOk());
     }
 
     private JsonNode scorecardOf(String projectId, String candidateId) throws Exception {
         return body(mvc.perform(get(candidatesUrl(projectId) + "/" + candidateId + "/assessment")
-                        .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isOk())
-                .andReturn());
-    }
-
-    private JsonNode nationalityReadingOf(String projectId, String candidateId) throws Exception {
-        return body(mvc.perform(get(candidatesUrl(projectId) + "/" + candidateId + "/nationality-reading")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andReturn());

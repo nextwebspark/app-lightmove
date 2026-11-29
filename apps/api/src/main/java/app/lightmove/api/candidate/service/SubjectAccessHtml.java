@@ -169,7 +169,7 @@ final class SubjectAccessHtml {
     }
 
     /**
-     * {@code ai_nationality_reading} reads as "AI nationality reading"; an id shown by what it names drops its "ID",
+     * {@code ai_inferred_fields} reads as "AI inferred fields"; an id shown by what it names drops its "ID",
      * so {@code project_id} reads as "Position" and {@code author_user_id} as "Author".
      */
     static String labelOf(String column, boolean named) {

@@ -27,11 +27,11 @@ class PlatformPromptTest {
     private static final String OUTCOMES_IMPORT = "import app.lightmove.api.core.llm.service.PromptOutcomes;";
 
     // Every class that reports a person's decision, and the prompts whose answers it reports. CandidateService
-    // reports the background values Person.inferredBy() names, which enrichment and nationality propose.
+    // reports the background values Person.inferredBy() names, which enrichment proposes.
     private static final Map<String, Set<String>> DECISIONS_REPORTED_BY = Map.of(
             "app/lightmove/api/outreach/service/OutreachEnrollmentService.java", Set.of("outreach-opener"),
             "app/lightmove/api/candidate/service/CandidateService.java",
-            Set.of("candidate-ai-enrich", "candidate-nationality"),
+            Set.of("candidate-ai-enrich"),
             "app/lightmove/api/position/service/PositionSuggestions.java",
             Set.of("position-extract-details", "position-extract-context", "position-extract-reporting",
                     "position-extract-assessment"));

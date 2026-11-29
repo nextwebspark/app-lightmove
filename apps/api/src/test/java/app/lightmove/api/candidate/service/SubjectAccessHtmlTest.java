@@ -10,7 +10,7 @@ class SubjectAccessHtmlTest {
     @Test
     @DisplayName("a column reads as words, and an id shown by what it names drops its ID")
     void labelsReadAsWords() {
-        assertThat(SubjectAccessHtml.labelOf("ai_nationality_reading", false)).isEqualTo("AI nationality reading");
+        assertThat(SubjectAccessHtml.labelOf("ai_inferred_fields", false)).isEqualTo("AI inferred fields");
         assertThat(SubjectAccessHtml.labelOf("linkedin_url", false)).isEqualTo("LinkedIn URL");
         assertThat(SubjectAccessHtml.labelOf("project_id", false)).isEqualTo("Project ID");
         assertThat(SubjectAccessHtml.labelOf("project_id", true)).isEqualTo("Position");

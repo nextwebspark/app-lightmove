@@ -15,7 +15,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * The background proposal's eval: a profile missing its seniority, labelled with the level the person holds. The
- * prompt proposes gender and years of experience too; only the level has a labelled set.
+ * prompt proposes years of experience too; only the level has a labelled set.
  */
 @Component
 @RequiredArgsConstructor

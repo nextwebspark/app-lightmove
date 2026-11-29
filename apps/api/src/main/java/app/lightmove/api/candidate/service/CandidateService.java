@@ -19,7 +19,6 @@ import app.lightmove.api.candidate.dto.SaveCandidateRequest;
 import app.lightmove.api.candidate.dto.UpdateCandidateContactsRequest;
 import app.lightmove.api.candidate.dto.UpdateCandidateStatusRequest;
 import app.lightmove.api.candidate.dto.UpdateCandidateTriageStatusRequest;
-import app.lightmove.api.candidate.model.AiBackgroundSource;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidateAdded;
 import app.lightmove.api.candidate.model.CandidateStatusChanged;
@@ -42,7 +41,6 @@ import app.lightmove.api.candidate.model.ResearchedFiling;
 import app.lightmove.api.candidate.model.FoundEmails;
 import app.lightmove.api.candidate.model.FoundPhones;
 import app.lightmove.api.candidate.model.InferredBackground;
-import app.lightmove.api.candidate.model.NationalityReading;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonPhoto;
 import app.lightmove.api.candidate.model.PipelineCatalog;
@@ -60,6 +58,7 @@ import app.lightmove.api.core.config.CompanyListSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
+import app.lightmove.api.core.llm.model.PromptVersionRef;
 import app.lightmove.api.core.llm.service.PromptOutcomes;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
@@ -78,8 +77,6 @@ import app.lightmove.api.triagecompany.dto.TriageCompanyResponse;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.FiledCompany;
 import app.lightmove.api.triagecompany.service.TriageCompanyService;
-import app.lightmove.api.workspace.model.WorkspaceAiControls;
-import app.lightmove.api.workspace.service.WorkspaceAiControlsReader;
 import app.lightmove.api.workspace.service.WorkspaceSettingsService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
@@ -142,7 +139,6 @@ public class CandidateService {
     private final CandidateSearchService searches;
     private final CandidateRemoval removal;
     private final SuppressionGate suppression;
-    private final WorkspaceAiControlsReader aiControls;
     private final WorkspaceSettingsService workspaceSettings;
     private final LookedUpResearch lookedUp;
     private final CorrectedProfileResearch correctedProfiles;
@@ -160,7 +156,7 @@ public class CandidateService {
                             PersonEmployerResolver employerResolver,
                             UserRepository users, CandidateSearchService searches,
                             CandidateRemoval removal, SuppressionGate suppression,
-                            WorkspaceAiControlsReader aiControls, WorkspaceSettingsService workspaceSettings,
+                            WorkspaceSettingsService workspaceSettings,
                             LookedUpResearch lookedUp, CorrectedProfileResearch correctedProfiles,
                             PersonVendorRecordStore vendorRecords, PromptOutcomes promptOutcomes,
                             LightMoveProperties properties) {
@@ -186,7 +182,6 @@ public class CandidateService {
         this.searches = searches;
         this.removal = removal;
         this.suppression = suppression;
-        this.aiControls = aiControls;
         this.workspaceSettings = workspaceSettings;
         this.lookedUp = lookedUp;
         this.correctedProfiles = correctedProfiles;
@@ -909,43 +904,16 @@ public class CandidateService {
         });
     }
 
-    /** The nationality classifier's last reading, staff-only — never carried on {@link CandidateResponse}. */
-    @Transactional(readOnly = true)
-    public Optional<NationalityReading> nationalityReadingOf(UUID workspaceId, UUID projectId, UUID candidateId) {
-        projects.requireInWorkspace(projectId, workspaceId);
-        return Optional.ofNullable(candidates.requireInProject(candidateId, projectId).getPerson()
-                .getAiNationalityReading());
-    }
-
-    /** Whether the classifier has answered for this executive, so an automatic run never asks it twice. */
-    @Transactional(readOnly = true)
-    public boolean hasNationalityReading(UUID projectId, UUID candidateId) {
-        return candidates.findByIdAndProjectId(candidateId, projectId)
-                .map(candidate -> candidate.getPerson().getAiNationalityReading() != null)
-                .orElse(false);
-    }
-
     /**
-     * The AI's background proposals: whichever of gender, years and seniority are still empty, and the nationality
-     * reading. Both are the person's. {@code REQUIRES_NEW} for {@link #applyResearch}'s reason; a racing drawer edit
-     * wins by {@code @Version}, and the caller asks again over the fresh row. The workspace's switches are read
-     * again here, before the person is loaded: one turned off while the model was answering drops its half (#922).
+     * The AI's background proposals: whichever of years and seniority are still empty, the person's. {@code REQUIRES_NEW}
+     * for {@link #applyResearch}'s reason; a racing drawer edit wins by {@code @Version}, and the caller asks again over
+     * the fresh row.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public CandidateResponse applyAiBackground(UUID workspaceId, UUID projectId, UUID candidateId, UUID requestedBy,
-                                               InferredBackground background, NationalityReading reading,
-                                               AiBackgroundSource source) {
-        WorkspaceAiControls controls = aiControls.aiControlsHeldForWrite(workspaceId);
-        InferredBackground allowedBackground = background == null || controls.inferGender()
-                ? background : background.withoutGender();
-        NationalityReading allowedReading = controls.inferNationality() ? reading : null;
+    public CandidateResponse applyAiBackground(UUID projectId, UUID candidateId, UUID requestedBy,
+                                               InferredBackground background, PromptVersionRef answeredBy) {
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
-        Person person = candidate.getPerson();
-        boolean filled = allowedBackground != null && person.proposeBackground(allowedBackground, source.background());
-        if (allowedReading != null) {
-            person.recordNationalityReading(allowedReading, source.nationality());
-        }
-        if (filled || allowedReading != null) {
+        if (candidate.getPerson().proposeBackground(background, answeredBy)) {
             activity.record(candidate, requestedBy, PersonActivityKind.AI_ASSESSED,
                     PersonActivityDetails.of("scope", AiRunScope.BACKGROUND));
             stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);

@@ -67,13 +67,7 @@ public class Workspace extends BaseEntity {
     @Column(name = "calendar_sync", nullable = false, length = 16)
     private CalendarSync calendarSync = CalendarSync.RECALL;
 
-    /** #922's four switches (V216): off for a workspace founded since, on for the ones that existed before. */
-    @Column(name = "ai_infer_gender", nullable = false)
-    private boolean aiInferGender;
-
-    @Column(name = "ai_infer_nationality", nullable = false)
-    private boolean aiInferNationality;
-
+    /** #922's switches (V216): off for a workspace founded since, on for the ones that existed before. */
     @Column(name = "ai_draft_assessments", nullable = false)
     private boolean aiDraftAssessments;
 
@@ -222,7 +216,7 @@ public class Workspace extends BaseEntity {
     }
 
     public WorkspaceAiControls getAiControls() {
-        return new WorkspaceAiControls(aiInferGender, aiInferNationality, aiDraftAssessments, aiEnrichAutomatically);
+        return new WorkspaceAiControls(aiDraftAssessments, aiEnrichAutomatically);
     }
 
     /** The one write of the external-write switches, so every change passes the audited path that calls it. */
@@ -234,8 +228,6 @@ public class Workspace extends BaseEntity {
     /** The one write of the AI switches, so every change passes the audited path that calls it. */
     public void changeAiControls(WorkspaceAiControls controls) {
         Objects.requireNonNull(controls, "controls");
-        this.aiInferGender = controls.inferGender();
-        this.aiInferNationality = controls.inferNationality();
         this.aiDraftAssessments = controls.draftAssessments();
         this.aiEnrichAutomatically = controls.enrichAutomatically();
     }

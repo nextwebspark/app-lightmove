@@ -100,7 +100,8 @@ class PublicApiReadIntegrationTest extends FlowTestSupport {
                                  "note":"Prefers a call after six"}""".formatted(companyId)))
                 .andExpect(status().isCreated());
         db.update("""
-                update app_lm_person set gender = 'FEMALE', nationality = 'Emirati', ai_inferred_fields = '["nationality"]'
+                update app_lm_person set gender = 'FEMALE', nationality = 'Emirati', seniority_level = 'N_MINUS_1',
+                    ai_inferred_fields = '["seniority"]'
                 where workspace_id = (select workspace_id from app_lm_project where id = ?::uuid)""", projectId);
         String url = PROJECTS + "/" + projectId + "/candidates";
 
@@ -122,7 +123,8 @@ class PublicApiReadIntegrationTest extends FlowTestSupport {
                  "candidates.demographics:read"]}"""),
                 url, 200).at("/data/0");
         assertThat(full.get("gender").asText()).isEqualTo("female");
-        assertThat(full.get("nationality").isNull()).as("still the model's unconfirmed guess").isTrue();
+        assertThat(full.get("nationality").asText()).isEqualTo("Emirati");
+        assertThat(full.get("seniority").isNull()).as("still the model's unconfirmed guess").isTrue();
         assertThat(full.at("/contacts/emails/0/address").asText()).isEqualTo("layla@acwa.example");
         assertThat(full.at("/contacts/emails/0/kind").asText()).isEqualTo("work");
         assertThat(full.at("/contacts/phones/0/number").asText()).isEqualTo("+971 50 123 4567");

@@ -30,7 +30,7 @@ import tools.jackson.databind.JsonNode;
 @RequiredArgsConstructor
 class PersonSubjectAccessRecords implements SubjectAccessContributor {
 
-    private static final Set<String> BACKGROUND_KEYS = Set.of("gender", "yearsExperience", "seniority");
+    private static final Set<String> BACKGROUND_KEYS = Set.of("yearsExperience", "seniority");
 
     private final RowSnapshotReader rows;
     private final NamedParameterJdbcTemplate jdbc;
@@ -116,9 +116,6 @@ class PersonSubjectAccessRecords implements SubjectAccessContributor {
                                        List<Map<String, Object>> scorecards, List<Map<String, Object>> timeline) {
         Set<AiUse> uses = EnumSet.noneOf(AiUse.class);
         for (Map<String, Object> row : concat(person, positions)) {
-            if (row.get("ai_nationality_reading") != null || inferred(row).contains("nationality")) {
-                uses.add(AiUse.NATIONALITY);
-            }
             if (inferred(row).stream().anyMatch(BACKGROUND_KEYS::contains)) {
                 uses.add(AiUse.BACKGROUND);
             }
@@ -137,8 +134,8 @@ class PersonSubjectAccessRecords implements SubjectAccessContributor {
 
     /**
      * The flag in {@code ai_inferred_fields} goes once a researcher confirms or changes the value, but the run's
-     * timeline line stays, so a value the model proposed is still explained after it was confirmed. The line is
-     * written for a nationality reading alone too: naming the background model then over-explains, never hides.
+     * timeline line stays, so a value the model proposed is still explained after it was confirmed. A line written
+     * before #1468 for a nationality reading alone names the background model too: that over-explains, never hides.
      */
     private static boolean isBackgroundRun(Map<String, Object> line) {
         return PersonActivityKind.AI_ASSESSED.name().equals(line.get("kind"))

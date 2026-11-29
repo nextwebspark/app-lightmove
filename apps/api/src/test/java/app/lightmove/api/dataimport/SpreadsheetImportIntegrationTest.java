@@ -709,26 +709,27 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
         String admin = adminOf("Import Over AI Value Firm");
         String projectId = project(admin);
         importFile(admin, projectId, """
-                Company,Full Name,Job Title,Gender
-                ACWA Power,Layla Haddad,CFO,Female
+                Company,Full Name,Job Title,Seniority
+                ACWA Power,Layla Haddad,CFO,N-1
                 """);
         int version = db.queryForObject("SELECT version FROM app_lm_platform_prompt_label "
                 + "WHERE prompt_id = 'candidate-ai-enrich' AND label = 'production'", Integer.class);
         String candidateId = candidates(admin, projectId).get("candidates").get(0).get("id").asText();
         db.update("""
-                UPDATE app_lm_person SET ai_inferred_fields = '["gender"]', ai_inferred_by = jsonb_build_object(
-                    'gender', jsonb_build_object('promptId', 'candidate-ai-enrich', 'version', ?))
+                UPDATE app_lm_person SET ai_inferred_fields = '["seniority"]', ai_inferred_by = jsonb_build_object(
+                    'seniority', jsonb_build_object('promptId', 'candidate-ai-enrich', 'version', ?))
                 WHERE id = (SELECT person_id FROM app_lm_project_candidate WHERE id = ?::uuid)
                 """, version, candidateId);
         long decidedBefore = decisionsOn("candidate-ai-enrich", version);
 
         JsonNode second = importFile(admin, projectId, """
-                Company,Full Name,Job Title,Gender
-                ACWA Power,Layla Haddad,CFO,Male
+                Company,Full Name,Job Title,Seniority
+                ACWA Power,Layla Haddad,CFO,C-Suite
                 """);
 
         assertThat(second.get("candidatesUpdated").asInt()).isEqualTo(1);
-        assertThat(candidates(admin, projectId).get("candidates").get(0).get("gender").asText()).isEqualTo("male");
+        assertThat(candidates(admin, projectId).get("candidates").get(0).get("seniority").asText())
+                .isEqualTo("C-Suite");
         assertThat(decisionsOn("candidate-ai-enrich", version)).isEqualTo(decidedBefore);
     }
 

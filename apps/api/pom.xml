@@ -18,8 +18,8 @@
 
 	<properties>
 		<java.version>21</java.version>
-		<!-- Surefire's own user property: the golden-set eval calls the real model, so `./mvnw test` skips
-		     it. Run it with `-Dgroups=eval -DexcludedGroups=` (see NationalityEval). pdf-converter builds the
+		<!-- Surefire's own user property: the offline evals call the real model, so `./mvnw test` skips
+		     them. Run one with `-Dgroups=eval -DexcludedGroups=` (see docs/eval/README.md). pdf-converter builds the
 		     converter image and fetches its fonts: `-Dgroups=pdf-converter -DexcludedGroups=`. -->
 		<excludedGroups>eval,pdf-converter</excludedGroups>
 		<bucket4j.version>8.14.0</bucket4j.version>

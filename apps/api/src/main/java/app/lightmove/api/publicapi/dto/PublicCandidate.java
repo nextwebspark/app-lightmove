@@ -10,9 +10,9 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 /**
- * An executive as a key reads them. A background value a model proposed and no researcher has since
- * confirmed (seniority, nationality, gender, years of experience) is sent as null: outside the product
- * there is no badge to say it is a guess. Gender and nationality leave only under their own scope.
+ * An executive as a key reads them. A seniority or years of experience a model proposed and no researcher has
+ * since confirmed is sent as null: outside the product there is no badge to say it is a guess. Gender and
+ * nationality are only ever a person's (#1468), and leave only under their own scope.
  */
 @Schema(name = "Candidate", description = "An executive a position has mapped. Seniority, nationality, gender and "
         + "years of experience are null until a person has recorded or confirmed them; nationality and gender are "
@@ -77,8 +77,8 @@ public record PublicCandidate(
                 candidate.status(), candidate.statusLabel(), candidate.statusOutOfProcess(),
                 PublicPipelineStage.of(candidate.pipelineStage()),
                 candidate.linkedinUrl(), candidate.locationCity(), candidate.locationCountry(),
-                withDemographics ? recorded(proposed, BackgroundField.NATIONALITY, candidate.nationality()) : null,
-                withDemographics ? recorded(proposed, BackgroundField.GENDER, candidate.gender()) : null,
+                withDemographics ? candidate.nationality() : null,
+                withDemographics ? candidate.gender() : null,
                 recorded(proposed, BackgroundField.YEARS_EXPERIENCE, candidate.yearsExperience()),
                 candidate.summary(),
                 candidate.career().stream()

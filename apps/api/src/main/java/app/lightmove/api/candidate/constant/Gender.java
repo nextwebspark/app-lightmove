@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 
 /**
- * An executive's gender for the diversity chapter, recorded or AI-proposed (flagged in {@code aiInferredFields}).
+ * An executive's gender for the diversity chapter, as a person recorded it; the AI never proposes one (#1468).
  * Null is "nobody said", not {@link #OTHER}; they are counted apart.
  */
 @Getter

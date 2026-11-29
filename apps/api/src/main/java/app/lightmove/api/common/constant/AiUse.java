@@ -17,30 +17,14 @@ import org.jspecify.annotations.Nullable;
 @RequiredArgsConstructor
 public enum AiUse {
 
-    NATIONALITY("candidate-nationality-system.st", "Nationality reading",
-            "A language model reads your LinkedIn profile (career, education and languages, oldest first) with the"
-                    + " notes and documents the team holds on you, contact details taken out, and places your"
-                    + " nationality in one of eleven groups: the six Gulf states by name, Western expat, South Asian,"
-                    + " Asian, Arab expat (non-GCC) and Other expat; or it answers Unknown. Where you live or work, a"
-                    + " Gulf employer, a regional business school, a photo, appearance, religion or any inferred"
-                    + " ethnicity are never counted as evidence. A Gulf nationality needs positive evidence, a name"
-                    + " alone gives low confidence at most, and conflicting signals give Unknown. The model answers"
-                    + " with a confidence and the evidence for and against, kept whole on your record. Only a"
-                    + " high-confidence reading fills the field, marked as the AI's until a consultant changes it; a"
-                    + " medium or low one is only a suggestion a consultant may accept. It runs only while the"
-                    + " workspace holding your record has nationality inference switched on; switching it off clears"
-                    + " every reading and every value the AI filled that no consultant had confirmed."),
-
-    BACKGROUND("candidate-ai-enrich-system.st", "Background proposals: gender, years of experience, seniority",
+    BACKGROUND("candidate-ai-enrich-system.st", "Background proposals: years of experience, seniority",
             "When one of these is missing from your record, a language model reads your LinkedIn profile with the"
                     + " team's notes and documents on you, contact details taken out, and proposes its most probable"
-                    + " value: gender from your first name and any pronouns in the profile; years of experience from"
-                    + " your earliest dated role or your graduation year; and the level of your current role (Board,"
-                    + " C-Suite, N-1, N-2 or N-3) from your title, the size of your employer and your career. A value"
-                    + " already on your record is never replaced, and each proposal is marked as the AI's until a"
-                    + " consultant confirms or changes it. Gender is proposed only while the workspace holding your"
-                    + " record has gender inference switched on; switching it off clears every gender the AI filled"
-                    + " that no consultant had confirmed."),
+                    + " value: years of experience from your earliest dated role or your graduation year; and the level"
+                    + " of your current role (Board, C-Suite, N-1, N-2 or N-3) from your title, the size of your"
+                    + " employer and your career. A value already on your record is never replaced, and each proposal"
+                    + " is marked as the AI's until a consultant confirms or changes it. A language model never"
+                    + " proposes your nationality or your gender."),
 
     ASSESSMENT_DRAFT("candidate-scorecard-draft-system.st", "Assessment draft",
             "When a consultant asks for it, a language model drafts the consultant's assessment of you against one"
