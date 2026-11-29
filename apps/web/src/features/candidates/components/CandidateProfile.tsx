@@ -49,6 +49,7 @@ import type { DocumentScope } from "../api/documentsApi";
 import type {
   Candidate,
   CandidatePhone,
+  PersonBackground,
   PersonDocument,
   PersonDocumentVersion,
   PersonNoteKind,
@@ -324,8 +325,9 @@ export function CandidateProfile({
   const { countries } = useCountries();
   const nationalityName = (code: string | null) =>
     code === null ? null : (countries.find((country) => country.code === code)?.name ?? code);
+  const backgroundKey = candidatesApi.BACKGROUND_KEY(projectId, candidate.id);
   const saveBackground = async (parsed: Parameters<typeof backgroundChoicesOf>[0]) => {
-    const held = background.data;
+    const held = queryClient.getQueryData<PersonBackground>(backgroundKey) ?? background.data;
     if (!held) return;
     const chosen = backgroundChoicesOf(parsed);
     if (
@@ -335,10 +337,13 @@ export function CandidateProfile({
     ) {
       return;
     }
-    await candidatesApi.saveBackground(projectId, candidate.id, { ...chosen, version: held.version });
+    const saved = await candidatesApi.saveBackground(projectId, candidate.id, { ...chosen, version: held.version });
+    // Held at once, not on the profile save's success: a retry after that save fails must compare against and send
+    // the version this write moved on to, or it answers PERSON_BACKGROUND_STALE every time.
+    queryClient.setQueryData(backgroundKey, saved);
   };
   const finishBackground = (saved: Candidate) => {
-    void queryClient.invalidateQueries({ queryKey: candidatesApi.BACKGROUND_KEY(projectId, candidate.id) });
+    void queryClient.invalidateQueries({ queryKey: backgroundKey });
     finish(saved);
   };
 

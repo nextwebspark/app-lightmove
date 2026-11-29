@@ -1227,6 +1227,48 @@ describe("CandidateDrawer", () => {
       .toBeInTheDocument();
   });
 
+  it("keeps the version a background write moved on to, so a retry after a failed profile save is not stale", async () => {
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: null,
+      nationality: null,
+      gender: null,
+      version: 4,
+    });
+    vi.mocked(candidatesApi.saveBackground)
+      .mockResolvedValueOnce({ localNational: "uae_national", nationality: null, gender: "male", version: 5 })
+      .mockResolvedValueOnce({ localNational: "uae_national", nationality: null, gender: "female", version: 6 });
+    const failed = new ApiRequestError({ code: "INTERNAL_ERROR", detail: "boom", status: 500, correlationId: "x" });
+    vi.mocked(candidatesApi.updateCandidate)
+      .mockRejectedValueOnce(failed)
+      .mockRejectedValueOnce(failed)
+      .mockResolvedValueOnce(yasmin);
+    renderDrawer({ candidate: yasmin, company: null });
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /Edit background/i })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: /Edit background/i }));
+    await userEvent.selectOptions(screen.getByLabelText(/^Local national/i), "UAE national");
+    await userEvent.selectOptions(screen.getByLabelText(/^Gender/i), "Male");
+    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalledTimes(1));
+
+    // The background is already saved, so a retry of the same values writes it no second time...
+    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalledTimes(2));
+    expect(candidatesApi.saveBackground).toHaveBeenCalledTimes(1);
+
+    // ...and a change made in the form still open is sent on the version that write moved on to.
+    await userEvent.selectOptions(screen.getByLabelText(/^Gender/i), "Female");
+    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(candidatesApi.saveBackground).mock.calls[1][2]).toEqual({
+      localNational: "uae_national",
+      nationality: null,
+      gender: "female",
+      version: 5,
+    });
+    expect(await screen.findByText("Background saved")).toBeInTheDocument();
+  });
+
   it("writes a note about this position by default, and lists it with its author", async () => {
     const written: PersonNote = {
       id: "n1",
