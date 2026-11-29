@@ -1,4 +1,6 @@
 package app.lightmove.api.report.dto;
 
-/** One seniority level's local-national split, which the localisation feasibility checker reads. */
-public record LocalNationalLevelDto(String level, LocalNationalSplitDto split) {}
+import java.util.List;
+
+/** One level's local-national split, or the fold of {@code foldedLevels}, each too small to show alone. */
+public record LocalNationalLevelDto(String level, LocalNationalSplitDto split, List<String> foldedLevels) {}

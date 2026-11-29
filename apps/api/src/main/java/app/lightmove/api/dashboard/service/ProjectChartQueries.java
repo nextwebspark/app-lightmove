@@ -28,6 +28,7 @@ import app.lightmove.api.report.dto.TalentHubDto;
 import app.lightmove.api.report.dto.TeamPerformanceDto;
 import app.lightmove.api.report.dto.WeeklyCountDto;
 import app.lightmove.api.report.service.ReportService;
+import app.lightmove.api.report.service.SmallGroups;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -52,7 +53,7 @@ import org.springframework.stereotype.Component;
 class ProjectChartQueries {
 
     static final int EXECUTIVE_CAP = 5_000;
-    static final int SMALLEST_SHOWN_GROUP = 3;
+    static final int SMALLEST_SHOWN_GROUP = SmallGroups.SMALLEST_SHOWN;
 
     private final ReportService reports;
     private final CandidateService candidates;
@@ -292,9 +293,7 @@ class ProjectChartQueries {
 
     /**
      * Counts only a gender a person recorded, read through {@code PersonBackgroundService}, which leaves out one still
-     * flagged as the AI's. A level is held back and zeroed when it has fewer than {@value #SMALLEST_SHOWN_GROUP}
-     * recorded or when any gender in it counts fewer than that, so nobody can be singled out of a small group — two men
-     * and one woman would otherwise name the woman.
+     * flagged as the AI's. A level is held back and zeroed under {@link SmallGroups}' rule, the report's own.
      */
     private ChartResult genderByLevel(ChartQueryContext context, Map<String, String> options) {
         List<CandidateResponse> everyone = executives(context).candidates();
@@ -313,7 +312,7 @@ class ProjectChartQueries {
                 .filter(executive -> level.equals(ChartLabels.orNotRecorded(executive.seniority()))
                         && genderOf.apply(executive) == gender)
                 .count()).toList()).toList();
-        List<Boolean> suppressed = counts.stream().map(ProjectChartQueries::tooSmallToShow).toList();
+        List<Boolean> suppressed = counts.stream().map(SmallGroups::tooSmallToShow).toList();
         List<ChartSeries> series = new ArrayList<>();
         for (int column = 0; column < genders.size(); column++) {
             List<Double> values = new ArrayList<>();
@@ -325,12 +324,6 @@ class ProjectChartQueries {
         return ChartResult.matrix("Level", levels, series, suppressed, true,
                 "A level where any group has fewer than " + SMALLEST_SHOWN_GROUP
                         + " recorded is hidden, so no one can be singled out.");
-    }
-
-    private static boolean tooSmallToShow(List<Long> genderCounts) {
-        long total = genderCounts.stream().mapToLong(Long::longValue).sum();
-        return total < SMALLEST_SHOWN_GROUP
-                || genderCounts.stream().anyMatch(count -> count > 0 && count < SMALLEST_SHOWN_GROUP);
     }
 
     private ChartResult executivesPerResearcher(ChartQueryContext context, Map<String, String> options) {

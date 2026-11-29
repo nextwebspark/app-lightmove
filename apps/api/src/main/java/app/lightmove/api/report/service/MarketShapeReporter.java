@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -107,8 +109,8 @@ class MarketShapeReporter {
         Tally<String> headcount = new Tally<>();
         int unlocated = 0;
         for (ExecutiveRow row : executives) {
-            String country = Countries.nameOf(row.executive().locationCountry());
-            if (country == null || country.isBlank()) {
+            String country = countryOf(row);
+            if (country == null) {
                 unlocated++;
                 continue;
             }
@@ -116,11 +118,51 @@ class MarketShapeReporter {
             headcount.add(country);
         }
         List<String> leading = headcount.top(caps.maxHubs());
+        DemographicGroups local = DemographicGroups.of(executives, DemographicGroups::localNationalCells);
+        DemographicGroups gender = DemographicGroups.of(executives, DemographicGroups::genderCells);
+        Set<String> showingGcc = sharesShown(leading, executives, local, DemographicGroups::gccCells);
+        Set<String> showingGender = sharesShown(leading, executives, gender, DemographicGroups::genderCells);
         Map<PlaceKey, GeoPoint> points = pointsFor(leading);
         List<TalentHubDto> hubs = leading.stream()
-                .map(country -> hub(country, byCountry.get(country), currency, points))
+                .map(country -> hub(country, byCountry.get(country), currency, points,
+                        showingGcc.contains(country) ? local : null, showingGender.contains(country) ? gender : null))
                 .toList();
         return new Hubs(hubs, headcount.outside(leading), unlocated);
+    }
+
+    /**
+     * The hubs whose share of one background value may be shown. Only executives whose level chapter four shows alone
+     * are counted, and a hub needs every level's cell inside it to clear {@link SmallGroups}' rule: with the levels'
+     * own splits on the page, a lone VP in a hub of three female directors would otherwise be named. What no shown
+     * hub holds — the hubs left out, the tail and the unlocated — must clear it per level too, or the smallest shown
+     * hub joins it, since the levels minus the hubs would give it back.
+     */
+    private static Set<String> sharesShown(List<String> leading, List<ExecutiveRow> executives,
+                                           DemographicGroups groups, Function<List<ExecutiveRow>, long[]> cellsOf) {
+        List<ExecutiveRow> counted = executives.stream().filter(groups::isInGroupShownAlone).toList();
+        Map<String, List<ExecutiveRow>> byHub = counted.stream()
+                .filter(row -> countryOf(row) != null)
+                .collect(Collectors.groupingBy(MarketShapeReporter::countryOf));
+        List<String> shown = new ArrayList<>(leading.stream()
+                .filter(country -> clearsEveryLevel(byHub.getOrDefault(country, List.of()), cellsOf))
+                .toList());
+        while (!shown.isEmpty() && !clearsEveryLevel(counted.stream()
+                .filter(row -> !shown.contains(countryOf(row)))
+                .toList(), cellsOf)) {
+            shown.removeLast();
+        }
+        return Set.copyOf(shown);
+    }
+
+    private static boolean clearsEveryLevel(List<ExecutiveRow> rows, Function<List<ExecutiveRow>, long[]> cellsOf) {
+        Map<Optional<Seniority>, List<ExecutiveRow>> byLevel = rows.stream()
+                .collect(Collectors.groupingBy(row -> Optional.ofNullable(row.seniority())));
+        return byLevel.values().stream().noneMatch(here -> SmallGroups.tooSmallToShow(cellsOf.apply(here)));
+    }
+
+    private static String countryOf(ExecutiveRow row) {
+        String country = Countries.nameOf(row.executive().locationCountry());
+        return country == null || country.isBlank() ? null : country;
     }
 
     /**
@@ -136,23 +178,31 @@ class MarketShapeReporter {
         return places.isEmpty() ? Map.of() : geocoding.resolve(places).points();
     }
 
+    /** {@code local} and {@code gender} are null where the hub's share of each is held back. */
     private TalentHubDto hub(String country, List<ExecutiveRow> here, String currency,
-                             Map<PlaceKey, GeoPoint> points) {
+                             Map<PlaceKey, GeoPoint> points, DemographicGroups local, DemographicGroups gender) {
         List<LevelCountDto> depth = Arrays.stream(Seniority.values())
                 .map(level -> new LevelCountDto(level.value(),
                         (int) here.stream().filter(row -> row.seniority() == level).count()))
                 .filter(count -> count.count() > 0)
                 .toList();
         int interested = (int) here.stream().filter(ExecutiveRow::isInterestedOrLater).count();
-        int gccNationals = (int) here.stream()
-                .filter(row -> row.localNational() != null && row.localNational().gcc())
-                .count();
-        int localNationalConfirmed = (int) here.stream().filter(row -> row.localNational() != null).count();
-        int female = (int) here.stream().filter(row -> row.gender() == Gender.FEMALE).count();
-        int recordedGender = (int) here.stream().filter(row -> row.gender() != null).count();
+        List<ExecutiveRow> localCounted = local == null ? List.of()
+                : here.stream().filter(local::isInGroupShownAlone).toList();
+        List<ExecutiveRow> genderCounted = gender == null ? List.of()
+                : here.stream().filter(gender::isInGroupShownAlone).toList();
         return new TalentHubDto(country, here.size(), depth,
-                employersOf(here, caps.maxEmployersPerHub()), interested, gccNationals, localNationalConfirmed,
-                female, recordedGender, medianPackageOf(here, currency), pointOf(country, points));
+                employersOf(here, caps.maxEmployersPerHub()), interested,
+                local == null ? null : count(localCounted, row -> row.localNational() != null
+                        && row.localNational().gcc()),
+                local == null ? null : count(localCounted, row -> row.localNational() != null),
+                gender == null ? null : count(genderCounted, row -> row.gender() == Gender.FEMALE),
+                gender == null ? null : count(genderCounted, row -> row.gender() != null),
+                medianPackageOf(here, currency), pointOf(country, points));
+    }
+
+    private static int count(List<ExecutiveRow> rows, Predicate<ExecutiveRow> test) {
+        return (int) rows.stream().filter(test).count();
     }
 
     /** The middle disclosed package here, in the brief's currency. Another currency is left out, never converted. */

@@ -3,8 +3,8 @@
     "genderByLevel" : [ ],
     "genderHeldBack" : 2,
     "genderRecorded" : {
-      "female" : 1,
-      "male" : 1,
+      "female" : 0,
+      "male" : 0,
       "other" : 0
     },
     "genderUnrecorded" : 1,
@@ -14,31 +14,14 @@
       "other" : 0
     },
     "levels" : [ "C-Suite", "N-1" ],
-    "localNationalByLevel" : [ {
-      "level" : "C-Suite",
-      "split" : {
-        "ksaNationals" : 1,
-        "notConfirmed" : 0,
-        "notLocalNationals" : 0,
-        "otherGccNationals" : 0,
-        "uaeNationals" : 0
-      }
-    }, {
-      "level" : "N-1",
-      "split" : {
-        "ksaNationals" : 0,
-        "notConfirmed" : 0,
-        "notLocalNationals" : 1,
-        "otherGccNationals" : 0,
-        "uaeNationals" : 0
-      }
-    } ],
+    "localNationalByLevel" : [ ],
+    "localNationalHeldBack" : 3,
     "localNationals" : {
-      "ksaNationals" : 1,
+      "ksaNationals" : 0,
       "notConfirmed" : 0,
-      "notLocalNationals" : 1,
+      "notLocalNationals" : 0,
       "otherGccNationals" : 0,
-      "uaeNationals" : 1
+      "uaeNationals" : 0
     },
     "nationalities" : [ {
       "countries" : 3,
@@ -47,6 +30,7 @@
       "nationality" : "Other / fewer than 3",
       "total" : 3
     } ],
+    "nationalityHeldBack" : 0,
     "nationalityUnrecorded" : 0,
     "otherGroupLabel" : "Other / fewer than 3",
     "smallestGroup" : 3
@@ -115,13 +99,13 @@
         "level" : "C-Suite"
       } ],
       "employers" : [ "Golden Contract Foods" ],
-      "female" : 1,
-      "gccNationals" : 1,
+      "female" : 0,
+      "gccNationals" : 0,
       "interested" : 1,
-      "localNationalConfirmed" : 1,
+      "localNationalConfirmed" : 0,
       "medianPackage" : 370000,
       "point" : null,
-      "recordedGender" : 1
+      "recordedGender" : 0
     }, {
       "count" : 1,
       "country" : "United Arab Emirates",
@@ -133,19 +117,19 @@
       "female" : 0,
       "gccNationals" : 0,
       "interested" : 0,
-      "localNationalConfirmed" : 1,
+      "localNationalConfirmed" : 0,
       "medianPackage" : null,
       "point" : null,
-      "recordedGender" : 1
+      "recordedGender" : 0
     }, {
       "count" : 1,
       "country" : "Oman",
       "depth" : [ ],
       "employers" : [ "Somewhere Untriaged" ],
       "female" : 0,
-      "gccNationals" : 1,
+      "gccNationals" : 0,
       "interested" : 0,
-      "localNationalConfirmed" : 1,
+      "localNationalConfirmed" : 0,
       "medianPackage" : null,
       "point" : null,
       "recordedGender" : 0

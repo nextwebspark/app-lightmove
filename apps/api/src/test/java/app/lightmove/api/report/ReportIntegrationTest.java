@@ -1,6 +1,7 @@
 package app.lightmove.api.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -148,8 +149,10 @@ class ReportIntegrationTest extends FlowTestSupport {
         assertThat(market.get("hubs")).hasSize(3);
         assertThat(market.at("/hubs/0/country").asText()).isEqualTo("Saudi Arabia");
         assertThat(market.at("/hubs/0/interested").asInt()).isEqualTo(1);
-        assertThat(market.at("/hubs/0/gccNationals").asInt()).isEqualTo(1);
-        assertThat(market.at("/hubs/0/localNationalConfirmed").asInt()).isEqualTo(1);
+        // Yasmin's level is held back in chapter four, so no hub's share counts her either.
+        assertThat(market.at("/hubs/0/gccNationals").asInt()).isZero();
+        assertThat(market.at("/hubs/0/localNationalConfirmed").asInt()).isZero();
+        assertThat(market.at("/hubs/0/recordedGender").asInt()).isZero();
         assertThat(market.at("/hubs/2/country").asText()).isEqualTo("Oman");
         assertThat(market.at("/hubs/2/count").asInt()).isEqualTo(1);
         assertThat(market.get("unlocated").asInt()).isZero();
@@ -171,12 +174,13 @@ class ReportIntegrationTest extends FlowTestSupport {
         assertThat(remuneration.at("/disclosures/0/status").asText()).isEqualTo("interested");
         assertThat(remuneration.get("otherCurrency").asInt()).isEqualTo(1);
 
-        // Diversity: what the team recorded, every group of one folded or held back.
+        // Diversity: what the team recorded, every group of one folded or held back, and no total counting them.
         JsonNode diversity = report.get("diversity");
-        assertThat(diversity.at("/localNationals/uaeNationals").asInt()).isEqualTo(1);
-        assertThat(diversity.at("/localNationals/ksaNationals").asInt()).isEqualTo(1);
-        assertThat(diversity.at("/localNationals/notLocalNationals").asInt()).isEqualTo(1);
-        assertThat(diversity.at("/localNationals/notConfirmed").asInt()).isZero();
+        assertThat(diversity.get("localNationalByLevel")).isEmpty();
+        assertThat(diversity.at("/localNationals/uaeNationals").asInt()).isZero();
+        assertThat(diversity.at("/localNationals/ksaNationals").asInt()).isZero();
+        assertThat(diversity.at("/localNationals/notLocalNationals").asInt()).isZero();
+        assertThat(diversity.get("localNationalHeldBack").asInt()).isEqualTo(3);
         assertThat(diversity.get("nationalities")).hasSize(1);
         JsonNode folded = nationality(diversity, "Other / fewer than 3");
         assertThat(folded.get("total").asInt()).isEqualTo(3);
@@ -185,15 +189,15 @@ class ReportIntegrationTest extends FlowTestSupport {
         // Two recorded a gender, one at each of two levels: too few to show even folded, so held back.
         assertThat(diversity.get("genderByLevel")).isEmpty();
         assertThat(diversity.get("genderHeldBack").asInt()).isEqualTo(2);
-        assertThat(diversity.at("/genderRecorded/female").asInt()).isEqualTo(1);
-        assertThat(diversity.at("/genderRecorded/male").asInt()).isEqualTo(1);
+        assertThat(diversity.at("/genderRecorded/female").asInt()).isZero();
+        assertThat(diversity.at("/genderRecorded/male").asInt()).isZero();
         assertThat(diversity.get("genderUnrecorded").asInt()).isEqualTo(1);
         assertThat(report.toString()).doesNotContain("\"SA\"", "\"EG\"", "ksa_national");
     }
 
     @Test
-    @DisplayName("a gender recorded on an executive with no seniority is still counted, apart from the levels")
-    void genderWithoutALevelIsCounted() throws Exception {
+    @DisplayName("one gender recorded on an executive with no seniority is held back, like a level of one")
+    void aLoneGenderWithoutALevelIsHeldBack() throws Exception {
         Fixture f = fixture("Report Unlevelled Firm");
         String huda = candidate(f.admin, f.projectId, """
                 {"fullName":"Huda Al-Mansoori","employerName":"Somewhere Untriaged"}""");
@@ -203,8 +207,9 @@ class ReportIntegrationTest extends FlowTestSupport {
 
         mvc.perform(get(reportUrl(f.projectId)).header("Authorization", "Bearer " + f.admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.diversity.genderWithoutLevel.female").value(1))
-                .andExpect(jsonPath("$.diversity.genderWithoutLevel.male").value(0))
+                .andExpect(jsonPath("$.diversity.genderWithoutLevel").value(nullValue()))
+                .andExpect(jsonPath("$.diversity.genderRecorded.female").value(0))
+                .andExpect(jsonPath("$.diversity.genderHeldBack").value(1))
                 .andExpect(jsonPath("$.diversity.genderUnrecorded").value(1))
                 .andExpect(jsonPath("$.diversity.genderByLevel").isEmpty());
     }
