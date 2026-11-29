@@ -676,7 +676,9 @@ through V263's deploy could have written. It adds `app_lm_person.local_national`
 `OTHER_GCC_NATIONAL` · `NOT_LOCAL_NATIONAL`; null is not confirmed) and makes `nationality` citizenship, an ISO 3166-1
 alpha-2 code, on the person and on V91's frozen mapping copy: a held value naming a country (its English name, an
 alias, a capitalised code or a demonym, from a VALUES table frozen from the JDK names, `country-aliases.json` and
-`nationality-demonyms.json`) becomes its code, a Gulf one also setting `local_national`; an origin label ("Western
+`nationality-demonyms.json`) becomes its code, a Gulf one also setting `local_national` (the product owner's
+decision of 2026-11-28: a person's own recorded statement converted, not an inference, flagged for counsel under
+C1/C2, a dual national corrected by hand — `docs/gdpr/ai-controls-922.md`); an origin label ("Western
 expat", "South Asian", "Subcontinent", "Asian", "Arab expat, non-GCC", "Other expat") and anything unrecognised is
 cleared. It bumps the person's `version` on a changed row, raises a notice per table (GCC, other country, origin label,
 unrecognised), then adds `app_lm_person_local_national_chk` and `nationality ~ '^[A-Z]{2}$'` on both tables. Written

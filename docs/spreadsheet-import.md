@@ -198,9 +198,13 @@ consultant's report that nobody ever stated.
 **Background goes through its own door (#1468).** Local national, Nationality and Gender cells are written by
 `PersonBackgroundService.recordFromImport`, never the profile save, over what is held: a blank cell keeps the stored
 value. Nationality is citizenship, read as an ISO code, a country's name or a demonym ("Egyptian" → `EG`,
-`Nationalities`); Local national as its five labels, a Gulf demonym ("Omani" → Other GCC national) or a plain "no".
-Either cell that names nothing is left out and listed in the summary's `rowWarnings` ("cells left out"); the row is
-still filed.
+`Nationalities`); Local national as its five labels, a Gulf demonym ("Omani" → Other GCC national) or a plain "no";
+Gender as Female, Male or Other and their short forms. Any of the three that names nothing is left out and listed in
+the summary's `rowWarnings` ("cells left out"); the row is still filed. The sheet's background is one write after its
+rows, one read for every executive rather than two per row, in sheet order.
+**A Nationality cell never sets Local national**, even "Emirati" or "Saudi Arabia": local-national status is recorded
+by hand going forward, from its own column or the Background section. V264's one-off conversion of nationalities
+already held is the exception, and its own decision (`docs/gdpr/ai-controls-922.md`).
 
 The notice period folds only exact equivalents — ninety days is three months, six weeks is nothing on
 offer — and `NoticePeriod.ofPair` owns that arithmetic so the importer and the position extractor
