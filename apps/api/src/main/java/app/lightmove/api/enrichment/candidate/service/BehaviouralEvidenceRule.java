@@ -6,11 +6,7 @@ import app.lightmove.api.candidate.model.EvidenceSource;
 import app.lightmove.api.candidate.model.ReportSectionEvidence;
 import app.lightmove.api.common.constant.CompetencyPanel;
 import app.lightmove.api.position.model.BriefCompetency;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -26,20 +22,18 @@ final class BehaviouralEvidenceRule {
     static final Set<ScorecardReportSection> BEHAVIOURAL_SECTIONS =
             Set.of(ScorecardReportSection.WORKING_STYLE, ScorecardReportSection.MOTIVATION);
 
-    private final Map<String, EvidenceSource> citable;
-    private final boolean materialSpeaksToBehaviour;
+    private final MaterialText material;
 
     BehaviouralEvidenceRule(MaterialText material) {
-        this.citable = material.citable();
-        this.materialSpeaksToBehaviour = material.speaksToBehaviour();
+        this.material = material;
     }
 
     /** Empty when the answer is no draft at all; an insufficient-evidence mark is a draft. */
     Optional<CriterionScore> scoreOf(BriefCompetency competency, Integer score, String evidence, List<String> cited,
                                      boolean saidInsufficient) {
-        List<EvidenceSource> sources = resolved(cited);
+        List<EvidenceSource> sources = material.sourcesOf(cited);
         if (competency.panel() == CompetencyPanel.BEHAVIOURAL) {
-            List<EvidenceSource> behavioural = speakingToBehaviour(sources);
+            List<EvidenceSource> behavioural = MaterialText.speakingToBehaviour(sources);
             if (saidInsufficient || score == null || behavioural.isEmpty()) {
                 return Optional.of(lackingEvidenceFor(competency));
             }
@@ -57,9 +51,9 @@ final class BehaviouralEvidenceRule {
 
     /** The section's text as it may be written, null for none; {@code evidence} carries why. */
     ReportSectionDraft sectionOf(ScorecardReportSection section, String text, List<String> cited) {
-        List<EvidenceSource> sources = resolved(cited);
+        List<EvidenceSource> sources = material.sourcesOf(cited);
         if (BEHAVIOURAL_SECTIONS.contains(section)) {
-            List<EvidenceSource> behavioural = speakingToBehaviour(sources);
+            List<EvidenceSource> behavioural = MaterialText.speakingToBehaviour(sources);
             return text == null || behavioural.isEmpty()
                     ? new ReportSectionDraft(null, ReportSectionEvidence.lacking(section))
                     : new ReportSectionDraft(text, new ReportSectionEvidence(section, behavioural, false));
@@ -70,23 +64,7 @@ final class BehaviouralEvidenceRule {
     }
 
     boolean materialSpeaksToBehaviour() {
-        return materialSpeaksToBehaviour;
-    }
-
-    private List<EvidenceSource> resolved(List<String> cited) {
-        Map<String, EvidenceSource> kept = new LinkedHashMap<>();
-        for (String id : cited == null ? List.<String>of() : cited) {
-            String normalised = id == null ? null : id.strip().toUpperCase(Locale.ROOT);
-            EvidenceSource source = normalised == null ? null : citable.get(normalised);
-            if (source != null) {
-                kept.putIfAbsent(normalised, source);
-            }
-        }
-        return new ArrayList<>(kept.values());
-    }
-
-    private static List<EvidenceSource> speakingToBehaviour(List<EvidenceSource> sources) {
-        return sources.stream().filter(source -> source.kind().evidencesBehaviour()).toList();
+        return material.speaksToBehaviour();
     }
 
     record ReportSectionDraft(String text, ReportSectionEvidence evidence) {}

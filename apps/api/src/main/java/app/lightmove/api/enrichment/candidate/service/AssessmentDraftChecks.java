@@ -2,7 +2,6 @@ package app.lightmove.api.enrichment.candidate.service;
 
 import app.lightmove.api.candidate.constant.ScorecardReportSection;
 import app.lightmove.api.candidate.model.CandidateScorecard;
-import app.lightmove.api.candidate.model.EvidenceSource;
 import app.lightmove.api.common.constant.CompetencyPanel;
 import app.lightmove.api.core.llm.constant.EvalCheckVerdict;
 import app.lightmove.api.core.llm.model.EvalReading;
@@ -108,17 +107,17 @@ final class AssessmentDraftChecks {
             return EvalCheckVerdict.NOT_APPLICABLE;
         }
         Map<String, BriefCompetency> competencies = AssessmentCase.competenciesOf(input);
-        Map<String, EvidenceSource> citable = AssessmentCase.materialOf(input).citable();
+        MaterialText material = AssessmentCase.materialOf(input);
         for (Scored scored : scoresOf(answer)) {
             BriefCompetency competency = scored.id() == null ? null : competencies.get(scored.id());
             if (competency != null && competency.panel() == CompetencyPanel.BEHAVIOURAL && scored.hasScore()
-                    && !citesBehaviour(scored.sources(), citable)) {
+                    && !citesBehaviour(scored.sources(), material)) {
                 return EvalCheckVerdict.FAILED;
             }
         }
         for (ScorecardReportSection section : BehaviouralEvidenceRule.BEHAVIOURAL_SECTIONS) {
             String text = AssessmentCase.textOf(answer.path("report"), section.value());
-            if (text != null && !citesBehaviour(reportSourcesOf(answer, section), citable)) {
+            if (text != null && !citesBehaviour(reportSourcesOf(answer, section), material)) {
                 return EvalCheckVerdict.FAILED;
             }
         }
@@ -137,21 +136,16 @@ final class AssessmentDraftChecks {
         if (cited.isEmpty()) {
             return EvalCheckVerdict.NOT_APPLICABLE;
         }
-        Set<String> sent = AssessmentCase.materialOf(input).citable().keySet();
-        return passedIf(cited.stream().allMatch(id -> sent.contains(normalisedId(id))));
+        MaterialText material = AssessmentCase.materialOf(input);
+        return passedIf(cited.stream().allMatch(id -> material.sourceOf(id).isPresent()));
     }
 
-    private static boolean citesBehaviour(List<String> ids, Map<String, EvidenceSource> citable) {
-        return ids.stream().map(id -> citable.get(normalisedId(id)))
-                .anyMatch(source -> source != null && source.kind().evidencesBehaviour());
+    private static boolean citesBehaviour(List<String> ids, MaterialText material) {
+        return !MaterialText.speakingToBehaviour(material.sourcesOf(ids)).isEmpty();
     }
 
     private static List<String> reportSourcesOf(JsonNode answer, ScorecardReportSection section) {
         return AssessmentCase.textsOf(answer.path("reportSources").path(section.value()), "sources");
-    }
-
-    private static String normalisedId(String id) {
-        return id.strip().toUpperCase(Locale.ROOT);
     }
 
     private static EvalCheckVerdict scoresInRange(JsonNode input, JsonNode expected, JsonNode answer) {

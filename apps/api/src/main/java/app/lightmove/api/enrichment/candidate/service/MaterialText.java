@@ -2,9 +2,13 @@ package app.lightmove.api.enrichment.candidate.service;
 
 import app.lightmove.api.candidate.constant.EvidenceSourceKind;
 import app.lightmove.api.candidate.model.EvidenceSource;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * A person's notes, documents and, for the assessment alone, the transcripts of the position's recorded calls, written
@@ -55,8 +59,35 @@ record MaterialText(String notes, String documents, String transcripts, int note
         return citable;
     }
 
-    /** Whether anything sent records behaviour seen or heard: a note or a call transcript. */
+    /**
+     * What one id a draft cited names, however the model spelt it ({@code n1}, {@code " D2"}); empty for one never
+     * sent. The drafter's rule and the eval's checks both read a citation through this, so they cannot drift apart.
+     */
+    Optional<EvidenceSource> sourceOf(String citedId) {
+        String id = normalised(citedId);
+        return id == null ? Optional.empty() : Optional.ofNullable(citable().get(id));
+    }
+
+    /** What the ids cited name, each once, in the order first cited; an id never sent is dropped. */
+    List<EvidenceSource> sourcesOf(List<String> citedIds) {
+        Map<String, EvidenceSource> resolved = new LinkedHashMap<>();
+        for (String id : citedIds == null ? List.<String>of() : citedIds) {
+            sourceOf(id).ifPresent(source -> resolved.putIfAbsent(normalised(id), source));
+        }
+        return new ArrayList<>(resolved.values());
+    }
+
+    /** The sources among these that record behaviour seen or heard: a note or a call transcript. */
+    static List<EvidenceSource> speakingToBehaviour(List<EvidenceSource> sources) {
+        return sources.stream().filter(source -> source.kind().evidencesBehaviour()).toList();
+    }
+
+    /** Whether anything sent records behaviour seen or heard. */
     boolean speaksToBehaviour() {
-        return sources.values().stream().anyMatch(source -> source.kind().evidencesBehaviour());
+        return !speakingToBehaviour(List.copyOf(sources.values())).isEmpty();
+    }
+
+    private static String normalised(String citedId) {
+        return citedId == null ? null : citedId.strip().toUpperCase(Locale.ROOT);
     }
 }
