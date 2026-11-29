@@ -8,7 +8,10 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -18,7 +21,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
-/** The latest confidential report on one person for one position (V263); the worker claims it in SQL. */
+/** The latest confidential report on one person for one position (V271); the worker claims it in SQL. */
 @Entity
 @Table(name = "app_lm_confidential_report")
 @Getter
@@ -85,6 +88,9 @@ public class CandidateConfidentialReport extends BaseEntity {
     @Column(name = "attachments", nullable = false, columnDefinition = "jsonb")
     private List<ReportAttachment> attachments = List.of();
 
+    @Column(name = "draft_changed_at", nullable = false)
+    private Instant draftChangedAt;
+
     public static CandidateConfidentialReport queued(UUID workspaceId, UUID projectId, UUID personId,
                                                      UUID candidateId, ReportTemplateKind template,
                                                      @Nullable UUID cvVersionId, UUID requestedBy,
@@ -112,6 +118,13 @@ public class CandidateConfidentialReport extends BaseEntity {
         this.claims = 0;
     }
 
+    /** Every write the application makes is the draft's change; a reference a deletion clears is not. */
+    @PrePersist
+    @PreUpdate
+    void draftChanged() {
+        this.draftChangedAt = Instant.now();
+    }
+
     public boolean isClaimedBy(UUID token) {
         return status == ReportStatus.RUNNING && token.equals(claimToken);
     }
@@ -132,6 +145,11 @@ public class CandidateConfidentialReport extends BaseEntity {
         this.status = ReportStatus.FAILED;
         this.failure = why;
         this.claimToken = null;
+    }
+
+    /** A draft the review panel can show: drafted, or kept beside a created report for Edit and re-create. */
+    public boolean isReviewable() {
+        return (status == ReportStatus.REVIEW || status == ReportStatus.CREATED) && draft != null;
     }
 
     public boolean isInProgress() {

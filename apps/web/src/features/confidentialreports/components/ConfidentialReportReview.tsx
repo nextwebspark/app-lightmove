@@ -1,12 +1,16 @@
+import { useQuery } from "@tanstack/react-query";
 import { useRef, type ReactNode } from "react";
-import { Button, Modal } from "../../../components/ui";
+import { Icon, ICONS } from "../../../components/layout/Icon";
+import { Button, Modal, useToast } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
-import { codeOf, messageFor } from "../../../lib/errorCodes";
+import { codeOf, messageFor, messageForCode } from "../../../lib/errorCodes";
 import { countOf, formatInstantDate } from "../../../lib/format";
+import { saveBlob } from "../../../lib/saveBlob";
 import { useAuth } from "../../auth/AuthProvider";
 import type { CandidateCompensation } from "../../candidates/api/types";
 import type { CandidateScorecard } from "../../candidates/api/scorecardTypes";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { getReportSettings, REPORT_SETTINGS_KEY } from "../api/reportSettingsApi";
 import type { ConfidentialReport, DraftEntry, DraftFieldKey, DraftNotice } from "../api/types";
 import {
   chipOf,
@@ -14,10 +18,12 @@ import {
   entryText,
   expectedPackageOf,
   isAwaitingValue,
+  isDraftGone,
   LONG_FIELDS,
   LONGEST_VALUE,
   longestOf,
   payloadOf,
+  previewFileNameOf,
   sourceOf,
   stateOf,
   valueOf,
@@ -166,6 +172,12 @@ export function ConfidentialReportReview({
   const vocabulary = useWorkspaceVocabulary();
   const { user } = useAuth();
   const edits = useReportEdits();
+  const toast = useToast();
+  const settings = useQuery({
+    queryKey: REPORT_SETTINGS_KEY,
+    queryFn: ({ signal }) => getReportSettings(signal),
+    enabled: open,
+  });
   const scroller = useRef<HTMLDivElement>(null);
   const draft = report.draft;
   if (!draft) return null;
@@ -176,7 +188,7 @@ export function ConfidentialReportReview({
   const nameField = fieldOf("candidateName");
   const unnamed = !nameField || valueOf(nameField, edits.fields.candidateName).trim() === "";
   const pending = actions.keep.isPending || actions.create.isPending;
-  const error = actions.keep.error ?? actions.create.error;
+  const error = actions.keep.error ?? actions.create.error ?? actions.preview.error;
   const isStale = codeOf(error) === "CONFIDENTIAL_REPORT_STALE";
   const canCreate = awaiting === 0 && !unnamed && !isStale;
   const attachments = edits.attachments ?? draft.attachments;
@@ -188,6 +200,11 @@ export function ConfidentialReportReview({
     edits.reset();
     actions.keep.reset();
     actions.create.reset();
+    actions.preview.reset();
+  };
+
+  const sayIfGone = (failure: unknown) => {
+    if (isDraftGone(codeOf(failure) ?? undefined)) toast.error(messageForCode("CONFIDENTIAL_REPORT_NOT_READY"));
   };
 
   const close = () => {
@@ -200,7 +217,10 @@ export function ConfidentialReportReview({
       close();
       return;
     }
-    actions.keep.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), { onSuccess: close });
+    actions.keep.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), {
+      onSuccess: close,
+      onError: sayIfGone,
+    });
   };
 
   const handleDismiss = () => {
@@ -208,6 +228,11 @@ export function ConfidentialReportReview({
     if (actions.keep.isError || isStale) close();
     else handleKeep();
   };
+
+  const handlePreview = () =>
+    actions.preview.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), {
+      onSuccess: (pdf) => saveBlob(pdf, previewFileNameOf(nameField ? valueOf(nameField, edits.fields.candidateName) : candidateName)),
+    });
 
   const handleReload = () => {
     forgetEdits();
@@ -221,6 +246,7 @@ export function ConfidentialReportReview({
         forgetEdits();
         onCreated();
       },
+      onError: sayIfGone,
     });
   };
 
@@ -428,6 +454,21 @@ export function ConfidentialReportReview({
       dismissible={!pending}
       title="Review confidential report"
       subtitle={`${candidateName} · ${positionTitle} · Standard template`}
+      headerAside={
+        settings.data?.pdfPreview ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            title="The report as it stands, your changes included; nothing is saved or filed"
+            loading={actions.preview.isPending}
+            disabled={pending || isStale || unnamed}
+            onClick={handlePreview}
+          >
+            <Icon d={ICONS.eye} size={13} />
+            Preview PDF
+          </Button>
+        ) : undefined
+      }
       closeButton
       fills
       className="h-[90dvh] md:w-[1040px]"

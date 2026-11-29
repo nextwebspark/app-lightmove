@@ -20,6 +20,7 @@ export function aDraftedReport(overrides: Partial<ConfidentialReport> = {}): Con
     documentId: null,
     attachments: [],
     updatedAt: "2026-11-28T10:00:00Z",
+    expiresAt: null,
     draft: {
       fields: [
         field("positionTitle", "Chief Financial Officer", "position"),

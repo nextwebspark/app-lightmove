@@ -8,7 +8,6 @@ import app.lightmove.api.candidate.service.CandidateService;
 import app.lightmove.api.candidate.service.PersonDocumentService;
 import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
-import app.lightmove.api.confidentialreport.constant.ReportStatus;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateKind;
 import app.lightmove.api.confidentialreport.dto.ConfidentialReportDraftRequest;
 import app.lightmove.api.confidentialreport.dto.ConfidentialReportResponse;
@@ -54,6 +53,7 @@ public class ConfidentialReportService {
     private final PersonDocumentService documents;
     private final ConfidentialReportFiler filer;
     private final ReportAttachments attachments;
+    private final ConfidentialReportDraftExpiry expiry;
     private final WorkspaceAiControlsReader aiControls;
     private final LlmBudgetGuard llmBudget;
     private final FairUseGuard fairUse;
@@ -142,9 +142,10 @@ public class ConfidentialReportService {
             return reports.saveAndFlush(report);
         });
         ReportDraft draft = kept.getDraft();
-        if (draft.unsettledCount() > 0 || draft.valueOf(DraftFieldKey.CANDIDATE_NAME).isEmpty()) {
+        if (draft.unsettledCount() > 0) {
             throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_NOT_SETTLED);
         }
+        refuseUnnamed(draft);
         refuseIfRestricted(workspaceId, projectId, candidateId);
         List<ReportAttachment> carried = attachments.pin(workspaceId, candidate.personId(), draft.attachments());
         PersonDocumentUploadResponse filed = filer.file(userId, kept, candidate, httpRequest);
@@ -202,7 +203,7 @@ public class ConfidentialReportService {
                         report.getAttachments()).stream()
                 .map(carried -> carried.version().versionId())
                 .collect(Collectors.toSet());
-        return ConfidentialReportResponse.of(report, onFile);
+        return ConfidentialReportResponse.of(report, onFile, expiry.expiresAtOf(report));
     }
 
     private CandidateConfidentialReport reviewable(UUID workspaceId, UUID projectId, UUID personId,
@@ -210,13 +211,25 @@ public class ConfidentialReportService {
         CandidateConfidentialReport report = reports
                 .findLockedByWorkspaceIdAndProjectIdAndPersonId(workspaceId, projectId, personId)
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
-        if (report.getStatus() != ReportStatus.REVIEW && report.getStatus() != ReportStatus.CREATED) {
+        return reviewableAt(report, readVersion);
+    }
+
+    /** A draft the panel can act on, at the version it read: never one that is gone, or a colleague's newer one. */
+    static CandidateConfidentialReport reviewableAt(CandidateConfidentialReport report, long readVersion) {
+        if (!report.isReviewable()) {
             throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_NOT_READY);
         }
         if (report.getVersion() != readVersion) {
             throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_STALE);
         }
         return report;
+    }
+
+    /** Created only with a name, as the report is titled by it. */
+    static void refuseUnnamed(ReportDraft draft) {
+        if (draft.valueOf(DraftFieldKey.CANDIDATE_NAME).isEmpty()) {
+            throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_NOT_SETTLED);
+        }
     }
 
     /** {@code dossierOf} refuses a person whose processing is restricted, for every use of their record. */

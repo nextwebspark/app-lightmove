@@ -265,17 +265,19 @@ sends its client on one candidate, laid out in a Word template. `core/docx`'s `D
 mustache tags (`{{path}}`, sections, `{{@picture}}`) on the package's own XML, a section spanning the smallest piece of
 the layout holding both its tags, and never reads a value as a tag. The built-in **Standard** template is kept as XML
 parts under `resources/confidentialreport/standard`, recoloured to the workspace's accent; Settings → Confidential
-report templates (`REPORT_TEMPLATE_MANAGE`, V262) brands it — accent, the "Prepared with Uncava" line, a print logo —
-and previews it on a fictional candidate. A report is created per candidate per position (V263): `POST …/confidential-report`
+report templates (`REPORT_TEMPLATE_MANAGE`, V270) brands it — accent, the "Prepared with Uncava" line, a print logo —
+and previews it on a fictional candidate. A report is created per candidate per position (V271): `POST …/confidential-report`
 queues a draft that `ConfidentialReportWorker` fills from the record, the chosen CV (`confidential-report-cv-facts`,
 every item checked word for word against the CV), the Assessment tab's report, calls nobody has applied and, for the
 parts nobody wrote, `confidential-report-narrative` (each part citing passages the code finds in the material);
 the researcher picks wherever the record and a call disagree, and Create renders Standard into the person's Documents
 (`CONFIDENTIAL_REPORT`, a version per re-create), with the package and scores read live. The Assessment tab's card
 draws each state, and its review panel shows every value with its source chip for the researcher to settle and create.
-The person's own documents can follow the report in its PDF, untouched (V264): ticked on the review panel (report
+The person's own documents can follow the report in its PDF, untouched (V272): ticked on the review panel (report
 settings name the categories ticked by default), pinned at Create, and bound after the report's last page by
 `GET …/confidential-report/pdf` (`ReportPdfBinder`, PDFBox), each with a bookmark; the DOCX is the report alone.
+The review's Preview PDF draws the draft with its unsaved edits (`POST …/preview`), and a draft unchanged for 30 days
+expires (V273, `ConfidentialReportDraftExpiry`).
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads

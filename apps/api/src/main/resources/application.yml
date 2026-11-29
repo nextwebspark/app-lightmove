@@ -915,6 +915,8 @@ lightmove:
     never-contacted-months: ${RETENTION_NEVER_CONTACTED_MONTHS:6}
     never-contacted-per-run: ${RETENTION_NEVER_CONTACTED_PER_RUN:500}
     never-contacted-scan: ${RETENTION_NEVER_CONTACTED_SCAN:0 40 2 * * *}
+    # Applied whatever enabled says, every sweep-interval: a draft is a working copy, never the report.
+    confidential-report-drafts-after: ${RETENTION_CONFIDENTIAL_REPORT_DRAFTS_AFTER:30d}
 
   # Forced row-level security on the tenant tables (V184). On, a database that would not enforce it — a superuser or
   # BYPASSRLS runtime role, an unforced table — fails the boot; off, it is only a warning.

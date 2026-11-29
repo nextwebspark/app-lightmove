@@ -8,6 +8,7 @@ import app.lightmove.api.candidate.service.PersonDocumentService;
 import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ReportConsultant;
+import app.lightmove.api.confidentialreport.model.ReportDraft;
 import app.lightmove.api.confidentialreport.model.ReportPosition;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
@@ -24,7 +25,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** A settled draft drawn into Standard, with the package and scores as they are now, and filed in Documents. */
+/** A draft drawn into Standard, with the package and scores as they are now: filed in Documents, or for a preview. */
 @Component
 @RequiredArgsConstructor
 class ConfidentialReportFiler {
@@ -48,15 +49,29 @@ class ConfidentialReportFiler {
 
     PersonDocumentUploadResponse file(UUID userId, CandidateConfidentialReport kept, CandidateResponse candidate,
                                       HttpServletRequest httpRequest) {
-        UUID workspaceId = kept.getWorkspaceId();
-        UUID projectId = kept.getProjectId();
-        ConfidentialReport content = ReportAssembler.assemble(LocalDate.now(clock), kept.getDraft(),
-                positionOf(workspaceId, projectId), consultantOf(userId), candidate.compensation(),
-                scorecards.read(workspaceId, projectId, candidate.id()));
-        byte[] docx = renderer.render(content, branding.brandingOf(workspaceId));
-        return documents.fileGenerated(userId, workspaceId, kept.getPersonId(), projectId, kept.getPersonDocumentId(),
-                documentTitleOf(content.position().title()), fileNameOf(content.candidateName()), docx,
+        ConfidentialReport content = contentOf(userId, kept, kept.getDraft(), candidate);
+        return documents.fileGenerated(userId, kept.getWorkspaceId(), kept.getPersonId(), kept.getProjectId(),
+                kept.getPersonDocumentId(), documentTitleOf(content.position().title()),
+                fileNameOf(content.candidateName()), rendered(kept, content),
                 PersonDocumentCategory.CONFIDENTIAL_REPORT, httpRequest);
+    }
+
+    /** {@code draft} drawn as Create would draw it, prepared by {@code userId}, and filed nowhere. */
+    byte[] docxOf(UUID userId, CandidateConfidentialReport report, ReportDraft draft, CandidateResponse candidate) {
+        return rendered(report, contentOf(userId, report, draft, candidate));
+    }
+
+    private ConfidentialReport contentOf(UUID userId, CandidateConfidentialReport report, ReportDraft draft,
+                                         CandidateResponse candidate) {
+        UUID workspaceId = report.getWorkspaceId();
+        UUID projectId = report.getProjectId();
+        return ReportAssembler.assemble(LocalDate.now(clock), draft, positionOf(workspaceId, projectId),
+                consultantOf(userId), candidate.compensation(), scorecards.read(workspaceId, projectId,
+                        candidate.id()));
+    }
+
+    private byte[] rendered(CandidateConfidentialReport report, ConfidentialReport content) {
+        return renderer.render(content, branding.brandingOf(report.getWorkspaceId()));
     }
 
     static String documentTitleOf(String positionTitle) {
@@ -66,9 +81,17 @@ class ConfidentialReportFiler {
 
     /** "Fatima_Al_Mazrouei_Confidential_report.docx", as the mockup names it. */
     static String fileNameOf(String candidateName) {
+        return stemOf(candidateName) + ".docx";
+    }
+
+    static String previewFileNameOf(String candidateName) {
+        return stemOf(candidateName) + "_preview.pdf";
+    }
+
+    private static String stemOf(String candidateName) {
         String stem = candidateName.strip().replaceAll("\\s+", "_");
         return (stem.length() > LONGEST_FILE_STEM ? stem.substring(0, LONGEST_FILE_STEM) : stem)
-                + "_Confidential_report.docx";
+                + "_Confidential_report";
     }
 
     private ReportPosition positionOf(UUID workspaceId, UUID projectId) {

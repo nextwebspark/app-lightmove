@@ -298,6 +298,7 @@ public class AuditLogPhrasing {
         on(ProjectEventType.CANDIDATE_AI_ENRICH_REQUESTED, line -> "Asked AI to suggest a candidate's background");
         on(ProjectEventType.CONFIDENTIAL_REPORT_REQUESTED, line -> "Started a confidential report's draft");
         on(ProjectEventType.CONFIDENTIAL_REPORT_CREATED, line -> "Created a confidential report");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_PREVIEWED, line -> "Previewed a confidential report's draft as a PDF");
         on(ProjectEventType.CONFIDENTIAL_REPORT_DISCARDED, line -> "Discarded a confidential report's draft");
         on(ProjectEventType.CANDIDATE_CONTACT_LOOKED_UP, line -> "Looked up a candidate's contact details");
         on(ProjectEventType.EXECUTIVE_SOURCING_REQUESTED, line -> "Ran Find executives");

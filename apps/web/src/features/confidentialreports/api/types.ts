@@ -136,6 +136,8 @@ export interface ConfidentialReport {
   /** What that document's PDF carries after its last page; empty until it is created. */
   attachments: ReportAttachment[];
   updatedAt: string | null;
+  /** When a draft in review, or a failed one, expires unless it is changed first; null otherwise. */
+  expiresAt: string | null;
 }
 
 export interface StartConfidentialReportPayload {

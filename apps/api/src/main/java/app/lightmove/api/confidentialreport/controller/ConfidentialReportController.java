@@ -83,6 +83,18 @@ public class ConfidentialReportController {
         return ReportFileResponse.attachment(pdf.content(), MediaType.APPLICATION_PDF, pdf.fileName());
     }
 
+    /** The draft with the panel's edits, unsaved, as a PDF of the report alone; nothing is kept or filed. */
+    @PostMapping("/preview")
+    @RequireProjectPermission(ProjectAction.WORK_EXECUTE)
+    public ResponseEntity<byte[]> preview(@AuthenticationPrincipal AuthPrincipal principal,
+                                          @PathVariable UUID projectId, @PathVariable UUID candidateId,
+                                          @Valid @RequestBody ConfidentialReportDraftRequest request,
+                                          HttpServletRequest httpRequest) {
+        ReportFile pdf = pdfs.previewOf(principal.userId(), principal.requireWorkspaceId(), projectId, candidateId,
+                request, httpRequest);
+        return ReportFileResponse.attachment(pdf.content(), MediaType.APPLICATION_PDF, pdf.fileName());
+    }
+
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @RequireProjectPermission(ProjectAction.WORK_EXECUTE)

@@ -46,7 +46,10 @@ public record RetentionSettings(
         @DefaultValue("500") int neverContactedPerRun,
 
         /** Spelled out in yml: {@code @Scheduled} reads it. */
-        @DefaultValue("0 40 2 * * *") String neverContactedScan
+        @DefaultValue("0 40 2 * * *") String neverContactedScan,
+
+        /** A confidential report's draft nobody has changed this long expires, whether or not RETENTION_ENABLED. */
+        @DefaultValue("30d") Duration confidentialReportDraftsAfter
 ) {
 
     public RetentionSettings {
