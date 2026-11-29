@@ -70,7 +70,7 @@ Errors: `DASHBOARD_NOT_FOUND` (not visible), `DASHBOARD_READ_ONLY` (a teammate's
 ## Personal data
 
 - **Staff only.** A client seat reaches no dashboard and keeps the report's Overview.
-- **Gender** (`genderByLevel`) counts only a value a person recorded — the AI never proposes one (#1468) — and a
+- **Gender** (`genderByLevel`) counts only a value a person recorded, read through `PersonBackgroundService` (#1468) — and a
   level is held back and zeroed before it leaves the server when fewer than 3
   are recorded there or when any gender in it counts 1 or 2, so nobody can be singled out (two men and one woman
   would otherwise name the woman). Female, Male and Other are always all drawn, so an Other column that is empty on

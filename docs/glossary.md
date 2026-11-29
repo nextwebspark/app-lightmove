@@ -18,6 +18,10 @@ changes. Copy no mockup draws — toasts, errors, banners, empty states — foll
 | **Company** / **Agency** | the workspace's own firm, as an email signature names it — in-house / agency | a literal either way: `useWorkspaceVocabulary().ownFirm` |
 | **Executive** | a person mapped at a company on a position | — |
 | **Candidate** | the same person on the workspace's Candidates page | — |
+| **Background** | an executive's local-national status, nationality and gender, as the team recorded them — staff-only, never on a profile a client contact reads, counted only as report totals | demographics, diversity data |
+| **Local national** | whether an executive counts towards a Gulf localisation quota: Not confirmed, UAE national, KSA national, Other GCC national, Not a local national; Not confirmed is counted on neither side | Emirati, Saudi, GCC flag, expat |
+| **Nationality** | citizenship, by country — never where someone lives, and never an origin group | Western expat, South Asian, Arab expat |
+| **Other / fewer than 3** | the Diversity chapter's folded row: every group too small to show alone, so no individual is identifiable | Other, small groups |
 | **Universe** | the companies a position has taken from the market (In universe / Shortlisted / Declined) | triage |
 | **Out of process** | a status that takes whoever holds it out of the search — not interested, screened out, declined offer — whatever stage it sits under | terminal, dead |
 | **Reason** (for leaving the process) | why someone left a position at an out-of-process status (Not interested, Withdrew, Client rejected…), picked from the workspace's own list; staff-only | rejection reason, disposition, archive reason |

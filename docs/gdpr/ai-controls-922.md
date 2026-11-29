@@ -8,6 +8,7 @@ with #930 (step 7).
 | Per-workspace AI switches | V216 | Settings → Data & retention → AI on people |
 | Gender and nationality behind their own API scope | V217 | `candidates.demographics:read` on API keys and AI apps |
 | No AI-inferred gender or nationality, for anyone (#1468, counsel C1/C2) | V263 | the background call, the switches |
+| Background recorded by hand, staff-only: local-national status, citizenship, gender (#1468) | V264 | the staff drawers, `…/background` |
 
 ## No inferred gender or nationality (#1468)
 
@@ -61,8 +62,12 @@ counts. V263 did the same clear once, for every workspace, and the code is gone.
 
 ## The demographics scope
 
-Gender and nationality leave over `/api/v1/public/**` and MCP only for a key or an AI app holding
-`candidates.demographics:read`, never implied by `candidates:read`. Without it both fields are `null`.
+Background — local-national status, nationality (citizenship, an ISO code) and gender, every one recorded by the team
+(V264) — leaves over `/api/v1/public/**` and MCP only for a key or an AI app holding `candidates.demographics:read`,
+never implied by `candidates:read`. Without it `localNational`, `nationality` and `gender` are `null`. With it they are
+read through `PersonBackgroundService.confirmedOf`, which sends a gender or nationality still flagged as the AI's
+(`RetiredInference`) as `null`. Inside the product the same three are staff-only: off `CandidateResponse`, which a
+client seat reads, and shown to a client only as the Diversity chapter's totals.
 
 Existing keys and AI-app connections do not hold the new scope, so they stop receiving both fields. An admin who needs
 them makes a key with the scope. The consent screen offers only the scopes an AI app registered with
@@ -80,4 +85,5 @@ language model never proposes a nationality or a gender. `NATIONALITY` is gone: 
 - `SuggestionJudge` and `SeatFit`, fixed rules with no model, pick which search hits Find executives files. They
   decide who is *added*, never who is rejected, but counsel should confirm that is not an automated decision about a
   person ([dpia.md](dpia.md) §4).
-- The manual Local national field, and moving gender and nationality off `CandidateResponse`, are #1468's next part.
+- Whether a nationality a person records needs a further Art. 9 condition (C2) stays counsel's; #1468 keeps it
+  staff-only, aggregate-only in reports with groups under three folded, and behind its own scope outside.

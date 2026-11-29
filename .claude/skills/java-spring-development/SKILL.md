@@ -149,7 +149,7 @@ report/                    # the mandate's talent mapping report — four chapte
   dto/(ReportResponse + one record per chapter and per row of it; RankingResponse, SaveRankingScenarioRequest)
   repository/(RankingScenarioRepository)
   service/(ReportService, ReportSourceLoader, MappingProgressReporter, MarketShapeReporter,
-           RemunerationReporter, DiversityReporter, NationalityCatalog, Tally,
+           RemunerationReporter, DiversityReporter, Tally,
            RankingService, RankingScenarioRules)  controller/(ReportController, RankingController)
 ```
 
@@ -293,9 +293,9 @@ method plus the records it returns — never another feature's internals:
   The Ranking chapter reads `CandidateScorecardService.rankingInputsOf` (every assessment of the position
   tallied by `ScorecardScoring`, which stays package-private in `candidate`) and `scoringBriefOf`, so its baseline
   totals are the drawer's own.
-  Nationality is the one thing it folds: `NationalityCatalog` counts a row's free-text value under
-  one of eleven groups at read time — a country it resolves but no other group claims is Other
-  expat — and never rewrites what is stored.
+  Background (local-national status, citizenship, gender) is not on `CandidateResponse`: it reads
+  `PersonBackgroundService.confirmedOf` (recorded values only), and folds every group under three into
+  "Other / fewer than 3" before anything leaves the server (#1468).
 - `enrichment/peoplesearch` (Strategy's People mode) sits in `enrichment`, not `strategy`, though it is
   a search: it files people, so it depends on `candidate` and `triagecompany`, which already depend on
   `strategy` — placed in `strategy` it would close the loop. `strategy` owns what a search is expressed

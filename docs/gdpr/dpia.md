@@ -54,7 +54,7 @@ Find executives / People Search (rules) ───────┘          │
 | Years of experience, seniority (`AiUse.BACKGROUND`) | proposes a missing value; never a gender | a consultant confirms or changes it | never replaces a value already held |
 | Assessment draft (`AiUse.ASSESSMENT_DRAFT`) | drafts evidence and 0–10 scores per competency; software computes the weighted total | the consultant edits and submits; a score from career alone is held between 3 and 7 | `ai_draft_assessments`; refused for a restricted person |
 | Find executives ranking (`SuggestionJudge`, `SeatFit`) | fixed rules choose which search hits are filed as suggestions | a consultant decides whom to approach | no model ranks people; the brief becomes search words (`SearchWordsDrafter`) |
-| Diversity chapter of the report (`DiversityReporter`) | counts gender and nationality per position | — | counts only values a person recorded, since the AI proposes neither (#1468); a client seat reads the report |
+| Diversity chapter of the report (`DiversityReporter`) | counts local-national status, citizenship and gender per position, in aggregate only | — | counts only values a person recorded (#1468, V264); any group under three folds into "Other / fewer than 3" before it leaves the server, and a named disclosure carries no background; a client seat reads the report |
 
 **Art. 22.** No use produces a decision with legal or similarly significant effect without a human: every output is a
 draft a consultant reviews (`AiUse.NO_SOLELY_AUTOMATED_DECISION`). Whether the rule-based ranking is an automated
@@ -62,8 +62,9 @@ decision about the people it leaves out is open ⚖️: it decides who is added,
 can search again.
 
 **Art. 9.** A nationality group can reveal ethnic origin. Counsel decided (C2) that no model infers it, for anyone;
-#1468 removed the inference. A nationality a person records stays, shown in aggregate reports only once #1468's next
-part ships.
+#1468 removed the inference. Since V264 a nationality is citizenship and local-national status its own field, both
+recorded by the team only, staff-only on a profile, behind `candidates.demographics:read` outside, and in reports in
+aggregate only, every group under three folded into "Other / fewer than 3" so no individual is identifiable.
 
 ## 5. Risks and measures
 

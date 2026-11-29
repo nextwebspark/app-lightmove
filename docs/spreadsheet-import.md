@@ -195,6 +195,13 @@ drawer offers, and answers null for anything else. A cell nobody can read is not
 fact — filing "prefer not to say" as *other*, or "negotiable" as *3 months*, would put a figure in a
 consultant's report that nobody ever stated.
 
+**Background goes through its own door (#1468).** Local national, Nationality and Gender cells are written by
+`PersonBackgroundService.recordFromImport`, never the profile save, over what is held: a blank cell keeps the stored
+value. Nationality is citizenship, read as an ISO code, a country's name or a demonym ("Egyptian" → `EG`,
+`Nationalities`); Local national as its five labels, a Gulf demonym ("Omani" → Other GCC national) or a plain "no".
+Either cell that names nothing is left out and listed in the summary's `rowWarnings` ("cells left out"); the row is
+still filed.
+
 The notice period folds only exact equivalents — ninety days is three months, six weeks is nothing on
 offer — and `NoticePeriod.ofPair` owns that arithmetic so the importer and the position extractor
 cannot disagree about it. A bare number is dropped rather than read as months: the column heading may
@@ -288,7 +295,7 @@ default — a product decision, against the market's habit (HubSpot, Gem and Ash
 a separate step), so the safeguards around it carry the weight.
 
 **No AI follows.** Research is filed with `CandidateService.applyResearchWithoutAi`: an import's box consents to
-LinkedIn research, so the background inference a plugin capture starts (gender, nationality, seniority) is not run for
+LinkedIn research, so the background inference a plugin capture starts (years of experience, seniority) is not run for
 imported people; it stays a press of Suggest with AI.
 
 **What it does.** After the commit, every person whose row carried a LinkedIn profile and every non-market company
