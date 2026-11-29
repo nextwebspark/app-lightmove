@@ -322,6 +322,10 @@ REVIEWED` with `reviewed_at` set exactly when reviewed (CHECK), the scores a jso
 score, evidence}` snapshots and the report a jsonb object — and widens the activity kinds with `ASSESSMENT_REVIEWED`.
 V136 gives it `ai_drafted` (jsonb array: the criterion match keys and `report:<section>` still holding the AI's
 untouched draft) and `ai_drafted_at`, and freezes V79's `ai_assessment` and V80's `ai_enrich_failed_at`.
+No migration carries #1469: each score gains `sources` (the drafted-from `{kind, refId, at}`, named at read time, so
+no colleague's name is stored; a `label` an early row carries is ignored) and `insufficientEvidence`, and the report an
+`evidence` list of `{section, sources, insufficientEvidence}`, all additive in the same jsonb, so a row written before
+reads back with none and false.
 V137 adds `app_lm_project.archived_at` / `archived_by` (both or neither, by CHECK), seeds `PROJECT_ARCHIVE` to LEAD
 alone, and adds `POSITION_ARCHIVED` to the enrollment's `stop_reason` CHECK. V138 gives `app_lm_client` the same pair.
 V139 makes the org chart's `(position_id, node_id)` uniqueness a constraint checked at commit (`DEFERRABLE INITIALLY
@@ -670,6 +674,20 @@ keys out of `ai_inferred_fields` (left `[]`, as the app stores it) and `ai_infer
 every `ai_nationality_reading`, and bumps the person's `version`; a value a person recorded stays. It raises a notice
 with the counts. Data only: the two switch columns and both reading columns stay, unmapped, until a contract
 migration drops them once no revision reads them.
+
+V264 records background by hand (#1468). It first repeats V263's two clears, for a flag a revision still serving
+through V263's deploy could have written. It adds `app_lm_person.local_national` (`UAE_NATIONAL` · `KSA_NATIONAL` ·
+`OTHER_GCC_NATIONAL` · `NOT_LOCAL_NATIONAL`; null is not confirmed) and makes `nationality` citizenship, an ISO 3166-1
+alpha-2 code, on the person and on V91's frozen mapping copy: a held value naming a country (its English name, an
+alias, a capitalised code or a demonym, from a VALUES table frozen from the JDK names, `country-aliases.json` and
+`nationality-demonyms.json`) becomes its code, a Gulf one also setting `local_national` (the product owner's
+decision of 2026-11-28: a person's own recorded statement converted, not an inference, flagged for counsel under
+C1/C2, a dual national corrected by hand — `docs/gdpr/ai-controls-922.md`); an origin label ("Western
+expat", "South Asian", "Subcontinent", "Asian", "Arab expat, non-GCC", "Other expat") and anything unrecognised is
+cleared. It bumps the person's `version` on a changed row, raises a notice per table (GCC, other country, origin label,
+unrecognised), then adds `app_lm_person_local_national_chk` and `nationality ~ '^[A-Z]{2}$'` on both tables. Written
+only through `PersonBackgroundService`; read by the staff drawers, the reports (aggregate), the public API and MCP
+under `candidates.demographics:read`, and the subject access export (`SELECT *`).
 
 V231 adds `app_lm_dashboard` (docs/custom-dashboards.md): a member's custom dashboard on a position (`project_id`, composite key to the project's workspace) or across the workspace (null) — `owner_user_id` (cascade with the account), `name` (≤ 80, never blank), `shared`, and `widgets` jsonb, an array of `{queryId, chart, options, title, layout: {x, y, w, h}}` (twelve-column grid; rows saved before it carry `size` instead, flowed into place by the SPA) naming charts of the server's query library. The choice only, never a figure: every chart is answered live. Forced RLS on its `workspace_id`. Staff-only.
 

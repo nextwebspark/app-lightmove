@@ -5,9 +5,11 @@ import type {
   CandidatesPage,
   CandidateStatus,
   ExitReasonChoice,
+  PersonBackground,
   ProfileLookupResult,
   SaveCandidatePayload,
   SaveContactsPayload,
+  UpdatePersonBackgroundPayload,
 } from "./types";
 import type { TriageCompanyStatus } from "../../triage/api/types";
 
@@ -107,6 +109,28 @@ export function getCandidate(
   signal?: AbortSignal,
 ): Promise<Candidate> {
   return request<Candidate>(`/projects/${projectId}/candidates/${candidateId}`, { signal });
+}
+
+/**
+ * The team's background record, staff-only (#1468). Under the list's prefix so a profile save, which moves the
+ * person's version on, refreshes it too.
+ */
+export const BACKGROUND_KEY = (projectId: string, candidateId: string) =>
+  [...CANDIDATES_KEY_PREFIX(projectId), "background", candidateId] as const;
+
+export function getBackground(projectId: string, candidateId: string, signal?: AbortSignal): Promise<PersonBackground> {
+  return request<PersonBackground>(`/projects/${projectId}/candidates/${candidateId}/background`, { signal });
+}
+
+export function saveBackground(
+  projectId: string,
+  candidateId: string,
+  background: UpdatePersonBackgroundPayload,
+): Promise<PersonBackground> {
+  return request<PersonBackground>(`/projects/${projectId}/candidates/${candidateId}/background`, {
+    method: "PUT",
+    body: background,
+  });
 }
 
 export function createCandidate(

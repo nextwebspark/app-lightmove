@@ -9,7 +9,8 @@ import java.util.UUID;
 /**
  * One executive mapped for a mandate: the profile is the shared person's; {@code status}, {@code source} and
  * {@code customFields} the mandate's. A client seat reads this, so notes, the AI assessment and who filed the row are
- * never on it, nor on a client seat's read what a move would take ({@code compensation.expectations}).
+ * never on it, nor on a client seat's read what a move would take ({@code compensation.expectations}). Nor is the
+ * team's background record (local-national status, citizenship, gender): that is {@code PersonBackgroundResponse}'s.
  * {@code companyName} is the write-time snapshot, surviving its company's removal.
  */
 public record CandidateResponse(
@@ -23,11 +24,8 @@ public record CandidateResponse(
         String linkedinUrl,
         String locationCountry,
         String locationCity,
-        String nationality,
-        /** A {@code Gender} wire token, or null where nobody recorded or confirmed one. */
-        String gender,
         Integer yearsExperience,
-        /** Which of nationality/gender/yearsExperience hold a model's proposal no researcher has changed. */
+        /** Which of seniority/yearsExperience hold a model's proposal no researcher has changed. */
         Set<String> aiInferredFields,
         String summary,
         CandidateCompensationDto compensation,

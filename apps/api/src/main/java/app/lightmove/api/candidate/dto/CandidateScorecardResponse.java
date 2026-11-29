@@ -3,11 +3,14 @@ package app.lightmove.api.candidate.dto;
 import app.lightmove.api.candidate.constant.ScorecardReportSection;
 import app.lightmove.api.candidate.constant.ScorecardStatus;
 import app.lightmove.api.candidate.model.CandidateScorecard;
+import app.lightmove.api.candidate.model.EvidenceSourceNames;
 import app.lightmove.api.candidate.model.ScorecardReport;
 import app.lightmove.api.candidate.model.ScorecardTally;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -15,6 +18,8 @@ import java.util.Set;
  * is null until the first save, and goes back with the next one.
  *
  * @param reportAiDrafted the report sections still holding the AI's draft untouched
+ * @param reportEvidence  by section, what each AI-drafted one rests on, or that it could not be drafted; a section
+ *                        with neither is left out
  * @param aiDraftedAt     when the AI last drafted it, null when it never has
  */
 public record CandidateScorecardResponse(
@@ -27,6 +32,7 @@ public record CandidateScorecardResponse(
         List<ScorecardCriterionResponse> retired,
         ScorecardReportDto report,
         List<String> reportAiDrafted,
+        Map<String, ReportSectionEvidenceResponse> reportEvidence,
         Instant aiDraftedAt,
         Instant updatedAt,
         String updatedByName,
@@ -35,7 +41,8 @@ public record CandidateScorecardResponse(
 ) {
 
     public static CandidateScorecardResponse of(CandidateScorecard scorecard, ScorecardTally tally,
-                                                String updatedByName, String reviewedByName) {
+                                                String updatedByName, String reviewedByName,
+                                                EvidenceSourceNames names) {
         ScorecardStatus status = scorecard == null ? ScorecardStatus.DRAFT : scorecard.getStatus();
         ScorecardReport report = scorecard == null ? ScorecardReport.empty() : scorecard.getReport();
         Set<String> aiDrafted = scorecard == null ? Set.of() : scorecard.getAiDrafted();
@@ -45,17 +52,28 @@ public record CandidateScorecardResponse(
                 tally.overall(),
                 tally.scoredCount(),
                 tally.criteriaCount(),
-                tally.panels().stream().map(panel -> ScorecardPanelResponse.of(panel, aiDrafted)).toList(),
-                tally.retired().stream().map(score -> ScorecardCriterionResponse.retired(score, aiDrafted)).toList(),
+                tally.panels().stream().map(panel -> ScorecardPanelResponse.of(panel, aiDrafted, names)).toList(),
+                tally.retired().stream()
+                        .map(score -> ScorecardCriterionResponse.retired(score, aiDrafted, names))
+                        .toList(),
                 ScorecardReportDto.of(report),
                 Arrays.stream(ScorecardReportSection.values())
                         .filter(section -> aiDrafted.contains(CandidateScorecard.draftKeyOf(section)))
                         .map(ScorecardReportSection::value)
                         .toList(),
+                reportEvidenceOf(report, names),
                 scorecard == null ? null : scorecard.getAiDraftedAt(),
                 scorecard == null ? null : scorecard.getUpdatedAt(),
                 updatedByName,
                 scorecard == null ? null : scorecard.getReviewedAt(),
                 reviewedByName);
+    }
+
+    private static Map<String, ReportSectionEvidenceResponse> reportEvidenceOf(ScorecardReport report,
+                                                                               EvidenceSourceNames names) {
+        Map<String, ReportSectionEvidenceResponse> bySection = new LinkedHashMap<>();
+        report.evidence().forEach(evidence -> bySection.put(evidence.section().value(),
+                ReportSectionEvidenceResponse.of(evidence, names)));
+        return bySection;
     }
 }

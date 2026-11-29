@@ -1,7 +1,9 @@
 package app.lightmove.api.enrichment.candidate.service;
 
+import app.lightmove.api.candidate.constant.EvidenceSourceKind;
 import app.lightmove.api.candidate.model.CandidateMaterial;
 import app.lightmove.api.candidate.model.DocumentOnFile;
+import app.lightmove.api.candidate.model.EvidenceSource;
 import app.lightmove.api.candidate.model.NoteOnFile;
 import app.lightmove.api.candidate.model.SpokenLine;
 import app.lightmove.api.candidate.model.TranscriptOnFile;
@@ -15,8 +17,10 @@ import java.io.InputStream;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -30,7 +34,8 @@ import org.springframework.stereotype.Component;
  * text of the latest file of every document a text can be read from — an image or a scan without a text layer is left
  * out — and, for the assessment alone, the transcripts of the calls the position recorded with them. Emails and phone
  * numbers are taken out of all three, and each is held to a share of the prompt, so one long file or call never crowds
- * out the rest.
+ * out the rest. Each block sent leads with the id a draft cites it by; the note, call or document the id points at
+ * stays here and is never sent.
  */
 @Component
 @RequiredArgsConstructor
@@ -72,20 +77,23 @@ class CandidateMaterialReader {
      * case's fictional material, which is therefore cut, labelled and stripped of contacts exactly as a real one is.
      */
     static MaterialText written(List<NoteOnFile> filedNotes, List<DocumentToRead> filedDocuments) {
-        List<String> notes = notesOf(filedNotes);
-        List<String> documents = documentsOf(filedDocuments);
+        Map<String, EvidenceSource> sources = new LinkedHashMap<>();
+        List<String> notes = notesOf(filedNotes, sources);
+        List<String> documents = documentsOf(filedDocuments, sources);
         int notesSent = notes.size() - (notes.contains(OLDER_NOTES_LEFT_OUT) ? 1 : 0);
-        return new MaterialText(joined(notes, "\n"), joined(documents, "\n\n"), notesSent, documents.size());
+        return new MaterialText(joined(notes, "\n"), joined(documents, "\n\n"), MaterialText.NONE_ON_FILE,
+                notesSent, documents.size(), 0, sources);
     }
 
     static MaterialText withCalls(MaterialText text, List<TranscriptOnFile> transcripts) {
-        List<String> calls = transcriptsOf(transcripts);
+        Map<String, EvidenceSource> sources = new LinkedHashMap<>();
+        List<String> calls = transcriptsOf(transcripts, sources);
         int callsSent = calls.size() - (calls.contains(EARLIER_CALLS_LEFT_OUT) ? 1 : 0);
-        return text.withTranscripts(joined(calls, "\n\n"), callsSent);
+        return text.withTranscripts(joined(calls, "\n\n"), callsSent, sources);
     }
 
     private DocumentToRead toRead(DocumentOnFile document) {
-        return new DocumentToRead(document.title(), document.category(),
+        return new DocumentToRead(document.documentId(), document.title(), document.category(), document.uploadedAt(),
                 maxCharacters -> READABLE.contains(document.file().contentType())
                         ? textOf(document, maxCharacters) : null);
     }
@@ -94,13 +102,15 @@ class CandidateMaterialReader {
      * Newest call first; one too long for its share keeps its start and its end, where the opening and the closing
      * questions — motivation, notice, what happens next — usually sit.
      */
-    private static List<String> transcriptsOf(List<TranscriptOnFile> transcripts) {
+    private static List<String> transcriptsOf(List<TranscriptOnFile> transcripts,
+                                              Map<String, EvidenceSource> sources) {
         List<String> read = new ArrayList<>();
         int left = MAX_TRANSCRIPTS;
         for (TranscriptOnFile transcript : transcripts) {
             String title = transcript.title() == null || transcript.title().isBlank() ? "untitled"
                     : transcript.title().strip();
-            String heading = "=== Call: %s · %s ===\n".formatted(title, DAY.format(transcript.startsAt()));
+            String id = EvidenceSourceKind.TRANSCRIPT.idPrefix() + (read.size() + 1);
+            String heading = "=== %s · Call: %s · %s ===\n".formatted(id, title, DAY.format(transcript.startsAt()));
             int room = Math.min(MAX_TRANSCRIPT,
                     left - heading.length() - CallTranscriptText.MIDDLE_LEFT_OUT.length());
             if (room < LEAST_TRANSCRIPT) {
@@ -110,6 +120,8 @@ class CandidateMaterialReader {
             String block = heading + CallTranscriptText.keepStartAndEnd(
                     ContactRedaction.redact(turnsOf(transcript)), room);
             read.add(block);
+            sources.put(id, new EvidenceSource(EvidenceSourceKind.TRANSCRIPT, transcript.meetingId(),
+                    transcript.startsAt()));
             left -= block.length();
         }
         return read;
@@ -143,11 +155,13 @@ class CandidateMaterialReader {
         return line.team() ? name + " " + TEAM_MARK : name;
     }
 
-    private static List<String> notesOf(List<NoteOnFile> notes) {
+    private static List<String> notesOf(List<NoteOnFile> notes, Map<String, EvidenceSource> sources) {
         List<String> lines = new ArrayList<>();
         int total = 0;
         for (NoteOnFile note : notes) {
-            String line = "- [%s · %s%s%s] %s".formatted(note.kind().promptLabel(), DAY.format(note.writtenAt()),
+            String id = EvidenceSourceKind.NOTE.idPrefix() + (lines.size() + 1);
+            String line = "- %s [%s · %s%s%s] %s".formatted(id, note.kind().promptLabel(),
+                    DAY.format(note.writtenAt()),
                     note.aboutPosition() == null ? "" : " · about " + note.aboutPosition(),
                     note.outcome() == null ? "" : " · " + note.outcome().label(),
                     cut(ContactRedaction.redact(note.body().strip()), MAX_NOTE)).strip();
@@ -156,17 +170,20 @@ class CandidateMaterialReader {
                 break;
             }
             lines.add(line);
+            sources.put(id, new EvidenceSource(EvidenceSourceKind.NOTE, note.noteId(), note.writtenAt()));
             total += line.length();
         }
         return lines;
     }
 
     /** A file that still fits is cut to what is left of the budget, so a long one never shuts out the next. */
-    private static List<String> documentsOf(List<DocumentToRead> documents) {
+    private static List<String> documentsOf(List<DocumentToRead> documents, Map<String, EvidenceSource> sources) {
         List<String> read = new ArrayList<>();
         int left = MAX_DOCUMENTS;
         for (DocumentToRead document : documents) {
-            String heading = "=== %s: %s ===\n".formatted(labelOf(document.category().name()), document.title());
+            String id = EvidenceSourceKind.DOCUMENT.idPrefix() + (read.size() + 1);
+            String kind = document.category().label();
+            String heading = "=== %s · %s: %s ===\n".formatted(id, kind, document.title());
             int room = Math.min(MAX_DOCUMENT, left - heading.length() - CUT.length());
             if (room <= 0) {
                 break;
@@ -177,6 +194,8 @@ class CandidateMaterialReader {
             }
             String block = heading + cut(ContactRedaction.redact(text), room);
             read.add(block);
+            sources.put(id, new EvidenceSource(EvidenceSourceKind.DOCUMENT, document.documentId(),
+                    document.uploadedAt()));
             left -= block.length();
         }
         return read;
@@ -190,11 +209,6 @@ class CandidateMaterialReader {
             log.info("A person document was left out of an AI run: {}", unreadable.toString());
             return null;
         }
-    }
-
-    private static String labelOf(String constant) {
-        String spaced = constant.replace('_', ' ').toLowerCase(Locale.ROOT);
-        return constant.length() <= 2 ? constant : Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
     }
 
     private static String cut(String text, int max) {

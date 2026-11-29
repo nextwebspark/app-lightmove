@@ -68,16 +68,20 @@ final class AssessmentCaseFixture {
 
     private static final String ANSWER = """
             {"scores": [
-               {"id": "T1", "score": 8, "evidence": "A call note of 14 Oct 2026 records that she ran the 2023 \
-            refinancing herself, USD 310m across four lenders."},
-               {"id": "T2", "score": null, "evidence": null},
-               {"id": "B1", "score": 7, "evidence": "On the call 20 Oct 2026, 03:10 in, she describes moving \
-            both finance teams onto one close calendar in four months."},
-               {"id": "B2", "score": 6, "evidence": "Inferred from her career as finance chief of a listed \
-            group since 2021; her own claim to lead well has no example behind it, so confirm at interview."}],
+               {"id": "T1", "score": 8, "sources": ["N1"], "evidence": "A call note of 14 Oct 2026 records that \
+            she ran the 2023 refinancing herself, USD 310m across four lenders."},
+               {"id": "T2", "score": null, "evidence": null, "sources": []},
+               {"id": "B1", "score": 7, "sources": ["T1"], "evidence": "On the call 20 Oct 2026, 03:10 in, she \
+            describes moving both finance teams onto one close calendar in four months."},
+               {"id": "B2", "score": 6, "sources": ["n2"], "evidence": "A note of 2 Oct 2026 records a former \
+            colleague calling her calm in front of the board; her own claim to lead well has no example behind \
+            it, so confirm at interview."}],
              "report": {"careerSummary": "A finance chief of a listed logistics group.",
                "coreValue": "She has refinanced debt at scale.", "concerns": "Reporting is not evidenced.",
-               "workingStyle": "Calm in front of a board, by one account.", "motivation": "Not yet established."}}
+               "workingStyle": "Calm in front of a board, by one account.", "motivation": null},
+             "reportSources": {"careerSummary": {"sources": ["P"]}, "coreValue": {"sources": ["N1"]},
+               "concerns": {"sources": ["P", "D1"]}, "workingStyle": {"sources": ["N2"]},
+               "motivation": {"sources": [], "insufficientEvidence": true}}}
             """;
 
     private AssessmentCaseFixture() {

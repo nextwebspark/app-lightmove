@@ -44,6 +44,7 @@ export function DetailTile({
   value,
   full,
   badge,
+  emptyLabel = "—",
 }: {
   label: string;
   value: ReactNode;
@@ -51,6 +52,8 @@ export function DetailTile({
   full?: boolean;
   /** A small marker beside the label — an AI-inferred flag, say — rather than part of the value. */
   badge?: ReactNode;
+  /** What an empty value reads as, dimmed — "Not recorded" where nobody recording it is the fact. */
+  emptyLabel?: string;
 }) {
   const empty = value === null || value === undefined || value === "";
   return (
@@ -60,7 +63,7 @@ export function DetailTile({
         {badge}
       </div>
       <div className={cn("truncate font-mono text-[13px]", empty ? "text-u-text3" : "text-u-text")}>
-        {empty ? "—" : value}
+        {empty ? emptyLabel : value}
       </div>
     </div>
   );

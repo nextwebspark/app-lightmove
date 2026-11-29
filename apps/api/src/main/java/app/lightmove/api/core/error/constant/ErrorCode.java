@@ -369,6 +369,10 @@ public enum ErrorCode {
     CANDIDATE_ASSESSMENT_STALE(HttpStatus.CONFLICT,
             "Someone saved this assessment after you opened it. Reload to see their changes"),
 
+    /** The person was saved elsewhere after their Background section was opened here. */
+    PERSON_BACKGROUND_STALE(HttpStatus.CONFLICT,
+            "This profile changed after you opened it. Reload to see the changes"),
+
     /** A teammate saved the position's ranking scenario after it was opened here. */
     RANKING_SCENARIO_STALE(HttpStatus.CONFLICT,
             "Someone saved this scenario after you opened it. Reload to see their changes"),

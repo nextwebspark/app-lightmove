@@ -109,7 +109,7 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `candidates:read` | Each position's executives: profile, company and status |
 | `candidates.contacts:read` | Fills an executive's `contacts` (emails and phones). Personal data |
 | `candidates.compensation:read` | Fills an executive's `compensation` (the package). Personal data |
-| `candidates.demographics:read` | Fills an executive's `gender` and `nationality`. Personal data; nationality can reveal ethnic origin (#922) |
+| `candidates.demographics:read` | Fills an executive's `localNational`, `nationality` (citizenship, an ISO 3166-1 alpha-2 code) and `gender`, as the team recorded them. Personal data; nationality can reveal ethnic origin (#922, #1468) |
 | `projects:write` | Opens positions and sets their target date. Brings `projects:read` |
 | `candidates:write` | Changes an executive's status and stage, and removes them from a position. Brings `candidates:read` |
 | `companies:write` | Adds market companies to a position and changes a company's stage. Brings `companies:read` |
@@ -122,10 +122,10 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `people:read` | The workspace's tags for its talent pool |
 | `people:write` | Tags and untags the talent pool's people. Brings `people:read` |
 
-- **Personal data:** without its scope, `contacts`, `compensation`, `gender` or `nationality` is `null`. It is never left out of the
+- **Personal data:** without its scope, `contacts`, `compensation`, `localNational`, `gender` or `nationality` is `null`. It is never left out of the
   response, so a client can tell "not allowed" from "a field that does not exist".
-- **AI guesses:** an executive's `seniority`, `nationality`, `gender` and `yearsExperience` are `null` while
-  they are only a model's guess that nobody has confirmed.
+- **AI guesses:** an executive's `seniority` and `yearsExperience` are `null` while they are only a model's guess
+  that nobody has confirmed; no model writes background, and a gender or nationality still flagged as one is `null`.
 - **Notes only under `notes:read`.** Until November 2026 no key could read a note. A note now leaves only for a key
   that holds `notes:read`, which nobody is given by another scope; a key made before keeps sending none.
 - **Never sent:** AI assessments, who added a row, and custom columns.

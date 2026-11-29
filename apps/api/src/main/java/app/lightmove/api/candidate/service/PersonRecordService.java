@@ -108,6 +108,7 @@ public class PersonRecordService {
                 person.getSeniorityLevel() == null ? null : person.getSeniorityLevel().value(),
                 person.getLinkedinUrl(), person.getProfile().enrichedAt(), person.getLocationCity(),
                 person.getLocationCountry(),
+                person.getLocalNational() == null ? null : person.getLocalNational().value(),
                 person.getNationality(), person.getGender() == null ? null : person.getGender().value(),
                 person.getYearsExperience(), person.getSummary(),
                 CandidateResponseMapper.compensationOf(person), CandidateResponseMapper.careerOf(person),

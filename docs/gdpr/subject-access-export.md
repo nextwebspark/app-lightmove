@@ -40,7 +40,8 @@ for that data in a form they can take elsewhere (Art. 20). Part of epic #917.
   position's own columns.
 
 Rows are read whole (`RowSnapshotReader`, `SELECT *`), so a column a later migration adds is exported without
-anyone listing it. Each contributor names the few columns it **withholds**, all of them machinery rather than
+anyone listing it. V264's `local_national` leaves this way in the `person` section, beside `nationality` (an
+ISO code since V264) and `gender`. Each contributor names the few columns it **withholds**, all of them machinery rather than
 information about the person:
 - row versions and `workspace_id`;
 - storage keys and lookup keys derived from a value already exported (`value_key`, `name_key`, `title_key`);
@@ -89,7 +90,7 @@ its logic text, or listed as leaving nothing on a person.
 | `app_lm_project_candidate` | Included | `positions`, with V91's frozen copy |
 | `app_lm_candidate_contact` | Included | `earlierContacts` (V91's frozen copy) |
 | `app_lm_candidate_photo` | Included | `earlierPhotos`, and the file |
-| `app_lm_candidate_scorecard` | Included | `scorecards` |
+| `app_lm_candidate_scorecard` | Included | `scorecards`, each AI-drafted score and section with the sources it rests on — kind, the note's, call's or document's id, date; never a colleague's name — and whether it lacked evidence (#1469) |
 | `app_lm_person_privacy_link` | Included | `privacyNotices`: each notice (#923), each outreach email's stop link (#924), each consent request and link to change an answer (#1267) — its purpose, when it was sent, by whom, until when, when it was last opened or used, and whether the provider refused it; never the link's hash |
 | `app_lm_person_consent` | Included | `consents`: each purpose they were asked about (#1267) — where it stands, when asked and by whom, their answer and how it was given, until when, and the sentence they answered |
 | `app_lm_person_consent_event` | Included | `consentHistory`: every request, answer, answer recorded by a colleague and expiry, with the sentence shown each time |

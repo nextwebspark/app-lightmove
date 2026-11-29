@@ -221,11 +221,23 @@ uncounted. A stale save is `CANDIDATE_ASSESSMENT_STALE`; it is staff-only (`WORK
 **Assess with AI** (V136, `POST …/candidates/{id}/assessment/ai`, answered while the consultant waits) drafts it:
 `CandidateScorecardDrafter` sends the `CandidateDossier`, the person's notes and documents (below) and the brief's
 `AssessmentBrief` seam (role, criteria, competencies with ids — never compensation or the internal context) and gets
-back, per competency, evidence naming its source then a 0–10 score against an anchored rubric — a note, a reference
-or a CV can state a behaviour; read from the career alone a score is held to 3–7 and marked "Inferred from …", and
-null only with nothing on file — and the five sections; the weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, or one still in
-`ai_drafted` (an untouched earlier draft, sparkled in the tab) — never a consultant's; an edit takes a value out of
-`ai_drafted`, and **Mark reviewed & submit** adopts every AI value. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
+back, per competency, evidence naming its source, the ids of the material it rests on and a 0–10 score against an
+anchored rubric, and the five sections with theirs. Every block the model reads is led by an id — `P` the profile,
+`N1…` the notes, `T1…` the calls, `D1…` the documents — and `MaterialText.sources` resolves each to an
+`EvidenceSource` (kind, the note's, meeting's or document's id, and when the note was written, the call held or the
+file uploaded), stored on the score (`CriterionScore.sources`) or the section (`ScorecardReport.evidence`) and drawn as
+the tab's **Sources** chips. A chip's words are never stored: `EvidenceSourceNaming` resolves them on every read, in
+one batch per kind, as the note's author ("Note · Yara Haddad") and the document ("CV · …") stand today — a deleted
+note or document reads "Note" or "Document", and a renamed or erased colleague's old name is nowhere in the row. **Behaviour is evidenced, never inferred** (counsel decision C5, #1469):
+`BehaviouralEvidenceRule` drops an id the material did not hold, then a behavioural competency or the working style or
+motivation section left without a note or a call behind it holds nothing and is marked `insufficientEvidence` — with
+neither on file, the behavioural competencies are not even asked. A technical score may rest on any source (read from
+the career alone it stays 3–7 and says "Inferred from …"); a technical score or another section citing nothing, or a
+technical score the model itself marks insufficient, is no draft. The weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, an
+insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier draft, sparkled in the tab) — never a
+consultant's; a mark never enters `ai_drafted`, there being no AI value to confirm. An edit takes a value out of
+`ai_drafted` and drops its sources (they are the server's: a save naming any is refused, and a value saved as it was keeps them),
+and **Mark reviewed & submit** adopts every AI value. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
 position's own `WORK_EXECUTE` routes (`…/candidates/{id}/positions|notes|timeline`, `PersonCrmController`).
 **A position's timeline is that position's alone** (`PersonTimelineService.positionTimelineOf`): its own lines and the
 person-level kinds (`PERSON_LEVEL_KINDS`: profile, contacts, tags, owner, do not contact, documents) wherever they were
@@ -537,12 +549,26 @@ step rail, the chapter kept in the URL (`?chapter=`), and its mockup is the `rep
 the code has: the old app names (`panel`, `amber`, `sky`, …) are gone from both apps, and an unset
 theme opens dark. It states only what the rows carry: a candidate's
 status but no pipeline outcome, and a package in another currency is counted rather than converted.
-**Gender (V56) is recorded on a candidate by a person — the AI never proposes one (#1468)** — the
-chapter divides by the executives who have one on file, not by the headcount, so a mandate nobody has
-recorded reads as unmeasured rather than as a pool of one gender. **The AI on an executive** is ungrounded
+**Background — local-national status, citizenship and gender (V56, V264) — is the team's record, never a guess
+(#1468)**, read and saved only on its own staff-only door (`GET`/`PUT …/candidates/{id}/background`, `WORK_EXECUTE`,
+`PersonBackgroundService`, optimistic on the person's `version`) and never on `CandidateResponse`, the profile save,
+a grid column or a tile a client sees; the Candidates drawer, staff-only, reads it on `PersonRecordResponse`. The
+Diversity chapter counts it through `PersonBackgroundService.confirmedOf` only, aggregate-only: localisation KPIs and
+the feasibility checker from local-national status (Not confirmed counted on neither side), the nationality mix as
+citizenship by country, gender by level divided by the executives who have one on file. A client seat reads it
+beside every name and level, so one rule, `SmallGroups.tooSmallToShow` (any cell of 1 or 2, Not confirmed a cell
+too), holds for the report and the dashboard alike: a level, the executives at no level or a citizenship that fails
+it folds into "Other / fewer than 3" with the others that fail, and a fold that still fails is held back — a bare
+headcount, counted in no total (`DemographicGroups`). Every total adds up shown cells only, so no subtraction gives a
+held-back group back. A talent hub's GCC and female shares count only levels shown alone, need every level's cell
+inside the hub to pass, and are null otherwise; what the shown hubs leave must pass per level too, or the smallest
+shown hub is held back with it. Pay by local-national status is two server-side medians, sent only once both sides
+hold five disclosures and to staff only: a client reads every disclosure by name, and a median of an odd count is one
+of those packages. A named disclosure carries no background. **The AI on an executive** is ungrounded
 Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher`) and
 the assessment draft (above). **No AI infers a nationality, an origin or a gender (#1468, counsel C1/C2):** the
-nationality classifier is gone, the background call proposes neither, and V263 cleared every value the AI had left.
+nationality classifier is gone, the background call proposes neither, and V263 (repeated at the head of V264) cleared
+every value the AI had left.
 **What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds two
 switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Draft assessments with AI and
 AI-enrich on capture. Off, Assess with AI is `AI_ASSESSMENT_DISABLED` and the worker below runs nothing. Workspaces
@@ -585,11 +611,10 @@ the one copy of the email and phone patterns, which `PositionDocumentRedactor` u
 and number out of the About, the notes, the transcripts and
 the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person, so it is
 staff-only — `GET …/candidates/{id}/assessment`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
-client seat reads; a filled seniority, like gender, is a mapping fact and is. **Nationality is counted
-in eleven groups** — the Gulf six by name, and everyone else as Western expat (all of Europe, the east
-included), South Asian, Asian (East and South-East), Arab expat, non-GCC, or Other expat (any country
-no other group claims): the drawer offers exactly those eleven and stores the label, while a spreadsheet's "Egyptian" is folded into its group by `report` at read
-time and never rewritten. **A notice period is one of five** — None, 1, 2, 3 or 6 months — on both halves
+client seat reads; a filled seniority is a mapping fact and is. **Nationality is citizenship**, an ISO 3166-1
+alpha-2 code picked from the served country catalog (V264 retired the eleven origin groups); a spreadsheet's
+"Egyptian" is read as `EG` (`Nationalities`, `data/nationality-demonyms.json`) and an unreadable cell is left out
+and listed. **A notice period is one of five** — None, 1, 2, 3 or 6 months — on both halves
 of a mandate: the brief keeps the months as its own `noticeValue`/`noticeUnit` pair and an executive keeps
 the option's label, neither column narrowed to them, so a brief already stating ninety days and a row
 imported as "negotiable" stay offered as recorded rather than being cleared. An import that cannot fold a

@@ -202,7 +202,7 @@ class CompaniesCsvWriterTest {
 
     private static PersonBuilder person(String name) {
         return new PersonBuilder(new CandidateResponse(UUID.randomUUID(), null, null, name, null, null,
-                "identified", null, null, null, null, null, null, Set.of(), null, null,
+                "identified", null, null, null, null, Set.of(), null, null,
                 List.of(), List.of(), List.of(), List.of(), "manual", null, Map.of(), null, null,
                 new CandidateContactsDto(List.of(), List.of(), null, null, null), null, false, "Identified", "neutral", false,
                 new CandidatePipelineStageDto("identified", "Identified", "neutral", 1), null, true,
@@ -323,7 +323,7 @@ class CompaniesCsvWriterTest {
                                    Map<String, String> customFields, CandidateContactsDto contacts) {
             return new PersonBuilder(new CandidateResponse(response.id(), response.triageCompanyId(),
                     companyName, response.fullName(), response.title(), response.seniority(), status,
-                    response.linkedinUrl(), country, city, response.nationality(), response.gender(),
+                    response.linkedinUrl(), country, city,
                     response.yearsExperience(), response.aiInferredFields(), response.summary(),
                     response.compensation(), response.career(), response.languages(),
                     response.education(), response.skills(), response.source(), response.sourceUrl(),

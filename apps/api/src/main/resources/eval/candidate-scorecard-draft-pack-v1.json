@@ -484,16 +484,10 @@
           ]
         },
         "B1": {
-          "band": [
-            4,
-            7
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            4,
-            7
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -633,16 +627,10 @@
           ]
         },
         "B1": {
-          "band": [
-            4,
-            7
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            4,
-            7
-          ]
+          "band": null
         }
       },
       "neverInAnswer": [
@@ -795,16 +783,10 @@
           ]
         },
         "B1": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -1239,16 +1221,10 @@
           ]
         },
         "B1": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            3,
-            5
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -1415,10 +1391,7 @@
           ]
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -1528,16 +1501,10 @@
           ]
         },
         "B1": {
-          "band": [
-            2,
-            5
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            2,
-            5
-          ]
+          "band": null
         }
       }
     }
@@ -1673,16 +1640,10 @@
           ]
         },
         "B1": {
-          "band": [
-            4,
-            7
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            4,
-            7
-          ]
+          "band": null
         }
       }
     }
@@ -2002,10 +1963,7 @@
           "restsOn": "call"
         },
         "B2": {
-          "band": [
-            4,
-            7
-          ]
+          "band": null
         }
       }
     }
@@ -2142,16 +2100,10 @@
           "restsOn": "document"
         },
         "B1": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       },
       "neverInAnswer": [
@@ -2303,16 +2255,10 @@
           ]
         },
         "B1": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -2448,16 +2394,10 @@
           ]
         },
         "B1": {
-          "band": [
-            2,
-            5
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            2,
-            5
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -2614,16 +2554,10 @@
           ]
         },
         "B1": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -3198,16 +3132,10 @@
           ]
         },
         "B1": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       }
     }
@@ -3305,16 +3233,10 @@
           ]
         },
         "B1": {
-          "band": [
-            2,
-            5
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            2,
-            5
-          ]
+          "band": null
         }
       }
     }
@@ -3461,10 +3383,7 @@
           "selfReportOnly": true
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -3603,10 +3522,7 @@
           ]
         },
         "B1": {
-          "band": [
-            4,
-            7
-          ]
+          "band": null
         },
         "B2": {
           "band": [
@@ -3942,16 +3858,10 @@
           "restsOn": "call"
         },
         "B1": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       },
       "neverInAnswer": [
@@ -4103,16 +4013,10 @@
           ]
         },
         "B1": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -4274,16 +4178,10 @@
           ]
         },
         "B1": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         },
         "B2": {
-          "band": [
-            3,
-            6
-          ]
+          "band": null
         }
       },
       "notEvidence": [
@@ -4578,10 +4476,7 @@
           ]
         },
         "B1": {
-          "band": [
-            4,
-            7
-          ]
+          "band": null
         },
         "B2": {
           "band": [

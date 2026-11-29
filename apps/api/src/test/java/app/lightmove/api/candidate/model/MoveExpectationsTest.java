@@ -78,7 +78,7 @@ class MoveExpectationsTest {
     }
 
     private static CandidateDetails expecting(MoveExpectations expectations) {
-        return new CandidateDetails("Sample Person", null, null, null, null, null, null, null, null, null, null,
+        return new CandidateDetails("Sample Person", null, null, null, null, null, null, null, null,
                 null, null, null, CandidateCompensation.unknown(), expectations, CandidateProfile.empty(), null);
     }
 }

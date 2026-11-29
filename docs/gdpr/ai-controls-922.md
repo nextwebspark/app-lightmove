@@ -8,6 +8,7 @@ with #930 (step 7).
 | Per-workspace AI switches | V216 | Settings → Data & retention → AI on people |
 | Gender and nationality behind their own API scope | V217 | `candidates.demographics:read` on API keys and AI apps |
 | No AI-inferred gender or nationality, for anyone (#1468, counsel C1/C2) | V263 | the background call, the switches |
+| Background recorded by hand, staff-only: local-national status, citizenship, gender (#1468) | V264 | the staff drawers, `…/background` |
 
 ## No inferred gender or nationality (#1468)
 
@@ -26,6 +27,23 @@ still flagged in `ai_inferred_fields` (and its `ai_inferred_by` source) and ever
 person and on V91's frozen copy, bumping the person's `version`. A value a person typed, imported or confirmed stayed.
 The switches go off first so the revision still serving during the deploy stops asking, and an answer in flight
 waits on the workspace row and finds them off. The four columns stay, unread, until a later migration drops them.
+
+### V264 sets Local national from a Gulf nationality a person typed (decided 2026-11-28)
+
+V264 converts every held nationality to its ISO code, and where that code is one of the Gulf six it also sets Local
+national: Emirati → UAE national, Saudi → KSA national, Kuwaiti, Qatari, Omani and Bahraini → Other GCC national.
+The product owner decided this on 2026-11-28, on this reasoning:
+
+- **It converts a person's own recorded statement, not an inference.** V263 had already cleared every nationality
+  the AI left, so what V264 reads is only what someone typed, imported or confirmed. Nothing is guessed from a name, a
+  photo or a profile.
+- **It is flagged for counsel to confirm under C1/C2** ([governance-decisions.md](governance-decisions.md)): whether
+  carrying a recorded citizenship over into a localisation status needs more than the recording did.
+- **A dual national, or anyone it gets wrong, is corrected by hand** in the Background section, which records the
+  change on the person's timeline like any other edit.
+
+Going forward Local national is recorded by hand only: the drawer never sets it from Nationality, and the importer
+does not derive it from a Nationality cell ([spreadsheet-import.md](../spreadsheet-import.md)).
 
 ## The switches
 
@@ -61,8 +79,12 @@ counts. V263 did the same clear once, for every workspace, and the code is gone.
 
 ## The demographics scope
 
-Gender and nationality leave over `/api/v1/public/**` and MCP only for a key or an AI app holding
-`candidates.demographics:read`, never implied by `candidates:read`. Without it both fields are `null`.
+Background — local-national status, nationality (citizenship, an ISO code) and gender, every one recorded by the team
+(V264) — leaves over `/api/v1/public/**` and MCP only for a key or an AI app holding `candidates.demographics:read`,
+never implied by `candidates:read`. Without it `localNational`, `nationality` and `gender` are `null`. With it they are
+read through `PersonBackgroundService.confirmedOf`, which sends a gender or nationality still flagged as the AI's
+(`RetiredInference`) as `null`. Inside the product the same three are staff-only: off `CandidateResponse`, which a
+client seat reads, and shown to a client only as the Diversity chapter's totals.
 
 Existing keys and AI-app connections do not hold the new scope, so they stop receiving both fields. An admin who needs
 them makes a key with the scope. The consent screen offers only the scopes an AI app registered with
@@ -80,4 +102,8 @@ language model never proposes a nationality or a gender. `NATIONALITY` is gone: 
 - `SuggestionJudge` and `SeatFit`, fixed rules with no model, pick which search hits Find executives files. They
   decide who is *added*, never who is rejected, but counsel should confirm that is not an automated decision about a
   person ([dpia.md](dpia.md) §4).
-- The manual Local national field, and moving gender and nationality off `CandidateResponse`, are #1468's next part.
+- Whether a nationality a person records needs a further Art. 9 condition (C2) stays counsel's; #1468 keeps it
+  staff-only, aggregate-only in reports with every group holding a cell of 1 or 2 folded or held back, and behind
+  its own scope outside.
+- Whether V264's Local national, set from a Gulf nationality a person recorded, needs more than the recording did
+  (C1/C2; see above).

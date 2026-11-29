@@ -71,7 +71,7 @@ class CandidatePoolIntegrationTest extends FlowTestSupport {
         JsonNode onFirst = add(first, """
                 {"fullName":"Fatima Al Mazrouei","title":"Group Finance Director",
                  "linkedinUrl":"https://www.linkedin.com/in/fatima-almazrouei",
-                 "nationality":"Emirati","status":"engaged","note":"Open to a group CFO move."}""");
+                 "status":"engaged","note":"Open to a group CFO move."}""");
         JsonNode onSecond = add(second, """
                 {"fullName":"Fatima Al Mazrouei","title":"CFO",
                  "linkedinUrl":"https://linkedin.com/in/Fatima-AlMazrouei/",
@@ -81,7 +81,6 @@ class CandidatePoolIntegrationTest extends FlowTestSupport {
         assertThat(onSecond.get("id").asText()).isNotEqualTo(onFirst.get("id").asText());
         // What the first mandate recorded stands; what nobody recorded is filled in.
         assertThat(onSecond.get("title").asText()).isEqualTo("Group Finance Director");
-        assertThat(onSecond.get("nationality").asText()).isEqualTo("Emirati");
         assertThat(onSecond.get("yearsExperience").asInt()).isEqualTo(16);
         // Each mandate's decision is its own.
         assertThat(onSecond.get("status").asText()).isEqualTo("identified");
