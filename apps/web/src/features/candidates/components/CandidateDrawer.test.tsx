@@ -1269,6 +1269,29 @@ describe("CandidateDrawer", () => {
     expect(await screen.findByText("Background saved")).toBeInTheDocument();
   });
 
+  it("says the background could not be read, rather than showing it as unrecorded, and reads it again on Try again", async () => {
+    vi.mocked(candidatesApi.getBackground).mockRejectedValue(
+      new ApiRequestError({ code: "INTERNAL_ERROR", detail: "boom", status: 500, correlationId: "x" }),
+    );
+    renderDrawer({ candidate: yasmin, company: null });
+
+    const failure = await screen.findByText(/Couldn't load the background\./);
+    expect(screen.queryByText("Not confirmed")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Edit background/i })).toBeDisabled();
+
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: "not_local_national",
+      nationality: "EG",
+      gender: "female",
+      version: 4,
+    });
+    // The fold opens on Edit; a reader who only wants to retry opens it by hand.
+    await userEvent.click(screen.getByRole("button", { name: /^Background/ }));
+    await userEvent.click(within(failure.closest("[role=alert]") as HTMLElement).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Not a local national")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Edit background/i })).toBeEnabled();
+  });
+
   it("writes a note about this position by default, and lists it with its author", async () => {
     const written: PersonNote = {
       id: "n1",

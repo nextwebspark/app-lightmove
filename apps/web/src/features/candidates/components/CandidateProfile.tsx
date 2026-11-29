@@ -823,7 +823,7 @@ export function CandidateProfile({
                       value={candidate.seniority}
                       badge={candidate.aiInferredFields.includes("seniority") ? <AiInferredBadge /> : undefined}
                     />
-                    {canWrite && (
+                    {canWrite && !background.isError && (
                       <>
                         <DetailTile
                           label="Local national"
@@ -850,6 +850,23 @@ export function CandidateProfile({
                       }
                     />
                   </DetailGrid>
+                  {canWrite && background.isError && (
+                    // A refused read is not an empty record: Not confirmed and Not recorded would state as fact
+                    // what nobody could read, beside a pencil that cannot open.
+                    <div
+                      role="alert"
+                      className="mt-3 flex flex-col items-start gap-2 rounded-xl border border-u-border bg-u-bg p-4 text-note text-u-text2"
+                    >
+                      <span>Couldn't load the background. {messageFor(background.error)}</span>
+                      <button
+                        type="button"
+                        onClick={() => void background.refetch()}
+                        className="font-medium text-u-accent hover:underline"
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
                   {candidate.languages.length > 0 && <PillRow label="Languages" values={candidate.languages} />}
                   {candidate.skills.length > 0 && <PillRow label="Skills" values={candidate.skills} />}
                   {canWrite && <BackgroundStaffNote className="mt-3" />}
