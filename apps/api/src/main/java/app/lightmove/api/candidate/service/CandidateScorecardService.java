@@ -240,11 +240,10 @@ public class CandidateScorecardService {
 
     /**
      * Whether a person decided on an AI draft on any assessment of the position — the report's AI-assisted line, read
-     * by a client seat too. It answers that one fact and nothing of any assessment.
+     * by a client seat too. It answers that one fact and nothing of any assessment; the caller has scoped the position.
      */
     @Transactional(readOnly = true)
     public boolean isAiAssisted(UUID workspaceId, UUID projectId) {
-        projects.requireInWorkspace(projectId, workspaceId);
         return aiDecisions.anyOnProject(workspaceId, projectId);
     }
 

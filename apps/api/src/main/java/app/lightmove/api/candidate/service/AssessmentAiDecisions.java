@@ -22,8 +22,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class AssessmentAiDecisions {
 
-    private static final List<AiDraftOutcome> ON_AN_AI_DRAFT = Arrays.stream(AiDraftOutcome.values())
+    private static final List<String> ON_AN_AI_DRAFT = Arrays.stream(AiDraftOutcome.values())
             .filter(AiDraftOutcome::decidesAnAiDraft)
+            .map(AiDraftOutcome::name)
             .toList();
 
     private final CandidateAssessmentAiDecisionRepository decisions;
