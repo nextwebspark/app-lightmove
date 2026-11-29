@@ -13,6 +13,8 @@ const criterion = (panel: ScorecardPanel, name: string, weight: number): Scoreca
   points: 0,
   evidence: null,
   aiDrafted: false,
+  sources: [],
+  insufficientEvidence: false,
 });
 
 const panel = (name: ScorecardPanel, share: number, criteria: ScorecardCriterion[]): ScorecardPanelTally => ({

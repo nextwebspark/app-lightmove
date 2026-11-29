@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -57,6 +58,47 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
         assertThat(afterRename.get("retired").get(0).get("name").asText()).isEqualTo("Treasury");
         assertThat(afterRename.get("retired").get(0).get("score").asInt()).isEqualTo(10);
         assertThat(afterRename.get("overall").asDouble()).isEqualTo(20.0);
+    }
+
+    @Test
+    @DisplayName("what a score rests on and whether it lacks evidence are the server's: a save naming either is "
+            + "refused")
+    void aSaveCannotForgeSources() throws Exception {
+        firm("Sources Firm");
+        String cfo = mandate("Chief Financial Officer");
+        competencies(cfo, """
+                {"technical":[{"name":"Treasury","weight":100}],
+                 "behavioural":[{"name":"Leadership","weight":100}],"technicalShare":60}""");
+        String candidateId = add(cfo, "Mariam Al Suwaidi");
+
+        for (String forged : List.of(
+                """
+                {"version":null,"markReviewed":false,"report":{},
+                 "scores":[{"panel":"technical","name":"Treasury","score":8,
+                            "sources":[{"kind":"note","label":"Note · Someone"}]}]}""",
+                """
+                {"version":null,"markReviewed":false,"report":{},
+                 "scores":[{"panel":"behavioural","name":"Leadership","score":null,"insufficientEvidence":true}]}""",
+                """
+                {"version":null,"markReviewed":false,"scores":[],
+                 "report":{"careerSummary":"Twenty years.","evidence":[{"section":"CAREER_SUMMARY"}]}}""")) {
+            String refused = codeOf(mvc.perform(put(url(cfo, candidateId))
+                            .header("Authorization", "Bearer " + admin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(forged))
+                    .andExpect(status().isBadRequest())
+                    .andReturn());
+            assertThat(refused).isEqualTo("VALIDATION_FAILED");
+        }
+
+        JsonNode saved = save(admin, cfo, candidateId, """
+                {"version":null,"markReviewed":false,
+                 "scores":[{"panel":"technical","name":"Treasury","score":8,"evidence":"Ran treasury"}],
+                 "report":{"careerSummary":"Twenty years."}}""");
+        JsonNode treasury = saved.get("panels").get(0).get("criteria").get(0);
+        assertThat(treasury.get("sources")).isEmpty();
+        assertThat(treasury.get("insufficientEvidence").asBoolean()).isFalse();
+        assertThat(saved.get("reportEvidence").isEmpty()).isTrue();
     }
 
     @Test

@@ -10,7 +10,7 @@ import { useAiControls } from "../../../workspace/lib/useAiControls";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
 import { AiActionButton } from "../AiActionButton";
 import { AiInferredBadge } from "../AiInferredBadge";
-import type { ScorecardCriterion, ScorecardPanel } from "../../api/scorecardTypes";
+import type { EvidenceSource, ScorecardCriterion, ScorecardPanel } from "../../api/scorecardTypes";
 import { criterionKey, type LivePanel } from "../../lib/scorecardScoring";
 import type { ReportSection, ScorecardEditor } from "../../lib/useScorecardEditor";
 
@@ -30,6 +30,8 @@ const MAX_EVIDENCE = 2000;
 const MAX_SECTION = 4000;
 /** Where a first press of + lands: the middle of the scale, one step either way from a view. */
 const FIRST_SCORE = 5;
+/** Where it lands on a competency the AI found no evidence for: there is no view to step from. */
+const FIRST_SCORE_WITHOUT_EVIDENCE = 1;
 const AI_DRAFT_TITLE = "AI-drafted — change it and it is yours";
 const AI_LINE_ID = "assessment-ai-line";
 
@@ -231,6 +233,7 @@ function CriterionRow({
   const look = PANEL_LOOK[criterion.panel];
   const bodyId = `criterion-${key.replace(/[^a-z0-9]+/g, "-")}`;
   const evidence = editor.evidenceOf(key);
+  const lacksEvidence = editor.lacksEvidence(key);
 
   return (
     <div className="overflow-hidden rounded-u-control border border-u-border bg-u-surface">
@@ -260,6 +263,7 @@ function CriterionRow({
         <ScoreStepper
           name={criterion.name}
           score={score}
+          firstScore={lacksEvidence ? FIRST_SCORE_WITHOUT_EVIDENCE : FIRST_SCORE}
           isLocked={editor.isAssessing}
           onChange={(next) => editor.setScore(key, next)}
         />
@@ -270,6 +274,7 @@ function CriterionRow({
           <span className="font-mono text-eyebrow text-u-text3">/{formatPoints(criterion.maxPoints)}</span>
         </span>
       </div>
+      <EvidenceStrip lacksEvidence={lacksEvidence} sources={editor.sourcesOf(key)} verb="score" />
       {open && (
         <div id={bodyId} className="flex flex-col gap-2 border-t border-u-border bg-u-sunken px-3 py-3">
           {criterion.description && (
@@ -309,15 +314,65 @@ function CriterionRow({
   );
 }
 
-/** −, the score, +. Unscored reads "—"; the first + lands mid-scale, and Clear score takes it back to unscored. */
+/**
+ * What an AI-drafted score or section rests on, as chips under it — or, where the AI was not allowed to draft it, why:
+ * behaviour is scored only from what a note or a call records (#1469).
+ */
+function EvidenceStrip({
+  lacksEvidence,
+  sources,
+  verb,
+}: {
+  lacksEvidence: boolean;
+  sources: readonly EvidenceSource[];
+  verb: "score" | "draft";
+}) {
+  if (!lacksEvidence && sources.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1.5 ps-8 pe-3 pb-2.5">
+      {lacksEvidence && (
+        <p className="text-meta text-u-text3">
+          Insufficient evidence — add a note or log a call to {verb} this. Uncava does not score behaviour from a
+          career history.
+        </p>
+      )}
+      {sources.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span aria-hidden="true" className="text-eyebrow text-u-text3">
+            Sources
+          </span>
+          <ul aria-label="Sources" className="contents">
+            {sources.map((source, index) => (
+              <li
+                key={`${source.kind}-${source.refId ?? index}-${source.label}`}
+                className="rounded-sm border border-u-border bg-u-raised px-1.5 py-px text-eyebrow whitespace-nowrap text-u-text2"
+              >
+                {chipOf(source)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function chipOf(source: EvidenceSource): string {
+  const day = source.at ? formatInstantDate(source.at) : null;
+  return day ? `${source.label} · ${day}` : source.label;
+}
+
+/** −, the score, +. Unscored reads "—"; the first + lands on `firstScore`, and Clear score takes it back to unscored. */
 function ScoreStepper({
   name,
   score,
+  firstScore,
   isLocked,
   onChange,
 }: {
   name: string;
   score: number | null;
+  firstScore: number;
   isLocked: boolean;
   onChange: (score: number | null) => void;
 }) {
@@ -349,7 +404,7 @@ function ScoreStepper({
           type="button"
           aria-label={`Raise ${name}`}
           disabled={isLocked || (score !== null && score >= 10)}
-          onClick={() => onChange(score === null ? FIRST_SCORE : score + 1)}
+          onClick={() => onChange(score === null ? firstScore : score + 1)}
           className={step}
         >
           <Icon d={ICONS.plus} size={12} />
@@ -462,6 +517,11 @@ function ReportSections({ editor }: { editor: ScorecardEditor }) {
                 {text.trim() ? "Draft" : "Needs input"}
               </span>
             </button>
+            <EvidenceStrip
+              lacksEvidence={editor.reportLacksEvidence(section.id)}
+              sources={editor.reportSourcesOf(section.id)}
+              verb="draft"
+            />
             {isOpen && (
               <div id={bodyId} className="px-3 pb-3">
                 <TextArea
@@ -543,12 +603,12 @@ function BannerButton({ onClick, children }: { onClick: () => void; children: Re
 
 /** Says what the button will do — or, while it cannot, why — so the reason is read, not only hovered. */
 function aiLineOf(editor: ScorecardEditor, aiDraftedAt: string | null): string {
-  if (editor.isAssessing) return "The AI is reading the profile, notes and documents…";
+  if (editor.isAssessing) return "The AI is reading the profile, notes, calls and documents…";
   if (editor.isDirty) return "Save or discard your changes before the AI drafts";
   if (!editor.hasOpen) return "Every score and section is your team's — nothing is left for the AI to draft";
   return aiDraftedAt
     ? `AI drafted ${formatInstantDate(aiDraftedAt)} · it never changes a score or section you wrote`
-    : "The AI scores each open competency from the profile, your notes and the documents on file";
+    : "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone";
 }
 
 function formatPoints(points: number): string {

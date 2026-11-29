@@ -64,6 +64,7 @@ public class CandidateScorecardService {
     private final PersonEmployerResolver employers;
     private final PositionService positions;
     private final UserRepository users;
+    private final EvidenceSourceNaming sourceNames;
     private final PersonActivityRecorder activity;
     private final AuditService audit;
     private final ProjectStreamPublisher stream;
@@ -74,7 +75,7 @@ public class CandidateScorecardService {
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
         CandidateScorecard scorecard = scorecards.findByCandidateIdAndWorkspaceId(candidate.getId(), workspaceId)
                 .orElse(null);
-        return respond(scorecard, briefOf(workspaceId, projectId));
+        return respond(workspaceId, scorecard, briefOf(workspaceId, projectId));
     }
 
     /**
@@ -155,7 +156,7 @@ public class CandidateScorecardService {
                 .detail("scoredCount", String.valueOf(tally.scoredCount()))
                 .detail("wasReviewed", String.valueOf(wasReviewed))
                 .record();
-        return respond(saved, brief);
+        return respond(workspaceId, saved, brief);
     }
 
     /**
@@ -177,7 +178,7 @@ public class CandidateScorecardService {
         activity.record(candidate, requestedBy, PersonActivityKind.AI_ASSESSED,
                 PersonActivityDetails.of("scope", AiRunScope.ASSESSMENT));
         stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
-        return respond(saved, brief);
+        return respond(workspaceId, saved, brief);
     }
 
     /** Whether Assess with AI has anything left to draft — false once every score and section is a consultant's. */
@@ -200,8 +201,7 @@ public class CandidateScorecardService {
         for (CriterionScore score : drafted) {
             ScorecardCriterion criterion = briefByKey.get(score.matchKey());
             if (criterion != null) {
-                aligned.putIfAbsent(criterion.matchKey(), new CriterionScore(criterion.panel(), criterion.name(),
-                        criterion.weight(), score.score(), score.evidence()));
+                aligned.putIfAbsent(criterion.matchKey(), score.against(criterion));
             }
         }
         return new ArrayList<>(aligned.values());
@@ -268,12 +268,13 @@ public class CandidateScorecardService {
         return new ScoringBrief(criteria, brief.technicalShare());
     }
 
-    private CandidateScorecardResponse respond(CandidateScorecard scorecard, ScoringBrief brief) {
+    private CandidateScorecardResponse respond(UUID workspaceId, CandidateScorecard scorecard, ScoringBrief brief) {
         List<CriterionScore> held = scorecard == null ? List.of() : scorecard.getScores();
         ScorecardTally tally = ScorecardScoring.tally(brief.criteria(), brief.technicalShare(), held);
         return CandidateScorecardResponse.of(scorecard, tally,
                 scorecard == null ? null : nameOf(scorecard.getUpdatedBy()),
-                scorecard == null ? null : nameOf(scorecard.getReviewedBy()));
+                scorecard == null ? null : nameOf(scorecard.getReviewedBy()),
+                sourceNames.namesOf(workspaceId, scorecard));
     }
 
     private Map<UUID, String> namesOf(Set<UUID> userIds) {

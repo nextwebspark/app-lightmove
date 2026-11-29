@@ -99,13 +99,15 @@ public class CandidateScorecard extends BaseEntity {
     /**
      * Writes what was sent over what was held. Marking it reviewed stamps who and when and adopts every AI value as
      * the reviewer's own, so no later run rewrites a reviewed judgement; any other save is a draft again, and an AI
-     * value it changed is the consultant's from then on.
+     * value it changed is the consultant's from then on. What a value was drafted from, and that one could not be
+     * drafted, are never the sender's to say: a value kept as it was keeps its sources, a changed one loses them, and
+     * an insufficient-evidence mark stays until somebody scores or writes there.
      */
     public void record(List<CriterionScore> newScores, ScorecardReport newReport, boolean markReviewed, UUID by,
                        Instant at) {
         this.aiDrafted = markReviewed ? new HashSet<>() : stillDrafted(newScores, newReport);
-        this.scores = new ArrayList<>(newScores);
-        this.report = newReport;
+        this.scores = withHeldEvidence(newScores);
+        this.report = withHeldEvidence(newReport);
         this.updatedBy = by;
         if (markReviewed) {
             this.status = ScorecardStatus.REVIEWED;
@@ -141,15 +143,19 @@ public class CandidateScorecard extends BaseEntity {
         Set<String> drafted = new HashSet<>(aiDrafted);
         drafted.remove(draftKeyOf(section));
         this.aiDrafted = drafted;
-        this.report = report.withText(section, text);
+        this.report = report.withText(section, text).withEvidence(ReportSectionEvidence.none(section));
         this.updatedBy = by;
         reopen();
     }
 
-    /** Whether a draft could still write anything: a criterion or section nobody holds, or one still the AI's. */
+    /**
+     * Whether a draft could still write anything: a criterion or section nobody holds, one still the AI's, or one the
+     * AI found too little evidence for, which a note or a call filed since may now speak to.
+     */
     public boolean hasOpenAmong(Collection<String> criterionKeys) {
-        Set<String> held = byKey(scores).keySet();
-        boolean criterionOpen = criterionKeys.stream().anyMatch(key -> !held.contains(key) || aiDrafted.contains(key));
+        Map<String, CriterionScore> held = byKey(scores);
+        boolean criterionOpen = criterionKeys.stream().anyMatch(key -> !held.containsKey(key)
+                || aiDrafted.contains(key) || held.get(key).insufficientEvidence());
         boolean sectionOpen = Arrays.stream(ScorecardReportSection.values())
                 .anyMatch(section -> report.textOf(section) == null || aiDrafted.contains(draftKeyOf(section)));
         return criterionOpen || sectionOpen;
@@ -161,12 +167,19 @@ public class CandidateScorecard extends BaseEntity {
         for (CriterionScore proposed : draftedScores) {
             String key = proposed.matchKey();
             CriterionScore held = merged.get(key);
-            if (proposed.holdsNothing() || (held != null && !drafted.contains(key))) {
+            boolean heldByPerson = held != null && !drafted.contains(key) && !held.insufficientEvidence();
+            if (heldByPerson || (proposed.holdsNothing() && !proposed.insufficientEvidence())) {
                 continue;
             }
-            changed |= !proposed.sameJudgementAs(held);
+            boolean markFlipped = held != null && proposed.insufficientEvidence() != held.insufficientEvidence();
+            changed |= !proposed.sameJudgementAs(held) || markFlipped;
             merged.put(key, proposed);
-            drafted.add(key);
+            // There is no AI value to confirm, so an insufficient-evidence mark is never the AI's draft.
+            if (proposed.insufficientEvidence()) {
+                drafted.remove(key);
+            } else {
+                drafted.add(key);
+            }
         }
         this.scores = new ArrayList<>(merged.values());
         return changed;
@@ -177,14 +190,21 @@ public class CandidateScorecard extends BaseEntity {
         boolean changed = false;
         for (ScorecardReportSection section : ScorecardReportSection.values()) {
             String proposed = draftedReport.textOf(section);
+            ReportSectionEvidence proposedEvidence = draftedReport.evidenceOf(section);
+            boolean lacking = proposedEvidence.insufficientEvidence();
             String held = report.textOf(section);
             String key = draftKeyOf(section);
-            if (proposed == null || (held != null && !drafted.contains(key))) {
+            if ((proposed == null && !lacking) || (held != null && !drafted.contains(key))) {
                 continue;
             }
-            changed |= !proposed.equals(held);
-            nextReport = nextReport.withText(section, proposed);
-            drafted.add(key);
+            String written = lacking ? null : proposed;
+            changed |= !Objects.equals(written, held) || lacking != report.evidenceOf(section).insufficientEvidence();
+            nextReport = nextReport.withText(section, written).withEvidence(proposedEvidence);
+            if (lacking) {
+                drafted.remove(key);
+            } else {
+                drafted.add(key);
+            }
         }
         this.report = nextReport;
         return changed;
@@ -210,6 +230,36 @@ public class CandidateScorecard extends BaseEntity {
             String key = draftKeyOf(section);
             if (aiDrafted.contains(key) && Objects.equals(report.textOf(section), newReport.textOf(section))) {
                 kept.add(key);
+            }
+        }
+        return kept;
+    }
+
+    private List<CriterionScore> withHeldEvidence(List<CriterionScore> newScores) {
+        Map<String, CriterionScore> held = byKey(scores);
+        Map<String, CriterionScore> kept = new LinkedHashMap<>();
+        for (CriterionScore sent : newScores) {
+            if (sent.insufficientEvidence()) {
+                kept.putIfAbsent(sent.matchKey(), sent);
+                continue;
+            }
+            CriterionScore was = held.get(sent.matchKey());
+            boolean unchanged = was != null && !was.holdsNothing() && sent.sameJudgementAs(was);
+            kept.putIfAbsent(sent.matchKey(), new CriterionScore(sent.panel(), sent.name(), sent.weight(),
+                    sent.score(), sent.evidence(), unchanged ? was.sources() : List.of(), false));
+        }
+        held.values().stream()
+                .filter(CriterionScore::insufficientEvidence)
+                .forEach(mark -> kept.putIfAbsent(mark.matchKey(), mark));
+        return new ArrayList<>(kept.values());
+    }
+
+    private ScorecardReport withHeldEvidence(ScorecardReport newReport) {
+        ScorecardReport kept = new ScorecardReport(newReport.careerSummary(), newReport.coreValue(),
+                newReport.concerns(), newReport.workingStyle(), newReport.motivation());
+        for (ScorecardReportSection section : ScorecardReportSection.values()) {
+            if (Objects.equals(report.textOf(section), newReport.textOf(section))) {
+                kept = kept.withEvidence(report.evidenceOf(section));
             }
         }
         return kept;

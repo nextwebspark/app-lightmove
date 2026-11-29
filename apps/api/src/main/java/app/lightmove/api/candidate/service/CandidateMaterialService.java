@@ -78,7 +78,7 @@ public class CandidateMaterialService {
         List<NoteOnFile> written = notes
                 .findReadableNewestFirst(person.getWorkspaceId(), person.getId(), NoteViewpoint.position(projectId))
                 .stream()
-                .map(note -> new NoteOnFile(note.getKind(), note.happenedAt(), note.getProjectTitle(),
+                .map(note -> new NoteOnFile(note.getId(), note.getKind(), note.happenedAt(), note.getProjectTitle(),
                         NoteText.forPrompt(note.getBody()), note.getOutcome()))
                 .toList();
         Map<UUID, PersonDocumentVersion> latest = new LinkedHashMap<>();
@@ -89,8 +89,8 @@ public class CandidateMaterialService {
                 .filter(document -> latest.containsKey(document.getId()))
                 .map(document -> {
                     PersonDocumentVersion version = latest.get(document.getId());
-                    return new DocumentOnFile(document.getTitle(), document.getCategory(), document.isPrimaryCv(),
-                            version.getUploadedAt(), version.toStoredFile(false));
+                    return new DocumentOnFile(document.getId(), document.getTitle(), document.getCategory(),
+                            document.isPrimaryCv(), version.getUploadedAt(), version.toStoredFile(false));
                 })
                 .sorted(READING_ORDER)
                 .toList();

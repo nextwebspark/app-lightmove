@@ -70,7 +70,8 @@ final class ScorecardScoring {
             points += earned;
             criteria.add(new ScoredCriterion(criterion.panel(), criterion.name(), criterion.description(),
                     criterion.weight(), roundOne(weightInPanel), roundOne(maxPoints), score, roundOne(earned),
-                    given == null ? null : given.evidence()));
+                    given == null ? null : given.evidence(), given == null ? List.of() : given.sources(),
+                    given != null && given.insufficientEvidence()));
         }
         Double average = scored == 0 ? null : roundOne((double) scoreSum / scored);
         return new ScorecardPanelTally(input.panel(), input.share(), roundOne(points), average, scored,

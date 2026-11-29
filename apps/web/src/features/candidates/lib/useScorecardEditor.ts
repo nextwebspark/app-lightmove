@@ -5,7 +5,7 @@ import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { isBillingRefusal } from "../../billing/lib/billingView";
 import { PERSON_TIMELINE_KEY } from "../api/personCrmApi";
 import * as scorecardApi from "../api/scorecardApi";
-import type { CandidateScorecard, ScorecardCriterion, ScorecardReport } from "../api/scorecardTypes";
+import type { CandidateScorecard, EvidenceSource, ScorecardCriterion, ScorecardReport } from "../api/scorecardTypes";
 import { scorecardDraftKey } from "./scorecardDrafts";
 import { criterionKey, tallyOf, type LiveTally } from "./scorecardScoring";
 
@@ -130,6 +130,18 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
     saved.data?.panels
       .flatMap((panel) => panel.criteria)
       .find((criterion) => criterionKey(criterion.panel, criterion.name) === key);
+  /** Still what was saved, so what the server said it rests on still holds: a save would keep it. */
+  const isAsSaved = (key: string) => {
+    const criterion = savedCriterion(key);
+    const entry = view?.scores[key];
+    return (
+      criterion !== undefined &&
+      (entry?.score ?? null) === criterion.score &&
+      (entry?.evidence ?? "") === (criterion.evidence ?? "")
+    );
+  };
+  const isReportAsSaved = (section: ReportSection) =>
+    saved.data !== undefined && (view?.report[section] ?? "") === (saved.data.report[section] ?? "");
 
   return {
     saved,
@@ -145,18 +157,18 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
     evidenceOf: (key: string) => view?.scores[key]?.evidence ?? "",
     reportOf: (section: ReportSection) => view?.report[section] ?? "",
     /** Still the AI's untouched draft — on file, and not changed here since. */
-    isAiDrafted: (key: string) => {
-      const criterion = savedCriterion(key);
-      const entry = view?.scores[key];
-      return (
-        criterion?.aiDrafted === true &&
-        (entry?.score ?? null) === criterion.score &&
-        (entry?.evidence ?? "") === (criterion.evidence ?? "")
-      );
-    },
+    isAiDrafted: (key: string) => savedCriterion(key)?.aiDrafted === true && isAsSaved(key),
     isReportAiDrafted: (section: ReportSection) =>
-      saved.data?.reportAiDrafted.includes(section) === true &&
-      (view?.report[section] ?? "") === (saved.data.report[section] ?? ""),
+      saved.data?.reportAiDrafted.includes(section) === true && isReportAsSaved(section),
+    /** What the AI drafted a score from, while it is still the value on file. */
+    sourcesOf: (key: string): readonly EvidenceSource[] =>
+      isAsSaved(key) ? (savedCriterion(key)?.sources ?? []) : [],
+    /** The AI could not score it, and nobody has since: no note or call speaks to it. */
+    lacksEvidence: (key: string) => savedCriterion(key)?.insufficientEvidence === true && isAsSaved(key),
+    reportSourcesOf: (section: ReportSection): readonly EvidenceSource[] =>
+      isReportAsSaved(section) ? (saved.data?.reportEvidence?.[section]?.sources ?? []) : [],
+    reportLacksEvidence: (section: ReportSection) =>
+      saved.data?.reportEvidence?.[section]?.insufficientEvidence === true && isReportAsSaved(section),
     setScore: (key: string, score: number | null) =>
       change((from) => ({
         ...from,

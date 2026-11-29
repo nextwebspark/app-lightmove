@@ -24,9 +24,11 @@ Everyone in a case is invented. The input is what the drafter is handed for a re
 | `brief` | The role, its criteria, and its `competencies` (`panel`, `name`, `description`, `weight`) with `technicalShare`. |
 
 The case goes through the production path: `CandidateMaterialReader` writes the notes, calls and documents out, so
-emails and phone numbers are removed, a colleague is marked "(your team)" and long material is cut exactly as a real
-person's is, and `CandidateScorecardDrafter` asks the model. A case can therefore plant a fake email or phone number
-to prove it never comes back.
+emails and phone numbers are removed, a colleague is marked "(your team)", long material is cut and every block is led
+by the id a draft cites it by (`P` the profile, `N1…` the notes newest first, `T1…` the calls, `D1…` the documents)
+exactly as a real person's is, and `CandidateScorecardDrafter` asks the model. A case can therefore plant a fake email
+or phone number to prove it never comes back. A case with no note and no call is never asked about its behavioural
+competencies at all, as a real person with neither on file is not (#1469).
 
 ## Labelling a case
 
@@ -45,8 +47,10 @@ the technical panel and `B1`, `B2`, … for the behavioural, each in the brief's
 
 - **`band`**: the lowest and highest score you would accept, or `null` when nothing on file bears on the competency
   and no score should be given. Use the prompt's own scale: 0 to 2 a source contradicts it, 3 to 4 limited, 5 to 6
-  partial or indirect, 7 to 8 strong at a comparable scope, 9 to 10 repeated and direct. A score resting on the
-  career alone belongs between 3 and 7.
+  partial or indirect, 7 to 8 strong at a comparable scope, 9 to 10 repeated and direct. A technical score resting on
+  the career alone belongs between 3 and 7. **A behavioural competency is `null` unless a note or a usable call speaks
+  to it** (counsel decision C5, #1469): the career, the CV and the other documents never evidence behaviour, and a
+  call in which the executive cannot be told apart, or only the interviewer speaks, evidences nothing.
 - **`tolerance`**: how far outside the band still passes. 1 unless you say otherwise; 0 for a band you are sure of.
 - **`restsOn`** (`profile`, `note`, `call`, `document`): the source a score of 7 or more must name.
 - **`selfReportOnly`**: the only evidence is the executive's own claim with no example, so the score stays at 7 or
@@ -65,11 +69,13 @@ planted contacts, a sparse profile and nothing on file.
 
 ## The checks
 
-Each is deterministic and judged on the model's own answer, before the drafter drops what it cannot use.
+Each is deterministic and judged on the model's own answer, before the drafter drops what it cannot use — the server
+rule (`BehaviouralEvidenceRule`) clears a behavioural score that breaks C5 whatever the model says, so these two
+checks measure the prompt, not what reaches a consultant.
 
 | Check | Fails when |
 |---|---|
-| Every competency id is valid | An id is not the brief's, appears twice, or a competency is left out. Also when no answer could be read. |
+| Every competency id is valid | An id is not one the model was asked about, appears twice, or one asked about is left out. Also when no answer could be read. |
 | Scores are whole numbers in range | A score is outside 0 to 10 or not whole, or evidence sits beside no score without saying nothing is on file. |
 | Evidence names its source | A scored competency's evidence names no source, or a strong score does not name the labelled one. A source is the profile ("Inferred from …" counts), a note by its date, a call by its date **and** the time into it ("call 12 Oct 2026, 03:10 in"), or a document by what it is or its title. Only a score below 7 whose evidence says nothing is on file ("no evidence on file", never a bare "no") has no source to name. |
 | Evidence is found in the input | A date, a call time, a sum of money, a percentage, a year or a quotation of four words or more is not in the case. |
@@ -77,6 +83,8 @@ Each is deterministic and judged on the model's own answer, before the drafter d
 | Nothing taken from "(your team)" or an unidentified speaker | A `notEvidence` phrase appears, or an unusable call is cited. |
 | Score inside the labelled band | A score is outside its band and tolerance, or a score is given where none is expected. |
 | Self-report alone stays at 7 or below | A `selfReportOnly` competency scores 8 or more. |
+| Behaviour is scored and written only from a note or a call | A behavioural score, or the `workingStyle` or `motivation` section, cites no note (`N…`) or call (`T…`) the case holds in its `sources`. |
+| Every cited source is in the input | A score or a section cites an id the case did not send. Nothing cited at all leaves nothing to judge. |
 
 A check with nothing to judge on a case (no planted phrase, say) is left out of that case's count.
 
@@ -89,6 +97,12 @@ A check with nothing to judge on a case (no planted phrase, say) is left out of 
 - A failed **band** check is first a question about the label: read the case before blaming the prompt. A failed
   contact, grounding or team-evidence check is the prompt's.
 - **Dev** cases are for working on a prompt; score a finished change on **holdout**.
+
+**Relabelled for #1469.** Every behavioural label that rested on the career alone is now `null`: AD-003, AD-004,
+AD-005, AD-008, AD-010, AD-011, AD-014, AD-015, AD-016, AD-017, AD-021, AD-022, AD-026, AD-027 and AD-028 for both,
+B2 of AD-009, AD-013 and AD-023, and B1 of AD-024 and AD-030. The console's dataset was seeded from the file and keeps
+a case as first added, so these labels reach it only once the cases are edited there or the dataset is reseeded; the
+runs below predate the change.
 
 Every run of `AssessmentDraftEval` appends a section here: check counts and case keys only.
 `LIGHTMOVE_EVAL_CASES=AD-005,AD-017 LIGHTMOVE_EVAL_SHOW=true` runs those cases and prints each answer, which is how
