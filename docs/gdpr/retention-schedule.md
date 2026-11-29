@@ -130,6 +130,7 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_candidate_contact` | frozen V54 copy of contacts | none: frozen for #606 | with the mapping | erasure, #606 cleanup | cascade |
 | `app_lm_candidate_photo` | frozen photo copy | none: frozen for #606 | with the mapping | erasure, #606 cleanup | cascade |
 | `app_lm_candidate_scorecard` | assessment of the executive | the consultant's scorecard | with the mapping | erasure, unmapping | cascade |
+| `app_lm_candidate_assessment_ai_decision` | what the AI drafted on the assessment against what the team kept: scores, evidence text, sources cited, who decided (an id) | the AI decisions log, staff-only (#1469, counsel C5) | with the scorecard | erasure, unmapping | cascade |
 | `app_lm_ranking_scenario` | who saved it, the team's rationale | the position's ranking scenario (no person) | with the position | position or workspace deleted | cascade |
 | `app_lm_dashboard` | who made it, its name | a member's custom dashboard (the charts chosen; no figures, no person) | with its owner and its position or workspace | owner's account, position or workspace deleted | cascade |
 | `app_lm_home_layout` | whose Home it is | a member's old Home layout per workspace, no longer read and dropped by a later migration (sections and charts chosen, Needs you groups; no figures, no other person) | with its member | account or workspace deleted, or reset to the default | cascade, or deleted on reset |
