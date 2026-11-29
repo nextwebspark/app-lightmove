@@ -18,7 +18,7 @@ workspace (V84 `mode`) says Client / Client contact — every such label via `us
 `docs/architecture/features.md` (the full product/feature narrative) and `docs/architecture/database.md`
 (every migration/table note) for its class, route, table or V-number, then read its own doc:
 `docs/candidate-crm.md`, `candidate-documents.md`, `outreach-conversations.md`, `notetaker.md`,
-`tasks-notifications.md`, `email-signatures.md`, `spreadsheet-import.md`, `position-extraction.md`,
+`tasks-notifications.md`, `email-signatures.md`, `spreadsheet-import.md`, `data-migration.md`, `position-extraction.md`,
 `workspace-modes.md`, `custom-dashboards.md`, `platform-console.md`, `assistant-tools.md`, `public-api.md`, `mcp.md`, `webhooks.md`, `llm-guardrails.md`,
 `security/row-level-security.md`, `security/platform-two-factor.md`, `gdpr/*`, `integrations/*`, `glossary.md` (on-screen words),
 `validation-matrix.md` (every form field's rules).

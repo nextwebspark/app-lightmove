@@ -2,6 +2,8 @@
 
 Moved verbatim from CLAUDE.md (2026-11-11) so it loads only when read. Grep this file for a feature, class or V-number before touching it.
 
+Migrating a firm's data in from another platform (research, gaps, phase tracker): `docs/data-migration.md`.
+
 ## Product and features
 
 Multi-tenant SaaS for executive search and talent mapping.
