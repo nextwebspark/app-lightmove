@@ -73,8 +73,24 @@ class ScorecardScoringTest {
 
         assertThat(tally.panels().get(0).criteria().get(1).weightInPanel()).isEqualTo(75);
         assertThat(tally.panels().get(1).criteria().get(0).weightInPanel()).isEqualTo(50);
-        assertThat(tally.panels().get(0).criteria()).extracting("maxPoints").containsExactly(13, 38);
-        assertThat(tally.overall()).isEqualTo(38);
+        assertThat(tally.panels().get(0).criteria()).extracting("maxPoints").containsExactly(13, 37);
+        assertThat(tally.overall()).isEqualTo(37);
+    }
+
+    @Test
+    @DisplayName("a share split three ways is still worth all of it, so a perfect score reads 100, not 99")
+    void wholePointsNeverLoseAPointToRounding() {
+        List<ScorecardCriterion> thirds = List.of(new ScorecardCriterion(TECHNICAL, "A", null, 1),
+                new ScorecardCriterion(TECHNICAL, "B", null, 1), new ScorecardCriterion(TECHNICAL, "C", null, 1));
+
+        ScorecardTally tally = ScorecardScoring.tally(thirds, 100, List.of(score(TECHNICAL, "A", 10),
+                score(TECHNICAL, "B", 10), score(TECHNICAL, "C", 10)));
+
+        assertThat(tally.panels().get(0).criteria()).extracting("maxPoints").containsExactly(34, 33, 33);
+        assertThat(tally.panels().get(0).criteria()).extracting("weightInPanel").containsExactly(34, 33, 33);
+        assertThat(tally.overall()).isEqualTo(100);
+        assertThat(ScorecardScoring.apportioned(new int[] {0, 0}, 40)).containsExactly(20, 20);
+        assertThat(ScorecardScoring.apportioned(new int[] {}, 40)).isEmpty();
     }
 
     @Test
