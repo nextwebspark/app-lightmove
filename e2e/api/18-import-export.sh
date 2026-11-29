@@ -242,11 +242,17 @@ check 18.45 "the import is on the audit trail with its tally" "5/3/4" \
 PEOPLE=$(candidates_json)
 check 18.46 "the API reads the imported person back as source csv" "csv" \
   "$(candidate_field "$PEOPLE" "Aisha Rahman" '.source')"
+# Background is written through its own door and read nowhere a client seat reads (#1468), so it is checked in the row.
+person_column() { # person_column FULL_NAME COLUMN
+  sql "SELECT coalesce(lower(p.$2), '') FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id
+       WHERE c.project_id = '$PROJECT' AND p.full_name = '$1'"
+}
 check 18.47 "gender spellings fold: Female, M, F" "female/male/female" \
-  "$(printf '%s/%s/%s' "$(candidate_field "$PEOPLE" "Aisha Rahman" '.gender')" \
-      "$(candidate_field "$PEOPLE" "Omar Siddiqui" '.gender')" "$(candidate_field "$PEOPLE" "Layla Haddad" '.gender')")"
-check 18.48 "a nationality is stored as the file spelled it — folding into a group is the report's" "Egyptian" \
-  "$(candidate_field "$PEOPLE" "Aisha Rahman" '.nationality')"
+  "$(person_column "Aisha Rahman" gender)/$(person_column "Omar Siddiqui" gender)/$(person_column "Layla Haddad" gender)"
+check 18.48 "a nationality is citizenship: the file's demonym is stored as its ISO code" "eg/in/gb" \
+  "$(person_column "Aisha Rahman" nationality)/$(person_column "Omar Siddiqui" nationality)/$(person_column "Layla Haddad" nationality)"
+check 18.48a "the candidate read carries no background" "false" \
+  "$(candidate_field "$PEOPLE" "Aisha Rahman" 'has("nationality") or has("gender")')"
 check 18.49 "seniority spellings fold onto the ladder" "C-Suite/N-1" \
   "$(candidate_field "$PEOPLE" "Aisha Rahman" '.seniority')/$(candidate_field "$PEOPLE" "Layla Haddad" '.seniority')"
 check 18.50 "the package keeps its own currency" "AED 650000 / SAR 900000" \
@@ -265,7 +271,7 @@ section "18.4  re-importing the same file matches people on their email"
 OMAR_ID=$(candidate_field "$PEOPLE" "Omar Siddiqui" '.id')
 http PUT "/projects/$PROJECT/candidates/$OMAR_ID" -H 'Content-Type: application/json' -H "$LEAD" \
   -d "$(candidate_field "$PEOPLE" "Omar Siddiqui" '{triageCompanyId, fullName, title, seniority, status,
-        employerName: .companyName, linkedinUrl, locationCountry, locationCity, nationality, gender,
+        employerName: .companyName, linkedinUrl, locationCountry, locationCity,
         yearsExperience, summary, note, compensation: (.compensation + {noticePeriod: "1 month"}),
         career, languages, source, sourceUrl, customFields}')"
 check_status 18.60 "a researcher records Omar's notice period by hand" 200

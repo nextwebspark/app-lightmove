@@ -23,8 +23,8 @@ public enum ApiKeyScope implements ApiValueEnum {
     CANDIDATE_COMPENSATION_READ("candidates.compensation:read"),
 
     /**
-     * Executives' gender and nationality — nationality can reveal ethnic origin (Art. 9), so never implied by
-     * {@link #CANDIDATES_READ} (#922).
+     * Executives' local-national status, nationality and gender as the team recorded them — nationality can reveal
+     * ethnic origin (Art. 9), so never implied by {@link #CANDIDATES_READ} (#922, #1468).
      */
     CANDIDATE_DEMOGRAPHICS_READ("candidates.demographics:read"),
 

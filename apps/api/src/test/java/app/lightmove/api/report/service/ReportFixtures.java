@@ -5,6 +5,7 @@ import static org.mockito.Mockito.when;
 
 import app.lightmove.api.candidate.dto.CandidatePipelineStageDto;
 import app.lightmove.api.candidate.dto.CandidateResponse;
+import app.lightmove.api.candidate.model.PersonDemographics;
 import app.lightmove.api.common.constant.BaseSalaryMode;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.config.ReportSettings;
@@ -34,14 +35,14 @@ final class ReportFixtures {
 
     /** An executive mapped at {@code company}, or at no universe company where it is null. */
     static ExecutiveRow executive(String fullName, TriageCompanyResponse company, String seniority, String country,
-                                  String nationality, Instant addedAt) {
+                                  PersonDemographics demographics, Instant addedAt) {
         CandidateResponse person = new CandidateResponse(UUID.randomUUID(), company == null ? null : company.id(),
                 company == null ? "Somewhere Untriaged" : company.companyName(), fullName, null, seniority,
-                "identified", null, country, null, nationality, null, null, Set.of(), null, null,
+                "identified", null, country, null, null, Set.of(), null, null,
                 List.of(), List.of(), List.of(), List.of(), "manual", null, Map.of(), addedAt, null, null, null,
                 false, "Identified", "neutral", false, IDENTIFIED, addedAt, true,
                 "inUniverse", null);
-        return new ExecutiveRow(person, company);
+        return new ExecutiveRow(person, company, Integer.MAX_VALUE, demographics);
     }
 
     static ReportSources sources(List<TriageCompanyResponse> universe, List<ExecutiveRow> executives) {

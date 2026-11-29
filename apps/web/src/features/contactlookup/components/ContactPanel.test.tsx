@@ -51,8 +51,6 @@ const hakan: Candidate = {
   linkedinUrl: "https://www.linkedin.com/in/hakan-alac",
   locationCountry: null,
   locationCity: null,
-  nationality: null,
-  gender: null,
   yearsExperience: null,
   aiInferredFields: [],
   summary: null,

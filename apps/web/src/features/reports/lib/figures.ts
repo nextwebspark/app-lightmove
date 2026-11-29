@@ -43,3 +43,8 @@ export function addDays(isoDate: string, days: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+/** 1 → "1 country", 3 → "3 countries". */
+export function countriesOf(count: number): string {
+  return `${count} ${count === 1 ? "country" : "countries"}`;
+}

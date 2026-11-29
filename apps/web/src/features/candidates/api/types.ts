@@ -33,6 +33,26 @@ export type CandidateSeniority = SeniorityToken;
  */
 export type CandidateGender = "female" | "male" | "other";
 
+/**
+ * Whether an executive counts towards a Gulf localisation quota, as the team confirmed it (#1468). `null` is "Not
+ * confirmed", which no report counts on either side.
+ */
+export type LocalNational = "uae_national" | "ksa_national" | "other_gcc_national" | "not_local_national";
+
+/**
+ * The team's record of who someone is — staff-only, read and saved on its own route, never on `Candidate`, which a
+ * client seat reads. `nationality` is citizenship, an ISO 3166-1 alpha-2 code.
+ */
+export interface PersonBackground {
+  localNational: LocalNational | null;
+  nationality: string | null;
+  gender: CandidateGender | null;
+  /** The person's version, sent back on a save so a teammate's change in between is refused, not overwritten. */
+  version: number;
+}
+
+export type UpdatePersonBackgroundPayload = Omit<PersonBackground, "version"> & { version: number };
+
 /** The fields `aiInferredFields` can flag as an unreviewed AI suggestion. Never nationality or gender. */
 export type CandidateBackgroundField = "yearsExperience" | "seniority";
 
@@ -125,8 +145,6 @@ export interface Candidate {
   linkedinUrl: string | null;
   locationCountry: string | null;
   locationCity: string | null;
-  nationality: string | null;
-  gender: CandidateGender | null;
   yearsExperience: number | null;
   /** Which of yearsExperience/seniority hold a value AI proposed, not yet reviewed. */
   aiInferredFields: CandidateBackgroundField[];
@@ -259,8 +277,6 @@ export interface SaveCandidatePayload {
   linkedinUrl?: string;
   locationCountry?: string;
   locationCity?: string;
-  nationality?: string;
-  gender?: CandidateGender;
   yearsExperience?: number;
   summary?: string;
   /** Filed as a general note on the person about this position; never read back on the row. */
@@ -746,6 +762,9 @@ export interface PersonRecord {
   enrichedAt: string | null;
   locationCity: string | null;
   locationCountry: string | null;
+  /** The pool is staff-only, so its drawer reads the team's background record. */
+  localNational: LocalNational | null;
+  /** Citizenship, an ISO 3166-1 alpha-2 code. */
   nationality: string | null;
   gender: CandidateGender | null;
   yearsExperience: number | null;

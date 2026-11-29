@@ -177,7 +177,7 @@ describe("ReportsPage", () => {
     vi.mocked(reportApi.getReport).mockResolvedValue(SAMPLE_REPORT);
 
     const { unmount } = renderPage("dei");
-    expect(await screen.findByText("6 nationalities")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /mapped talent pool/ })).toBeInTheDocument();
     unmount();
 
     renderPage("appendix");
@@ -333,8 +333,6 @@ describe("ReportsPage", () => {
       linkedinUrl: null,
       locationCountry: "United Arab Emirates",
       locationCity: "Abu Dhabi",
-      nationality: "Saudi",
-      gender: null,
       yearsExperience: null,
       aiInferredFields: [],
       summary: null,
@@ -385,22 +383,35 @@ describe("ReportsPage", () => {
     expect(screen.queryByText("38th percentile")).not.toBeInTheDocument();
   });
 
-  it("answers a nationality requirement with the executives who actually qualify", async () => {
+  it("answers a local-national requirement from confirmed status alone, and says how many are not confirmed", async () => {
     vi.mocked(reportApi.getReport).mockResolvedValue(SAMPLE_REPORT);
     const user = userEvent.setup();
 
     renderPage("dei");
-    await screen.findByText("6 nationalities");
+    const requirement = await screen.findByRole("combobox", { name: "Local-national requirement" });
+    expect(requirement).toHaveValue("GCC nationals");
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Nationality requirement" }), "GCC nationals");
     await user.selectOptions(screen.getByRole("combobox", { name: "Seniority level" }), "C-Suite");
 
-    expect(screen.getByText(/of the 51 executives mapped in that scope/)).toBeInTheDocument();
+    expect(screen.getByText(/of the 48 executives in that scope with local-national status confirmed/)).toBeInTheDocument();
     expect(screen.getByText("a GCC national")).toBeInTheDocument();
+    expect(screen.getByText("3 not confirmed")).toBeInTheDocument();
 
-    // An expat group is not a nationality, so the requirement is not worded as one.
-    await user.selectOptions(screen.getByRole("combobox", { name: "Nationality requirement" }), "Arab expat, non-GCC");
-    expect(screen.getByText("an Arab expat, non-GCC executive")).toBeInTheDocument();
+    await user.selectOptions(requirement, "Other GCC nationals");
+    expect(screen.getByText("a GCC national from outside the UAE and KSA")).toBeInTheDocument();
+  });
+
+  it("counts GCC nationals against confirmed status and folds the small countries", async () => {
+    vi.mocked(reportApi.getReport).mockResolvedValue(SAMPLE_REPORT);
+
+    renderPage("dei");
+
+    expect(await screen.findByText("53%")).toBeInTheDocument();
+    expect(screen.getByText(/58 of 110 with local-national status confirmed · 6 not confirmed — not counted/))
+      .toBeInTheDocument();
+    expect(screen.getByText("Other / fewer than 3 (2 countries)")).toBeInTheDocument();
+    expect(screen.getByText(/2 countries with fewer than 3 executives each are folded into Other \/ fewer than 3/))
+      .toBeInTheDocument();
   });
 
   it("draws the gender pipeline from the recorded rows, never from the headcount", async () => {
@@ -408,10 +419,45 @@ describe("ReportsPage", () => {
 
     renderPage("dei");
 
-    // 37 women of the 114 with a gender on file, and the thinnest level named rather than averaged away.
-    expect(await screen.findByText("32% of the recorded pool")).toBeInTheDocument();
-    expect(screen.getByText("Board (20%)")).toBeInTheDocument();
-    expect(screen.getByText(/114 recorded · aggregate only/)).toBeInTheDocument();
+    // 36 women of the 109 shown, and the thinnest level named rather than averaged away.
+    expect(await screen.findByText("33% of the recorded pool")).toBeInTheDocument();
+    expect(screen.getByText("C-Suite (28%)")).toBeInTheDocument();
+    expect(screen.getByText(/109 recorded · aggregate only/)).toBeInTheDocument();
+    expect(screen.getByText(/5 more are held back so no one is identifiable/)).toBeInTheDocument();
+  });
+
+  it("says a held-back gender is held back, never that nobody recorded one", async () => {
+    vi.mocked(reportApi.getReport).mockResolvedValue({
+      ...SAMPLE_REPORT,
+      diversity: {
+        ...SAMPLE_REPORT.diversity,
+        genderByLevel: [],
+        genderRecorded: { female: 0, male: 0, other: 0 },
+        genderHeldBack: 2,
+        genderUnrecorded: 114,
+      },
+    });
+
+    renderPage("dei");
+
+    expect(await screen.findByText("Too few genders are recorded at any level to show without singling someone out."))
+      .toBeInTheDocument();
+    expect(screen.queryByText("Nobody on this mandate has a gender recorded.")).not.toBeInTheDocument();
+  });
+
+  it("draws pay by local-national status for staff, and no card at all where the server sends none", async () => {
+    vi.mocked(reportApi.getReport).mockResolvedValue(SAMPLE_REPORT);
+    const { unmount } = renderPage("comp");
+    expect(await screen.findByText("Pay by local-national status")).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(reportApi.getReport).mockResolvedValue({
+      ...SAMPLE_REPORT,
+      remuneration: { ...SAMPLE_REPORT.remuneration, localNationalPay: null },
+    });
+    renderPage("comp");
+    expect(await screen.findByText(/Cross-mandate compensation benchmark/)).toBeInTheDocument();
+    expect(screen.queryByText("Pay by local-national status")).not.toBeInTheDocument();
   });
 
   it("says gender is unmeasured rather than drawing a pool of one gender", async () => {
@@ -419,13 +465,10 @@ describe("ReportsPage", () => {
       ...SAMPLE_REPORT,
       diversity: {
         ...SAMPLE_REPORT.diversity,
-        genderByLevel: SAMPLE_REPORT.diversity.genderByLevel.map((row) => ({
-          ...row,
-          female: 0,
-          male: 0,
-          other: 0,
-        })),
+        genderByLevel: [],
+        genderRecorded: { female: 0, male: 0, other: 0 },
         genderUnrecorded: 116,
+        genderHeldBack: 0,
       },
     });
 
@@ -438,17 +481,27 @@ describe("ReportsPage", () => {
   it("states a missing nationality the way it states a missing gender, rather than drawing a blank ring", async () => {
     vi.mocked(reportApi.getReport).mockResolvedValue({
       ...SAMPLE_REPORT,
-      diversity: { ...SAMPLE_REPORT.diversity, nationalities: [], gccNationals: 0, unknownNationality: 116 },
+      diversity: {
+        ...SAMPLE_REPORT.diversity,
+        nationalities: [],
+        nationalityUnrecorded: 116,
+        localNationals: { uaeNationals: 0, ksaNationals: 0, otherGccNationals: 0, notLocalNationals: 0, notConfirmed: 116 },
+        localNationalByLevel: SAMPLE_REPORT.diversity.localNationalByLevel.map((row) => ({
+          ...row,
+          split: { uaeNationals: 0, ksaNationals: 0, otherGccNationals: 0, notLocalNationals: 0, notConfirmed: 1 },
+        })),
+      },
     });
 
     renderPage("dei");
 
-    // Both the checker and the mix say it, in the gender card's words.
-    expect(await screen.findAllByText("Nobody on this mandate has a nationality recorded.")).toHaveLength(2);
+    // Each card says it in the gender card's words.
+    expect(await screen.findByText("Nobody on this mandate has a nationality recorded.")).toBeInTheDocument();
+    expect(screen.getByText("Nobody on this mandate has local-national status confirmed.")).toBeInTheDocument();
     // And nothing claims to have measured it: no 0-of-0 scope, no 0% GCC share, no filters to set.
-    expect(screen.queryByText(/of the 0 executives mapped in that scope/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Nationality requirement" })).not.toBeInTheDocument();
-    expect(screen.getByText("no nationality recorded yet")).toBeInTheDocument();
+    expect(screen.queryByText(/of the 0 executives in that scope/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Local-national requirement" })).not.toBeInTheDocument();
+    expect(screen.getByText("no nationality recorded on this mandate yet")).toBeInTheDocument();
   });
 
   it("names the cross-mandate benchmarks it does not have rather than leaving a silent gap", async () => {

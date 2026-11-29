@@ -182,6 +182,7 @@ const record: PersonRecord = {
   enrichedAt: null,
   locationCity: "Abu Dhabi",
   locationCountry: "United Arab Emirates",
+  localNational: null,
   nationality: null,
   gender: null,
   yearsExperience: null,

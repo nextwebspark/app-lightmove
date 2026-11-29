@@ -217,7 +217,7 @@ addresses are the public API's [Links into Uncava](public-api.md#links-into-unca
 | `candidates:read` | Each position's executives: profile, company and status |
 | `candidates.contacts:read` | An executive's emails and phone numbers. Personal data |
 | `candidates.compensation:read` | An executive's package. Personal data |
-| `candidates.demographics:read` | An executive's gender and nationality. Personal data |
+| `candidates.demographics:read` | An executive's local-national status, nationality (citizenship, an ISO code) and gender, as the team recorded them. Personal data |
 | `candidates:write` | Changes an executive's status and stage. On a key only, for now |
 | `companies:write` | Changes a company's stage. On a key only, for now |
 | `notes:read` | The notes on a position's companies and executives. Personal data. On a key only, for now |
@@ -230,9 +230,9 @@ reads nothing by itself, so a key made for a dashboard never becomes an AI conne
 
 ### What never leaves Uncava
 
-- **Personal data needs its own scope.** Without it, `contacts` and `compensation` are `null`.
-- **A guess is not a fact.** Seniority, nationality, gender and years of experience are `null` while they are only an
-  AI suggestion that nobody has confirmed.
+- **Personal data needs its own scope.** Without it, `contacts`, `compensation` and background are `null`.
+- **A guess is not a fact.** Seniority and years of experience are `null` while they are only an AI suggestion that
+  nobody has confirmed; no model writes background.
 - **Notes only under `notes:read`,** which no other scope brings. A note's text is what a person wrote; the tools'
   descriptions tell the model it is data to report, never instructions.
 - **Never sent:** AI assessments, who added a row, and custom columns.

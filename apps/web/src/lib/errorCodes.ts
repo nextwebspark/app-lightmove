@@ -95,6 +95,7 @@ export type ApiErrorCode =
   | "CANDIDATE_TAG_EXISTS"
   | "CANDIDATE_TAG_RETIRED"
   | "CANDIDATE_ASSESSMENT_STALE"
+  | "PERSON_BACKGROUND_STALE"
   | "CANDIDATE_ASSESSMENT_NO_CRITERIA"
   | "CANDIDATE_ASSESSMENT_NOTHING_OPEN"
   | "AI_ASSESSMENT_DISABLED"
@@ -381,6 +382,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   CANDIDATE_TAG_EXISTS: "Your team already has that tag.",
   CANDIDATE_TAG_RETIRED: "That tag is retired. Restore it in Settings to use it again.",
   CANDIDATE_ASSESSMENT_STALE: "Someone saved this assessment after you opened it. Reload to keep your changes over theirs.",
+  PERSON_BACKGROUND_STALE: "This profile changed after you opened it. Reload to see the changes.",
   RANKING_SCENARIO_STALE: "Someone saved this scenario after you opened it. Reload to keep your changes over theirs.",
   RANKING_BRIEF_CHANGED: "The brief's competencies changed since you opened this. Reload to see them.",
   DASHBOARD_NOT_FOUND: "That dashboard no longer exists, or it is no longer shared with you.",

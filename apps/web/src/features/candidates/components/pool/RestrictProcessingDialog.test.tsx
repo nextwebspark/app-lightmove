@@ -23,6 +23,7 @@ const PERSON: PersonRecord = {
   enrichedAt: null,
   locationCity: null,
   locationCountry: null,
+  localNational: null,
   nationality: null,
   gender: null,
   yearsExperience: null,

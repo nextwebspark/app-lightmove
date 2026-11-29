@@ -377,14 +377,25 @@ class DashboardIntegrationTest extends FlowTestSupport {
                 .andReturn()).get("accessToken").asText();
     }
 
+    /** Gender is recorded through the background door (#1468), never the profile save. */
     private void add(String projectId, String fullName, String seniority, String gender) throws Exception {
-        mvc.perform(post("/api/v1/projects/" + projectId + "/candidates")
+        String candidateId = body(mvc.perform(post("/api/v1/projects/" + projectId + "/candidates")
                         .header("Authorization", "Bearer " + admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fullName":"%s","seniority":"%s","gender":"%s"}""".formatted(fullName, seniority,
-                                gender)))
-                .andExpect(status().isCreated());
+                                {"fullName":"%s","seniority":"%s"}""".formatted(fullName, seniority)))
+                .andExpect(status().isCreated())
+                .andReturn()).get("id").asText();
+        String background = "/api/v1/projects/" + projectId + "/candidates/" + candidateId + "/background";
+        long version = body(mvc.perform(get(background).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn()).get("version").asLong();
+        mvc.perform(put(background)
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"gender":"%s","version":%d}""".formatted(gender, version)))
+                .andExpect(status().isOk());
     }
 
     private static String projectUrl(String projectId) {

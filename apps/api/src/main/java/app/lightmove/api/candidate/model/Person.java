@@ -10,6 +10,7 @@ import app.lightmove.api.candidate.constant.ContactStopKind;
 import app.lightmove.api.candidate.constant.EnrichmentVendor;
 import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.candidate.constant.LawfulBasis;
+import app.lightmove.api.candidate.constant.LocalNational;
 import app.lightmove.api.candidate.constant.Mobility;
 import app.lightmove.api.candidate.constant.PrivacyNoticeChannel;
 import app.lightmove.api.common.constant.Seniority;
@@ -90,6 +91,15 @@ public class Person extends BaseEntity {
     @Column(name = "location_city")
     private String locationCity;
 
+    /**
+     * Background is the team's alone (#1468): read and written through {@code PersonBackgroundService}, never a
+     * profile save.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "local_national", length = 24)
+    private LocalNational localNational;
+
+    /** Citizenship, as its country's ISO 3166-1 alpha-2 code (V264). */
     @Column(name = "nationality")
     private String nationality;
 
@@ -318,8 +328,6 @@ public class Person extends BaseEntity {
         }
         locationCountry = locationCountry == null ? details.locationCountry() : locationCountry;
         locationCity = locationCity == null ? details.locationCity() : locationCity;
-        nationality = nationality == null ? details.nationality() : nationality;
-        gender = gender == null ? details.gender() : gender;
         yearsExperience = yearsExperience == null ? details.yearsExperience() : yearsExperience;
         summary = summary == null ? details.summary() : summary;
         if (compensation().isUnknown()) {
@@ -407,11 +415,16 @@ public class Person extends BaseEntity {
      */
     private void describeBackground(CandidateDetails details) {
         confirmIfChanged(BackgroundField.YEARS_EXPERIENCE, yearsExperience, details.yearsExperience());
-        confirmRetiredIfChanged(RetiredInference.NATIONALITY, nationality, details.nationality());
-        confirmRetiredIfChanged(RetiredInference.GENDER, gender, details.gender());
-        this.nationality = details.nationality();
-        this.gender = details.gender();
         this.yearsExperience = details.yearsExperience();
+    }
+
+    /** The team's record of local-national status, citizenship and gender; null in each is "not recorded". */
+    public void recordBackground(LocalNational localNational, String nationality, Gender gender) {
+        confirmRetiredIfChanged(RetiredInference.NATIONALITY, this.nationality, nationality);
+        confirmRetiredIfChanged(RetiredInference.GENDER, this.gender, gender);
+        this.localNational = localNational;
+        this.nationality = nationality;
+        this.gender = gender;
     }
 
     /**

@@ -67,13 +67,6 @@ public record SaveCandidateRequest(
         @Size(max = 100)
         String locationCity,
 
-        @Size(max = 100)
-        String nationality,
-
-        /** A {@code Gender} wire token. Omitted means nobody recorded it, which is not "other". */
-        @Size(max = 16)
-        String gender,
-
         @PositiveOrZero(message = "Years of experience cannot be negative")
         @Max(value = 70, message = "That figure looks like a typo")
         Integer yearsExperience,
@@ -142,7 +135,7 @@ public record SaveCandidateRequest(
                                                         String locationCity) {
         return new SaveCandidateRequest(triageCompanyId, fullName, title, null, null, null, null, null, null, null,
                 linkedinUrl, locationCountry, locationCity, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null);
     }
 
     /**
@@ -155,14 +148,14 @@ public record SaveCandidateRequest(
                                                      String locationCity) {
         return new SaveCandidateRequest(triageCompanyId, fullName, title, null, status, null, null, null, null, null,
                 linkedinUrl, locationCountry, locationCity, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null);
     }
 
     /** The same write, landing at the company the server resolved for it. */
     public SaveCandidateRequest withTriageCompanyId(UUID resolvedTriageCompanyId) {
         return new SaveCandidateRequest(resolvedTriageCompanyId, fullName, title, seniority, status, employerName,
-                email, phone, emails, phones, linkedinUrl, locationCountry, locationCity, nationality, gender,
-                yearsExperience, summary, note, compensation, career, languages, source, sourceUrl, customFields,
+                email, phone, emails, phones, linkedinUrl, locationCountry, locationCity, yearsExperience, summary,
+                note, compensation, career, languages, source, sourceUrl, customFields,
                 confirmBackground, addAsNewPerson, existingPersonId, lookedUpProfile, exitReasonId, exitNote);
     }
 }

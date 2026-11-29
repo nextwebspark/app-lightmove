@@ -52,7 +52,7 @@ class CorrectedProfileResearchTest {
 
     private static Candidate at(String linkedinUrl) {
         CandidateDetails details = new CandidateDetails("Jane Doe", null, null, null, null, null, linkedinUrl,
-                null, null, null, null, null, null, null, CandidateCompensation.unknown(), MoveExpectations.unknown(),
+                null, null, null, null, null, CandidateCompensation.unknown(), MoveExpectations.unknown(),
                 CandidateProfile.empty(), null);
         Person person = Person.founded(UUID.randomUUID(), UUID.randomUUID(), CandidateSource.MANUAL, details);
         return Candidate.mapped(UUID.randomUUID(), UUID.randomUUID(), null, TriageCompanyStatus.IN_UNIVERSE, person,

@@ -2,90 +2,125 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_REPORT } from "../../../test/sampleReport";
 import {
   ALL_LEVELS_FILTER,
-  ALL_NATIONALITIES_FILTER,
-  diversityStats,
   feasibility,
-  GCC_NATIONALS_FILTER,
   genderStats,
   levelFilterOptions,
-  nationalityFilterOptions,
+  LOCAL_REQUIREMENTS,
+  localisationStats,
+  nationalityStats,
+  shortNameOf,
 } from "./diversityStats";
 
-/** The pool's shape by nationality, and how many of it a client's requirement can actually draw from. */
-describe("diversityStats", () => {
-  const stats = diversityStats(SAMPLE_REPORT.diversity);
+/** Localisation counts only confirmed status; the unconfirmed are said, never counted on either side. */
+describe("localisationStats", () => {
+  it("divides by the executives with local-national status confirmed", () => {
+    const stats = localisationStats(SAMPLE_REPORT.diversity);
 
-  it("totals the pool by level and names the largest group", () => {
-    expect(stats.total).toBe(116);
-    expect(stats.levelTotals).toEqual({ Board: 5, "C-Suite": 51, "N-1": 38, "N-2": 22, "N-3": 0 });
-    expect(stats.nationalityCount).toBe(6);
-    expect(stats.largest?.nationality).toBe("Saudi");
-    expect(stats.largestPct).toBe(26);
-    expect(stats.gccPct).toBe(50);
+    expect(stats.base).toBe(110);
+    expect(stats.unconfirmed).toBe(6);
+    expect(stats.uae).toBe(19);
+    expect(stats.ksa).toBe(30);
+    expect(stats.gcc).toBe(58);
+    expect(stats.gccPct).toBe(53);
+    expect(stats.heldBack).toBe(0);
   });
 
-  it("offers every named group as a requirement, never the Other bucket", () => {
-    const options = nationalityFilterOptions(SAMPLE_REPORT.diversity);
+  it("carries the executives the server held back, counted in no figure", () => {
+    const stats = localisationStats({ ...SAMPLE_REPORT.diversity, localNationalHeldBack: 2 });
 
-    expect(options.slice(0, 2)).toEqual([ALL_NATIONALITIES_FILTER, GCC_NATIONALS_FILTER]);
-    expect(options).toContain("Saudi");
-    expect(options).not.toContain("Other");
+    expect(stats.heldBack).toBe(2);
+    expect(stats.base).toBe(110);
+  });
+});
+
+describe("nationalityStats", () => {
+  it("names the largest country and how many the folded row holds", () => {
+    const stats = nationalityStats(SAMPLE_REPORT.diversity);
+
+    expect(stats.total).toBe(112);
+    expect(stats.largest?.nationality).toBe("Saudi Arabia");
+    expect(stats.largestPct).toBe(27);
+    expect(stats.foldedCountries).toBe(2);
+    expect(shortNameOf(stats.largest!)).toBe("KSA");
   });
 
-  it("has no largest group when nobody has a nationality on file", () => {
-    const empty = diversityStats({ ...SAMPLE_REPORT.diversity, nationalities: [], gccNationals: 0 });
+  it("names no largest country when every one is folded", () => {
+    const stats = nationalityStats({
+      ...SAMPLE_REPORT.diversity,
+      nationalities: [{ countryCode: null, nationality: "Other / fewer than 3", total: 2, folded: true, countries: 2 }],
+    });
 
-    expect(empty.largest).toBeNull();
-    expect(empty.total).toBe(0);
+    expect(stats.largest).toBeNull();
+    expect(stats.total).toBe(2);
+  });
+
+  it("carries the citizenships held back because even folded they are fewer than three", () => {
+    expect(nationalityStats({ ...SAMPLE_REPORT.diversity, nationalityHeldBack: 1 }).heldBack).toBe(1);
   });
 });
 
 describe("feasibility", () => {
   const diversity = SAMPLE_REPORT.diversity;
-  const stats = diversityStats(diversity);
 
-  it("is the whole pool when nothing is required", () => {
-    const fit = feasibility(diversity, stats, { nationality: ALL_NATIONALITIES_FILTER, level: ALL_LEVELS_FILTER });
+  it("counts GCC nationals across every level by default, and says how many are not confirmed", () => {
+    const fit = feasibility(diversity, { requirement: LOCAL_REQUIREMENTS[0].label, level: ALL_LEVELS_FILTER });
 
-    expect(fit.qualifying).toBe(116);
-    expect(fit.scope).toBe(116);
+    expect(fit.qualifying).toBe(58);
+    expect(fit.scope).toBe(110);
+    expect(fit.unconfirmedInScope).toBe(6);
   });
 
-  it("narrows to GCC nationals at one level", () => {
-    const fit = feasibility(diversity, stats, { nationality: GCC_NATIONALS_FILTER, level: "C-Suite" });
+  it("narrows to one status at one level", () => {
+    const fit = feasibility(diversity, { requirement: "KSA nationals", level: "C-Suite" });
 
-    expect(fit.qualifying).toBe(27);
-    expect(fit.scope).toBe(51);
+    expect(fit.qualifying).toBe(14);
+    expect(fit.scope).toBe(48);
+    expect(fit.unconfirmedInScope).toBe(3);
     expect(fit.byLevel.find((l) => l.level === "C-Suite")?.isInScope).toBe(true);
     expect(fit.byLevel.find((l) => l.level === "Board")?.isInScope).toBe(false);
   });
 
-  it("says none when a group has nobody at a level", () => {
-    const fit = feasibility(diversity, stats, { nationality: "South Asian", level: "Board" });
+  it("says none when a requirement has nobody at a level that holds confirmed people", () => {
+    const fit = feasibility(diversity, { requirement: "Other GCC nationals", level: "Board" });
 
     expect(fit.qualifying).toBe(0);
     expect(fit.scope).toBe(5);
-    // The level holds five people, so the zero is the requirement's answer and the row stays.
     expect(fit.byLevel.find((l) => l.level === "Board")?.count).toBe(0);
   });
 
-  it("leaves out a level nobody is mapped at, rather than listing it as none", () => {
-    const fit = feasibility(diversity, stats, { nationality: ALL_NATIONALITIES_FILTER, level: ALL_LEVELS_FILTER });
+  it("counts the folded row as a scope of its own, by its label", () => {
+    const folded = {
+      ...diversity,
+      localNationalByLevel: [
+        ...diversity.localNationalByLevel.filter((row) => row.level !== "Board"),
+        {
+          level: "Other / fewer than 3",
+          split: { uaeNationals: 0, ksaNationals: 3, otherGccNationals: 0, notLocalNationals: 3, notConfirmed: 0 },
+          foldedLevels: ["Board" as const, "N-3" as const],
+        },
+      ],
+    };
+    const fit = feasibility(folded, { requirement: "KSA nationals", level: "Other / fewer than 3" });
 
-    // Nobody is at N-3 on this mandate, so the checker does not draw it or offer it.
-    expect(fit.byLevel.map((l) => l.level)).toEqual(["Board", "C-Suite", "N-1", "N-2"]);
-    expect(levelFilterOptions(diversity, stats)).toEqual([ALL_LEVELS_FILTER, "Board", "C-Suite", "N-1", "N-2"]);
+    expect(fit.qualifying).toBe(3);
+    expect(fit.scope).toBe(6);
+    expect(levelFilterOptions(folded)).toContain("Other / fewer than 3");
   });
 
-  it("has no levels to list when nobody with a nationality carries one", () => {
-    const unplaced = { ...diversity, nationalities: diversity.nationalities.map((row) => ({ ...row, byLevel: [] })) };
-    const fit = feasibility(unplaced, diversityStats(unplaced), {
-      nationality: ALL_NATIONALITIES_FILTER,
-      level: ALL_LEVELS_FILTER,
-    });
+  it("leaves out a level where nobody is confirmed", () => {
+    const unconfirmed = {
+      ...diversity,
+      localNationalByLevel: diversity.localNationalByLevel.map((row) =>
+        row.level === "Board"
+          ? { ...row, split: { uaeNationals: 0, ksaNationals: 0, otherGccNationals: 0, notLocalNationals: 0, notConfirmed: 5 } }
+          : row,
+      ),
+    };
+    const fit = feasibility(unconfirmed, { requirement: "GCC nationals", level: ALL_LEVELS_FILTER });
 
-    expect(fit.byLevel).toEqual([]);
-    expect(fit.scope).toBe(0);
+    expect(fit.byLevel.map((l) => l.level)).toEqual(["C-Suite", "N-1", "N-2"]);
+    expect(fit.unconfirmedInScope).toBe(11);
+    expect(levelFilterOptions(unconfirmed)).toEqual([ALL_LEVELS_FILTER, "C-Suite", "N-1", "N-2"]);
   });
 });
 
@@ -94,22 +129,33 @@ describe("genderStats", () => {
   const stats = genderStats(SAMPLE_REPORT.diversity);
 
   it("divides every share by the executives actually recorded, not by the headcount", () => {
-    // 114 of the 116 mapped executives have a gender on file; 37 of those 114 are women.
-    expect(stats.recorded).toBe(114);
+    // 114 of the 116 mapped executives have a gender on file; the Board's five are held back, so the share is of
+    // the 109 shown, 36 of them women.
+    expect(stats.recorded).toBe(109);
+    expect(stats.heldBack).toBe(5);
     expect(stats.unrecorded).toBe(2);
-    expect(stats.female).toBe(37);
-    expect(stats.femalePct).toBe(32);
+    expect(stats.female).toBe(36);
+    expect(stats.femalePct).toBe(33);
 
     const cSuite = stats.levels.find((level) => level.level === "C-Suite");
-    // 50 recorded at C-Suite, not the level's 51: the one nobody recorded is not counted as a man.
     expect(cSuite).toMatchObject({ female: 14, male: 36, recorded: 50, femalePct: 28 });
   });
 
-  it("names the thinnest level by share, ignoring levels nobody has recorded", () => {
-    expect(stats.thinnest?.level).toBe("Board");
-    expect(stats.thinnest?.femalePct).toBe(20);
-    // N-3 has nobody at all, so it is not the thinnest at 0%.
-    expect(stats.levels.find((level) => level.level === "N-3")?.recorded).toBe(0);
+  it("names the thinnest level by share", () => {
+    expect(stats.thinnest?.level).toBe("C-Suite");
+    expect(stats.thinnest?.femalePct).toBe(28);
+  });
+
+  it("never calls the folded row the thinnest level", () => {
+    const folded = genderStats({
+      ...SAMPLE_REPORT.diversity,
+      genderByLevel: [
+        { level: "C-Suite", female: 14, male: 36, other: 0, foldedLevels: [] },
+        { level: "Other / fewer than 3", female: 0, male: 3, other: 0, foldedLevels: ["Board", "N-3"] },
+      ],
+    });
+
+    expect(folded.thinnest?.level).toBe("C-Suite");
   });
 
   it("scales the pyramid to the widest wing so bars carry headcount, not share", () => {
@@ -119,38 +165,25 @@ describe("genderStats", () => {
   it("counts a third gender without putting it in either wing", () => {
     const n1 = stats.levels.find((level) => level.level === "N-1");
 
-    expect(n1).toMatchObject({ female: 13, male: 24, other: 1, recorded: 38 });
-    expect(stats.other).toBe(1);
+    expect(n1).toMatchObject({ female: 13, male: 22, other: 3, recorded: 38 });
+    expect(stats.other).toBe(3);
     expect(stats.female + stats.male + stats.other).toBe(stats.recorded);
-  });
-
-  it("counts a gender recorded on an executive with no level in the overall share, on no bar", () => {
-    const withUnplaced = genderStats({
-      ...SAMPLE_REPORT.diversity,
-      genderWithoutLevel: { female: 3, male: 1, other: 0 },
-    });
-
-    expect(withUnplaced.recorded).toBe(stats.recorded + 4);
-    expect(withUnplaced.female).toBe(stats.female + 3);
-    expect(withUnplaced.recordedWithoutLevel).toBe(4);
-    expect(withUnplaced.levels).toEqual(stats.levels);
-    expect(withUnplaced.thinnest).toEqual(stats.thinnest);
   });
 
   it("reports a mandate nobody has recorded as unmeasured rather than as all-male", () => {
     const untouched = genderStats({
       ...SAMPLE_REPORT.diversity,
-      genderByLevel: SAMPLE_REPORT.diversity.genderByLevel.map((row) => ({
-        ...row,
-        female: 0,
-        male: 0,
-        other: 0,
-      })),
+      genderByLevel: [],
+      genderRecorded: { female: 0, male: 0, other: 0 },
       genderUnrecorded: 116,
     });
 
     expect(untouched.recorded).toBe(0);
     expect(untouched.thinnest).toBeNull();
     expect(untouched.femalePct).toBe(0);
+  });
+
+  it("counts no gender at no level when the server held that group back", () => {
+    expect(genderStats({ ...SAMPLE_REPORT.diversity, genderWithoutLevel: null }).recordedWithoutLevel).toBe(0);
   });
 });

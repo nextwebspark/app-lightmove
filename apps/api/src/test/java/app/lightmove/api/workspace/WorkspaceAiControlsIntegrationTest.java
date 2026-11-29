@@ -65,7 +65,7 @@ class WorkspaceAiControlsIntegrationTest extends FlowTestSupport {
         String admin = login(alok);
         String recorded = jdbc.queryForObject("""
                 INSERT INTO app_lm_person (workspace_id, full_name, gender, nationality, source, created_by)
-                SELECT id, 'Recorded Person', 'MALE', 'Saudi', 'MANUAL', created_by FROM app_lm_workspace
+                SELECT id, 'Recorded Person', 'MALE', 'SA', 'MANUAL', created_by FROM app_lm_workspace
                 WHERE id = ?::uuid
                 RETURNING id::text
                 """, String.class, workspaceId);
@@ -82,7 +82,7 @@ class WorkspaceAiControlsIntegrationTest extends FlowTestSupport {
 
         assertThat(changesRecordedIn(workspaceId)).isEmpty();
         assertThat(jdbc.queryForMap("SELECT gender, nationality FROM app_lm_person WHERE id = ?::uuid", recorded))
-                .containsEntry("gender", "MALE").containsEntry("nationality", "Saudi");
+                .containsEntry("gender", "MALE").containsEntry("nationality", "SA");
     }
 
     @Test
