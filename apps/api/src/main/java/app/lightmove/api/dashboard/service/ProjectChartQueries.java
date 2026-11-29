@@ -4,8 +4,9 @@ import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.candidate.dto.CandidatePipelineStageDto;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.CandidatesResponse;
-import app.lightmove.api.candidate.model.RetiredInference;
+import app.lightmove.api.candidate.model.PersonDemographics;
 import app.lightmove.api.candidate.service.CandidateService;
+import app.lightmove.api.candidate.service.PersonBackgroundService;
 import app.lightmove.api.common.constant.Seniority;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
 import app.lightmove.api.dashboard.constant.ChartOptionKey;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +56,7 @@ class ProjectChartQueries {
 
     private final ReportService reports;
     private final CandidateService candidates;
+    private final PersonBackgroundService backgrounds;
 
     List<ChartQuery> queries() {
         DashboardScope here = DashboardScope.PROJECT;
@@ -93,7 +96,7 @@ class ProjectChartQueries {
                 ChartQuery.kpi(here, "packagesAboveBand", "Remuneration", "Packages above our band",
                         "Disclosed packages priced above the brief's package band", this::packagesAboveBand),
                 ChartQuery.breakdownByTwo(here, "genderByLevel", "Diversity & DEI", "Gender by level",
-                        "Recorded by a researcher only, never inferred — aggregate, no individual identifiable",
+                        "Recorded by your team, never inferred — aggregate, no individual identifiable",
                         this::genderByLevel),
                 ChartQuery.breakdown(here, "executivesPerResearcher", "Team", "Executives found per researcher",
                         "Who on the team filed which executives", ChartType.BAR, List.of(),
@@ -288,14 +291,19 @@ class ProjectChartQueries {
     }
 
     /**
-     * Counts only a gender a person recorded; one still flagged as the AI's is left out ({@link RetiredInference}). A
-     * level is held back and zeroed when it has fewer than {@value #SMALLEST_SHOWN_GROUP} recorded or when any gender
-     * in it counts fewer than that, so nobody can be singled out of a small group — two men and one woman would otherwise name the woman.
+     * Counts only a gender a person recorded, read through {@code PersonBackgroundService}, which leaves out one still
+     * flagged as the AI's. A level is held back and zeroed when it has fewer than {@value #SMALLEST_SHOWN_GROUP}
+     * recorded or when any gender in it counts fewer than that, so nobody can be singled out of a small group — two men
+     * and one woman would otherwise name the woman.
      */
     private ChartResult genderByLevel(ChartQueryContext context, Map<String, String> options) {
-        List<CandidateResponse> recorded = executives(context).candidates().stream()
-                .filter(executive -> Gender.fromValue(executive.gender()) != null)
-                .filter(executive -> !RetiredInference.isGuessed(executive.aiInferredFields(), RetiredInference.GENDER))
+        List<CandidateResponse> everyone = executives(context).candidates();
+        Map<UUID, PersonDemographics> demographics = backgrounds.confirmedOf(context.workspaceId(),
+                context.projectId(), everyone.stream().map(CandidateResponse::id).toList());
+        Function<CandidateResponse, Gender> genderOf = executive ->
+                demographics.getOrDefault(executive.id(), PersonDemographics.NONE).gender();
+        List<CandidateResponse> recorded = everyone.stream()
+                .filter(executive -> genderOf.apply(executive) != null)
                 .toList();
         List<String> levels = presentLevels(recorded);
         // Always all three columns: an Other column that appeared only when someone is Other, zero on every shown
@@ -303,7 +311,7 @@ class ProjectChartQueries {
         List<Gender> genders = List.of(Gender.FEMALE, Gender.MALE, Gender.OTHER);
         List<List<Long>> counts = levels.stream().map(level -> genders.stream().map(gender -> recorded.stream()
                 .filter(executive -> level.equals(ChartLabels.orNotRecorded(executive.seniority()))
-                        && Gender.fromValue(executive.gender()) == gender)
+                        && genderOf.apply(executive) == gender)
                 .count()).toList()).toList();
         List<Boolean> suppressed = counts.stream().map(ProjectChartQueries::tooSmallToShow).toList();
         List<ChartSeries> series = new ArrayList<>();

@@ -8,6 +8,7 @@ import app.lightmove.api.common.location.service.Countries;
 import app.lightmove.api.position.dto.CompensationDto;
 import app.lightmove.api.report.dto.CompensationBandDto;
 import app.lightmove.api.report.dto.DisclosureDto;
+import app.lightmove.api.report.dto.LocalNationalPayDto;
 import app.lightmove.api.report.dto.RemunerationDto;
 import app.lightmove.api.report.model.ExecutiveRow;
 import app.lightmove.api.report.model.ReportSources;
@@ -26,6 +27,9 @@ import org.springframework.stereotype.Component;
 @Component
 class RemunerationReporter {
 
+    /** The fewest disclosures a side of the local-national comparison needs before its median is shown. */
+    static final int RELIABLE_FROM = 5;
+
     private static final int MONTHS_PER_YEAR = 12;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -35,6 +39,8 @@ class RemunerationReporter {
         CompensationBandDto packageBand = fixedBand == null ? null : packageBandOf(brief, fixedBand);
 
         List<DisclosureDto> disclosures = new ArrayList<>();
+        List<Long> gccPackages = new ArrayList<>();
+        List<Long> notLocalPackages = new ArrayList<>();
         int otherCurrency = 0;
         for (ExecutiveRow row : sources.executives()) {
             CandidateResponse executive = row.executive();
@@ -46,8 +52,20 @@ class RemunerationReporter {
                 continue;
             }
             disclosures.add(disclosure(row));
+            if (row.localNational() != null) {
+                (row.localNational().gcc() ? gccPackages : notLocalPackages)
+                        .add(Packages.totalOf(executive.compensation()));
+            }
         }
-        return new RemunerationDto(brief.currency(), fixedBand, packageBand, disclosures, otherCurrency);
+        return new RemunerationDto(brief.currency(), fixedBand, packageBand, disclosures, otherCurrency,
+                localNationalPayOf(gccPackages, notLocalPackages));
+    }
+
+    /** GCC nationals against those confirmed as no local national; the unconfirmed are on neither side. */
+    private static LocalNationalPayDto localNationalPayOf(List<Long> gccPackages, List<Long> notLocalPackages) {
+        boolean reliable = gccPackages.size() >= RELIABLE_FROM && notLocalPackages.size() >= RELIABLE_FROM;
+        return new LocalNationalPayDto(gccPackages.size(), notLocalPackages.size(), RELIABLE_FROM,
+                reliable ? Packages.medianOf(gccPackages) : null, reliable ? Packages.medianOf(notLocalPackages) : null);
     }
 
     static CompensationBandDto fixedBandOf(CompensationDto brief) {
@@ -93,8 +111,7 @@ class RemunerationReporter {
         CandidateResponse executive = row.executive();
         CandidateCompensationDto compensation = executive.compensation();
         return new DisclosureDto(executive.id(), executive.fullName(), row.employerName(), executive.title(),
-                Countries.nameOf(executive.locationCountry()), NationalityCatalog.groupOf(executive.nationality()),
-                executive.status(), executive.statusLabel(), Packages.fixedOf(compensation),
+                Countries.nameOf(executive.locationCountry()), executive.status(), executive.statusLabel(), Packages.fixedOf(compensation),
                 Packages.totalOf(compensation));
     }
 }

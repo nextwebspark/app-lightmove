@@ -145,13 +145,14 @@ class MarketShapeReporter {
                 .toList();
         int interested = (int) here.stream().filter(ExecutiveRow::isInterestedOrLater).count();
         int gccNationals = (int) here.stream()
-                .filter(row -> NationalityCatalog.isGcc(NationalityCatalog.groupOf(row.executive().nationality())))
+                .filter(row -> row.localNational() != null && row.localNational().gcc())
                 .count();
+        int localNationalConfirmed = (int) here.stream().filter(row -> row.localNational() != null).count();
         int female = (int) here.stream().filter(row -> row.gender() == Gender.FEMALE).count();
         int recordedGender = (int) here.stream().filter(row -> row.gender() != null).count();
         return new TalentHubDto(country, here.size(), depth,
-                employersOf(here, caps.maxEmployersPerHub()), interested, gccNationals, female, recordedGender,
-                medianPackageOf(here, currency), pointOf(country, points));
+                employersOf(here, caps.maxEmployersPerHub()), interested, gccNationals, localNationalConfirmed,
+                female, recordedGender, medianPackageOf(here, currency), pointOf(country, points));
     }
 
     /** The middle disclosed package here, in the brief's currency. Another currency is left out, never converted. */

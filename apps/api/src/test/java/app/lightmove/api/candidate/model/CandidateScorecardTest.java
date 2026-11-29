@@ -119,7 +119,7 @@ class CandidateScorecardTest {
     }
 
     private static CandidateDetails details() {
-        return new CandidateDetails("Sample Person", null, null, null, null, null, null, null, null, null, null,
+        return new CandidateDetails("Sample Person", null, null, null, null, null, null, null, null,
                 null, null, null, CandidateCompensation.unknown(), MoveExpectations.unknown(), CandidateProfile.empty(),
                 null);
     }

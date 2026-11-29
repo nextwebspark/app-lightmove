@@ -7,6 +7,7 @@ import app.lightmove.api.candidate.constant.CandidateSource;
 import app.lightmove.api.candidate.constant.ContactSource;
 import app.lightmove.api.candidate.constant.EnrichmentVendor;
 import app.lightmove.api.candidate.constant.Gender;
+import app.lightmove.api.candidate.constant.LocalNational;
 import app.lightmove.api.common.constant.Seniority;
 import app.lightmove.api.core.llm.model.PromptVersionRef;
 import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
@@ -155,7 +156,7 @@ class CandidateEnrichmentTest {
     void researchNeverOverwritesTheResearcher() {
         CandidateDetails typed = new CandidateDetails("Sample Person", "CFO, as we met them",
                 null, "The Firm They Told Us", null,
-                null, null, "UAE", "Abu Dhabi", null, null, null, "Our own read of them.", null,
+                null, null, "UAE", "Abu Dhabi", null, "Our own read of them.", null,
                 CandidateCompensation.unknown(), MoveExpectations.unknown(),
                 new CandidateProfile(
                         List.of(new CandidateCareerEntry("The Firm They Told Us", "CFO", "2019 –", null)),
@@ -193,11 +194,13 @@ class CandidateEnrichmentTest {
     @Test
     @DisplayName("a proposal never overwrites a background already on the row, and flags nothing")
     void aProposalNeverOverwritesAnExistingBackground() {
-        Person person = captured(detailsWithBackground("Omani", Gender.MALE, 20, Seniority.C_SUITE));
+        Person person = captured(detailsWithBackground(20, Seniority.C_SUITE));
+        person.recordBackground(LocalNational.OTHER_GCC_NATIONAL, "OM", Gender.MALE);
 
         assertThat(person.proposeBackground(PROPOSED, null)).isFalse();
 
-        assertThat(person.getNationality()).isEqualTo("Omani");
+        assertThat(person.getLocalNational()).isEqualTo(LocalNational.OTHER_GCC_NATIONAL);
+        assertThat(person.getNationality()).isEqualTo("OM");
         assertThat(person.getGender()).isEqualTo(Gender.MALE);
         assertThat(person.getYearsExperience()).isEqualTo(20);
         assertThat(person.getSeniorityLevel()).isEqualTo(Seniority.C_SUITE);
@@ -210,11 +213,10 @@ class CandidateEnrichmentTest {
         Person person = captured(details("Sample Person", null, null, null, null, null));
         person.proposeBackground(PROPOSED, null);
 
-        person.describe(detailsWithBackground("Western expat", Gender.FEMALE, 14, Seniority.N_MINUS_2),
-                ContactSource.MANUAL);
+        person.describe(detailsWithBackground(14, Seniority.N_MINUS_2), ContactSource.MANUAL);
 
         // Seniority changed; yearsExperience was resubmitted unchanged, so nothing about it was actually
-        // reviewed and its flag stands. The typed nationality and gender were never the model's.
+        // reviewed and its flag stands.
         assertThat(person.getAiInferredFields()).containsExactly("yearsExperience");
     }
 
@@ -224,8 +226,7 @@ class CandidateEnrichmentTest {
         Person person = captured(details("Sample Person", null, null, null, null, null));
         person.proposeBackground(PROPOSED, null);
 
-        person.describe(detailsWithBackground("Emirati", Gender.FEMALE, 14, Seniority.N_MINUS_1),
-                ContactSource.MANUAL);
+        person.describe(detailsWithBackground(14, Seniority.N_MINUS_1), ContactSource.MANUAL);
 
         assertThat(person.getAiInferredFields()).containsExactlyInAnyOrder("yearsExperience", "seniority");
     }
@@ -259,20 +260,20 @@ class CandidateEnrichmentTest {
     @DisplayName("each value the model filled remembers the prompt version that proposed it, until a person decides")
     void aFilledValueRemembersItsPromptVersion() {
         PromptVersionRef enrich = new PromptVersionRef("candidate-ai-enrich", 4);
-        Person person = captured(detailsWithBackground(null, null, 20, null));
+        Person person = captured(detailsWithBackground(20, null));
 
         person.proposeBackground(PROPOSED, enrich);
 
         assertThat(person.inferredBy()).containsOnly(Map.entry("seniority", enrich));
 
-        person.describe(detailsWithBackground(null, null, 20, Seniority.N_MINUS_2), ContactSource.MANUAL);
+        person.describe(detailsWithBackground(20, Seniority.N_MINUS_2), ContactSource.MANUAL);
         assertThat(person.inferredBy()).as("the changed seniority is no longer the model's").isEmpty();
     }
 
     @Test
     @DisplayName("only the empty fields a model may propose are named as missing, never nationality or gender")
     void missingBackgroundNamesOnlyTheEmptyFields() {
-        Person person = captured(detailsWithBackground(null, null, 20, null));
+        Person person = captured(detailsWithBackground(20, null));
 
         assertThat(person.missingBackground()).containsExactly(BackgroundField.SENIORITY);
     }
@@ -357,23 +358,21 @@ class CandidateEnrichmentTest {
                                             String summary, List<CandidateCareerEntry> career,
                                             List<String> languages) {
         return new CandidateDetails(fullName, title, null, employerName,
-                null, null, "https://www.linkedin.com/in/sample-profile", null, null, null, null,
+                null, null, "https://www.linkedin.com/in/sample-profile", null, null,
                 null, summary, null, CandidateCompensation.unknown(), MoveExpectations.unknown(),
                 new CandidateProfile(career, languages, null, null, null, null), null);
     }
 
     private static CandidateDetails atProfile(String linkedinUrl) {
         return new CandidateDetails("Sample Person", null, null, null,
-                null, null, linkedinUrl, null, null, null, null,
+                null, null, linkedinUrl, null, null,
                 null, null, null, CandidateCompensation.unknown(), MoveExpectations.unknown(),
                 new CandidateProfile(List.of(), List.of("English", "Arabic"), null, null, null, null), null);
     }
 
-    private static CandidateDetails detailsWithBackground(String nationality, Gender gender,
-                                                           Integer yearsExperience, Seniority seniority) {
+    private static CandidateDetails detailsWithBackground(Integer yearsExperience, Seniority seniority) {
         return new CandidateDetails("Sample Person", null, seniority, null,
-                null, null, "https://www.linkedin.com/in/sample-profile", null, null, nationality,
-                gender, yearsExperience, null, null, CandidateCompensation.unknown(), MoveExpectations.unknown(),
-                CandidateProfile.empty(), null);
+                null, null, "https://www.linkedin.com/in/sample-profile", null, null, yearsExperience, null, null,
+                CandidateCompensation.unknown(), MoveExpectations.unknown(), CandidateProfile.empty(), null);
     }
 }

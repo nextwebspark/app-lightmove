@@ -8,4 +8,5 @@ import java.util.List;
  * {@code otherCurrency}, never converted.
  */
 public record RemunerationDto(String currency, CompensationBandDto fixedBand, CompensationBandDto packageBand,
-                              List<DisclosureDto> disclosures, int otherCurrency) {}
+                              List<DisclosureDto> disclosures, int otherCurrency,
+                              LocalNationalPayDto localNationalPay) {}

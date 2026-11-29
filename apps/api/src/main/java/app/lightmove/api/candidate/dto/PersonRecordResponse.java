@@ -23,6 +23,9 @@ public record PersonRecordResponse(
         String enrichedAt,
         String locationCity,
         String locationCountry,
+        /** A {@code LocalNational} wire token; null is "not confirmed". The pool is staff-only, so its drawer reads it. */
+        String localNational,
+        /** Citizenship, an ISO 3166-1 alpha-2 code. */
         String nationality,
         /** A {@code Gender} wire token. */
         String gender,

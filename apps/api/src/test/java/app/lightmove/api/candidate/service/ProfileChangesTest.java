@@ -74,7 +74,7 @@ class ProfileChangesTest {
     }
 
     private static CandidateDetails details(MoveExpectations expectations) {
-        return new CandidateDetails("Sample Person", null, null, null, null, null, null, null, null, null, null,
+        return new CandidateDetails("Sample Person", null, null, null, null, null, null, null, null,
                 null, null, null, IN_AED, expectations, CandidateProfile.empty(), null);
     }
 

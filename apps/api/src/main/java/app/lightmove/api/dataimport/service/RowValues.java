@@ -1,6 +1,8 @@
 package app.lightmove.api.dataimport.service;
 
 import app.lightmove.api.candidate.constant.Gender;
+import app.lightmove.api.candidate.constant.LocalNational;
+import app.lightmove.api.common.location.service.Nationalities;
 import app.lightmove.api.common.constant.NoticePeriod;
 import app.lightmove.api.common.constant.NoticeUnit;
 import app.lightmove.api.common.constant.Seniority;
@@ -170,12 +172,36 @@ final class RowValues {
     }
 
     /** An unknown spelling is null, never {@code other}: the report counts "not recorded" apart. */
-    static String gender(String value) {
+    static Gender gender(String value) {
         String trimmed = text(value);
         if (trimmed == null) {
             return null;
         }
         return GENDER_SPELLINGS.get(trimmed.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", ""));
+    }
+
+    /** Citizenship as its ISO code, from a code, a country's name or a demonym; null for anything else. */
+    static String nationality(String value) {
+        return Nationalities.codeOf(text(value));
+    }
+
+    /**
+     * The five statuses as the Background section names them, a Gulf demonym, or a plain yes/no answer to "local
+     * national?" — which says nothing of which Gulf country, so only "no" is read. Anything else is null.
+     */
+    static LocalNational localNational(String value) {
+        String trimmed = text(value);
+        if (trimmed == null) {
+            return null;
+        }
+        String key = trimmed.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        for (LocalNational status : LocalNational.values()) {
+            if (key.equals(status.label().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", ""))
+                    || key.equals(status.value().replace("_", ""))) {
+                return status;
+            }
+        }
+        return LOCAL_NATIONAL_SPELLINGS.get(key);
     }
 
     /**
@@ -248,19 +274,40 @@ final class RowValues {
             Map.entry("day", NoticeUnit.DAYS),
             Map.entry("days", NoticeUnit.DAYS));
 
-    private static final Map<String, String> GENDER_SPELLINGS = Map.ofEntries(
-            Map.entry("f", Gender.FEMALE.value()),
-            Map.entry("female", Gender.FEMALE.value()),
-            Map.entry("woman", Gender.FEMALE.value()),
-            Map.entry("w", Gender.FEMALE.value()),
-            Map.entry("m", Gender.MALE.value()),
-            Map.entry("male", Gender.MALE.value()),
-            Map.entry("man", Gender.MALE.value()),
-            Map.entry("o", Gender.OTHER.value()),
-            Map.entry("other", Gender.OTHER.value()),
-            Map.entry("nonbinary", Gender.OTHER.value()),
-            Map.entry("nb", Gender.OTHER.value()),
-            Map.entry("x", Gender.OTHER.value()));
+    private static final Map<String, Gender> GENDER_SPELLINGS = Map.ofEntries(
+            Map.entry("f", Gender.FEMALE),
+            Map.entry("female", Gender.FEMALE),
+            Map.entry("woman", Gender.FEMALE),
+            Map.entry("w", Gender.FEMALE),
+            Map.entry("m", Gender.MALE),
+            Map.entry("male", Gender.MALE),
+            Map.entry("man", Gender.MALE),
+            Map.entry("o", Gender.OTHER),
+            Map.entry("other", Gender.OTHER),
+            Map.entry("nonbinary", Gender.OTHER),
+            Map.entry("nb", Gender.OTHER),
+            Map.entry("x", Gender.OTHER));
+
+    private static final Map<String, LocalNational> LOCAL_NATIONAL_SPELLINGS = Map.ofEntries(
+            Map.entry("uae", LocalNational.UAE_NATIONAL),
+            Map.entry("emirati", LocalNational.UAE_NATIONAL),
+            Map.entry("ksa", LocalNational.KSA_NATIONAL),
+            Map.entry("saudi", LocalNational.KSA_NATIONAL),
+            Map.entry("ksanational", LocalNational.KSA_NATIONAL),
+            Map.entry("saudinational", LocalNational.KSA_NATIONAL),
+            Map.entry("uaenational", LocalNational.UAE_NATIONAL),
+            Map.entry("qatari", LocalNational.OTHER_GCC_NATIONAL),
+            Map.entry("kuwaiti", LocalNational.OTHER_GCC_NATIONAL),
+            Map.entry("omani", LocalNational.OTHER_GCC_NATIONAL),
+            Map.entry("bahraini", LocalNational.OTHER_GCC_NATIONAL),
+            Map.entry("othergcc", LocalNational.OTHER_GCC_NATIONAL),
+            Map.entry("no", LocalNational.NOT_LOCAL_NATIONAL),
+            Map.entry("n", LocalNational.NOT_LOCAL_NATIONAL),
+            Map.entry("notlocal", LocalNational.NOT_LOCAL_NATIONAL),
+            Map.entry("notalocalnational", LocalNational.NOT_LOCAL_NATIONAL),
+            Map.entry("nonnational", LocalNational.NOT_LOCAL_NATIONAL),
+            Map.entry("expat", LocalNational.NOT_LOCAL_NATIONAL),
+            Map.entry("expatriate", LocalNational.NOT_LOCAL_NATIONAL));
 
     private static final Map<String, String> SENIORITY_SPELLINGS = Map.ofEntries(
             Map.entry("board", Seniority.BOARD.value()),

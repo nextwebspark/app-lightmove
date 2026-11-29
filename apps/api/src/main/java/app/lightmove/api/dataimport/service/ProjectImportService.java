@@ -3,7 +3,10 @@ package app.lightmove.api.dataimport.service;
 import app.lightmove.api.candidate.constant.ContactSource;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.SaveCandidateRequest;
+import app.lightmove.api.candidate.constant.Gender;
+import app.lightmove.api.candidate.constant.LocalNational;
 import app.lightmove.api.candidate.service.CandidateService;
+import app.lightmove.api.candidate.service.PersonBackgroundService;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.error.constant.ErrorCode;
@@ -63,6 +66,10 @@ import org.springframework.web.multipart.MultipartFile;
 public class ProjectImportService {
 
     static final String ROW_RACED = "This row was being changed by someone else at the same moment. Import it again.";
+    static final String NATIONALITY_UNREAD = "Nationality names no country we know, so it was left as it was.";
+    static final String LOCAL_NATIONAL_UNREAD =
+            "Local national is not one we know (UAE national, KSA national, Other GCC national or Not a local "
+                    + "national), so it was left as it was.";
 
     private final SpreadsheetReader reader;
     private final ImportTemplateWriter templateWriter;
@@ -70,6 +77,7 @@ public class ProjectImportService {
     private final CustomColumnService customColumns;
     private final TriageCompanyService triage;
     private final CandidateService candidates;
+    private final PersonBackgroundService backgrounds;
     private final ImportRequestBuilder requests;
     private final ProjectRepository projects;
     private final AuditService audit;
@@ -132,7 +140,8 @@ public class ProjectImportService {
             List<String> row = sheet.rows().get(rowIndex);
             tally.countRow();
             try {
-                FiledRow filed = importRow(userId, workspaceId, projectId, sheet, row, resolved, tally, httpRequest);
+                FiledRow filed = importRow(userId, workspaceId, projectId, sheet, row, rowIndex + 1, resolved, tally,
+                        httpRequest);
                 if (enrich) {
                     targets.addAll(filed.enrichmentTargets());
                 }
@@ -162,7 +171,7 @@ public class ProjectImportService {
         return new ImportSummaryResponse(
                 tally.rowsRead(), tally.companiesCreated(), tally.companiesUpdated(),
                 tally.companiesSkipped(), tally.candidatesCreated(), tally.candidatesUpdated(),
-                tally.customColumnsCreated(), tally.rowErrors(),
+                tally.customColumnsCreated(), tally.rowErrors(), tally.rowWarnings(),
                 queued == null ? null : ImportEnrichmentQueuedDto.of(queued));
     }
 
@@ -237,8 +246,8 @@ public class ProjectImportService {
     }
 
     private FiledRow importRow(UUID userId, UUID workspaceId, UUID projectId, ParsedSheet sheet,
-                               List<String> row, Map<Integer, ResolvedColumn> resolved, ImportTally tally,
-                               HttpServletRequest httpRequest) {
+                               List<String> row, int rowNumber, Map<Integer, ResolvedColumn> resolved,
+                               ImportTally tally, HttpServletRequest httpRequest) {
         RowFields fields = RowFields.read(sheet, row, resolved);
         String companyName = fields.field(ImportTargetField.COMPANY_NAME);
         String personName = fields.personName();
@@ -253,6 +262,9 @@ public class ProjectImportService {
         CandidateResponse person = personName == null ? null
                 : upsertCandidate(userId, workspaceId, projectId, triageCompanyId, companyName, personName,
                         fields, tally, httpRequest);
+        if (person != null) {
+            recordBackground(userId, workspaceId, projectId, person.id(), fields, rowNumber, tally, httpRequest);
+        }
         return new FiledRow(company, LinkedInLinks.companySlugOf(fields.field(ImportTargetField.COMPANY_LINKEDIN)),
                 person, LinkedInLinks.profileSlugOf(fields.field(ImportTargetField.CANDIDATE_LINKEDIN)));
     }
@@ -316,6 +328,27 @@ public class ProjectImportService {
                 ContactSource.CSV, httpRequest);
         tally.candidateUpdated();
         return updated;
+    }
+
+    /**
+     * Background goes through its own door, never the profile save, and only over what the row states. A cell that
+     * names nothing the field holds is left out and said so: a guessed citizenship would be worse than none.
+     */
+    private void recordBackground(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId, RowFields fields,
+                                  int rowNumber, ImportTally tally, HttpServletRequest httpRequest) {
+        String localCell = RowValues.text(fields.field(ImportTargetField.CANDIDATE_LOCAL_NATIONAL));
+        String nationalityCell = RowValues.text(fields.field(ImportTargetField.CANDIDATE_NATIONALITY));
+        LocalNational localNational = RowValues.localNational(localCell);
+        String nationality = RowValues.nationality(nationalityCell);
+        Gender gender = RowValues.gender(fields.field(ImportTargetField.CANDIDATE_GENDER));
+        if (localCell != null && localNational == null) {
+            tally.rowWarned(rowNumber, LOCAL_NATIONAL_UNREAD);
+        }
+        if (nationalityCell != null && nationality == null) {
+            tally.rowWarned(rowNumber, NATIONALITY_UNREAD);
+        }
+        backgrounds.recordFromImport(userId, workspaceId, projectId, candidateId, localNational, nationality, gender,
+                httpRequest);
     }
 
     private static CustomColumnTarget customTargetOf(ProposedColumnMappingDto mapping) {

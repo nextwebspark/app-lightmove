@@ -4,6 +4,7 @@ import app.lightmove.api.candidate.model.CandidateCareerEntry;
 import app.lightmove.api.candidate.model.CandidateCompensation;
 import app.lightmove.api.candidate.model.MoveExpectations;
 import app.lightmove.api.candidate.model.Person;
+import app.lightmove.api.common.location.service.Nationalities;
 import app.lightmove.api.core.text.service.ContactRedaction;
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -68,7 +69,9 @@ final class ProfileChanges {
         values.put("title", person.getTitle());
         values.put("seniority", person.getSeniorityLevel() == null ? null : person.getSeniorityLevel().value());
         values.put("location", joined(person.getLocationCity(), person.getLocationCountry()));
-        values.put("nationality", person.getNationality());
+        values.put("localNational", person.getLocalNational() == null ? null : person.getLocalNational().label());
+        values.put("nationality", person.getNationality() == null ? null
+                : Objects.requireNonNullElse(Nationalities.nameOf(person.getNationality()), person.getNationality()));
         values.put("gender", person.getGender() == null ? null : capitalised(person.getGender().value()));
         values.put("yearsExperience", person.getYearsExperience() == null ? null
                 : String.valueOf(person.getYearsExperience()));

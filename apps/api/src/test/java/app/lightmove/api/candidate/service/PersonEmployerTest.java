@@ -169,7 +169,7 @@ class PersonEmployerTest {
 
     private static CandidateDetails details(String employerName, List<CandidateCareerEntry> career) {
         return new CandidateDetails("Sample Person", null, null, employerName,
-                null, null, "https://www.linkedin.com/in/sample-profile", null, null, null, null,
+                null, null, "https://www.linkedin.com/in/sample-profile", null, null,
                 null, null, null, CandidateCompensation.unknown(), MoveExpectations.unknown(),
                 new CandidateProfile(career, null, null, null, null, null), null);
     }

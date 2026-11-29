@@ -1,10 +1,7 @@
 package app.lightmove.api.report.dto;
 
-import java.util.List;
-
 /**
- * One nationality's headcount by level. {@code gcc} marks a Gulf national, which localisation rules
- * turn on; {@code unclassified} counts executives with no seniority on file.
+ * One citizenship's headcount. {@code countryCode} is null on the folded row, which stands for {@code countries}
+ * countries each too small to name.
  */
-public record NationalityRowDto(String nationality, boolean gcc, List<LevelCountDto> byLevel,
-                                int unclassified, int total) {}
+public record NationalityRowDto(String countryCode, String nationality, int total, boolean folded, int countries) {}

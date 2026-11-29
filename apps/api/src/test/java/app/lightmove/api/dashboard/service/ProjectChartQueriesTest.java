@@ -16,7 +16,7 @@ class ProjectChartQueriesTest {
     private static MarketShapeDto market(int hubs, int elsewhere, int unlocated) {
         List<TalentHubDto> leading = IntStream.range(0, hubs)
                 .mapToObj(index -> new TalentHubDto("Country " + index, 100 - index, List.of(), List.of(), 0, 0, 0, 0,
-                        null, null))
+                        0, null, null))
                 .toList();
         return new MarketShapeDto(List.of(), List.of(), List.of(), 0, 0, List.of(), leading, elsewhere, unlocated,
                 List.of());
