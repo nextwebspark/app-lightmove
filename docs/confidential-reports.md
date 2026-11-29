@@ -10,8 +10,8 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 |---|---|---|
 | 1 | Expected package, mobility and availability on the record (`MoveExpectations`, V249) | Built |
 | 2 | The PDF converter, and Download as PDF for any Word document (`core/pdf`; `candidate-documents.md`) | Built |
-| 3.1 | The Standard template, the Word renderer, Standard's branding in Settings (V257) | Built |
-| 3.2a | Creating a report: the draft and its sources, the AI's two reads, Create into Documents (V258) | Built |
+| 3.1 | The Standard template, the Word renderer, Standard's branding in Settings (V262) | Built |
+| 3.2a | Creating a report: the draft and its sources, the AI's two reads, Create into Documents (V263) | Built |
 | 3.2b | The create dialog, the review panel and the Assessment card | **Built** |
 | 3.3 | Documents attached at the end of the PDF | Later |
 | 4 | Uploaded templates, mapped once by AI and confirmed by an admin | Later |
@@ -99,7 +99,7 @@ paragraph. An admin changes it in Word and, from step 4, uploads it as their own
 
 ## Branding (Settings → Confidential report templates)
 
-`app_lm_report_settings` (V257) has one row per workspace, written on the first save. Without a row, the defaults apply:
+`app_lm_report_settings` (V262) has one row per workspace, written on the first save. Without a row, the defaults apply:
 
 | Setting | Default | Notes |
 |---|---|---|
@@ -124,7 +124,7 @@ The bytes go to `ws/{workspace}/report-settings/` before the row changes. A repl
 the row has changed; a failed delete leaves an unreferenced file, never a row naming a missing one. The page warns
 under 600 px wide.
 
-**Routes.** `REPORT_TEMPLATE_MANAGE` (V257, ADMIN) for every change; `PROJECT_BROWSE` (any staff member, never a pure
+**Routes.** `REPORT_TEMPLATE_MANAGE` (V262, ADMIN) for every change; `PROJECT_BROWSE` (any staff member, never a pure
 client) for reads:
 
 | Route | Gate | Answers |
@@ -161,7 +161,7 @@ Security → Audit log, *Settings*, reads it.
 - The page warns below 4.5 : 1 contrast against white, and saving is still allowed.
 - Upload and default templates come in step 4. Attach by default comes in step 3.3.
 
-## Creating a report (`ConfidentialReportService`, V258)
+## Creating a report (`ConfidentialReportService`, V263)
 
 One report per person per position: `app_lm_confidential_report` holds the latest draft, its job and, once created, the
 person document it was filed as.
@@ -186,7 +186,7 @@ links the next version to it. Nor is a draft being made (`CONFIDENTIAL_REPORT_IN
 worker running for a report that is gone.
 
 **The worker.** `ClaimedJobDrainer` (now in `core/concurrent`), woken after the asking transaction commits and on a
-tick (`lightmove.confidential-report.worker-tick`, 30 s). It walks only the workspaces V258's resolver names, claims in
+tick (`lightmove.confidential-report.worker-tick`, 30 s). It walks only the workspaces V263's resolver names, claims in
 `WorkspaceScope`, and before each model call beats the claim's heartbeat and reads the person's restriction again (one
 restricted since fails `processingRestricted`, and the model is asked nothing more). It writes its result under a row
 lock fenced on the claim's token, so a report claimed again after a stall (5 minutes; three claims at most, then

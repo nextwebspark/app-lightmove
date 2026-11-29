@@ -265,8 +265,8 @@ sends its client on one candidate, laid out in a Word template. `core/docx`'s `D
 mustache tags (`{{path}}`, sections, `{{@picture}}`) on the package's own XML, a section spanning the smallest piece of
 the layout holding both its tags, and never reads a value as a tag. The built-in **Standard** template is kept as XML
 parts under `resources/confidentialreport/standard`, recoloured to the workspace's accent; Settings → Confidential
-report templates (`REPORT_TEMPLATE_MANAGE`, V257) brands it — accent, the "Prepared with Uncava" line, a print logo —
-and previews it on a fictional candidate. A report is created per candidate per position (V258): `POST …/confidential-report`
+report templates (`REPORT_TEMPLATE_MANAGE`, V262) brands it — accent, the "Prepared with Uncava" line, a print logo —
+and previews it on a fictional candidate. A report is created per candidate per position (V263): `POST …/confidential-report`
 queues a draft that `ConfidentialReportWorker` fills from the record, the chosen CV (`confidential-report-cv-facts`,
 every item checked word for word against the CV), the Assessment tab's report, calls nobody has applied and, for the
 parts nobody wrote, `confidential-report-narrative` (each part citing passages the code finds in the material);

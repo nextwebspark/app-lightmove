@@ -651,7 +651,7 @@ answer workspace ids (the console's read and the retry pass's walk), `app_lm_cou
 counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
 `SUPER_ADMIN`.
 
-V258 is `app_lm_confidential_report` (docs/confidential-reports.md): the latest confidential report on one person for
+V263 is `app_lm_confidential_report` (docs/confidential-reports.md): the latest confidential report on one person for
 one position (unique `project_id, person_id`; `workspace_id`, `project_id`, `person_id`, `candidate_id` cascade). `template`
 (`STANDARD`), `cv_version_id` (the CV the draft read, `SET NULL`), `status` (`QUEUED` · `RUNNING` · `REVIEW` · `CREATED` ·
 `FAILED`) with `failure` (`CV_UNREADABLE` · `AI_UNAVAILABLE` · `PROCESSING_RESTRICTED` · `STOPPED_UNEXPECTEDLY`, only when
@@ -666,7 +666,7 @@ on `(workspace_id, created_at)` where queued or running for the claim. Forced RL
 `app_lm_workspaces_with_confidential_reports_due(stale_before)` is the worker's walk (`SECURITY DEFINER`, ids out).
 `app_lm_person_document.category` gains `CONFIDENTIAL_REPORT`.
 
-V257 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
+V262 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
 confidential report template. One row per workspace (`workspace_id` unique, cascade), written on the first save and
 absent before it, which reads as the defaults: `accent_colour` (`#RRGGBB`, upper case, CHECK; default `#1F2A37`),
 `show_credit_line` (default true), and a print logo as `print_logo_storage_key` (under `ws/{workspace}/report-settings/`),

@@ -12,7 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
-/** A workspace's branding of the Standard template (V257); the defaults until an admin first saves it. */
+/** A workspace's branding of the Standard template (V262); the defaults until an admin first saves it. */
 @Entity
 @Table(name = "app_lm_report_settings")
 @Getter
