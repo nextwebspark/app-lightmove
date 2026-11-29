@@ -651,7 +651,22 @@ answer workspace ids (the console's read and the retry pass's walk), `app_lm_cou
 counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
 `SUPER_ADMIN`.
 
-V257 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
+V263 is `app_lm_confidential_report` (docs/confidential-reports.md): the latest confidential report on one person for
+one position (unique `project_id, person_id`; `workspace_id`, `project_id`, `person_id`, `candidate_id` cascade). `template`
+(`STANDARD`), `cv_version_id` (the CV the draft read, `SET NULL`), `status` (`QUEUED` · `RUNNING` · `REVIEW` · `CREATED` ·
+`FAILED`) with `failure` (`CV_UNREADABLE` · `AI_UNAVAILABLE` · `PROCESSING_RESTRICTED` · `STOPPED_UNEXPECTEDLY`, only when
+failed; CHECK), `draft` jsonb (`ReportDraft`, null only while queued, running or failed; CHECK), `person_document_id` (the
+document it was created as, `SET NULL`), `requested_by` (`SET NULL`), `ai_allowed` (whether AI was on at start, where
+the budget was spent; the worker asks the model only where it was and still is), `ai_read_cv` and `ai_wrote_evaluation`
+(set wherever the model was asked for either read, drafted or failed, never cleared, for the subject access export),
+and the worker's claim columns (EvalRunWorker's idiom): `claim_token` on every write, `heartbeat_at` beaten before each
+model call, `claims` (a stale claim taken again, three at most). Indexed on `person_id`, `candidate_id` and, where set,
+`cv_version_id`, `person_document_id` and `requested_by`, so a delete of any of their rows never scans the table, and
+on `(workspace_id, created_at)` where queued or running for the claim. Forced RLS on its `workspace_id`;
+`app_lm_workspaces_with_confidential_reports_due(stale_before)` is the worker's walk (`SECURITY DEFINER`, ids out).
+`app_lm_person_document.category` gains `CONFIDENTIAL_REPORT`.
+
+V262 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
 confidential report template. One row per workspace (`workspace_id` unique, cascade), written on the first save and
 absent before it, which reads as the defaults: `accent_colour` (`#RRGGBB`, upper case, CHECK; default `#1F2A37`),
 `show_credit_line` (default true), and a print logo as `print_logo_storage_key` (under `ws/{workspace}/report-settings/`),

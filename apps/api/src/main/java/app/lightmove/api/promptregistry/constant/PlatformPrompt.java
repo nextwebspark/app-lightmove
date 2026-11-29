@@ -48,6 +48,12 @@ public enum PlatformPrompt {
             "Reads the reporting line from a position description.", PromptKind.STRUCTURED, true),
     POSITION_ASSESSMENT("position-extract-assessment", "Position assessment",
             "Reads the competencies and weights from a position description.", PromptKind.STRUCTURED, true),
+    CONFIDENTIAL_REPORT_CV_FACTS("confidential-report-cv-facts", "Confidential report CV facts",
+            "Copies a CV's career, education, training and languages for a confidential report.",
+            PromptKind.STRUCTURED),
+    CONFIDENTIAL_REPORT_NARRATIVE("confidential-report-narrative", "Confidential report narrative",
+            "Writes the parts of a confidential report's evaluation the assessment lacks, each cited.",
+            PromptKind.STRUCTURED),
     EVAL_JUDGE("eval-judge", "Eval judge",
             "Compares two answers to the same eval case against a rubric and picks the better.",
             PromptKind.STRUCTURED);

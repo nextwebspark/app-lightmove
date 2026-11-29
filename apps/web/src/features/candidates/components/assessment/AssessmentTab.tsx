@@ -6,10 +6,12 @@ import { SegmentedControl } from "../../../../components/ui/SegmentedControl";
 import { cn } from "../../../../lib/cn";
 import { messageFor } from "../../../../lib/errorCodes";
 import { formatInstantDate } from "../../../../lib/format";
+import { ConfidentialReportCard } from "../../../confidentialreports/components/ConfidentialReportCard";
 import { useAiControls } from "../../../workspace/lib/useAiControls";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
 import { AiActionButton } from "../AiActionButton";
 import { AiInferredBadge } from "../AiInferredBadge";
+import type { CandidateCompensation } from "../../api/types";
 import type { ScorecardCriterion, ScorecardPanel } from "../../api/scorecardTypes";
 import { criterionKey, type LivePanel } from "../../lib/scorecardScoring";
 import type { ReportSection, ScorecardEditor } from "../../lib/useScorecardEditor";
@@ -33,13 +35,29 @@ const FIRST_SCORE = 5;
 const AI_DRAFT_TITLE = "AI-drafted — change it and it is yours";
 const AI_LINE_ID = "assessment-ai-line";
 
+export interface AssessmentReportContext {
+  candidateId: string;
+  candidateName: string;
+  positionTitle: string;
+  compensation: CandidateCompensation | null;
+  onOpenDocuments?: () => void;
+}
+
 /**
  * The drawer's Assessment tab (`Position.dc.html`, Assessment): the consultant's own scores against the brief's
- * competencies, totalled out of 100 as they move, and a written report in five sections. Saved from the footer
- * — Save draft, or Mark reviewed & submit. Assess with AI drafts whatever nobody has written, never a consultant's
- * own value. Staff-only: it ranks a person.
+ * competencies, totalled out of 100 as they move, a written report in five sections, and the confidential report card
+ * under the scores. Assess with AI drafts only what nobody has written. Staff-only: it ranks a person.
  */
-export function AssessmentTab({ projectId, editor }: { projectId: string; editor: ScorecardEditor }) {
+export function AssessmentTab({
+  projectId,
+  editor,
+  report,
+}: {
+  projectId: string;
+  editor: ScorecardEditor;
+  /** Absent draws no confidential report card. */
+  report?: AssessmentReportContext;
+}) {
   const [view, setView] = useState<AssessmentView>("scores");
   const { saved, tally } = editor;
   const isDraftingOff = useAiControls()?.draftAssessments === false;
@@ -134,6 +152,8 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
           ))}
         <StatusChip status={status} scorecard={scorecard} isDirty={editor.isDirty} />
       </div>
+
+      {report && <ConfidentialReportCard projectId={projectId} scorecard={scorecard} {...report} />}
 
       <SegmentedControl label="Assessment view" options={VIEWS} value={view} onChange={setView} className="mt-3" />
 

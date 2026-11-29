@@ -65,6 +65,10 @@ a later phase.
     removed one leaves no name behind (the note excerpt's rule).
 - **Limits** (`lightmove.person-documents.*`): 20 MB a file, 50 documents a person, 20 versions a
   document (`PERSON_DOCUMENT_LIMIT`).
+- **Made by Uncava.** A confidential report (`docs/confidential-reports.md`) is filed through
+  `PersonDocumentService.fileGenerated`: category `CONFIDENTIAL_REPORT`, titled "Confidential report · {position}",
+  the next version of its document while that document is on the person. It is audited and timelined as an upload,
+  and never refused as a duplicate. It is never read back into a model's material (`CandidateMaterialService`).
 
 ## API
 
@@ -74,7 +78,7 @@ Under `/api/v1/projects/{projectId}/candidates/{candidateId}/documents` (`WORK_E
 | Method | Path | What |
 |---|---|---|
 | `GET` | (base) | Cards, primary CV first, then by category, then latest upload. Each carries its versions, newest first, with `previewable`, `pdfConvertible` and `removable` |
-| `POST` | (base) | Multipart `file`, optional `category` (`cv`, `cover_letter`, `reference`, `certificate`, `assessment`, `other`; guessed from the name when absent), `asNewDocument`. Answers `{outcome: created \| new_version, document}` |
+| `POST` | (base) | Multipart `file`, optional `category` (`cv`, `cover_letter`, `reference`, `certificate`, `assessment`, `confidential_report`, `other`; guessed from the name when absent, never as a confidential report), `asNewDocument`. Answers `{outcome: created \| new_version, document}` |
 | `POST` | `/{documentId}/versions` | Multipart `file` |
 | `PATCH` | `/{documentId}` | `{title?, category?, primaryCv?}` |
 | `DELETE` | `/{documentId}` | The whole document |

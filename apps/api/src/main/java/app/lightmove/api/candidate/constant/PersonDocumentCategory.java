@@ -18,6 +18,8 @@ public enum PersonDocumentCategory implements ApiValueEnum {
     REFERENCE("reference"),
     CERTIFICATE("certificate"),
     ASSESSMENT("assessment"),
+    /** A confidential report Uncava made for a position; never guessed from a file name. */
+    CONFIDENTIAL_REPORT("confidential_report"),
     OTHER("other");
 
     private static final Pattern CV_WORDS = Pattern.compile("(^|[^a-z])(cv|resume|résumé|curriculum)([^a-z]|$)");

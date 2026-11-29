@@ -1,0 +1,68 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DOCUMENTS_KEY, type DocumentScope } from "../../candidates/api/documentsApi";
+import {
+  CONFIDENTIAL_REPORT_KEY,
+  createConfidentialReport,
+  discardConfidentialReport,
+  getConfidentialReport,
+  keepConfidentialReportDraft,
+  startConfidentialReport,
+} from "../api/confidentialReportApi";
+import type {
+  ConfidentialReport,
+  ConfidentialReportDraftPayload,
+  ConfidentialReportStatus,
+  StartConfidentialReportPayload,
+} from "../api/types";
+
+/** How often the card looks again while the server drafts. */
+const DRAFTING_POLL_MS = 2000;
+
+export function isDrafting(status: ConfidentialReportStatus | undefined): boolean {
+  return status === "queued" || status === "running";
+}
+
+/**
+ * A candidate's report on the position, polled while the server drafts it, with its four actions. Each answer
+ * replaces the cached report; a create also refreshes the person's documents, where the report now is.
+ */
+export function useConfidentialReport(projectId: string, candidateId: string) {
+  const queryClient = useQueryClient();
+  const key = CONFIDENTIAL_REPORT_KEY(projectId, candidateId);
+  const scope: DocumentScope = { kind: "position", projectId, candidateId };
+
+  const report = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => getConfidentialReport(projectId, candidateId, signal),
+    refetchInterval: (query) => (isDrafting(query.state.data?.status) ? DRAFTING_POLL_MS : false),
+  });
+
+  const settle = (answer: ConfidentialReport) => queryClient.setQueryData(key, answer);
+
+  const start = useMutation({
+    mutationFn: (payload: StartConfidentialReportPayload) => startConfidentialReport(projectId, candidateId, payload),
+    onSuccess: settle,
+  });
+  const keep = useMutation({
+    mutationFn: (payload: ConfidentialReportDraftPayload) =>
+      keepConfidentialReportDraft(projectId, candidateId, payload),
+    onSuccess: settle,
+    onError: () => void queryClient.invalidateQueries({ queryKey: key }),
+  });
+  const create = useMutation({
+    mutationFn: (payload: ConfidentialReportDraftPayload) => createConfidentialReport(projectId, candidateId, payload),
+    onSuccess: (answer) => {
+      settle(answer);
+      void queryClient.invalidateQueries({ queryKey: DOCUMENTS_KEY(scope) });
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: key }),
+  });
+  const discard = useMutation({
+    mutationFn: () => discardConfidentialReport(projectId, candidateId),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: key }),
+  });
+
+  return { report, start, keep, create, discard, scope };
+}
+
+export type ConfidentialReportActions = ReturnType<typeof useConfidentialReport>;

@@ -15,11 +15,14 @@ export const DOCUMENT_CATEGORIES: {
   { value: "reference", label: "Reference", className: "bg-u-direct-tint text-u-direct" },
   { value: "certificate", label: "Certificate", className: "bg-u-chart-5/15 text-u-chart-5" },
   { value: "assessment", label: "Assessment", className: "bg-u-inferred-tint text-u-inferred" },
+  { value: "confidential_report", label: "Confidential report", className: "bg-u-inferred-tint text-u-inferred" },
   { value: "other", label: "Other", className: "bg-u-raised text-u-text2" },
 ];
 
+const OTHER = DOCUMENT_CATEGORIES[DOCUMENT_CATEGORIES.length - 1];
+
 export function categoryOf(value: PersonDocumentCategory) {
-  return DOCUMENT_CATEGORIES.find((category) => category.value === value) ?? DOCUMENT_CATEGORIES[5];
+  return DOCUMENT_CATEGORIES.find((category) => category.value === value) ?? OTHER;
 }
 
 /** `PersonDocumentCategory.guessFrom`, so the tray proposes what the server would have chosen. */

@@ -10,8 +10,9 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 |---|---|---|
 | 1 | Expected package, mobility and availability on the record (`MoveExpectations`, V249) | Built |
 | 2 | The PDF converter, and Download as PDF for any Word document (`core/pdf`; `candidate-documents.md`) | Built |
-| 3.1 | The Standard template, the Word renderer, Standard's branding in Settings (V257) | **Built** |
-| 3.2 | Creating a report: sources, the review panel, Create into Documents, the Assessment card | Next |
+| 3.1 | The Standard template, the Word renderer, Standard's branding in Settings (V262) | Built |
+| 3.2a | Creating a report: the draft and its sources, the AI's two reads, Create into Documents (V263) | Built |
+| 3.2b | The create dialog, the review panel and the Assessment card | **Built** |
 | 3.3 | Documents attached at the end of the PDF | Later |
 | 4 | Uploaded templates, mapped once by AI and confirmed by an admin | Later |
 
@@ -98,7 +99,7 @@ paragraph. An admin changes it in Word and, from step 4, uploads it as their own
 
 ## Branding (Settings → Confidential report templates)
 
-`app_lm_report_settings` (V257) has one row per workspace, written on the first save. Without a row, the defaults apply:
+`app_lm_report_settings` (V262) has one row per workspace, written on the first save. Without a row, the defaults apply:
 
 | Setting | Default | Notes |
 |---|---|---|
@@ -123,7 +124,7 @@ The bytes go to `ws/{workspace}/report-settings/` before the row changes. A repl
 the row has changed; a failed delete leaves an unreferenced file, never a row naming a missing one. The page warns
 under 600 px wide.
 
-**Routes.** `REPORT_TEMPLATE_MANAGE` (V257, ADMIN) for every change; `PROJECT_BROWSE` (any staff member, never a pure
+**Routes.** `REPORT_TEMPLATE_MANAGE` (V262, ADMIN) for every change; `PROJECT_BROWSE` (any staff member, never a pure
 client) for reads:
 
 | Route | Gate | Answers |
@@ -160,11 +161,163 @@ Security → Audit log, *Settings*, reads it.
 - The page warns below 4.5 : 1 contrast against white, and saving is still allowed.
 - Upload and default templates come in step 4. Attach by default comes in step 3.3.
 
+## Creating a report (`ConfidentialReportService`, V263)
+
+One report per person per position: `app_lm_confidential_report` holds the latest draft, its job and, once created, the
+person document it was filed as.
+
+**Lifecycle.**
+
+| Status | Means | Next |
+|---|---|---|
+| `queued` → `running` | `POST` asked for a draft; `ConfidentialReportWorker` is making it | `review`, or `failed` |
+| `review` | the draft waits for the researcher | Keep as draft, Create, or discard (never once a report was created) |
+| `created` | filed in Documents; the draft is kept | edit and Create again (a new version of the same document), or start a new draft |
+| `failed` | `cvUnreadable` (pick another CV, or none), `aiUnavailable`, `processingRestricted`, `stoppedUnexpectedly` | start again, or discard (never once a report was created) |
+
+Starting is refused while a draft is being made (`CONFIDENTIAL_REPORT_IN_PROGRESS`), before any AI budget is spent:
+start, keep, Create and discard each take the row's lock first, so two presses at once are answered one after the
+other, and two first starts racing to the insert lose on `app_lm_confidential_report_person_uq`, which
+`GlobalExceptionHandler` answers the same. Whether AI is on is decided once, at start, where the budget is spent
+(`ai_allowed`); the worker asks the model only where it was on then and still is. Starting again over a created report
+replaces its draft and keeps its document, so the next Create stacks a version. A created report is never discarded
+(`CONFIDENTIAL_REPORT_ALREADY_CREATED`), nor is a draft started over one: the document is on file and the row is what
+links the next version to it. Nor is a draft being made (`CONFIDENTIAL_REPORT_IN_PROGRESS`), which would leave the
+worker running for a report that is gone.
+
+**The worker.** `ClaimedJobDrainer` (now in `core/concurrent`), woken after the asking transaction commits and on a
+tick (`lightmove.confidential-report.worker-tick`, 30 s). It walks only the workspaces V263's resolver names, claims in
+`WorkspaceScope`, and before each model call beats the claim's heartbeat and reads the person's restriction again (one
+restricted since fails `processingRestricted`, and the model is asked nothing more). It writes its result under a row
+lock fenced on the claim's token, so a report claimed again after a stall (5 minutes; three claims at most, then
+`stoppedUnexpectedly`) or discarded meanwhile is left alone, and with it which reads the model was asked, drafted or
+failed. No transaction is held across a model call. One AI use (`AI_ENRICH`) is recorded against whoever asked, once
+the draft is written and only if the model was asked.
+
+**Sources, each kind in its own order** (`ReportDraftBuilder`, no model call and no database):
+
+| Values | Order |
+|---|---|
+| Position, business unit or client | the position |
+| Prepared by, and the consultant's lines | whoever presses Create, from their account; not a draft value |
+| Name, location, notice, available from, mobility | the record; a call nobody has applied where the record has none; **both, unsettled**, where a call's location or notice differs |
+| Current role | the CV's, unless the CV is out of date; then the record's |
+| Languages, career, education, training | the CV (`confidential-report-cv-facts`), then the record |
+| Nationality | the record only, and never a value the AI proposed that nobody confirmed |
+| Contact | a personal email and a personal phone from the record, the primary first; never a work one, nor one of no known kind (`ContactKind.fromValue`, any case) |
+| Summary, what they bring, working style, motivation | the Assessment tab's report; for motivation, then a call; then `confidential-report-narrative` |
+| Package, competency scores | read live at Create from the record and the Assessment tab, never kept in the draft |
+
+A call's value is the newest suggestion with text for it (`CallEvidence`): one with none is passed over, so it neither
+blanks a value nor hides an older call that has one. `concerns` from the Assessment's report is never used.
+**Notices** on the draft: `noCv`; `cvMayBeOutOfDate` (the CV holds no current role, or holds one at another employer,
+while the record has the person in a role); `aiOff`; `assessmentDraft` (the assessment is a draft with something in
+it).
+
+**The model's two reads.** Both run only while the workspace has AI-drafted assessments on (`draftAssessments`), at
+start and when the worker reads; both read contacts redacted (`ContactRedaction`) on the whole text before it is cut
+to its share, so a cut never leaves part of an address, and compensation never reaches either. Only a version of one
+of the person's CVs is read (`PersonDocumentService.attachableCvVersionOf`): another document is `VALIDATION_FAILED`
+on `cvVersionId` at start, and a version since recategorised reads as none.
+
+- `confidential-report-cv-facts` (`CvFactsReader`): the CV, up to 20,000 characters. Every item carries a snippet,
+  and code keeps an item only where its snippet grounds it and its title, employer, school or language is in the CV;
+  a reworded remit, level or date is cleared, an achievement not found word for word is dropped (four at most a role).
+  Told never to record a date of birth, age, marital status, nationality, gender or pay.
+- `confidential-report-narrative` (`ReportNarrativeWriter`): only the parts nobody wrote, from the CV (or, with none,
+  the record's career lines, under a line saying no CV was chosen that is the prompt's and never quotable), this
+  position's call transcripts (12,000 in all, newest first; a call too long for what is left keeps its start and its
+  end, timed as the transcript sheet times it, `CallTranscriptText`) and the notes (6,000). Each part cites one to
+  three passages, and code keeps a part only where one grounds it. A guard refusal is asked again without the
+  transcripts; refused again, nothing is written.
+
+Both prompts have an eval subject and a synthetic pack in the platform console (`docs/eval/README.md`):
+`CvFactsEvalSubject` with `CvFactsChecks`, `ReportNarrativeEvalSubject` with `ReportNarrativeChecks` and a judge rubric,
+both checked on the model's own answer before the code drops anything.
+
+`VerbatimText` does the comparing: case, whitespace, curly quotes, every dash (and the minus sign) folded, invisible
+formatting characters (soft hyphens, zero-width spaces) dropped. **A passage that grounds something** — a CV item's
+snippet, a part's quote — must be at least twelve characters once folded (`SHORTEST_PASSAGE`): a "2019" or a "the" is
+in almost any material. A value copied from the CV — a title, a date, a level — may be any length. Neither prompt sees
+another report: a filed confidential report is left out of `CandidateMaterialService`'s material.
+
+**The draft** (`ReportDraft`, jsonb): fields (`DraftFieldKey`), each a value with its source (`record` · `position` ·
+`you` · `cv` · `assessment` · `ai` · `call` · `none`), where from, the passages it rests on, and the alternatives where
+the sources disagree (`settled` false until one is picked or written). Career, education and training are entries
+edited as text; an employer's roles are lines (`CareerLines`): `Title · Dates`, a remit line, `- achievement`; the
+separator is a `·` standing alone (a role with no dates keeps it, `Title ·`), and what is written always reads back as
+the same roles. The employer's span is worked out from its roles. Each list and entry is held, when drafted, to what
+the review panel may send back (`ReportDraftLimits`: 30 entries, a heading of 200, text of 4,000, an employer's lines
+past it left off whole), since the panel sends a whole list when one entry changes. Edits (`ReportDraftEdits`): a value
+sent back unchanged keeps its source, a changed one is `you`, a pick takes the alternative's source and quote.
+
+**Create** keeps the edits, refuses an unsettled draft or one naming nobody (`CONFIDENTIAL_REPORT_NOT_SETTLED`, the
+edits kept), then `ReportAssembler` adds the package and competency scores as they are now (the competency section is
+left out until something is scored), renders Standard in the workspace's branding, and files it as a person document
+(`docs/candidate-documents.md`, "Made by Uncava"): category `CONFIDENTIAL_REPORT`, titled "Confidential report ·
+{position}", named `{Candidate_Name}_Confidential_report.docx` (`ConfidentialReportFiler`). Before filing, Create
+moves the version on under the row's lock, edited or not, so a second Create read at the same version (a double
+click, a second tab) is `CONFIDENTIAL_REPORT_STALE` rather than filing a document of its own; a refused Create moves
+it too. Its last write is fenced on the version Create kept: a draft started meanwhile stays as it is, and only the
+document is linked, so the next Create stacks a version on it.
+
+**Routes**, all the position's staff (`WORK_EXECUTE`), under `/api/v1/projects/{projectId}/candidates/{candidateId}/confidential-report`:
+
+| Route | Does |
+|---|---|
+| `GET` | the report, or `{status: none}` |
+| `POST` | `{template?, cvVersionId?}` → 202 queued. Spends `LlmBudget.CONFIDENTIAL_REPORT` and a fair-use check only while AI is on |
+| `PUT /draft` | Keep as draft: `{version, fields?: [{key, value?, picked?}], career?, education?, training?}` |
+| `POST /create` | the same body, then Create |
+| `DELETE` | discard a draft or a failed one, never one being made; 204 |
+
+A restricted person is refused at start and at Create (`PERSON_PROCESSING_RESTRICTED`); one restricted while drafting
+fails `processingRestricted`.
+
+**Errors.** `CONFIDENTIAL_REPORT_IN_PROGRESS`, `CONFIDENTIAL_REPORT_NOT_READY` (keep or create with no draft to review),
+`CONFIDENTIAL_REPORT_NOT_SETTLED`, `CONFIDENTIAL_REPORT_STALE` (the draft changed since it was read),
+`CONFIDENTIAL_REPORT_ALREADY_CREATED`; `VALIDATION_FAILED` on `cvVersionId` (not one of the person's CVs), `picked`,
+an unknown key.
+
+**Audit.** `CONFIDENTIAL_REPORT_REQUESTED` (with `cvSent` and `aiAllowed`), `CONFIDENTIAL_REPORT_CREATED` (with the
+document), `CONFIDENTIAL_REPORT_DISCARDED`; the filing itself is the document's own `PERSON_DOCUMENT_ADDED` or
+`PERSON_DOCUMENT_VERSION_ADDED`.
+
+**Screens** (`features/confidentialreports`; `PositionExecutiveAssessment.dc.html`, `PositionConfidentialReport.dc.html`).
+
+- **The Assessment tab's card** (`ConfidentialReportCard`), under the scores, follows the report: Create confidential
+  report; Creating the draft (polled every 2 s while the server drafts); Draft ready with what waits (Review draft, ⋯
+  Discard draft); created, with PDF (where the converter takes Word) and DOCX downloads of the filed document and ⋯ Edit
+  and re-create, Start a new draft, Open in Documents; failed, with why and Try again. Its line names the report's
+  reader through the workspace's vocabulary: the hiring manager in a company workspace, the client contact at an
+  agency.
+- **Create** (`CreateConfidentialReportDialog`): Standard, and the CV — every file of every CV, the primary CV's latest
+  first, or No CV. With none on file it says so and offers Upload a CV, filed as the person's CV. Start is held when
+  the person's documents could not be read, and the dialog says so. A retry after `cvUnreadable` starts from no CV.
+- **Review** (`ConfidentialReportReview`): every value in the report's order with its source chip (Record, Position,
+  CV, Assessment, AI wrote, Call, You; Needs input, Pick one), Where this came from for its passages, and the notices.
+  A disagreement is radio choices, or a value written instead ("Write it yourself" / "Pick from the sources
+  instead"); a blank part says it is left out. The package and the consultant are shown as the record and the caller's
+  profile hold them, the competencies as the Assessment tab scores them, none editable here. Create is held while a
+  value waits to be picked, a disputed value is blank, or the name is blank. Keep as draft, the close button and
+  Escape all keep the edits, unless a Keep just failed or the draft is stale: then the review closes without saving.
+  On `CONFIDENTIAL_REPORT_STALE` a Reload button reads the draft again, and Keep and Create wait until it is used.
+  Only what was touched is sent, so everything else keeps its source.
+- Not yet: the mockup's Preview PDF, the Attach at the end list (step 3.3) and Create from another template (step 4).
+
 ## Data protection
 
 The settings row holds no personal data: no person and no account, since who changed it is in the audit trail. A
 print logo is the firm's own, and a workspace purge removes it with everything under `ws/{id}/`. Previews are
 generated on a fictional candidate and nothing is kept.
+
+A report's draft is the person's data: staff only, never on `CandidateResponse`. It goes with the person and the
+mapping (cascade), and with a discard. A subject access export includes it (`confidentialReports`, with
+`AiUse.REPORT_CV_FACTS` and `AiUse.REPORT_NARRATIVE` wherever the model was ever asked for either, whatever it answered
+and whether the draft was then written or failed: `ai_read_cv` and `ai_wrote_evaluation` are set in the worker's
+fenced finish and kept past a new draft, since the document the old one went into stays); the created report is one
+of their documents. Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DPIA's §4 names
+both uses.
 
 ## Tests
 
@@ -174,3 +327,17 @@ generated on a fictional candidate and nothing is kept.
 - `ReportSettingsIntegrationTest`: admin versus member versus client seat, the logo's storage lifecycle, refusals,
   previews with and without a converter.
 - `StandardBrandingPage.test.tsx` and `ReportTemplatesPage.test.tsx`.
+- `ReportDraftBuilderTest`: each kind's order of sources, disagreements left to pick, the contact only ever a
+  personal one, a call with no text passed over, an AI nationality left out, the evaluation's order, AI off, an
+  out-of-date CV, a long career held to the panel's limits.
+- `CvFactsReaderTest`, `ReportNarrativeWriterTest`: what is not word for word is dropped, an invented title or
+  language, a trivial snippet or quote; with no CV only the record's lines are quotable; a guard refusal; an
+  unreachable model. `VerbatimTextTest`: the folding and the shortest passage.
+- `ReportSourceReaderTest`: one call over the whole budget keeps its start and its end; contacts out before a cut.
+- `CareerLinesTest` (every role written reads back the same), `ReportDraftEditsTest`, `ReportAssemblerTest`.
+- `ConfidentialReportIntegrationTest`: start → worker → review → create into Documents → create again as a version,
+  contacts never in a prompt; keep against a version; two Creates at once file one document; AI off; a CV with no
+  text; only a CV is read; a restricted person, and one restricted while drafting; a draft being made is not
+  discarded; a failed draft still names its AI uses; a stale claim taken again, then given up after three; a client
+  seat, an unseated member and another workspace; a draft started over a created report is not discarded, and the
+  export still names the AI that drafted the first.

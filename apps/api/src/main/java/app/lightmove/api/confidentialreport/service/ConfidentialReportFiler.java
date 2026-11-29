@@ -1,0 +1,84 @@
+package app.lightmove.api.confidentialreport.service;
+
+import app.lightmove.api.candidate.constant.PersonDocumentCategory;
+import app.lightmove.api.candidate.dto.CandidateResponse;
+import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
+import app.lightmove.api.candidate.service.CandidateScorecardService;
+import app.lightmove.api.candidate.service.PersonDocumentService;
+import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
+import app.lightmove.api.confidentialreport.model.ConfidentialReport;
+import app.lightmove.api.confidentialreport.model.ReportConsultant;
+import app.lightmove.api.confidentialreport.model.ReportPosition;
+import app.lightmove.api.core.error.constant.ErrorCode;
+import app.lightmove.api.core.error.model.ApiException;
+import app.lightmove.api.core.security.model.User;
+import app.lightmove.api.core.security.rbac.ProjectAudience;
+import app.lightmove.api.core.security.repository.UserRepository;
+import app.lightmove.api.project.dto.ProjectResponse;
+import app.lightmove.api.project.service.ProjectService;
+import app.lightmove.api.workspace.service.FirmService;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/** A settled draft drawn into Standard, with the package and scores as they are now, and filed in Documents. */
+@Component
+@RequiredArgsConstructor
+class ConfidentialReportFiler {
+
+    static final String TITLE = "Confidential report";
+
+    /** {@code app_lm_person_document.title}'s width. */
+    private static final int LONGEST_DOCUMENT_TITLE = 255;
+
+    /** Short enough that the sanitiser's 255 never cuts the extension the format is detected by. */
+    private static final int LONGEST_FILE_STEM = 200;
+
+    private final CandidateScorecardService scorecards;
+    private final PersonDocumentService documents;
+    private final ProjectService projects;
+    private final FirmService firms;
+    private final UserRepository users;
+    private final ReportBrandingReader branding;
+    private final StandardReportRenderer renderer;
+    private final Clock clock;
+
+    PersonDocumentUploadResponse file(UUID userId, CandidateConfidentialReport kept, CandidateResponse candidate,
+                                      HttpServletRequest httpRequest) {
+        UUID workspaceId = kept.getWorkspaceId();
+        UUID projectId = kept.getProjectId();
+        ConfidentialReport content = ReportAssembler.assemble(LocalDate.now(clock), kept.getDraft(),
+                positionOf(workspaceId, projectId), consultantOf(userId), candidate.compensation(),
+                scorecards.read(workspaceId, projectId, candidate.id()));
+        byte[] docx = renderer.render(content, branding.brandingOf(workspaceId));
+        return documents.fileGenerated(userId, workspaceId, kept.getPersonId(), projectId, kept.getPersonDocumentId(),
+                documentTitleOf(content.position().title()), fileNameOf(content.candidateName()), docx,
+                PersonDocumentCategory.CONFIDENTIAL_REPORT, httpRequest);
+    }
+
+    static String documentTitleOf(String positionTitle) {
+        String title = TITLE + " · " + positionTitle;
+        return title.length() > LONGEST_DOCUMENT_TITLE ? title.substring(0, LONGEST_DOCUMENT_TITLE).strip() : title;
+    }
+
+    /** "Fatima_Al_Mazrouei_Confidential_report.docx", as the mockup names it. */
+    static String fileNameOf(String candidateName) {
+        String stem = candidateName.strip().replaceAll("\\s+", "_");
+        return (stem.length() > LONGEST_FILE_STEM ? stem.substring(0, LONGEST_FILE_STEM) : stem)
+                + "_Confidential_report.docx";
+    }
+
+    private ReportPosition positionOf(UUID workspaceId, UUID projectId) {
+        ProjectResponse project = projects.get(workspaceId, projectId, ProjectAudience.STAFF);
+        return new ReportPosition(project.positionTitle(),
+                ReportWording.clientLabel(firms.brandOf(workspaceId).mode()), project.clientName());
+    }
+
+    private ReportConsultant consultantOf(UUID userId) {
+        User user = users.findById(userId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        return new ReportConsultant(user.getFullName(), user.getTitle(), user.getEmail(), user.getPhone());
+    }
+}

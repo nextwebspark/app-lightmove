@@ -81,6 +81,16 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("two first starts of one person's confidential report answer CONFIDENTIAL_REPORT_IN_PROGRESS")
+    void confidentialReportConstraintMapsToInProgress() {
+        ProblemDetail problem = handler.handleDataIntegrity(
+                violation("app_lm_confidential_report_person_uq"), new MockHttpServletRequest());
+
+        assertThat(problem.getStatus()).isEqualTo(409);
+        assertThat(problem.getProperties()).containsEntry("code", "CONFIDENTIAL_REPORT_IN_PROGRESS");
+    }
+
+    @Test
     @DisplayName("any other constraint answers a generic 409, never a 500")
     void unknownConstraintIsAConflictNotAServerError() {
         ProblemDetail problem = handler.handleDataIntegrity(

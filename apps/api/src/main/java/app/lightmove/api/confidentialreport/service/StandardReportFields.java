@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.util.StringUtils;
 
 /**
  * A report worded as the Standard template prints it: figures grouped in thousands, dates spelled out, the cover's
@@ -92,7 +93,7 @@ final class StandardReportFields {
 
     private static TemplateFields detailsOf(List<ReportFact> details) {
         List<TemplateFields> rows = details.stream()
-                .filter(fact -> present(fact.value()))
+                .filter(fact -> StringUtils.hasText(fact.value()))
                 .map(fact -> TemplateFields.builder().text("label", fact.label()).text("value", fact.value()).build())
                 .toList();
         return TemplateFields.builder().items("rows", rows).build();
@@ -103,7 +104,7 @@ final class StandardReportFields {
             return null;
         }
         TemplateFieldsBuilder fields = TemplateFields.builder()
-                .text("currency", present(pay.currency()) ? pay.currency() + ", annual" : "annual")
+                .text("currency", StringUtils.hasText(pay.currency()) ? pay.currency() + ", annual" : "annual")
                 .text("note", pay.note());
         if (pay.holdsCurrent()) {
             List<TemplateFields> lines = new ArrayList<>();
@@ -157,7 +158,7 @@ final class StandardReportFields {
     }
 
     private static List<TemplateFields> studiesOf(List<ReportStudy> studies) {
-        return studies.stream().filter(study -> present(study.name())).map(study -> TemplateFields.builder()
+        return studies.stream().filter(study -> StringUtils.hasText(study.name())).map(study -> TemplateFields.builder()
                 .textOrEmpty("when", study.when())
                 .text("name", study.name())
                 .text("detail", study.detail())
@@ -206,8 +207,9 @@ final class StandardReportFields {
         return TemplateFields.builder()
                 .text("name", competency.name())
                 .text("weight", competency.weightPercent() + "%")
-                .text("score", competency.score().stripTrailingZeros().toPlainString())
-                .image("bar", CompetencyBarPainter.paint(competency.score(), accentColour))
+                .text("score", competency.score() == null ? "—" : competency.score().stripTrailingZeros().toPlainString())
+                .image("bar", CompetencyBarPainter.paint(competency.score() == null ? BigDecimal.ZERO : competency.score(),
+                        accentColour))
                 .build();
     }
 
@@ -224,11 +226,7 @@ final class StandardReportFields {
     }
 
     private static String joined(String separator, String... parts) {
-        String joined = Stream.of(parts).filter(StandardReportFields::present).collect(Collectors.joining(separator));
+        String joined = Stream.of(parts).filter(StringUtils::hasText).collect(Collectors.joining(separator));
         return joined.isEmpty() ? null : joined;
-    }
-
-    private static boolean present(String text) {
-        return text != null && !text.isBlank();
     }
 }
