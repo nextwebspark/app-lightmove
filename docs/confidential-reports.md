@@ -16,7 +16,7 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 | 3.3 | Documents attached at the end of the PDF (V272) | **Built** |
 | 3.4 | The review's Preview PDF, and drafts that expire after 30 days unchanged (V273) | **Built** |
 | 4.1a | Uploaded templates: upload, clean, read once by AI and tagged, confirmed on the review API, published (V274) | **Built** |
-| 4.1b | The Settings list, upload dialog and field review page for uploaded templates | Later |
+| 4.1b | The Settings list, upload dialog and field review page for uploaded templates | **Built** |
 | 4.2 | Creating a report in an uploaded template: custom parts written, rating levels, "Not disclosed" | Later |
 
 ## The Word renderer (`core/docx`)
@@ -375,7 +375,7 @@ person's PDF is refused.
 ## Uploaded templates (step 4.1a, V274)
 
 A firm's own Word template is uploaded once, read once by the model, tagged, and confirmed by an admin before anyone
-uses it. Reports in it come in 4.2; the screens in 4.1b.
+uses it. Reports in it come in 4.2.
 
 **Upload** (`ReportTemplateFiles`, `DocxSanitiser`): a `.docx` by its bytes and name (a PDF is
 `REPORT_TEMPLATE_NOT_WORD`), at most 10 MB (`REPORT_TEMPLATE_TOO_LARGE`), within `DocxPackage`'s bounds
@@ -475,6 +475,27 @@ reading again keeps theirs.
 
 **Audit.** `REPORT_TEMPLATE_CHANGED` (`kind` uploaded, replaced, published, deleted) and `REPORT_TEMPLATE_DEFAULT_SET`.
 
+**Screens** (step 4.1b; `SettingsReportTemplates*.dc.html`):
+
+- **The list** (`ReportTemplatesPage`): Standard first, then the firm's own, each with its status, its file and where it
+  has got to ("3 parts need you", "ready to publish", "being read"), the Default tag on whichever new reports start in,
+  and its actions behind ⋯ with a dot while a draft waits: Make default (Standard, or a published template), Review
+  fields, Download tagged template, Replace file, Delete (a confirm that says a default goes back to Standard). The list
+  polls while a file is read.
+- **Upload** (`UploadTemplateDialog`): a dropped or chosen `.docx` (over 10 MB is refused before it is sent), then the
+  reading followed step by step by polling the template; once read, what it fills, what it did not understand and how
+  many parts wait, and the name researchers see, kept as it is changed. A refusal says why and what to do (PDF, macros,
+  size, unknown tags named). Closing leaves it reading in the list.
+- **Field review** (`ReportTemplateReviewPage`, `/settings/report-templates/:id`): the summary and any font the PDF
+  matches rather than draws; the report's language and the documents attached by default; each section's parts
+  (`TemplatePartRow`) with what the template asks, what fills it (a field, "AI writes it" with its instruction, or "Kept
+  as it is") and what an empty value does, grouped under the repeat they sit in; each layout choice; the rating scale
+  (`TemplateRatingBlock`: bands checked as they are typed, the rows as examples or a framework). Every change is kept
+  the moment it is made, against the version the page read. A flagged part, choice or scale has its Confirm; Publish
+  says what holds it. While the file is read the page says so and polls; a failed reading says why, and "Read it
+  again" takes a hint. A file tagged by hand keeps its fields, and changes only instructions and empty values.
+- The rating's `rows` are what its rows name, whether they are examples or a framework.
+
 ## Data protection
 
 The settings row holds no personal data: no person and no account, since who changed it is in the audit trail. An
@@ -528,6 +549,9 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
   words, overlapping replaces, a list narrative, a picture part with no picture, a bar with none.
 - `TemplateTaggerTest`, `TemplateOutlineTextTest`, `ConvertedFontsTest`: the tagged copy drawn on a candidate and on the
   probe, custom tags, a file's own tag kept; contacts out of what the model sees; the converter's fonts.
+- `ReportTemplatesPage.test.tsx`, `ReportTemplateReviewPage.test.tsx`, `reportTemplates.test.ts`: the list and its
+  actions, an upload followed to its fields and a refusal, a part's field and instruction kept at once, a confirm,
+  Publish held and then done, bands out of order held, reading again with a hint, a failed reading.
 - `ReportTemplatesIntegrationTest`: upload → read → confirm → publish → default → preview → delete; a file with its own
   tags; refusals; a member; reading again (being read, back to draft and Standard, confirmed parts kept); a new file;
   another workspace; an unreachable model.
