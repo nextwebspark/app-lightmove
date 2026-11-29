@@ -50,8 +50,6 @@ public class CandidateScorecard extends BaseEntity {
     public static final int MAX_EVIDENCE = 2000;
     public static final int MAX_REPORT_SECTION = 4000;
 
-    private static final String REPORT_KEY_PREFIX = "report:";
-
     @Column(name = "workspace_id", nullable = false, updatable = false)
     private UUID workspaceId;
 
@@ -114,7 +112,7 @@ public class CandidateScorecard extends BaseEntity {
     }
 
     public static String draftKeyOf(ScorecardReportSection section) {
-        return REPORT_KEY_PREFIX + section.value();
+        return section.draftKey();
     }
 
     /**
@@ -312,12 +310,11 @@ public class CandidateScorecard extends BaseEntity {
     }
 
     private AiDraftDecision keptDecisionOf(String key) {
-        for (ScorecardReportSection section : ScorecardReportSection.values()) {
-            if (draftKeyOf(section).equals(key)) {
-                String text = report.textOf(section);
-                return new AiDraftDecision(key, AiDraftOutcome.KEPT, null, text,
-                        report.evidenceOf(section).sources(), originOf(key), null, text);
-            }
+        Optional<ScorecardReportSection> section = ScorecardReportSection.ofDraftKey(key);
+        if (section.isPresent()) {
+            String text = report.textOf(section.get());
+            return new AiDraftDecision(key, AiDraftOutcome.KEPT, null, text,
+                    report.evidenceOf(section.get()).sources(), originOf(key), null, text);
         }
         CriterionScore held = byKey(scores).get(key);
         return held == null ? null : new AiDraftDecision(key, AiDraftOutcome.KEPT, held.score(), held.evidence(),

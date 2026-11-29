@@ -2,7 +2,6 @@ package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.AiRunScope;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
-import app.lightmove.api.candidate.constant.ScorecardReportSection;
 import app.lightmove.api.candidate.constant.ScorecardStatus;
 import app.lightmove.api.candidate.dto.AssessmentAiDecisionResponse;
 import app.lightmove.api.candidate.dto.CandidateScorecardResponse;
@@ -39,7 +38,6 @@ import app.lightmove.api.project.repository.ProjectRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -235,8 +233,9 @@ public class CandidateScorecardService {
                 .map(CandidateAssessmentAiDecision::getDecidedBy)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet()));
-        Map<String, CriterionScore> spelledAs = criteriaByKey(briefOf(workspaceId, projectId), scorecard);
-        return rows.stream().map(row -> lineOf(row, spelledAs, nameOf)).toList();
+        Map<String, CriterionScore> spelledAs = AssessmentAiDecisionResponse.spellingsOf(
+                briefOf(workspaceId, projectId).criteria(), scorecard.getScores());
+        return rows.stream().map(row -> AssessmentAiDecisionResponse.of(row, spelledAs, nameOf)).toList();
     }
 
     /**
@@ -247,40 +246,6 @@ public class CandidateScorecardService {
     public boolean isAiAssisted(UUID workspaceId, UUID projectId) {
         projects.requireInWorkspace(projectId, workspaceId);
         return aiDecisions.anyOnProject(workspaceId, projectId);
-    }
-
-    private static Map<String, CriterionScore> criteriaByKey(ScoringBrief brief, CandidateScorecard scorecard) {
-        Map<String, CriterionScore> byKey = new LinkedHashMap<>();
-        brief.criteria().forEach(criterion -> byKey.putIfAbsent(criterion.matchKey(),
-                new CriterionScore(criterion.panel(), criterion.name(), criterion.weight(), null, null)));
-        scorecard.getScores().forEach(score -> byKey.putIfAbsent(score.matchKey(), score));
-        return byKey;
-    }
-
-    private static AssessmentAiDecisionResponse lineOf(CandidateAssessmentAiDecision row,
-                                                       Map<String, CriterionScore> spelledAs,
-                                                       Map<UUID, String> nameOf) {
-        String key = row.getDraftKey();
-        ScorecardReportSection section = Arrays.stream(ScorecardReportSection.values())
-                .filter(each -> CandidateScorecard.draftKeyOf(each).equals(key))
-                .findFirst()
-                .orElse(null);
-        CriterionScore criterion = section == null ? spelledAs.get(key) : null;
-        String panel = section != null ? null : criterion != null ? criterion.panel().value() : panelOf(key);
-        String name = section != null ? null
-                : criterion != null ? criterion.name() : key.substring(key.indexOf(':') + 1);
-        return new AssessmentAiDecisionResponse(key, panel, name, section == null ? null : section.value(),
-                row.getOutcome().value(), row.getAiScore(), row.getFinalScore(), row.getDraftedAt(),
-                row.getDecidedAt(), row.getDecidedBy() == null ? null : nameOf.get(row.getDecidedBy()));
-    }
-
-    private static String panelOf(String key) {
-        int colon = key.indexOf(':');
-        return colon < 0 ? null : Arrays.stream(CompetencyPanel.values())
-                .filter(panel -> panel.name().equals(key.substring(0, colon)))
-                .map(CompetencyPanel::value)
-                .findFirst()
-                .orElse(null);
     }
 
     /** Whether Assess with AI has anything left to draft — false once every score and section is a consultant's. */
