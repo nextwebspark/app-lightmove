@@ -215,8 +215,8 @@ class ReportIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("researcher performance is staff-only: a client representative reads the report but not the team")
-    void teamReadIsStaffOnly() throws Exception {
+    @DisplayName("researcher performance and pay by local-national status are staff-only: a client seat reads the rest")
+    void staffOnlyFiguresStayOffTheClientSeat() throws Exception {
         Fixture f = fixture("Report Team Gate Firm");
         String repEmail = "ext@report-client.example";
         JsonNode representative = body(mvc.perform(post("/api/v1/clients/" + f.clientId + "/representatives")
@@ -243,7 +243,12 @@ class ReportIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isOk());
 
         mvc.perform(get(reportUrl(f.projectId)).header("Authorization", "Bearer " + rep))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.remuneration.disclosures").isArray())
+                .andExpect(jsonPath("$.remuneration.localNationalPay").value(nullValue()));
+        mvc.perform(get(reportUrl(f.projectId)).header("Authorization", "Bearer " + f.admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.remuneration.localNationalPay.reliableFrom").value(5));
         mvc.perform(get(teamUrl(f.projectId)).header("Authorization", "Bearer " + rep))
                 .andExpect(status().isForbidden());
         mvc.perform(get(teamUrl(f.projectId)).header("Authorization", "Bearer " + f.admin))

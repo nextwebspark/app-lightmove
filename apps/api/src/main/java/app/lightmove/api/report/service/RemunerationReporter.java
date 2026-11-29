@@ -5,6 +5,7 @@ import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.common.constant.BaseSalaryMode;
 import app.lightmove.api.common.constant.BonusBasis;
 import app.lightmove.api.common.location.service.Countries;
+import app.lightmove.api.core.security.rbac.ProjectAudience;
 import app.lightmove.api.position.dto.CompensationDto;
 import app.lightmove.api.report.dto.CompensationBandDto;
 import app.lightmove.api.report.dto.DisclosureDto;
@@ -33,7 +34,7 @@ class RemunerationReporter {
     private static final int MONTHS_PER_YEAR = 12;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    RemunerationDto report(ReportSources sources) {
+    RemunerationDto report(ReportSources sources, ProjectAudience audience) {
         CompensationDto brief = sources.compensation();
         CompensationBandDto fixedBand = fixedBandOf(brief);
         CompensationBandDto packageBand = fixedBand == null ? null : packageBandOf(brief, fixedBand);
@@ -57,8 +58,9 @@ class RemunerationReporter {
                         .add(Packages.totalOf(executive.compensation()));
             }
         }
+        // A client seat reads every disclosure by name, and a median of an odd count is one of them: staff only.
         return new RemunerationDto(brief.currency(), fixedBand, packageBand, disclosures, otherCurrency,
-                localNationalPayOf(gccPackages, notLocalPackages));
+                audience == ProjectAudience.STAFF ? localNationalPayOf(gccPackages, notLocalPackages) : null);
     }
 
     /** GCC nationals against those confirmed as no local national; the unconfirmed are on neither side. */
@@ -111,7 +113,7 @@ class RemunerationReporter {
         CandidateResponse executive = row.executive();
         CandidateCompensationDto compensation = executive.compensation();
         return new DisclosureDto(executive.id(), executive.fullName(), row.employerName(), executive.title(),
-                Countries.nameOf(executive.locationCountry()), executive.status(), executive.statusLabel(), Packages.fixedOf(compensation),
-                Packages.totalOf(compensation));
+                Countries.nameOf(executive.locationCountry()), executive.status(), executive.statusLabel(),
+                Packages.fixedOf(compensation), Packages.totalOf(compensation));
     }
 }

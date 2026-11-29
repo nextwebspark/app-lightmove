@@ -40,7 +40,7 @@ public class ReportService {
         ReportHeadDto head = new ReportHeadDto(gathered.universeTotal(), gathered.executivesTotal(),
                 gathered.isTruncated(), clock.instant());
         return new ReportResponse(head, progress.report(gathered, calendar), market.report(gathered),
-                remuneration.report(gathered), diversity.report(gathered));
+                remuneration.report(gathered, audience), diversity.report(gathered));
     }
 
     /**
