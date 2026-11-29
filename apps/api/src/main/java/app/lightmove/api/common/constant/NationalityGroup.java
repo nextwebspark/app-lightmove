@@ -22,9 +22,6 @@ public enum NationalityGroup {
     ARAB_EXPAT_NON_GCC("Arab expat, non-GCC", false),
     OTHER_EXPAT("Other expat", false);
 
-    /** The nationality prompt's rubric word for South Asian — the stored label stays "South Asian". */
-    private static final String SUBCONTINENT = "Subcontinent";
-
     private final String label;
     private final boolean gcc;
 
@@ -34,22 +31,5 @@ public enum NationalityGroup {
 
     public boolean isGcc() {
         return gcc;
-    }
-
-    /** The group whose stored spelling matches, case-insensitively, or null for anything else. */
-    public static NationalityGroup ofLabel(String label) {
-        if (label == null) {
-            return null;
-        }
-        String trimmed = label.trim();
-        if (SUBCONTINENT.equalsIgnoreCase(trimmed)) {
-            return SOUTH_ASIAN;
-        }
-        for (NationalityGroup group : values()) {
-            if (group.label.equalsIgnoreCase(trimmed)) {
-                return group;
-            }
-        }
-        return null;
     }
 }

@@ -8,7 +8,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** The background proposal's Try it: an invented operations chief missing all three fields. Nobody here exists. */
+/** The background proposal's Try it: an invented operations chief missing both fields. Nobody here exists. */
 @Component
 @RequiredArgsConstructor
 class CandidateAiEnrichTrial implements PromptTrial {
@@ -45,13 +45,13 @@ class CandidateAiEnrichTrial implements PromptTrial {
 
     @Override
     public String inputName() {
-        return "Three fields missing";
+        return "Both fields missing";
     }
 
     @Override
     public String inputDescription() {
-        return "A fictional operations chief with a profile, one note and a speaker biography, missing gender, "
-                + "years of experience and seniority. No workspace's data is used.";
+        return "A fictional operations chief with a profile, one note and a speaker biography, missing years of "
+                + "experience and seniority. No workspace's data is used.";
     }
 
     @Override

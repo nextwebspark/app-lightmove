@@ -27,17 +27,18 @@ Without these four, the first bad day is an incident rather than a bug report. E
 
 **Done when:**
 - a shared budget (Postgres, not instance memory) caps each workspace per day, counting every billed call, retries, repair asks and grounding included;
-- each AI surface has a runtime on/off flag. Today `position.extraction.enabled` and `ai-enrich-on-capture` exist, and #922's per-workspace switches cover the background inferences and Assess with AI; the assistant has none;
+- each AI surface has a runtime on/off flag. Today `position.extraction.enabled` and `ai-enrich-on-capture` exist, and #922's per-workspace switches cover the run on capture and Assess with AI; the assistant has none;
 - a GCP billing budget alert sits on the Vertex `app` label.
 
 ### 2. Legal sign-off on candidate AI enrichment — protected attributes and data residency
 
-**What goes wrong without it.** The enrichment prompt infers **gender from a name and pronouns** and **nationality from a profile**. It writes both into real candidate columns, flagged only by `ai_inferred_fields`, and it scores the person 1–10. Hiring is a regulated use of AI: the EU AI Act lists it as high-risk, and GDPR and UAE PDPL both treat these attributes as special. Vertex AI runs at `location: global` (`GOOGLE_CLOUD_LOCATION` is unset), so a call may be served from any region, whatever the client's contract says. It stays there while the Flash models are global-only (`docs/gdpr/residency-adr.md` §1, #925).
+**What goes wrong without it.** Until #1468 the enrichment prompt inferred **gender from a name and pronouns** and a classifier inferred **nationality from a profile**, writing both into real candidate columns flagged only by `ai_inferred_fields`; the assessment still scores the person 0–10. Hiring is a regulated use of AI: the EU AI Act lists it as high-risk, and GDPR and UAE PDPL both treat these attributes as special. Vertex AI runs at `location: global` (`GOOGLE_CLOUD_LOCATION` is unset), so a call may be served from any region, whatever the client's contract says. It stays there while the Flash models are global-only (`docs/gdpr/residency-adr.md` §1, #925).
 
 **Done when:**
-- gender and nationality inference is **off by default**, a per-workspace opt-in — ✅ #922 (V216): four switches on
-  Settings → Data & retention, off for every workspace founded since; workspaces that existed kept them on;
-- the report's diversity chapter never counts a value that is still in `ai_inferred_fields`;
+- gender and nationality are never inferred — ✅ #1468 (counsel C1/C2): both inferences removed for everyone, and V263
+  cleared every value and reading the AI had left;
+- the report's diversity chapter never counts an AI value — ✅ #1468: the AI proposes neither, so it counts only what
+  a person recorded;
 - the Vertex region and its data-use terms are confirmed against GCC client contracts;
 - the human-review step is written down.
 
@@ -85,7 +86,7 @@ Metrics are unreachable today; see `production-observability.md`, gap 4.
 | 5 | **Prompt injection, indirect** | Tool, web and vendor content treated as data; limited blast radius | ✅ Writes nothing; a person confirms | ❌ Grounding pages unfiltered; free text stored verbatim | ⚠️ Vendor LinkedIn text reaches the model; a person files the card | **P0** |
 | 6 | **PII minimisation** | Send the minimum; redact; never log content | ✅ `PositionDocumentRedactor`; people's names still sent | ⚠️ `CandidateDossier` allowlist; name and LinkedIn sent; `TextPseudonymiser` unused | ❌ Brief and persona sent unredacted | P1 |
 | 7 | **Data residency & DPA** | Region matches client contracts; Vertex data-use terms recorded | ⚠️ `us-central1` for everyone | ⚠️ Same | ⚠️ Same | **P0** |
-| 8 | **Bias, fairness & legal** | No protected-attribute inference without consent; human review; explainability | n/a | ❌ Gender/nationality inferred into real columns; no opt-out, confidence or evidence; scoring unreviewed | ⚠️ Ranks companies, not people | **P0** |
+| 8 | **Bias, fairness & legal** | No protected-attribute inference without consent; human review; explainability | n/a | ⚠️ No gender or nationality inferred since #1468; scoring unreviewed | ⚠️ Ranks companies, not people | **P0** |
 | 9 | **AuthZ & tenant isolation** | Every endpoint action-gated; tools take ids from the server only | ✅ `PROJECT_EDIT`; document workspace-scoped | ✅ `WORK_EXECUTE`; assessment off `CandidateResponse` | ⚠️ Tools use server-side context; the thread read skips the project check | **P0** |
 | 10 | **Timeouts & deadlines** | A per-call timeout **and** an overall budget; client timeout and cancel | ⚠️ Four parallel calls × (retries + repair) can pass Cloud Run's 60s; no `AbortSignal` | ⚠️ No run deadline; the SPA polls with no timeout | ❌ No cap on model rounds; no cancel; a closed tab is still billed | P1 |
 | 11 | **Resilience / fallback** | Circuit breaker, graceful degradation, distinct errors | ✅ Heuristic fallback; ⚠️ the broad catch hides auth/quota | ⚠️ `ai_enrich_failed_at`; no breaker | ⚠️ `ASSISTANT_UNAVAILABLE`; no breaker | P1 |

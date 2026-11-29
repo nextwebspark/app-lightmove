@@ -1,6 +1,5 @@
 package app.lightmove.api.prompteval.service;
 
-import app.lightmove.api.enrichment.candidate.service.GoldenRows;
 import app.lightmove.api.prompteval.constant.EvalCaseSplit;
 import app.lightmove.api.prompteval.model.EvalSeedPack;
 import app.lightmove.api.prompteval.model.NewEvalCase;
@@ -28,6 +27,7 @@ import tools.jackson.databind.node.ObjectNode;
 public class EvalSeedPacks {
 
     static final String ASSISTANT_CASES = "eval/assistant-cases.json";
+    static final String SENIORITY_PROFILES = "eval/seniority-synthetic.jsonl";
     static final String ASSESSMENT_PACK = "eval/candidate-scorecard-draft-pack-v1.json";
     static final String ASSESSMENT_RUBRIC = "eval/candidate-scorecard-draft-rubric.json";
     static final String OPENER_PACK = "eval/outreach-opener-pack-v1.json";
@@ -38,14 +38,10 @@ public class EvalSeedPacks {
     private final ObjectMapper json;
 
     public List<EvalSeedPack> all() {
-        List<JsonNode> profiles = GoldenRows.synthetic();
         return List.of(
-                new EvalSeedPack(PlatformPrompt.NATIONALITY.getPromptId(), "Nationality: synthetic profiles",
-                        "Invented profiles, one for each case of the nationality rubric.",
-                        labelledWith("nationality", profiles)),
                 new EvalSeedPack(PlatformPrompt.PROFILE_ENRICHMENT.getPromptId(), "Seniority: synthetic profiles",
-                        "The nationality set's invented profiles, labelled with the level each holds.",
-                        labelledWith("seniority", profiles)),
+                        "Invented profiles, labelled with the level each holds.",
+                        labelledWith("seniority", rowsIn(SENIORITY_PROFILES))),
                 new EvalSeedPack(PlatformPrompt.ASSESSMENT_DRAFT.getPromptId(), "Assessment draft: pack v1",
                         "Invented executives with notes, calls and documents on file, each labelled with the "
                                 + "band a consultant expects for every competency of its brief.",
@@ -77,6 +73,15 @@ public class EvalSeedPacks {
     /** The criteria a judge compares two answers to a pack's cases on. Changing the file ships a new version. */
     private List<RubricCriterion> rubricIn(String resource) {
         return json.readValue(textOf(resource), CRITERIA);
+    }
+
+    /** A golden row file: one row a line, a {@code //} line a comment. */
+    private List<JsonNode> rowsIn(String resource) {
+        return textOf(resource).lines()
+                .map(String::strip)
+                .filter(line -> !line.isEmpty() && !line.startsWith("//"))
+                .map(json::readTree)
+                .toList();
     }
 
     /** A golden row as a case of one prompt: its profile, and the one label that prompt is scored on. */

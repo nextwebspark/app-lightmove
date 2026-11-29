@@ -96,11 +96,10 @@ Cross-workspace suppression is not built (#920) ⚖️.
 
 ## 5. What legitimate interests does not cover
 
-- **Gender and nationality inference.** Nationality can reveal ethnic origin (Art. 9). Legitimate interests is not an
-  Art. 9 condition, so either the inference is not special-category data or it needs an Art. 9(2) condition ⚖️. The
-  product's answer today: per-workspace switches, off for every workspace founded from V216 (`ai-controls-922.md`),
-  and a reading that never counts appearance, religion or inferred ethnicity (`AiUse.NATIONALITY`). See
-  [dpia.md](dpia.md) §4.
+- **Gender and nationality inference.** Nationality can reveal ethnic origin (Art. 9), and legitimate interests is not
+  an Art. 9 condition. Counsel decided (C2) that no model infers a nationality, origin or gender, for anyone; #1468
+  removed both inferences and V263 cleared what the AI had left (`ai-controls-922.md`). A nationality a person records
+  is still special-category data in effect ⚖️. See [dpia.md](dpia.md) §4.
 - **Compensation** is not special-category data, but it is sensitive in effect; the firm should hold it only where the
   executive gave it or it is needed for the role ⚖️.
 

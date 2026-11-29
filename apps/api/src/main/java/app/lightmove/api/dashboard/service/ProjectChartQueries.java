@@ -4,6 +4,7 @@ import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.candidate.dto.CandidatePipelineStageDto;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.CandidatesResponse;
+import app.lightmove.api.candidate.model.RetiredInference;
 import app.lightmove.api.candidate.service.CandidateService;
 import app.lightmove.api.common.constant.Seniority;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
@@ -287,16 +288,14 @@ class ProjectChartQueries {
     }
 
     /**
-     * Counts only a gender a researcher recorded or confirmed: one a model proposed and nobody changed is in
-     * {@code aiInferredFields} and is left out. A level is held back and zeroed when it has fewer than
-     * {@value #SMALLEST_SHOWN_GROUP} recorded or when any gender in it counts fewer than that, so nobody can be
-     * singled out of a small group — two men and one woman would otherwise name the woman.
+     * Counts only a gender a person recorded; one still flagged as the AI's is left out ({@link RetiredInference}). A
+     * level is held back and zeroed when it has fewer than {@value #SMALLEST_SHOWN_GROUP} recorded or when any gender
+     * in it counts fewer than that, so nobody can be singled out of a small group — two men and one woman would otherwise name the woman.
      */
     private ChartResult genderByLevel(ChartQueryContext context, Map<String, String> options) {
         List<CandidateResponse> recorded = executives(context).candidates().stream()
                 .filter(executive -> Gender.fromValue(executive.gender()) != null)
-                .filter(executive -> executive.aiInferredFields() == null
-                        || !executive.aiInferredFields().contains("gender"))
+                .filter(executive -> !RetiredInference.isGuessed(executive.aiInferredFields(), RetiredInference.GENDER))
                 .toList();
         List<String> levels = presentLevels(recorded);
         // Always all three columns: an Other column that appeared only when someone is Other, zero on every shown

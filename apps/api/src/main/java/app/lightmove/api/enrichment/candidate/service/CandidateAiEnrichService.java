@@ -5,26 +5,27 @@ import app.lightmove.api.billing.usage.model.MeteredUse;
 import app.lightmove.api.billing.usage.service.FairUseGuard;
 import app.lightmove.api.billing.usage.service.UsageRecorder;
 import app.lightmove.api.candidate.constant.AiRunScope;
+import app.lightmove.api.candidate.constant.BackgroundField;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.CandidateScorecardResponse;
 import app.lightmove.api.candidate.model.AiScorecardDraft;
 import app.lightmove.api.candidate.model.CandidateDossier;
-import app.lightmove.api.candidate.model.NationalityReading;
+import app.lightmove.api.candidate.model.InferredBackground;
 import app.lightmove.api.candidate.service.CandidateScorecardService;
 import app.lightmove.api.candidate.service.CandidateService;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
+import app.lightmove.api.core.llm.model.AttributedAnswer;
 import app.lightmove.api.core.ratelimit.service.LlmBudget;
 import app.lightmove.api.core.ratelimit.service.LlmBudgetGuard;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
 import app.lightmove.api.position.model.AssessmentBrief;
 import app.lightmove.api.position.service.PositionService;
-import app.lightmove.api.workspace.model.WorkspaceAiControls;
 import app.lightmove.api.workspace.service.WorkspaceAiControlsReader;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -41,7 +42,7 @@ public class CandidateAiEnrichService {
     private final CandidateService candidates;
     private final CandidateScorecardService scorecards;
     private final PositionService positions;
-    private final BackgroundProposer backgroundProposer;
+    private final CandidateAiEnricher enricher;
     private final CandidateScorecardDrafter drafter;
     private final CandidateMaterialReader materialReader;
     private final AiDraftWriter writer;
@@ -55,9 +56,8 @@ public class CandidateAiEnrichService {
     public CandidateResponse suggestBackground(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
                                                HttpServletRequest httpRequest) {
         CandidateDossier dossier = dossierOf(workspaceId, projectId, candidateId);
-        BackgroundNeeds needs = BackgroundNeeds.of(dossier, candidates.hasNationalityReading(projectId, candidateId),
-                workspaces.aiControlsOf(workspaceId));
-        if (!needs.any()) {
+        Set<BackgroundField> asked = CandidateAiEnricher.askedOf(dossier.missingBackground());
+        if (asked.isEmpty()) {
             return candidates.get(workspaceId, projectId, candidateId, ProjectAudience.STAFF);
         }
         llmBudget.require(LlmBudget.CANDIDATE_AI_ENRICH, userId);
@@ -65,11 +65,10 @@ public class CandidateAiEnrichService {
         MaterialText material = materialReader.read(projectId, candidateId);
         requested(AiRunScope.BACKGROUND, material, userId, workspaceId, projectId, candidateId, httpRequest);
 
-        BackgroundProposals proposals = backgroundProposer.propose(dossier, material, needs);
-        if (proposals.holdsNothing()) {
-            throw ApiException.of(ErrorCode.AI_UNAVAILABLE);
-        }
-        CandidateResponse answer = writer.writeBackground(workspaceId, projectId, candidateId, userId, proposals);
+        AttributedAnswer<InferredBackground> proposed = enricher.inferAttributed(dossier, material, asked)
+                .filter(answered -> !InferredBackground.NONE.equals(answered.answer()))
+                .orElseThrow(() -> ApiException.of(ErrorCode.AI_UNAVAILABLE));
+        CandidateResponse answer = writer.writeBackground(projectId, candidateId, userId, proposed);
         usage.record(MeteredUse.of(workspaceId, userId, projectId, UsageKind.AI_ENRICH, 1));
         return answer;
     }
@@ -97,14 +96,6 @@ public class CandidateAiEnrichService {
         CandidateScorecardResponse answer = writer.writeScorecard(workspaceId, projectId, candidateId, userId, draft);
         usage.record(MeteredUse.of(workspaceId, userId, projectId, UsageKind.AI_ENRICH, 1));
         return answer;
-    }
-
-    /** None while the workspace has nationality inference off: turning it off cleared every reading. */
-    public Optional<NationalityReading> nationalityReadingOf(UUID workspaceId, UUID projectId, UUID candidateId) {
-        WorkspaceAiControls controls = workspaces.aiControlsOf(workspaceId);
-        return controls.inferNationality()
-                ? candidates.nationalityReadingOf(workspaceId, projectId, candidateId)
-                : Optional.empty();
     }
 
     private CandidateDossier dossierOf(UUID workspaceId, UUID projectId, UUID candidateId) {

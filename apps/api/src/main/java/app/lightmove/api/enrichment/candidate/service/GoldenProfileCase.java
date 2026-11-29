@@ -1,6 +1,6 @@
 package app.lightmove.api.enrichment.candidate.service;
 
-import app.lightmove.api.enrichment.candidate.model.GoldenRow.GoldenProfile;
+import app.lightmove.api.enrichment.candidate.model.GoldenProfile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

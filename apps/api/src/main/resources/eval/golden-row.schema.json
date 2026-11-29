@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Nationality golden row",
-  "description": "One line of the nationality/seniority golden set (JSONL). The real set holds real people's profiles and never enters the repository; only the synthetic fixtures beside this file do. The profile is limited to what CandidateDossier allows — no contact, compensation, note or custom field.",
+  "title": "Seniority golden row",
+  "description": "One line of the seniority golden set (JSONL). Only invented profiles enter the repository. The profile is limited to what CandidateDossier allows — no contact, compensation, note or custom field.",
   "type": "object",
   "required": ["id", "labelSource", "profile", "expected"],
   "properties": {
     "id": { "type": "string" },
     "labelSource": {
       "enum": ["model_draft", "human_confirmed", "known"],
-      "description": "model_draft: drafted by a model, not yet confirmed. human_confirmed: a person checked the row. known: the person's nationality is actually known — the ground truth."
+      "description": "model_draft: drafted by a model, not yet confirmed. human_confirmed: a person checked the row. known: the person's level is actually known — the ground truth."
     },
     "note": { "type": "string", "description": "The edge case the row exercises. Never a name or a profile fact." },
     "split": {
@@ -56,13 +56,9 @@
     },
     "expected": {
       "type": "object",
-      "required": ["nationality"],
+      "required": ["seniority"],
       "properties": {
-        "nationality": {
-          "enum": ["Saudi", "Emirati", "Qatari", "Kuwaiti", "Omani", "Bahraini", "Western expat", "South Asian",
-                   "Asian", "Arab expat, non-GCC", "Other expat", "Unknown"]
-        },
-        "seniority": { "enum": ["Board", "C-Suite", "N-1", "N-2", "N-3", null] }
+        "seniority": { "enum": ["Board", "C-Suite", "N-1", "N-2", "N-3"] }
       }
     }
   }

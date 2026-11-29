@@ -266,7 +266,7 @@ keys in the same transaction, so a later rejoin does not revive them.
 key holding `candidates.contacts:read` or `candidates.compensation:read`; without them they are null, never
 omitted, so a client cannot mistake one for the other. A seniority, nationality, gender or years of experience a
 model proposed and no researcher confirmed is sent as null: outside the product there is no badge to mark it.
-Notes, the AI assessment, the nationality reading, `added_by` and custom fields never leave. Every read is an
+Notes, the AI assessment, `added_by` and custom fields never leave. Every read is an
 audit line (`PUBLIC_API_READ`) naming the key — data leaving through a key is an export.
 
 **Every public read and write is a capability** (reads since increment 9: `ReadCapabilities`, the same gate, the

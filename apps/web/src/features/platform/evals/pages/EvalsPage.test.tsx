@@ -48,7 +48,7 @@ const refusal = (code: string, status = 400, fieldErrors: Record<string, string>
 
 const DATASETS = [
   dataset(),
-  dataset({ id: "d2", name: "Nationality: synthetic profiles", promptId: "candidate-nationality", promptName: "Nationality", cases: 12, dev: 8, holdout: 4 }),
+  dataset({ id: "d2", name: "Seniority: synthetic profiles", promptId: "candidate-ai-enrich", promptName: "Profile enrichment", cases: 12, dev: 8, holdout: 4 }),
   dataset({ id: "d3", name: "Assistant: synthetic conversations", promptId: "assistant-core", promptName: "Assistant", importable: false }),
 ];
 
@@ -62,7 +62,7 @@ describe("EvalsPage", () => {
     vi.mocked(evalApi.listRuns).mockResolvedValue([
       runOverview(),
       runOverview({ id: "r41", number: 41, verdict: "FAIL", startedBy: "Daniel Okafor" }),
-      runOverview({ id: "r40", number: 40, promptName: "Nationality", split: "DEV", status: "CANCELLED", verdict: null, callsMade: 31, callsPlanned: 160 }),
+      runOverview({ id: "r40", number: 40, promptName: "Profile enrichment", split: "DEV", status: "CANCELLED", verdict: null, callsMade: 31, callsPlanned: 160 }),
     ]);
     vi.mocked(promptApi.getPrompt).mockResolvedValue(promptDetail());
     vi.mocked(evalApi.estimateRun).mockResolvedValue(estimate());
@@ -90,7 +90,7 @@ describe("EvalsPage", () => {
     expect(await screen.findByRole("table", { name: "Runs" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Datasets" }));
-    await user.click(await screen.findByRole("link", { name: "Nationality: synthetic profiles" }));
+    await user.click(await screen.findByRole("link", { name: "Seniority: synthetic profiles" }));
     expect(screen.getByTestId("location").textContent).toBe("/platform/evals/datasets/d2");
   });
 

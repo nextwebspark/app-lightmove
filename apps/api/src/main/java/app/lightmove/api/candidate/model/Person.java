@@ -110,11 +110,6 @@ public class Person extends BaseEntity {
     @Column(name = "ai_inferred_by")
     private Map<String, PromptVersionRef> aiInferredBy;
 
-    /** The nationality classifier's last reading (V83) — staff-only, never on {@code CandidateResponse}. */
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "ai_nationality_reading")
-    private NationalityReading aiNationalityReading;
-
     @Column(name = "summary")
     private String summary;
 
@@ -411,9 +406,9 @@ public class Person extends BaseEntity {
      * same value leaves its AI flag standing, since nothing was actually reviewed.
      */
     private void describeBackground(CandidateDetails details) {
-        confirmIfChanged(BackgroundField.NATIONALITY, nationality, details.nationality());
-        confirmIfChanged(BackgroundField.GENDER, gender, details.gender());
         confirmIfChanged(BackgroundField.YEARS_EXPERIENCE, yearsExperience, details.yearsExperience());
+        confirmRetiredIfChanged(RetiredInference.NATIONALITY, nationality, details.nationality());
+        confirmRetiredIfChanged(RetiredInference.GENDER, gender, details.gender());
         this.nationality = details.nationality();
         this.gender = details.gender();
         this.yearsExperience = details.yearsExperience();
@@ -458,12 +453,26 @@ public class Person extends BaseEntity {
         }
     }
 
+    /** A flag V263's deploy window could have left behind: a researcher's change makes the value theirs. */
+    private void confirmRetiredIfChanged(String retiredKey, Object before, Object after) {
+        if (!Objects.equals(before, after) && aiInferredFields.contains(retiredKey)) {
+            Set<String> remaining = new HashSet<>(aiInferredFields);
+            remaining.remove(retiredKey);
+            aiInferredFields = remaining;
+            if (aiInferredBy != null && aiInferredBy.containsKey(retiredKey)) {
+                Map<String, PromptVersionRef> sources = new LinkedHashMap<>(aiInferredBy);
+                sources.remove(retiredKey);
+                aiInferredBy = sources.isEmpty() ? null : sources;
+            }
+        }
+    }
+
     /** The prompt versions behind the values still flagged as the model's, by {@link BackgroundField} key. */
     public Map<String, PromptVersionRef> inferredBy() {
         if (aiInferredBy == null) {
             return Map.of();
         }
-        // A flag cleared in bulk (an inference switched off) takes its value with it: nothing is left to decide on.
+        // A source whose flag has gone has nothing left to decide on.
         Map<String, PromptVersionRef> flagged = new LinkedHashMap<>(aiInferredBy);
         flagged.keySet().retainAll(aiInferredFields);
         return Map.copyOf(flagged);
@@ -647,12 +656,6 @@ public class Person extends BaseEntity {
     /** The background fields nobody has filled in — what an inference may still propose. */
     public Set<BackgroundField> missingBackground() {
         Set<BackgroundField> missing = EnumSet.noneOf(BackgroundField.class);
-        if (nationality == null) {
-            missing.add(BackgroundField.NATIONALITY);
-        }
-        if (gender == null) {
-            missing.add(BackgroundField.GENDER);
-        }
         if (yearsExperience == null) {
             missing.add(BackgroundField.YEARS_EXPERIENCE);
         }
@@ -669,11 +672,6 @@ public class Person extends BaseEntity {
      */
     public boolean proposeBackground(InferredBackground proposed, PromptVersionRef answeredBy) {
         Set<String> inferred = new HashSet<>(aiInferredFields);
-        if (gender == null && proposed.gender() != null) {
-            gender = proposed.gender();
-            inferred.add(BackgroundField.GENDER.key());
-            inferredBy(BackgroundField.GENDER, answeredBy);
-        }
         if (yearsExperience == null && proposed.yearsExperience() != null) {
             yearsExperience = proposed.yearsExperience();
             inferred.add(BackgroundField.YEARS_EXPERIENCE.key());
@@ -687,22 +685,6 @@ public class Person extends BaseEntity {
         boolean filled = !inferred.equals(aiInferredFields);
         aiInferredFields = inferred;
         return filled;
-    }
-
-    /**
-     * Keeps the classifier's reading, replacing the last, and fills an empty nationality only from a
-     * {@link NationalityReading#isDecisive decisive} one — a medium or low reading stays a suggestion the
-     * researcher accepts, and Unknown leaves the field null. A value already there always stands.
-     */
-    public void recordNationalityReading(NationalityReading reading, PromptVersionRef answeredBy) {
-        this.aiNationalityReading = reading;
-        if (nationality == null && reading.isDecisive()) {
-            nationality = reading.category();
-            Set<String> inferred = new HashSet<>(aiInferredFields);
-            inferred.add(BackgroundField.NATIONALITY.key());
-            aiInferredFields = inferred;
-            inferredBy(BackgroundField.NATIONALITY, answeredBy);
-        }
     }
 
     /**

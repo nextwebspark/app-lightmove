@@ -5,64 +5,64 @@ with #930 (step 7).
 
 | Piece | Migration | Where |
 |---|---|---|
-| Four per-workspace AI switches | V216 | Settings → Data & retention → AI on people |
+| Per-workspace AI switches | V216 | Settings → Data & retention → AI on people |
 | Gender and nationality behind their own API scope | V217 | `candidates.demographics:read` on API keys and AI apps |
+| No AI-inferred gender or nationality, for anyone (#1468, counsel C1/C2) | V263 | the background call, the switches |
 
-## The four switches
+## No inferred gender or nationality (#1468)
+
+Counsel's decisions C1 and C2 ([governance-decisions.md](governance-decisions.md)) removed both inferences for every
+workspace, so they are no longer switches. Since #1468:
+
+- The background call (`candidate-ai-enrich`) proposes years of experience and seniority only. Its prompt and schema
+  carry no gender, and `CandidateAiEnricher` keeps nothing else the model answers.
+- The nationality classifier (`candidate-nationality`), its prompt, its eval and `GET …/nationality-reading` are gone.
+- `BackgroundField` has no `NATIONALITY` or `GENDER`, so nothing can flag either as the AI's. Nationality and gender
+  are a person's own entry, typed or imported.
+- The Settings card says "Uncava never guesses a person's nationality or gender."
+
+V263 switched `ai_infer_gender` and `ai_infer_nationality` off everywhere, then cleared every gender and nationality
+still flagged in `ai_inferred_fields` (and its `ai_inferred_by` source) and every `ai_nationality_reading`, on the
+person and on V91's frozen copy, bumping the person's `version`. A value a person typed, imported or confirmed stayed.
+The switches go off first so the revision still serving during the deploy stops asking, and an answer in flight
+waits on the workspace row and finds them off. The four columns stay, unread, until a later migration drops them.
+
+## The switches
 
 Each switch belongs to the workspace, not to a member. Changing one needs `WORKSPACE_MANAGE` (admins). Every change is
-audited as `WORKSPACE_UPDATED` with `section=aiControls`, one `on`/`off` detail per switch that moved, and the counts
-cleared (`genderCleared`, `nationalityCleared`). Details hold no names, as `AuditDetailKeysTest` requires.
+audited as `WORKSPACE_UPDATED` with `section=aiControls` and one `on`/`off` detail per switch that moved. Details hold
+no names, as `AuditDetailKeysTest` requires. A save naming a removed switch is refused (`VALIDATION_FAILED`).
 
 | Switch | Column | While it is off |
 |---|---|---|
-| Infer gender | `ai_infer_gender` | The background call is never asked for a gender, and an answered one is discarded (`BackgroundNeeds`, `CandidateAiEnricher`) |
-| Infer nationality | `ai_infer_nationality` | The nationality classifier is never asked; `GET …/nationality-reading` answers 204 |
 | Draft assessments with AI | `ai_draft_assessments` | Assess with AI is refused (`AI_ASSESSMENT_DISABLED`, 409); the drawer hides the button |
 | AI-enrich on capture | `ai_enrich_automatically` | `CandidateAiEnrichWorker` runs nothing after a capture or a Find executives filing |
 
-`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays as the platform's kill-switch above the last one. Years of experience and
-seniority are still proposed while gender is off: neither is special-category data.
-
-### Turning gender or nationality off clears what the AI left
-
-The clear runs in the same transaction as the switch (`InferredBackgroundEraser`, declared in `workspace` and
-implemented in `candidate`), for every person in the workspace:
-
-- **Gender:** a gender still listed in `ai_inferred_fields` is nulled and its flag removed.
-- **Nationality:** the same for nationality, and `ai_nationality_reading` is nulled on every person. The reading is
-  itself an inference, even when it said Unknown.
-- V91's frozen copy on `app_lm_project_candidate` is cleared alongside.
-- The person's `version` is bumped, so a drawer save racing the clear fails rather than writing the value back.
-- A model run already in flight cannot write the value back either. The change locks the workspace row
-  (`FOR UPDATE`) before it clears anything. `CandidateService.applyAiBackground` reads the switches again under
-  `FOR SHARE` (`WorkspaceAiControlsReader.aiControlsHeldForWrite`) before it loads the person, and drops the half
-  that is now off. Either the write lands first and the clear removes it, or the write waits and sees the switch off.
-
-A value a consultant typed, imported or confirmed is never touched: confirming a value removes its flag. The clear
-cannot be undone, so the screen asks first and says how many candidates it touches
-(`GET /workspace/ai-controls/inferred-background`).
+`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays as the platform's kill-switch above the last one.
 
 Existing assessment drafts are not cleared when Draft assessments goes off. They are a consultant's work in progress,
 and every drafted value stays marked as the AI's.
 
+### History: turning gender or nationality off cleared what the AI left
+
+Until #1468, Infer gender and Infer nationality were switches too, and turning one off cleared that inference's
+unconfirmed values in the same transaction (`InferredBackgroundEraser`), behind a confirmation that counted them
+(`GET /workspace/ai-controls/inferred-background`). The audit event carried `genderCleared` and `nationalityCleared`
+counts. V263 did the same clear once, for every workspace, and the code is gone.
+
 ### Defaults ⚖️
 
-- Every workspace that existed before V216 keeps all four switches **on**, so the release changes nothing for
-  existing customers.
-- Every workspace founded since starts with all four **off**.
+- Every workspace that existed before V216 keeps both switches **on**, so the release changed nothing for existing
+  customers.
+- Every workspace founded since starts with both **off**.
 - The switches are **not** behind `DATA_PROTECTION_ENABLED`. They only reduce processing and depend on none of that
   flag's go-live steps. Data & retention is therefore reachable whatever the flag says; the retention, suppression and
   export cards still show only while it is on.
 
-This is the "off for new workspaces" option the epic named. Counsel may still ask for existing workspaces to be
-switched off too; that would be one migration.
-
 ## The demographics scope
 
 Gender and nationality leave over `/api/v1/public/**` and MCP only for a key or an AI app holding
-`candidates.demographics:read`, never implied by `candidates:read`. Without it both fields are `null`. A value the
-model proposed and nobody confirmed was already `null` on the API, and still is.
+`candidates.demographics:read`, never implied by `candidates:read`. Without it both fields are `null`.
 
 Existing keys and AI-app connections do not hold the new scope, so they stop receiving both fields. An admin who needs
 them makes a key with the scope. The consent screen offers only the scopes an AI app registered with
@@ -70,16 +70,14 @@ them makes a key with the scope. The consent screen offers only the scopes an AI
 
 ## DSAR "logic involved" text
 
-`AiUse` (the subject access export's Art. 15(1)(h) text) now says which switch governs each use: nationality, the
-gender proposal, and the assessment draft.
+`AiUse` (the subject access export's Art. 15(1)(h) text) says which switch governs the assessment draft, and that a
+language model never proposes a nationality or a gender. `NATIONALITY` is gone: V263 left no reading to explain.
 
 ## Left for #930 and later ⚖️
 
 - The DPIA ([dpia.md](dpia.md), draft for counsel) and the Art. 22 position: AI output is a draft and a consultant decides. That
   is already true on screen and stated in `AiUse.NO_SOLELY_AUTOMATED_DECISION`.
-- Whether nationality inference stays at all for people in the EU/EEA/UK.
 - `SuggestionJudge` and `SeatFit`, fixed rules with no model, pick which search hits Find executives files. They
   decide who is *added*, never who is rejected, but counsel should confirm that is not an automated decision about a
   person ([dpia.md](dpia.md) §4).
-- The report's diversity chapter still counts an unconfirmed AI nationality while the switch is on
-  (`docs/ai-production-readiness.md` §2 asks it not to).
+- The manual Local national field, and moving gender and nationality off `CandidateResponse`, are #1468's next part.
