@@ -26,7 +26,10 @@ never told, never emailed either way, never met, no call that reached them, no c
 archived, unless they are on a live position, restricted, do not contact or ever kept by an admin (a Keep stands for
 good against a rule that asks nobody); at most `never-contacted-per-run` (500) a pass, with no actor, no suppression
 and an audit line naming the rule. It needs `DATA_PROTECTION_ENABLED` as well as `RETENTION_ENABLED`, and Settings
-states its period (`neverContactedMonths` on the retention read) only while it runs. `WorkspacePurge` (#926,
+states its period (`neverContactedMonths` on the retention read) only while it runs. A person migrated from another
+platform keeps the source's creation date, so for both rules their period runs from the import
+(`app_lm_migration_record.imported_at`, docs/data-migration.md F5), and contact history the migration carried counts as
+contact. `WorkspacePurge` (#926,
 `lightmove.retention.workspace-purge-interval`) is how a workspace goes: a deleted workspace's members lose access at
 once, and `lightmove.retention.deleted-workspaces-after` (30 days ⚖️) later every row of every table carrying its
 `workspace_id` is deleted — but the audit trail and the billing records, kept by id — with every file under its
@@ -104,6 +107,7 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_client_representative` | name, email, user | a client's hiring manager | while the client record lives | removed by staff, workspace purge | — |
 | `app_lm_member_availability` | user, working hours | booking pages, send windows | while a member | workspace purge, account deletion | — |
 | `app_lm_api_key` | owner user | public API access | until revoked or expired | revoked, member removed, account deletion | — |
+| `app_lm_former_colleague` | placeholder user (a migrated record's author who never joined) | migration (F3) | with the workspace; the placeholder's name is cleared when the workspace is deleted | workspace deletion | `FormerColleagueWorkspaceDeletion` |
 | `app_lm_oauth_authorization` | user, token hashes | AI-app connections (MCP) | while the grant lives | disconnected, refresh replayed, password change, account deletion | — |
 | `app_lm_mailbox_authorization` | user | a mailbox connect in flight | until the connect completes | completion, account deletion | — |
 | `app_lm_mailbox_connection` | user, address, sealed refresh token | sending from the consultant's own mailbox | while connected | disconnected, workspace purge, account deletion | — |
@@ -117,6 +121,7 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_person_document` | person, CV and references | the team's record | with the person | erasure, removal | cascade |
 | `app_lm_person_document_version` | person, file metadata | each file of a document | with the person | erasure, removal | cascade, `StorageDeletionSweeper` |
 | `app_lm_person_activity` | person, who did what | the timeline | with the person | erasure | cascade |
+| `app_lm_migration_record` | person, source system ids and dates | migration re-runs and deltas (F1); a migrated person's retention period runs from `imported_at` (F5) | with the person | erasure | cascade |
 | `app_lm_person_privacy_link` | person, who sent a notice or an outreach email, when, when a stop link was used; the link's token as a hash | the person's privacy notices (#923), each outreach email's stop link (#924), consent requests and the link to change an answer (#1267), and the page they open | with the person | erasure | cascade |
 | `app_lm_person_consent` | person, each purpose asked about, who asked, the answer, when, until when, the sentence answered | the person's consents per purpose (#1267); a keep-on-file consent in force holds them out of the retention review | with the person | erasure | cascade |
 | `app_lm_person_consent_event` | person, each request, answer, record by hand and expiry, who acted, the sentence shown | the append-only proof of what was asked and answered (#1267) | with the person | erasure | cascade |

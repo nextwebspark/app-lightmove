@@ -67,17 +67,36 @@ demand without breaking each other.
 ### Phase 1 — Import foundation
 No screens. Existing behaviour is unchanged; every new path is reached only from an import. No CHECK constraint is
 relaxed: an import writes the same rows a person could.
-- [ ] F1 External-id map and provenance columns
-- [ ] F2 Backdated writes through an `ImportContext` (a plain note's date is its backdated `created_at`; V185's check stays)
-- [ ] F3 Former-colleague placeholder users
-- [ ] F4 Quiet import mode
-- [ ] F5 Retention-safe rule for migrated people
-- [ ] F6 HTML/RTF → Markdown conversion and overflow rule
-- [ ] M1 Migration bundle format v1 (spec + JSON schema + validator)
+- [x] F1 External-id map: `app_lm_migration_record` (V262), `MigrationRecords`
+- [x] F2 Backdated writes through an `ImportContext` (a plain note's date is its backdated `created_at`; V185's check stays)
+- [x] F3 Former-colleague placeholder users: `FORMER_COLLEAGUE` kind, `app_lm_former_colleague` (V262), `FormerColleagues`
+- [x] F4 Quiet import mode
+- [x] F5 Retention-safe rule for migrated people
+- [x] F6 HTML/RTF → Markdown conversion and overflow rule: `ImportedText`
+- [x] M1 Migration bundle format v1: [migration-bundle.md](migration-bundle.md), its JSON schema, `BundleValidator`
 
 **Deployable when:** tests prove a normal write still stamps "now" and notifies, and an import-context write keeps
 the given date and author, sends nothing, and survives a retention pass. A GENERAL note with a logged time is still
-refused, inside an import or not.
+refused, inside an import or not. (`MigrationFoundationIntegrationTest`, `ImportContextTest`, `ImportedTextTest`,
+`BundleValidatorTest`.)
+
+**How Phase 2 uses it.** For each record, the loader opens `WorkspaceScope.run(workspaceId, …)`, then
+`ImportContext.run(new ImportedWrite(source, sourceTime), …)`, then the record's transaction, in that order, so the
+context still holds when the transaction commits and its after-commit listeners run:
+
+- **Dates.** Every `BaseEntity` row written inside takes `sourceTime` as its `created_at` (`@ImportAwareCreationTimestamp`),
+  as do `PersonActivity.occurredAt` and `PersonDocumentVersion.uploadedAt`. `ImportedWrite.asOfNow` writes as of now.
+  `updated_at` is always the real time.
+- **Quiet.** `NotificationRules` writes no bell (so no digest or email follows) and `WebhookEventRecorder` records no
+  event. `ThreadContextPropagation` carries the context into `@Async` work. Enrichment is never set off by a filing
+  that is not a plugin capture, so an import researches nobody unless asked, as the spreadsheet import's offer does.
+  Overdue reminders look back two days only, so a migrated task long past due never rings.
+- **Writes.** A migration writes through entry points made for it, like `PersonNoteService.fileImported`: they refuse
+  to run outside an `ImportContext`, and they ask no seat of an author who is a placeholder. Each record's
+  `MigrationRecords.remember` runs in the same transaction as its write. The batch audit event belongs to the Phase 2
+  loader.
+- **Retention.** A person's `MigrationRecord` (target `PERSON`) starts their never-contacted and candidate-retention
+  periods at `imported_at`, whatever their backdated `created_at`.
 
 ### Phase 2 — Migration engine MVP + spreadsheets
 The first phase that migrates a real customer. Loads into **today's** tables; everything else is deferred.
@@ -230,11 +249,11 @@ Priority: **P0** a migration loses data without it · **P1** loses fidelity or u
 
 | # | Gap | Uncava today | What to add | Pri | Phase |
 |---|---|---|---|---|---|
-| F1 | Source ids and provenance | None | A map `(workspace, source_system, source_entity, source_id) → Uncava id`, and `imported_from`, `original_created_at`, `original_author_name` on migrated rows. Makes re-runs and delta idempotent. | P0 | 1 |
+| F1 | Source ids and provenance | None | A map `(workspace, source_system, source_entity, source_id) → Uncava id`, with the source's created and updated dates and the import time, kept in one table rather than as columns on every migrated row. The author is the F3 placeholder or mapped member. Makes re-runs and delta idempotent. | P0 | 1 |
 | F2 | Historical dates | `BaseEntity.created_at` is `@CreationTimestamp`; `PersonActivity.occurredAt` and `PersonDocumentVersion.uploadedAt` are set to now; V185's CHECK forbids `occurred_at` on GENERAL notes | An `ImportContext` that services honour to take a given time. A plain note's date is its backdated `created_at`, so V185's check stays and a GENERAL note with a logged time is refused on every path | P0 | 1 |
 | F3 | Authors who never joined | `author_user_id`, `added_by`, `created_by`, `sender_user_id`, `assignee_user_id`, `uploaded_by` are required user FKs | "Former colleague" placeholder users: a new `FORMER_COLLEAGUE` kind in `app_lm_user_kind_chk`, a synthetic non-routable address under `former.uncava.invalid` enforced by a CHECK as V251 does for `SERVICE`, no password, no identity, no membership, never seated. `app_lm_user` is a global identity, so a placeholder never holds the colleague's real address: it would block their later invitation, or bind it to an account carrying another firm's history. Each placeholder belongs to one workspace through its own table, keyed by source system and source user id. The original email is not stored; M4 reads it in memory to match a source user to a current member. Screens show the original name. | P0 | 1 |
-| F4 | Side effects of a bulk write | `@[Name](user:…)` mentions notify and email; past-due open tasks feed overdue scans and digests; adds can trigger enrichment | Quiet import mode: no notifications, digests, enrichment or outreach; one batch audit event, ids only | P0 | 1 |
-| F5 | Retention erases imports | `NeverContactedErasure` erases a never-notified, never-contacted person on no live position after 6 months | Define the retention clock for migrated people (from import; imported contact history counts); update `retention-schedule.md` and `lia.md` | P0 | 1 |
+| F4 | Side effects of a bulk write | `@[Name](user:…)` mentions notify and email; past-due open tasks feed overdue scans and digests; adds can trigger enrichment | Quiet import mode: no notifications, digests, webhooks or outreach, and no enrichment unless asked; one batch audit event, ids only (Phase 2) | P0 | 1 |
+| F5 | Retention erases imports | `NeverContactedErasure` erases a never-notified, never-contacted person on no live position after 6 months | The retention clock for migrated people runs from the import (`app_lm_migration_record.imported_at`), and imported contact history counts as contact; `retention-schedule.md` and `lia.md` say so | P0 | 1 |
 | F6 | Rich text and size | Note body max 10,000 chars, outreach `body_text` max 20,000, Markdown only | HTML/RTF → Markdown; overflow kept as an attached original document | P0 | 1 |
 | F7 | Duplicate review and merge | `PersonMatcher` (LinkedIn slug; personal email + agreeing name); merge (candidate-crm Phase 4b-2) unbuilt | Review queue for weak signals (phone, name + company) and a real merge | P0 | 5 |
 

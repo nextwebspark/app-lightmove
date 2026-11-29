@@ -29,6 +29,9 @@ consultant's request (`ContactLookupService`). Without a record the firm cannot 
     (`PersonErasureService`, `ProcessingRestrictionService`, `SuppressionGate`);
   - a candidate retention period the firm chooses, with admin review of anyone untouched and on no live position
     (default 24 months ⚖️; `CandidateRetentionService`);
+  - for a firm migrating from another platform, the same periods, counted from the day a person was migrated rather
+    than from the source's creation date, so a migration neither erases a whole database on arrival nor restarts the
+    clock for anyone already reviewed in Uncava (docs/data-migration.md F5);
   - a subject access export with the logic of each AI use (`PersonSubjectAccessService`, `AiUse`);
   - client representatives read only the mandates they are attached to, and never notes, documents, tasks,
     assessments, AI readings or contacts.
