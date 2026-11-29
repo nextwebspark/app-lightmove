@@ -169,6 +169,12 @@ public class TenantResolvers {
                 Timestamp.from(staleBefore));
     }
 
+    /** A report template's file waiting to be read, or one whose reader stopped beating (V266): its worker's walk. */
+    public List<UUID> workspacesWithReportTemplatesDue(Instant staleBefore) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_report_templates_due(?)",
+                Timestamp.from(staleBefore));
+    }
+
     /** A finished import-enrichment row past its keep-for (V225): the retention purge's walk. */
     public List<UUID> workspacesWithImportEnrichmentExpired(Instant finishedBefore) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_import_enrichment_expired(?)",

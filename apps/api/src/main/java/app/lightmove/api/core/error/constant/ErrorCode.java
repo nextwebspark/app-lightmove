@@ -346,6 +346,33 @@ public enum ErrorCode {
 
     REPORT_LOGO_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "That logo is over 2 MB"),
 
+    /** A report template that is not a Word file: a PDF, or another format by its bytes. */
+    REPORT_TEMPLATE_NOT_WORD(HttpStatus.BAD_REQUEST, "Upload the Word version of this template (.docx)"),
+
+    REPORT_TEMPLATE_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "That template is over 10 MB"),
+
+    /** A macro-enabled file: the code is never kept, and the file without it is not what was uploaded. */
+    REPORT_TEMPLATE_HAS_MACROS(HttpStatus.BAD_REQUEST,
+            "That template holds macros. Save it as a plain Word document (.docx) and upload it again"),
+
+    /** A .docx whose package cannot be opened: damaged, or past the bounds a stranger's file is held to. */
+    REPORT_TEMPLATE_UNREADABLE(HttpStatus.BAD_REQUEST, "That Word file could not be opened"),
+
+    /** A file uploaded with tags in it, some of which Uncava does not fill; {@code tags} names them. */
+    REPORT_TEMPLATE_TAGS_UNKNOWN(HttpStatus.BAD_REQUEST, "Some of the template's tags are not ones Uncava fills"),
+
+    /** A file uploaded with tags in it that do not pair up. */
+    REPORT_TEMPLATE_TAGS_BROKEN(HttpStatus.BAD_REQUEST, "The template's tags do not pair up"),
+
+    /** Publish asked of a template still being read, read with parts to confirm, or not read at all. */
+    REPORT_TEMPLATE_NOT_READY(HttpStatus.CONFLICT, "This template is not ready to publish yet"),
+
+    /** Past the uploaded templates a workspace keeps ({@code ReportTemplateService.MOST_TEMPLATES}). */
+    REPORT_TEMPLATE_LIMIT(HttpStatus.CONFLICT, "Your workspace has reached the limit for report templates"),
+
+    /** A change asked of a template whose file was replaced or read again since the page read it. */
+    REPORT_TEMPLATE_STALE(HttpStatus.CONFLICT, "This template changed since you opened it. Reload it to see why"),
+
     CONFIDENTIAL_REPORT_IN_PROGRESS(HttpStatus.CONFLICT, "A draft of this report is still being made"),
 
     /** Keep, Create or a pick asked of a report with no draft to review: still drafting, failed, or none at all. */
