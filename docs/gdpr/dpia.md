@@ -6,8 +6,8 @@ likelihood and severity scores are engineering's first estimate for counsel to r
 ## 1. Why a DPIA is required
 
 Art. 35(3) and the EDPB criteria point the same way: the candidate database evaluates and scores people (AI
-assessment drafts, rule-based ranking), infers attributes that can reveal ethnic origin (nationality), is built
-largely from data collected from third parties without the person's knowledge, is held at scale across many firms,
+assessment drafts, rule-based ranking), holds attributes that can reveal ethnic origin (nationality, recorded by a
+person; the AI no longer infers it, #1468), is built largely from data collected from third parties without the person's knowledge, is held at scale across many firms,
 and is used to approach people in bulk. At least four criteria are met, so a DPIA is required before the processing
 is scaled. This document covers the processing as a whole; §4 is the profiling chapter #922 asked for.
 
@@ -23,7 +23,7 @@ Vendors (Bright Data, HarvestAPI, ContactOut) ─┐
 Capture extension (name + profile URL) ────────┤
 Spreadsheet import, manual entry ──────────────┼─► app_lm_person (one per workspace) ─► mapped to positions
 Find executives / People Search (rules) ───────┘          │
-                                                         ├─► Vertex AI: background, nationality, assessment draft,
+                                                         ├─► Vertex AI: background (years, seniority), assessment draft,
                                                          │   call notes, openers (contacts redacted)
                                                          ├─► Outreach: Gmail / Graph / Nylas ─► replies read back
                                                          ├─► Notetaker: Recall.ai audio ─► transcript ─► notes
@@ -38,7 +38,7 @@ Find executives / People Search (rules) ───────┘          │
 
 | Question | Answer from the product |
 |---|---|
-| Lawful basis | Legitimate interests for mapping, sourcing, outreach and the cache ([lia.md](lia.md)); no Art. 9 condition yet for nationality ⚖️ |
+| Lawful basis | Legitimate interests for mapping, sourcing, outreach and the cache ([lia.md](lia.md)); a nationality a person records still needs its Art. 9 position ⚖️ |
 | Minimisation | The extension sends a name and URL only; import shows the model headers only; models never see contacts, compensation or custom columns (`ContactRedaction`, `CandidateDossier`); contacts are looked up only on request |
 | Accuracy | Every AI value is flagged in `ai_inferred_fields` until a consultant confirms or changes it; the drawer shows it as the AI's |
 | Storage limitation | The firm's candidate period with admin review; fixed periods for system rows; the cache 30 days; the workspace purge ([retention-schedule.md](retention-schedule.md)) |
@@ -50,19 +50,20 @@ Find executives / People Search (rules) ───────┘          │
 
 | Use | What it does | Who decides | Controls |
 |---|---|---|---|
-| Nationality reading (`AiUse.NATIONALITY`) | places a person in one of eleven groups, or Unknown, with evidence for and against | a consultant accepts or changes it; only a high-confidence reading fills the field, flagged | `ai_infer_nationality` (off for new workspaces); turning it off clears unconfirmed values and readings; never uses appearance, religion or inferred ethnicity |
-| Gender, years of experience, seniority (`AiUse.BACKGROUND`) | proposes a missing value | a consultant confirms or changes it | `ai_infer_gender`; never replaces a value already held |
+| ~~Nationality reading~~ | removed (#1468, counsel C2): no model infers a nationality, origin or gender; V250 cleared every value and reading the AI had left | — | — |
+| Years of experience, seniority (`AiUse.BACKGROUND`) | proposes a missing value; never a gender | a consultant confirms or changes it | never replaces a value already held |
 | Assessment draft (`AiUse.ASSESSMENT_DRAFT`) | drafts evidence and 0–10 scores per competency; software computes the weighted total | the consultant edits and submits; a score from career alone is held between 3 and 7 | `ai_draft_assessments`; refused for a restricted person |
 | Find executives ranking (`SuggestionJudge`, `SeatFit`) | fixed rules choose which search hits are filed as suggestions | a consultant decides whom to approach | no model ranks people; the brief becomes search words (`SearchWordsDrafter`) |
-| Diversity chapter of the report (`DiversityReporter`) | counts gender and nationality per position | — | **counts values still in `ai_inferred_fields`**, and a client seat reads the report (#922's open code item) |
+| Diversity chapter of the report (`DiversityReporter`) | counts gender and nationality per position | — | counts only values a person recorded, since the AI proposes neither (#1468); a client seat reads the report |
 
 **Art. 22.** No use produces a decision with legal or similarly significant effect without a human: every output is a
 draft a consultant reviews (`AiUse.NO_SOLELY_AUTOMATED_DECISION`). Whether the rule-based ranking is an automated
 decision about the people it leaves out is open ⚖️: it decides who is added, never who is rejected, and the consultant
 can search again.
 
-**Art. 9.** A nationality group can reveal ethnic origin. Options for counsel ⚖️: keep it off by default with an
-Art. 9(2) condition the firm must hold; drop it for people in the EU, EEA and UK; or drop it entirely.
+**Art. 9.** A nationality group can reveal ethnic origin. Counsel decided (C2) that no model infers it, for anyone;
+#1468 removed the inference. A nationality a person records stays, shown in aggregate reports only once #1468's next
+part ships.
 
 ## 5. Risks and measures
 
@@ -71,7 +72,7 @@ Likelihood and severity: L(ow), M(edium), H(igh). Residual risk assumes the meas
 | # | Risk to people | L | S | Measures in place | Planned | Residual |
 |---|---|---|---|---|---|---|
 | R1 | Collected without being told (Art. 14) | H | M | subject access export; erasure and objection; #923 notice; #924 footer (the first email tells them) | #1267 consent phases | L |
-| R2 | Nationality reveals ethnic origin; discrimination in selection | M | H | switch off for new workspaces; clearing on off; evidence rules; human review | an Art. 9 decision ⚖️; diversity report counting confirmed values only | M |
+| R2 | Nationality reveals ethnic origin; discrimination in selection | M | H | no AI inference (#1468), past values cleared (V250); only a person records it; diversity report counts recorded values only | aggregate-only display (#1468) | L |
 | R3 | Inaccurate AI value treated as fact | M | M | flags until confirmed; correction; export shows the logic | — | L |
 | R4 | A scored assessment unfairly excludes someone | L | H | human submits; total computed by software; inferred scores capped | Art. 22 position ⚖️ | L |
 | R5 | Unwanted bulk outreach; objection ignored | M | M | do not contact, restriction and suppression stop sends; #924 footer opt-out and one-click `List-Unsubscribe` (not from Microsoft mailboxes) | — | L |

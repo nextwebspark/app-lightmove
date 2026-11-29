@@ -537,18 +537,16 @@ step rail, the chapter kept in the URL (`?chapter=`), and its mockup is the `rep
 the code has: the old app names (`panel`, `amber`, `sky`, …) are gone from both apps, and an unset
 theme opens dark. It states only what the rows carry: a candidate's
 status but no pipeline outcome, and a package in another currency is counted rather than converted.
-**Gender (V56) is recorded on a candidate, or proposed and flagged — never silently inferred** — the
+**Gender (V56) is recorded on a candidate by a person — the AI never proposes one (#1468)** — the
 chapter divides by the executives who have one on file, not by the headcount, so a mandate nobody has
 recorded reads as unmeasured rather than as a pool of one gender. **The AI on an executive** is ungrounded
-Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher` and
-the nationality classifier, asked side by side by `BackgroundProposer`) and the assessment draft (above).
-**What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds four
-switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Infer gender, Infer nationality,
-Draft assessments with AI, AI-enrich on capture. A gender or nationality switched off is never listed to the model
-nor kept from its answer (`BackgroundNeeds`), the classifier is not asked and its reading answers 204, Assess with AI
-is `AI_ASSESSMENT_DISABLED`, and the worker below runs nothing; turning gender or nationality off clears the AI's
-unconfirmed values and every reading across the workspace in the same write (`InferredBackgroundEraser`, implemented
-in `candidate`). Workspaces founded since V216 start with all four off; see `docs/gdpr/ai-controls-922.md`.
+Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher`) and
+the assessment draft (above). **No AI infers a nationality, an origin or a gender (#1468, counsel C1/C2):** the
+nationality classifier is gone, the background call proposes neither, and V250 cleared every value the AI had left.
+**What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds two
+switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Draft assessments with AI and
+AI-enrich on capture. Off, Assess with AI is `AI_ASSESSMENT_DISABLED` and the worker below runs nothing. Workspaces
+founded since V216 start with both off; see `docs/gdpr/ai-controls-922.md`.
 **Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), a
 lawful basis per person (null follows the workspace's default), Mark as notified, and Send privacy notice from the
 drawer or the selection bar (`PersonPrivacyService`), sent by Uncava in the firm's name with its reply-to. The notice
@@ -564,26 +562,16 @@ lands or Find executives files someone — asking nothing when nothing is missin
 workspace's AI-enrich on capture is off (`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays the platform's kill-switch above it)
 — and the drawer runs each on its own, synchronously:
 **Suggest with AI** in the Background section's header (`POST …/candidates/{id}/background/ai`, offered while
-gender, years or seniority is empty, or nationality is with no reading yet) and **Assess with AI**. Each press is
+years or seniority is empty) and **Assess with AI**. Each press is
 its own `LlmBudget` meter and one `AI_ENRICH` fair-use unit, recorded only once its answer is on file; a model that
 answers nothing usable — an empty draft included — is `AI_UNAVAILABLE`, charging nothing, Assess with AI with every
 score and section already a consultant's is `CANDIDATE_ASSESSMENT_NOTHING_OPEN` before anything is spent, and a
 prompt the injection guard stops is `VALIDATION_FAILED` naming the words on file (`AiRefusals`), never "try again".
 The old panel-level assessment and its header button are gone (V79's `ai_assessment` and V80's
 `ai_enrich_failed_at` frozen, unmapped). The background call (`CandidateAiEnricher`) always proposes its
-most probable value — never "unknown" — for whichever of gender, years of experience and seniority
-level are still empty — a value already on the row always stands, and each filled one is flagged in
-`ai_inferred_fields` (V78, an "AI" badge) until a researcher changes it. **Nationality is the deliberate exception: it may be "Unknown"**,
-because a wrong one costs more than a blank. It is `CandidateNationalityClassifier`'s, asked only while
-the field is empty, against an evidence rubric (`candidate-nationality-system.st`: residence, a GCC
-employer and a regional business school are not evidence; a GCC nationality needs positive evidence;
-name alone is low confidence; conflicting signals are Unknown), with the career sent oldest first. Its
-reading — category, confidence, evidence for and against, rule — is kept whole (V83
-`ai_nationality_reading`); only a `high` one fills the field and flags it, a `medium` or `low` one is
-a suggestion the drawer's Background section offers to accept in one click, and Unknown leaves the
-field null and the drawer says the AI could not tell. `NationalityEval` (`@Tag("eval")`, excluded from
-`./mvnw test`) scores both prompts against a golden set that never enters the repository — real
-profiles, exported by `ops/eval/export-golden.sh` — and appends counts to `docs/eval/nationality-eval.md`. **Every
+most probable value — never "unknown" — for whichever of years of experience and seniority level are still
+empty — a value already on the row always stands, and each filled one is flagged in `ai_inferred_fields` (V78, an
+"AI" badge) until a researcher changes it. Nationality and gender are only ever a person's entry. **Every
 AI run on an executive reads the person's notes and documents too** (`CandidateMaterialService` →
 `CandidateMaterialReader`): every note that position reads, newest first, and the text of the latest file of each
 document (a PDF, DOCX, DOC or TXT; an image or a scan without a text layer is left out), each held to a length,
@@ -595,8 +583,8 @@ indirect evidence, and a transcript the prompt guard stops is dropped and the as
 fields or custom fields**: the profile is the `CandidateDossier` allowlist, and `core/text`'s `ContactRedaction` —
 the one copy of the email and phone patterns, which `PositionDocumentRedactor` uses too — takes every address
 and number out of the About, the notes, the transcripts and
-the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person and the nationality reading reasons about their origin, so both are
-staff-only — `GET …/candidates/{id}/assessment` and `…/nationality-reading`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
+the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person, so it is
+staff-only — `GET …/candidates/{id}/assessment`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
 client seat reads; a filled seniority, like gender, is a mapping fact and is. **Nationality is counted
 in eleven groups** — the Gulf six by name, and everyone else as Western expat (all of Europe, the east
 included), South Asian, Asian (East and South-East), Arab expat, non-GCC, or Other expat (any country
@@ -785,8 +773,8 @@ added and retired but never edited, so a run can name what it scored. The commit
 `resources/eval/` are recorded at boot (`EvalDatasetSeed`, a case once by its key); more arrive by a JSONL import that
 previews, names every row at fault by its line, and commits all or nothing. A prompt can take cases and be run only
 if it has an `EvalSubject` (`core/llm`, beside its caller like its `PromptTrial`), which checks a case's shape and
-asks the model with it through the feature's own code; nationality and seniority have one. The scoring the offline
-`@Tag("eval")` suites use is the same main code (`GoldenRowScorer`, `LooseTextMatch`). `docs/eval/README.md` has the
+asks the model with it through the feature's own code; seniority has one. The scoring the offline
+`@Tag("eval")` suites use is the same main code (`LooseTextMatch`). `docs/eval/README.md` has the
 splits, case authoring, runs and why real data stays offline.
 The **assessment draft** has its subject, checks and pack (#1326, `enrichment/candidate`): a case is a fictional
 profile with dated notes, call transcripts, documents and a brief, and `CandidateScorecardEvalSubject` hands it to

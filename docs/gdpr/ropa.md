@@ -41,7 +41,7 @@ version, the time and who (`dpa_version`, `dpa_accepted_at`, `dpa_accepted_by`, 
 | P1. Candidate database and mapping | executives the firm maps | `app_lm_person` (name, title, seniority, LinkedIn URL and slug, location, summary, career and education profile), contacts, photo, tags, positions mapped (`app_lm_project_candidate`), custom columns |
 | P2. Compensation | executives | base, bonus, allowances, long-term incentive, notice period, breakdown |
 | P3. Team notes, documents, tasks | executives; anyone named in them | notes, CVs and references (GCS), tasks, the timeline |
-| P4. AI readings and assessments | executives | AI-proposed gender, nationality, years of experience, seniority (flagged in `ai_inferred_fields`), the nationality reading, assessment drafts and scorecards ([dpia.md](dpia.md) §4) |
+| P4. AI readings and assessments | executives | AI-proposed years of experience and seniority (flagged in `ai_inferred_fields`), assessment drafts and scorecards; never an inferred gender or nationality (#1468) ([dpia.md](dpia.md) §4) |
 | P5. Outreach | executives | sequences, emails both ways, attachments, meetings booked |
 | P6. Notetaker | executives and consultants on the call | recordings' transcripts, call notes, suggested changes, live copilot lines |
 | P7. Client access | client representatives | name, email, the mandates they read |

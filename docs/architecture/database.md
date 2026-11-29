@@ -119,14 +119,15 @@ NULL is "nobody recorded it" and is deliberately not a fourth value, because "no
 "recorded as other" are different facts and the report counts them apart.
 V78 adds `app_lm_project_candidate.ai_inferred_fields` jsonb — the keys (`nationality`, `gender`,
 `yearsExperience`, and since #563 `seniority`) holding a model's proposal that no researcher has
-changed since.
+changed since. Since V250 only `yearsExperience` and `seniority` (#1468).
 V79 adds `app_lm_project_candidate.ai_assessment` jsonb — the AI enrichment's summary, per-panel
 score with positives and negatives, and source links; the model's own reading, replaced whole per run.
 V80 adds `ai_enrich_failed_at` — the last AI enrichment run that produced nothing. Both are frozen since V136,
 unmapped and unwritten, left for a later cleanup to drop. Saving the drawer's Background section (`confirmBackground`)
 confirms its AI values and clears `ai_inferred_fields`.
 V83 adds `app_lm_project_candidate.ai_nationality_reading` jsonb — the nationality classifier's last
-reading (category or Unknown, confidence, evidence, rule), replaced whole per run and staff-only.
+reading (category or Unknown, confidence, evidence, rule), replaced whole per run and staff-only. Cleared by V250
+and no longer written (#1468).
 `app_lm_vendor_person` and `app_lm_vendor_people_search` (V87) are the people cache, V64's shape and
 tenant rule for people: every record a billed search or lookup returned, keyed on the profile slug,
 and which slugs each normalised search returned. `PeopleCache` answers a repeated search from them with
@@ -475,7 +476,8 @@ person and its workspace (V193's policy already fences a row with a workspace), 
 by partial unique index on the content's SHA-256.
 V216 adds #922's four AI switches to `app_lm_workspace` (`ai_infer_gender`, `ai_infer_nationality`,
 `ai_draft_assessments`, `ai_enrich_automatically`): every workspace that existed is backfilled `true`, then the default
-becomes `false`, so a workspace founded since starts with all four off (`docs/gdpr/ai-controls-922.md`).
+becomes `false`, so a workspace founded since starts with all four off (`docs/gdpr/ai-controls-922.md`). V250 turned
+the two inference switches off everywhere; nothing reads them since #1468.
 V217 adds `candidates.demographics:read` to the scopes CHECKs of `app_lm_api_key` and `app_lm_oauth_client`: gender and
 nationality leave over the public API and MCP only under it.
 V218 adds #923's candidate privacy notices: `app_lm_workspace_candidate_privacy` (one row per workspace: the firm's
@@ -659,6 +661,15 @@ lengths are CHECKs matching `MoveExpectationsDto`. Written whole by the Compensa
 `CandidateResponse` nested under the package (`compensation.expectations`) on staff reads only — a client seat's read
 carries null — and leave in the subject access export's `person` section with the rest of the row.
 No new table, so no policy: the person's row-level security already covers the columns.
+
+V250 removes the AI's demographic inference (#1468, counsel C1/C2; `docs/gdpr/ai-controls-922.md`). It sets
+`ai_infer_gender` and `ai_infer_nationality` false on every workspace first, so the revision still serving stops
+asking and a write in flight waits on the row; then, on `app_lm_person` and V91's frozen copy on
+`app_lm_project_candidate`, it nulls each gender and nationality still flagged in `ai_inferred_fields`, takes both
+keys out of `ai_inferred_fields` (left `[]`, as the app stores it) and `ai_inferred_by` (null once empty), nulls
+every `ai_nationality_reading`, and bumps the person's `version`; a value a person recorded stays. It raises a notice
+with the counts. Data only: the two switch columns and both reading columns stay, unmapped, until a contract
+migration drops them once no revision reads them.
 
 V231 adds `app_lm_dashboard` (docs/custom-dashboards.md): a member's custom dashboard on a position (`project_id`, composite key to the project's workspace) or across the workspace (null) — `owner_user_id` (cascade with the account), `name` (≤ 80, never blank), `shared`, and `widgets` jsonb, an array of `{queryId, chart, options, title, layout: {x, y, w, h}}` (twelve-column grid; rows saved before it carry `size` instead, flowed into place by the SPA) naming charts of the server's query library. The choice only, never a figure: every chart is answered live. Forced RLS on its `workspace_id`. Staff-only.
 
