@@ -125,8 +125,7 @@ final class ReportTemplateViews {
 
     private static TemplateRatingResponse ratingOf(TemplateRating rating) {
         return new TemplateRatingResponse(rating.levels(), rating.style().value(), rating.bands(), rating.examples(),
-                rating.examples() ? List.of() : rating.rowNames(), !rating.sure() && !rating.confirmed(),
-                rating.confirmed());
+                rating.rowNames(), !rating.sure() && !rating.confirmed(), rating.confirmed());
     }
 
     private static final class Grouped {
