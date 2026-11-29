@@ -251,9 +251,14 @@
               "type" : [ "string", "null" ],
               "description" : "Their LinkedIn profile"
             },
+            "localNational" : {
+              "type" : [ "string", "null" ],
+              "description" : "Whether they count towards a Gulf localisation quota, as the team confirmed it; null where not confirmed. Null unless the key holds candidates.demographics:read",
+              "enum" : [ "uae_national", "ksa_national", "other_gcc_national", "not_local_national", null ]
+            },
             "nationality" : {
               "type" : [ "string", "null" ],
-              "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+              "description" : "Their citizenship, an ISO 3166-1 alpha-2 country code. Null unless the key holds candidates.demographics:read"
             },
             "outOfProcess" : {
               "type" : "boolean",
@@ -317,10 +322,10 @@
               "description" : "Years of experience"
             }
           },
-          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
-          "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "localNational", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+          "description" : "An executive a position has mapped. Seniority, local-national status, nationality, gender and years of experience are null until a person has recorded or confirmed them; local-national status, nationality and gender are also null unless the key holds candidates.demographics:read"
         }, {
-          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, local-national status, gender and nationality are filled only where the connection holds their scopes"
         } ]
       },
       "fullName" : {
@@ -848,9 +853,14 @@
               "type" : [ "string", "null" ],
               "description" : "Their LinkedIn profile"
             },
+            "localNational" : {
+              "type" : [ "string", "null" ],
+              "description" : "Whether they count towards a Gulf localisation quota, as the team confirmed it; null where not confirmed. Null unless the key holds candidates.demographics:read",
+              "enum" : [ "uae_national", "ksa_national", "other_gcc_national", "not_local_national", null ]
+            },
             "nationality" : {
               "type" : [ "string", "null" ],
-              "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+              "description" : "Their citizenship, an ISO 3166-1 alpha-2 country code. Null unless the key holds candidates.demographics:read"
             },
             "outOfProcess" : {
               "type" : "boolean",
@@ -914,10 +924,10 @@
               "description" : "Years of experience"
             }
           },
-          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
-          "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "localNational", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+          "description" : "An executive a position has mapped. Seniority, local-national status, nationality, gender and years of experience are null until a person has recorded or confirmed them; local-national status, nationality and gender are also null unless the key holds candidates.demographics:read"
         }, {
-          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, local-national status, gender and nationality are filled only where the connection holds their scopes"
         } ]
       },
       "fullName" : {
@@ -1550,9 +1560,14 @@
               "type" : [ "string", "null" ],
               "description" : "Their LinkedIn profile"
             },
+            "localNational" : {
+              "type" : [ "string", "null" ],
+              "description" : "Whether they count towards a Gulf localisation quota, as the team confirmed it; null where not confirmed. Null unless the key holds candidates.demographics:read",
+              "enum" : [ "uae_national", "ksa_national", "other_gcc_national", "not_local_national", null ]
+            },
             "nationality" : {
               "type" : [ "string", "null" ],
-              "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+              "description" : "Their citizenship, an ISO 3166-1 alpha-2 country code. Null unless the key holds candidates.demographics:read"
             },
             "outOfProcess" : {
               "type" : "boolean",
@@ -1616,10 +1631,10 @@
               "description" : "Years of experience"
             }
           },
-          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
-          "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "localNational", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+          "description" : "An executive a position has mapped. Seniority, local-national status, nationality, gender and years of experience are null until a person has recorded or confirmed them; local-national status, nationality and gender are also null unless the key holds candidates.demographics:read"
         }, {
-          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, local-national status, gender and nationality are filled only where the connection holds their scopes"
         } ]
       },
       "fullName" : {
@@ -2023,9 +2038,14 @@
                     "type" : [ "string", "null" ],
                     "description" : "Their LinkedIn profile"
                   },
+                  "localNational" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "Whether they count towards a Gulf localisation quota, as the team confirmed it; null where not confirmed. Null unless the key holds candidates.demographics:read",
+                    "enum" : [ "uae_national", "ksa_national", "other_gcc_national", "not_local_national", null ]
+                  },
                   "nationality" : {
                     "type" : [ "string", "null" ],
-                    "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+                    "description" : "Their citizenship, an ISO 3166-1 alpha-2 country code. Null unless the key holds candidates.demographics:read"
                   },
                   "outOfProcess" : {
                     "type" : "boolean",
@@ -2089,10 +2109,10 @@
                     "description" : "Years of experience"
                   }
                 },
-                "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
-                "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+                "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "localNational", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+                "description" : "An executive a position has mapped. Seniority, local-national status, nationality, gender and years of experience are null until a person has recorded or confirmed them; local-national status, nationality and gender are also null unless the key holds candidates.demographics:read"
               }, {
-                "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+                "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, local-national status, gender and nationality are filled only where the connection holds their scopes"
               } ]
             },
             "fullName" : {
@@ -2701,9 +2721,14 @@
                   "type" : [ "string", "null" ],
                   "description" : "Their LinkedIn profile"
                 },
+                "localNational" : {
+                  "type" : [ "string", "null" ],
+                  "description" : "Whether they count towards a Gulf localisation quota, as the team confirmed it; null where not confirmed. Null unless the key holds candidates.demographics:read",
+                  "enum" : [ "uae_national", "ksa_national", "other_gcc_national", "not_local_national", null ]
+                },
                 "nationality" : {
                   "type" : [ "string", "null" ],
-                  "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+                  "description" : "Their citizenship, an ISO 3166-1 alpha-2 country code. Null unless the key holds candidates.demographics:read"
                 },
                 "outOfProcess" : {
                   "type" : "boolean",
@@ -2767,10 +2792,10 @@
                   "description" : "Years of experience"
                 }
               },
-              "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
-              "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+              "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "localNational", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+              "description" : "An executive a position has mapped. Seniority, local-national status, nationality, gender and years of experience are null until a person has recorded or confirmed them; local-national status, nationality and gender are also null unless the key holds candidates.demographics:read"
             }, {
-              "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+              "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, local-national status, gender and nationality are filled only where the connection holds their scopes"
             } ]
           },
           "fullName" : {
@@ -3283,9 +3308,14 @@
                     "type" : [ "string", "null" ],
                     "description" : "Their LinkedIn profile"
                   },
+                  "localNational" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "Whether they count towards a Gulf localisation quota, as the team confirmed it; null where not confirmed. Null unless the key holds candidates.demographics:read",
+                    "enum" : [ "uae_national", "ksa_national", "other_gcc_national", "not_local_national", null ]
+                  },
                   "nationality" : {
                     "type" : [ "string", "null" ],
-                    "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+                    "description" : "Their citizenship, an ISO 3166-1 alpha-2 country code. Null unless the key holds candidates.demographics:read"
                   },
                   "outOfProcess" : {
                     "type" : "boolean",
@@ -3349,10 +3379,10 @@
                     "description" : "Years of experience"
                   }
                 },
-                "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
-                "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+                "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "localNational", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+                "description" : "An executive a position has mapped. Seniority, local-national status, nationality, gender and years of experience are null until a person has recorded or confirmed them; local-national status, nationality and gender are also null unless the key holds candidates.demographics:read"
               }, {
-                "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+                "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, local-national status, gender and nationality are filled only where the connection holds their scopes"
               } ]
             },
             "fullName" : {
@@ -4309,9 +4339,14 @@
               "type" : [ "string", "null" ],
               "description" : "Their LinkedIn profile"
             },
+            "localNational" : {
+              "type" : [ "string", "null" ],
+              "description" : "Whether they count towards a Gulf localisation quota, as the team confirmed it; null where not confirmed. Null unless the key holds candidates.demographics:read",
+              "enum" : [ "uae_national", "ksa_national", "other_gcc_national", "not_local_national", null ]
+            },
             "nationality" : {
               "type" : [ "string", "null" ],
-              "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+              "description" : "Their citizenship, an ISO 3166-1 alpha-2 country code. Null unless the key holds candidates.demographics:read"
             },
             "outOfProcess" : {
               "type" : "boolean",
@@ -4375,10 +4410,10 @@
               "description" : "Years of experience"
             }
           },
-          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
-          "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+          "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "localNational", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+          "description" : "An executive a position has mapped. Seniority, local-national status, nationality, gender and years of experience are null until a person has recorded or confirmed them; local-national status, nationality and gender are also null unless the key holds candidates.demographics:read"
         }, {
-          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+          "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, local-national status, gender and nationality are filled only where the connection holds their scopes"
         } ]
       },
       "fullName" : {
@@ -4821,9 +4856,14 @@
                     "type" : [ "string", "null" ],
                     "description" : "Their LinkedIn profile"
                   },
+                  "localNational" : {
+                    "type" : [ "string", "null" ],
+                    "description" : "Whether they count towards a Gulf localisation quota, as the team confirmed it; null where not confirmed. Null unless the key holds candidates.demographics:read",
+                    "enum" : [ "uae_national", "ksa_national", "other_gcc_national", "not_local_national", null ]
+                  },
                   "nationality" : {
                     "type" : [ "string", "null" ],
-                    "description" : "Their nationality group. Null unless the key holds candidates.demographics:read"
+                    "description" : "Their citizenship, an ISO 3166-1 alpha-2 country code. Null unless the key holds candidates.demographics:read"
                   },
                   "outOfProcess" : {
                     "type" : "boolean",
@@ -4887,10 +4927,10 @@
                     "description" : "Years of experience"
                   }
                 },
-                "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
-                "description" : "An executive a position has mapped. Seniority, nationality, gender and years of experience are null until a person has recorded or confirmed them; nationality and gender are also null unless the key holds candidates.demographics:read"
+                "required" : [ "addedAt", "career", "city", "companyId", "companyName", "compensation", "contacts", "country", "education", "fullName", "gender", "id", "languages", "linkedinUrl", "localNational", "nationality", "outOfProcess", "personId", "pipelineStage", "seniority", "skills", "status", "statusLabel", "summary", "title", "yearsExperience" ],
+                "description" : "An executive a position has mapped. Seniority, local-national status, nationality, gender and years of experience are null until a person has recorded or confirmed them; local-national status, nationality and gender are also null unless the key holds candidates.demographics:read"
               }, {
-                "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, gender and nationality are filled only where the connection holds their scopes"
+                "description" : "Every field of the executive; present only with response_format=detailed. Its contacts, compensation, local-national status, gender and nationality are filled only where the connection holds their scopes"
               } ]
             },
             "fullName" : {

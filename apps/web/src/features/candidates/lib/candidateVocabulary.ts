@@ -1,5 +1,11 @@
 import { SENIORITY_TOKENS } from "../../../lib/seniority";
-import type { CandidateGender, CandidateMobility, CandidateSeniority, CandidateSource } from "../api/types";
+import type {
+  CandidateGender,
+  CandidateMobility,
+  CandidateSeniority,
+  CandidateSource,
+  LocalNational,
+} from "../api/types";
 
 /**
  * The wire tokens are what a consultant writes, so they are also the labels. The ladder itself is
@@ -15,23 +21,21 @@ export const CANDIDATE_SENIORITIES: CandidateSeniority[] = SENIORITY_TOKENS;
 export { NOTICE_PERIODS as CANDIDATE_NOTICE_PERIODS } from "../../../lib/noticePeriod";
 
 /**
- * The eleven groups a mandate counts nationality in, in the order the firm lists them. The label is
- * the stored value. A row may still hold something else — a spreadsheet states whatever it states —
- * and the report folds that into one of these when it reads it.
+ * Local-national status as the Background section offers it (`Position.dc.html`'s LOCAL_NATIONAL). Its blank, Not
+ * confirmed, is what no report counts; Not a local national is a status somebody confirmed.
  */
-export const CANDIDATE_NATIONALITIES: string[] = [
-  "Western expat",
-  "South Asian",
-  "Asian",
-  "Arab expat, non-GCC",
-  "Other expat",
-  "Saudi",
-  "Emirati",
-  "Qatari",
-  "Kuwaiti",
-  "Omani",
-  "Bahraini",
+export const LOCAL_NATIONALS: { value: LocalNational; label: string }[] = [
+  { value: "uae_national", label: "UAE national" },
+  { value: "ksa_national", label: "KSA national" },
+  { value: "other_gcc_national", label: "Other GCC national" },
+  { value: "not_local_national", label: "Not a local national" },
 ];
+
+export const LOCAL_NATIONAL_UNSET = "Not confirmed";
+
+export function localNationalLabel(status: LocalNational | null): string | null {
+  return LOCAL_NATIONALS.find((option) => option.value === status)?.label ?? null;
+}
 
 /**
  * Gender as it reads on screen. Absent is not a fourth value: a profile with nothing recorded shows

@@ -37,6 +37,10 @@ public interface CandidateRepository extends JpaRepository<Candidate, UUID>, Jpa
             + "where c.projectId = :projectId and c.id in :ids")
     List<CandidateAttribution> findAttributionByProjectIdAndIdIn(UUID projectId, Collection<UUID> ids);
 
+    /** A page of one mandate's rows with their people, for a read that needs only the person's own columns. */
+    @Query("select c from Candidate c join fetch c.person where c.projectId = :projectId and c.id in :ids")
+    List<Candidate> findWithPersonByProjectIdAndIdIn(UUID projectId, Collection<UUID> ids);
+
     long countByProjectId(UUID projectId);
 
     /** Named rows of one mandate. */

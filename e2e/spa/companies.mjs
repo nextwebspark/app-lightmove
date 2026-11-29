@@ -326,7 +326,8 @@ try {
     const drawer = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Add executive" }) });
     await drawer.getByLabel("Full name").fill(NADIA);
     await drawer.getByLabel("Title").fill("Chief Commercial Officer");
-    await drawer.getByLabel("Nationality").selectOption("Emirati");
+    await drawer.getByLabel("Local national").selectOption("uae_national");
+    await drawer.getByLabel("Nationality").selectOption("AE");
     await drawer.getByLabel("Gender").selectOption("female");
     await shot("add-executive-form");
     await drawer.getByRole("button", { name: "Add executive", exact: true }).click();
@@ -336,12 +337,13 @@ try {
     const seen = await until(async () => (await gridRows()).some((cells) => cells[nameAt] === BEACON && cells[execAt] === NADIA), true);
     check("C4.1", "the slot opens the executive drawer and saving adds a grid line at that company", true, seen);
   });
-  await step("C4.2", "the executive is a row at that company with the gender and nationality group chosen", async () => {
+  await step("C4.2", "the executive is a row at that company with the background chosen, through its own door", async () => {
     nadiaId = sql(`SELECT c.id FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.project_id = '${PROJECT}' AND p.full_name = '${q(NADIA)}'`);
-    check("C4.2", "the executive is a row at that company with the gender and nationality group chosen",
-      `${BEACON_ID}|FEMALE|Emirati|MANUAL|Chief Commercial Officer`,
-      sql(`SELECT c.triage_company_id || '|' || p.gender || '|' || p.nationality || '|' || c.source || '|' || p.title
-           FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.id = '${nadiaId}'`));
+    check("C4.2", "the executive is a row at that company with the background chosen, through its own door",
+      `${BEACON_ID}|FEMALE|AE|UAE_NATIONAL|MANUAL|Chief Commercial Officer`,
+      await until(() => sql(`SELECT c.triage_company_id || '|' || p.gender || '|' || p.nationality || '|' || p.local_national || '|' || c.source || '|' || p.title
+           FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.id = '${nadiaId}'`),
+        `${BEACON_ID}|FEMALE|AE|UAE_NATIONAL|MANUAL|Chief Commercial Officer`));
   });
   await step("C4.3", "the Beacon line no longer offers the empty Add executive slot", async () => {
     check("C4.3", "the Beacon line no longer offers the empty Add executive slot", 0,

@@ -51,7 +51,8 @@ class CandidateToolsTest {
     @Test
     void theSummaryTheModelReadsCarriesNoContactPayOrCustomField() {
         assertThat(Arrays.stream(MappedExecutiveSummary.class.getRecordComponents()).map(c -> c.getName()))
-                .doesNotContain("contacts", "compensation", "customFields", "nationality", "gender", "email");
+                .doesNotContain("contacts", "compensation", "customFields", "localNational", "nationality", "gender",
+                        "email");
     }
 
     @Test

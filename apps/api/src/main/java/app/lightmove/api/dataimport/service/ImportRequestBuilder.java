@@ -77,8 +77,6 @@ class ImportRequestBuilder {
                 overlay(RowValues.linkedinProfile(fields.field(CANDIDATE_LINKEDIN)), held, CandidateResponse::linkedinUrl),
                 overlay(RowValues.text(fields.field(CANDIDATE_COUNTRY), 100), held, CandidateResponse::locationCountry),
                 overlay(RowValues.text(fields.field(CANDIDATE_CITY), 100), held, CandidateResponse::locationCity),
-                overlay(RowValues.text(fields.field(CANDIDATE_NATIONALITY), 100), held, CandidateResponse::nationality),
-                overlay(RowValues.gender(fields.field(CANDIDATE_GENDER)), held, CandidateResponse::gender),
                 overlay(yearsExperienceOf(fields), held, CandidateResponse::yearsExperience),
                 overlay(RowValues.text(fields.field(CANDIDATE_SUMMARY), 4000), held, CandidateResponse::summary),
                 // Filed as a shared note, never read back: the same words are not filed twice.

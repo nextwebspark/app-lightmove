@@ -424,7 +424,8 @@ public class PrivacyPageService {
                 || !person.expectations().isUnknown()) {
             categories.add("compensation");
         }
-        if (person.getNationality() != null || person.getGender() != null || person.getYearsExperience() != null) {
+        if (person.getLocalNational() != null || person.getNationality() != null || person.getGender() != null
+                || person.getYearsExperience() != null) {
             categories.add("background");
         }
         MapSqlParameterSource byPerson = new MapSqlParameterSource("personId", person.getId());

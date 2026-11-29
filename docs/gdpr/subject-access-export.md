@@ -40,7 +40,8 @@ for that data in a form they can take elsewhere (Art. 20). Part of epic #917.
   position's own columns.
 
 Rows are read whole (`RowSnapshotReader`, `SELECT *`), so a column a later migration adds is exported without
-anyone listing it. Each contributor names the few columns it **withholds**, all of them machinery rather than
+anyone listing it. V264's `local_national` leaves this way in the `person` section, beside `nationality` (an
+ISO code since V264) and `gender`. Each contributor names the few columns it **withholds**, all of them machinery rather than
 information about the person:
 - row versions and `workspace_id`;
 - storage keys and lookup keys derived from a value already exported (`value_key`, `name_key`, `title_key`);

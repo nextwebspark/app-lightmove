@@ -3,10 +3,12 @@ package app.lightmove.api.report.dto;
 import java.util.List;
 
 /**
- * Chapter four. Gender is counted as the row holds it, so a pool with nothing on file reads as
- * unmeasured; {@code genderWithoutLevel} keeps captured executives, who arrive without a level, counted.
+ * Chapter four, from recorded values only (#1468) and under {@code SmallGroups}' rule: every total counts shown groups
+ * alone, and a held-back group is a bare headcount. {@code genderWithoutLevel} is null while it is held back.
  */
-public record DiversityDto(List<String> levels, List<NationalityRowDto> nationalities,
-                           int unknownNationality, long gccNationals,
-                           List<GenderLevelRowDto> genderByLevel, GenderSplitDto genderWithoutLevel,
-                           int genderUnrecorded) {}
+public record DiversityDto(List<String> levels, int smallestGroup, String otherGroupLabel,
+                           LocalNationalSplitDto localNationals, List<LocalNationalLevelDto> localNationalByLevel,
+                           int localNationalHeldBack, List<NationalityRowDto> nationalities,
+                           int nationalityUnrecorded, int nationalityHeldBack, List<GenderLevelRowDto> genderByLevel,
+                           GenderSplitDto genderRecorded, GenderSplitDto genderWithoutLevel, int genderUnrecorded,
+                           int genderHeldBack) {}

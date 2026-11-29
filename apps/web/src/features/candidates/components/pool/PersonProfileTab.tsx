@@ -2,9 +2,16 @@ import { CollapsibleSection } from "../../../../components/ui/CollapsibleSection
 import { DetailGrid, DetailTile } from "../../../../components/ui/DetailList";
 import { formatInstantDate } from "../../../../lib/format";
 import type { PersonRecord } from "../../api/types";
-import { CANDIDATE_SOURCE_STYLES, candidateGenderLabel } from "../../lib/candidateVocabulary";
+import { useCountries } from "../../../../lib/countries";
+import {
+  CANDIDATE_SOURCE_STYLES,
+  candidateGenderLabel,
+  LOCAL_NATIONAL_UNSET,
+  localNationalLabel,
+} from "../../lib/candidateVocabulary";
 import { compensationFoldSummary } from "../../lib/profileFolds";
 import type { ProfileSection, useProfileSections } from "../../lib/useProfileSections";
+import { BackgroundStaffNote } from "../CandidateFieldGroups";
 import { CareerTimeline } from "../CareerTimeline";
 import { CompensationSummary } from "../CompensationSummary";
 import { ClampedText } from "../ProfileParts";
@@ -22,7 +29,11 @@ export function PersonProfileTab({
   sections: ReturnType<typeof useProfileSections>;
 }) {
   const fold = (id: ProfileSection) => ({ id, open: sections.isOpen(id), onToggle: () => sections.toggle(id) });
-  const background = [person.seniority, person.nationality, candidateGenderLabel(person.gender),
+  const { countries } = useCountries();
+  const nationality = person.nationality
+    ? (countries.find((country) => country.code === person.nationality)?.name ?? person.nationality)
+    : null;
+  const background = [person.seniority, nationality, candidateGenderLabel(person.gender),
     person.yearsExperience != null ? `${person.yearsExperience} years` : null].filter(Boolean);
   const current = person.career[0];
 
@@ -59,13 +70,19 @@ export function PersonProfileTab({
         <div className="pb-3">
           <DetailGrid>
             <DetailTile label="Seniority" value={person.seniority} />
-            <DetailTile label="Nationality" value={person.nationality} />
-            <DetailTile label="Gender" value={candidateGenderLabel(person.gender)} />
+            <DetailTile
+              label="Local national"
+              value={localNationalLabel(person.localNational)}
+              emptyLabel={LOCAL_NATIONAL_UNSET}
+            />
+            <DetailTile label="Nationality" value={nationality} emptyLabel="Not recorded" />
+            <DetailTile label="Gender" value={candidateGenderLabel(person.gender)} emptyLabel="Not recorded" />
             <DetailTile
               label="Experience"
               value={person.yearsExperience != null ? `${person.yearsExperience} years` : null}
             />
           </DetailGrid>
+          <BackgroundStaffNote className="mt-3" />
         </div>
       </CollapsibleSection>
       <CollapsibleSection

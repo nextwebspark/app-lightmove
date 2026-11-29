@@ -549,12 +549,26 @@ step rail, the chapter kept in the URL (`?chapter=`), and its mockup is the `rep
 the code has: the old app names (`panel`, `amber`, `sky`, …) are gone from both apps, and an unset
 theme opens dark. It states only what the rows carry: a candidate's
 status but no pipeline outcome, and a package in another currency is counted rather than converted.
-**Gender (V56) is recorded on a candidate by a person — the AI never proposes one (#1468)** — the
-chapter divides by the executives who have one on file, not by the headcount, so a mandate nobody has
-recorded reads as unmeasured rather than as a pool of one gender. **The AI on an executive** is ungrounded
+**Background — local-national status, citizenship and gender (V56, V264) — is the team's record, never a guess
+(#1468)**, read and saved only on its own staff-only door (`GET`/`PUT …/candidates/{id}/background`, `WORK_EXECUTE`,
+`PersonBackgroundService`, optimistic on the person's `version`) and never on `CandidateResponse`, the profile save,
+a grid column or a tile a client sees; the Candidates drawer, staff-only, reads it on `PersonRecordResponse`. The
+Diversity chapter counts it through `PersonBackgroundService.confirmedOf` only, aggregate-only: localisation KPIs and
+the feasibility checker from local-national status (Not confirmed counted on neither side), the nationality mix as
+citizenship by country, gender by level divided by the executives who have one on file. A client seat reads it
+beside every name and level, so one rule, `SmallGroups.tooSmallToShow` (any cell of 1 or 2, Not confirmed a cell
+too), holds for the report and the dashboard alike: a level, the executives at no level or a citizenship that fails
+it folds into "Other / fewer than 3" with the others that fail, and a fold that still fails is held back — a bare
+headcount, counted in no total (`DemographicGroups`). Every total adds up shown cells only, so no subtraction gives a
+held-back group back. A talent hub's GCC and female shares count only levels shown alone, need every level's cell
+inside the hub to pass, and are null otherwise; what the shown hubs leave must pass per level too, or the smallest
+shown hub is held back with it. Pay by local-national status is two server-side medians, sent only once both sides
+hold five disclosures and to staff only: a client reads every disclosure by name, and a median of an odd count is one
+of those packages. A named disclosure carries no background. **The AI on an executive** is ungrounded
 Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher`) and
 the assessment draft (above). **No AI infers a nationality, an origin or a gender (#1468, counsel C1/C2):** the
-nationality classifier is gone, the background call proposes neither, and V263 cleared every value the AI had left.
+nationality classifier is gone, the background call proposes neither, and V263 (repeated at the head of V264) cleared
+every value the AI had left.
 **What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds two
 switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Draft assessments with AI and
 AI-enrich on capture. Off, Assess with AI is `AI_ASSESSMENT_DISABLED` and the worker below runs nothing. Workspaces
@@ -597,11 +611,10 @@ the one copy of the email and phone patterns, which `PositionDocumentRedactor` u
 and number out of the About, the notes, the transcripts and
 the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person, so it is
 staff-only — `GET …/candidates/{id}/assessment`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
-client seat reads; a filled seniority, like gender, is a mapping fact and is. **Nationality is counted
-in eleven groups** — the Gulf six by name, and everyone else as Western expat (all of Europe, the east
-included), South Asian, Asian (East and South-East), Arab expat, non-GCC, or Other expat (any country
-no other group claims): the drawer offers exactly those eleven and stores the label, while a spreadsheet's "Egyptian" is folded into its group by `report` at read
-time and never rewritten. **A notice period is one of five** — None, 1, 2, 3 or 6 months — on both halves
+client seat reads; a filled seniority is a mapping fact and is. **Nationality is citizenship**, an ISO 3166-1
+alpha-2 code picked from the served country catalog (V264 retired the eleven origin groups); a spreadsheet's
+"Egyptian" is read as `EG` (`Nationalities`, `data/nationality-demonyms.json`) and an unreadable cell is left out
+and listed. **A notice period is one of five** — None, 1, 2, 3 or 6 months — on both halves
 of a mandate: the brief keeps the months as its own `noticeValue`/`noticeUnit` pair and an executive keeps
 the option's label, neither column narrowed to them, so a brief already stating ninety days and a row
 imported as "negotiable" stay offered as recorded rather than being cleared. An import that cannot fold a
