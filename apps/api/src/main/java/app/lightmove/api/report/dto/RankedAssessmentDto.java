@@ -14,7 +14,7 @@ public record RankedAssessmentDto(
         Instant updatedAt,
         Instant reviewedAt,
         String reviewedByName,
-        double baselineOverall,
+        int baselineOverall,
         int scoredCount,
         int criteriaCount,
         int retiredCount,

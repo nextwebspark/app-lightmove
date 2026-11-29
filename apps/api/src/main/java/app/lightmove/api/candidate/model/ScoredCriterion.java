@@ -15,10 +15,10 @@ public record ScoredCriterion(
         String name,
         String description,
         int weight,
-        double weightInPanel,
-        double maxPoints,
+        int weightInPanel,
+        int maxPoints,
         Integer score,
-        double points,
+        int points,
         String evidence,
         List<EvidenceSource> sources,
         boolean insufficientEvidence

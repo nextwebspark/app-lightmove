@@ -719,7 +719,7 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isOk())
                 .andReturn());
         assertThat(scorecard.get("status").asText()).isEqualTo("draft");
-        assertThat(scorecard.get("overall").asDouble()).isEqualTo(28.8);
+        assertThat(scorecard.get("overall").asInt()).as("8 of 10 on 36 points, in whole points").isEqualTo(29);
         JsonNode treasury = scorecard.get("panels").get(0).get("criteria").get(0);
         assertThat(treasury.get("score").asInt()).isEqualTo(8);
         assertThat(treasury.get("evidence").asText()).isEqualTo("Ran group treasury at a listed dairy.");
