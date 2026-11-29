@@ -2103,6 +2103,7 @@ describe("CandidateDrawer", () => {
 
   describe("assessment", () => {
     const criterion = (panel: "technical" | "behavioural", name: string, weight: number, maxPoints: number) => ({
+      key: `${panel.toUpperCase()}:${name.toLowerCase()}`,
       panel,
       name,
       description: panel === "technical" ? "Treasury at group scale" : null,

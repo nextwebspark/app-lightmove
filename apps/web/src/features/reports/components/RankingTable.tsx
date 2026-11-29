@@ -12,7 +12,7 @@ import { layoutColumnsOf, useGridLayout } from "../../../lib/useGridLayout";
 import type { GridSort } from "../../../lib/useGridSort";
 import { CandidateAvatar } from "../../candidates/components/CandidateAvatar";
 import type { RankedRow } from "../lib/ranking";
-import { oneDecimal, rankShiftLabel, signedPoints } from "../lib/rankingWording";
+import { rankShiftLabel, signedPoints, wholeNumber } from "../lib/rankingWording";
 
 interface RankingTableMeta {
   projectId: string;
@@ -49,7 +49,7 @@ const columns = helper.columns([
     header: "Baseline",
     enableHiding: false,
     meta: { share: 1, min: 76, sortKind: "number" },
-    cell: (info) => <span className={cn(NUMBER_CELL, "text-u-text2")}>{oneDecimal(info.row.original.baselineTotal)}</span>,
+    cell: (info) => <span className={cn(NUMBER_CELL, "text-u-text2")}>{wholeNumber(info.row.original.baselineTotal)}</span>,
   }),
   helper.accessor((row) => row.total, {
     id: "scenario",
@@ -57,7 +57,7 @@ const columns = helper.columns([
     enableHiding: false,
     meta: { share: 1, min: 80, sortKind: "number" },
     cell: (info) => (
-      <span className={cn(NUMBER_CELL, "font-semibold text-u-inferred")}>{oneDecimal(info.row.original.total)}</span>
+      <span className={cn(NUMBER_CELL, "font-semibold text-u-inferred")}>{wholeNumber(info.row.original.total)}</span>
     ),
   }),
   helper.accessor((row) => row.rankShift, {
@@ -72,7 +72,7 @@ const columns = helper.columns([
     header: "Score shift",
     enableHiding: false,
     meta: { share: 1, min: 88, sortKind: "number" },
-    cell: (info) => <span className={cn(NUMBER_CELL, "text-u-text2")}>{signedPoints(info.row.original.scoreShift)}</span>,
+    cell: (info) => <span className={cn(NUMBER_CELL, "text-u-text2")}>{signedPoints(Math.round(info.row.original.total) - Math.round(info.row.original.baselineTotal))}</span>,
   }),
 ]);
 
@@ -303,7 +303,7 @@ function RankingCard({ row, checkbox, meta }: { row: RankedRow; checkbox: ReactN
         <CandidateCell row={row} meta={meta} />
       </div>
       <div className="flex flex-col items-end gap-0.5">
-        <span className={cn(NUMBER_CELL, "font-semibold text-u-inferred")}>{oneDecimal(row.total)}</span>
+        <span className={cn(NUMBER_CELL, "font-semibold text-u-inferred")}>{wholeNumber(row.total)}</span>
         <RankShift shift={row.rankShift} />
       </div>
     </div>

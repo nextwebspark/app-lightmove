@@ -23,7 +23,7 @@ const STEP = 5;
 /** Tighter than a report card's gutter: the column beside the ranking is narrow, and the ranking wants the width. */
 const WEIGHTING_PANEL = "p-4 sm:p-4";
 
-const formatPercent = (value: number) => `${Math.round(value * 10) / 10}%`;
+const formatPercent = (value: number) => `${Math.round(value)}%`;
 
 interface WeightingProps {
   criteria: readonly RankingCriterion[];
@@ -73,7 +73,7 @@ export function GroupWeighting({ criteria, baseline, weighting, onChange }: Weig
         />
         <div className="text-meta text-u-text2">
           {splitMoves
-            ? `Overall = 10 × (${(technical / 100).toFixed(2)} × Technical + ${((100 - technical) / 100).toFixed(2)} × Behavioural)`
+            ? `Overall = 10 × (${technical}% × Technical + ${100 - technical}% × Behavioural)`
             : "The brief scores one group of competencies, so the split moves nothing."}
         </div>
       </div>

@@ -115,7 +115,7 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
         <div className="min-w-24 flex-1">
           <div className="type-micro-label font-mono text-u-text3">Overall score</div>
           <div className="mt-0.5 flex items-baseline gap-1.5">
-            <span className="type-figure text-u-text">{formatPoints(tally.overall)}</span>
+            <span className="type-figure text-u-text">{tally.overall}</span>
             <span className="text-note text-u-text3">/ 100</span>
           </div>
         </div>
@@ -128,7 +128,7 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
               </div>
               <div className="mt-0.5 flex items-baseline gap-1">
                 <span className={cn("text-lead font-semibold", PANEL_LOOK[panel.panel].text)}>
-                  {formatPoints(panel.points)}
+                  {panel.points}
                 </span>
                 <span className="font-mono text-meta text-u-text3">/{panel.share}</span>
               </div>
@@ -198,10 +198,10 @@ function PanelSection({ panel, editor }: { panel: LivePanel; editor: ScorecardEd
         </span>
         <span className="flex items-baseline gap-1">
           <span className={cn("text-body font-semibold", look.text)}>
-            {panel.average === null ? "—" : panel.average.toFixed(1)}
+            {panel.average ?? "—"}
           </span>
           <span className="font-mono text-meta text-u-text3">
-            /10 avg · {formatPoints(panel.points)}/{panel.share} pts
+            /10 avg · {panel.points}/{panel.share} pts
           </span>
         </span>
       </div>
@@ -257,7 +257,7 @@ function CriterionRow({
           )}
         </button>
         <span className="flex w-14 flex-none flex-col items-center">
-          <span className={cn("font-mono text-meta font-medium", look.text)}>{Math.round(criterion.weightInPanel)}%</span>
+          <span className={cn("font-mono text-meta font-medium", look.text)}>{criterion.weightInPanel}%</span>
           <span className="text-eyebrow text-u-text3">in group</span>
         </span>
         <ScoreStepper
@@ -269,9 +269,9 @@ function CriterionRow({
         />
         <span className="flex w-14 flex-none flex-col items-end">
           <span className={cn("font-mono text-note font-semibold", score === null ? "text-u-text3" : look.text)}>
-            {score === null ? "—" : formatPoints(criterion.points)}
+            {score === null ? "—" : criterion.points}
           </span>
-          <span className="font-mono text-eyebrow text-u-text3">/{formatPoints(criterion.maxPoints)}</span>
+          <span className="font-mono text-eyebrow text-u-text3">/{criterion.maxPoints}</span>
         </span>
       </div>
       <EvidenceStrip lacksEvidence={lacksEvidence} sources={editor.sourcesOf(key)} verb="score" />
@@ -609,8 +609,4 @@ function aiLineOf(editor: ScorecardEditor, aiDraftedAt: string | null): string {
   return aiDraftedAt
     ? `AI drafted ${formatInstantDate(aiDraftedAt)} · it never changes a score or section you wrote`
     : "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone";
-}
-
-function formatPoints(points: number): string {
-  return Number.isInteger(points) ? String(points) : points.toFixed(1);
 }
