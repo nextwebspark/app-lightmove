@@ -776,7 +776,7 @@ function backgroundBadge(aiInferred: ReadonlySet<CandidateBackgroundField> | und
 /** Said wherever background is read or edited: none of it reaches a client contact's view of a profile. */
 export function BackgroundStaffNote({ className }: { className?: string }) {
   return (
-    <p className={cn("flex items-center gap-1.5 font-sans text-[11.5px] text-u-text3", className)}>
+    <p className={cn("flex items-center gap-1.5 font-sans text-meta text-u-text3", className)}>
       <Icon d={ICONS.lock} size={12} className="flex-none" />
       Background stays with your team — client contacts never see it on a profile.
     </p>

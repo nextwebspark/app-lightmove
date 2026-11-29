@@ -461,7 +461,7 @@ export function ImportSpreadsheetDialog({
                 {summary.rowWarnings.map((warning, index) => (
                   <li
                     key={`${warning.rowNumber}-${index}`}
-                    className="flex gap-2 border-b border-u-border px-2.5 py-1.5 font-mono text-[11.5px] text-u-text3 last:border-b-0"
+                    className="flex gap-2 border-b border-u-border px-2.5 py-1.5 font-mono text-meta text-u-text3 last:border-b-0"
                   >
                     <span className="flex-none text-u-text2">Row {warning.rowNumber}</span>
                     <span className="min-w-0 flex-1">{warning.message}</span>
