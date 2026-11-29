@@ -2,27 +2,36 @@ package app.lightmove.api.confidentialreport.dto;
 
 import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
 import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * A candidate's confidential report for one position: {@code status} {@code none} until one is started, the draft once
- * there is one, and the person document it was created as.
+ * there is one, the person document it was created as and what that document's PDF carries after its last page.
  */
 public record ConfidentialReportResponse(String status, String failure, String template, UUID cvVersionId,
                                          Long version, ConfidentialReportDraftResponse draft, UUID documentId,
-                                         Instant updatedAt) {
+                                         List<ReportAttachmentResponse> attachments, Instant updatedAt) {
 
     public static final String NONE = "none";
 
     public static ConfidentialReportResponse none() {
-        return new ConfidentialReportResponse(NONE, null, null, null, null, null, null, null);
+        return new ConfidentialReportResponse(NONE, null, null, null, null, null, null, List.of(), null);
     }
 
-    public static ConfidentialReportResponse of(CandidateConfidentialReport report) {
+    /** {@code onFile} are the pinned versions not deleted since. */
+    public static ConfidentialReportResponse of(CandidateConfidentialReport report, Set<UUID> onFile) {
         return new ConfidentialReportResponse(report.getStatus().value(),
                 report.getFailure() == null ? null : report.getFailure().value(), report.getTemplate().value(),
                 report.getCvVersionId(), report.getVersion(),
                 report.getDraft() == null ? null : ConfidentialReportDraftResponse.of(report.getDraft()),
-                report.getPersonDocumentId(), report.getUpdatedAt());
+                report.getPersonDocumentId(),
+                report.getAttachments().stream()
+                        .map(attachment -> new ReportAttachmentResponse(attachment.documentId(),
+                                attachment.versionId(), attachment.fileName(),
+                                onFile.contains(attachment.versionId())))
+                        .toList(),
+                report.getUpdatedAt());
     }
 }

@@ -359,6 +359,22 @@ public enum ErrorCode {
     /** A created report is a document on file; its draft is edited and created again, never discarded. */
     CONFIDENTIAL_REPORT_ALREADY_CREATED(HttpStatus.CONFLICT, "This report has been created and is in Documents"),
 
+    /** An attached PDF with a password: it cannot be appended untouched. {@code documentId} names which. */
+    CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED(HttpStatus.UNPROCESSABLE_CONTENT,
+            "An attached PDF is password-protected, so it can't be added to the report's PDF"),
+
+    /** An attachment over the pages one may add ({@code ReportPdfBinder}). {@code documentId} names which. */
+    CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT,
+            "An attached document has more pages than a report's PDF can carry"),
+
+    /** An attachment that could not be read as the PDF or image it was filed as. {@code documentId} names which. */
+    CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE(HttpStatus.UNPROCESSABLE_CONTENT,
+            "An attached document could not be read"),
+
+    /** The attachments together are more pages or bytes than one PDF carries. */
+    CONFIDENTIAL_REPORT_PDF_TOO_LARGE(HttpStatus.UNPROCESSABLE_CONTENT,
+            "With these attachments the report's PDF would be too large"),
+
     /** Tags are unique per workspace whatever their case. */
     CANDIDATE_TAG_EXISTS(HttpStatus.CONFLICT, "Your team already has that tag"),
 

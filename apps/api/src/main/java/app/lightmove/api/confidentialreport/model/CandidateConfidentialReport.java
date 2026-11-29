@@ -9,6 +9,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -79,6 +80,11 @@ public class CandidateConfidentialReport extends BaseEntity {
     @Column(name = "ai_wrote_evaluation", nullable = false)
     private boolean aiWroteEvaluation;
 
+    /** What the filed document's PDF carries: pinned at Create, kept through a new draft until the next Create. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "attachments", nullable = false, columnDefinition = "jsonb")
+    private List<ReportAttachment> attachments = List.of();
+
     public static CandidateConfidentialReport queued(UUID workspaceId, UUID projectId, UUID personId,
                                                      UUID candidateId, ReportTemplateKind template,
                                                      @Nullable UUID cvVersionId, UUID requestedBy,
@@ -142,18 +148,23 @@ public class CandidateConfidentialReport extends BaseEntity {
     }
 
     /** The draft stays, for Edit and re-create. */
-    public void created(ReportDraft settled, UUID documentId) {
+    public void created(ReportDraft settled, UUID documentId, List<ReportAttachment> carried) {
         this.draft = settled;
         this.personDocumentId = documentId;
+        this.attachments = List.copyOf(carried);
         this.status = ReportStatus.CREATED;
         this.failure = null;
         this.claimToken = null;
     }
 
-    /** A Create a new draft overtook: the new draft stays, and the next Create adds to this document. */
-    public void filedAs(UUID documentId) {
+    /**
+     * A Create a new draft overtook: the new draft stays, and the next Create adds to this document. The version just
+     * filed is the document's latest, so its attachments are the ones its PDF carries.
+     */
+    public void filedAs(UUID documentId, List<ReportAttachment> carried) {
         if (personDocumentId == null) {
             this.personDocumentId = documentId;
         }
+        this.attachments = List.copyOf(carried);
     }
 }

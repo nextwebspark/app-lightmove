@@ -51,8 +51,9 @@ class ConfidentialReportServiceTest {
     private final CandidateService candidates = mock(CandidateService.class);
     private final ConfidentialReportFiler filer = mock(ConfidentialReportFiler.class);
     private final ConfidentialReportService service = new ConfidentialReportService(reports, candidates,
-            mock(PersonDocumentService.class), filer, mock(WorkspaceAiControlsReader.class),
-            mock(LlmBudgetGuard.class), mock(FairUseGuard.class), mock(AuditService.class, RETURNS_DEEP_STUBS),
+            mock(PersonDocumentService.class), filer, mock(ReportAttachments.class),
+            mock(WorkspaceAiControlsReader.class), mock(LlmBudgetGuard.class), mock(FairUseGuard.class),
+            mock(AuditService.class, RETURNS_DEEP_STUBS),
             mock(ApplicationEventPublisher.class), new TransactionTemplate(mock(PlatformTransactionManager.class)),
             mock(EntityManager.class));
 
@@ -113,7 +114,7 @@ class ConfidentialReportServiceTest {
 
     private ConfidentialReportResponse create() {
         return service.create(USER, WORKSPACE, PROJECT, candidate.id(),
-                new ConfidentialReportDraftRequest(0L, null, null, null, null), null);
+                new ConfidentialReportDraftRequest(0L, null, null, null, null, null), null);
     }
 
     private CandidateConfidentialReport reportInReview() {

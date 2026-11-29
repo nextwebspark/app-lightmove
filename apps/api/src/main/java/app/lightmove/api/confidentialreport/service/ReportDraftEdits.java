@@ -22,7 +22,8 @@ import java.util.Objects;
 
 /**
  * The review panel's edits laid over a stored draft: a value or entry sent back unchanged keeps its source, a changed
- * one becomes the researcher's, a pick takes that alternative's.
+ * one becomes the researcher's, a pick takes that alternative's. Which attachments are the person's own is
+ * {@link ReportAttachments}'s to say.
  */
 final class ReportDraftEdits {
 
@@ -47,7 +48,9 @@ final class ReportDraftEdits {
                 edits.career() == null ? stored.career() : entries(stored.career(), edits.career()),
                 edits.education() == null ? stored.education() : entries(stored.education(), edits.education()),
                 edits.training() == null ? stored.training() : entries(stored.training(), edits.training()),
-                stored.notices());
+                stored.notices(),
+                edits.attachments() == null ? stored.attachments()
+                        : withoutNulls(edits.attachments()).stream().distinct().toList());
     }
 
     private static DraftField edited(DraftField field, DraftFieldEdit edit) {

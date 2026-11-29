@@ -67,6 +67,7 @@ class ReportSettingsIntegrationTest extends FlowTestSupport {
         assertThat(defaults.get("printLogo").isNull()).isTrue();
         assertThat(defaults.get("workspaceLogo").asBoolean()).isFalse();
         assertThat(defaults.get("pdfPreview").asBoolean()).isTrue();
+        assertThat(defaults.get("defaultAttachments").toString()).isEqualTo("[\"cv\"]");
         assertThat(defaults.get("updatedAt").isNull()).isTrue();
 
         JsonNode saved = body(mvc.perform(put(SETTINGS).header("Authorization", "Bearer " + admin)
@@ -79,11 +80,44 @@ class ReportSettingsIntegrationTest extends FlowTestSupport {
         assertThat(saved.get("accentColour").asText()).isEqualTo("#0F5C63");
         assertThat(saved.get("showCreditLine").asBoolean()).isFalse();
         assertThat(saved.get("updatedAt").isNull()).isFalse();
+        assertThat(saved.get("defaultAttachments").toString()).isEqualTo("[\"cv\"]");
         assertThat(read(admin).get("accentColour").asText()).isEqualTo("#0F5C63");
         assertThat(db.queryForObject("""
                 SELECT metadata ->> 'kind' FROM app_lm_audit_event
                 WHERE event_type = 'REPORT_BRANDING_UPDATED' AND workspace_id = ?::uuid""", String.class, workspaceId))
                 .isEqualTo("colours");
+    }
+
+    @Test
+    @DisplayName("the categories a new draft attaches are saved in their own order, and never another report")
+    void theDefaultAttachmentsAreSaved() throws Exception {
+        firm("Attachments Firm");
+
+        JsonNode saved = body(mvc.perform(put(SETTINGS).header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"accentColour":"#1F2A37","showCreditLine":true,
+                                 "defaultAttachments":["reference","cv","reference"]}"""))
+                .andExpect(status().isOk())
+                .andReturn());
+
+        assertThat(saved.get("defaultAttachments").toString()).isEqualTo("[\"cv\",\"reference\"]");
+        assertThat(db.queryForObject("SELECT default_attachments::text FROM app_lm_report_settings"
+                + " WHERE workspace_id = ?::uuid", String.class, workspaceId)).isEqualTo("[\"CV\", \"REFERENCE\"]");
+        MvcResult another = mvc.perform(put(SETTINGS).header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"accentColour":"#1F2A37","showCreditLine":true,
+                                 "defaultAttachments":["confidential_report"]}"""))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+        assertThat(body(another).toString()).contains("defaultAttachments");
+        mvc.perform(put(SETTINGS).header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"accentColour":"#0F5C63","showCreditLine":true}"""))
+                .andExpect(status().isOk());
+        assertThat(read(admin).get("defaultAttachments").toString()).isEqualTo("[\"cv\",\"reference\"]");
     }
 
     @Test

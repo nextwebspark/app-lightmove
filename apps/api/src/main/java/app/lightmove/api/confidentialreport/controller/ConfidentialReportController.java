@@ -3,6 +3,8 @@ package app.lightmove.api.confidentialreport.controller;
 import app.lightmove.api.confidentialreport.dto.ConfidentialReportDraftRequest;
 import app.lightmove.api.confidentialreport.dto.ConfidentialReportResponse;
 import app.lightmove.api.confidentialreport.dto.StartConfidentialReportRequest;
+import app.lightmove.api.confidentialreport.model.ReportFile;
+import app.lightmove.api.confidentialreport.service.ConfidentialReportPdfService;
 import app.lightmove.api.confidentialreport.service.ConfidentialReportService;
 import app.lightmove.api.core.security.model.AuthPrincipal;
 import app.lightmove.api.core.security.rbac.ProjectAction;
@@ -12,6 +14,8 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ConfidentialReportController {
 
     private final ConfidentialReportService reports;
+    private final ConfidentialReportPdfService pdfs;
 
     @GetMapping
     @RequireProjectPermission(ProjectAction.WORK_EXECUTE)
@@ -66,6 +71,16 @@ public class ConfidentialReportController {
                                              HttpServletRequest httpRequest) {
         return reports.create(principal.userId(), principal.requireWorkspaceId(), projectId, candidateId, request,
                 httpRequest);
+    }
+
+    /** The created report as a PDF, the attachments pinned at Create after its last page; the DOCX is in Documents. */
+    @GetMapping("/pdf")
+    @RequireProjectPermission(ProjectAction.WORK_EXECUTE)
+    public ResponseEntity<byte[]> pdf(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID projectId,
+                                      @PathVariable UUID candidateId, HttpServletRequest httpRequest) {
+        ReportFile pdf = pdfs.pdfOf(principal.userId(), principal.requireWorkspaceId(), projectId, candidateId,
+                httpRequest);
+        return ReportFileResponse.attachment(pdf.content(), MediaType.APPLICATION_PDF, pdf.fileName());
     }
 
     @DeleteMapping

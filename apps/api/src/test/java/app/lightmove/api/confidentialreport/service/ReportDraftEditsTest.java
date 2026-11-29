@@ -15,7 +15,9 @@ import app.lightmove.api.confidentialreport.model.ReportNarrative;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.notetaker.constant.CallSuggestionKind;
 import app.lightmove.api.notetaker.model.SuggestedValue;
+import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +34,7 @@ class ReportDraftEditsTest {
         ReportDraft edited = ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L, List.of(
                 new DraftFieldEdit("location", "Dubai, United Arab Emirates", null),
                 new DraftFieldEdit("mobility", "Open to Riyadh", null),
-                new DraftFieldEdit("noticePeriod", null, 1)), null, null, null));
+                new DraftFieldEdit("noticePeriod", null, 1)), null, null, null, null));
 
         assertThat(field(edited, DraftFieldKey.LOCATION).source()).isEqualTo(ReportSource.RECORD);
         assertThat(field(edited, DraftFieldKey.MOBILITY).source()).isEqualTo(ReportSource.YOU);
@@ -45,11 +47,11 @@ class ReportDraftEditsTest {
     @DisplayName("a disputed value left blank stays to be picked; written out, it is settled in the researcher's words")
     void aDisputeIsSettledOnlyByAChoice() {
         ConfidentialReportDraftRequest blank = new ConfidentialReportDraftRequest(0L,
-                List.of(new DraftFieldEdit("noticePeriod", "", null)), null, null, null);
+                List.of(new DraftFieldEdit("noticePeriod", "", null)), null, null, null, null);
         assertThat(ReportDraftEdits.apply(stored, blank).unsettledCount()).isEqualTo(1);
 
         ConfidentialReportDraftRequest written = new ConfidentialReportDraftRequest(0L,
-                List.of(new DraftFieldEdit("noticePeriod", "Ten weeks", null)), null, null, null);
+                List.of(new DraftFieldEdit("noticePeriod", "Ten weeks", null)), null, null, null, null);
         DraftField settled = field(ReportDraftEdits.apply(stored, written), DraftFieldKey.NOTICE_PERIOD);
         assertThat(settled.settled()).isTrue();
         assertThat(settled.source()).isEqualTo(ReportSource.YOU);
@@ -61,20 +63,35 @@ class ReportDraftEditsTest {
         ReportDraft edited = ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L, null, List.of(
                 new DraftEntryEdit(stored.career().getFirst().title(), stored.career().getFirst().text()),
                 new DraftEntryEdit("Northwind Partners", "Adviser · 2007"),
-                new DraftEntryEdit(" ", "")), null, null));
+                new DraftEntryEdit(" ", "")), null, null, null));
 
         assertThat(edited.career()).extracting(entry -> entry.source())
                 .containsExactly(ReportSource.RECORD, ReportSource.YOU);
     }
 
     @Test
+    @DisplayName("the attachments sent replace the draft's, in their order and once each; none sent keeps them")
+    void attachmentsAreReplacedWhole() {
+        UUID cv = UUID.randomUUID();
+        UUID reference = UUID.randomUUID();
+        ReportDraft ticked = stored.withAttachments(List.of(cv));
+
+        assertThat(ReportDraftEdits.apply(ticked, new ConfidentialReportDraftRequest(0L, null, null, null, null,
+                Arrays.asList(reference, null, cv, reference))).attachments()).containsExactly(reference, cv);
+        assertThat(ReportDraftEdits.apply(ticked, new ConfidentialReportDraftRequest(0L, null, null, null, null,
+                null)).attachments()).containsExactly(cv);
+        assertThat(ReportDraftEdits.apply(ticked, new ConfidentialReportDraftRequest(0L, null, null, null, null,
+                List.of())).attachments()).isEmpty();
+    }
+
+    @Test
     @DisplayName("an unknown field or an alternative that is not there is refused")
     void nonsenseIsRefused() {
         assertThatThrownBy(() -> ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L,
-                List.of(new DraftFieldEdit("salary", "lots", null)), null, null, null)))
+                List.of(new DraftFieldEdit("salary", "lots", null)), null, null, null, null)))
                 .isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L,
-                List.of(new DraftFieldEdit("noticePeriod", null, 5)), null, null, null)))
+                List.of(new DraftFieldEdit("noticePeriod", null, 5)), null, null, null, null)))
                 .isInstanceOf(ApiException.class);
     }
 
@@ -82,15 +99,15 @@ class ReportDraftEditsTest {
     @DisplayName("a position title or a name too long to name the document is refused on its own field")
     void whatNamesTheDocumentIsHeldToItsLimits() {
         assertThatThrownBy(() -> ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L,
-                List.of(new DraftFieldEdit("positionTitle", "C".repeat(161), null)), null, null, null)))
+                List.of(new DraftFieldEdit("positionTitle", "C".repeat(161), null)), null, null, null, null)))
                 .isInstanceOfSatisfying(ApiException.class, refused -> assertThat(refused.getFieldErrors())
                         .containsOnlyKeys("positionTitle"));
         assertThatThrownBy(() -> ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L,
-                List.of(new DraftFieldEdit("candidateName", "M".repeat(201), null)), null, null, null)))
+                List.of(new DraftFieldEdit("candidateName", "M".repeat(201), null)), null, null, null, null)))
                 .isInstanceOfSatisfying(ApiException.class, refused -> assertThat(refused.getFieldErrors())
                         .containsOnlyKeys("candidateName"));
         assertThat(field(ReportDraftEdits.apply(stored, new ConfidentialReportDraftRequest(0L,
-                List.of(new DraftFieldEdit("summary", "S".repeat(161), null)), null, null, null)),
+                List.of(new DraftFieldEdit("summary", "S".repeat(161), null)), null, null, null, null)),
                 DraftFieldKey.SUMMARY).value()).hasSize(161);
     }
 

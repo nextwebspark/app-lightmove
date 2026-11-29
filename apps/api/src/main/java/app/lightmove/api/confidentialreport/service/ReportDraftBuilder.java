@@ -83,7 +83,7 @@ final class ReportDraftBuilder {
                 evaluationOf(sources, narrative, NarrativePart.WORKING_STYLE),
                 evaluationOf(sources, narrative, NarrativePart.MOTIVATION));
         return new ReportDraft(fields, DraftCareer.careerOf(candidate, cv), DraftCareer.educationOf(candidate, cv),
-                DraftCareer.trainingOf(cv), noticesOf(sources, staleCv));
+                DraftCareer.trainingOf(cv), noticesOf(sources, staleCv), List.of());
     }
 
     private static Set<DraftNotice> noticesOf(ReportSources sources, boolean staleCv) {

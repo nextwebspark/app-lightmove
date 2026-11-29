@@ -1,18 +1,28 @@
 package app.lightmove.api.confidentialreport.model;
 
+import app.lightmove.api.candidate.constant.PersonDocumentCategory;
 import app.lightmove.api.confidentialreport.constant.ReportAccent;
 import app.lightmove.api.core.persistence.model.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
-/** A workspace's branding of the Standard template (V262); the defaults until an admin first saves it. */
+/**
+ * A workspace's branding of the Standard template (V262) and the documents a new draft attaches (V264); the defaults
+ * until an admin first saves it.
+ */
 @Entity
 @Table(name = "app_lm_report_settings")
 @Getter
@@ -43,12 +53,26 @@ public class ReportSettings extends BaseEntity {
     @Column(name = "print_logo_height_px")
     private @Nullable Integer printLogoHeightPx;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "default_attachments", nullable = false, columnDefinition = "jsonb")
+    private List<PersonDocumentCategory> defaultAttachments;
+
     public static ReportSettings defaultsFor(UUID workspaceId) {
         ReportSettings settings = new ReportSettings();
         settings.workspaceId = workspaceId;
         settings.accentColour = ReportAccent.DEFAULT;
         settings.showCreditLine = true;
+        settings.defaultAttachments = List.of(PersonDocumentCategory.CV);
         return settings;
+    }
+
+    /** In the order the categories are declared, whatever order they were ticked in. */
+    public Set<PersonDocumentCategory> attachedByDefault() {
+        return inDeclaredOrder(defaultAttachments);
+    }
+
+    public void attachByDefault(Set<PersonDocumentCategory> categories) {
+        this.defaultAttachments = List.copyOf(inDeclaredOrder(categories));
     }
 
     public void brand(String accentColour, boolean showCreditLine) {
@@ -84,5 +108,11 @@ public class ReportSettings extends BaseEntity {
         }
         return Optional.of(new PrintLogoFile(printLogoStorageKey, printLogoContentType, printLogoFileName,
                 printLogoWidthPx, printLogoHeightPx));
+    }
+
+    private static Set<PersonDocumentCategory> inDeclaredOrder(Collection<PersonDocumentCategory> categories) {
+        Set<PersonDocumentCategory> ordered = EnumSet.noneOf(PersonDocumentCategory.class);
+        ordered.addAll(categories);
+        return ordered;
     }
 }

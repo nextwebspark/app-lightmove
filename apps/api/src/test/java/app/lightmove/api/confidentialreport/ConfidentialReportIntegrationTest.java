@@ -14,6 +14,7 @@ import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.StubChatModel;
+import app.lightmove.api.TestPdfs;
 import app.lightmove.api.confidentialreport.service.ConfidentialReportWorker;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -21,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -28,7 +30,12 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.zip.ZipInputStream;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -250,6 +257,8 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isForbidden());
         mvc.perform(delete(reportUrl(cfo, candidate)).header("Authorization", client))
                 .andExpect(status().isForbidden());
+        mvc.perform(get(reportUrl(cfo, candidate) + "/pdf").header("Authorization", client))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -393,6 +402,75 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
         assertThat(givenUp.path("failure").asString()).isEqualTo("stoppedUnexpectedly");
     }
 
+    @Test
+    @DisplayName("the PDF carries the ticked documents after the report, each bookmarked, and leaves out one deleted")
+    void aCreatedReportsPdfCarriesItsAttachments() throws Exception {
+        firm("Attachments Report Firm", false);
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        JsonNode cv = uploaded(cfo, candidate, "Margot_CV.pdf", "cv", TestPdfs.pages(2));
+        JsonNode reference = uploaded(cfo, candidate, "Reference_Harbourline.png", "reference",
+                TestPdfs.png(800, 1100));
+        JsonNode notes = uploaded(cfo, candidate, "Call_notes.txt", "other", "Notes".getBytes(StandardCharsets.UTF_8));
+        start(cfo, candidate, null).andExpect(status().isAccepted());
+        JsonNode drafted = awaitDraft(cfo, candidate);
+        assertThat(idsOf(drafted.at("/draft/attachments"))).containsExactly(idOf(cv));
+
+        JsonNode kept = body(mvc.perform(put(reportUrl(cfo, candidate) + "/draft").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(attachingBody(drafted.get("version").asLong(), idOf(reference), idOf(cv), idOf(notes),
+                                UUID.randomUUID().toString())))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(idsOf(kept.at("/draft/attachments"))).containsExactly(idOf(reference), idOf(cv));
+
+        JsonNode created = body(create(cfo, candidate, kept.get("version").asLong(), "[]")
+                .andExpect(status().isOk()).andReturn());
+        assertThat(created.at("/attachments").valueStream().map(attached -> attached.get("fileName").asText()
+                + ":" + attached.get("onFile").asBoolean()))
+                .containsExactly("Reference_Harbourline.png:true", "Margot_CV.pdf:true");
+        try (PDDocument pdf = Loader.loadPDF(pdfOf(cfo, candidate))) {
+            assertThat(pdf.getNumberOfPages()).isEqualTo(1 + 1 + 2);
+            assertThat(bookmarksOf(pdf)).first().isEqualTo("Confidential report:0");
+            assertThat(bookmarksOf(pdf)).element(1).asString().startsWith("Reference – ").endsWith(":1");
+            assertThat(bookmarksOf(pdf)).last().isEqualTo("Curriculum vitae:2");
+        }
+        assertThat(db.queryForObject("""
+                SELECT count(*) FROM app_lm_audit_event WHERE event_type = 'PERSON_DOCUMENT_DOWNLOADED'
+                   AND metadata ->> 'carriedBy' = ?""", Long.class, created.get("documentId").asText()))
+                .isEqualTo(2);
+
+        mvc.perform(delete(documentsUrl(cfo, candidate) + "/" + idOf(reference)).header("Authorization", bearer()))
+                .andExpect(status().isNoContent());
+        assertThat(read(cfo, candidate).at("/attachments/0/onFile").asBoolean()).isFalse();
+        try (PDDocument pdf = Loader.loadPDF(pdfOf(cfo, candidate))) {
+            assertThat(pdf.getNumberOfPages()).isEqualTo(1 + 2);
+        }
+    }
+
+    @Test
+    @DisplayName("a PDF with a password is refused at Create, naming it, before anything is filed")
+    void anAttachmentThatWouldNotBindIsRefusedAtCreate() throws Exception {
+        firm("Locked Attachment Firm", false);
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        JsonNode locked = uploaded(cfo, candidate, "Reference_locked.pdf", "reference",
+                TestPdfs.withPassword("open-me"));
+        start(cfo, candidate, null).andExpect(status().isAccepted());
+        long version = awaitDraft(cfo, candidate).get("version").asLong();
+
+        MvcResult refused = mvc.perform(post(reportUrl(cfo, candidate) + "/create").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(attachingBody(version, idOf(locked))))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn();
+
+        assertThat(codeOf(refused)).isEqualTo("CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED");
+        assertThat(body(refused).get("documentId").asText()).isEqualTo(idOf(locked));
+        assertThat(read(cfo, candidate).get("documentId").isNull()).isTrue();
+        mvc.perform(get(reportUrl(cfo, candidate) + "/pdf").header("Authorization", bearer()))
+                .andExpect(status().isNotFound());
+    }
+
     private void answerCvAndNarrative() {
         model.answerWhenSystemContains(CV_FACTS, """
                 {"currentRole":{"title":"Group Finance Director","company":"Harbourline Holdings",
@@ -460,6 +538,48 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
                 .andReturn()).at("/document/versions/0/id").asText();
     }
 
+    private JsonNode uploaded(String projectId, JsonNode candidate, String fileName, String category,
+                              byte[] content) throws Exception {
+        return body(mvc.perform(multipart(documentsUrl(projectId, candidate))
+                        .file(new MockMultipartFile("file", fileName, "application/octet-stream", content))
+                        .param("category", category)
+                        .header("Authorization", bearer()))
+                .andExpect(status().isCreated())
+                .andReturn()).get("document");
+    }
+
+    private byte[] pdfOf(String projectId, JsonNode candidate) throws Exception {
+        return mvc.perform(get(reportUrl(projectId, candidate) + "/pdf").header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+    }
+
+    private static String attachingBody(long version, String... documentIds) {
+        return """
+                {"version":%d,"fields":[],"attachments":[%s]}""".formatted(version, Stream.of(documentIds)
+                .map(id -> "\"" + id + "\"").collect(Collectors.joining(",")));
+    }
+
+    private static List<String> idsOf(JsonNode ids) {
+        return ids.valueStream().map(JsonNode::asText).toList();
+    }
+
+    private static String idOf(JsonNode document) {
+        return document.get("id").asText();
+    }
+
+    private static List<String> bookmarksOf(PDDocument pdf) {
+        List<String> titles = new ArrayList<>();
+        for (PDOutlineItem item : pdf.getDocumentCatalog().getDocumentOutline().children()) {
+            try {
+                titles.add(item.getTitle() + ":" + pdf.getPages().indexOf(item.findDestinationPage(pdf)));
+            } catch (IOException failure) {
+                throw new IllegalStateException(failure);
+            }
+        }
+        return titles;
+    }
+
     private void everyRouteAnswers(String projectId, JsonNode candidate, String bearer, int expected)
             throws Exception {
         String url = reportUrl(projectId, candidate);
@@ -471,7 +591,8 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
                         .contentType(MediaType.APPLICATION_JSON).content(draftBody(0, "[]"))).andReturn(),
                 mvc.perform(post(url + "/create").header("Authorization", bearer)
                         .contentType(MediaType.APPLICATION_JSON).content(draftBody(0, "[]"))).andReturn(),
-                mvc.perform(delete(url).header("Authorization", bearer)).andReturn());
+                mvc.perform(delete(url).header("Authorization", bearer)).andReturn(),
+                mvc.perform(get(url + "/pdf").header("Authorization", bearer)).andReturn());
         assertThat(answers).extracting(answer -> answer.getResponse().getStatus()).containsOnly(expected);
     }
 
