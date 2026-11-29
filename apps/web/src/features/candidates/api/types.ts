@@ -28,7 +28,7 @@ export interface CandidatePipelineStage {
 export type CandidateSeniority = SeniorityToken;
 
 /**
- * Gender, for the report's diversity chapter: a person's own entry, never an AI guess (#1468). `null` —
+ * Gender, for the report's diversity chapter: a person's own entry. `null` —
  * nobody recorded one — is a different fact from `other`, which somebody did.
  */
 export type CandidateGender = "female" | "male" | "other";

@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * One model call over a candidate's {@link CandidateDossier} and the notes and documents filed on them: the most
- * probable years of experience and seniority still missing. Never a nationality or a gender (#1468).
+ * probable years of experience and seniority still missing.
  */
 @Service
 @Slf4j

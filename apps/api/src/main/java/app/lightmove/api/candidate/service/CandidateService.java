@@ -905,9 +905,9 @@ public class CandidateService {
     }
 
     /**
-     * The AI's background proposals: whichever of years and seniority are still empty, the person's. {@code REQUIRES_NEW}
-     * for {@link #applyResearch}'s reason; a racing drawer edit wins by {@code @Version}, and the caller asks again over
-     * the fresh row.
+     * The AI's background proposals: whichever of years and seniority are still empty, the person's.
+     * {@code REQUIRES_NEW} for {@link #applyResearch}'s reason; a racing drawer edit wins by {@code @Version}, and the
+     * caller asks again over the fresh row.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public CandidateResponse applyAiBackground(UUID projectId, UUID candidateId, UUID requestedBy,

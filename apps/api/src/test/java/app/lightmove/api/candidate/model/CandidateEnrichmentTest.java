@@ -11,12 +11,15 @@ import app.lightmove.api.common.constant.Seniority;
 import app.lightmove.api.core.llm.model.PromptVersionRef;
 import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * The two rules enrichment lives by, on the person it researches: vendor data never outranks a researcher, and a drawer edit never
@@ -225,6 +228,19 @@ class CandidateEnrichmentTest {
                 ContactSource.MANUAL);
 
         assertThat(person.getAiInferredFields()).containsExactlyInAnyOrder("yearsExperience", "seniority");
+    }
+
+    @Test
+    @DisplayName("a gender or nationality the AI flagged before #1468 becomes the researcher's once they change it")
+    void changingARetiredGuessClearsItsFlag() {
+        Person person = captured(detailsWithBackground("Emirati", Gender.MALE, null, null));
+        ReflectionTestUtils.setField(person, "aiInferredFields",
+                new HashSet<>(Set.of(RetiredInference.GENDER, RetiredInference.NATIONALITY)));
+
+        person.describe(detailsWithBackground("Emirati", Gender.FEMALE, null, null), ContactSource.MANUAL);
+
+        assertThat(person.getAiInferredFields()).as("the unchanged nationality stays a guess")
+                .containsExactly(RetiredInference.NATIONALITY);
     }
 
     @Test

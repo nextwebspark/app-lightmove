@@ -130,6 +130,15 @@ class PublicApiReadIntegrationTest extends FlowTestSupport {
         assertThat(full.at("/contacts/phones/0/number").asText()).isEqualTo("+971 50 123 4567");
         assertThat(full.at("/compensation/currency").asText()).isEqualTo("AED");
         assertThat(full.at("/compensation/baseSalary").asLong()).isEqualTo(1_200_000L);
+
+        db.update("""
+                update app_lm_person set ai_inferred_fields = '["gender"]'
+                where workspace_id = (select workspace_id from app_lm_project where id = ?::uuid)""", projectId);
+        JsonNode stale = read(secret(admin, """
+                {"name":"Stale","scopes":["candidates:read","candidates.demographics:read"]}"""), url, 200)
+                .at("/data/0");
+        assertThat(stale.get("gender").isNull()).as("a gender still flagged as the AI's never leaves (#1468)").isTrue();
+        assertThat(stale.get("nationality").asText()).isEqualTo("Emirati");
     }
 
     @Test

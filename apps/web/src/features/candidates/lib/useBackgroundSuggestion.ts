@@ -8,7 +8,7 @@ import type { Candidate } from "../api/types";
 
 /**
  * The Background section's Suggest with AI — offered only while years of experience or seniority is still missing.
- * The AI never proposes a nationality or a gender (#1468). Staff-only: never offered without `canWrite`.
+ * Staff-only: never offered without `canWrite`.
  */
 export function useBackgroundSuggestion(
   projectId: string,

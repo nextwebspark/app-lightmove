@@ -407,6 +407,8 @@ public class Person extends BaseEntity {
      */
     private void describeBackground(CandidateDetails details) {
         confirmIfChanged(BackgroundField.YEARS_EXPERIENCE, yearsExperience, details.yearsExperience());
+        confirmRetiredIfChanged(RetiredInference.NATIONALITY, nationality, details.nationality());
+        confirmRetiredIfChanged(RetiredInference.GENDER, gender, details.gender());
         this.nationality = details.nationality();
         this.gender = details.gender();
         this.yearsExperience = details.yearsExperience();
@@ -448,6 +450,20 @@ public class Person extends BaseEntity {
             remaining.remove(field.key());
             aiInferredFields = remaining;
             inferredBy(field, null);
+        }
+    }
+
+    /** A flag V263's deploy window could have left behind: a researcher's change makes the value theirs. */
+    private void confirmRetiredIfChanged(String retiredKey, Object before, Object after) {
+        if (!Objects.equals(before, after) && aiInferredFields.contains(retiredKey)) {
+            Set<String> remaining = new HashSet<>(aiInferredFields);
+            remaining.remove(retiredKey);
+            aiInferredFields = remaining;
+            if (aiInferredBy != null && aiInferredBy.containsKey(retiredKey)) {
+                Map<String, PromptVersionRef> sources = new LinkedHashMap<>(aiInferredBy);
+                sources.remove(retiredKey);
+                aiInferredBy = sources.isEmpty() ? null : sources;
+            }
         }
     }
 
@@ -637,7 +653,7 @@ public class Person extends BaseEntity {
         return profile.enrichedAt() != null;
     }
 
-    /** The background fields nobody has filled in — what an inference may still propose. Never nationality or gender. */
+    /** The background fields nobody has filled in — what an inference may still propose. */
     public Set<BackgroundField> missingBackground() {
         Set<BackgroundField> missing = EnumSet.noneOf(BackgroundField.class);
         if (yearsExperience == null) {
