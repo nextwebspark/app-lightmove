@@ -13,7 +13,7 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 | 3.1 | The Standard template, the Word renderer, Standard's branding in Settings (V262) | Built |
 | 3.2a | Creating a report: the draft and its sources, the AI's two reads, Create into Documents (V263) | Built |
 | 3.2b | The create dialog, the review panel and the Assessment card | **Built** |
-| 3.3 | Documents attached at the end of the PDF | Later |
+| 3.3 | Documents attached at the end of the PDF (V264) | **Built** |
 | 4 | Uploaded templates, mapped once by AI and confirmed by an admin | Later |
 
 ## The Word renderer (`core/docx`)
@@ -106,6 +106,7 @@ paragraph. An admin changes it in Word and, from step 4, uploads it as their own
 | `accent_colour` | `#1F2A37` | `#RRGGBB`, upper case (CHECK) |
 | `show_credit_line` | true | "Prepared with Uncava", on Standard's last page only |
 | print logo | none | `print_logo_*`: storage key, type, the name it was uploaded under, size; all or none (CHECK) |
+| `default_attachments` | `["CV"]` | the document categories a new draft ticks (V264); never `CONFIDENTIAL_REPORT` |
 
 **Logo order.** A report is drawn with:
 
@@ -129,8 +130,8 @@ client) for reads:
 
 | Route | Gate | Answers |
 |---|---|---|
-| `GET /api/v1/report-settings` | staff | the branding, `printLogo` or null, `workspaceLogo`, `pdfPreview` (the converter converts Word) |
-| `PUT /api/v1/report-settings` | manage | `{accentColour, showCreditLine}`; `#` and case optional |
+| `GET /api/v1/report-settings` | staff | the branding, `printLogo` or null, `workspaceLogo`, `pdfPreview` (the converter converts Word), `defaultAttachments` |
+| `PUT /api/v1/report-settings` | manage | `{accentColour, showCreditLine, defaultAttachments?}`; `#` and case optional; categories left out keep those saved |
 | `PUT /api/v1/report-settings/print-logo` | manage | multipart `file`, ≤ 2 MB |
 | `DELETE /api/v1/report-settings/print-logo` | manage | back to the workspace logo |
 | `GET /api/v1/report-settings/print-logo` | staff | the logo's bytes, `no-store` |
@@ -141,14 +142,14 @@ client) for reads:
 then goes through the converter. With no converter configured, `pdfPreview` is false and the page downloads Word instead. A PDF asked for anyway
 is `DOCUMENT_PDF_UNAVAILABLE`.
 
-**Audit.** Every change is `REPORT_BRANDING_UPDATED`, with `kind` `colours`, `logoSet` or `logoRemoved`. Settings →
-Security → Audit log, *Settings*, reads it.
+**Audit.** Every change is `REPORT_BRANDING_UPDATED`, with `kind` `colours` (and `defaultAttachments`), `logoSet` or
+`logoRemoved`. Settings → Security → Audit log, *Settings*, reads it.
 
 **Errors.**
 
 - `REPORT_LOGO_UNREADABLE`: not a PNG or JPEG.
 - `REPORT_LOGO_TOO_LARGE`: over 2 MB; the page also refuses it before sending.
-- `VALIDATION_FAILED` on `accentColour`.
+- `VALIDATION_FAILED` on `accentColour`, and on `defaultAttachments` for an unknown category or another report.
 
 **Screens.**
 
@@ -159,7 +160,9 @@ Security → Audit log, *Settings*, reads it.
   (`StandardPreview`, on the `u-paper*` tokens, which stay white paper in dark mode). "Download full preview" saves the
   real document.
 - The page warns below 4.5 : 1 contrast against white, and saving is still allowed.
-- Upload and default templates come in step 4. Attach by default comes in step 3.3.
+- Attach by default ticks the categories every new report attaches (CV, Cover letter, Reference, Certificate,
+  Assessment, Other), and waits for Save branding too.
+- Upload and default templates come in step 4.
 
 ## Creating a report (`ConfidentialReportService`, V263)
 
@@ -267,8 +270,9 @@ document is linked, so the next Create stacks a version on it.
 |---|---|
 | `GET` | the report, or `{status: none}` |
 | `POST` | `{template?, cvVersionId?}` → 202 queued. Spends `LlmBudget.CONFIDENTIAL_REPORT` and a fair-use check only while AI is on |
-| `PUT /draft` | Keep as draft: `{version, fields?: [{key, value?, picked?}], career?, education?, training?}` |
+| `PUT /draft` | Keep as draft: `{version, fields?: [{key, value?, picked?}], career?, education?, training?, attachments?}` |
 | `POST /create` | the same body, then Create |
+| `GET /pdf` | the created report as a PDF, its attachments after its last page (below); the DOCX is the document's own route |
 | `DELETE` | discard a draft or a failed one, never one being made; 204 |
 
 A restricted person is refused at start and at Create (`PERSON_PROCESSING_RESTRICTED`); one restricted while drafting
@@ -277,18 +281,57 @@ fails `processingRestricted`.
 **Errors.** `CONFIDENTIAL_REPORT_IN_PROGRESS`, `CONFIDENTIAL_REPORT_NOT_READY` (keep or create with no draft to review),
 `CONFIDENTIAL_REPORT_NOT_SETTLED`, `CONFIDENTIAL_REPORT_STALE` (the draft changed since it was read),
 `CONFIDENTIAL_REPORT_ALREADY_CREATED`; `VALIDATION_FAILED` on `cvVersionId` (not one of the person's CVs), `picked`,
-an unknown key.
+an unknown key; the attachment refusals below.
 
 **Audit.** `CONFIDENTIAL_REPORT_REQUESTED` (with `cvSent` and `aiAllowed`), `CONFIDENTIAL_REPORT_CREATED` (with the
-document), `CONFIDENTIAL_REPORT_DISCARDED`; the filing itself is the document's own `PERSON_DOCUMENT_ADDED` or
-`PERSON_DOCUMENT_VERSION_ADDED`.
+document and how many attachments it pinned), `CONFIDENTIAL_REPORT_DISCARDED`; the filing itself is the document's own
+`PERSON_DOCUMENT_ADDED` or `PERSON_DOCUMENT_VERSION_ADDED`.
+
+## Attachments (step 3.3, V264)
+
+The person's own documents can follow the report in its PDF, untouched: each file's own pages, no retyping and no AI.
+Only the PDF carries them; the DOCX is the report alone.
+
+**Which.** A new draft ticks the categories report settings name (`ReportAttachments.defaultsFor`): of CVs only one,
+the one the draft read, else the first on file (the primary CV first); every document of each other category ticked.
+The researcher ticks, unticks and orders them on the review panel, and Keep and Create send the list whole, as
+document ids in the order their pages follow (`ReportDraft.attachments`, at most 10). The server keeps only what can
+be attached: one of this person's documents, never another confidential report, whose newest version is a PDF, a PNG
+or JPEG, or a file the converter lays out here (Word, ODT, RTF); anything else is dropped in silence.
+
+**Pinned at Create.** Create pins each document's newest version with its file name then
+(`app_lm_confidential_report.attachments`, `ReportAttachment`), so a later PDF carries the same files. It is kept
+through a new draft until the next Create. Before filing, Create opens every PDF and image, refusing what binding
+would refuse later, and nothing is filed:
+
+- `CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED`: a password on the file, or only on its permissions;
+- `CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG`: over 60 pages;
+- `CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE`: not the PDF or image it was filed as, an image claiming over 40
+  megapixels, or a Word file the converter refused;
+- each naming its `documentId`; and `CONFIDENTIAL_REPORT_PDF_TOO_LARGE` past 150 attached pages or 40 MB.
+
+A Word file's pages are only counted when the PDF is made, so its refusals come then.
+
+**The PDF** (`ConfidentialReportPdfService`, `ReportPdfBinder`). The filed document's newest version as Documents makes
+it (`PersonDocumentService.pdfOf`, its rate limit and audit), then each pinned version still on file: a PDF page for
+page, a Word file as the converter lays it out, an image fitted on an A4 page of its own orientation, never enlarged.
+Each has a bookmark to its first page — "Confidential report", "Curriculum vitae", "Reference – {title}" — and the PDF
+opens on them. An attachment's bookmark drops a leading repeat of its kind from the title, so
+"Reference_Al_Rostamani_Group" reads "Reference – Al Rostamani Group". What an attachment would run when opened (its
+open action, document actions, scripts and embedded files) and its own bookmarks are left behind. Everything is held in
+memory (on Cloud Run a temporary file is memory too), two binds at a time per instance, the output at most 64 MB. A
+version deleted since is left out, and the report's `attachments[].onFile` says so. Each attachment that leaves is
+`PERSON_DOCUMENT_DOWNLOADED` on its own document, `format` pdf, with `carriedBy` the report's document. A restricted
+person's PDF is refused.
 
 **Screens** (`features/confidentialreports`; `PositionExecutiveAssessment.dc.html`, `PositionConfidentialReport.dc.html`).
 
 - **The Assessment tab's card** (`ConfidentialReportCard`), under the scores, follows the report: Create confidential
   report; Creating the draft (polled every 2 s while the server drafts); Draft ready with what waits (Review draft, ⋯
-  Discard draft); created, with PDF (where the converter takes Word) and DOCX downloads of the filed document and ⋯ Edit
-  and re-create, Start a new draft, Open in Documents; failed, with why and Try again. Its line names the report's
+  Discard draft); created, with PDF (where the converter takes Word; `GET …/pdf`, its attachments at the end, named in
+  its title) and DOCX downloads of the filed document and ⋯ Edit and re-create, Start a new draft, Open in Documents,
+  headed by what the PDF carries — or, with a dot on the ⋯, which attachment was deleted and is left out; failed, with
+  why and Try again. Its line names the report's
   reader through the workspace's vocabulary: the hiring manager in a company workspace, the client contact at an
   agency.
 - **Create** (`CreateConfidentialReportDialog`): Standard, and the CV — every file of every CV, the primary CV's latest
@@ -303,7 +346,12 @@ document), `CONFIDENTIAL_REPORT_DISCARDED`; the filing itself is the document's 
   Escape all keep the edits, unless a Keep just failed or the draft is stale: then the review closes without saving.
   On `CONFIDENTIAL_REPORT_STALE` a Reload button reads the draft again, and Keep and Create wait until it is used.
   Only what was touched is sent, so everything else keeps its source.
-- Not yet: the mockup's Preview PDF, the Attach at the end list (step 3.3) and Create from another template (step 4).
+- **Attach at the end** (`ReportAttachmentList`), the review's last section: the person's documents that can be
+  attached, the ticked first in their order, each with its category and how it goes in. A ticked one is dragged, or
+  moved with the arrow keys on its handle. Upload a document files one as the person's (category guessed from its
+  name) and ticks it; a file already on file with the same bytes ticks that one instead. The one Create refused is
+  marked until it is unticked.
+- Not yet: the mockup's Preview PDF and Create from another template (step 4).
 
 ## Data protection
 
@@ -316,8 +364,9 @@ mapping (cascade), and with a discard. A subject access export includes it (`con
 `AiUse.REPORT_CV_FACTS` and `AiUse.REPORT_NARRATIVE` wherever the model was ever asked for either, whatever it answered
 and whether the draft was then written or failed: `ai_read_cv` and `ai_wrote_evaluation` are set in the worker's
 fenced finish and kept past a new draft, since the document the old one went into stays); the created report is one
-of their documents. Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DPIA's §4 names
-both uses.
+of their documents. The pinned attachments name the person's documents by id and file name; a file name stays there
+after its document is deleted, so the card can say which is left out, until the next Create or the report goes.
+Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DPIA's §4 names both uses.
 
 ## Tests
 
@@ -335,9 +384,15 @@ both uses.
   unreachable model. `VerbatimTextTest`: the folding and the shortest passage.
 - `ReportSourceReaderTest`: one call over the whole budget keeps its start and its end; contacts out before a cut.
 - `CareerLinesTest` (every role written reads back the same), `ReportDraftEditsTest`, `ReportAssemblerTest`.
+- `ReportPdfBinderTest`: the pages in order with a bookmark to each, a landscape image's page, what an attachment
+  would run left behind, a password, too many pages, a huge raster, a file that is not what it was filed as.
 - `ConfidentialReportIntegrationTest`: start → worker → review → create into Documents → create again as a version,
   contacts never in a prompt; keep against a version; two Creates at once file one document; AI off; a CV with no
   text; only a CV is read; a restricted person, and one restricted while drafting; a draft being made is not
   discarded; a failed draft still names its AI uses; a stale claim taken again, then given up after three; a client
   seat, an unseated member and another workspace; a draft started over a created report is not discarded, and the
-  export still names the AI that drafted the first.
+  export still names the AI that drafted the first; the PDF carries the ticked documents in order, bookmarked, and
+  leaves out one deleted; a password-protected attachment is refused at Create, naming it, before anything is filed.
+- `ReportAttachmentList` through `ConfidentialReportCard.test.tsx`, and `reportAttachments.test.ts`.
+- e2e `23-confidential-report.sh` 23.23–23.27: only what can be attached is kept, pinned at Create, and named gone once
+  deleted.

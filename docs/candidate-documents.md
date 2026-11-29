@@ -105,7 +105,9 @@ report, whose later PRs render reports and convert their attachments through the
 - **Same doors, same audit.** The route is the content route of both doors, so a client seat reaches neither
   (`WORK_EXECUTE` / `CANDIDATE_POOL_MANAGE`). Every download, PDF or not, records `PERSON_DOCUMENT_DOWNLOADED`
   with `format` (`original` or `pdf`) beside `preview`, and the audit log reads "Downloaded a candidate's document
-  as a PDF". A conversion that fails records nothing, since nothing left the app.
+  as a PDF". A conversion that fails records nothing, since nothing left the app. A document that left inside a
+  confidential report's PDF (`docs/confidential-reports.md`, "Attachments") records the same on its own trail, with
+  `carriedBy` the report's document (`PersonDocumentService.recordCarriedInPdf`).
 - **Budget.** Each conversion runs LibreOffice, so `RateLimitGuard.checkDocumentPdfConversion` allows 60 an hour
   per person and 600 per IP (`lightmove.auth.rate-limit.document-pdf-conversions-per-hour[-per-ip]`); a PDF served
   as it is spends none.

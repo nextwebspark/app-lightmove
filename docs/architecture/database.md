@@ -651,6 +651,14 @@ answer workspace ids (the console's read and the retry pass's walk), `app_lm_cou
 counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
 `SUPER_ADMIN`.
 
+V264 adds the documents a confidential report's PDF carries after its last page (docs/confidential-reports.md,
+"Attachments"): `app_lm_report_settings.default_attachments` (jsonb array of `PersonDocumentCategory` names, default
+`["CV"]`, CHECK: an array within CV · COVER_LETTER · REFERENCE · CERTIFICATE · ASSESSMENT · OTHER), the categories a new
+draft ticks; and `app_lm_confidential_report.attachments` (jsonb array, default `[]`, CHECK), the versions pinned at
+Create as `{documentId, versionId, fileName}`, kept through a new draft until the next Create. No foreign key: a
+version deleted since is read as gone, and its file name still names it. The draft's own choice is
+`draft.attachments`, document ids in order.
+
 V263 is `app_lm_confidential_report` (docs/confidential-reports.md): the latest confidential report on one person for
 one position (unique `project_id, person_id`; `workspace_id`, `project_id`, `person_id`, `candidate_id` cascade). `template`
 (`STANDARD`), `cv_version_id` (the CV the draft read, `SET NULL`), `status` (`QUEUED` · `RUNNING` · `REVIEW` · `CREATED` ·
