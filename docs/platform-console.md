@@ -147,7 +147,7 @@ parts and the check are [migration-console.md](migration-console.md); the plan i
 [data-migration.md](data-migration.md).
 
 - **New migration** (`POST /api/v1/platform/migrations`, `MIGRATION_MANAGE`): the firm's workspace, picked from
-  `GET …/firms?q=` (live workspaces, never a sandbox), the source system and a label. It makes the migration's own
+  `GET …/firms` (every live workspace, never a sandbox, searched as it is typed), the source system and a label. It makes the migration's own
   service account and founds its sandbox; audited `MIGRATION_CREATED`.
 - **Upload** (`POST …/{id}/uploads`, `MIGRATION_MANAGE` and a fresh code: the file holds the firm's people), then
   `PUT …/uploads/{uploadId}/parts/{n}` and `POST …/uploads/{uploadId}/finish`, audited `MIGRATION_BUNDLE_UPLOADED`.

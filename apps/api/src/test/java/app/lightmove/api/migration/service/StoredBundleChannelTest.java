@@ -67,7 +67,7 @@ class StoredBundleChannelTest {
             store.put(key, new ByteArrayInputStream(slice), slice.length, "application/octet-stream");
             keys.add(key);
         }
-        return new StoredBundleChannel(store, keys, PART_SIZE, bytes.length);
+        return new StoredBundleChannel(store, keys, PART_SIZE, bytes.length, () -> { });
     }
 
     private static byte[] readAll(SeekableByteChannel channel) throws IOException {

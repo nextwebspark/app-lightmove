@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,10 +35,10 @@ public class SandboxWorkspaces {
         return sandbox.getId();
     }
 
+    /** Every one, never the first page of them: the console's picker searches them as they are typed. */
     @Transactional(readOnly = true)
-    public List<Workspace> eligibleFirmsNamed(String text, int limit) {
-        String literal = text.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return workspaces.findEligibleFirmsNamed(literal, PageRequest.of(0, limit));
+    public List<Workspace> eligibleFirms() {
+        return workspaces.findEligibleFirms();
     }
 
     /** A firm a migration may load into: live, not deleted, and not itself a sandbox. */

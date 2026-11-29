@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.core.config.MigrationSettings;
 import app.lightmove.api.core.tenant.WorkspaceScope;
+import app.lightmove.api.migration.model.CheckClaim;
+import app.lightmove.api.migration.service.MigrationBundleCheck;
 import app.lightmove.api.migration.service.MigrationCheckWorker;
 import app.lightmove.api.positiontemplate.PositionTemplateFlowSupport;
 import java.io.ByteArrayOutputStream;
@@ -38,6 +40,7 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
     private static final String MIGRATIONS = "/api/v1/platform/migrations";
 
     @Autowired MigrationCheckWorker worker;
+    @Autowired MigrationBundleCheck check;
     @Autowired JdbcTemplate app;
 
     @Test
@@ -57,7 +60,7 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
         Firm meridian = firm("Meridian Search Partners", "yara");
         String firmId = workspaceIdOf(meridian.email());
 
-        JsonNode suggested = getJson(platform, MIGRATIONS + "/firms?q=meridian");
+        JsonNode suggested = getJson(platform, MIGRATIONS + "/firms");
         assertThat(suggested.findValuesAsString("id")).contains(firmId);
 
         JsonNode created = expect(201, postJson(platform, MIGRATIONS, """
@@ -83,7 +86,7 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(count("SELECT count(*) FROM app_lm_audit_event WHERE event_type = 'MIGRATION_CREATED' "
                 + "AND target_id = '" + created.get("id").asString() + "' AND workspace_id IS NULL")).isEqualTo(1);
 
-        JsonNode afterwards = getJson(platform, MIGRATIONS + "/firms?q=meridian");
+        JsonNode afterwards = getJson(platform, MIGRATIONS + "/firms");
         assertThat(afterwards.findValuesAsString("id")).as("a sandbox is never a firm").doesNotContain(sandboxId);
         assertThat(getJson(platform, MIGRATIONS).findValuesAsString("id")).contains(created.get("id").asString());
     }
@@ -145,6 +148,44 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
     }
 
     @Test
+    @DisplayName("a NUL character in a record, which JSON allows and jsonb refuses, is dropped rather than failing the "
+            + "check")
+    void aNulCharacterIsDroppedFromStaging() throws Exception {
+        String platform = superAdmin();
+        Firm firm = firm("Nul Byte Partners", "nul");
+        String migrationId = create(platform, workspaceIdOf(firm.email())).get("id").asString();
+
+        uploadBundle(platform, migrationId, zip("""
+                {"id":"p1","full_name":"Layla\\u0000 Haddad","extra":{"notes":["a\\u0000b"]}}
+                """, null));
+
+        assertThat(checked(platform, migrationId).get("bundleState").asString()).isEqualTo("PASSED");
+        assertThat(db.queryForObject("""
+                SELECT payload ->> 'full_name' FROM app_lm_migration_staged_record
+                 WHERE migration_id = ?::uuid AND source_id = 'p1'""", String.class, migrationId))
+                .isEqualTo("Layla Haddad");
+    }
+
+    @Test
+    @DisplayName("a check whose claim was taken by another, or whose upload was replaced, writes nothing more")
+    void aCheckThatLostItsClaimWritesNothing() throws Exception {
+        String platform = superAdmin();
+        Firm firm = firm("Stale Claim Partners", "stale");
+        String migrationId = create(platform, workspaceIdOf(firm.email())).get("id").asString();
+        uploadBundle(platform, migrationId, bundle(1024));
+        CheckClaim stale = claimOnly(migrationId);
+        // Another instance takes it as stale: the attempt moves on.
+        db.update("UPDATE app_lm_migration SET check_attempts = check_attempts + 1 WHERE id = ?::uuid", migrationId);
+
+        check.check(stale);
+
+        assertThat(db.queryForObject("SELECT bundle_state FROM app_lm_migration WHERE id = ?::uuid", String.class,
+                migrationId)).isEqualTo("CHECKING");
+        assertThat(count("SELECT count(*) FROM app_lm_migration_staged_record WHERE migration_id = '" + migrationId
+                + "'")).isZero();
+    }
+
+    @Test
     @DisplayName("a bundle with problems is reported by place and code, never a value, and stages nothing")
     void aBundleWithProblemsStagesNothing() throws Exception {
         String platform = superAdmin();
@@ -191,6 +232,17 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
                 .as("a new upload starts with no parts").isZero();
         expect(204, putPart(platform, migrationId, second, 0, new byte[10]));
         expect(204, finish(platform, migrationId, second));
+    }
+
+    /** Claims this migration's check without running it, leaving every other queued bundle where it is. */
+    private CheckClaim claimOnly(String migrationId) {
+        return db.queryForObject("""
+                UPDATE app_lm_migration
+                   SET bundle_state = 'CHECKING', check_claimed_at = now(), check_attempts = check_attempts + 1
+                 WHERE id = ?::uuid
+                RETURNING id, check_attempts, bundle_upload_id""", (row, index) -> new CheckClaim(
+                row.getObject("id", UUID.class), row.getInt("check_attempts"),
+                row.getObject("bundle_upload_id", UUID.class)), migrationId);
     }
 
     /** Every queued bundle of the suite is checked oldest first, one a tick, so this one may wait behind others. */

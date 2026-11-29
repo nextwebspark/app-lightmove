@@ -3,6 +3,7 @@ package app.lightmove.api.migration.repository;
 import app.lightmove.api.core.migration.constant.SourceSystem;
 import app.lightmove.api.migration.constant.BundleState;
 import app.lightmove.api.migration.model.BundleReport;
+import app.lightmove.api.migration.model.CheckClaim;
 import app.lightmove.api.migration.model.HeldBundle;
 import app.lightmove.api.migration.model.Migration;
 import app.lightmove.api.migration.model.MigrationDraft;
@@ -122,7 +123,7 @@ public class MigrationRepository {
      * The oldest bundle waiting for a check, or one whose check stopped touching it before {@code staleBefore}, taken
      * by this instance. A check that has been taken three times is given up by {@link #giveUpStaleChecks} instead.
      */
-    public Optional<UUID> claimCheck(Instant staleBefore, int maxAttempts) {
+    public Optional<CheckClaim> claimCheck(Instant staleBefore, int maxAttempts) {
         return jdbc.sql("""
                         UPDATE app_lm_migration
                            SET bundle_state = 'CHECKING', check_claimed_at = now(), check_attempts = check_attempts + 1
@@ -133,11 +134,12 @@ public class MigrationRepository {
                                       ORDER BY uploaded_at
                                       LIMIT 1
                                       FOR UPDATE SKIP LOCKED)
-                        RETURNING id
+                        RETURNING id, check_attempts, bundle_upload_id
                         """)
                 .param("maxAttempts", maxAttempts)
                 .param("staleBefore", Timestamp.from(staleBefore))
-                .query(UUID.class)
+                .query((row, index) -> new CheckClaim(row.getObject("id", UUID.class), row.getInt("check_attempts"),
+                        row.getObject("bundle_upload_id", UUID.class)))
                 .optional();
     }
 
@@ -152,26 +154,38 @@ public class MigrationRepository {
                 .update();
     }
 
-    /** A long check says it is still alive, so no other instance takes it as stale. */
-    public void touchCheck(UUID migrationId) {
-        jdbc.sql("UPDATE app_lm_migration SET check_claimed_at = now() WHERE id = :id AND bundle_state = 'CHECKING'")
-                .param("id", migrationId)
-                .update();
+    /**
+     * A long check says it is still alive, so no other instance takes it as stale. False once the claim is lost. Run
+     * inside a staging transaction, its row lock holds a reclaim off until that batch commits.
+     */
+    public boolean touchCheck(CheckClaim claim) {
+        return jdbc.sql("""
+                        UPDATE app_lm_migration SET check_claimed_at = now()
+                         WHERE id = :id AND bundle_state = 'CHECKING' AND check_attempts = :attempt
+                           AND bundle_upload_id = :upload
+                        """)
+                .param("id", claim.migrationId())
+                .param("attempt", claim.attempt())
+                .param("upload", claim.uploadId())
+                .update() > 0;
     }
 
     /** Only while this check still holds it: a check that lost its claim writes nothing. */
-    public boolean finishCheck(UUID migrationId, BundleState outcome, @Nullable String sha256,
+    public boolean finishCheck(CheckClaim claim, BundleState outcome, @Nullable String sha256,
                                @Nullable BundleReport report) {
         return jdbc.sql("""
                         UPDATE app_lm_migration
                            SET bundle_state = :outcome, bundle_sha256 = :sha256, report = CAST(:report AS jsonb),
                                checked_at = now(), check_claimed_at = NULL, last_step_at = now()
-                         WHERE id = :id AND bundle_state = 'CHECKING'
+                         WHERE id = :id AND bundle_state = 'CHECKING' AND check_attempts = :attempt
+                           AND bundle_upload_id = :upload
                         """)
                 .param("outcome", outcome.name())
                 .param("sha256", sha256)
                 .param("report", report == null ? null : json.writeValueAsString(report))
-                .param("id", migrationId)
+                .param("id", claim.migrationId())
+                .param("attempt", claim.attempt())
+                .param("upload", claim.uploadId())
                 .update() > 0;
     }
 

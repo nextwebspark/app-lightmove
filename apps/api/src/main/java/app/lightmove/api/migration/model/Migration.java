@@ -50,8 +50,12 @@ public record Migration(
         return "ws/" + firmWorkspaceId + "/migrations/" + id + "/bundle/";
     }
 
-    /** One part of one upload. */
+    /** Every part of one upload. */
+    public String uploadPrefix(UUID uploadId) {
+        return bundlePrefix() + uploadId + "/";
+    }
+
     public String partKey(UUID uploadId, int partNumber) {
-        return bundlePrefix() + uploadId + "/" + "%06d".formatted(partNumber);
+        return uploadPrefix(uploadId) + "%06d".formatted(partNumber);
     }
 }

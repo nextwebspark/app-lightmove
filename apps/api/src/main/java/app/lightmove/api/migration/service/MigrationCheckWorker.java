@@ -5,8 +5,6 @@ import app.lightmove.api.core.config.MigrationSettings;
 import app.lightmove.api.migration.repository.MigrationRepository;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Optional;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -33,7 +31,6 @@ public class MigrationCheckWorker {
         MigrationSettings settings = properties.migration();
         Instant staleBefore = clock.instant().minus(settings.checkStaleAfter());
         migrations.giveUpStaleChecks(staleBefore, MAX_ATTEMPTS);
-        Optional<UUID> claimed = migrations.claimCheck(staleBefore, MAX_ATTEMPTS);
-        claimed.ifPresent(check::check);
+        migrations.claimCheck(staleBefore, MAX_ATTEMPTS).ifPresent(check::check);
     }
 }

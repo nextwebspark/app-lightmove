@@ -13,21 +13,18 @@ import app.lightmove.api.migration.service.MigrationBundleUpload;
 import app.lightmove.api.migration.service.MigrationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,7 +32,6 @@ import org.springframework.web.bind.annotation.RestController;
  * Platform → Migrations (docs/migration-console.md). Taking a firm's export holds its people's data, so starting an
  * upload asks a fresh two-factor code; its parts and finish belong to that upload, named by its id.
  */
-@Validated
 @RestController
 @RequestMapping("/api/v1/platform/migrations")
 @RequiredArgsConstructor
@@ -52,8 +48,8 @@ public class PlatformMigrationController {
 
     @GetMapping("/firms")
     @RequirePlatformPermission(PlatformAction.MIGRATION_MANAGE)
-    public List<MigrationFirmResponse> firms(@RequestParam(defaultValue = "") @Size(max = 160) String q) {
-        return migrations.firmsNamed(q);
+    public List<MigrationFirmResponse> firms() {
+        return migrations.firms();
     }
 
     @PostMapping

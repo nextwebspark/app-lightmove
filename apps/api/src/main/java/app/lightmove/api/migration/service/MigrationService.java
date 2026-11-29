@@ -29,16 +29,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MigrationService {
 
-    static final int FIRM_SUGGESTIONS = 200;
-
     private final MigrationRepository migrations;
     private final UserRepository users;
     private final SandboxWorkspaces sandboxes;
     private final AuditService audit;
 
     @Transactional(readOnly = true)
-    public List<MigrationFirmResponse> firmsNamed(String text) {
-        return sandboxes.eligibleFirmsNamed(text, FIRM_SUGGESTIONS).stream()
+    public List<MigrationFirmResponse> firms() {
+        return sandboxes.eligibleFirms().stream()
                 .map(firm -> new MigrationFirmResponse(firm.getId(), firm.getName(), firm.getSlug()))
                 .toList();
     }

@@ -58,7 +58,10 @@ oldest queued bundle and runs `MigrationBundleCheck`:
    firm's workspace, in its `WorkspaceScope`, 500 to a transaction, replacing whatever an earlier attempt staged. Each
    row holds the record as JSON, its entity, source id and line, and waits as `PENDING`.
 
-The check touches its claim as it goes. One that stops touching it for `check-stale-after` (15 minutes) is taken
+The check touches its claim with every part it reads and in every staging transaction, and each touch and its finish
+name the attempt and the upload it claimed: a check whose claim another instance took, or whose upload was replaced,
+stops at its next touch and writes nothing. A NUL character in a record, which JSON allows and Postgres's jsonb
+refuses, is dropped as the record is staged. A check that stops touching it for `check-stale-after` (15 minutes) is taken
 again by another instance, and one taken three times is given up as `FAILED`. A bundle with problems is `PROBLEMS`:
 the page shows the first 500 by file, line, record id, field and code, never a value, and nothing is staged.
 

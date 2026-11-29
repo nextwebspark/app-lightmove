@@ -116,7 +116,10 @@ public class BundleValidator {
     /** @throws ZipException when the bytes are not a zip, which commons-compress reports wrapped in an IOException */
     private static ZipFile open(SeekableByteChannel bundle) throws IOException {
         try {
-            return ZipFile.builder().setSeekableByteChannel(bundle).setCharset(StandardCharsets.UTF_8).get();
+            // Each entry's local header is read when the entry is, in order, not all of them as the zip opens: read in
+            // the central directory's order they can jump about a stored bundle and fetch a part for each.
+            return ZipFile.builder().setSeekableByteChannel(bundle).setCharset(StandardCharsets.UTF_8)
+                    .setIgnoreLocalFileHeader(true).get();
         } catch (IOException | RuntimeException unopened) {
             bundle.close();
             for (Throwable cause = unopened; cause != null; cause = cause.getCause()) {

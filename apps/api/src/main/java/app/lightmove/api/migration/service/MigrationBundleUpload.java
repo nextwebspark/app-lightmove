@@ -59,14 +59,19 @@ public class MigrationBundleUpload {
         }
         Migration migration = service.require(migrationId);
         UUID uploadId = UUID.randomUUID();
-        transactions.executeWithoutResult(status -> {
-            if (lock(migrationId).state().isBeingChecked()) {
+        HeldBundle replaced = transactions.execute(status -> {
+            HeldBundle held = lock(migrationId);
+            if (held.state().isBeingChecked()) {
                 throw ApiException.of(ErrorCode.MIGRATION_CHECK_RUNNING);
             }
             parts.deleteAll(migrationId);
             migrations.startUpload(migrationId, uploadId, fileName.strip(), sizeBytes, operatorId);
+            return held;
         });
-        deleteStoredParts(migration);
+        // Only the upload this one replaced: another start racing this one deletes its own predecessor, never ours.
+        if (replaced != null && replaced.uploadId() != null) {
+            deleteStored(migration, migration.uploadPrefix(replaced.uploadId()));
+        }
         WorkspaceScope.run(migration.firmWorkspaceId(), () -> transactions.executeWithoutResult(status ->
                 staged.deleteAll(migration.firmWorkspaceId(), migrationId)));
         return new BundleUploadResponse(uploadId, MigrationSettings.PART_SIZE_BYTES, partsFor(sizeBytes));
@@ -93,18 +98,27 @@ public class MigrationBundleUpload {
         if (expected <= 0 || bytes.length != expected) {
             throw ApiException.of(ErrorCode.MIGRATION_PART_INVALID);
         }
+        String key = migration.partKey(uploadId, partNumber);
         try {
-            store.put(migration.partKey(uploadId, partNumber), new ByteArrayInputStream(bytes), bytes.length,
-                    BUNDLE_CONTENT_TYPE);
+            store.put(key, new ByteArrayInputStream(bytes), bytes.length, BUNDLE_CONTENT_TYPE);
         } catch (IOException unstored) {
             throw new UncheckedIOException("A migration part could not be stored", unstored);
         }
-        transactions.executeWithoutResult(status -> {
-            if (!lock(migrationId).isUploading(uploadId)) {
-                throw ApiException.of(ErrorCode.MIGRATION_UPLOAD_NOT_OPEN);
+        HeldBundle held = transactions.execute(status -> {
+            HeldBundle now = lock(migrationId);
+            if (now.isUploading(uploadId)) {
+                parts.record(migrationId, partNumber, bytes.length);
             }
-            parts.record(migrationId, partNumber, bytes.length);
+            return now;
         });
+        if (held == null || !held.isUploading(uploadId)) {
+            // Replaced while this part was stored: its bytes belong to no upload, so they are not kept. A part of
+            // this same upload sent again after its finish is left, since the queued check reads it.
+            if (held == null || !uploadId.equals(held.uploadId())) {
+                deleteStored(migration, key);
+            }
+            throw ApiException.of(ErrorCode.MIGRATION_UPLOAD_NOT_OPEN);
+        }
     }
 
     /**
@@ -170,13 +184,17 @@ public class MigrationBundleUpload {
         return true;
     }
 
-    private void deleteStoredParts(Migration migration) {
+    /** A prefix (a whole upload) or one part's key. Never fails the request: the firm's purge takes what is left. */
+    private void deleteStored(Migration migration, String keyOrPrefix) {
         try {
-            store.deletePrefix(migration.bundlePrefix());
+            if (keyOrPrefix.endsWith("/")) {
+                store.deletePrefix(keyOrPrefix);
+            } else {
+                store.delete(keyOrPrefix);
+            }
         } catch (IOException undeleted) {
-            // The parts of the next upload overwrite these by number, and the check reads no further than its count.
-            log.warn("The earlier parts of migration {} could not be deleted: {}", migration.id(),
-                    undeleted.getMessage());
+            log.warn("Stored parts of migration {} could not be deleted: {}", migration.id(),
+                    undeleted.getClass().getName());
         }
     }
 }

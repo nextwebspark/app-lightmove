@@ -13,7 +13,8 @@ import java.util.List;
  * A migration's uploaded bundle read where it is stored, as one seekable file over its parts. Holds one part in memory
  * at a time, so a bundle far larger than an instance's memory is read in place: a zip reader seeks to the central
  * directory at the end, then reads each entry forwards. Every part but the last is {@code partSize} bytes, which the
- * upload enforces, so a position names its part by division.
+ * upload enforces, so a position names its part by division. {@code onPartFetched} runs after each part arrives: the
+ * check touches its claim there, so a long read never goes stale.
  */
 final class StoredBundleChannel implements SeekableByteChannel {
 
@@ -21,17 +22,19 @@ final class StoredBundleChannel implements SeekableByteChannel {
     private final List<String> partKeys;
     private final int partSize;
     private final long size;
+    private final Runnable onPartFetched;
 
     private long position;
     private int heldPart = -1;
     private byte[] held = new byte[0];
     private boolean open = true;
 
-    StoredBundleChannel(DocumentStore store, List<String> partKeys, int partSize, long size) {
+    StoredBundleChannel(DocumentStore store, List<String> partKeys, int partSize, long size, Runnable onPartFetched) {
         this.store = store;
         this.partKeys = List.copyOf(partKeys);
         this.partSize = partSize;
         this.size = size;
+        this.onPartFetched = onPartFetched;
     }
 
     @Override
@@ -62,6 +65,7 @@ final class StoredBundleChannel implements SeekableByteChannel {
                 held = in.readNBytes(partSize);
             }
             heldPart = part;
+            onPartFetched.run();
         }
         return held;
     }
