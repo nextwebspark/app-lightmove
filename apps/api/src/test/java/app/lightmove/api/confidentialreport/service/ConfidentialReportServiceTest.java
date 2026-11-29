@@ -52,8 +52,8 @@ class ConfidentialReportServiceTest {
     private final ConfidentialReportFiler filer = mock(ConfidentialReportFiler.class);
     private final ConfidentialReportService service = new ConfidentialReportService(reports, candidates,
             mock(PersonDocumentService.class), filer, mock(ReportAttachments.class),
-            mock(WorkspaceAiControlsReader.class), mock(LlmBudgetGuard.class), mock(FairUseGuard.class),
-            mock(AuditService.class, RETURNS_DEEP_STUBS),
+            mock(ConfidentialReportDraftExpiry.class), mock(WorkspaceAiControlsReader.class),
+            mock(LlmBudgetGuard.class), mock(FairUseGuard.class), mock(AuditService.class, RETURNS_DEEP_STUBS),
             mock(ApplicationEventPublisher.class), new TransactionTemplate(mock(PlatformTransactionManager.class)),
             mock(EntityManager.class));
 

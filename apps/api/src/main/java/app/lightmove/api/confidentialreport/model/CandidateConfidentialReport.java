@@ -134,6 +134,11 @@ public class CandidateConfidentialReport extends BaseEntity {
         this.claimToken = null;
     }
 
+    /** A draft the review panel can show: drafted, or kept beside a created report for Edit and re-create. */
+    public boolean isReviewable() {
+        return (status == ReportStatus.REVIEW || status == ReportStatus.CREATED) && draft != null;
+    }
+
     public boolean isInProgress() {
         return status == ReportStatus.QUEUED || status == ReportStatus.RUNNING;
     }

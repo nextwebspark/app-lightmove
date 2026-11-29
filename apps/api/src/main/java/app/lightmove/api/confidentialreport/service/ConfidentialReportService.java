@@ -29,6 +29,7 @@ import app.lightmove.api.workspace.service.WorkspaceAiControlsReader;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -54,6 +55,7 @@ public class ConfidentialReportService {
     private final PersonDocumentService documents;
     private final ConfidentialReportFiler filer;
     private final ReportAttachments attachments;
+    private final ConfidentialReportDraftExpiry expiry;
     private final WorkspaceAiControlsReader aiControls;
     private final LlmBudgetGuard llmBudget;
     private final FairUseGuard fairUse;
@@ -202,7 +204,9 @@ public class ConfidentialReportService {
                         report.getAttachments()).stream()
                 .map(carried -> carried.version().versionId())
                 .collect(Collectors.toSet());
-        return ConfidentialReportResponse.of(report, onFile);
+        Instant expiresAt = report.getStatus() == ReportStatus.REVIEW || report.getStatus() == ReportStatus.FAILED
+                ? expiry.expiryOf(report.getUpdatedAt()) : null;
+        return ConfidentialReportResponse.of(report, onFile, expiresAt);
     }
 
     private CandidateConfidentialReport reviewable(UUID workspaceId, UUID projectId, UUID personId,
@@ -210,7 +214,7 @@ public class ConfidentialReportService {
         CandidateConfidentialReport report = reports
                 .findLockedByWorkspaceIdAndProjectIdAndPersonId(workspaceId, projectId, personId)
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
-        if (report.getStatus() != ReportStatus.REVIEW && report.getStatus() != ReportStatus.CREATED) {
+        if (!report.isReviewable()) {
             throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_NOT_READY);
         }
         if (report.getVersion() != readVersion) {

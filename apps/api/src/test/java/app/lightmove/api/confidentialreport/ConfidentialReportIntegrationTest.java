@@ -15,11 +15,13 @@ import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.StubChatModel;
 import app.lightmove.api.TestPdfs;
+import app.lightmove.api.confidentialreport.service.ConfidentialReportDraftExpiry;
 import app.lightmove.api.confidentialreport.service.ConfidentialReportWorker;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -73,10 +75,12 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
 
     @Autowired StubChatModel model;
     @Autowired ConfidentialReportWorker worker;
+    @Autowired ConfidentialReportDraftExpiry expiry;
     @Autowired @FixtureJdbc JdbcTemplate db;
 
     private String admin;
     private String workspaceId;
+    private String clientId;
 
     @AfterEach
     void resetModel() {
@@ -471,6 +475,67 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    @DisplayName("a preview draws the draft with the panel's edits as a PDF, and keeps and files nothing")
+    void aPreviewKeepsNothing() throws Exception {
+        firm("Preview Firm", false);
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        start(cfo, candidate, null).andExpect(status().isAccepted());
+        JsonNode drafted = awaitDraft(cfo, candidate);
+        long version = drafted.get("version").asLong();
+        assertThat(drafted.get("expiresAt").asText()).isNotEmpty();
+
+        byte[] pdf = mvc.perform(post(reportUrl(cfo, candidate) + "/preview").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(draftBody(version, """
+                                [{"key":"mobility","value":"Open to Riyadh"}]""")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+
+        assertThat(new String(pdf, 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        JsonNode after = read(cfo, candidate);
+        assertThat(after.get("version").asLong()).isEqualTo(version);
+        assertThat(sourceOf(after, "mobility")).isEqualTo("record");
+        assertThat(after.get("documentId").isNull()).isTrue();
+        assertThat(db.queryForObject("SELECT count(*) FROM app_lm_audit_event WHERE event_type = "
+                + "'CONFIDENTIAL_REPORT_PREVIEWED' AND workspace_id = ?::uuid", Long.class, workspaceId)).isEqualTo(1);
+        assertThat(codeOf(mvc.perform(post(reportUrl(cfo, candidate) + "/preview").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(draftBody(version + 1, "[]")))
+                .andExpect(status().isConflict()).andReturn())).isEqualTo("CONFIDENTIAL_REPORT_STALE");
+    }
+
+    @Test
+    @DisplayName("a draft unchanged for 30 days expires: one never created goes, one over a created report leaves it")
+    void anUnchangedDraftExpires() throws Exception {
+        firm("Expiry Firm", false);
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode never = margotOn(cfo);
+        start(cfo, never, null).andExpect(status().isAccepted());
+        awaitDraft(cfo, never);
+        String cto = mandate("Chief Technology Officer");
+        JsonNode created = margotOn(cto);
+        start(cto, created, null).andExpect(status().isAccepted());
+        JsonNode filed = body(create(cto, created, awaitDraft(cto, created).get("version").asLong(), "[]")
+                .andExpect(status().isOk()).andReturn());
+        start(cto, created, null).andExpect(status().isAccepted());
+        long staleVersion = awaitDraft(cto, created).get("version").asLong();
+        expiry.expireAt(Instant.now());
+        assertThat(read(cfo, never).get("status").asText()).isEqualTo("review");
+
+        expiry.expireAt(Instant.now().plus(Duration.ofDays(31)));
+
+        assertThat(read(cfo, never).get("status").asText()).isEqualTo("none");
+        JsonNode reverted = read(cto, created);
+        assertThat(reverted.get("status").asText()).isEqualTo("created");
+        assertThat(reverted.get("documentId").asText()).isEqualTo(filed.get("documentId").asText());
+        assertThat(reverted.get("draft").isNull()).isTrue();
+        assertThat(reverted.get("expiresAt").isNull()).isTrue();
+        assertThat(reverted.get("version").asLong()).isGreaterThan(staleVersion);
+        assertThat(codeOf(mvc.perform(put(reportUrl(cto, created) + "/draft").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(draftBody(staleVersion, "[]")))
+                .andExpect(status().isConflict()).andReturn())).isEqualTo("CONFIDENTIAL_REPORT_NOT_READY");
+    }
+
     private void answerCvAndNarrative() {
         model.answerWhenSystemContains(CV_FACTS, """
                 {"currentRole":{"title":"Group Finance Director","company":"Harbourline Holdings",
@@ -494,12 +559,15 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
         admin = login(address);
     }
 
+    /** A position for the one client every test files under, made on the first. */
     private String mandate(String positionTitle) throws Exception {
-        String clientId = body(mvc.perform(post("/api/v1/clients").header("Authorization", bearer())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"customName":"Group Finance"}"""))
-                .andReturn()).get("id").asText();
+        if (clientId == null) {
+            clientId = body(mvc.perform(post("/api/v1/clients").header("Authorization", bearer())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"customName":"Group Finance"}"""))
+                    .andReturn()).get("id").asText();
+        }
         return body(mvc.perform(post("/api/v1/projects").header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -592,7 +660,9 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
                 mvc.perform(post(url + "/create").header("Authorization", bearer)
                         .contentType(MediaType.APPLICATION_JSON).content(draftBody(0, "[]"))).andReturn(),
                 mvc.perform(delete(url).header("Authorization", bearer)).andReturn(),
-                mvc.perform(get(url + "/pdf").header("Authorization", bearer)).andReturn());
+                mvc.perform(get(url + "/pdf").header("Authorization", bearer)).andReturn(),
+                mvc.perform(post(url + "/preview").header("Authorization", bearer)
+                        .contentType(MediaType.APPLICATION_JSON).content(draftBody(0, "[]"))).andReturn());
         assertThat(answers).extracting(answer -> answer.getResponse().getStatus()).containsOnly(expected);
     }
 
