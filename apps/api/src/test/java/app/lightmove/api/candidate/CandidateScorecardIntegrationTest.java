@@ -61,7 +61,8 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("what a score rests on and whether it lacks evidence are the server's: a save naming either is refused")
+    @DisplayName("what a score rests on and whether it lacks evidence are the server's: a save naming either is "
+            + "refused")
     void aSaveCannotForgeSources() throws Exception {
         firm("Sources Firm");
         String cfo = mandate("Chief Financial Officer");

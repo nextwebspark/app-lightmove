@@ -89,8 +89,8 @@ public class CandidateMaterialService {
                 .filter(document -> latest.containsKey(document.getId()))
                 .map(document -> {
                     PersonDocumentVersion version = latest.get(document.getId());
-                    return new DocumentOnFile(document.getId(), document.getTitle(), document.getCategory(), document.isPrimaryCv(),
-                            version.getUploadedAt(), version.toStoredFile(false));
+                    return new DocumentOnFile(document.getId(), document.getTitle(), document.getCategory(),
+                            document.isPrimaryCv(), version.getUploadedAt(), version.toStoredFile(false));
                 })
                 .sorted(READING_ORDER)
                 .toList();

@@ -181,7 +181,8 @@ class AssessmentDraftChecksTest {
     }
 
     @Test
-    @DisplayName("a behavioural score or section resting on the profile, a document or nothing fails; a note or call passes")
+    @DisplayName("a behavioural score or section resting on the profile, a document or nothing fails; a note or "
+            + "call passes")
     void behaviourRestsOnlyOnNotesAndCalls() {
         assertFails("behavioural-evidence-only", answer -> scoreOf(answer, "B1").putArray("sources").add("P"));
         assertFails("behavioural-evidence-only", answer -> scoreOf(answer, "B2").putArray("sources").add("D1"));
@@ -214,7 +215,8 @@ class AssessmentDraftChecksTest {
     }
 
     @Test
-    @DisplayName("with no note or call on file the behavioural competencies are not asked, so their ids are not expected")
+    @DisplayName("with no note or call on file the behavioural competencies are not asked, so their ids are not "
+            + "expected")
     void behaviourIsNotAskedWithoutNotesOrCalls() {
         ObjectNode bare = input();
         bare.remove("notes");

@@ -14,8 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * The scores column round-trips through Hibernate's JSON mapper — Jackson 2 with the modules on the classpath, not the
- * app's Jackson 3. A helper named {@code isEmpty()} once shipped on this record: the mapper wrote it as an "empty"
+ * The scores column round-trips through Hibernate's JSON mapper — Jackson 2 with the modules on the classpath, not
+ * the app's Jackson 3. A helper named {@code isEmpty()} once shipped on this record: the mapper wrote it as an "empty"
  * property, then refused to read it back when Hibernate copied the column, so the first save with a score answered 500.
  */
 class CriterionScoreJsonTest {

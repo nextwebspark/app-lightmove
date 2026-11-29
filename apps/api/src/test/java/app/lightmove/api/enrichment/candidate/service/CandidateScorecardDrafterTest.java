@@ -157,7 +157,8 @@ class CandidateScorecardDrafterTest {
     }
 
     @Test
-    @DisplayName("the notes, the call transcripts and the documents reach the model each led by its id, no author named")
+    @DisplayName("the notes, the call transcripts and the documents reach the model each led by its id, no author "
+            + "named")
     void notesAndDocumentsReachThePrompt() {
         RecordingChatModel model = new RecordingChatModel("{\"scores\":[],\"report\":null}");
 

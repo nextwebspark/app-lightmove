@@ -89,7 +89,8 @@ class BehaviouralEvidenceRuleTest {
     }
 
     @Test
-    @DisplayName("the model's own insufficient-evidence answer for a behavioural score is taken, a score beside it never")
+    @DisplayName("the model's own insufficient-evidence answer for a behavioural score is taken, a score beside it "
+            + "never")
     void theModelsInsufficientEvidenceIsTaken() {
         assertThat(rule.scoreOf(LEADING_CHANGE, 6, "A note records it.", List.of("N1"), true).orElseThrow()
                 .insufficientEvidence()).isTrue();
@@ -104,7 +105,8 @@ class BehaviouralEvidenceRuleTest {
     }
 
     @Test
-    @DisplayName("working style and motivation are written only from a note or a call; the other sections from any source")
+    @DisplayName("working style and motivation are written only from a note or a call; the other sections from any "
+            + "source")
     void sectionsFollowTheSameRule() {
         BehaviouralEvidenceRule.ReportSectionDraft fromProfile =
                 rule.sectionOf(ScorecardReportSection.WORKING_STYLE, "Likely collaborative.", List.of("P"));
@@ -116,7 +118,8 @@ class BehaviouralEvidenceRuleTest {
                 rule.sectionOf(ScorecardReportSection.CONCERNS, "Reporting is unproven.", List.of());
 
         assertThat(fromProfile.text()).isNull();
-        assertThat(fromProfile.evidence()).isEqualTo(ReportSectionEvidence.lacking(ScorecardReportSection.WORKING_STYLE));
+        assertThat(fromProfile.evidence())
+                .isEqualTo(ReportSectionEvidence.lacking(ScorecardReportSection.WORKING_STYLE));
         assertThat(fromCall.text()).isEqualTo("Wants group scope.");
         assertThat(fromCall.evidence().sources()).containsExactly(MATERIAL.sources().get("T1"));
         assertThat(career.evidence().sources()).containsExactly(MaterialText.PROFILE);
