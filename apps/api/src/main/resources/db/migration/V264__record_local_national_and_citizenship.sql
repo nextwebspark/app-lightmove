@@ -1,7 +1,26 @@
 -- #1468: background is the team's record. Local-national status gets its own column; nationality becomes citizenship,
 -- an ISO 3166-1 alpha-2 code. A held value naming a country or a Gulf nationality keeps it as a code (a Gulf one also
 -- sets local-national status); an origin label ("Western expat") or anything unrecognised is cleared. V91's frozen
--- copy on the mapping is converted the same way.
+-- copy on the mapping is converted the same way. V263's two clears run again first: a revision still serving while
+-- it deployed could have flagged a gender or a nationality as the AI's after it ran.
+UPDATE app_lm_person
+SET gender = CASE WHEN ai_inferred_fields ? 'gender' THEN NULL ELSE gender END,
+    nationality = CASE WHEN ai_inferred_fields ? 'nationality' THEN NULL ELSE nationality END,
+    ai_inferred_fields = ai_inferred_fields - ARRAY['gender', 'nationality'],
+    ai_inferred_by = NULLIF(ai_inferred_by - ARRAY['gender', 'nationality'], '{}'::jsonb),
+    ai_nationality_reading = NULL,
+    version = version + 1
+WHERE ai_inferred_fields ?| ARRAY['gender', 'nationality']
+   OR ai_inferred_by ?| ARRAY['gender', 'nationality']
+   OR ai_nationality_reading IS NOT NULL;
+
+UPDATE app_lm_project_candidate
+SET gender = CASE WHEN ai_inferred_fields ? 'gender' THEN NULL ELSE gender END,
+    nationality = CASE WHEN ai_inferred_fields ? 'nationality' THEN NULL ELSE nationality END,
+    ai_inferred_fields = ai_inferred_fields - ARRAY['gender', 'nationality'],
+    ai_nationality_reading = NULL
+WHERE ai_inferred_fields ?| ARRAY['gender', 'nationality'] OR ai_nationality_reading IS NOT NULL;
+
 ALTER TABLE app_lm_person ADD COLUMN local_national varchar(24);
 
 CREATE TEMP TABLE v264_nationality_spelling (spelling text PRIMARY KEY, code char(2) NOT NULL) ON COMMIT DROP;

@@ -18,7 +18,10 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/** V264: a held nationality becomes a citizenship code, a Gulf one sets local-national status, the rest is cleared. */
+/**
+ * V264: V263's clears run again, then a held nationality becomes a citizenship code, a Gulf one sets local-national
+ * status, and the rest is cleared.
+ */
 class LocalNationalMigrationTest {
 
     private static final UUID USER = UUID.fromString("00000000-0000-0000-0000-0000000264a1");
@@ -40,6 +43,8 @@ class LocalNationalMigrationTest {
                     people.put(nationality, person(connection, nationality));
                 }
                 people.put("none", person(connection, null));
+                // Flagged as the AI's after V263 ran, by a revision still serving through its deploy.
+                people.put("reflagged", flagged(connection, "Emirati", "FEMALE"));
                 mapping(connection, people.get("Qatari"), "Bahraini");
                 mapping(connection, people.get("Western expat"), "South Asian");
                 mapping(connection, people.get("Egyptian"), "Jordanian");
@@ -72,6 +77,12 @@ class LocalNationalMigrationTest {
                         .as("a code outside the Gulf is already what V264 writes")
                         .containsEntry("nationality", "US").containsEntry("version", "0");
                 assertThat(personOf(connection, people.get("none"))).containsEntry("version", "0");
+                assertThat(personOf(connection, people.get("reflagged")))
+                        .as("a guess re-flagged during V263's deploy is cleared before it could become a code")
+                        .containsEntry("nationality", null).containsEntry("local_national", null)
+                        .containsEntry("gender", null).containsEntry("fields", "[]")
+                        .containsEntry("sources", null).containsEntry("reading", null);
+                assertThat(mappingOf(connection, people.get("reflagged"))).isNull();
 
                 assertThat(mappingOf(connection, people.get("Qatari"))).isEqualTo("BH");
                 assertThat(mappingOf(connection, people.get("Western expat"))).isNull();
@@ -123,6 +134,35 @@ class LocalNationalMigrationTest {
         return id;
     }
 
+    private static UUID flagged(Connection connection, String nationality, String gender) throws SQLException {
+        UUID id = UUID.randomUUID();
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO app_lm_person (id, workspace_id, full_name, source, created_by, nationality, gender,
+                                           ai_inferred_fields, ai_inferred_by, ai_nationality_reading)
+                VALUES (?, ?, ?, 'MANUAL', ?, ?, ?, '["gender", "nationality"]'::jsonb,
+                        '{"nationality": {"promptId": "candidate-nationality", "version": 2}}'::jsonb,
+                        '{"category": "Emirati", "confidence": "high"}'::jsonb)""")) {
+            statement.setObject(1, id);
+            statement.setObject(2, WORKSPACE);
+            statement.setString(3, "Person " + id);
+            statement.setObject(4, USER);
+            statement.setString(5, nationality);
+            statement.setString(6, gender);
+            statement.executeUpdate();
+        }
+        try (PreparedStatement statement = connection.prepareStatement("""
+                INSERT INTO app_lm_project_candidate (project_id, person_id, source, added_by, nationality,
+                                                      ai_inferred_fields)
+                VALUES (?, ?, 'MANUAL', ?, ?, '["nationality"]'::jsonb)""")) {
+            statement.setObject(1, PROJECT);
+            statement.setObject(2, id);
+            statement.setObject(3, USER);
+            statement.setString(4, nationality);
+            statement.executeUpdate();
+        }
+        return id;
+    }
+
     private static void mapping(Connection connection, UUID person, String nationality) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO app_lm_project_candidate (project_id, person_id, source, added_by, nationality)
@@ -137,7 +177,10 @@ class LocalNationalMigrationTest {
 
     private static Map<String, String> personOf(Connection connection, UUID id) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
-                SELECT nationality, local_national, version::text AS version FROM app_lm_person WHERE id = ?""")) {
+                SELECT nationality, local_national, gender, version::text AS version,
+                       ai_inferred_fields::text AS fields, ai_inferred_by::text AS sources,
+                       ai_nationality_reading::text AS reading
+                FROM app_lm_person WHERE id = ?""")) {
             statement.setObject(1, id);
             try (ResultSet rows = statement.executeQuery()) {
                 rows.next();
