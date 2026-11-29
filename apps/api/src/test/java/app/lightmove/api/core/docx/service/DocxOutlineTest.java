@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /** Every paragraph and row named the same on every read, and the edits a tagger makes at those names. */
 class DocxOutlineTest {
 
-    private static final String TEXT_BOX = "<w:p><w:r><mc:AlternateContent xmlns:mc=\"" + DocxOutline.MC + "\">"
+    private static final String TEXT_BOX = "<w:p><w:r><mc:AlternateContent xmlns:mc=\"" + DocxXml.MC + "\">"
             + "<mc:Choice Requires=\"wps\"><w:drawing><w:txbxContent>" + p("Candidate name") + "</w:txbxContent>"
             + "</w:drawing></mc:Choice><mc:Fallback><w:pict><w:txbxContent>" + p("Candidate name")
             + "</w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>";
@@ -81,6 +81,23 @@ class DocxOutlineTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> outline.replace("d.p9", null, "{{candidate.name}}"))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void aSecondReplaceSkipsTheTagTheFirstWrote() {
+        DocxPackage docx = DocxPackage.read(TestDocx.withBody(p("PLN 000 or PLN 000 000")));
+        DocxOutline outline = DocxOutline.of(docx);
+
+        outline.replace("d.p1", "PLN 000", "{{package.current.base}}");
+        outline.replace("d.p1", "PLN 000", "{{package.expected.base}}");
+        outline.finish();
+
+        assertThat(TestDocx.paragraphs(docx.write()))
+                .containsExactly("{{package.current.base}} or {{package.expected.base}} 000");
+        assertThatThrownBy(() -> DocxOutline.of(docx).replace("d.p1", "base", "x"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(DocxOutline.firstOutsideTags("{{a.name}} name", "name")).isEqualTo(11);
+        assertThat(DocxOutline.firstOutsideTags("{{a.name}}", "name")).isEqualTo(-1);
     }
 
     @Test

@@ -33,6 +33,7 @@ public final class DocxXml {
     public static final String A = "http://schemas.openxmlformats.org/drawingml/2006/main";
     public static final String WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
     public static final String W14 = "http://schemas.microsoft.com/office/word/2010/wordml";
+    public static final String MC = "http://schemas.openxmlformats.org/markup-compatibility/2006";
     public static final String PACKAGE_RELATIONSHIPS = "http://schemas.openxmlformats.org/package/2006/relationships";
     public static final String CONTENT_TYPES = "http://schemas.openxmlformats.org/package/2006/content-types";
     public static final String XML_NS = XMLConstants.XML_NS_URI;

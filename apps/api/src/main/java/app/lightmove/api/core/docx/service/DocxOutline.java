@@ -17,15 +17,11 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 /**
- * A Word file's paragraphs and table rows, each with an id that names it the same way every time the same file is read,
- * and the edits that put tags into it. A text box's paragraphs are named once, from Word's own copy ({@code
- * mc:Choice}); every edit made to one is made to its older copy ({@code mc:Fallback}) too, so whichever a reader draws
- * says the same.
+ * A Word file's paragraphs and table rows under ids that stay the same each time it is read, and the edits that tag it.
+ * An edit to a text box is made to both its copies ({@code mc:Choice} and {@code mc:Fallback}).
  */
 public final class DocxOutline {
 
-    static final String MC = "http://schemas.openxmlformats.org/markup-compatibility/2006";
-    private static final String VML = "urn:schemas-microsoft-com:vml";
     private static final Pattern PART = Pattern.compile("word/(document|header|footer)(\\d*)\\.xml");
 
     private final DocxPackage docx;
@@ -102,7 +98,7 @@ public final class DocxOutline {
         return new ParagraphText(copiesOf(paragraphId).getFirst()).tags().stream().map(PlacedTag::tag).toList();
     }
 
-    /** {@code exact} in place of the first place the paragraph says it, or of its whole text where null. */
+    /** {@code exact} in place of the first place the paragraph says it outside a tag, or of its whole text where null. */
     public void replace(String paragraphId, @Nullable String exact, String with) {
         for (Element paragraph : copiesOf(paragraphId)) {
             ParagraphText text = new ParagraphText(paragraph);
@@ -115,12 +111,24 @@ public final class DocxOutline {
                 }
                 continue;
             }
-            int at = whole.indexOf(exact);
+            int at = firstOutsideTags(whole, exact);
             if (at < 0) {
                 throw new IllegalArgumentException("paragraph " + paragraphId + " does not say what is to be replaced");
             }
             text.replace(at, at + exact.length(), with);
         }
+    }
+
+    /** Where {@code text} first says {@code exact} clear of every {@code {{…}}} in it, or -1. */
+    public static int firstOutsideTags(String text, String exact) {
+        for (int at = text.indexOf(exact); at >= 0; at = text.indexOf(exact, at + 1)) {
+            int opened = text.lastIndexOf("{{", at + exact.length() - 1);
+            int closed = opened < 0 ? -1 : text.indexOf("}}", opened);
+            if (opened < 0 || closed < 0 || closed + 2 <= at) {
+                return at;
+            }
+        }
+        return -1;
     }
 
     public void prepend(String paragraphId, String text) {
@@ -182,9 +190,9 @@ public final class DocxOutline {
     }
 
     private void read(String prefix, Element root) {
-        for (Element alternate : DocxXml.descendants(root, MC, "AlternateContent")) {
-            List<Element> choice = DocxXml.children(alternate, MC, "Choice");
-            List<Element> fallback = DocxXml.children(alternate, MC, "Fallback");
+        for (Element alternate : DocxXml.descendants(root, DocxXml.MC, "AlternateContent")) {
+            List<Element> choice = DocxXml.children(alternate, DocxXml.MC, "Choice");
+            List<Element> fallback = DocxXml.children(alternate, DocxXml.MC, "Fallback");
             if (choice.isEmpty() || fallback.isEmpty()) {
                 continue;
             }
@@ -295,15 +303,15 @@ public final class DocxOutline {
                 .anyMatch(properties -> !DocxXml.children(properties, DocxXml.W, "numPr").isEmpty());
     }
 
+    /** A picture the renderer can replace: a drawing of its own holding an image, not an older VML one. */
     private static boolean holdsPicture(Element paragraph) {
-        return DocxXml.descendants(paragraph, DocxXml.A, "blip").stream()
-                .anyMatch(blip -> DocxXml.ancestor(blip, DocxXml.W, "p", null) == paragraph)
-                || DocxXml.descendants(paragraph, VML, "imagedata").stream()
-                .anyMatch(image -> DocxXml.ancestor(image, DocxXml.W, "p", null) == paragraph);
+        return DocxXml.descendants(paragraph, DocxXml.W, "drawing").stream()
+                .filter(drawing -> DocxXml.ancestor(drawing, DocxXml.W, "p", null) == paragraph)
+                .anyMatch(drawing -> !DocxXml.descendants(drawing, DocxXml.A, "blip").isEmpty());
     }
 
     private static boolean inFallback(Element element, Element root) {
-        return DocxXml.ancestor(element, MC, "Fallback", root) != null;
+        return DocxXml.ancestor(element, DocxXml.MC, "Fallback", root) != null;
     }
 
     private static Element rootOf(String partName, Document part) {

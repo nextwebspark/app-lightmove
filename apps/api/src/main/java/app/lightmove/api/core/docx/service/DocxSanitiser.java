@@ -5,10 +5,14 @@ import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -19,10 +23,8 @@ import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 
 /**
- * A stranger's Word file made fit to keep as a template: what would reach out of it (external relationships, an
- * attached template), what would carry its past (comments, tracked changes, data bound into its content controls, its
- * authors and hyperlink list, its pictures' metadata) and what would run (macros, which are refused, never cleaned) do
- * not survive. Hyperlinks stay: they are the template's own text.
+ * A stranger's Word file made fit to keep as a template: nothing that reaches out, runs, or carries an earlier document's
+ * past survives it. Hyperlinks stay: they are the template's own text.
  */
 public final class DocxSanitiser {
 
@@ -31,6 +33,11 @@ public final class DocxSanitiser {
     private static final Pattern COMMENT_PARTS = Pattern.compile("word/(comments\\w*|people)\\.xml");
     private static final Pattern CUSTOM_XML = Pattern.compile("customXml/.*");
     private static final Pattern MEDIA = Pattern.compile("word/media/.*\\.(?i:jpe?g|png)");
+    private static final Pattern REACHING_FIELD = Pattern.compile(
+            "(?i)^\\s*(INCLUDEPICTURE|INCLUDETEXT|INCLUDE|DDE|DDEAUTO|LINK|IMPORT)\\b");
+    private static final Set<String> PARTS_DROPPED = Set.of("/metadata/thumbnail", "/custom-properties", "/aFChunk");
+    private static final Set<String> HISTORY = Set.of("/comments", "/commentsExtended", "/commentsIds",
+            "/commentsExtensible", "/people", "/customXml");
     private static final Set<String> CHANGES_DROPPED = Set.of("del", "moveFrom", "rPrChange", "pPrChange",
             "sectPrChange", "tblPrChange", "trPrChange", "tcPrChange", "tblGridChange", "numberingChange",
             "moveFromRangeStart", "moveFromRangeEnd", "moveToRangeStart", "moveToRangeEnd", "commentRangeStart",
@@ -40,9 +47,10 @@ public final class DocxSanitiser {
     private DocxSanitiser() {
     }
 
-    /** A macro-enabled file: its code is never kept, and a template without it is not what was uploaded. */
+    /** Macros or ActiveX controls: their code is never kept, and a template without it is not what was uploaded. */
     public static boolean holdsMacros(DocxPackage docx) {
-        if (docx.partNames().stream().anyMatch(name -> name.toLowerCase(Locale.ROOT).endsWith("vbaproject.bin"))) {
+        if (docx.partNames().stream().map(name -> name.toLowerCase(Locale.ROOT))
+                .anyMatch(name -> name.endsWith("vbaproject.bin") || name.startsWith("word/activex/"))) {
             return true;
         }
         return docx.part(DocxPackage.CONTENT_TYPES)
@@ -53,13 +61,15 @@ public final class DocxSanitiser {
 
     /** Cleans {@code docx} in place and answers the fonts its text asks for, for the converter's warning. */
     public static List<String> clean(DocxPackage docx, Clock clock) {
-        Set<String> removedRelationships = dropExternalAndHistory(docx);
+        Map<String, Set<String>> removedRelationships = dropExternalAndHistory(docx);
         for (String partName : List.copyOf(docx.partNames())) {
             if (COMMENT_PARTS.matcher(partName).matches() || CUSTOM_XML.matcher(partName).matches()) {
                 docx.remove(partName);
             } else if (partName.endsWith(".xml") && partName.startsWith("word/")) {
                 docx.xml(partName).ifPresent(part -> {
-                    if (cleanPart(part.getDocumentElement(), removedRelationships)) {
+                    boolean changed = cleanPart(part.getDocumentElement(),
+                            removedRelationships.getOrDefault(partName, Set.of()));
+                    if (dropReachingFields(part.getDocumentElement()) || changed) {
                         docx.putXml(partName, part);
                     }
                 });
@@ -68,35 +78,39 @@ public final class DocxSanitiser {
             }
         }
         dropOverridesOfMissingParts(docx);
-        DocxPropertiesWriter.write(docx, new DocxProperties("", "", "", ""), clock);
+        DocxPropertiesWriter.write(docx, DocxProperties.NONE, clock);
         return fontsOf(docx);
     }
 
     /**
-     * External targets (not hyperlinks), and the relationships to the parts this sanitiser removes: comments, the
-     * people who made them, and the custom XML a bound content control reads. Answers the ids removed.
+     * External targets (not hyperlinks), the parts this sanitiser removes (comments, the people who made them, the
+     * custom XML a bound content control reads) and the parts that carry an earlier document (its thumbnail, custom
+     * properties, an imported chunk). Answers the ids removed by the part they belonged to: an id means nothing
+     * outside its own part.
      */
-    private static Set<String> dropExternalAndHistory(DocxPackage docx) {
-        Set<String> removed = new HashSet<>();
+    private static Map<String, Set<String>> dropExternalAndHistory(DocxPackage docx) {
+        Map<String, Set<String>> removed = new HashMap<>();
         for (String partName : List.copyOf(docx.partNames())) {
             if (!partName.endsWith(".rels")) {
                 continue;
             }
+            String source = sourceOf(partName);
             Document relationships = docx.xml(partName).orElseThrow();
             boolean changed = false;
             for (Element relationship : DocxXml.descendants(relationships.getDocumentElement(), RELATIONSHIPS,
                     "Relationship")) {
                 String type = relationship.getAttribute("Type");
                 String target = relationship.getAttribute("Target");
-                boolean external = "External".equalsIgnoreCase(relationship.getAttribute("TargetMode"))
-                        && !type.endsWith(HYPERLINK);
-                boolean history = type.endsWith("/comments") || type.endsWith("/commentsExtended")
-                        || type.endsWith("/commentsIds") || type.endsWith("/commentsExtensible")
-                        || type.endsWith("/people") || type.endsWith("/customXml");
-                if (external || history || target.startsWith("../customXml/")) {
-                    removed.add(relationship.getAttribute("Id"));
+                boolean external = "External".equalsIgnoreCase(relationship.getAttribute("TargetMode"));
+                boolean dropsPart = !external && PARTS_DROPPED.stream().anyMatch(type::endsWith);
+                boolean history = HISTORY.stream().anyMatch(type::endsWith) || target.startsWith("../customXml/");
+                if ((external && !type.endsWith(HYPERLINK)) || history || dropsPart) {
+                    removed.computeIfAbsent(source, part -> new HashSet<>()).add(relationship.getAttribute("Id"));
                     relationship.getParentNode().removeChild(relationship);
                     changed = true;
+                }
+                if (dropsPart) {
+                    docx.remove(partOf(source, target));
                 }
             }
             if (changed) {
@@ -104,6 +118,80 @@ public final class DocxSanitiser {
             }
         }
         return removed;
+    }
+
+    /** {@code word/_rels/document.xml.rels} → {@code word/document.xml}; the package's own → "". */
+    private static String sourceOf(String relationshipsPart) {
+        int folder = relationshipsPart.lastIndexOf("_rels/");
+        String file = relationshipsPart.substring(folder + "_rels/".length());
+        return relationshipsPart.substring(0, folder) + file.substring(0, file.length() - ".rels".length());
+    }
+
+    /** A relationship's target as a part name, resolved against the folder of the part it belongs to. */
+    private static String partOf(String source, String target) {
+        if (target.startsWith("/")) {
+            return target.substring(1);
+        }
+        Deque<String> path = new ArrayDeque<>();
+        int folder = source.lastIndexOf('/');
+        for (String segment : (folder < 0 ? "" : source.substring(0, folder)).split("/")) {
+            if (!segment.isEmpty()) {
+                path.addLast(segment);
+            }
+        }
+        for (String segment : target.split("/")) {
+            if ("..".equals(segment)) {
+                path.pollLast();
+            } else if (!segment.isEmpty() && !".".equals(segment)) {
+                path.addLast(segment);
+            }
+        }
+        return String.join("/", path);
+    }
+
+    /**
+     * A field that fetches or runs something when it is updated (a linked picture or file, DDE) loses its instruction
+     * and keeps the text it last showed. Answers whether anything changed.
+     */
+    private static boolean dropReachingFields(Element root) {
+        boolean changed = false;
+        for (Element simple : DocxXml.descendants(root, DocxXml.W, "fldSimple")) {
+            if (simple.getParentNode() != null
+                    && REACHING_FIELD.matcher(simple.getAttributeNS(DocxXml.W, "instr")).find()) {
+                unwrap(simple, simple);
+                changed = true;
+            }
+        }
+        Deque<OpenField> open = new ArrayDeque<>();
+        List<Element> gone = new ArrayList<>();
+        for (Element run : DocxXml.descendants(root, DocxXml.W, "r")) {
+            Element fieldChar = DocxXml.children(run, DocxXml.W, "fldChar").stream().findFirst().orElse(null);
+            if (fieldChar != null) {
+                String type = fieldChar.getAttributeNS(DocxXml.W, "fldCharType");
+                if ("begin".equals(type)) {
+                    open.push(new OpenField(run));
+                } else if (!open.isEmpty() && "separate".equals(type)) {
+                    open.peek().runs.add(run);
+                    open.peek().separated = true;
+                } else if (!open.isEmpty() && "end".equals(type)) {
+                    OpenField field = open.pop();
+                    field.runs.add(run);
+                    if (REACHING_FIELD.matcher(field.instruction).find()) {
+                        gone.addAll(field.runs);
+                    }
+                }
+                continue;
+            }
+            List<Element> instructions = DocxXml.children(run, DocxXml.W, "instrText");
+            OpenField field = open.peek();
+            if (field != null && !field.separated && !instructions.isEmpty()) {
+                field.runs.add(run);
+                instructions.forEach(instruction -> field.instruction.append(instruction.getTextContent()));
+            }
+        }
+        gone.stream().filter(run -> run.getParentNode() != null)
+                .forEach(run -> run.getParentNode().removeChild(run));
+        return changed || !gone.isEmpty();
     }
 
     /** Answers whether anything changed. */
@@ -115,7 +203,7 @@ public final class DocxSanitiser {
                 continue;
             }
             String name = element.getLocalName();
-            if (CHANGES_DROPPED.contains(name) || "attachedTemplate".equals(name)) {
+            if (CHANGES_DROPPED.contains(name) || "attachedTemplate".equals(name) || "docVars".equals(name)) {
                 element.getParentNode().removeChild(element);
                 changed = true;
             } else if (CHANGES_UNWRAPPED.contains(name)) {
@@ -268,5 +356,17 @@ public final class DocxSanitiser {
             at += 12 + length;
         }
         return out.toByteArray();
+    }
+
+    /** A field met while walking a part's runs: the runs of its instruction, and whether its result has begun. */
+    private static final class OpenField {
+
+        private final List<Element> runs = new ArrayList<>();
+        private final StringBuilder instruction = new StringBuilder();
+        private boolean separated;
+
+        private OpenField(Element begin) {
+            runs.add(begin);
+        }
     }
 }
