@@ -236,7 +236,9 @@ neither on file, the behavioural competencies are not even asked. A technical sc
 the career alone it stays 3–7 and says "Inferred from …"); a technical score or another section citing nothing, or a
 technical score the model itself marks insufficient, is no draft. The weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, an
 insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier draft) — never a value a person
-confirmed, changed or scored; a mark never enters `ai_drafted`, there being no AI value to confirm.
+confirmed, changed or scored, nor one whose AI draft a person cleared (`ai_declined`, V265: a cleared key stays out of
+every later draft and is no gap for "nothing left to draft", though a person may still score or write it); a mark never
+enters `ai_drafted`, there being no AI value to confirm.
 **Every AI score is confirmed by a person** (counsel C5, #1469 part 2): each criterion and section still in `ai_drafted`
 wears **AI draft** and its own **Confirm** (`POST …/assessment/confirm`, `{version, key}`, `WORK_EXECUTE`), which adopts
 it as drafted with its sources; an edit takes a value out of `ai_drafted` as changed, emptying it as cleared, and drops

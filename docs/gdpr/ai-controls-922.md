@@ -69,7 +69,8 @@ An AI-drafted score or report section is adopted one at a time: Confirm (`POST â
 keeps it as drafted, with its sources; a save that edits or empties it decides it as changed or cleared. Mark reviewed &
 submit is refused while any draft is left (`ASSESSMENT_UNCONFIRMED_SCORES`, 409), so no submit adopts the AI's values
 wholesale. An insufficient-evidence mark is never a draft, so it never blocks. A re-run of Assess with AI rewrites only
-what is still the AI's draft, never a value a person confirmed, changed or scored.
+what is still the AI's draft, never a value a person confirmed, changed or scored â€” and never refills one a person
+cleared (`ai_declined`), which stays the person's to write.
 
 Each decision is a row of `app_lm_candidate_assessment_ai_decision` (V265), written in the transaction that adopted the
 value: the AI's score, text and sources, the prompt version that drafted it, what the person kept, who (an id, named at

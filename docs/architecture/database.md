@@ -692,7 +692,8 @@ under `candidates.demographics:read`, and the subject access export (`SELECT *`)
 V265 makes every AI score a person's to confirm (#1469, counsel C5; `docs/gdpr/ai-controls-922.md`). It adds
 `app_lm_candidate_scorecard.ai_draft_origins` (jsonb object, `{}` by default): for each key still in `ai_drafted`, the
 prompt id and version that drafted it and when, so the person's decision is counted against that version; a key drafted
-before V265 has none and falls back to `ai_drafted_at`. It creates `app_lm_candidate_assessment_ai_decision`, one row per
+before V265 has none and falls back to `ai_drafted_at`. It adds `app_lm_candidate_scorecard.ai_declined` (jsonb array,
+`[]` by default): the keys whose AI draft a person cleared, which no later Assess with AI writes again. It creates `app_lm_candidate_assessment_ai_decision`, one row per
 decision on an AI draft, written in the transaction that adopted it: `workspace_id`, `scorecard_id` (cascade with the
 scorecard, so with the mapping and the person), `candidate_id` (cascade), `draft_key` (`ai_drafted`'s key —
 `PANEL:name` or `report:<section>`), `prompt_id`/`prompt_version`, `ai_score` (0–10), `ai_text`, `ai_sources` (jsonb

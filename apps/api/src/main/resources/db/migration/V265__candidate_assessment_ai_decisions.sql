@@ -3,9 +3,12 @@
 --
 -- ai_draft_origins names, for each key still in ai_drafted, the prompt version that drafted it and when, so the
 -- decision on it is counted against that version. A key drafted before V265 has no entry.
+-- ai_declined holds the keys whose AI draft a person cleared: Assess with AI never writes there again.
 ALTER TABLE app_lm_candidate_scorecard
     ADD COLUMN ai_draft_origins jsonb NOT NULL DEFAULT '{}'::jsonb
-        CONSTRAINT app_lm_candidate_scorecard_ai_draft_origins_chk CHECK (jsonb_typeof(ai_draft_origins) = 'object');
+        CONSTRAINT app_lm_candidate_scorecard_ai_draft_origins_chk CHECK (jsonb_typeof(ai_draft_origins) = 'object'),
+    ADD COLUMN ai_declined jsonb NOT NULL DEFAULT '[]'::jsonb
+        CONSTRAINT app_lm_candidate_scorecard_ai_declined_chk CHECK (jsonb_typeof(ai_declined) = 'array');
 
 -- One person's decision on one AI draft, written in the transaction that adopted it: KEPT as drafted (Confirm),
 -- CHANGED or CLEARED by a save, or SCORED, a person scoring a criterion the AI found too little evidence for. draft_key

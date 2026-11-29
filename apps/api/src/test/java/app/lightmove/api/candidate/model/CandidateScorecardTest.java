@@ -168,6 +168,45 @@ class CandidateScorecardTest {
     }
 
     @Test
+    @DisplayName("a criterion or section a person cleared stays out of every later draft, and is not open for the AI")
+    void aClearedDraftIsNeverDraftedAgain() {
+        CandidateScorecard scorecard = scorecard();
+        List<String> brief = List.of(capitalMarkets(0, null).matchKey(), treasury(0, null).matchKey());
+        draft(scorecard, List.of(capitalMarkets(6, "First read."), treasury(5, "Thin.")),
+                new ScorecardReport("AI summary.", "AI value.", "AI concerns.", "AI style.", "AI motivation."),
+                Instant.now());
+        scorecard.record(List.of(capitalMarkets(6, "First read.")),
+                new ScorecardReport("AI summary.", "AI value.", null, "AI style.", "AI motivation."), false,
+                CONSULTANT, Instant.now());
+        scorecard.confirm(capitalMarkets(0, null).matchKey(), CONSULTANT);
+        for (ScorecardReportSection section : List.of(ScorecardReportSection.CAREER_SUMMARY,
+                ScorecardReportSection.CORE_VALUE, ScorecardReportSection.WORKING_STYLE,
+                ScorecardReportSection.MOTIVATION)) {
+            scorecard.confirm(CandidateScorecard.draftKeyOf(section), CONSULTANT);
+        }
+        assertThat(scorecard.hasOpenAmong(brief)).as("a cleared key is the person's decision, not a gap").isFalse();
+
+        boolean changed = draft(scorecard, List.of(capitalMarkets(9, "Second read."), treasury(8, "Second read.")),
+                new ScorecardReport("Second summary.", null, "Second concerns.", null, null), Instant.now());
+
+        assertThat(changed).isFalse();
+        assertThat(scorecard.getScores()).containsExactly(capitalMarkets(6, "First read."));
+        assertThat(scorecard.getReport().concerns()).isNull();
+        assertThat(scorecard.getAiDrafted()).isEmpty();
+
+        draft(scorecard, List.of(CriterionScore.lackingEvidence(CompetencyPanel.TECHNICAL, "Treasury", 40)),
+                ScorecardReport.empty(), Instant.now());
+        assertThat(scorecard.getScores()).as("not even an insufficient-evidence mark").hasSize(1);
+
+        scorecard.record(List.of(capitalMarkets(6, "First read."), treasury(7, "My read.")),
+                new ScorecardReport("AI summary.", "AI value.", "My concerns.", "AI style.", "AI motivation."), false,
+                CONSULTANT, Instant.now());
+        assertThat(scorecard.getScores()).as("a person still scores it by hand")
+                .containsExactly(capitalMarkets(6, "First read."), treasury(7, "My read."));
+        assertThat(scorecard.getReport().concerns()).isEqualTo("My concerns.");
+    }
+
+    @Test
     @DisplayName("a person scoring a criterion the AI found too little evidence for is SCORED, with no AI value")
     void scoringAnInsufficientEvidenceMarkIsScored() {
         CandidateScorecard scorecard = scorecard();

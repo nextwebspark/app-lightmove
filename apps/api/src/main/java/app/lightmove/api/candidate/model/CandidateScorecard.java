@@ -83,6 +83,11 @@ public class CandidateScorecard extends BaseEntity {
     @Column(name = "ai_draft_origins", nullable = false)
     private Map<String, AiDraftOrigin> aiDraftOrigins = new HashMap<>();
 
+    /** Keys whose AI draft a person cleared (V265): no later draft writes there again, though a person still may. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "ai_declined", nullable = false)
+    private Set<String> aiDeclined = new HashSet<>();
+
     @Column(name = "ai_drafted_at")
     private Instant aiDraftedAt;
 
@@ -125,6 +130,7 @@ public class CandidateScorecard extends BaseEntity {
         List<CriterionScore> keptScores = withHeldEvidence(newScores);
         ScorecardReport keptReport = withHeldEvidence(newReport);
         List<AiDraftDecision> decided = decisionsOn(keptScores, keptReport, stillDrafted);
+        this.aiDeclined = declinedAfter(decided);
         this.aiDrafted = stillDrafted;
         this.aiDraftOrigins = originsOf(stillDrafted);
         this.scores = keptScores;
@@ -158,9 +164,8 @@ public class CandidateScorecard extends BaseEntity {
     }
 
     /**
-     * Writes the AI's draft wherever no consultant holds a judgement: an empty criterion or section, or one still
-     * holding an earlier untouched draft — never one a person confirmed, changed or scored. Answers whether anything on
-     * file changed; a change makes it a draft again.
+     * Writes the AI's draft wherever no person holds a judgement — never over a value confirmed, changed, scored or
+     * cleared. Answers whether anything on file changed; a change makes it a draft again.
      */
     public boolean applyAiDraft(List<CriterionScore> draftedScores, ScorecardReport draftedReport,
                                 PromptVersionRef answeredBy, Instant at) {
@@ -201,14 +206,16 @@ public class CandidateScorecard extends BaseEntity {
     }
 
     /**
-     * Whether a draft could still write anything: a criterion or section nobody holds, one still the AI's, or one the
-     * AI found too little evidence for, which a note or a call filed since may now speak to.
+     * Whether a draft could still write anything: a criterion or section nobody holds or cleared, one still the AI's, or
+     * one the AI found too little evidence for, which a note or a call filed since may now speak to.
      */
     public boolean hasOpenAmong(Collection<String> criterionKeys) {
         Map<String, CriterionScore> held = byKey(scores);
-        boolean criterionOpen = criterionKeys.stream().anyMatch(key -> !held.containsKey(key)
-                || aiDrafted.contains(key) || held.get(key).insufficientEvidence());
+        boolean criterionOpen = criterionKeys.stream().filter(key -> !aiDeclined.contains(key))
+                .anyMatch(key -> !held.containsKey(key) || aiDrafted.contains(key)
+                        || held.get(key).insufficientEvidence());
         boolean sectionOpen = Arrays.stream(ScorecardReportSection.values())
+                .filter(section -> !aiDeclined.contains(draftKeyOf(section)))
                 .anyMatch(section -> report.textOf(section) == null || aiDrafted.contains(draftKeyOf(section)));
         return criterionOpen || sectionOpen;
     }
@@ -221,7 +228,7 @@ public class CandidateScorecard extends BaseEntity {
             String key = proposed.matchKey();
             CriterionScore held = merged.get(key);
             boolean heldByPerson = held != null && !drafted.contains(key) && !held.insufficientEvidence();
-            if (heldByPerson || (proposed.holdsNothing() && !proposed.insufficientEvidence())) {
+            if (aiDeclined.contains(key) || heldByPerson || (proposed.holdsNothing() && !proposed.insufficientEvidence())) {
                 continue;
             }
             boolean markFlipped = held != null && proposed.insufficientEvidence() != held.insufficientEvidence();
@@ -250,7 +257,8 @@ public class CandidateScorecard extends BaseEntity {
             boolean lacking = proposedEvidence.insufficientEvidence();
             String held = report.textOf(section);
             String key = draftKeyOf(section);
-            if ((proposed == null && !lacking) || (held != null && !drafted.contains(key))) {
+            boolean heldByPerson = held != null && !drafted.contains(key);
+            if (aiDeclined.contains(key) || heldByPerson || (proposed == null && !lacking)) {
                 continue;
             }
             String written = lacking ? null : proposed;
@@ -309,6 +317,14 @@ public class CandidateScorecard extends BaseEntity {
         CriterionScore held = byKey(scores).get(key);
         return held == null ? null : new AiDraftDecision(key, AiDraftOutcome.KEPT, held.score(), held.evidence(),
                 held.sources(), originOf(key), held.score(), held.evidence());
+    }
+
+    private Set<String> declinedAfter(List<AiDraftDecision> decided) {
+        Set<String> declined = new HashSet<>(aiDeclined);
+        decided.stream()
+                .filter(decision -> decision.outcome() == AiDraftOutcome.CLEARED)
+                .forEach(decision -> declined.add(decision.key()));
+        return declined;
     }
 
     /** A value drafted before V265 has no origin of its own; the last draft run is the nearest it has. */

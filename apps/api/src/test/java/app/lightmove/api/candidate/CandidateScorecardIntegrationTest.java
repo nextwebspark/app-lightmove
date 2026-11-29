@@ -273,6 +273,19 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
         assertThat(json.readTree(clientReport).get("aiAssisted").asBoolean()).isTrue();
         assertThat(clientReport).doesNotContain("Ran group treasury", "Probe the reporting", "A GCC finance leader",
                 "\"overall\"", "aiDrafted", "Alok Kumar");
+
+        model.answerWhenSystemContains(DRAFTING_PROMPT, AI_DRAFT);
+        JsonNode redrafted;
+        try {
+            redrafted = body(mvc.perform(post(url(cfo, candidateId) + "/ai").header("Authorization", "Bearer " + admin))
+                    .andExpect(status().isOk())
+                    .andReturn());
+        } finally {
+            model.reset();
+        }
+        assertThat(redrafted.get("report").toString()).as("a section a person cleared stays theirs")
+                .doesNotContain("Probe the reporting");
+        assertThat(redrafted.get("reportAiDrafted")).isEmpty();
     }
 
     // ── fixture ──────────────────────────────────────────────────────────────
