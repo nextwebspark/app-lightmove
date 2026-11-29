@@ -44,6 +44,8 @@ export interface LocalisationStats {
   base: number;
   /** Not confirmed — counted on neither side. */
   unconfirmed: number;
+  /** In groups too small to show even folded together — counted nowhere. */
+  heldBack: number;
   uae: number;
   ksa: number;
   gcc: number;
@@ -57,6 +59,7 @@ export function localisationStats(diversity: ReportDiversity): LocalisationStats
   return {
     base,
     unconfirmed: split.notConfirmed,
+    heldBack: diversity.localNationalHeldBack,
     uae: split.uaeNationals,
     ksa: split.ksaNationals,
     gcc,
@@ -72,6 +75,8 @@ export interface NationalityStats {
   largestPct: number;
   /** How many countries the folded row holds. */
   foldedCountries: number;
+  /** Citizenships too few to show even folded together. */
+  heldBack: number;
 }
 
 export function nationalityStats(diversity: ReportDiversity): NationalityStats {
@@ -82,6 +87,7 @@ export function nationalityStats(diversity: ReportDiversity): NationalityStats {
     largest,
     largestPct: largest ? percent(largest.total, total) : 0,
     foldedCountries: diversity.nationalities.find((row) => row.folded)?.countries ?? 0,
+    heldBack: diversity.nationalityHeldBack,
   };
 }
 
@@ -103,7 +109,8 @@ export interface Feasibility {
   scope: number;
   /** Those at the filter's levels nobody has confirmed — never counted, always said. */
   unconfirmedInScope: number;
-  byLevel: { level: SeniorityLevel; count: number; isInScope: boolean }[];
+  /** A level, or the folded row's label. */
+  byLevel: { level: string; count: number; isInScope: boolean }[];
 }
 
 /**
@@ -115,7 +122,7 @@ export interface Feasibility {
  */
 export function feasibility(diversity: ReportDiversity, filter: FeasibilityFilter): Feasibility {
   const requirement = requirementOf(filter.requirement);
-  const isInScope = (level: SeniorityLevel) => filter.level === ALL_LEVELS_FILTER || filter.level === level;
+  const isInScope = (level: string) => filter.level === ALL_LEVELS_FILTER || filter.level === level;
   const counted = diversity.localNationalByLevel.filter((row) => confirmedIn(row.split) > 0);
   const byLevel = counted.map((row) => ({
     level: row.level,
@@ -157,12 +164,12 @@ export interface GenderStats {
   female: number;
   male: number;
   other: number;
-  /** Everyone with a gender on file, with or without a level. Zero means the chapter has nothing to report. */
+  /** Everyone with a gender on file in a group the server shows. Zero means the chapter has nothing to report. */
   recorded: number;
-  /** Those of `recorded` with no seniority on file: in the overall share, on no bar of the pyramid. */
+  /** Those of `recorded` with no seniority on file: in the overall share, on no bar of the pyramid. Zero if held back. */
   recordedWithoutLevel: number;
   unrecorded: number;
-  /** Recorded at levels too small to show even folded together: in the overall share, on no bar. */
+  /** Recorded in groups too small to show even folded together: in no share and on no bar. */
   heldBack: number;
   femalePct: number;
   /** Null until a level of its own has somebody recorded — a folded row is no level to call thinnest. */
@@ -181,7 +188,7 @@ export interface GenderStats {
 export function genderStats(diversity: ReportDiversity): GenderStats {
   const levels = diversity.genderByLevel.map(toGenderLevel);
   const { female, male, other } = diversity.genderRecorded;
-  const unplaced = diversity.genderWithoutLevel;
+  const unplaced = diversity.genderWithoutLevel ?? { female: 0, male: 0, other: 0 };
   const recorded = female + male + other;
   const measured = levels.filter((level) => level.recorded > 0 && level.foldedLevels.length === 0);
   return {

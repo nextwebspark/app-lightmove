@@ -43,6 +43,8 @@ export function RemunerationSection({ project, remuneration }: { project: Projec
   const queryClient = useQueryClient();
   const stats = compensationStats(remuneration, { measure, country });
   const gap = localNationalGap(remuneration);
+  // Staff only: the server sends a client seat no comparison, and the card is not drawn.
+  const pay = remuneration.localNationalPay;
   const currency = remuneration.currency;
   const money = (amount: number) => formatCompactMoney(currency, amount);
   const measureLabel = measure === "package" ? "total package" : "fixed pay";
@@ -149,47 +151,49 @@ export function RemunerationSection({ project, remuneration }: { project: Projec
         )}
       </ReportCard>
 
-      <ReportCard
-        title="Pay by local-national status"
-        caption={`total package · all ${remuneration.disclosures.length} disclosures · a fixed comparison, independent of the filters above`}
-        note={
-          gap ? (
-            <>
-              {gap.higherSide === "notLocal" ? (
-                <>
-                  In this pool, <b>executives who are not local nationals command a {gap.gapPct}% premium</b> over GCC
-                  nationals. Worth confirming at scale before pricing a localisation requirement.
-                </>
-              ) : (
-                <>
-                  <b>GCC nationals command a {gap.gapPct}% premium</b> over executives who are not local nationals in
-                  this pool — worth pricing in explicitly if this mandate needs a GCC national.
-                </>
-              )}{" "}
-              Counted only where your team confirmed local-national status; both sides clear n ≥{" "}
-              {remuneration.localNationalPay.reliableFrom}.
-            </>
-          ) : (
-            "Too few disclosures per local-national group to compare reliably — shown for completeness, not as a finding."
-          )
-        }
-      >
-        {gap && (
-          <KpiTileRow columns={2}>
-            <KpiTile
-              tone="lead"
-              label="GCC nationals, median"
-              value={money(gap.gccMedian)}
-              sub={`n = ${gap.gccCount} disclosures`}
-            />
-            <KpiTile
-              label="Not local nationals, median"
-              value={money(gap.notLocalMedian)}
-              sub={`n = ${gap.notLocalCount} disclosures`}
-            />
-          </KpiTileRow>
-        )}
-      </ReportCard>
+      {pay && (
+        <ReportCard
+          title="Pay by local-national status"
+          caption={`total package · all ${remuneration.disclosures.length} disclosures · a fixed comparison, independent of the filters above`}
+          note={
+            gap ? (
+              <>
+                {gap.higherSide === "notLocal" ? (
+                  <>
+                    In this pool, <b>executives who are not local nationals command a {gap.gapPct}% premium</b> over GCC
+                    nationals. Worth confirming at scale before pricing a localisation requirement.
+                  </>
+                ) : (
+                  <>
+                    <b>GCC nationals command a {gap.gapPct}% premium</b> over executives who are not local nationals in
+                    this pool — worth pricing in explicitly if this mandate needs a GCC national.
+                  </>
+                )}{" "}
+                Counted only where your team confirmed local-national status; both sides clear n ≥{" "}
+                {pay.reliableFrom}.
+              </>
+            ) : (
+              "Too few disclosures per local-national group to compare reliably — shown for completeness, not as a finding."
+            )
+          }
+        >
+          {gap && (
+            <KpiTileRow columns={2}>
+              <KpiTile
+                tone="lead"
+                label="GCC nationals, median"
+                value={money(gap.gccMedian)}
+                sub={`n = ${gap.gccCount} disclosures`}
+              />
+              <KpiTile
+                label="Not local nationals, median"
+                value={money(gap.notLocalMedian)}
+                sub={`n = ${gap.notLocalCount} disclosures`}
+              />
+            </KpiTileRow>
+          )}
+        </ReportCard>
+      )}
 
       <LockedBenchmarkCard>
         <b>Cross-mandate compensation benchmark — not built.</b> The percentile

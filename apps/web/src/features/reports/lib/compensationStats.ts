@@ -90,11 +90,12 @@ export interface LocalNationalGap {
 /**
  * GCC nationals against executives confirmed as no local national, on total package and independent of the chapter's
  * filters. The server aggregates it and sends the medians only once both sides clear the reliability floor: a
- * disclosure names its executive, so it carries no background of its own. Null until then.
+ * disclosure names its executive, so it carries no background of its own. Null until then, and always for a client
+ * seat, which the server sends no comparison at all.
  */
 export function localNationalGap(remuneration: ReportRemuneration): LocalNationalGap | null {
   const pay = remuneration.localNationalPay;
-  if (pay.gccMedian === null || pay.notLocalMedian === null) return null;
+  if (pay === null || pay.gccMedian === null || pay.notLocalMedian === null) return null;
   const lower = Math.min(pay.gccMedian, pay.notLocalMedian);
   return {
     gccCount: pay.gccNationals,

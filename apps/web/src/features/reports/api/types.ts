@@ -76,13 +76,16 @@ export interface TalentHub {
   depth: LevelCount[];
   employers: string[];
   interested: number;
-  /** Counts, not shares, and each against its own denominator — divide by what the server states. */
-  gccNationals: number;
+  /**
+   * Counts, not shares, and each against its own denominator — divide by what the server states. Each pair is null
+   * where the server held the share back so no one is identifiable, and counts only levels the chapter shows alone.
+   */
+  gccNationals: number | null;
   /** The denominator for `gccNationals`: how many here have local-national status confirmed. */
-  localNationalConfirmed: number;
-  female: number;
+  localNationalConfirmed: number | null;
+  female: number | null;
   /** The denominator for `female`: how many of this hub's executives have a gender on file at all. */
-  recordedGender: number;
+  recordedGender: number | null;
   /** The middle disclosed package here, in the report's currency, or null where nobody disclosed one. */
   medianPackage: number | null;
   /** Null until the geocoder has placed the country. */
@@ -138,7 +141,8 @@ export interface ReportRemuneration {
   /** Packages on file in another currency — counted, never converted. */
   otherCurrency: number;
   /** Pay by local-national status, aggregated by the server: a disclosure names its executive, so carries none. */
-  localNationalPay: LocalNationalPay;
+  /** Staff only: null for a client seat, which reads every disclosure by name. */
+  localNationalPay: LocalNationalPay | null;
 }
 
 /**
@@ -163,8 +167,11 @@ export interface LocalNationalSplit {
 }
 
 export interface LocalNationalLevel {
-  level: SeniorityLevel;
+  /** A level, or the folded row's label. */
+  level: string;
   split: LocalNationalSplit;
+  /** The levels a folded row holds; empty for a level of its own. */
+  foldedLevels: SeniorityLevel[];
 }
 
 /** One citizenship's headcount; the folded row (`countryCode` null) stands for `countries` countries too small to name. */
@@ -207,17 +214,21 @@ export interface ReportDiversity {
   otherGroupLabel: string;
   localNationals: LocalNationalSplit;
   localNationalByLevel: LocalNationalLevel[];
+  /** Executives at levels too small to show even folded together: counted in no figure. */
+  localNationalHeldBack: number;
   /** Citizenship by country, largest first, the folded row last. */
   nationalities: NationalityRow[];
   nationalityUnrecorded: number;
+  /** Citizenships too few to show even folded together. */
+  nationalityHeldBack: number;
   genderByLevel: GenderLevelRow[];
-  /** Every recorded gender, with or without a level — the overall share's own counts. */
+  /** Every recorded gender the chapter shows, with or without a level — the overall share's own counts. */
   genderRecorded: GenderSplit;
-  /** Recorded genders of executives with no seniority on file, which no level's split can hold. */
-  genderWithoutLevel: GenderSplit;
+  /** Recorded genders of executives with no seniority on file, which no level's split can hold; null if held back. */
+  genderWithoutLevel: GenderSplit | null;
   /** Executives with no gender on file. Never folded into `other`, which somebody did record. */
   genderUnrecorded: number;
-  /** Recorded at levels too small to show even folded together. */
+  /** Recorded in groups too small to show even folded together: counted in no figure. */
   genderHeldBack: number;
 }
 

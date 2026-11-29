@@ -44,10 +44,10 @@ function hub(
   depth: LevelCount[],
   employers: string[],
   interested: number,
-  gccNationals: number,
-  localNationalConfirmed: number,
-  female: number,
-  recordedGender: number,
+  gccNationals: number | null,
+  localNationalConfirmed: number | null,
+  female: number | null,
+  recordedGender: number | null,
   medianPackage: number | null,
   point: [number, number] | null,
 ): TalentHub {
@@ -134,9 +134,10 @@ export const SAMPLE_REPORT: Report = {
     hubs: [
       hub("United Arab Emirates", 54, levels(2, 25, 18, 9), ["Unilever Gulf", "PepsiCo AMEA", "Agthia Group"], 19, 7, 52, 15, 53, 1_150_000, [23.4241, 53.8478]),
       hub("Saudi Arabia", 46, levels(2, 21, 16, 7), ["Almarai", "NADEC", "Savola Foods"], 18, 27, 44, 13, 45, 920_000, [23.8859, 45.0792]),
-      hub("Kuwait", 8, levels(1, 4, 2, 1), ["Americana"], 3, 3, 8, 2, 8, 1_100_000, [29.3117, 47.4818]),
+      // Two women of eight would single someone out, so the server holds Kuwait's female share back.
+      hub("Kuwait", 8, levels(1, 4, 2, 1), ["Americana"], 3, 3, 8, null, null, 1_100_000, [29.3117, 47.4818]),
       // No point: the geocoder has not placed it yet, so the map draws three pins and the bars all four.
-      hub("Egypt", 5, levels(0, 1, 2, 2), ["Juhayna"], 2, 0, 5, 3, 5, null, null),
+      hub("Egypt", 5, levels(0, 1, 2, 2), ["Juhayna"], 2, 0, 5, null, null, null, null),
     ],
     elsewhere: 3,
     unlocated: 0,
@@ -180,14 +181,16 @@ export const SAMPLE_REPORT: Report = {
     levels: ["Board", "C-Suite", "N-1", "N-2"],
     smallestGroup: 3,
     otherGroupLabel: "Other / fewer than 3",
-    // 116 executives: 110 with local-national status confirmed, 6 not — counted on neither side.
+    // 116 executives: 110 with local-national status confirmed, 6 not — counted on neither side. Every cell is 0 or
+    // 3+, as the server sends no smaller one.
     localNationals: { uaeNationals: 19, ksaNationals: 30, otherGccNationals: 9, notLocalNationals: 52, notConfirmed: 6 },
     localNationalByLevel: [
-      { level: "Board", split: { uaeNationals: 1, ksaNationals: 2, otherGccNationals: 0, notLocalNationals: 2, notConfirmed: 0 } },
-      { level: "C-Suite", split: { uaeNationals: 9, ksaNationals: 14, otherGccNationals: 4, notLocalNationals: 21, notConfirmed: 3 } },
-      { level: "N-1", split: { uaeNationals: 6, ksaNationals: 9, otherGccNationals: 3, notLocalNationals: 18, notConfirmed: 2 } },
-      { level: "N-2", split: { uaeNationals: 3, ksaNationals: 5, otherGccNationals: 2, notLocalNationals: 11, notConfirmed: 1 } },
+      { level: "Board", split: { uaeNationals: 0, ksaNationals: 0, otherGccNationals: 0, notLocalNationals: 5, notConfirmed: 0 }, foldedLevels: [] },
+      { level: "C-Suite", split: { uaeNationals: 9, ksaNationals: 14, otherGccNationals: 4, notLocalNationals: 21, notConfirmed: 3 }, foldedLevels: [] },
+      { level: "N-1", split: { uaeNationals: 6, ksaNationals: 9, otherGccNationals: 5, notLocalNationals: 15, notConfirmed: 3 }, foldedLevels: [] },
+      { level: "N-2", split: { uaeNationals: 4, ksaNationals: 7, otherGccNationals: 0, notLocalNationals: 11, notConfirmed: 0 }, foldedLevels: [] },
     ],
+    localNationalHeldBack: 0,
     nationalities: [
       { countryCode: "SA", nationality: "Saudi Arabia", total: 30, folded: false, countries: 1 },
       { countryCode: "AE", nationality: "United Arab Emirates", total: 19, folded: false, countries: 1 },
@@ -198,16 +201,17 @@ export const SAMPLE_REPORT: Report = {
       { countryCode: null, nationality: "Other / fewer than 3", total: 5, folded: true, countries: 2 },
     ],
     nationalityUnrecorded: 4,
+    nationalityHeldBack: 0,
     // Two executives nobody has recorded a gender for, so the "recorded" denominator is visibly not the headcount.
+    // The Board's one woman would be named by its row, so the server holds its five back and counts them nowhere.
     genderByLevel: [
-      { level: "Board", female: 1, male: 4, other: 0, foldedLevels: [] },
       { level: "C-Suite", female: 14, male: 36, other: 0, foldedLevels: [] },
-      { level: "N-1", female: 13, male: 24, other: 1, foldedLevels: [] },
+      { level: "N-1", female: 13, male: 22, other: 3, foldedLevels: [] },
       { level: "N-2", female: 9, male: 12, other: 0, foldedLevels: [] },
     ],
-    genderRecorded: { female: 37, male: 76, other: 1 },
+    genderRecorded: { female: 36, male: 70, other: 3 },
     genderWithoutLevel: { female: 0, male: 0, other: 0 },
     genderUnrecorded: 2,
-    genderHeldBack: 0,
+    genderHeldBack: 5,
   },
 };

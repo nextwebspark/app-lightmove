@@ -264,21 +264,21 @@ try {
     await shot("comp");
   });
 
-  await step("R1.7", "Diversity divides by the recorded, not the headcount", async () => {
+  await step("R1.7", "Diversity holds back every group that would single someone out", async () => {
     await page.goto(REPORTS_URL("dei"));
     await chapterHeading(page).waitFor({ timeout: 15000 });
     const d = REPORT.diversity;
-    const female = d.genderRecorded.female;
-    const recorded = female + d.genderRecorded.male + d.genderRecorded.other;
-    const femaleTile = await tileRead(page, "Female, overall", `${Math.round((female / recorded) * 100)}%`);
-    check("R1.7a", `Female, overall is ${female} of ${recorded} recorded`, `${Math.round((female / recorded) * 100)}%|${female} of ${recorded} recorded`,
-      `${femaleTile.figure}|${femaleTile.sub}`);
-    check("R1.7b", "the one executive with no gender is outside the denominator", `${EXECUTIVES.length - 1}|${d.genderUnrecorded}`,
-      `${recorded}|1`);
+    const shown = d.genderRecorded.female + d.genderRecorded.male + d.genderRecorded.other;
+    // C-Suite's two women and one other, and N-1's one man, would each name someone: all four are held back.
+    check("R1.7a", "the four recorded genders are held back, and no total counts them", `${EXECUTIVES.length - 1}|0`,
+      `${d.genderHeldBack}|${shown}`);
+    const femaleTile = await tileRead(page, "Female, overall", "—");
+    check("R1.7b", "Female, overall says they are held back rather than measuring a share of nobody",
+      `—|${d.genderHeldBack} recorded, held back so no one is identifiable`, `${femaleTile.figure}|${femaleTile.sub}`);
     const confirmed = Object.entries(d.localNationals).filter(([key]) => key !== "notConfirmed")
       .reduce((total, [, count]) => total + count, 0);
-    check("R1.7c", `UAE nationals reads 1/${confirmed}, counted only where confirmed`, `1/${confirmed}`,
-      (await tileRead(page, "UAE nationals", `1/${confirmed}`)).figure);
+    check("R1.7c", "every level's local-national split would single someone out, so none is counted", "0|5",
+      `${confirmed}|${d.localNationalHeldBack}`);
     await benchmark(page, "diversity").waitFor({ timeout: 5000 });
     pass("R1.7d", "the cross-mandate diversity benchmark is marked not built");
     await shot("dei");
@@ -288,6 +288,8 @@ try {
   await step("R1.8", "a pure client seat reads the report without the researcher breakdown", async () => {
     check("R1.8a", "GET /report is open to the client seat (WORK_VIEW)", 200, (await api(`/projects/${PROJECT}/report`, { token: repToken })).status);
     check("R1.8b", "GET /report/team is refused to the client seat", 403, (await api(`/projects/${PROJECT}/report/team`, { token: repToken })).status);
+    check("R1.8c", "pay by local-national status is not sent to the client seat", null,
+      (await api(`/projects/${PROJECT}/report`, { token: repToken })).body.remuneration.localNationalPay);
     const repContext = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
     const repPage = await repContext.newPage();
     try {

@@ -419,10 +419,45 @@ describe("ReportsPage", () => {
 
     renderPage("dei");
 
-    // 37 women of the 114 with a gender on file, and the thinnest level named rather than averaged away.
-    expect(await screen.findByText("32% of the recorded pool")).toBeInTheDocument();
-    expect(screen.getByText("Board (20%)")).toBeInTheDocument();
-    expect(screen.getByText(/114 recorded · aggregate only/)).toBeInTheDocument();
+    // 36 women of the 109 shown, and the thinnest level named rather than averaged away.
+    expect(await screen.findByText("33% of the recorded pool")).toBeInTheDocument();
+    expect(screen.getByText("C-Suite (28%)")).toBeInTheDocument();
+    expect(screen.getByText(/109 recorded · aggregate only/)).toBeInTheDocument();
+    expect(screen.getByText(/5 more are held back so no one is identifiable/)).toBeInTheDocument();
+  });
+
+  it("says a held-back gender is held back, never that nobody recorded one", async () => {
+    vi.mocked(reportApi.getReport).mockResolvedValue({
+      ...SAMPLE_REPORT,
+      diversity: {
+        ...SAMPLE_REPORT.diversity,
+        genderByLevel: [],
+        genderRecorded: { female: 0, male: 0, other: 0 },
+        genderHeldBack: 2,
+        genderUnrecorded: 114,
+      },
+    });
+
+    renderPage("dei");
+
+    expect(await screen.findByText("Too few genders are recorded at any level to show without singling someone out."))
+      .toBeInTheDocument();
+    expect(screen.queryByText("Nobody on this mandate has a gender recorded.")).not.toBeInTheDocument();
+  });
+
+  it("draws pay by local-national status for staff, and no card at all where the server sends none", async () => {
+    vi.mocked(reportApi.getReport).mockResolvedValue(SAMPLE_REPORT);
+    const { unmount } = renderPage("comp");
+    expect(await screen.findByText("Pay by local-national status")).toBeInTheDocument();
+    unmount();
+
+    vi.mocked(reportApi.getReport).mockResolvedValue({
+      ...SAMPLE_REPORT,
+      remuneration: { ...SAMPLE_REPORT.remuneration, localNationalPay: null },
+    });
+    renderPage("comp");
+    expect(await screen.findByText(/Cross-mandate compensation benchmark/)).toBeInTheDocument();
+    expect(screen.queryByText("Pay by local-national status")).not.toBeInTheDocument();
   });
 
   it("says gender is unmeasured rather than drawing a pool of one gender", async () => {
@@ -433,6 +468,7 @@ describe("ReportsPage", () => {
         genderByLevel: [],
         genderRecorded: { female: 0, male: 0, other: 0 },
         genderUnrecorded: 116,
+        genderHeldBack: 0,
       },
     });
 

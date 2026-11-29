@@ -93,9 +93,13 @@ describe("localNationalGap", () => {
     expect(
       localNationalGap({
         ...remuneration,
-        localNationalPay: { ...remuneration.localNationalPay, notLocalNationals: 2, gccMedian: null, notLocalMedian: null },
+        localNationalPay: { ...remuneration.localNationalPay!, notLocalNationals: 2, gccMedian: null, notLocalMedian: null },
       }),
     ).toBeNull();
+  });
+
+  it("is nothing for a client seat, which the server sends no comparison", () => {
+    expect(localNationalGap({ ...SAMPLE_REPORT.remuneration, localNationalPay: null })).toBeNull();
   });
 });
 

@@ -294,8 +294,8 @@ method plus the records it returns — never another feature's internals:
   tallied by `ScorecardScoring`, which stays package-private in `candidate`) and `scoringBriefOf`, so its baseline
   totals are the drawer's own.
   Background (local-national status, citizenship, gender) is not on `CandidateResponse`: it reads
-  `PersonBackgroundService.confirmedOf` (recorded values only), and folds every group under three into
-  "Other / fewer than 3" before anything leaves the server (#1468).
+  `PersonBackgroundService.confirmedOf` (recorded values only), and holds every group with a cell of 1 or 2 back
+  under `SmallGroups`, the one rule the dashboard shares, before anything leaves the server (#1468).
 - `enrichment/peoplesearch` (Strategy's People mode) sits in `enrichment`, not `strategy`, though it is
   a search: it files people, so it depends on `candidate` and `triagecompany`, which already depend on
   `strategy` — placed in `strategy` it would close the loop. `strategy` owns what a search is expressed

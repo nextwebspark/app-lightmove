@@ -40,6 +40,7 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
   // Nothing confirmed to check a requirement against: the card states the gap rather than measuring zero of zero.
   const nothingConfirmed = local.base === 0;
   const nothingRecorded = nationality.total === 0;
+  const heldBackNote = (count: number) => (count > 0 ? ` · ${count} held back so no one is identifiable` : "");
 
   return (
     <ReportSection
@@ -63,7 +64,11 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
             </>
           )}
           {nothingConfirmed ? (
-            <>Nobody&apos;s local-national status is confirmed yet, so there is no localisation figure to report.</>
+            local.heldBack > 0 ? (
+              <>Too few executives have local-national status confirmed to report a localisation figure yet.</>
+            ) : (
+              <>Nobody&apos;s local-national status is confirmed yet, so there is no localisation figure to report.</>
+            )
           ) : (
             <>
               GCC nationals are <Figure>{local.gccPct}%</Figure> of the {local.base} executives with local-national
@@ -104,7 +109,13 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
           label="Female, overall"
           value={gender.recorded === 0 ? "—" : gender.femalePct}
           unit={gender.recorded === 0 ? undefined : "%"}
-          sub={gender.recorded === 0 ? "no gender recorded yet" : `${gender.female} of ${gender.recorded} recorded`}
+          sub={
+            gender.recorded === 0
+              ? gender.heldBack > 0
+                ? `${gender.heldBack} recorded, held back so no one is identifiable`
+                : "no gender recorded yet"
+              : `${gender.female} of ${gender.recorded} recorded${heldBackNote(gender.heldBack)}`
+          }
         />
         {gender.thinnest && (
           <KpiTile
@@ -122,7 +133,7 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
           label="GCC nationals, overall"
           value={nothingConfirmed ? "—" : local.gccPct}
           unit={nothingConfirmed ? undefined : "%"}
-          sub={`${local.gcc} of ${local.base} with local-national status confirmed · ${local.unconfirmed} not confirmed — not counted`}
+          sub={`${local.gcc} of ${local.base} with local-national status confirmed · ${local.unconfirmed} not confirmed — not counted${heldBackNote(local.heldBack)}`}
         />
       </KpiTileRow>
 
@@ -169,12 +180,18 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
                   <b>{fit.unconfirmedInScope} not confirmed</b> — not counted until your team confirms them.
                 </>
               )}
+              {local.heldBack > 0 &&
+                ` ${local.heldBack} more sit at levels too small to show even folded together, held back so no one is identifiable.`}
             </>
           )
         }
       >
         {nothingConfirmed ? (
-          <ChartEmpty>Nobody on this mandate has local-national status confirmed.</ChartEmpty>
+          <ChartEmpty>
+            {local.heldBack > 0
+              ? "Too few executives have local-national status confirmed to show without singling someone out."
+              : "Nobody on this mandate has local-national status confirmed."}
+          </ChartEmpty>
         ) : (
           <FeasibilityBody fit={fit} requirement={requirement} level={level} />
         )}
@@ -184,11 +201,13 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
         title="Nationality mix"
         caption={
           nothingRecorded
-            ? "no nationality recorded on this mandate yet"
+            ? nationality.heldBack > 0
+              ? `${nationality.heldBack} recorded, held back so no one is identifiable`
+              : "no nationality recorded on this mandate yet"
             : `citizenship by country, n=${nationality.total} with a nationality recorded`
         }
         note={
-          nothingRecorded ? (
+          nothingRecorded && nationality.heldBack === 0 ? (
             <>
               Nationality is citizenship, recorded on an executive&apos;s profile, so this ring stays empty until
               somebody records one. Set it in the Background section of a profile and this fills in.
@@ -198,13 +217,19 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
               Citizenship as your team recorded it, not where they live.{" "}
               {nationality.foldedCountries > 0 &&
                 `${countriesOf(nationality.foldedCountries)} with fewer than ${smallest} executives each ${nationality.foldedCountries === 1 ? "is" : "are"} folded into ${other}. `}
+              {nationality.heldBack > 0 &&
+                `${nationality.heldBack} more ${nationality.heldBack === 1 ? "is" : "are"} held back so no one is identifiable. `}
               A localisation quota counts local-national status — the figures above — not this mix.
             </>
           )
         }
       >
         {nothingRecorded ? (
-          <ChartEmpty>Nobody on this mandate has a nationality recorded.</ChartEmpty>
+          <ChartEmpty>
+            {nationality.heldBack > 0
+              ? "Too few nationalities are recorded to show without singling someone out."
+              : "Nobody on this mandate has a nationality recorded."}
+          </ChartEmpty>
         ) : (
           <NationalityDonut rows={diversity.nationalities} total={nationality.total} largest={nationality.largest} />
         )}
@@ -214,11 +239,13 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
         title="Gender through the seniority pipeline"
         caption={
           gender.recorded === 0
-            ? "no gender recorded on this mandate yet"
+            ? gender.heldBack > 0
+              ? `${gender.heldBack} recorded, held back so no one is identifiable`
+              : "no gender recorded on this mandate yet"
             : `${gender.femalePct}% female of ${gender.recorded} recorded · aggregate only, no individual identifiable`
         }
         note={
-          gender.recorded === 0 ? (
+          gender.recorded === 0 && gender.heldBack === 0 ? (
             <>
               Gender is recorded on an executive&apos;s profile by your team and is never guessed, so this chart stays
               empty until somebody records one. Set it in the Background section of a profile and this fills in.
@@ -230,10 +257,8 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
               {gender.unrecorded > 0
                 ? `, not by its headcount — ${gender.unrecorded} across the map have no gender on file`
                 : ""}
-              . A level with fewer than {smallest} recorded is folded into <b>{other}</b>
-              {gender.heldBack > 0
-                ? `, and ${gender.heldBack} more are held back because even folded they are fewer than ${smallest}`
-                : ""}
+              . A level where any group has fewer than {smallest} recorded is folded into <b>{other}</b>
+              {gender.heldBack > 0 ? `, and ${gender.heldBack} more are held back so no one is identifiable` : ""}
               .
               {gender.recordedWithoutLevel > 0 &&
                 ` ${gender.recordedWithoutLevel} recorded on executives with no seniority level count toward the overall share and sit on no bar.`}
@@ -241,7 +266,7 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
           )
         }
       >
-        {gender.recorded === 0 ? (
+        {gender.recorded === 0 && gender.heldBack === 0 ? (
           <ChartEmpty>Nobody on this mandate has a gender recorded.</ChartEmpty>
         ) : gender.levels.length === 0 ? (
           <ChartEmpty>Too few genders are recorded at any level to show without singling someone out.</ChartEmpty>

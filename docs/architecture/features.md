@@ -543,10 +543,16 @@ status but no pipeline outcome, and a package in another currency is counted rat
 a grid column or a tile a client sees; the Candidates drawer, staff-only, reads it on `PersonRecordResponse`. The
 Diversity chapter counts it through `PersonBackgroundService.confirmedOf` only, aggregate-only: localisation KPIs and
 the feasibility checker from local-national status (Not confirmed counted on neither side), the nationality mix as
-citizenship by country, gender by level divided by the executives who have one on file — and every group smaller
-than three folded into "Other / fewer than 3" by the server (a fold still under three is held back).
-Pay by local-national status is two server-side medians, sent only once both sides hold five disclosures; a named
-disclosure carries no background. **The AI on an executive** is ungrounded
+citizenship by country, gender by level divided by the executives who have one on file. A client seat reads it
+beside every name and level, so one rule, `SmallGroups.tooSmallToShow` (any cell of 1 or 2, Not confirmed a cell
+too), holds for the report and the dashboard alike: a level, the executives at no level or a citizenship that fails
+it folds into "Other / fewer than 3" with the others that fail, and a fold that still fails is held back — a bare
+headcount, counted in no total (`DemographicGroups`). Every total adds up shown cells only, so no subtraction gives a
+held-back group back. A talent hub's GCC and female shares count only levels shown alone, need every level's cell
+inside the hub to pass, and are null otherwise; what the shown hubs leave must pass per level too, or the smallest
+shown hub is held back with it. Pay by local-national status is two server-side medians, sent only once both sides
+hold five disclosures and to staff only: a client reads every disclosure by name, and a median of an odd count is one
+of those packages. A named disclosure carries no background. **The AI on an executive** is ungrounded
 Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher`) and
 the assessment draft (above). **No AI infers a nationality, an origin or a gender (#1468, counsel C1/C2):** the
 nationality classifier is gone, the background call proposes neither, and V263 (repeated at the head of V264) cleared

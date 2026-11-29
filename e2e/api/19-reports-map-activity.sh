@@ -214,18 +214,17 @@ check 19.34 "an executive with no base salary is not a disclosure at all" "0" \
   "$(rj '[.remuneration.disclosures[] | select(.fullName == "James Whitfield")] | length')"
 
 check 19.40 "diversity: one executive has no gender on file" "1" "$(rj '.diversity.genderUnrecorded')"
-check 19.41 "diversity: the gender split covers only the four recorded" "4" \
-  "$(rj '.diversity.genderRecorded.female + .diversity.genderRecorded.male + .diversity.genderRecorded.other')"
-check 19.42 "diversity: C-Suite is two women and one other" "2/0/1" \
-  "$(rj '.diversity.genderByLevel[] | select(.level == "C-Suite") | "\(.female)/\(.male)/\(.other)"')"
-check 19.43 "diversity: N-1's one recorded gender is too few to show even folded, so it is held back" "1/0" \
-  "$(rj '"\(.diversity.genderHeldBack)/\([.diversity.genderByLevel[] | select(.level == "N-1")] | length)"')"
+check 19.41 "diversity: C-Suite's two women and one other would single someone out, so no level is shown" "0" \
+  "$(rj '.diversity.genderByLevel | length')"
+check 19.42 "diversity: the four recorded are held back, and no total counts them" "4/0" \
+  "$(rj '"\(.diversity.genderHeldBack)/\(.diversity.genderRecorded.female + .diversity.genderRecorded.male + .diversity.genderRecorded.other)"')"
 check 19.44 "diversity: citizenships under three fold together, naming no country" "5/4/0" \
   "$(rj '"\([.diversity.nationalities[] | select(.folded) | .total] | add)/\([.diversity.nationalities[] | select(.folded) | .countries] | add)/\([.diversity.nationalities[] | select(.folded | not)] | length)"')"
 check 19.45 "nationality is citizenship, stored as its ISO code" "EG" \
   "$(sql "SELECT p.nationality FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.id = '$KARIM'")"
-check 19.46 "diversity: local-national status is counted as confirmed, the unconfirmed apart" "1/1/0/2/1" \
-  "$(rj '.diversity.localNationals | "\(.uaeNationals)/\(.ksaNationals)/\(.otherGccNationals)/\(.notLocalNationals)/\(.notConfirmed)"')"
+check 19.46 "diversity: every level's local-national split would single someone out, so all five are held back" \
+  "0/0/0/0/0/5" \
+  "$(rj '.diversity | "\(.localNationals | [.uaeNationals, .ksaNationals, .otherGccNationals, .notLocalNationals, .notConfirmed] | map(tostring) | join("/"))/\(.localNationalHeldBack)"')"
 check 19.47 "no named disclosure carries anyone's background" "false" \
   "$(rj '[.remuneration.disclosures[] | has("nationality") or has("localNational")] | any')"
 check 19.48 "the report names no one's citizenship" "false" "$(rj 'tostring | contains("\"EG\"")')"
@@ -233,6 +232,8 @@ check 19.49 "diversity: nobody's nationality is unrecorded" "0" "$(rj '.diversit
 
 get "/projects/$PROJECT/report" -H "$REP"
 check_status 19.50 "a client seat may read the report (WORK_VIEW)" 200
+check 19.50a "…without pay by local-national status, which its named disclosures would give away" "null" \
+  "$(json '.remuneration.localNationalPay')"
 get "/projects/$PROJECT/report" -H "$OUTSIDER"
 check_code 19.51 "another tenant's admin gets not-found" 404 NOT_FOUND
 
