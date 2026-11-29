@@ -2142,7 +2142,7 @@ describe("CandidateDrawer", () => {
 
     it("offers no Assess with AI where the workspace has AI-drafted assessments off", async () => {
       vi.mocked(workspaceApi.workspace).mockResolvedValue({
-        aiControls: { inferGender: true, inferNationality: true, draftAssessments: false, enrichAutomatically: true },
+        aiControls: { draftAssessments: false, enrichAutomatically: true },
       } as WorkspaceDetail);
       vi.mocked(scorecardApi.getScorecard).mockResolvedValue(blank);
       renderDrawer({ candidate: yasmin, company: null });

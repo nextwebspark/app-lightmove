@@ -28,14 +28,13 @@ export interface CandidatePipelineStage {
 export type CandidateSeniority = SeniorityToken;
 
 /**
- * Gender, for the report's diversity chapter. A researcher's own entry, or a captured profile's
- * AI-suggested value — see `aiInferredFields` — flagged until reviewed either way. `null` — nobody
- * recorded or confirmed one — is a different fact from `other`, which somebody did.
+ * Gender, for the report's diversity chapter: a person's own entry, never an AI guess (#1468). `null` —
+ * nobody recorded one — is a different fact from `other`, which somebody did.
  */
 export type CandidateGender = "female" | "male" | "other";
 
-/** The four fields `aiInferredFields` can flag as an unreviewed AI suggestion. */
-export type CandidateBackgroundField = "nationality" | "gender" | "yearsExperience" | "seniority";
+/** The fields `aiInferredFields` can flag as an unreviewed AI suggestion. Never nationality or gender. */
+export type CandidateBackgroundField = "yearsExperience" | "seniority";
 
 /** Which door a profile came through. Only `manual` is reachable today. */
 export type CandidateSource = "manual" | "csv" | "extension" | "ai_sourced" | "people_search";
@@ -129,7 +128,7 @@ export interface Candidate {
   nationality: string | null;
   gender: CandidateGender | null;
   yearsExperience: number | null;
-  /** Which of nationality/gender/yearsExperience hold a value AI proposed, not yet reviewed. */
+  /** Which of yearsExperience/seniority hold a value AI proposed, not yet reviewed. */
   aiInferredFields: CandidateBackgroundField[];
   summary: string | null;
   compensation: CandidateCompensation;
@@ -277,22 +276,6 @@ export interface SaveCandidatePayload {
   addAsNewPerson?: boolean;
   /** The same dialog's "add them here": file this workspace person. Read on a hand-typed add only. */
   existingPersonId?: string;
-}
-
-/** How strongly the classifier's evidence supports its category; only `high` fills the field. */
-export type NationalityConfidence = "high" | "medium" | "low";
-
-/**
- * The nationality classifier's last reading. `category` is one of the groups, or "Unknown" when the
- * evidence did not decide it. Staff-only: its evidence reasons about a person's origin.
- */
-export interface NationalityReading {
-  category: string;
-  confidence: NationalityConfidence;
-  evidenceFor: string[];
-  evidenceAgainst: string[];
-  rule: string;
-  readAt: string;
 }
 
 /** What a note records, as the composer offers it. */

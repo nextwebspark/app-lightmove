@@ -5,7 +5,6 @@ import type {
   CandidatesPage,
   CandidateStatus,
   ExitReasonChoice,
-  NationalityReading,
   ProfileLookupResult,
   SaveCandidatePayload,
   SaveContactsPayload,
@@ -221,23 +220,6 @@ export function deleteCandidate(
 ): Promise<void> {
   const query = options?.withCompany ? "?withCompany=true" : "";
   return request<void>(`/projects/${projectId}/candidates/${candidateId}${query}`, { method: "DELETE" });
-}
-
-/** Under the list's prefix, so the stream's refresh after an enrichment re-reads it too. */
-export const NATIONALITY_READING_KEY = (projectId: string, candidateId: string) =>
-  [...CANDIDATES_KEY_PREFIX(projectId), "nationality-reading", candidateId] as const;
-
-/** Null until the classifier has answered (the server answers 204). Staff-only. */
-export async function getNationalityReading(
-  projectId: string,
-  candidateId: string,
-  signal?: AbortSignal,
-): Promise<NationalityReading | null> {
-  const reading = await request<NationalityReading | undefined>(
-    `/projects/${projectId}/candidates/${candidateId}/nationality-reading`,
-    { signal },
-  );
-  return reading ?? null;
 }
 
 /** Suggest with AI: proposes whatever background is still missing, and answers the executive as it now stands. */

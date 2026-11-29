@@ -1,16 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../../components/ui";
 import { messageFor } from "../../../lib/errorCodes";
 import { isBillingRefusal } from "../../billing/lib/billingView";
-import { useAiControls } from "../../workspace/lib/useAiControls";
 import * as candidatesApi from "../api/candidatesApi";
 import { PERSON_TIMELINE_KEY } from "../api/personCrmApi";
 import type { Candidate } from "../api/types";
 
 /**
- * The Background section's AI: the nationality classifier's last reading, and Suggest with AI — offered only while
- * something is still missing that the AI has not already read and the workspace lets it infer. Staff-only: neither is
- * asked for without `canWrite`.
+ * The Background section's Suggest with AI — offered only while years of experience or seniority is still missing.
+ * The AI never proposes a nationality or a gender (#1468). Staff-only: never offered without `canWrite`.
  */
 export function useBackgroundSuggestion(
   projectId: string,
@@ -20,18 +18,11 @@ export function useBackgroundSuggestion(
 ) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const readingKey = candidatesApi.NATIONALITY_READING_KEY(projectId, candidate.id);
-  const reading = useQuery({
-    queryKey: readingKey,
-    queryFn: ({ signal }) => candidatesApi.getNationalityReading(projectId, candidate.id, signal),
-    enabled: canWrite,
-  });
 
   const suggestion = useMutation({
     mutationFn: () => candidatesApi.suggestBackground(projectId, candidate.id),
     onSuccess: (saved) => {
       onSaved(saved);
-      void queryClient.invalidateQueries({ queryKey: readingKey });
       void queryClient.invalidateQueries({ queryKey: PERSON_TIMELINE_KEY(projectId, candidate.id) });
       toast("The AI has read the background — what it suggests is marked AI");
     },
@@ -40,20 +31,9 @@ export function useBackgroundSuggestion(
     },
   });
 
-  const controls = useAiControls();
-  const nationalityReading = reading.data ?? null;
-  const isOffered =
-    canWrite &&
-    ((candidate.gender === null && controls?.inferGender !== false) ||
-      candidate.yearsExperience === null ||
-      candidate.seniority === null ||
-      (candidate.nationality === null &&
-        controls?.inferNationality !== false &&
-        reading.isSuccess &&
-        nationalityReading === null));
+  const isOffered = canWrite && (candidate.yearsExperience === null || candidate.seniority === null);
 
   return {
-    nationalityReading,
     isOffered,
     isSuggesting: suggestion.isPending,
     suggest: () => suggestion.mutate(),

@@ -115,7 +115,6 @@ import { RecordPageLayout } from "./RecordPageLayout";
 import { ProfileSectionForm, SectionEditButton, SectionEditor } from "./ProfileSectionForm";
 import { AiActionButton } from "./AiActionButton";
 import { AiInferredBadge } from "./AiInferredBadge";
-import { NationalitySuggestion } from "./NationalitySuggestion";
 import { focusNoteComposer } from "../../notes/lib/focusNoteComposer";
 
 /** What a pencil opens: one of the form's sections, or the mandate's own columns. */
@@ -347,16 +346,6 @@ export function CandidateProfile({
   const closePreview = useCallback(() => setPreview(null), []);
   const background = useBackgroundSuggestion(projectId, candidate, canWrite, onSaved);
   const toast = useToast();
-  // Accepting is the researcher recording the value, so it lands unflagged and confirms nothing else.
-  const acceptNationality = useMutation({
-    mutationFn: (group: string) => replace({ nationality: group }),
-    onSuccess: (saved) => {
-      toast("Nationality saved");
-      onSaved(saved);
-    },
-    onError: (error) => toast.error(messageFor(error)),
-  });
-  const nationalityReading = canWrite && !candidate.nationality ? background.nationalityReading : null;
   const saveInternational = useMutation({
     mutationFn: (phone: CandidatePhone) => candidatesApi.savePhoneInternational(projectId, candidate.id, phone.number),
     onSuccess: (saved) => {
@@ -758,10 +747,7 @@ export function CandidateProfile({
               {...foldProps("background")}
               title="Background"
               summary={joinFacts([
-                candidate.nationality ??
-                  (nationalityReading && nationalityReading.category !== "Unknown"
-                    ? `AI suggests ${nationalityReading.category}`
-                    : null),
+                candidate.nationality,
                 candidate.yearsExperience ? `${candidate.yearsExperience} yrs` : null,
                 candidate.languages.length > 0 ? countOf(candidate.languages.length, "language") : null,
               ])}
@@ -793,16 +779,8 @@ export function CandidateProfile({
                       value={candidate.seniority}
                       badge={candidate.aiInferredFields.includes("seniority") ? <AiInferredBadge /> : undefined}
                     />
-                    <DetailTile
-                      label="Nationality"
-                      value={candidate.nationality}
-                      badge={candidate.aiInferredFields.includes("nationality") ? <AiInferredBadge /> : undefined}
-                    />
-                    <DetailTile
-                      label="Gender"
-                      value={candidateGenderLabel(candidate.gender)}
-                      badge={candidate.aiInferredFields.includes("gender") ? <AiInferredBadge /> : undefined}
-                    />
+                    <DetailTile label="Nationality" value={candidate.nationality} />
+                    <DetailTile label="Gender" value={candidateGenderLabel(candidate.gender)} />
                     <DetailTile
                       label="Experience"
                       value={candidate.yearsExperience ? `${candidate.yearsExperience} years` : null}
@@ -811,14 +789,6 @@ export function CandidateProfile({
                       }
                     />
                   </DetailGrid>
-                  {nationalityReading && (
-                    <NationalitySuggestion
-                      reading={nationalityReading}
-                      onAccept={(group) => acceptNationality.mutate(group)}
-                      isAccepting={acceptNationality.isPending}
-                      isLocked={background.isSuggesting}
-                    />
-                  )}
                   {candidate.languages.length > 0 && <PillRow label="Languages" values={candidate.languages} />}
                   {candidate.skills.length > 0 && <PillRow label="Skills" values={candidate.skills} />}
                 </>

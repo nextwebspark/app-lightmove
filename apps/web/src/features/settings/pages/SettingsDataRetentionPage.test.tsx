@@ -21,7 +21,6 @@ vi.mock("../../workspace/api/workspaceApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../workspace/api/workspaceApi")>()),
   workspace: vi.fn(),
   changeAiControls: vi.fn(),
-  inferredBackground: vi.fn(),
 }));
 vi.mock("../api/dataRetentionApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/dataRetentionApi")>()),
@@ -45,7 +44,7 @@ vi.mock("../api/subprocessorNoticesApi", async (importOriginal) => ({
 vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { workspace: { name: "Al-Futtaim Search" } } }) }));
 vi.mock("../../../lib/saveBlob", () => ({ saveBlob: vi.fn() }));
 
-const AI_ON = { inferGender: true, inferNationality: true, draftAssessments: true, enrichAutomatically: true };
+const AI_ON = { draftAssessments: true, enrichAutomatically: true };
 const WORKSPACE = { id: "ws-1", name: "Al-Futtaim Search", aiControls: AI_ON } as WorkspaceDetail;
 
 const TWO_YEARS: CandidateRetention = {
@@ -129,40 +128,24 @@ describe("SettingsDataRetentionPage", () => {
       await userEvent.click(await screen.findByRole("switch", { name: "Draft assessments with AI" }));
 
       await waitFor(() => expect(workspaceApi.changeAiControls).toHaveBeenCalledWith(AI_ON));
-      expect(workspaceApi.inferredBackground).not.toHaveBeenCalled();
     });
 
-    it("asks before turning nationality off, saying how many candidates it clears", async () => {
-      vi.mocked(workspaceApi.inferredBackground).mockResolvedValue({ genderValues: 4, nationalityValues: 7 });
+    it("turns a switch off at once, and offers no switch to infer a nationality or a gender", async () => {
       vi.mocked(workspaceApi.changeAiControls).mockResolvedValue({
         ...WORKSPACE,
-        aiControls: { ...AI_ON, inferNationality: false },
+        aiControls: { ...AI_ON, enrichAutomatically: false },
       });
       renderPage();
 
-      await userEvent.click(await screen.findByRole("switch", { name: "Infer nationality" }));
-      const dialog = await screen.findByRole("dialog", { name: "Turn off nationality inference?" });
-      expect(await within(dialog).findByText(/for 7 candidates/)).toBeInTheDocument();
-      expect(workspaceApi.changeAiControls).not.toHaveBeenCalled();
-
-      await userEvent.click(within(dialog).getByRole("button", { name: "Turn off and clear" }));
+      await userEvent.click(await screen.findByRole("switch", { name: "AI-enrich on capture" }));
 
       await waitFor(() =>
-        expect(workspaceApi.changeAiControls).toHaveBeenCalledWith({ ...AI_ON, inferNationality: false }),
+        expect(workspaceApi.changeAiControls).toHaveBeenCalledWith({ ...AI_ON, enrichAutomatically: false }),
       );
-    });
-
-    it("leaves gender on when the question is cancelled", async () => {
-      vi.mocked(workspaceApi.inferredBackground).mockResolvedValue({ genderValues: 0, nationalityValues: 0 });
-      renderPage();
-
-      await userEvent.click(await screen.findByRole("switch", { name: "Infer gender" }));
-      const dialog = await screen.findByRole("dialog", { name: "Turn off gender inference?" });
-      expect(await within(dialog).findByText(/nothing is cleared/)).toBeInTheDocument();
-      await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-
-      expect(workspaceApi.changeAiControls).not.toHaveBeenCalled();
-      expect(screen.getByRole("switch", { name: "Infer gender" })).toHaveAttribute("aria-checked", "true");
+      const card = screen.getByRole("region", { name: "AI on people" });
+      expect(within(card).getAllByRole("switch")).toHaveLength(2);
+      expect(within(card).getByText("Uncava never guesses a person's nationality or gender.")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 

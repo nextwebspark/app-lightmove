@@ -782,7 +782,7 @@ export function BackgroundFields({
   aiInferred,
 }: FieldGroupProps & {
   storedNationality?: string | null;
-  /** Which of the three fields below hold a value AI proposed, not yet reviewed. */
+  /** Which of the fields below hold a value AI proposed, not yet reviewed. */
   aiInferred?: ReadonlySet<CandidateBackgroundField>;
 }) {
   const offGroup =
@@ -794,7 +794,6 @@ export function BackgroundFields({
           label="Nationality"
           hint="Not the same fact as country — visa status and local credibility follow it."
           error={errors.nationality?.message}
-          action={backgroundBadge(aiInferred, "nationality")}
         >
           <Select {...register("nationality")}>
             <option value="">Not recorded</option>
@@ -815,12 +814,7 @@ export function BackgroundFields({
         </Field>
       </div>
       <div className="grid gap-x-4 sm:grid-cols-2">
-        <Field
-          label="Gender"
-          hint="A researcher's own entry, or an AI suggestion — flagged AI until you save this section."
-          error={errors.gender?.message}
-          action={backgroundBadge(aiInferred, "gender")}
-        >
+        <Field label="Gender" hint="A researcher's own entry — never an AI guess." error={errors.gender?.message}>
           <Select {...register("gender")}>
             <option value="">Not recorded</option>
             {CANDIDATE_GENDERS.map((option) => (
