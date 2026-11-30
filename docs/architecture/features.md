@@ -215,7 +215,8 @@ screen, though `CandidateResponse` still carries the package; the workspace draw
 holds (Assessment and Outreach). **Assessment** (V135) is the
 consultant's own scorecard against the brief's competencies: 0–10 or unscored (an open question, never a zero) per
 competency, out of 100 by each panel's `technical_share` (`ScorecardScoring`, mirrored live by
-`lib/scorecardScoring.ts`), plus evidence and a five-section report, saved from the footer as a draft or **Mark
+`lib/scorecardScoring.ts`) in whole points — a panel's share apportioned over its criteria so the maxima add up to it,
+each row's points rounded and a panel the sum of its rows, as the Ranking chapter shows them (#1469) — plus evidence and a five-section report, saved from the footer as a draft or **Mark
 reviewed & submit**. A score snapshots its criterion and is matched on panel + name, so one the brief drops is kept,
 uncounted. A stale save is `CANDIDATE_ASSESSMENT_STALE`; it is staff-only (`WORK_EXECUTE`, never on `CandidateResponse`).
 **Assess with AI** (V136, `POST …/candidates/{id}/assessment/ai`, answered while the consultant waits) drafts it:
@@ -234,10 +235,26 @@ motivation section left without a note or a call behind it holds nothing and is 
 neither on file, the behavioural competencies are not even asked. A technical score may rest on any source (read from
 the career alone it stays 3–7 and says "Inferred from …"); a technical score or another section citing nothing, or a
 technical score the model itself marks insufficient, is no draft. The weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, an
-insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier draft, sparkled in the tab) — never a
-consultant's; a mark never enters `ai_drafted`, there being no AI value to confirm. An edit takes a value out of
-`ai_drafted` and drops its sources (they are the server's: a save naming any is refused, and a value saved as it was keeps them),
-and **Mark reviewed & submit** adopts every AI value. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
+insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier draft) — never a value a person
+confirmed, changed or scored, nor one whose AI draft a person cleared (`ai_declined`, V265: a cleared key stays out of
+every later draft and is no gap for "nothing left to draft", though a person may still score or write it); a mark never
+enters `ai_drafted`, there being no AI value to confirm.
+**Every AI score is confirmed by a person** (counsel C5, #1469 part 2): each criterion and section still in `ai_drafted`
+wears **AI draft** and its own **Confirm** (`POST …/assessment/confirm`, `{version, key}`, `WORK_EXECUTE`), which adopts
+it as drafted with its sources; an edit takes a value out of `ai_drafted` as changed, emptying it as cleared, and drops
+its sources (they are the server's: a save naming any is refused, and a value saved as it was keeps them).
+**Mark reviewed & submit** adopts nothing: it is refused while any draft is left (`ASSESSMENT_UNCONFIRMED_SCORES`), and
+the footer says how many and offers Next to confirm. Every decision — kept, changed, cleared, and a criterion the AI
+found no evidence for that a person scored — is a row of `app_lm_candidate_assessment_ai_decision` (V265,
+`AssessmentAiDecisions`), written in the transaction that adopted it with the AI's score, text and sources and the
+prompt version that drafted it (`ai_draft_origins` on the scorecard, kept per key from `askAttributed`); kept or changed
+is counted against that version (`PromptOutcomes`, so the console shows the assessment draft's kept share). The tab
+badges each item Confirmed / Edited / Cleared / Scored by whom and when from those rows, and draws the **AI decisions**
+log under both views (`GET …/assessment/ai-decisions`, newest first, `decidedByName` named at read time) — staff-only.
+The one thing a client seat learns of any of it is `ReportResponse.aiAssisted`, the report's and its dashboards'
+footer line "AI-assisted" once a person has decided on an AI draft on the position. Words applied to Motivation from a
+call are the researcher's, who chose them in Suggest changes; an AI draft the section held is logged as changed. An
+interview plan counts no unconfirmed AI score as evidence. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
 position's own `WORK_EXECUTE` routes (`…/candidates/{id}/positions|notes|timeline`, `PersonCrmController`).
 **A position's timeline is that position's alone** (`PersonTimelineService.positionTimelineOf`): its own lines and the
 person-level kinds (`PERSON_LEVEL_KINDS`: profile, contacts, tags, owner, do not contact, documents) wherever they were
@@ -642,7 +659,10 @@ and quality is what is on file (a contact, a verified one, a base salary). A fif
 (the `reports` page's `chRank`), is staff-only too — `GET /projects/{id}/report/ranking`, `WORK_EXECUTE`, read
 through `CandidateScorecardService.rankingInputsOf`: every executive with a score against a current competency, draft
 or reviewed, at the brief's own weighting (the drawer's totals, an unscored competency earning nothing), the rest counted
-as not assessed, capped by `lightmove.report.max-ranked`. Beside it the position keeps **one shared scenario** (V204,
+as not assessed, capped by `lightmove.report.max-ranked`. An AI draft nobody has confirmed is no score here (#1469): it
+is sent unscored and counted in `unconfirmedCount`, the row's flag reading "2 unscored (1 AI draft)", so the drawer's
+total and the ranking's differ until a person confirms it, and an executive whose only scores are AI drafts is not
+assessed. Beside it the position keeps **one shared scenario** (V204,
 `RankingService`, `PUT …/report/ranking/scenario`): a technical share and competency weights the team tries out, with
 a rationale, version-locked (`RANKING_SCENARIO_STALE`), refused once the brief's competencies move under it
 (`RANKING_BRIEF_CHANGED`), and cleared by saving the brief's own weighting. It never writes the brief, and v1 draws no

@@ -296,6 +296,8 @@ is held back rather than sent (the step does not save until it is named) and the
 | Assessment evidence | `maxLength` 2000 | `@Size(2000)` | toast |
 | Assessment report section | `maxLength` 4000 | `@Size(4000)` each | toast |
 | Assessment save | sends the version it opened | `CANDIDATE_ASSESSMENT_STALE` (409) on any other | banner, Reload, keeping mine |
+| Assessment submit (Mark reviewed & submit) | disabled while any AI draft is unconfirmed, titled "Confirm every AI draft before you submit", with "{n} AI drafts still to confirm" and Next to confirm beside it; an insufficient-evidence mark never blocks | `ASSESSMENT_UNCONFIRMED_SCORES` (409) while `ai_drafted` holds a key the save leaves as drafted; nothing is written (#1469, C5) | toast |
+| Assessment Confirm (per AI draft) | a Confirm on each criterion and section still holding the AI's draft and not changed here | `WORK_EXECUTE`; `@NotNull version`, `@NotBlank @Size(300) key`; a stale version `CANDIDATE_ASSESSMENT_STALE` (409); a key holding no AI draft `ASSESSMENT_DRAFT_ALREADY_DECIDED` (409) | banner on stale, else toast |
 | Assess with AI | disabled while changes are unsaved or nothing is left open | `CANDIDATE_ASSESSMENT_NO_CRITERIA`, `CANDIDATE_ASSESSMENT_NOTHING_OPEN` (409); `AI_UNAVAILABLE` (502); a blocked prompt `VALIDATION_FAILED` | toast |
 | Ranking technical share | slider 0–100, steps of 5 (the brief's own share kept exactly) | `@Min(0) @Max(100)` | — |
 | Ranking competency weight | slider 0–100 per competency; a changed group must total 100% | `@Min(0) @Max(100)` each; a changed group off 100 is `VALIDATION_FAILED` on `weights` | inline under the group, Save held |

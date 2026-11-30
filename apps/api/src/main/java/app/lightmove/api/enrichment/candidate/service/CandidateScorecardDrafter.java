@@ -7,6 +7,7 @@ import app.lightmove.api.candidate.model.CandidateScorecard;
 import app.lightmove.api.candidate.model.CriterionScore;
 import app.lightmove.api.candidate.model.ScorecardReport;
 import app.lightmove.api.common.constant.CompetencyPanel;
+import app.lightmove.api.core.llm.model.AttributedAnswer;
 import app.lightmove.api.core.llm.model.BlockedAnswer;
 import app.lightmove.api.core.llm.service.StructuredPrompt;
 import app.lightmove.api.core.llm.service.StructuredPromptFactory;
@@ -93,13 +94,14 @@ public class CandidateScorecardDrafter {
             return Optional.empty();
         }
         BehaviouralEvidenceRule rule = new BehaviouralEvidenceRule(material);
-        ModelAnswer answered;
+        AttributedAnswer<ModelAnswer> attributed;
         try {
-            answered = ask(dossier, brief, material, askedOf(competencyById, material));
+            attributed = ask(dossier, brief, material, askedOf(competencyById, material));
         } catch (RuntimeException e) {
             log.warn("Candidate scorecard draft skipped: {}", e.toString());
             return Optional.empty();
         }
+        ModelAnswer answered = attributed.answer();
         if (answered == null) {
             return Optional.empty();
         }
@@ -113,7 +115,7 @@ public class CandidateScorecardDrafter {
             throw AiRefusals.blockedText();
         }
         AiScorecardDraft draft = new AiScorecardDraft(scoresOf(answered.scores(), competencyById, rule),
-                reportOf(answered.report(), answered.reportSources(), rule));
+                reportOf(answered.report(), answered.reportSources(), rule), attributed.answeredBy());
         return draftsAnything(draft) ? Optional.of(draft) : Optional.empty();
     }
 
@@ -139,9 +141,9 @@ public class CandidateScorecardDrafter {
         return asked;
     }
 
-    private ModelAnswer ask(CandidateDossier dossier, AssessmentBrief brief, MaterialText material,
-                            Map<String, BriefCompetency> asked) {
-        return prompt.ask(ModelAnswer.class, user -> user.text(USER_MESSAGE)
+    private AttributedAnswer<ModelAnswer> ask(CandidateDossier dossier, AssessmentBrief brief, MaterialText material,
+                                              Map<String, BriefCompetency> asked) {
+        return prompt.askAttributed(ModelAnswer.class, user -> user.text(USER_MESSAGE)
                 .param("profile", DossierText.of(dossier))
                 .param("notes", material.notes())
                 .param("transcripts", material.transcripts())

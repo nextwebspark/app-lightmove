@@ -19,6 +19,8 @@ export interface EvidenceSource {
 }
 
 export interface ScorecardCriterion {
+  /** What Confirm names it by, and what its lines in the AI decisions log carry. */
+  key: string;
   panel: ScorecardPanel;
   name: string;
   /** The brief's own words for what it measures; null on a retired criterion. */
@@ -32,7 +34,7 @@ export interface ScorecardCriterion {
   score: number | null;
   points: number;
   evidence: string | null;
-  /** Still the AI's draft, untouched by anyone: it wears a sparkle until a consultant changes it. */
+  /** Still the AI's draft: a person confirms, changes or clears it before the assessment can be submitted. */
   aiDrafted: boolean;
   /** What the AI drafted the held value from; empty once a person has changed it. */
   sources: EvidenceSource[];
@@ -75,7 +77,7 @@ export interface CandidateScorecard {
   /** Scores given against criteria the brief no longer has: kept and shown, never counted. */
   retired: ScorecardCriterion[];
   report: ScorecardReport;
-  /** The report sections still holding the AI's untouched draft. */
+  /** The report sections still holding the AI's draft, waiting for a person to confirm, change or clear it. */
   reportAiDrafted: (keyof ScorecardReport)[];
   /** By section, for those the AI drafted or could not: a section with neither is absent. */
   reportEvidence: Partial<Record<keyof ScorecardReport, ReportSectionEvidence>>;
@@ -85,6 +87,31 @@ export interface CandidateScorecard {
   updatedByName: string | null;
   reviewedAt: string | null;
   reviewedByName: string | null;
+}
+
+/** What a person did with one AI draft; `scored` is a criterion the AI found too little evidence for, scored by hand. */
+export type AiDecisionOutcome = "kept" | "changed" | "cleared" | "scored";
+
+/** One line of the AI decisions log, newest first. Staff-only. */
+export interface AssessmentAiDecision {
+  key: string;
+  /** The criterion's panel and name; both null for a report section. */
+  panel: ScorecardPanel | null;
+  criterion: string | null;
+  /** The report section; null for a criterion. */
+  section: keyof ScorecardReport | null;
+  outcome: AiDecisionOutcome;
+  aiScore: number | null;
+  finalScore: number | null;
+  draftedAt: string | null;
+  decidedAt: string;
+  /** Named as the colleague stands today; null once they have no name. */
+  decidedByName: string | null;
+}
+
+export interface ConfirmAiDraftPayload {
+  version: number;
+  key: string;
 }
 
 export interface CriterionScoreInput {
