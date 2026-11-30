@@ -40,6 +40,10 @@ public class CandidatePrivacySettingsService {
     private final AuditService audit;
     private final JurisdictionPolicy jurisdictions;
 
+    /**
+     * The settings in force. A jurisdiction the deployment holds in consent mode (B13) reads as consent mode whatever
+     * the row says, so a change to {@code consent-mode-jurisdictions} moves every workspace at once, not as each saves.
+     */
     @Transactional(readOnly = true)
     public CandidatePrivacySettings settingsOf(UUID workspaceId) {
         return jdbc.query("""
@@ -50,14 +54,14 @@ public class CandidatePrivacySettingsService {
                 """, new MapSqlParameterSource("workspaceId", workspaceId), (row, index) -> {
                     PrivacyJurisdiction jurisdiction = row.getString("jurisdiction") == null ? null
                             : PrivacyJurisdiction.valueOf(row.getString("jurisdiction"));
+                    CandidatePrivacyMode stored = CandidatePrivacyMode.valueOf(row.getString("privacy_mode"));
                     return new CandidatePrivacySettings(row.getString("controller_name"),
                             row.getString("privacy_contact_email"), row.getString("notice_url"),
                             LawfulBasis.valueOf(row.getString("default_lawful_basis")),
-                            CandidatePrivacyMode.valueOf(row.getString("privacy_mode")),
+                            jurisdictions.requiresConsent(jurisdiction) ? CandidatePrivacyMode.CONSENT : stored,
                             row.getBoolean("consent_keep_on_file"), row.getInt("keep_on_file_months"),
                             row.getBoolean("consent_share_with_client"), row.getBoolean("consent_marketing"),
-                            row.getInt("consent_renewal_days"), jurisdiction,
-                            jurisdictions.requiresConsent(jurisdiction));
+                            row.getInt("consent_renewal_days"), jurisdiction);
                 })
                 .stream().findFirst().orElse(CandidatePrivacySettings.NOT_SET_UP);
     }
@@ -85,11 +89,10 @@ public class CandidatePrivacySettingsService {
                 orHeld(request.shareWithClient(), held.shareWithClient()),
                 orHeld(request.marketing(), held.marketing()),
                 renewalDaysOf(request.renewalDaysBefore(), held.renewalDaysBefore()),
-                jurisdiction, consentRequired);
-        // A jurisdiction that requires consent mode (B13) holds it, and Consent as the basis, with or without the
-        // firm's details: nobody is asked anything until they are saved, since readyForConsent needs them.
-        if (consentRequired && (wanted.mode() != CandidatePrivacyMode.CONSENT
-                || wanted.defaultLawfulBasis() != LawfulBasis.CONSENT)) {
+                jurisdiction);
+        // A jurisdiction that requires consent mode (B13) holds it with or without the firm's details: nobody is asked
+        // anything until they are saved, since readyForConsent needs them. The default basis stays the firm's own.
+        if (consentRequired && wanted.mode() != CandidatePrivacyMode.CONSENT) {
             throw ApiException.of(ErrorCode.CONSENT_MODE_REQUIRED);
         }
         if (!consentRequired && wanted.mode() == CandidatePrivacyMode.CONSENT && !wanted.isReadyForNotices()) {
@@ -234,7 +237,7 @@ public class CandidatePrivacySettingsService {
                 settings.mode().value(), settings.keepOnFile(), settings.keepOnFileMonths(),
                 settings.shareWithClient(), settings.marketing(), settings.renewalDaysBefore(),
                 settings.isReadyForConsent(),
-                settings.jurisdiction() == null ? null : settings.jurisdiction().value(), settings.consentRequired(),
-                jurisdictions.consentRequiredTokens());
+                settings.jurisdiction() == null ? null : settings.jurisdiction().value(),
+                jurisdictions.requiresConsent(settings.jurisdiction()), jurisdictions.consentRequiredTokens());
     }
 }

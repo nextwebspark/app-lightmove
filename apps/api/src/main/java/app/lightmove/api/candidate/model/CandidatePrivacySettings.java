@@ -11,8 +11,8 @@ import java.util.Set;
  * The firm as controller of its candidates (#923): named in every privacy notice, its contact taking the replies, its
  * own notice linked. Nothing set is every field null and legitimate interest as the default basis. In consent mode
  * (#1267) it also says which purposes it asks about, how long a keep-on-file consent lasts, and how many days before
- * its end to ask again (0 never). Its jurisdiction (#1479), null until chosen, may require consent mode;
- * {@code consentRequired} is the deployment's answer for it.
+ * its end to ask again (0 never). Its jurisdiction (#1479) is null until chosen; whether it holds consent mode is the
+ * deployment's call ({@code JurisdictionPolicy}), already applied to {@code mode} when the settings are read.
  */
 public record CandidatePrivacySettings(
         String controllerName,
@@ -25,12 +25,11 @@ public record CandidatePrivacySettings(
         boolean shareWithClient,
         boolean marketing,
         int renewalDaysBefore,
-        PrivacyJurisdiction jurisdiction,
-        boolean consentRequired
+        PrivacyJurisdiction jurisdiction
 ) {
 
     public static final CandidatePrivacySettings NOT_SET_UP = new CandidatePrivacySettings(null, null, null,
-            LawfulBasis.LEGITIMATE_INTEREST, CandidatePrivacyMode.NOTICES, true, 24, true, false, 30, null, false);
+            LawfulBasis.LEGITIMATE_INTEREST, CandidatePrivacyMode.NOTICES, true, 24, true, false, 30, null);
 
     /** A notice names the firm, says where to write and links its own notice; without all three none is sent. */
     public boolean isReadyForNotices() {

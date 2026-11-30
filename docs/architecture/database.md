@@ -954,6 +954,6 @@ reason. `app_lm_workspace.sandbox_for` names the firm a migration's sandbox stan
 V267 adds `app_lm_workspace_candidate_privacy.jurisdiction` (#1479, epic #1467 phase 4; `UAE`, `UAE_DIFC`, `UAE_ADGM`,
 `EU`, `UK`, `KSA`, `QATAR`, `OTHER`, null until chosen). Which of them hold a workspace in consent mode is
 `lightmove.data-protection.consent-mode-jurisdictions`, never the column (B13: the UAE's three until counsel answers).
-It seeds every workspace whose company country is the United Arab Emirates as `UAE` in consent mode, Consent becoming
-its default basis only where it had kept Legitimate interest. A workspace founded since is seeded the same way
-(`JurisdictionSeeding`, on `WorkspaceFounded`).
+It sets `UAE` on every workspace whose company country is the United Arab Emirates (any case), and nothing else: the
+mode follows the deployment's list when the settings are read, and the firm's basis and choices stay its own. A
+workspace founded since is seeded the same way (`JurisdictionSeeding`, on `WorkspaceFounded`).

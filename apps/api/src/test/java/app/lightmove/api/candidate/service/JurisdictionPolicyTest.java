@@ -34,17 +34,6 @@ class JurisdictionPolicyTest {
                 .hasMessageContaining("dubai");
     }
 
-    @Test
-    @DisplayName("a firm in the United Arab Emirates starts in the UAE; anywhere else starts unchosen")
-    void startingJurisdictionFollowsTheCountry() {
-        JurisdictionPolicy policy = policyOf(List.of("uae"));
-
-        assertThat(policy.startingJurisdictionOf("United Arab Emirates")).isEqualTo(PrivacyJurisdiction.UAE);
-        assertThat(policy.startingJurisdictionOf(" united arab emirates ")).isEqualTo(PrivacyJurisdiction.UAE);
-        assertThat(policy.startingJurisdictionOf("Saudi Arabia")).isNull();
-        assertThat(policy.startingJurisdictionOf(null)).isNull();
-    }
-
     private static JurisdictionPolicy policyOf(List<String> tokens) {
         LightMoveProperties properties = mock(LightMoveProperties.class);
         when(properties.dataProtection()).thenReturn(new DataProtectionSettings(true, 500, tokens));

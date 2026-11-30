@@ -443,7 +443,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   SUPPRESSION_UNAVAILABLE: "Your workspace's suppression list can't be checked right now, so nobody can be added. Contact Uncava support.",
   CANDIDATE_PRIVACY_NOT_SET_UP:
     "An admin needs to fill in your firm's privacy details in Settings → Data & retention before notices can go.",
-  CONSENT_MODE_REQUIRED: "Your firm's jurisdiction requires consent requests, with Consent as the default lawful basis.",
+  CONSENT_MODE_REQUIRED: "Your firm's jurisdiction requires consent requests.",
   PRIVACY_NOTICE_NO_EMAIL: "There's no email address on file for this person.",
   PRIVACY_NOTICE_RECENTLY_SENT: "This person was sent a privacy notice in the last 14 days.",
   PRIVACY_NOTICE_DAILY_LIMIT: "Your workspace has sent today's privacy emails. Try again tomorrow.",

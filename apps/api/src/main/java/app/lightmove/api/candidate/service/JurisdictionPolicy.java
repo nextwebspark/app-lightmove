@@ -18,9 +18,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class JurisdictionPolicy {
 
-    private static final String UAE_COUNTRY = "united arab emirates";
-
     private final Set<PrivacyJurisdiction> consentRequired;
+    private final List<String> consentRequiredTokens;
 
     public JurisdictionPolicy(LightMoveProperties properties) {
         Set<PrivacyJurisdiction> parsed = EnumSet.noneOf(PrivacyJurisdiction.class);
@@ -37,20 +36,16 @@ public class JurisdictionPolicy {
             parsed.add(jurisdiction);
         }
         this.consentRequired = Collections.unmodifiableSet(parsed);
+        this.consentRequiredTokens = parsed.stream().map(PrivacyJurisdiction::value).toList();
     }
 
     /** The wire tokens of every jurisdiction that requires consent mode, in declaration order. */
     public List<String> consentRequiredTokens() {
-        return consentRequired.stream().map(PrivacyJurisdiction::value).toList();
+        return consentRequiredTokens;
     }
 
     public boolean requiresConsent(PrivacyJurisdiction jurisdiction) {
         return jurisdiction != null && consentRequired.contains(jurisdiction);
     }
 
-    /** The jurisdiction a new workspace starts in, from its firm's company country; null where none is implied. */
-    public PrivacyJurisdiction startingJurisdictionOf(String companyCountry) {
-        return companyCountry != null && UAE_COUNTRY.equals(companyCountry.strip().toLowerCase(Locale.ROOT))
-                ? PrivacyJurisdiction.UAE : null;
-    }
 }

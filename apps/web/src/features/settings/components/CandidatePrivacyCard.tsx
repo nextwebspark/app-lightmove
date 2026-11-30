@@ -41,13 +41,14 @@ const JURISDICTIONS: readonly { value: PrivacyJurisdiction; label: string }[] = 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const HTTPS_LINK = /^https:\/\/\S+\.\S+/i;
 
+/** What the card holds; a jurisdiction held in consent mode is drawn in it even should the row say otherwise. */
 function draftOf(saved: CandidatePrivacySettings): CandidatePrivacySettingsChange {
   return {
     controllerName: saved.controllerName ?? "",
     privacyContactEmail: saved.privacyContactEmail ?? "",
     noticeUrl: saved.noticeUrl ?? "",
     defaultLawfulBasis: saved.defaultLawfulBasis,
-    privacyMode: saved.privacyMode,
+    privacyMode: saved.consentRequired ? "consent" : saved.privacyMode,
     keepOnFile: saved.keepOnFile,
     keepOnFileMonths: saved.keepOnFileMonths,
     shareWithClient: saved.shareWithClient,
@@ -104,7 +105,8 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     onError: (error) => toast.error(messageFor(error)),
   });
   const save = useMutation({
-    mutationFn: () => candidatePrivacyApi.putCandidatePrivacy(draft),
+    // The mode drawn, not the draft's: a locked control must never send what it does not show.
+    mutationFn: () => candidatePrivacyApi.putCandidatePrivacy({ ...draft, privacyMode: mode }),
     onSuccess: (next) => {
       queryClient.setQueryData(candidatePrivacyApi.CANDIDATE_PRIVACY_KEY, next);
       setDraft(draftOf(next));
@@ -128,7 +130,8 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
-  // B13: a jurisdiction that requires consent holds the mode and the basis, whether or not the details are saved yet.
+  // B13: a jurisdiction that requires consent holds the mode, whether or not the details are saved yet. The default
+  // basis stays the firm's own: consent mode asks people, it never tells them their details rest on a consent.
   const consentRequired = draft.jurisdiction !== null && saved.consentRequiredJurisdictions.includes(draft.jurisdiction);
   const modeLocked = !saved.readyForNotices || consentRequired;
   const mode = consentRequired ? "consent" : modeLocked ? "notices" : draft.privacyMode;
@@ -137,7 +140,8 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     setDraft((current) => ({
       ...current,
       jurisdiction: next,
-      ...(requires ? { privacyMode: "consent" as const, defaultLawfulBasis: "consent" as const } : {}),
+      // Leaving a held jurisdiction with no details saved falls back to notices, the only mode it can save.
+      privacyMode: requires ? "consent" : saved.readyForNotices ? current.privacyMode : "notices",
     }));
   };
   const purposes = [
@@ -178,7 +182,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
           label="Jurisdiction"
           hint={
             consentRequired
-              ? "Consent requests stay on and Consent is the default basis in this jurisdiction, until counsel confirms otherwise."
+              ? "Consent requests stay on in this jurisdiction, until counsel confirms otherwise."
               : "Where your firm is regulated. A UAE jurisdiction requires consent requests."
           }
         >
@@ -239,7 +243,6 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
           <Select
             density="compact"
             className="w-auto"
-            disabled={consentRequired}
             value={draft.defaultLawfulBasis}
             onChange={(event) => set("defaultLawfulBasis", event.target.value as LawfulBasis)}
           >
