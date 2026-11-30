@@ -10,12 +10,15 @@ import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.StubChatModel;
+import java.time.Duration;
 import java.util.List;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -288,6 +291,29 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
         assertThat(redrafted.get("reportAiDrafted")).isEmpty();
     }
 
+    @Test
+    @DisplayName("a save and a confirm are announced on the position's stream, so a colleague's open drawer rereads it")
+    void aSaveAndAConfirmAreAnnounced() throws Exception {
+        firm("Announce Firm");
+        String cfo = mandate("Chief Financial Officer");
+        competencies(cfo, """
+                {"technical":[{"name":"Treasury","weight":100}],
+                 "behavioural":[{"name":"Leadership","weight":100}],"technicalShare":60}""");
+        String candidateId = add(cfo, "Noura Al Kaabi");
+        MvcResult stream = openStream("/api/v1/projects/" + cfo + "/stream", admin);
+        awaitContent(stream, "event:connected");
+
+        JsonNode saved = save(admin, cfo, candidateId, """
+                {"version":null,"markReviewed":false,
+                 "scores":[{"panel":"technical","name":"Treasury","score":8}],"report":{}}""");
+        awaitAnnouncements(stream, 1);
+
+        db.update("UPDATE app_lm_candidate_scorecard SET ai_drafted = ?::jsonb WHERE candidate_id = ?::uuid",
+                "[\"TECHNICAL:treasury\"]", candidateId);
+        confirm(cfo, candidateId, saved.get("version").asLong(), "TECHNICAL:treasury");
+        awaitAnnouncements(stream, 2);
+    }
+
     // ── fixture ──────────────────────────────────────────────────────────────
 
     private static final String DRAFTING_PROMPT = "drafting an assessment";
@@ -309,6 +335,14 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
                                 {"version":%d,"key":"%s"}""".formatted(version, key)))
                 .andExpect(status().isOk())
                 .andReturn());
+    }
+
+    private void awaitAnnouncements(MvcResult stream, int count) {
+        Awaitility.await()
+                .atMost(Duration.ofMillis(STREAM_WAIT_MS))
+                .pollInterval(Duration.ofMillis(100))
+                .untilAsserted(() -> assertThat(stream.getResponse().getContentAsString()
+                        .split("candidate-enriched", -1)).hasSizeGreaterThan(count));
     }
 
     private JsonNode report(String token, String projectId) throws Exception {

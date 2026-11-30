@@ -160,6 +160,7 @@ public class CandidateScorecardService {
                 request.report().toReport(), request.markReviewed(), userId, now);
         CandidateScorecard saved = saveOrRefuseStale(scorecard);
         aiDecisions.record(saved, decided, userId, now);
+        stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
 
         if (request.markReviewed()) {
             activity.record(candidate, userId, PersonActivityKind.ASSESSMENT_REVIEWED);
@@ -197,7 +198,10 @@ public class CandidateScorecardService {
         return respond(workspaceId, saved, brief);
     }
 
-    /** Confirm: one AI draft adopted as it stands, and its decision logged in the same transaction. */
+    /**
+     * Confirm: one AI draft adopted as it stands, and its decision logged in the same transaction. Announced, as a save
+     * is, so a colleague's open drawer rereads it before their next confirm rather than meeting a stale refusal.
+     */
     @Transactional
     public CandidateScorecardResponse confirm(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
                                               ConfirmAiDraftRequest request, HttpServletRequest httpRequest) {
@@ -211,6 +215,7 @@ public class CandidateScorecardService {
         AiDraftDecision kept = scorecard.confirm(request.key(), userId);
         CandidateScorecard saved = saveOrRefuseStale(scorecard);
         aiDecisions.record(saved, List.of(kept), userId, Instant.now());
+        stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
         audit.projectEvent(ProjectEventType.CANDIDATE_ASSESSMENT_SAVED, userId, workspaceId, projectId, httpRequest)
                 .detail("candidateId", candidate.getId().toString())
                 .detail("confirmed", "1")
