@@ -31,7 +31,9 @@ public record ConsentStanding(ConsentStandingTone tone, Instant reviewFrom, bool
         for (PersonConsent consent : consents) {
             if (consent.isLiveAt(now) && consent.purpose() == ConsentPurpose.KEEP_ON_FILE) {
                 keepOnFile = true;
-                clocks.add(consent.validUntil());
+                if (consent.validUntil() != null) {
+                    clocks.add(consent.validUntil());
+                }
             }
             if (consent.isLiveAt(now) && consent.purpose() == ConsentPurpose.MANDATE) {
                 forAPosition = true;
@@ -66,7 +68,7 @@ public record ConsentStanding(ConsentStandingTone tone, Instant reviewFrom, bool
                 && (consent.answeredAt() == null || consent.answeredAt().isBefore(consent.requestedAt()));
     }
 
-    private static Instant plusMonths(Instant instant, int months) {
+    static Instant plusMonths(Instant instant, int months) {
         return instant.atZone(ZoneOffset.UTC).plusMonths(months).toInstant();
     }
 }

@@ -70,6 +70,33 @@ class ConsentTimersIntegrationTest extends FlowTestSupport {
 
         call(post("/api/v1/projects/" + position + "/restore"), null).andExpect(status().isOk());
         assertThat(validUntil(person)).as("open again, held with no date").isNull();
+
+        // A date already past, not yet expired by the daily scan, stays: restoring never revives an ended consent.
+        call(post("/api/v1/projects/" + position + "/archive"), """
+                {"confirmName":"Chief Financial Officer"}""").andExpect(status().isOk());
+        db.update("update app_lm_person_consent set valid_until = now() - interval '1 day' where person_id = ?::uuid",
+                UUID.fromString(person));
+        call(post("/api/v1/projects/" + position + "/restore"), null).andExpect(status().isOk());
+        assertThat(validUntil(person)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("a workspace that only sends notices keeps its single period: a consent clock holds nobody there")
+    void noticesModeKeepsItsPeriod() throws Exception {
+        String person = filed("Notice Person", "notice-person");
+        recordForPosition(person);
+        call(post("/api/v1/projects/" + position + "/archive"), """
+                {"confirmName":"Chief Financial Officer"}""").andExpect(status().isOk());
+        call(put("/api/v1/workspace/candidate-privacy"), CONSENT_MODE.replace("\"consent\",\"keepOnFile\"",
+                "\"notices\",\"keepOnFile\"")).andExpect(status().isOk());
+        age(person, "30 months");
+
+        assertThat(WorkspaceScope.call(UUID.fromString(workspace),
+                () -> retention.period(UUID.fromString(workspace)).consentClocks())).isFalse();
+        assertThat(due()).as("the 24-month period alone decides; the position consent is not a clock here")
+                .containsExactly(person);
+        assertThat(body(call(get("/api/v1/candidates/" + person), null).andReturn()).at("/privacy/standing").isNull())
+                .as("nothing draws the standing outside consent mode").isTrue();
     }
 
     @Test

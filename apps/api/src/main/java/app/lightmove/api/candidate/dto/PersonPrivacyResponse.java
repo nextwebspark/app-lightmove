@@ -11,7 +11,8 @@ import java.util.List;
  * about (#1267), and {@code consentWarning} says their basis is consent with no consent to keep them on file, or for a
  * position, in force — a warning, never a block. {@code noticeVersion} is the firm's notice version they were last told
  * under and {@code currentNoticeVersion} the one in force now (#1474); either is null where none was published.
- * {@code standing} is their consent colour and when the retention review lists them from (#1475).
+ * {@code standing} is their consent colour and when the retention review lists them from (#1475); null outside
+ * consent mode, where nothing draws it.
  */
 public record PersonPrivacyResponse(
         String lawfulBasis,

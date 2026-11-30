@@ -412,7 +412,7 @@ public class PersonConsentService {
     }
 
     static Instant afterPositionCloses(Instant closedAt) {
-        return closedAt.atZone(ZoneOffset.UTC).plusMonths(ConsentClocks.AFTER_POSITION_CLOSES_MONTHS).toInstant();
+        return ConsentClocks.afterPositionCloses(closedAt);
     }
 
     private static ConsentChannel channelOf(String wire) {
