@@ -83,6 +83,12 @@ public class CandidateConfidentialReport extends BaseEntity {
     @Column(name = "ai_wrote_evaluation", nullable = false)
     private boolean aiWroteEvaluation;
 
+    @Column(name = "ai_wrote_template_parts", nullable = false)
+    private boolean aiWroteTemplateParts;
+
+    @Column(name = "template_version_id")
+    private @Nullable UUID templateVersionId;
+
     /** What the filed document's PDF carries: pinned at Create, kept through a new draft until the next Create. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "attachments", nullable = false, columnDefinition = "jsonb")
@@ -92,7 +98,7 @@ public class CandidateConfidentialReport extends BaseEntity {
     private Instant draftChangedAt;
 
     public static CandidateConfidentialReport queued(UUID workspaceId, UUID projectId, UUID personId,
-                                                     UUID candidateId, ReportTemplateKind template,
+                                                     UUID candidateId, ReportTemplateChoice template,
                                                      @Nullable UUID cvVersionId, UUID requestedBy,
                                                      boolean aiAllowed) {
         CandidateConfidentialReport report = new CandidateConfidentialReport();
@@ -105,9 +111,10 @@ public class CandidateConfidentialReport extends BaseEntity {
     }
 
     /** A new draft from the sources as they are now; a report already filed stays the document re-creating adds to. */
-    public void queueAgain(ReportTemplateKind template, @Nullable UUID cvVersionId, UUID requestedBy,
+    public void queueAgain(ReportTemplateChoice template, @Nullable UUID cvVersionId, UUID requestedBy,
                            boolean aiAllowed) {
-        this.template = template;
+        this.template = template.kind();
+        this.templateVersionId = template.versionId();
         this.cvVersionId = cvVersionId;
         this.requestedBy = requestedBy;
         this.aiAllowed = aiAllowed;
@@ -136,9 +143,15 @@ public class CandidateConfidentialReport extends BaseEntity {
     }
 
     /** What the model was asked, whatever it answered and whether or not the draft was then written. */
-    public void modelAsked(boolean readCv, boolean wroteEvaluation) {
+    public void modelAsked(boolean readCv, boolean wroteEvaluation, boolean wroteTemplateParts) {
         this.aiReadCv |= readCv;
         this.aiWroteEvaluation |= wroteEvaluation;
+        this.aiWroteTemplateParts |= wroteTemplateParts;
+    }
+
+    /** The template its draft is written for, as pinned when it was started. */
+    public ReportTemplateChoice templateChoice() {
+        return new ReportTemplateChoice(template, templateVersionId);
     }
 
     public void failed(ReportFailure why) {

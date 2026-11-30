@@ -21,12 +21,17 @@ public class StandardReportRenderer {
     public byte[] render(ConfidentialReport report, ReportBranding branding) {
         DocxRendering rendering = renderer.render(template.branded(branding.accentColour()),
                 StandardReportFields.of(report, branding),
-                new DocxProperties("Confidential report: " + report.candidateName(), report.position().title(),
-                        report.consultant().name(), branding.firmName()));
+                propertiesOf(report, branding));
         if (!rendering.unresolvedPaths().isEmpty()) {
             log.warn("The Standard report template named fields the report did not fill: {}",
                     rendering.unresolvedPaths());
         }
         return rendering.content();
+    }
+
+    /** What a report says about itself in File › Properties, whichever template draws it. */
+    static DocxProperties propertiesOf(ConfidentialReport report, ReportBranding branding) {
+        return new DocxProperties("Confidential report: " + report.candidateName(), report.position().title(),
+                report.consultant().name(), branding.firmName());
     }
 }

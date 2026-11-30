@@ -16,14 +16,14 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /** The preview's candidate fills every field a template can name, so a preview never shows a part empty by mistake. */
-class TemplatePreviewFieldsTest {
+class TemplateReportFieldsTest {
 
     private static final List<ReportTemplateField> LEFT_EMPTY = List.of(ReportTemplateField.FIRM_LOGO,
             ReportTemplateField.CANDIDATE_PHOTO, ReportTemplateField.CUSTOM);
 
     @Test
     void everyFieldButTheSensitiveOnesAndThePicturesHasAValue() {
-        TemplateFields probe = TemplatePreviewFields.probe(new TemplateMapping("en", List.of(), List.of(), List.of(),
+        TemplateFields probe = TemplateReportFields.probe(new TemplateMapping("en", List.of(), List.of(), List.of(),
                 List.of(), null, false, false), Map.of());
 
         Arrays.stream(ReportTemplateField.values())

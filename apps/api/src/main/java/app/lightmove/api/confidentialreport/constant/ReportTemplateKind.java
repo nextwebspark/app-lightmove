@@ -5,13 +5,14 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 
-/** The template a report is written in. Standard is built in; uploaded templates come with step 4. */
+/** The template a report is written in: Standard, built in, or one of the workspace's own. */
 @Getter
 @Accessors(fluent = true)
 @RequiredArgsConstructor
 public enum ReportTemplateKind implements ApiValueEnum {
 
-    STANDARD("standard");
+    STANDARD("standard"),
+    UPLOADED("uploaded");
 
     private final String value;
 }

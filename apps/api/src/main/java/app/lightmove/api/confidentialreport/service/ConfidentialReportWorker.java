@@ -15,7 +15,13 @@ import app.lightmove.api.confidentialreport.model.CvFacts;
 import app.lightmove.api.confidentialreport.model.ReportDraft;
 import app.lightmove.api.confidentialreport.model.ReportNarrative;
 import app.lightmove.api.confidentialreport.model.ReportSources;
+import app.lightmove.api.confidentialreport.model.ReportTemplate;
+import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
+import app.lightmove.api.confidentialreport.model.TemplatePartJob;
+import app.lightmove.api.confidentialreport.model.WrittenPart;
 import app.lightmove.api.confidentialreport.repository.CandidateConfidentialReportRepository;
+import app.lightmove.api.confidentialreport.repository.ReportTemplateRepository;
+import app.lightmove.api.confidentialreport.repository.ReportTemplateVersionRepository;
 import app.lightmove.api.core.concurrent.service.ClaimedJobDrainer;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
@@ -26,6 +32,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -55,6 +62,9 @@ public class ConfidentialReportWorker {
     private final ReportSourceReader sources;
     private final CvFactsReader cvFacts;
     private final ReportNarrativeWriter narrative;
+    private final TemplatePartsWriter templateParts;
+    private final ReportTemplateRepository templates;
+    private final ReportTemplateVersionRepository templateVersions;
     private final ReportAttachments attachments;
     private final UsageRecorder usage;
     private final TenantResolvers resolvers;
@@ -64,13 +74,18 @@ public class ConfidentialReportWorker {
 
     ConfidentialReportWorker(ConfidentialReportClaims claims, CandidateConfidentialReportRepository reports,
                              ReportSourceReader sources, CvFactsReader cvFacts, ReportNarrativeWriter narrative,
-                             ReportAttachments attachments, UsageRecorder usage, TenantResolvers resolvers,
-                             TransactionTemplate transactions, Clock clock) {
+                             TemplatePartsWriter templateParts, ReportTemplateRepository templates,
+                             ReportTemplateVersionRepository templateVersions, ReportAttachments attachments,
+                             UsageRecorder usage, TenantResolvers resolvers, TransactionTemplate transactions,
+                             Clock clock) {
         this.claims = claims;
         this.reports = reports;
         this.sources = sources;
         this.cvFacts = cvFacts;
         this.narrative = narrative;
+        this.templateParts = templateParts;
+        this.templates = templates;
+        this.templateVersions = templateVersions;
         this.attachments = attachments;
         this.usage = usage;
         this.resolvers = resolvers;
@@ -167,8 +182,48 @@ public class ConfidentialReportWorker {
                     : narrative.writeWithoutCv(positionLine(read), wanted, careerOnRecord(read), read.transcripts(),
                             read.notes()));
         }
-        return ReportDraftBuilder.build(read, facts, written).withAttachments(
+        ReportDraft draft = ReportDraftBuilder.build(read, facts, written).withAttachments(
                 attachments.defaultsFor(claimed.workspaceId(), claimed.personId(), claimed.cvVersionId()));
+        return claimed.templateVersionId() == null ? draft : withTemplateParts(claimed, read, draft, asked);
+    }
+
+    /**
+     * The parts the firm's template asks for, each in its place and written where the AI may; null when the claim was
+     * lost on the way.
+     */
+    private ReportDraft withTemplateParts(ClaimedReport claimed, ReportSources read, ReportDraft draft,
+                                          ModelAsked asked) {
+        Optional<ReportTemplateVersion> pinned = templateVersions
+                .findByIdAndWorkspaceId(claimed.templateVersionId(), claimed.workspaceId())
+                .filter(version -> version.getMapping() != null && version.getOutline() != null);
+        if (pinned.isEmpty()) {
+            return draft;
+        }
+        ReportTemplateVersion version = pinned.get();
+        List<TemplateWrittenParts.Place> places = TemplateWrittenParts.placesOf(version.getMapping(),
+                version.getOutline());
+        ReportDraft placed = TemplateWrittenParts.placed(draft, TemplateWrittenParts.storedOf(places));
+        List<TemplatePartJob> jobs = TemplateWrittenParts.jobsOf(placed, places);
+        if (!read.aiAllowed() || jobs.isEmpty()) {
+            return placed;
+        }
+        if (!stillOurs(claimed)) {
+            return null;
+        }
+        String language = templates.findByIdAndWorkspaceId(version.getTemplateId(), claimed.workspaceId())
+                .map(ReportTemplate::getLanguage).orElse("en");
+        asked.templateParts = true;
+        try {
+            Map<String, WrittenPart> answers = asked(() -> templateParts.write(positionLine(read), language, jobs,
+                    read.hasCv() ? read.cv().text() : careerOnRecord(read), read.transcripts(), read.notes()));
+            return TemplateWrittenParts.written(placed, answers);
+        } catch (DraftFailedException unreachable) {
+            if (unreachable.failure() != ReportFailure.AI_UNAVAILABLE) {
+                throw unreachable;
+            }
+            log.info("The template parts were left to the researcher: the model could not be reached");
+            return placed;
+        }
     }
 
     /** Throws for a person restricted since the draft began; false when the claim is no longer this one. */
@@ -189,7 +244,7 @@ public class ConfidentialReportWorker {
                 .findLockedByIdAndWorkspaceId(claimed.id(), claimed.workspaceId())
                 .filter(report -> report.isClaimedBy(claimed.token()))
                 .map(report -> {
-                    report.modelAsked(asked.cvFacts, asked.narrative);
+                    report.modelAsked(asked.cvFacts, asked.narrative, asked.templateParts);
                     change.accept(report);
                     return true;
                 })
@@ -227,13 +282,14 @@ public class ConfidentialReportWorker {
         return clock.instant().minus(STALE_AFTER);
     }
 
-    /** Which of the two reads went to the model, whatever it answered. */
+    /** Which reads went to the model, whatever it answered. */
     private static final class ModelAsked {
         private boolean cvFacts;
         private boolean narrative;
+        private boolean templateParts;
 
         private boolean any() {
-            return cvFacts || narrative;
+            return cvFacts || narrative || templateParts;
         }
     }
 }

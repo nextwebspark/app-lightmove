@@ -166,7 +166,7 @@ class TaggedTemplateReader {
     private void drawable(byte[] docx, TemplateMapping mapping, DocxOutline outline) {
         try {
             renderer.render(docx, TemplateFields.builder().build(), DocxProperties.NONE);
-            renderer.render(docx, TemplatePreviewFields.probe(mapping, TemplateTagger.customTags(mapping,
+            renderer.render(docx, TemplateReportFields.probe(mapping, TemplateTagger.customTags(mapping,
                     TemplateRanges.of(outline))), DocxProperties.NONE);
         } catch (TemplateSyntaxException | IllegalArgumentException broken) {
             throw ApiException.userFacing(ErrorCode.REPORT_TEMPLATE_TAGS_BROKEN,

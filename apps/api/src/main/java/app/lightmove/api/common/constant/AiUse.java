@@ -105,6 +105,18 @@ public enum AiUse {
                     + " edits or removes it before the report is created. It runs only while the workspace has"
                     + " AI-drafted assessments switched on."),
 
+    REPORT_TEMPLATE_PARTS("confidential-report-template-parts-system.st",
+            "Confidential report: your firm's own parts",
+            "When a confidential report on you is created in a firm's own report template, a language model writes"
+                    + " the parts that template asks for that no other field holds (a reason for a move, interests,"
+                    + " a note per role), each to the instruction the firm wrote, from your CV, the transcripts of"
+                    + " calls recorded with you for that position and the team's notes, contact details taken out;"
+                    + " it is never given your compensation. Each part must quote the material it rests on, and the"
+                    + " software drops a part whose quotes it cannot find. It is told never to state or guess your"
+                    + " age, marital status, nationality, gender, religion, health or ethnicity. The consultant edits"
+                    + " or removes every part before the report is created. It runs only while the workspace has"
+                    + " AI-drafted assessments switched on."),
+
     EARLIER_ASSESSMENT(null, "An earlier AI assessment",
             "An earlier version of Uncava asked a language model for a summary of your fit for a position, with a"
                     + " score per assessment panel and the points for and against. It is no longer made or shown, and"

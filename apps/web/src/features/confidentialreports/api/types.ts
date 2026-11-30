@@ -95,12 +95,24 @@ export interface DraftField {
   settled: boolean;
 }
 
+/** A part a firm's own template asks the AI for, written for the whole report or for one entry, or one role in it. */
+export interface DraftWrittenPart {
+  tag: string;
+  label: string;
+  /** Inside an employer, the role it is written for; null for the employer as a whole or outside the career. */
+  role: number | null;
+  value: string | null;
+  source: ReportValueSource;
+  evidence: DraftEvidence[];
+}
+
 /** An employer, a school or a course: its heading and its lines. */
 export interface DraftEntry {
   title: string;
   text: string;
   source: ReportValueSource;
   evidence: DraftEvidence[];
+  written: DraftWrittenPart[];
 }
 
 export interface ConfidentialReportDraft {
@@ -113,6 +125,8 @@ export interface ConfidentialReportDraft {
   empty: number;
   /** The person's documents ticked to follow the report in its PDF, in order. */
   attachments: string[];
+  /** The parts an uploaded template asks for once in the report; empty in Standard. */
+  written: DraftWrittenPart[];
 }
 
 /** A document a created report's PDF carries: the version pinned at Create, named as it was then. */
@@ -127,7 +141,10 @@ export interface ReportAttachment {
 export interface ConfidentialReport {
   status: ConfidentialReportStatus;
   failure: ConfidentialReportFailure | null;
-  template: "standard" | null;
+  template: "standard" | "uploaded" | null;
+  /** The uploaded template it is written for; null in Standard, or once that template is deleted. */
+  templateId: string | null;
+  templateName: string | null;
   cvVersionId: string | null;
   version: number | null;
   draft: ConfidentialReportDraft | null;
@@ -140,8 +157,10 @@ export interface ConfidentialReport {
   expiresAt: string | null;
 }
 
+/** Neither `template` nor `templateId`: the workspace's default. */
 export interface StartConfidentialReportPayload {
-  template: "standard";
+  template?: "standard";
+  templateId?: string;
   cvVersionId: string | null;
 }
 
@@ -152,9 +171,16 @@ export interface DraftFieldEdit {
   picked?: number;
 }
 
+export interface DraftWrittenPartEdit {
+  tag: string;
+  role: number | null;
+  value: string | null;
+}
+
 export interface DraftEntryEdit {
   title: string;
   text: string;
+  written?: DraftWrittenPartEdit[];
 }
 
 /** Fields left out keep their value; a list sent is the whole list. */
@@ -166,6 +192,7 @@ export interface ConfidentialReportDraftPayload {
   training?: DraftEntryEdit[];
   /** Document ids, in the order their pages follow the report. */
   attachments?: string[];
+  written?: DraftWrittenPartEdit[];
 }
 
 // ── Uploaded templates (`/report-templates`) ──

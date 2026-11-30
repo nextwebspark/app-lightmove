@@ -30,12 +30,12 @@ class ConfidentialReportClaims {
                                 AND (status = 'QUEUED' OR (status = 'RUNNING' AND heartbeat_at < ?))
                               ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
                 RETURNING id, workspace_id, project_id, person_id, candidate_id, cv_version_id, requested_by,
-                          ai_allowed
+                          ai_allowed, template_version_id
                 """, (row, index) -> new ClaimedReport(row.getObject("id", UUID.class),
                         row.getObject("workspace_id", UUID.class), row.getObject("project_id", UUID.class),
                         row.getObject("person_id", UUID.class), row.getObject("candidate_id", UUID.class),
                         row.getObject("cv_version_id", UUID.class), row.getObject("requested_by", UUID.class),
-                        row.getBoolean("ai_allowed"), token),
+                        row.getBoolean("ai_allowed"), row.getObject("template_version_id", UUID.class), token),
                 token, workspaceId, MAX_CLAIMS, Timestamp.from(staleBefore));
         return claimed.stream().findFirst();
     }

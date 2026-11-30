@@ -121,7 +121,7 @@ public class TemplateMapReader {
         Map<String, String> customTags = TemplateTagger.customTags(mapping,
                 TemplateRanges.of(DocxOutline.of(DocxPackage.read(original))));
         renderer.render(tagged, TemplateFields.builder().build(), DocxProperties.NONE);
-        renderer.render(tagged, TemplatePreviewFields.probe(mapping, customTags), DocxProperties.NONE);
+        renderer.render(tagged, TemplateReportFields.probe(mapping, customTags), DocxProperties.NONE);
         return new TaggedTemplate(mapping, tagged);
     }
 

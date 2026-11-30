@@ -281,7 +281,10 @@ expires (V273, `ConfidentialReportDraftExpiry`). A firm's own Word template (V27
 (`DocxSanitiser`), read once by `confidential-report-template-map` over `DocxOutline`'s numbered paragraphs, held to the
 file by `TemplateMapChecks` and tagged by `TemplateTagger`; an admin confirms what the reading was unsure of and
 publishes it on Settings → Confidential reports (`ReportTemplateReviewPage`, every change kept as it is made). A file
-carrying its own tags, Standard's starting point included, is read as it is.
+carrying its own tags, Standard's starting point included, is read as it is. A report started in a published template
+pins its version (V275); the parts it asks the AI for are written by `confidential-report-template-parts` once at the
+top or per employer, role, school or course, each grounded word for word, and Create draws the tagged copy through
+`TemplateReportFields`.
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads

@@ -98,6 +98,9 @@ export type ApiErrorCode =
   | "REPORT_TEMPLATE_LIMIT"
   | "REPORT_TEMPLATE_STALE"
   | "CONFIDENTIAL_REPORT_IN_PROGRESS"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_GONE"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_CHANGED"
   | "CONFIDENTIAL_REPORT_NOT_READY"
   | "CONFIDENTIAL_REPORT_NOT_SETTLED"
   | "CONFIDENTIAL_REPORT_STALE"
@@ -401,6 +404,11 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   REPORT_TEMPLATE_LIMIT: "Your workspace has reached the limit for report templates. Delete one to upload another.",
   REPORT_TEMPLATE_STALE: "This template changed since you opened it. Reload it to see the latest.",
   CONFIDENTIAL_REPORT_IN_PROGRESS: "A draft of this report is still being made. It will be ready in a moment.",
+  CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE: "That template isn't published yet. Pick another, or Standard.",
+  CONFIDENTIAL_REPORT_TEMPLATE_GONE:
+    "The template this draft was written for has been deleted. Start a new draft in another template.",
+  CONFIDENTIAL_REPORT_TEMPLATE_CHANGED:
+    "The template changed since this draft was written. Its parts are updated: check them and create again.",
   CONFIDENTIAL_REPORT_NOT_READY: "This report's draft isn't here: it expired, or a new one is being made.",
   CONFIDENTIAL_REPORT_NOT_SETTLED:
     "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report.",

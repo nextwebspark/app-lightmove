@@ -16,6 +16,8 @@ import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ConfidentialReportQueued;
 import app.lightmove.api.confidentialreport.model.ReportAttachment;
 import app.lightmove.api.confidentialreport.model.ReportDraft;
+import app.lightmove.api.confidentialreport.model.ReportTemplate;
+import app.lightmove.api.confidentialreport.model.ReportTemplateChoice;
 import app.lightmove.api.confidentialreport.repository.CandidateConfidentialReportRepository;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
@@ -52,6 +54,7 @@ public class ConfidentialReportService {
     private final CandidateService candidates;
     private final PersonDocumentService documents;
     private final ConfidentialReportFiler filer;
+    private final ReportTemplateService reportTemplates;
     private final ReportAttachments attachments;
     private final ConfidentialReportDraftExpiry expiry;
     private final WorkspaceAiControlsReader aiControls;
@@ -79,8 +82,7 @@ public class ConfidentialReportService {
                                             StartConfidentialReportRequest request, HttpServletRequest httpRequest) {
         CandidateResponse candidate = candidates.get(workspaceId, projectId, candidateId, ProjectAudience.STAFF);
         refuseIfRestricted(workspaceId, projectId, candidateId);
-        ReportTemplateKind template = ApiValueEnum.parse(ReportTemplateKind.class, request.template(),
-                ReportTemplateKind.STANDARD, "report template");
+        ReportTemplateChoice template = templateFor(workspaceId, request);
         UUID cvVersionId = request.cvVersionId();
         if (cvVersionId != null
                 && documents.attachableCvVersionOf(workspaceId, candidate.personId(), cvVersionId).isEmpty()) {
@@ -114,6 +116,20 @@ public class ConfidentialReportService {
         return responseOf(report);
     }
 
+    /** A template named, Standard asked for, or else the workspace's default. */
+    private ReportTemplateChoice templateFor(UUID workspaceId, StartConfidentialReportRequest request) {
+        if (request.templateId() != null) {
+            return reportTemplates.publishedChoiceOf(workspaceId, request.templateId());
+        }
+        ReportTemplateKind asked = ApiValueEnum.parse(ReportTemplateKind.class, request.template(), null,
+                "report template");
+        if (asked == ReportTemplateKind.UPLOADED) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "templateId", "Pick a template");
+        }
+        return asked == ReportTemplateKind.STANDARD ? ReportTemplateChoice.STANDARD
+                : reportTemplates.defaultChoiceOf(workspaceId);
+    }
+
     /** Keep as draft, against the version the researcher read. */
     @Transactional
     public ConfidentialReportResponse keep(UUID workspaceId, UUID projectId, UUID candidateId,
@@ -142,6 +158,16 @@ public class ConfidentialReportService {
             return reports.saveAndFlush(report);
         });
         ReportDraft draft = kept.getDraft();
+        ReportDraft placed = filer.placedFor(kept, draft);
+        if (!placed.places().equals(draft.places())) {
+            transactions.executeWithoutResult(status -> reports.findLockedByIdAndWorkspaceId(kept.getId(), workspaceId)
+                    .filter(report -> report.getVersion() == kept.getVersion() && report.isReviewable())
+                    .ifPresent(report -> {
+                        report.keep(placed);
+                        reports.saveAndFlush(report);
+                    }));
+            throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_TEMPLATE_CHANGED);
+        }
         if (draft.unsettledCount() > 0) {
             throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_NOT_SETTLED);
         }
@@ -203,7 +229,9 @@ public class ConfidentialReportService {
                         report.getAttachments()).stream()
                 .map(carried -> carried.version().versionId())
                 .collect(Collectors.toSet());
-        return ConfidentialReportResponse.of(report, onFile, expiry.expiresAtOf(report));
+        ReportTemplate uploaded = reportTemplates.templateOfVersion(report.getWorkspaceId(),
+                report.getTemplateVersionId()).orElse(null);
+        return ConfidentialReportResponse.of(report, uploaded, onFile, expiry.expiresAtOf(report));
     }
 
     private CandidateConfidentialReport reviewable(UUID workspaceId, UUID projectId, UUID personId,

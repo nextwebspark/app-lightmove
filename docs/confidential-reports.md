@@ -17,7 +17,8 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 | 3.4 | The review's Preview PDF, and drafts that expire after 30 days unchanged (V273) | **Built** |
 | 4.1a | Uploaded templates: upload, clean, read once by AI and tagged, confirmed on the review API, published (V274) | **Built** |
 | 4.1b | The Settings list, upload dialog and field review page for uploaded templates | **Built** |
-| 4.2 | Creating a report in an uploaded template: custom parts written, rating levels, "Not disclosed" | Later |
+| 4.2a | Creating a report in an uploaded template: the parts it asks the AI for, rating levels, "Not disclosed" (V275) | **Built** |
+| 4.2b | The template picker in the create dialog, its written parts on the review panel, "Create from another template" | Later |
 
 ## The Word renderer (`core/docx`)
 
@@ -283,8 +284,8 @@ document is linked, so the next Create stacks a version on it.
 | Route | Does |
 |---|---|
 | `GET` | the report, or `{status: none}` |
-| `POST` | `{template?, cvVersionId?}` → 202 queued. Spends `LlmBudget.CONFIDENTIAL_REPORT` and a fair-use check only while AI is on |
-| `PUT /draft` | Keep as draft: `{version, fields?: [{key, value?, picked?}], career?, education?, training?, attachments?}` |
+| `POST` | `{template?, templateId?, cvVersionId?}` → 202 queued (which template: "Reports in an uploaded template"). Spends `LlmBudget.CONFIDENTIAL_REPORT` and a fair-use check only while AI is on |
+| `PUT /draft` | Keep as draft: `{version, fields?: [{key, value?, picked?}], career?, education?, training?, attachments?, written?}` |
 | `POST /create` | the same body, then Create |
 | `GET /pdf` | the created report as a PDF, its attachments after its last page (below); the DOCX is the document's own route |
 | `POST /preview` | the Keep body, its edits applied but kept nowhere, as a PDF of the report alone; read at `version` (`CONFIDENTIAL_REPORT_STALE` otherwise); spends the PDF conversion budget; `DOCUMENT_PDF_UNAVAILABLE` with no converter |
@@ -295,7 +296,8 @@ fails `processingRestricted`.
 
 **Errors.** `CONFIDENTIAL_REPORT_IN_PROGRESS`, `CONFIDENTIAL_REPORT_NOT_READY` (keep or create with no draft to review),
 `CONFIDENTIAL_REPORT_NOT_SETTLED`, `CONFIDENTIAL_REPORT_STALE` (the draft changed since it was read),
-`CONFIDENTIAL_REPORT_ALREADY_CREATED`; `VALIDATION_FAILED` on `cvVersionId` (not one of the person's CVs), `picked`,
+`CONFIDENTIAL_REPORT_ALREADY_CREATED`, `CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE`, `CONFIDENTIAL_REPORT_TEMPLATE_CHANGED` and
+`CONFIDENTIAL_REPORT_TEMPLATE_GONE` (above); `VALIDATION_FAILED` on `cvVersionId` (not one of the person's CVs), `picked`,
 an unknown key; the attachment refusals below.
 
 **Audit.** `CONFIDENTIAL_REPORT_REQUESTED` (with `cvSent` and `aiAllowed`), `CONFIDENTIAL_REPORT_CREATED` (with the
@@ -375,7 +377,7 @@ person's PDF is refused.
 ## Uploaded templates (step 4.1a, V274)
 
 A firm's own Word template is uploaded once, read once by the model, tagged, and confirmed by an admin before anyone
-uses it. Reports in it come in 4.2.
+uses it. Reports in it are the next section's.
 
 **Upload** (`ReportTemplateFiles`, `DocxSanitiser`): a `.docx` by its bytes and name (a PDF is
 `REPORT_TEMPLATE_NOT_WORD`), at most 10 MB (`REPORT_TEMPLATE_TOO_LARGE`), within `DocxPackage`'s bounds
@@ -424,7 +426,7 @@ notice, availability, mobility and photograph; sensitive nationality, age, marit
 currency, current total, base, bonus, allowances and long-term incentive, expected total, base and note; career
 (each employer's name and years, each role's title, dates, remit and achievements); education and training (name,
 when, detail); the evaluation's summary, what they bring, working style and motivation; competencies (name, weight,
-score); and `custom`, a part the template asks for that no field holds, written by the AI to its instruction (4.2).
+score); and `custom`, a part the template asks for that no field holds, written by the AI to its instruction (below).
 
 **Tagging** (`TemplateTagger`): the tagged copy is a function of the file as uploaded and the reading, so every change
 on the review page tags it again from the start. Values first (in a paragraph's place of the words it replaces, or of
@@ -432,10 +434,10 @@ the whole paragraph); then the sections around them from the innermost out — a
 row where it is the row's only value, else its paragraph; then each repeat; then the rating's row; last the removals
 (a layout not kept, example bullets after a list, the rating's example rows). A replace never lands inside a tag
 already written. The copy is drawn twice before it is kept: empty, and on the fictional candidate with every section
-filled (`TemplatePreviewFields.probe`), so a tag inside a repeat is drawn too. Where a reading's sections cannot be
+filled (`TemplateReportFields.probe`), so a tag inside a repeat is drawn too. Where a reading's sections cannot be
 drawn, the repeats and rating are dropped and every part they held flagged rather than the reading lost; an admin's
 change that cannot be drawn is refused (`VALIDATION_FAILED`) instead. "Not disclosed" for an empty sensitive value is
-the report's to write (4.2), not a tag's.
+the report's to write (below), not a tag's.
 
 **Rating** (`TemplateRating`): the rows, the cell naming each competency, how a level is drawn (`bar` a picture,
 `columnMark` a mark under a level's column, `word`, `symbols`), the levels lowest first, and bands: the score out of
@@ -502,6 +504,60 @@ reading again keeps theirs.
   sends the page back to the list. A file tagged by hand keeps its fields, and changes only instructions and empty
   values.
 
+## Reports in an uploaded template (step 4.2a, V275)
+
+**Which template.** `POST` names one: `templateId` (a published template whose current version is read; anything else
+is `CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE`, an unknown id `NOT_FOUND`; the template's row is locked while the report
+is started, so a delete waits), `template: "standard"`, or neither — the workspace's default while it is published,
+else Standard (`template: "uploaded"` with no id is `VALIDATION_FAILED` on `templateId`). The report pins that
+template's **version** (`template_version_id`): a file replaced is a new version, which never reaches a draft started
+before it; Edit and re-create keeps the pin, and another template is a new start. A template deleted since is
+`CONFIDENTIAL_REPORT_TEMPLATE_GONE` at Create and Preview (the version's row goes with it, the pin is set null); the
+draft stays until it is discarded or expires.
+
+The review page still changes the pinned version in place (a part's field, label or empty rule, a layout, the
+scale), so the draft keeps the places it was written for (`ReportDraft.places`). Create compares them with what the
+version asks for now: changed, the draft's parts are laid over the new places — a part in the same place keeps its
+words, a new one waits, one no longer asked for goes — the draft is kept, and Create is refused once with
+`CONFIDENTIAL_REPORT_TEMPLATE_CHANGED`, so the researcher sees what changed before anything is filed. Preview lays them
+over the same way, keeping nothing. While the version is read again, both are `REPORT_TEMPLATE_BEING_READ`.
+
+**The parts it asks for** (`TemplateWrittenParts`): every `custom` part of the pinned mapping is placed once at the top
+of the report, or once per employer, role, school or course where the part sits inside that repeat (the innermost one
+holding it); one inside the competency rows is never written. The draft carries them as `written`
+(`DraftWrittenPart`: tag, label, the role it is for inside an employer, value, source, evidence) on the draft itself
+and on each entry; the roles are the ones `CareerLines` reads from the employer's lines. Only a part the tagged copy
+draws is placed: never one in a layout the template drops or in the rating's rows. Every part is placed whether or not
+the model writes it, so the researcher can fill one the AI left empty; with AI off, or the model unreachable for this
+call (the rest of the draft is kept), they all wait for the researcher. Sixty at most at the top and on each entry.
+
+**Writing them** (`TemplatePartsWriter`, `confidential-report-template-parts`, in the worker after the two reads, on
+the same switch, budget and fair use): the position, the template's language, one line a part (its id, label,
+instruction and, for a repeat's part, the employer, role, school or course it is for), and the same material as the
+narrative — the CV (or the record's career lines), this position's transcripts and notes, contacts out. Sixty parts at
+most. Each answer cites one to three passages and is kept only where one is in the material word for word
+(`VerbatimText`, at least twelve characters); an id that was not asked is dropped. A guard refusal is asked again
+without the transcripts. Never written: a sensitive field (age, nationality, marital status, gender), which is not a
+`custom` part.
+
+**Edits.** `PUT /draft` and Create take `written: [{tag, role, value}]` at the top and on each career, education or
+training entry; a part is found by tag and role, a changed value is `you`, an unchanged one keeps its source, one left
+out keeps its words (`ReportDraftEdits`). Parts follow the entry, never its place in the list: an entry sent back as it
+was keeps its own, one under the same heading whose lines changed keeps its employer's part and each role's by the
+role's title (and dates, where two share a title), and a new entry, or a new role, starts with its parts unwritten.
+
+**Create** (`ConfidentialReportFiler`): the pinned version's tagged copy is drawn on the report through
+`TemplateReportFields.of` (a file carrying Standard's own tags is drawn as Standard is), with the same properties,
+document and versions as Standard. What fills it:
+
+- Every catalogue field from the report as Standard draws it, the package and the scores read live at Create.
+- Each written part at its tag: the top level's once, an employer's, role's, school's or course's on its own item.
+- Nationality only from the record's fact; any sensitive field the template asks for that holds nothing is "Not
+  disclosed" where the part says so, otherwise left as its empty rule says.
+- The rating: example rows are the position's scored competencies; a firm's own framework matches each row to a
+  scorecard criterion by name (case and spacing aside), and a row with no match is left unrated. A level comes from the
+  template's bands, never from the CV.
+
 ## Data protection
 
 The settings row holds no personal data: no person and no account, since who changed it is in the audit trail. An
@@ -513,8 +569,8 @@ generated on a fictional candidate and nothing is kept.
 
 A report's draft is the person's data: staff only, never on `CandidateResponse`. It goes with the person and the
 mapping (cascade), with a discard, and after 30 days unchanged (Expiry, above). A subject access export includes it (`confidentialReports`, with
-`AiUse.REPORT_CV_FACTS` and `AiUse.REPORT_NARRATIVE` wherever the model was ever asked for either, whatever it answered
-and whether the draft was then written or failed: `ai_read_cv` and `ai_wrote_evaluation` are set in the worker's
+`AiUse.REPORT_CV_FACTS`, `AiUse.REPORT_NARRATIVE` and `AiUse.REPORT_TEMPLATE_PARTS` wherever the model was ever asked for one, whatever it answered
+and whether the draft was then written or failed: `ai_read_cv`, `ai_wrote_evaluation` and `ai_wrote_template_parts` are set in the worker's
 fenced finish and kept past a new draft, since the document the old one went into stays); the created report is one
 of their documents. The pinned attachments name the person's documents by id and file name; a file name stays there
 after its document is deleted, so the card can say which is left out, until the next Create or the report goes.
@@ -558,6 +614,12 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
 - `ReportTemplatesPage.test.tsx`, `ReportTemplateReviewPage.test.tsx`, `reportTemplates.test.ts`: the list and its
   actions, an upload followed to its fields and a refusal, a part's field and instruction kept at once, a confirm,
   Publish held and then done, bands out of order held, reading again with a hint, a failed reading.
+- `ConfidentialReportIntegrationTest`, uploaded template: started in a published one, a part written at the top and
+  one per role, one not asked dropped, no contact in the prompt, an edit kept as `you`, both in the created document,
+  `ai_wrote_template_parts` set; a draft template refused at start, a deleted one at Create; a part relabelled after
+  the start refuses Create once with the draft refreshed, then creates. `TemplateWrittenPartsTest`: parts placed per
+  employer and role; an employer added above, a role written in above, a changed template's places.
+  `TemplateReportFieldsTest`: the preview's and the report's fields.
 - `ReportTemplatesIntegrationTest`: upload → read → confirm → publish → default → preview → delete; a file with its own
   tags; refusals; a member; reading again (being read, back to draft and Standard, confirmed parts kept); a new file;
   another workspace; an unreachable model.

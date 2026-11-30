@@ -651,6 +651,11 @@ answer workspace ids (the console's read and the retry pass's walk), `app_lm_cou
 counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
 `SUPER_ADMIN`.
 
+V275 lets a confidential report be written in an uploaded template (docs/confidential-reports.md, "Reports in an
+uploaded template"): `app_lm_confidential_report.template` allows `UPLOADED`, `template_version_id` pins the version
+it started in (SET NULL, so a deleted template leaves the draft and Create refuses), indexed where set, and
+`ai_wrote_template_parts` (default false) is the subject access export's third AI use.
+
 V274 is the uploaded report templates (docs/confidential-reports.md, "Uploaded templates"):
 `app_lm_report_template` (workspace, name ≤ 120, `status` DRAFT · READY, `language`, `default_attachments` jsonb as
 V272's, `current_version_id` (SET NULL), `created_by` (SET NULL)) and `app_lm_report_template_version` (workspace,

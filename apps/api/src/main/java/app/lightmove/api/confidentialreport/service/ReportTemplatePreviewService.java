@@ -68,7 +68,7 @@ public class ReportTemplatePreviewService {
         } else {
             TemplateRanges ranges = TemplateRanges.of(DocxOutline.of(DocxPackage.read(
                     files.read(version.getOriginalStorageKey()))));
-            fields = TemplatePreviewFields.of(mapping, TemplateTagger.customTags(mapping, ranges), sample, brand);
+            fields = TemplateReportFields.sample(mapping, TemplateTagger.customTags(mapping, ranges), sample, brand);
         }
         byte[] docx = renderer.render(files.read(version.getTaggedStorageKey()), fields,
                 new DocxProperties("Preview: " + template.getName(), "", consultant.name(), brand.firmName()))

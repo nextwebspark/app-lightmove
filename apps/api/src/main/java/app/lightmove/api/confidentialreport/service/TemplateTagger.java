@@ -257,7 +257,7 @@ final class TemplateTagger {
         return boundaries;
     }
 
-    private static Set<String> removedParagraphs(TemplateMapping mapping, TemplateRanges ranges) {
+    static Set<String> removedParagraphs(TemplateMapping mapping, TemplateRanges ranges) {
         Set<String> removed = new HashSet<>();
         for (TemplateChoice choice : mapping.choices()) {
             for (int option = 0; option < choice.options().size(); option++) {

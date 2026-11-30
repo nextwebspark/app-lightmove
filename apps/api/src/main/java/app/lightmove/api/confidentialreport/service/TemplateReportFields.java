@@ -37,10 +37,11 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * An uploaded template's fields for its preview: Standard's fictional candidate under the catalogue's paths, a custom
- * part shown as what the AI would be asked. A sensitive field holds nothing, as it usually does.
+ * A report laid out under an uploaded template's catalogue paths: a created one, or for a preview Standard's fictional
+ * candidate with each custom part shown as what the AI would be asked. A sensitive value is the record's, or "Not
+ * disclosed" where the template says so.
  */
-final class TemplatePreviewFields {
+final class TemplateReportFields {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK);
     private static final String NOT_DISCLOSED = "Not disclosed";
@@ -50,21 +51,34 @@ final class TemplatePreviewFields {
     private static final ReportConsultant PROBE_CONSULTANT = new ReportConsultant("Consultant", "Partner",
             "consultant@example.com", "+971 4 000 0000");
 
-    private TemplatePreviewFields() {
+    private TemplateReportFields() {
     }
 
     /** Every field filled, every repeat with items: what a tagged copy is test-drawn with before it is kept. */
     static TemplateFields probe(TemplateMapping mapping, Map<String, String> customTags) {
-        return of(mapping, customTags, SampleConfidentialReport.of(LocalDate.of(2026, 1, 1), "Client",
+        return sample(mapping, customTags, SampleConfidentialReport.of(LocalDate.of(2026, 1, 1), "Client",
                 PROBE_CONSULTANT), PROBE_BRANDING);
     }
 
-    static TemplateFields of(TemplateMapping mapping, Map<String, String> customTags, ConfidentialReport report,
-                             ReportBranding branding) {
-        Map<String, String> custom = new LinkedHashMap<>();
-        customTags.forEach((partId, tag) -> custom.put(tag, mapping.parts().stream()
-                .filter(part -> part.id().equals(partId)).findFirst().map(TemplatePreviewFields::askedOf).orElse("")));
-        Items items = new Items(custom, mapping.rating(), branding.accentColour());
+    /** The fictional report, each custom part ({@code customTags}: part id → tag) saying what it would be asked. */
+    static TemplateFields sample(TemplateMapping mapping, Map<String, String> customTags, ConfidentialReport report,
+                                 ReportBranding branding) {
+        Map<String, String> asked = new LinkedHashMap<>();
+        customTags.forEach((partId, tag) -> asked.put(tag, mapping.parts().stream()
+                .filter(part -> part.id().equals(partId)).findFirst().map(TemplateReportFields::askedOf).orElse("")));
+        return fieldsOf(mapping, report, branding, asked);
+    }
+
+    /** A created report, each custom part what its draft wrote for it. */
+    static TemplateFields of(TemplateMapping mapping, ConfidentialReport report, ReportBranding branding) {
+        return fieldsOf(mapping, report, branding, null);
+    }
+
+    /** {@code asked} null for a created report: its written parts are the report's own, item by item. */
+    private static TemplateFields fieldsOf(TemplateMapping mapping, ConfidentialReport report, ReportBranding branding,
+                                           @Nullable Map<String, String> asked) {
+        Map<String, String> custom = asked == null ? report.written() : asked;
+        Items items = new Items(asked, mapping.rating(), branding.accentColour());
         Map<String, Object> tree = new LinkedHashMap<>();
         put(tree, ReportTemplateField.REPORT_DATE, DAY.format(report.date()));
         put(tree, ReportTemplateField.FIRM_NAME, branding.firmName());
@@ -96,12 +110,15 @@ final class TemplatePreviewFields {
             put(tree, ReportTemplateField.CANDIDATE_EMAIL, each[0]);
             put(tree, ReportTemplateField.CANDIDATE_PHONE, each.length > 1 ? each[1] : null);
         }
+        put(tree, ReportTemplateField.CANDIDATE_NATIONALITY, asked == null ? factOf(report, "Nationality") : null);
         for (ReportTemplateField sensitive : ReportTemplateField.values()) {
-            if (sensitive.sensitive() && saysNotDisclosed(mapping, sensitive)) {
+            if (sensitive.sensitive() && saysNotDisclosed(mapping, sensitive) && !holds(tree, sensitive)) {
                 put(tree, sensitive, NOT_DISCLOSED);
             }
         }
-        packageOf(tree, report.pay());
+        if (report.pay() != null) {
+            packageOf(tree, report.pay());
+        }
         put(tree, ReportTemplateField.CAREER, report.career().stream().map(items::employer).toList());
         put(tree, ReportTemplateField.EDUCATION, report.education().stream().map(items::study).toList());
         put(tree, ReportTemplateField.TRAINING, report.training().stream().map(items::study).toList());
@@ -109,22 +126,23 @@ final class TemplatePreviewFields {
         put(tree, ReportTemplateField.EVALUATION_BRINGS, report.evaluation().brings());
         put(tree, ReportTemplateField.EVALUATION_WORKING_STYLE, String.join(" ", report.evaluation().workingStyle()));
         put(tree, ReportTemplateField.EVALUATION_MOTIVATION, String.join(" ", report.evaluation().motivation()));
-        List<ReportCompetency> competencies = report.competencies().groups().stream()
-                .flatMap(group -> group.competencies().stream()).toList();
+        List<ReportCompetency> competencies = report.competencies() == null ? List.of()
+                : report.competencies().groups().stream().flatMap(group -> group.competencies().stream()).toList();
         put(tree, ReportTemplateField.COMPETENCIES, competencies.stream().map(items::competency).toList());
         TemplateRating rating = mapping.rating();
         if (rating != null && !rating.examples() && !competencies.isEmpty()) {
             for (int row = 0; row < rating.rowNames().size(); row++) {
-                ReportCompetency scored = competencies.get(row % competencies.size());
-                if (scored.score() != null) {
+                ReportCompetency scored = asked != null ? competencies.get(row % competencies.size())
+                        : sameNamed(competencies, rating.rowNames().get(row));
+                if (scored != null && scored.score() != null) {
                     put(tree, "ratings.r" + (row + 1), RatingLevelFields.levelsOf(scored.score(), rating,
                             branding.accentColour(), TemplateFields.builder()).build());
                 }
             }
         }
-        custom.forEach((tag, asked) -> {
+        custom.forEach((tag, text) -> {
             if (tag.contains(".")) {
-                put(tree, tag, asked);
+                put(tree, tag, text);
             }
         });
         return fieldsOf(tree);
@@ -142,9 +160,29 @@ final class TemplatePreviewFields {
         put(tree, ReportTemplateField.PACKAGE_EXPECTED_NOTE, pay.note());
     }
 
-    private static @Nullable String factOf(ConfidentialReport report, String label) {
-        return report.details().stream().filter(fact -> fact.label().equals(label)).map(ReportFact::value)
+    /** A framework's row takes the score of the scorecard criterion of its name; none, and the row asks for one. */
+    private static @Nullable ReportCompetency sameNamed(List<ReportCompetency> competencies, String row) {
+        String name = row.strip();
+        return competencies.stream().filter(each -> each.name() != null && each.name().strip().equalsIgnoreCase(name))
                 .findFirst().orElse(null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static boolean holds(Map<String, Object> tree, ReportTemplateField field) {
+        String[] names = field.value().split("\\.");
+        Object at = tree;
+        for (String name : names) {
+            if (!(at instanceof Map<?, ?> map) || !map.containsKey(name)) {
+                return false;
+            }
+            at = ((Map<String, Object>) map).get(name);
+        }
+        return true;
+    }
+
+    private static @Nullable String factOf(ConfidentialReport report, String label) {
+        return report.details().stream().filter(fact -> fact.label().equals(label)).findFirst()
+                .map(ReportFact::value).orElse(null);
     }
 
     private static @Nullable String figure(@Nullable Long amount) {
@@ -198,18 +236,21 @@ final class TemplatePreviewFields {
         return fields.build();
     }
 
-    /** Each item of a repeat, carrying what a custom part inside a repeat would ask ({@code customReasonForChange}). */
-    private record Items(Map<String, String> custom, @Nullable TemplateRating rating, String accent) {
+    /**
+     * Each item of a repeat with its custom parts ({@code customReasonForChange}): what it would be asked, for a
+     * preview ({@code asked}), or what the report wrote for that item.
+     */
+    private record Items(@Nullable Map<String, String> asked, @Nullable TemplateRating rating, String accent) {
 
         TemplateFields employer(ReportEmployer employer) {
-            return withCustom(TemplateFields.builder()
+            return withCustom(employer.written(), TemplateFields.builder()
                     .text(ReportTemplateField.EMPLOYER_NAME.tag(), employer.name())
                     .text(ReportTemplateField.EMPLOYER_SPAN.tag(), employer.span())
                     .items(ReportTemplateField.ROLES.tag(), employer.roles().stream().map(this::role).toList()));
         }
 
         TemplateFields role(ReportRole role) {
-            return withCustom(TemplateFields.builder()
+            return withCustom(role.written(), TemplateFields.builder()
                     .text(ReportTemplateField.ROLE_DATES.tag(), role.dates())
                     .text(ReportTemplateField.ROLE_TITLE.tag(), role.title())
                     .text(ReportTemplateField.ROLE_REMIT.tag(), role.remit())
@@ -217,7 +258,7 @@ final class TemplatePreviewFields {
         }
 
         TemplateFields study(ReportStudy study) {
-            return withCustom(TemplateFields.builder()
+            return withCustom(study.written(), TemplateFields.builder()
                     .text(ReportTemplateField.SCHOOL_NAME.tag(), study.name())
                     .text(ReportTemplateField.SCHOOL_WHEN.tag(), study.when())
                     .text(ReportTemplateField.SCHOOL_DETAIL.tag(), study.detail()));
@@ -229,14 +270,14 @@ final class TemplatePreviewFields {
                     .text(ReportTemplateField.COMPETENCY_WEIGHT.tag(), competency.weightPercent() + "%")
                     .text(ReportTemplateField.COMPETENCY_SCORE.tag(), competency.score() == null ? "—"
                             : competency.score().stripTrailingZeros().toPlainString());
-            return withCustom(rating == null || competency.score() == null ? fields
+            return withCustom(Map.of(), rating == null || competency.score() == null ? fields
                     : RatingLevelFields.levelsOf(competency.score(), rating, accent, fields));
         }
 
-        private TemplateFields withCustom(TemplateFieldsBuilder fields) {
-            custom.forEach((tag, asked) -> {
+        private TemplateFields withCustom(Map<String, String> written, TemplateFieldsBuilder fields) {
+            (asked == null ? written : asked).forEach((tag, text) -> {
                 if (!tag.contains(".")) {
-                    fields.text(tag, asked);
+                    fields.text(tag, text);
                 }
             });
             return fields.build();

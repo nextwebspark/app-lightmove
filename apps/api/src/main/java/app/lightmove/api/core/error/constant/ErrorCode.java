@@ -388,6 +388,18 @@ public enum ErrorCode {
     /** Keep, Create or a pick asked of a report with no draft to review: still drafting, failed, or none at all. */
     CONFIDENTIAL_REPORT_NOT_READY(HttpStatus.CONFLICT, "This report has no draft to review yet"),
 
+    /** A report started in a firm's template that is not published: a draft, being read, or one whose reading failed. */
+    CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE(HttpStatus.CONFLICT,
+            "That template is not published yet. Pick another, or Standard"),
+
+    /** Create asked of a draft whose template an admin changed since it was written: its parts are laid over it again. */
+    CONFIDENTIAL_REPORT_TEMPLATE_CHANGED(HttpStatus.CONFLICT,
+            "The template changed since this draft was written. Its parts are updated: check them and create again"),
+
+    /** Create asked of a draft whose template was deleted since it was started: start it again in another. */
+    CONFIDENTIAL_REPORT_TEMPLATE_GONE(HttpStatus.CONFLICT,
+            "The template this draft was written for has been deleted. Start a new draft in another template"),
+
     CONFIDENTIAL_REPORT_NOT_SETTLED(HttpStatus.CONFLICT,
             "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report"),
 

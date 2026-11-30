@@ -61,7 +61,7 @@ class TemplateTaggerTest {
     @DisplayName("the tagged copy draws on the fictional candidate with every section filled")
     void theTaggedCopyDrawsTheProbe() {
         byte[] tagged = TemplateTagger.tag(template, mapping);
-        TemplateFields probe = TemplatePreviewFields.probe(mapping,
+        TemplateFields probe = TemplateReportFields.probe(mapping,
                 TemplateTagger.customTags(mapping, TemplateRanges.of(outline)));
 
         byte[] drawn = new DocxTemplateRenderer(Clock.systemUTC()).render(tagged, probe, DocxProperties.NONE)
