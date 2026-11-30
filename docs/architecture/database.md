@@ -966,3 +966,6 @@ since V223's trigger forbids updating it), `evidence_text` (≤ 4,000) and `noti
 category `CONSENT_EVIDENCE`. `app_lm_workspace_privacy_notice_version` holds each version of the firm's notice published
 (unique per workspace, forced RLS), and `app_lm_person.privacy_notice_version` the version a person was last told
 under.
+
+V269 dates every consent for a position (#1475) that was given before its position was archived and never dated:
+`valid_until = archived_at + 12 months`, as `PositionCloseConsents` does on every archive since.

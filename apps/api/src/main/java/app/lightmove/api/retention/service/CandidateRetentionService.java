@@ -65,13 +65,13 @@ public class CandidateRetentionService {
               AND NOT EXISTS (
                   SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.purpose = 'KEEP_ON_FILE'
                      AND k.status = 'GIVEN' AND k.valid_until > :now)
-              AND NOT EXISTS (
+              AND (NOT :consentClocks OR NOT EXISTS (
                   SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.purpose = 'MANDATE'
-                     AND k.status = 'GIVEN' AND (k.valid_until IS NULL OR k.valid_until > :now))
-              AND NOT EXISTS (
+                     AND k.status = 'GIVEN' AND (k.valid_until IS NULL OR k.valid_until > :now)))
+              AND (NOT :consentClocks OR NOT EXISTS (
                   SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.requested_at > :askedCutoff
                      AND k.status IN ('REQUESTED', 'EXPIRED')
-                     AND (k.answered_at IS NULL OR k.answered_at < k.requested_at))
+                     AND (k.answered_at IS NULL OR k.answered_at < k.requested_at)))
               AND NOT EXISTS (
                   SELECT 1 FROM app_lm_project_candidate c JOIN app_lm_project pr ON pr.id = c.project_id
                   WHERE c.person_id = p.id AND pr.archived_at IS NULL)
@@ -97,7 +97,7 @@ public class CandidateRetentionService {
         this.settings = properties.retention();
         this.neverContacted = neverContacted;
         this.privacy = privacy;
-        this.dataProtection = properties.dataProtection() != null && properties.dataProtection().enabled();
+        this.dataProtection = properties.dataProtection().enabled();
     }
 
     @Transactional(readOnly = true)
@@ -259,6 +259,7 @@ public class CandidateRetentionService {
 
     private MapSqlParameterSource dueParameters(UUID workspaceId, Instant cutoff) {
         return new MapSqlParameterSource("workspaceId", workspaceId).addValue("cutoff", Timestamp.from(cutoff))
+                .addValue("consentClocks", consentClocksRun(workspaceId))
                 .addValue("now", Timestamp.from(clock.instant()))
                 .addValue("askedCutoff", Timestamp.from(clock.instant().atZone(ZoneOffset.UTC)
                         .minusMonths(ConsentClocks.ASKED_MONTHS).toInstant()))
