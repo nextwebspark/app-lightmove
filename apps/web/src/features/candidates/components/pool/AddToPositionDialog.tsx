@@ -138,7 +138,7 @@ export function AddToPositionDialog({
         </p>
       )}
       {chosen && withoutConsent > 0 && (
-        <p role="note" className="mt-2 rounded-[8px] bg-u-signal-tint px-3 py-2 text-[12.5px] text-u-text2">
+        <p role="note" className="mt-2 rounded-u-chip bg-u-signal-tint px-3 py-2 text-note text-u-text2">
           <b className="text-u-signal">No consent yet.</b>{" "}
           {personIds.length === 1
             ? "They have no consent in force to keep on file or for a position."
