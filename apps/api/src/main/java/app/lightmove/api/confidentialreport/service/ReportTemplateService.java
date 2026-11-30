@@ -8,6 +8,7 @@ import app.lightmove.api.confidentialreport.dto.TemplateVersionRequest;
 import app.lightmove.api.confidentialreport.model.CleanedTemplate;
 import app.lightmove.api.confidentialreport.model.ReportFile;
 import app.lightmove.api.confidentialreport.model.ReportTemplate;
+import app.lightmove.api.confidentialreport.model.ReportTemplateChoice;
 import app.lightmove.api.confidentialreport.model.ReportTemplateQueued;
 import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
@@ -236,6 +237,38 @@ public class ReportTemplateService {
         ReportTemplate template = templateOf(workspaceId, templateId);
         ReportTemplateVersion version = taggedOf(currentOf(template));
         return new ReportFile(template.getName() + " (tagged).docx", files.read(version.getTaggedStorageKey()));
+    }
+
+    /** The current version of a published template, for a report started in it. */
+    ReportTemplateChoice publishedChoiceOf(UUID workspaceId, UUID templateId) {
+        ReportTemplate template = templates.findLockedByIdAndWorkspaceId(templateId, workspaceId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        ReportTemplateVersion version = currentOf(template);
+        if (!template.isReady() || !version.isRead()) {
+            throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE);
+        }
+        return ReportTemplateChoice.uploaded(version.getId());
+    }
+
+    /** The template a report starts in when none is named: the default while it is published, else Standard. */
+    ReportTemplateChoice defaultChoiceOf(UUID workspaceId) {
+        UUID defaultId = settings.settingsOf(workspaceId).getDefaultTemplateId();
+        if (defaultId == null) {
+            return ReportTemplateChoice.STANDARD;
+        }
+        return templates.findByIdAndWorkspaceId(defaultId, workspaceId)
+                .filter(ReportTemplate::isReady)
+                .flatMap(template -> versions.findByIdAndWorkspaceId(template.getCurrentVersionId(), workspaceId))
+                .filter(ReportTemplateVersion::isRead)
+                .map(version -> ReportTemplateChoice.uploaded(version.getId()))
+                .orElse(ReportTemplateChoice.STANDARD);
+    }
+
+    /** A pinned version's template and its name, for a report written in it; empty once the template is deleted. */
+    Optional<ReportTemplate> templateOfVersion(UUID workspaceId, @Nullable UUID versionId) {
+        return Optional.ofNullable(versionId)
+                .flatMap(id -> versions.findByIdAndWorkspaceId(id, workspaceId))
+                .flatMap(version -> templates.findByIdAndWorkspaceId(version.getTemplateId(), workspaceId));
     }
 
     ReportTemplate templateOf(UUID workspaceId, UUID templateId) {

@@ -18,6 +18,7 @@ import app.lightmove.api.StubChatModel;
 import app.lightmove.api.TestPdfs;
 import app.lightmove.api.confidentialreport.service.ConfidentialReportDraftExpiry;
 import app.lightmove.api.confidentialreport.service.ConfidentialReportWorker;
+import app.lightmove.api.confidentialreport.service.FictionalReportTemplate;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -62,6 +63,24 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
 
     private static final String CV_FACTS = "lift facts out of the CV";
     private static final String NARRATIVE = "writing parts of a confidential report";
+    private static final String TEMPLATE_MAP = "reading the layout of an executive search firm's Word template";
+    private static final String TEMPLATE_PARTS = "filling in your firm's own report template";
+    private static final String FIRM_TEMPLATE_READING = """
+            {"language":"en","sections":[{"title":"CANDIDATE REPORT","from":"d.p1"}],
+             "parts":[
+              {"paragraph":"d.p3","kind":"value","field":"candidate.name","asks":"Name","sure":true},
+              {"paragraph":"d.p13","kind":"value","field":"career.employers.span","asks":"Dates","sure":true},
+              {"paragraph":"d.p14","kind":"value","field":"career.employers.name","asks":"Company","sure":true},
+              {"paragraph":"d.p16","kind":"value","field":"career.employers.roles.title","asks":"Job title",
+               "sure":true},
+              {"paragraph":"d.p15","kind":"narrative","field":"custom","label":"Reason for leaving",
+               "instruction":"Why they left this role, in one line.","asks":"Reason for leaving","ifEmpty":"blank",
+               "sure":true},
+              {"paragraph":"d.p23","replace":"xxx","kind":"narrative","field":"custom","label":"Hobbies",
+               "instruction":"The candidate's interests, in a few words.","asks":"Hobbies","ifEmpty":"blank",
+               "sure":true}],
+             "repeats":[{"field":"career.employers","from":"d.t2.r1","to":"d.t2.r4","sure":true},
+                        {"field":"career.employers.roles","from":"d.t2.r2","to":"d.t2.r3","sure":true}]}""";
     private static final String CV = """
             MARGOT ELLERY
             margot.ellery@mail.example · +971 50 123 4567
@@ -576,6 +595,160 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
         assertThat(codeOf(mvc.perform(put(reportUrl(cto, created) + "/draft").header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON).content(draftBody(staleVersion, "[]")))
                 .andExpect(status().isConflict()).andReturn())).isEqualTo("CONFIDENTIAL_REPORT_NOT_READY");
+    }
+
+    @Test
+    @DisplayName("a report in the firm's own template writes its parts, once and per role, and is created in its file")
+    void aReportInAnUploadedTemplate() throws Exception {
+        firm("Template Report Firm", true);
+        answerCvAndNarrative();
+        model.answerWhenSystemContains(TEMPLATE_MAP, FIRM_TEMPLATE_READING);
+        model.answerWhenSystemContains(TEMPLATE_PARTS, """
+                {"parts":[
+                  {"id":"t:custom.hobbies","text":"Sailing and the oud",
+                   "sources":[{"from":"CV","quote":"Refinanced USD 1.2bn of group debt."}]},
+                  {"id":"c0.r0:customReasonForLeaving","text":"Wants a group CFO seat",
+                   "sources":[{"from":"CV","quote":"Group Finance Director, 2019 – Present"}]},
+                  {"id":"t:custom.unasked","text":"Never asked","sources":[{"from":"CV","quote":"English (native)"}]}]}""");
+        String templateId = publishedFirmTemplate();
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        String cvVersion = uploadCv(cfo, candidate, "Margot_CV.txt", CV.getBytes(StandardCharsets.UTF_8));
+
+        mvc.perform(post(reportUrl(cfo, candidate)).header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"templateId":"%s","cvVersionId":"%s"}""".formatted(templateId, cvVersion)))
+                .andExpect(status().isAccepted());
+        JsonNode drafted = awaitDraft(cfo, candidate);
+
+        assertThat(drafted.get("template").asText()).isEqualTo("uploaded");
+        assertThat(drafted.get("templateName").asText()).isEqualTo("Firm report");
+        assertThat(drafted.at("/draft/written").toString()).contains("Sailing and the oud").doesNotContain("Never");
+        assertThat(drafted.at("/draft/career/0/written/0/value").asText()).isEqualTo("Wants a group CFO seat");
+        assertThat(drafted.at("/draft/career/0/written/0/role").asInt()).isZero();
+        assertThat(model.prompts()).filteredOn(prompt -> prompt.getSystemMessage().getText().contains(TEMPLATE_PARTS))
+                .singleElement().satisfies(prompt -> assertThat(prompt.getUserMessage().getText())
+                        .contains("Reason for leaving").contains("Harbourline Holdings").doesNotContain("123 4567"));
+
+        JsonNode edited = body(mvc.perform(put(reportUrl(cfo, candidate) + "/draft").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"version":%d,"fields":[],
+                                 "written":[{"tag":"custom.hobbies","role":null,"value":"Sailing, and the oud"}]}"""
+                                .formatted(drafted.get("version").asLong())))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(edited.at("/draft/written/0/source").asText()).isEqualTo("you");
+        assertThat(edited.at("/draft/career/0/written/0/value").asText()).isEqualTo("Wants a group CFO seat");
+
+        JsonNode created = body(create(cfo, candidate, edited.get("version").asLong(), "[]")
+                .andExpect(status().isOk()).andReturn());
+        String body = documentXmlOf(cfo, candidate, reportDocumentOf(cfo, candidate));
+
+        assertThat(created.get("status").asText()).isEqualTo("created");
+        assertThat(body).contains("Margot Ellery").contains("Harbourline Holdings").contains("Sailing, and the oud")
+                .contains("Wants a group CFO seat").doesNotContain("{{").doesNotContain("Firstname");
+        assertThat(db.queryForObject("SELECT ai_wrote_template_parts FROM app_lm_confidential_report "
+                + "WHERE project_id = ?::uuid", Boolean.class, cfo)).isTrue();
+    }
+
+    @Test
+    @DisplayName("a report is never started in a draft template, and one whose template was deleted is not created")
+    void anUnpublishedOrDeletedTemplateIsRefused() throws Exception {
+        firm("Refused Template Firm", false);
+        model.answerWhenSystemContains(TEMPLATE_MAP, FIRM_TEMPLATE_READING);
+        String draftTemplate = body(mvc.perform(multipart("/api/v1/report-templates")
+                        .file(new MockMultipartFile("file", "Firm.docx", "application/octet-stream",
+                                FictionalReportTemplate.docx()))
+                        .header("Authorization", bearer()))
+                .andExpect(status().isCreated()).andReturn()).get("id").asText();
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+
+        assertThat(codeOf(mvc.perform(post(reportUrl(cfo, candidate)).header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"templateId":"%s"}""".formatted(draftTemplate)))
+                .andExpect(status().isConflict()).andReturn())).isEqualTo("CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE");
+
+        String published = publishedFirmTemplate();
+        mvc.perform(post(reportUrl(cfo, candidate)).header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"templateId":"%s"}""".formatted(published)))
+                .andExpect(status().isAccepted());
+        long version = awaitDraft(cfo, candidate).get("version").asLong();
+        mvc.perform(delete("/api/v1/report-templates/" + published).header("Authorization", bearer()))
+                .andExpect(status().isNoContent());
+
+        assertThat(codeOf(create(cfo, candidate, version, "[]").andExpect(status().isConflict()).andReturn()))
+                .isEqualTo("CONFIDENTIAL_REPORT_TEMPLATE_GONE");
+    }
+
+    @Test
+    @DisplayName("a template changed since a draft was written refuses Create once, laying its parts over the draft")
+    void aTemplateChangedSinceTheDraftRefreshesIt() throws Exception {
+        firm("Changed Template Firm", true);
+        answerCvAndNarrative();
+        model.answerWhenSystemContains(TEMPLATE_MAP, FIRM_TEMPLATE_READING);
+        model.answerWhenSystemContains(TEMPLATE_PARTS, """
+                {"parts":[{"id":"t:custom.hobbies","text":"Sailing and the oud",
+                  "sources":[{"from":"CV","quote":"Refinanced USD 1.2bn of group debt."}]}]}""");
+        String templateId = publishedFirmTemplate();
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        assertThat(codeOf(mvc.perform(post(reportUrl(cfo, candidate)).header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"template\":\"uploaded\"}"))
+                .andExpect(status().isBadRequest()).andReturn())).isEqualTo("VALIDATION_FAILED");
+        mvc.perform(post(reportUrl(cfo, candidate)).header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"templateId":"%s"}""".formatted(templateId)))
+                .andExpect(status().isAccepted());
+        JsonNode drafted = awaitDraft(cfo, candidate);
+        long templateVersion = body(mvc.perform(get("/api/v1/report-templates/" + templateId)
+                .header("Authorization", bearer())).andReturn()).get("version").asLong();
+        mvc.perform(put("/api/v1/report-templates/" + templateId + "/parts/part-6").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"version":%d,"kind":"narrative","field":"custom","label":"Interests",
+                                 "instruction":"The candidate's interests, in a few words.","ifEmpty":"blank"}"""
+                                .formatted(templateVersion)))
+                .andExpect(status().isOk());
+
+        assertThat(codeOf(create(cfo, candidate, drafted.get("version").asLong(), "[]")
+                .andExpect(status().isConflict()).andReturn())).isEqualTo("CONFIDENTIAL_REPORT_TEMPLATE_CHANGED");
+        JsonNode refreshed = body(mvc.perform(get(reportUrl(cfo, candidate)).header("Authorization", bearer()))
+                .andReturn());
+        assertThat(refreshed.at("/draft/written").toString()).contains("Interests").doesNotContain("Hobbies")
+                .doesNotContain("Sailing");
+
+        mvc.perform(put(reportUrl(cfo, candidate) + "/draft").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"version":%d,"fields":[],"written":[{"tag":"%s","role":null,"value":"Sailing"}]}"""
+                                .formatted(refreshed.get("version").asLong(),
+                                        refreshed.at("/draft/written/0/tag").asText())))
+                .andExpect(status().isOk());
+        long kept = body(mvc.perform(get(reportUrl(cfo, candidate)).header("Authorization", bearer()))
+                .andReturn()).get("version").asLong();
+        create(cfo, candidate, kept, "[]").andExpect(status().isOk());
+        assertThat(documentXmlOf(cfo, candidate, reportDocumentOf(cfo, candidate))).contains("Sailing")
+                .doesNotContain("{{");
+    }
+
+    /** The invented firm's template, uploaded, read by the stubbed model, and published. */
+    private String publishedFirmTemplate() throws Exception {
+        String id = body(mvc.perform(multipart("/api/v1/report-templates")
+                        .file(new MockMultipartFile("file", "Firm.docx", "application/octet-stream",
+                                FictionalReportTemplate.docx()))
+                        .param("name", "Firm report")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isCreated()).andReturn()).get("id").asText();
+        AtomicReference<JsonNode> read = new AtomicReference<>();
+        Awaitility.await().atMost(Duration.ofSeconds(20)).pollInterval(Duration.ofMillis(100)).until(() -> {
+            read.set(body(mvc.perform(get("/api/v1/report-templates/" + id).header("Authorization", bearer()))
+                    .andReturn()));
+            return read.get().get("readStatus").asText().equals("read");
+        });
+        mvc.perform(post("/api/v1/report-templates/" + id + "/publish").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":" + read.get().get("version").asLong() + "}"))
+                .andExpect(status().isOk());
+        return id;
     }
 
     private void answerCvAndNarrative() {

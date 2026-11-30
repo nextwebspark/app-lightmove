@@ -8,6 +8,7 @@ import app.lightmove.api.candidate.dto.ScorecardPanelResponse;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
 import app.lightmove.api.confidentialreport.model.DraftEntry;
+import app.lightmove.api.confidentialreport.model.DraftWrittenPart;
 import app.lightmove.api.confidentialreport.model.ReportCompetencies;
 import app.lightmove.api.confidentialreport.model.ReportCompetency;
 import app.lightmove.api.confidentialreport.model.ReportCompetencyGroup;
@@ -23,9 +24,14 @@ import app.lightmove.api.confidentialreport.model.ReportStudy;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A settled draft, with the package and the competency scores as the record and the Assessment tab hold them now, made
@@ -54,7 +60,8 @@ final class ReportAssembler {
         return new ConfidentialReport(date, position, creator,
                 draft.valueOf(DraftFieldKey.CANDIDATE_NAME).orElseThrow(),
                 detailsOf(draft), packageOf(pay), careerOf(draft.career()), studiesOf(draft.education()),
-                studiesOf(draft.training()), evaluationOf(draft), competenciesOf(scorecard));
+                studiesOf(draft.training()), evaluationOf(draft), competenciesOf(scorecard),
+                writtenOf(draft.written(), null));
     }
 
     private static List<ReportFact> detailsOf(ReportDraft draft) {
@@ -87,9 +94,21 @@ final class ReportAssembler {
 
     private static List<ReportEmployer> careerOf(List<DraftEntry> career) {
         return career.stream().filter(entry -> !entry.isEmpty()).map(entry -> {
-            List<ReportRole> roles = CareerLines.read(entry.text());
-            return new ReportEmployer(entry.title(), CareerLines.spanOf(roles), roles);
+            List<ReportRole> read = CareerLines.read(entry.text());
+            List<ReportRole> roles = IntStream.range(0, read.size())
+                    .mapToObj(index -> read.get(index).withWritten(writtenOf(entry.written(), index)))
+                    .toList();
+            return new ReportEmployer(entry.title(), CareerLines.spanOf(roles), roles,
+                    writtenOf(entry.written(), null));
         }).filter(employer -> !employer.roles().isEmpty()).toList();
+    }
+
+    /** The written parts said, by tag: those of one role, or ({@code role} null) the entry's or the report's own. */
+    private static Map<String, String> writtenOf(List<DraftWrittenPart> parts, @Nullable Integer role) {
+        Map<String, String> written = new LinkedHashMap<>();
+        parts.stream().filter(part -> !part.isEmpty() && Objects.equals(part.role(), role))
+                .forEach(part -> written.put(part.tag(), part.value()));
+        return written;
     }
 
     /** "Executive MBA · 2015 – 2017": the last part is its dates when it reads as dates, the rest its detail. */
@@ -106,7 +125,8 @@ final class ReportAssembler {
                 when = line;
                 detail = "";
             }
-            return new ReportStudy(when, entry.title(), detail.equalsIgnoreCase(entry.title()) ? "" : detail);
+            return new ReportStudy(when, entry.title(), detail.equalsIgnoreCase(entry.title()) ? "" : detail,
+                    writtenOf(entry.written(), null));
         }).toList();
     }
 

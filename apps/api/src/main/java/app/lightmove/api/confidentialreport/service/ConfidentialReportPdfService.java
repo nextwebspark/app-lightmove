@@ -103,7 +103,7 @@ public class ConfidentialReportPdfService {
         CandidateConfidentialReport report = ConfidentialReportService.reviewableAt(reports
                 .findByWorkspaceIdAndProjectIdAndPersonId(workspaceId, projectId, candidate.personId())
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND)), edits.version());
-        ReportDraft draft = ReportDraftEdits.apply(report.getDraft(), edits);
+        ReportDraft draft = filer.placedFor(report, ReportDraftEdits.apply(report.getDraft(), edits));
         ConfidentialReportService.refuseUnnamed(draft);
         if (!pdfConverter.converts(DocumentFormat.DOCX)) {
             throw ApiException.of(ErrorCode.DOCUMENT_PDF_UNAVAILABLE);

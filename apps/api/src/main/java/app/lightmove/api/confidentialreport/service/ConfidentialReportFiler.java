@@ -5,11 +5,18 @@ import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
 import app.lightmove.api.candidate.service.CandidateScorecardService;
 import app.lightmove.api.candidate.service.PersonDocumentService;
+import app.lightmove.api.confidentialreport.constant.ReportTemplateKind;
 import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
+import app.lightmove.api.confidentialreport.model.ReportBranding;
 import app.lightmove.api.confidentialreport.model.ReportConsultant;
 import app.lightmove.api.confidentialreport.model.ReportDraft;
 import app.lightmove.api.confidentialreport.model.ReportPosition;
+import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
+import app.lightmove.api.confidentialreport.model.TemplateMapping;
+import app.lightmove.api.confidentialreport.repository.ReportTemplateVersionRepository;
+import app.lightmove.api.core.docx.model.TemplateFields;
+import app.lightmove.api.core.docx.service.DocxTemplateRenderer;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.model.User;
@@ -21,11 +28,15 @@ import app.lightmove.api.workspace.service.FirmService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** A draft drawn into Standard, with the package and scores as they are now: filed in Documents, or for a preview. */
+/**
+ * A draft drawn into its template, Standard or the firm's own pinned version, with the package and scores as they are
+ * now: filed in Documents, or for a preview.
+ */
 @Component
 @RequiredArgsConstructor
 class ConfidentialReportFiler {
@@ -45,6 +56,9 @@ class ConfidentialReportFiler {
     private final UserRepository users;
     private final ReportBrandingReader branding;
     private final StandardReportRenderer renderer;
+    private final DocxTemplateRenderer templateRenderer;
+    private final ReportTemplateVersionRepository templateVersions;
+    private final ReportTemplateFiles templateFiles;
     private final Clock clock;
 
     PersonDocumentUploadResponse file(UUID userId, CandidateConfidentialReport kept, CandidateResponse candidate,
@@ -70,8 +84,41 @@ class ConfidentialReportFiler {
                         candidate.id()));
     }
 
+    /**
+     * {@code draft} laid over the parts its pinned template asks for now, which an admin may have changed since it was
+     * written; refused while that template is being read again. Standard, or a template gone, takes it as it is.
+     */
+    ReportDraft placedFor(CandidateConfidentialReport report, ReportDraft draft) {
+        if (report.getTemplate() != ReportTemplateKind.UPLOADED) {
+            return draft;
+        }
+        Optional<ReportTemplateVersion> pinned = Optional.ofNullable(report.getTemplateVersionId())
+                .flatMap(id -> templateVersions.findByIdAndWorkspaceId(id, report.getWorkspaceId()));
+        if (pinned.isPresent() && pinned.get().isBeingRead()) {
+            throw ApiException.of(ErrorCode.REPORT_TEMPLATE_BEING_READ);
+        }
+        return pinned.filter(version -> version.getMapping() != null && version.getOutline() != null)
+                .map(version -> TemplateWrittenParts.storedOf(TemplateWrittenParts.placesOf(version.getMapping(),
+                        version.getOutline())))
+                .filter(places -> !places.equals(draft.places()))
+                .map(places -> TemplateWrittenParts.placed(draft, places))
+                .orElse(draft);
+    }
+
     private byte[] rendered(CandidateConfidentialReport report, ConfidentialReport content) {
-        return renderer.render(content, branding.brandingOf(report.getWorkspaceId()));
+        ReportBranding brand = branding.brandingOf(report.getWorkspaceId());
+        if (report.getTemplate() != ReportTemplateKind.UPLOADED) {
+            return renderer.render(content, brand);
+        }
+        ReportTemplateVersion version = Optional.ofNullable(report.getTemplateVersionId())
+                .flatMap(id -> templateVersions.findByIdAndWorkspaceId(id, report.getWorkspaceId()))
+                .filter(found -> found.getMapping() != null && found.getTaggedStorageKey() != null)
+                .orElseThrow(() -> ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_TEMPLATE_GONE));
+        TemplateMapping mapping = version.getMapping();
+        TemplateFields fields = mapping.standardTags() ? StandardReportFields.of(content, brand)
+                : TemplateReportFields.of(mapping, content, brand);
+        return templateRenderer.render(templateFiles.read(version.getTaggedStorageKey()), fields,
+                StandardReportRenderer.propertiesOf(content, brand)).content();
     }
 
     static String documentTitleOf(String positionTitle) {

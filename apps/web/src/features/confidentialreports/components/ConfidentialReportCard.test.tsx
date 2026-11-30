@@ -50,6 +50,8 @@ const NONE: ConfidentialReport = {
   status: "none",
   failure: null,
   template: null,
+  templateId: null,
+  templateName: null,
   cvVersionId: null,
   version: null,
   draft: null,

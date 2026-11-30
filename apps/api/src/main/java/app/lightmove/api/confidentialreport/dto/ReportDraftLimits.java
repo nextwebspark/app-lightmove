@@ -8,6 +8,7 @@ public final class ReportDraftLimits {
     public static final int MOST_ENTRIES = 30;
     public static final int MOST_FIELDS = 40;
     public static final int MOST_ATTACHMENTS = 10;
+    public static final int MOST_WRITTEN_PARTS = 60;
 
     private ReportDraftLimits() {
     }

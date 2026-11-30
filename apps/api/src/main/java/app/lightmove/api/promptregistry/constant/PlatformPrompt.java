@@ -57,6 +57,9 @@ public enum PlatformPrompt {
     CONFIDENTIAL_REPORT_TEMPLATE_MAP("confidential-report-template-map", "Confidential report template map",
             "Reads an uploaded report template's layout once and matches each part to what Uncava fills.",
             PromptKind.STRUCTURED),
+    CONFIDENTIAL_REPORT_TEMPLATE_PARTS("confidential-report-template-parts", "Confidential report template parts",
+            "Writes the parts a firm's own report template asks for that no field holds, each to its instruction.",
+            PromptKind.STRUCTURED),
     EVAL_JUDGE("eval-judge", "Eval judge",
             "Compares two answers to the same eval case against a rubric and picks the better.",
             PromptKind.STRUCTURED);

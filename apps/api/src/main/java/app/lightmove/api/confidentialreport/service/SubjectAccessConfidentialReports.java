@@ -42,6 +42,9 @@ class SubjectAccessConfidentialReports implements SubjectAccessContributor {
             if (Boolean.TRUE.equals(report.get("ai_wrote_evaluation"))) {
                 uses.add(AiUse.REPORT_NARRATIVE);
             }
+            if (Boolean.TRUE.equals(report.get("ai_wrote_template_parts"))) {
+                uses.add(AiUse.REPORT_TEMPLATE_PARTS);
+            }
         }
         return new SubjectAccessContribution(
                 List.of(new SubjectAccessSection("confidentialReports", "Confidential reports", reports)), uses);

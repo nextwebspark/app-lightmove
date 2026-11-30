@@ -14,7 +14,7 @@ import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
 import app.lightmove.api.candidate.service.CandidateService;
 import app.lightmove.api.candidate.service.PersonDocumentService;
 import app.lightmove.api.confidentialreport.constant.ReportStatus;
-import app.lightmove.api.confidentialreport.constant.ReportTemplateKind;
+import app.lightmove.api.confidentialreport.model.ReportTemplateChoice;
 import app.lightmove.api.confidentialreport.dto.ConfidentialReportDraftRequest;
 import app.lightmove.api.confidentialreport.dto.ConfidentialReportResponse;
 import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
@@ -51,7 +51,7 @@ class ConfidentialReportServiceTest {
     private final CandidateService candidates = mock(CandidateService.class);
     private final ConfidentialReportFiler filer = mock(ConfidentialReportFiler.class);
     private final ConfidentialReportService service = new ConfidentialReportService(reports, candidates,
-            mock(PersonDocumentService.class), filer, mock(ReportAttachments.class),
+            mock(PersonDocumentService.class), filer, mock(ReportTemplateService.class), mock(ReportAttachments.class),
             mock(ConfidentialReportDraftExpiry.class), mock(WorkspaceAiControlsReader.class),
             mock(LlmBudgetGuard.class), mock(FairUseGuard.class), mock(AuditService.class, RETURNS_DEEP_STUBS),
             mock(ApplicationEventPublisher.class), new TransactionTemplate(mock(PlatformTransactionManager.class)),
@@ -68,6 +68,7 @@ class ConfidentialReportServiceTest {
         when(reports.findLockedByWorkspaceIdAndProjectIdAndPersonId(WORKSPACE, PROJECT, candidate.personId()))
                 .thenReturn(Optional.of(read));
         when(reports.saveAndFlush(any())).thenAnswer(saved -> saved.getArgument(0));
+        when(filer.placedFor(any(), any())).thenAnswer(call -> call.getArgument(1));
         when(filer.file(eq(USER), any(), eq(candidate), any())).thenReturn(new PersonDocumentUploadResponse("created",
                 new PersonDocumentResponse(DOCUMENT, "confidential_report", "Confidential report", false, PROJECT,
                         null, USER, null, null, null, false, List.of())));
@@ -88,7 +89,7 @@ class ConfidentialReportServiceTest {
     @DisplayName("a draft started while the document was filed stays, and the next Create adds to that document")
     void aDraftStartedMeanwhileStays() {
         CandidateConfidentialReport started = reportInReview();
-        started.queueAgain(ReportTemplateKind.STANDARD, null, USER, false);
+        started.queueAgain(ReportTemplateChoice.STANDARD, null, USER, false);
         when(reports.findLockedByIdAndWorkspaceId(any(), eq(WORKSPACE))).thenReturn(Optional.of(started));
 
         ConfidentialReportResponse answered = create();
@@ -119,7 +120,7 @@ class ConfidentialReportServiceTest {
 
     private CandidateConfidentialReport reportInReview() {
         CandidateConfidentialReport report = CandidateConfidentialReport.queued(WORKSPACE, PROJECT,
-                candidate.personId(), candidate.id(), ReportTemplateKind.STANDARD, null, USER, false);
+                candidate.personId(), candidate.id(), ReportTemplateChoice.STANDARD, null, USER, false);
         report.drafted(draft);
         return report;
     }
