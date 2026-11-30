@@ -9,10 +9,11 @@ import { PlatformTwoFactorRequired } from "../../components/PlatformTwoFactorReq
 import { usePlatformPageCrumb } from "../../platformCrumb";
 import * as migrationApi from "../api/migrationApi";
 import { CheckStep } from "../components/CheckStep";
+import { MapStep } from "../components/MapStep";
 import { MigrationStepper } from "../components/MigrationStepper";
 import { StagePill } from "../components/StagePill";
 import { UploadStep } from "../components/UploadStep";
-import { currentStepOf, isBeingChecked, MIGRATIONS_PATH, sourceLabel, type StepKey } from "../lib/migrationLabels";
+import { currentStepOf, isBeingChecked, MIGRATIONS_PATH, sourceLabel, stepIndex, type StepKey } from "../lib/migrationLabels";
 
 /** How often a page waiting on a check asks again. */
 const CHECK_POLL_MS = 5000;
@@ -35,7 +36,8 @@ export default function MigrationPage() {
   if (query.isError || !migration) return <FormError message={messageFor(query.error)} />;
 
   const reached = currentStepOf(migration);
-  const step = openStep ?? reached;
+  // A step opened earlier that the migration no longer reaches (its file was uploaded again) gives way to where it is.
+  const step = openStep && stepIndex(openStep) <= stepIndex(reached) ? openStep : reached;
   const facts: [string, string][] = [
     ["Label", migration.label],
     ["Sandbox", migration.sandboxName ?? "—"],
@@ -71,14 +73,14 @@ export default function MigrationPage() {
 
       <MigrationStepper reached={reached} open={step} onOpen={setOpenStep} />
 
-      {step === "upload" ? (
+      {step === "upload" && (
         <UploadStep migration={migration} onCheck={() => {
           setOpenStep("check");
           void query.refetch();
         }} />
-      ) : (
-        <CheckStep migration={migration} />
       )}
+      {step === "check" && <CheckStep migration={migration} onMap={() => setOpenStep("map")} />}
+      {step === "map" && <MapStep migration={migration} />}
     </div>
   );
 }

@@ -113,6 +113,8 @@ holds what.
   — part 1 has create, upload and check
 - [x] M3 Staging tables with forced RLS: `app_lm_migration_staged_record` (V266, part 1)
 - [ ] M4 Mapping: fields, statuses and stages (F22), exit reasons, users (F3), tags, custom columns
+  — part 2a maps a bundle's fields, statuses with their reasons, users and tags (`app_lm_migration_mapping`, V267);
+  creating missing statuses and person custom fields wait
 - [ ] M5 Loader: people on positions, contacts, notes, documents, tasks, tags, scorecards
 - [ ] M6 Sandbox dry run, reconcile report, recorded sign-off
 - [ ] F23 Imported candidacies hidden from client by default

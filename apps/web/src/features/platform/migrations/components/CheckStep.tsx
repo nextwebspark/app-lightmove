@@ -12,7 +12,7 @@ const PROBLEM_GRID =
  * Check (`PlatformMigrations.dc.html`, `check`): the validator's report. Problems name a file, line, record and field,
  * never a value from the file.
  */
-export function CheckStep({ migration }: { migration: Migration }) {
+export function CheckStep({ migration, onMap }: { migration: Migration; onMap: () => void }) {
   const report = migration.report;
 
   if (isBeingChecked(migration)) {
@@ -35,7 +35,10 @@ export function CheckStep({ migration }: { migration: Migration }) {
     <div className="flex flex-col gap-3.5">
       {report.problemCount === 0 ? (
         <Banner tone="good">
-          No problems. Every record matches the format, every reference resolves and every file's checksum matches.
+          No problems. Every record matches the format, every reference resolves and every file's checksum matches.{" "}
+          <button type="button" onClick={onMap} className="font-medium text-u-accent hover:underline">
+            Go to Map
+          </button>
         </Banner>
       ) : (
         <>
