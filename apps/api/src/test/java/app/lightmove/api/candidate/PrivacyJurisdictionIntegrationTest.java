@@ -42,7 +42,7 @@ class PrivacyJurisdictionIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("a firm in the UAE starts in consent mode with Consent as its basis, before anyone saves Settings")
+    @DisplayName("a firm in the UAE starts in consent mode, its basis left as it was, before anyone saves Settings")
     void aUaeFirmStartsInConsentMode() throws Exception {
         found("apollo-dubai");
 
@@ -51,26 +51,44 @@ class PrivacyJurisdictionIntegrationTest extends FlowTestSupport {
         assertThat(settings.get("jurisdiction").asText()).isEqualTo("uae");
         assertThat(settings.get("consentRequired").asBoolean()).isTrue();
         assertThat(settings.get("privacyMode").asText()).isEqualTo("consent");
-        assertThat(settings.get("defaultLawfulBasis").asText()).isEqualTo("consent");
+        assertThat(settings.get("defaultLawfulBasis").asText())
+                .as("consent mode never tells anyone their details are held on their consent").isEqualTo("legitimate_interest");
         assertThat(settings.get("readyForConsent").asBoolean())
                 .as("nobody is asked anything until the firm's details are saved").isFalse();
     }
 
     @Test
-    @DisplayName("a jurisdiction that requires consent refuses notices only and any basis but Consent")
+    @DisplayName("a jurisdiction that requires consent refuses notices only, and leaves the basis to the firm")
     void consentModeIsHeld() throws Exception {
         found("apollo-dubai");
 
         assertThat(codeOf(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
-                ,"defaultLawfulBasis":"consent","privacyMode":"notices"}""")
-                .andExpect(status().isConflict()).andReturn())).isEqualTo("CONSENT_MODE_REQUIRED");
-        assertThat(codeOf(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
-                ,"defaultLawfulBasis":"legitimate_interest"}""")
+                ,"defaultLawfulBasis":"legitimate_interest","privacyMode":"notices"}""")
                 .andExpect(status().isConflict()).andReturn())).isEqualTo("CONSENT_MODE_REQUIRED");
 
         JsonNode saved = body(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
-                ,"defaultLawfulBasis":"consent"}""").andExpect(status().isOk()).andReturn());
+                ,"defaultLawfulBasis":"contract"}""").andExpect(status().isOk()).andReturn());
+        assertThat(saved.get("privacyMode").asText()).isEqualTo("consent");
+        assertThat(saved.get("defaultLawfulBasis").asText()).isEqualTo("contract");
         assertThat(saved.get("readyForConsent").asBoolean()).isTrue();
+    }
+
+    @Test
+    @DisplayName("the deployment's list is the rule: a held jurisdiction reads as consent mode whatever its row says")
+    void heldOnRead() throws Exception {
+        found("apollo-dubai");
+        db.update("update app_lm_workspace_candidate_privacy set privacy_mode = 'NOTICES' where workspace_id = ?::uuid",
+                java.util.UUID.fromString(workspace));
+
+        JsonNode settings = body(call(get("/api/v1/workspace/candidate-privacy"), null)
+                .andExpect(status().isOk()).andReturn());
+        assertThat(settings.get("privacyMode").asText()).isEqualTo("consent");
+
+        JsonNode left = body(call(put("/api/v1/workspace/candidate-privacy"), """
+                {"defaultLawfulBasis":"legitimate_interest","privacyMode":"notices","jurisdiction":"eu"}""")
+                .andExpect(status().isOk()).andReturn());
+        assertThat(left.get("privacyMode").asText())
+                .as("a seeded UAE workspace with no details can leave for the EU").isEqualTo("notices");
     }
 
     @Test

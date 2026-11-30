@@ -9,13 +9,11 @@ ALTER TABLE app_lm_workspace_candidate_privacy
 COMMENT ON COLUMN app_lm_workspace_candidate_privacy.jurisdiction IS
     'Where the firm is regulated (#1479); null until chosen. Seeded UAE from the firm''s company country.';
 
--- Firms already in the UAE start there. Consent becomes the default basis only where the firm had kept the default.
-INSERT INTO app_lm_workspace_candidate_privacy (workspace_id, jurisdiction, privacy_mode, default_lawful_basis)
-SELECT id, 'UAE', 'CONSENT', 'CONSENT'
+-- Firms already in the UAE start there. Only the jurisdiction is set: whether it holds consent mode is the deployment's
+-- list, applied when the settings are read, and the firm's own basis and choices stay as they are.
+INSERT INTO app_lm_workspace_candidate_privacy (workspace_id, jurisdiction)
+SELECT id, 'UAE'
 FROM app_lm_workspace
-WHERE company_country = 'United Arab Emirates'
-ON CONFLICT (workspace_id) DO UPDATE SET
-    jurisdiction = 'UAE',
-    privacy_mode = 'CONSENT',
-    default_lawful_basis = CASE WHEN app_lm_workspace_candidate_privacy.default_lawful_basis = 'LEGITIMATE_INTEREST'
-                                THEN 'CONSENT' ELSE app_lm_workspace_candidate_privacy.default_lawful_basis END;
+WHERE lower(company_country) = 'united arab emirates'
+ON CONFLICT (workspace_id) DO UPDATE SET jurisdiction = 'UAE'
+WHERE app_lm_workspace_candidate_privacy.jurisdiction IS NULL;
