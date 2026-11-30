@@ -101,9 +101,11 @@ public class OnboardingService {
         // Flushed inside the scope: written at commit, the trial would be checked against the caller's workspace.
         WorkspaceScope.runInJoinedTransaction(workspace.getId(), () -> {
             trials.start(workspace.getId(), userId);
+            workspaces.flush();
+            // After the flush: a listener writes rows that reference the workspace, by JDBC, which sees only what
+            // Hibernate has already sent.
             events.publishEvent(new WorkspaceFounded(workspace.getId(), userId,
                     workspace.getCompany() == null ? null : workspace.getCompany().country()));
-            workspaces.flush();
         });
 
         log.info("Workspace {} ({}) created by user {} on domain {}", workspace.getId(), slug, userId, domain);
