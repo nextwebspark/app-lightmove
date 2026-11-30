@@ -18,6 +18,7 @@ import app.lightmove.api.candidate.model.ConsentAnswered;
 import app.lightmove.api.candidate.model.ConsentConfirmationQueued;
 import app.lightmove.api.candidate.model.MintedPrivacyLink;
 import app.lightmove.api.candidate.model.Person;
+import app.lightmove.api.candidate.model.ConsentClocks;
 import app.lightmove.api.candidate.model.ConsentProof;
 import app.lightmove.api.candidate.model.PersonConsent;
 import app.lightmove.api.candidate.model.PersonOptedOut;
@@ -196,7 +197,7 @@ public class PrivacyPageService {
                     throw ApiException.of(ErrorCode.NOT_FOUND);
                 }
                 ConsentStatus status = answerOf(link.purpose(), answer.answer());
-                Instant validUntil = validUntilOf(consent, status, firm, now);
+                Instant validUntil = validUntilOf(consent, status, firm, now, consents);
                 if (!recordAnswer(link, person, consent, status, validUntil, firm.noticeVersion(), now, request)) {
                     continue;
                 }
@@ -272,7 +273,12 @@ public class PrivacyPageService {
 
     /** How long a yes lasts is what the request said when it was sent, never what the settings say today. */
     private static Instant validUntilOf(PersonConsent consent, ConsentStatus status, CandidatePrivacySettings firm,
-                                        Instant now) {
+                                        Instant now, PersonConsentStore consents) {
+        if (status == ConsentStatus.GIVEN && consent.purpose() == ConsentPurpose.MANDATE) {
+            // Answered after the position closed: it ends twelve months from the close, never open-ended (#1475).
+            Instant closedAt = consents.archivedAtOf(consent.projectId());
+            return closedAt == null ? null : ConsentClocks.afterPositionCloses(closedAt);
+        }
         if (status != ConsentStatus.GIVEN || consent.purpose() != ConsentPurpose.KEEP_ON_FILE) {
             return null;
         }

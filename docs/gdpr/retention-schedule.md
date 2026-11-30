@@ -54,18 +54,19 @@ by the consent status of epic #1467. Agreed with counsel; the timers are built b
 #1490. Every other period below still needs counsel's approval before `RETENTION_ENABLED` is turned on
 ([governance-decisions.md](governance-decisions.md) E1).
 
-How they meet the workspace's review period: until #1475 ships, the review period above (24 months ⚖️ by default) is
-the only clock, and it still deletes no one without an admin's review. #1475 replaces that single period with the
-status's own; whether a status timer lists the person for review or deletes them is #1475's to settle with counsel.
-The one rule that already erases without review is Never contacted (#1490), and only where both `RETENTION_ENABLED`
-and `DATA_PROTECTION_ENABLED` are on.
+How they meet the workspace's review period (#1475): in consent mode, with data protection on, each status keeps its
+own clock and the workspace's period stops applying — the latest clock wins, and the person waits under Due for
+deletion once every one has run out and they are on no live position. **A timer lists the person for review; it never
+deletes** (decided 30 Nov 2026, as every other retention rule here waits on an admin; counsel may turn it into an erasure
+later). A workspace that only sends notices keeps its single period. The one rule that erases without review is Never
+contacted (#1490), and only where both `RETENTION_ENABLED` and `DATA_PROTECTION_ENABLED` are on.
 
 | Status | Meaning | Kept for | Built by |
 |---|---|---|---|
-| Grey | no consent: held on legitimate interests | 6 months | #1475 |
+| Grey | no consent: held on legitimate interests; a declined or withdrawn consent returns them here | 6 months from the last activity (asking is not activity) | #1475 |
 | Never contacted | grey, and never told or reached (B2) | 6 months from being added, then erased | #1490 |
-| Light green | consent for one mandate | until the mandate closes, + 12 months | #1475 |
-| Dark green | consent to stay on file | 24 months | #1475 |
+| Light green | consent for one position (#1474) | while the position is open; archiving it starts 12 months, restoring it stops them | #1475 |
+| Dark green | consent to stay on file | to its own date (12, 24 or 36 months, 24 by default) | #1475 |
 | Orange | consent requested, no answer yet. The request lapses unanswered after 30 days and the person is grey again (B8); the 3 months count from the request, so a lapsed request still holds the person until then | 3 months from the request | #1475 |
 | Red | do not contact: an objection or a stop request | no period of its own; never contacted again, and the suppression entry stays until an admin removes it | #924, #1489 |
 

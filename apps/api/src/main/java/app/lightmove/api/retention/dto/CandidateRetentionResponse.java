@@ -12,5 +12,7 @@ public record CandidateRetentionResponse(
         Integer defaultMonths,
         List<Integer> options,
         /** Months after which the never-contacted are erased without review; null while that rule is off. */
-        Integer neverContactedMonths
+        Integer neverContactedMonths,
+        /** In consent mode each consent standing keeps its own clock and {@code months} stops applying (#1475). */
+        boolean consentClocks
 ) {}

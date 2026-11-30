@@ -145,6 +145,13 @@ class PersonConsentStore {
                 """, new MapSqlParameterSource("documentId", documentId), Boolean.class));
     }
 
+    /** When a position was archived (#1475); null while it is open. */
+    Instant archivedAtOf(UUID projectId) {
+        return jdbc.query("SELECT archived_at FROM app_lm_project WHERE id = :projectId",
+                        new MapSqlParameterSource("projectId", projectId), (row, index) -> instantOf(row, "archived_at"))
+                .stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
+
     boolean isPersonsDocument(UUID workspaceId, UUID personId, UUID documentId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM app_lm_person_document

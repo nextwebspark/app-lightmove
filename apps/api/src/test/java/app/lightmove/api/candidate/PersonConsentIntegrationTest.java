@@ -445,7 +445,7 @@ class PersonConsentIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("a keep-on-file consent in force holds someone out of the retention review; asking does not")
+    @DisplayName("a keep-on-file consent in force holds someone out of the retention review; an unanswered ask, three months")
     void retentionHonoursConsent() throws Exception {
         call(put("/api/v1/workspace/candidate-privacy"), CONSENT_MODE).andExpect(status().isOk());
         db.update("update app_lm_project set archived_at = now(), archived_by = ?::uuid where id = ?::uuid",
@@ -458,7 +458,11 @@ class PersonConsentIntegrationTest extends FlowTestSupport {
 
         ask(person, "keep_on_file").andExpect(status().isOk());
         emailTo("noor@example.com");
-        assertThat(dueCount()).as("a request is no activity").isEqualTo(1);
+        // E1 (#1475): asked and not answered holds them three months from the request, though a request is no activity.
+        assertThat(dueCount()).as("an unanswered ask holds them").isZero();
+        db.update("update app_lm_person_consent set requested_at = now() - interval '4 months' where person_id = ?::uuid",
+                UUID.fromString(person));
+        assertThat(dueCount()).as("a request is no activity: past its three months, they are due").isEqualTo(1);
 
         call(post("/api/v1/candidates/" + person + "/consents/recorded"), """
                 {"purpose":"keep_on_file","answer":"given","answeredOn":"%s"}""".formatted(today()))
