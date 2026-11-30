@@ -2,6 +2,7 @@ package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.LawfulBasis;
+import app.lightmove.api.candidate.constant.PrivacyJurisdiction;
 import app.lightmove.api.candidate.dto.CandidatePrivacySettingsResponse;
 import app.lightmove.api.candidate.dto.UpdateCandidatePrivacySettingsRequest;
 import app.lightmove.api.candidate.model.CandidatePrivacySettings;
@@ -37,21 +38,31 @@ public class CandidatePrivacySettingsService {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final AuditService audit;
+    private final JurisdictionPolicy jurisdictions;
 
+    /**
+     * The settings in force. A jurisdiction the deployment holds in consent mode (B13) reads as consent mode whatever
+     * the row says, so a change to {@code consent-mode-jurisdictions} moves every workspace at once, not as each saves.
+     */
     @Transactional(readOnly = true)
     public CandidatePrivacySettings settingsOf(UUID workspaceId) {
         return jdbc.query("""
                 SELECT controller_name, privacy_contact_email, notice_url, default_lawful_basis, privacy_mode,
                        consent_keep_on_file, keep_on_file_months, consent_share_with_client, consent_marketing,
-                       consent_renewal_days
+                       consent_renewal_days, jurisdiction
                 FROM app_lm_workspace_candidate_privacy WHERE workspace_id = :workspaceId
-                """, new MapSqlParameterSource("workspaceId", workspaceId), (row, index) ->
-                new CandidatePrivacySettings(row.getString("controller_name"), row.getString("privacy_contact_email"),
-                        row.getString("notice_url"), LawfulBasis.valueOf(row.getString("default_lawful_basis")),
-                        CandidatePrivacyMode.valueOf(row.getString("privacy_mode")),
-                        row.getBoolean("consent_keep_on_file"), row.getInt("keep_on_file_months"),
-                        row.getBoolean("consent_share_with_client"), row.getBoolean("consent_marketing"),
-                        row.getInt("consent_renewal_days")))
+                """, new MapSqlParameterSource("workspaceId", workspaceId), (row, index) -> {
+                    PrivacyJurisdiction jurisdiction = row.getString("jurisdiction") == null ? null
+                            : PrivacyJurisdiction.valueOf(row.getString("jurisdiction"));
+                    CandidatePrivacyMode stored = CandidatePrivacyMode.valueOf(row.getString("privacy_mode"));
+                    return new CandidatePrivacySettings(row.getString("controller_name"),
+                            row.getString("privacy_contact_email"), row.getString("notice_url"),
+                            LawfulBasis.valueOf(row.getString("default_lawful_basis")),
+                            jurisdictions.requiresConsent(jurisdiction) ? CandidatePrivacyMode.CONSENT : stored,
+                            row.getBoolean("consent_keep_on_file"), row.getInt("keep_on_file_months"),
+                            row.getBoolean("consent_share_with_client"), row.getBoolean("consent_marketing"),
+                            row.getInt("consent_renewal_days"), jurisdiction);
+                })
                 .stream().findFirst().orElse(CandidatePrivacySettings.NOT_SET_UP);
     }
 
@@ -65,6 +76,9 @@ public class CandidatePrivacySettingsService {
                                                    UpdateCandidatePrivacySettingsRequest request,
                                                    HttpServletRequest httpRequest) {
         CandidatePrivacySettings held = settingsOf(workspaceId);
+        PrivacyJurisdiction jurisdiction = request.jurisdiction() == null ? held.jurisdiction()
+                : ApiValueEnum.require(PrivacyJurisdiction.class, request.jurisdiction(), "jurisdiction");
+        boolean consentRequired = jurisdictions.requiresConsent(jurisdiction);
         CandidatePrivacySettings wanted = new CandidatePrivacySettings(blankToNull(request.controllerName()),
                 blankToNull(request.privacyContactEmail()), noticeUrlOf(request.noticeUrl()),
                 ApiValueEnum.require(LawfulBasis.class, request.defaultLawfulBasis(), "lawful basis"),
@@ -74,8 +88,14 @@ public class CandidatePrivacySettingsService {
                 keepOnFileMonthsOf(request.keepOnFileMonths(), held.keepOnFileMonths()),
                 orHeld(request.shareWithClient(), held.shareWithClient()),
                 orHeld(request.marketing(), held.marketing()),
-                renewalDaysOf(request.renewalDaysBefore(), held.renewalDaysBefore()));
-        if (wanted.mode() == CandidatePrivacyMode.CONSENT && !wanted.isReadyForNotices()) {
+                renewalDaysOf(request.renewalDaysBefore(), held.renewalDaysBefore()),
+                jurisdiction);
+        // A jurisdiction that requires consent mode (B13) holds it with or without the firm's details: nobody is asked
+        // anything until they are saved, since readyForConsent needs them. The default basis stays the firm's own.
+        if (consentRequired && wanted.mode() != CandidatePrivacyMode.CONSENT) {
+            throw ApiException.of(ErrorCode.CONSENT_MODE_REQUIRED);
+        }
+        if (!consentRequired && wanted.mode() == CandidatePrivacyMode.CONSENT && !wanted.isReadyForNotices()) {
             throw ApiException.of(ErrorCode.CANDIDATE_PRIVACY_NOT_SET_UP);
         }
         List<String> changed = changedFields(held, wanted);
@@ -86,9 +106,9 @@ public class CandidatePrivacySettingsService {
                 INSERT INTO app_lm_workspace_candidate_privacy
                     (workspace_id, controller_name, privacy_contact_email, notice_url, default_lawful_basis, privacy_mode,
                      consent_keep_on_file, keep_on_file_months, consent_share_with_client, consent_marketing,
-                     consent_renewal_days, updated_by)
+                     consent_renewal_days, jurisdiction, updated_by)
                 VALUES (:workspaceId, :controllerName, :contact, :noticeUrl, :basis, :mode, :keepOnFile,
-                        :keepOnFileMonths, :shareWithClient, :marketing, :renewalDays, :actorId)
+                        :keepOnFileMonths, :shareWithClient, :marketing, :renewalDays, :jurisdiction, :actorId)
                 ON CONFLICT (workspace_id) DO UPDATE SET
                     controller_name = EXCLUDED.controller_name,
                     privacy_contact_email = EXCLUDED.privacy_contact_email,
@@ -100,6 +120,7 @@ public class CandidatePrivacySettingsService {
                     consent_share_with_client = EXCLUDED.consent_share_with_client,
                     consent_marketing = EXCLUDED.consent_marketing,
                     consent_renewal_days = EXCLUDED.consent_renewal_days,
+                    jurisdiction = EXCLUDED.jurisdiction,
                     updated_by = EXCLUDED.updated_by
                 """, new MapSqlParameterSource("workspaceId", workspaceId)
                 .addValue("controllerName", wanted.controllerName())
@@ -112,6 +133,7 @@ public class CandidatePrivacySettingsService {
                 .addValue("shareWithClient", wanted.shareWithClient())
                 .addValue("marketing", wanted.marketing())
                 .addValue("renewalDays", wanted.renewalDaysBefore())
+                .addValue("jurisdiction", wanted.jurisdiction() == null ? null : wanted.jurisdiction().name())
                 .addValue("actorId", actorId));
         audit.event(WorkspaceEventType.WORKSPACE_UPDATED)
                 .actor(actorId).workspace(workspaceId).from(httpRequest)
@@ -152,6 +174,9 @@ public class CandidatePrivacySettingsService {
         }
         if (held.renewalDaysBefore() != wanted.renewalDaysBefore()) {
             changed.add("renewalDaysBefore");
+        }
+        if (held.jurisdiction() != wanted.jurisdiction()) {
+            changed.add("jurisdiction");
         }
         return changed;
     }
@@ -206,11 +231,13 @@ public class CandidatePrivacySettingsService {
         return value == null || value.isBlank() ? null : value.strip();
     }
 
-    private static CandidatePrivacySettingsResponse toResponse(CandidatePrivacySettings settings) {
+    private CandidatePrivacySettingsResponse toResponse(CandidatePrivacySettings settings) {
         return new CandidatePrivacySettingsResponse(settings.controllerName(), settings.privacyContactEmail(),
                 settings.noticeUrl(), settings.defaultLawfulBasis().value(), settings.isReadyForNotices(),
                 settings.mode().value(), settings.keepOnFile(), settings.keepOnFileMonths(),
                 settings.shareWithClient(), settings.marketing(), settings.renewalDaysBefore(),
-                settings.isReadyForConsent());
+                settings.isReadyForConsent(),
+                settings.jurisdiction() == null ? null : settings.jurisdiction().value(),
+                jurisdictions.requiresConsent(settings.jurisdiction()), jurisdictions.consentRequiredTokens());
     }
 }

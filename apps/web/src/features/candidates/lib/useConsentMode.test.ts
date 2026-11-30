@@ -30,6 +30,9 @@ const FIRM: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: true,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
 };
 
 function renderConsentMode() {

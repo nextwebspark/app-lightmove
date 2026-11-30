@@ -45,6 +45,9 @@ const READY: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: false,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
 };
 
 const PERSON = {

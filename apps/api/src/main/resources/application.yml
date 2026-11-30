@@ -857,6 +857,8 @@ lightmove:
     enabled: ${DATA_PROTECTION_ENABLED:false}
     # Privacy notices (#923) one workspace may send a day through Uncava's own sender.
     privacy-notices-per-day: ${DATA_PROTECTION_PRIVACY_NOTICES_PER_DAY:500}
+    # The jurisdictions (#1479) whose workspaces must ask for consent: the UAE's three until counsel answers B13.
+    consent-mode-jurisdictions: ${DATA_PROTECTION_CONSENT_MODE_JURISDICTIONS:uae,uae_difc,uae_adgm}
     # The daily consent scan (#1267), UTC. Spelled out here: @Scheduled reads it from the environment.
     consent-scan: ${DATA_PROTECTION_CONSENT_SCAN:0 20 3 * * *}
 

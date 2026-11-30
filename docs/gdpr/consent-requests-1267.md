@@ -146,6 +146,30 @@ them; a change is made in both.
   position's Advanced menu (that position's shares).
 - **The drawer** lists a share row per position the person was asked about, or is on while share is offered.
 
+## Phase 4 (epic #1467): jurisdiction (#1479)
+
+- **Where the firm is regulated.** `jurisdiction` on the workspace's privacy row (V267): `uae`, `uae_difc`, `uae_adgm`,
+  `eu`, `uk`, `ksa`, `qatar`, `other`, or null until chosen; `PUT /api/v1/workspace/candidate-privacy` takes it, audited
+  by name like every other field.
+- **Consent mode by jurisdiction (B13).** `JurisdictionPolicy` reads `lightmove.data-protection.consent-mode-jurisdictions`
+  (`DATA_PROTECTION_CONSENT_MODE_JURISDICTIONS`, default the UAE's three) and fails the boot on an unknown token. The
+  list is the rule when the settings are **read**: such a jurisdiction is in consent mode whatever its row says, so a
+  change to the list moves every workspace at once. A save asking for notices there is `CONSENT_MODE_REQUIRED` (409),
+  and consent mode needs no firm details there, since nothing is asked of anyone until `readyForConsent`. Settings reads
+  `consentRequired` and `consentRequiredJurisdictions`, so choosing one locks the Mode before the save, and on load.
+- **The basis is never forced.** Consent mode asks people for consent; it never tells them their details already rest
+  on one. The default lawful basis stays the firm's (`PrivacyNoticeWording.basisOf(CONSENT)` would otherwise say "your
+  consent" in a notice to people never asked). Should counsel decide otherwise under B13, that is its own change.
+- **Where it starts.** V267 sets `UAE` on every workspace whose company country is the United Arab Emirates, and
+  `JurisdictionSeeding` does the same for a workspace founded since (`WorkspaceFounded`, published in the founding
+  transaction under the new workspace's scope, after the flush). Only the jurisdiction is written. A firm typed in by
+  hand, or elsewhere, starts unchosen.
+- **Self-declared.** The jurisdiction is the firm's own: an admin who picks another leaves consent mode, audited.
+  Enforcing one rule on every firm in the UAE would need a jurisdiction an admin cannot change, which item 4 has not
+  asked for.
+- What reads it next: the warnings (#1476), the ContactOut switch (#1480), and a block-on-grey rule should counsel
+  answer B14 that way.
+
 ## Left open
 
 - The emails' footer is the shared on-behalf footer ("Sent by {firm} with Uncava"), not the mockup's "{firm} is

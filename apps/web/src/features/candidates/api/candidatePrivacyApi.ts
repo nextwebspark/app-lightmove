@@ -23,7 +23,15 @@ export interface CandidatePrivacySettings {
   renewalDaysBefore: number;
   /** Consent mode is on, the firm's details are set, and at least one purpose is offered (#1267). */
   readyForConsent: boolean;
+  /** Where the firm is regulated (#1479); null until chosen. */
+  jurisdiction: PrivacyJurisdiction | null;
+  /** The jurisdiction holds consent mode and Consent as the default basis (B13). */
+  consentRequired: boolean;
+  /** Every jurisdiction the deployment holds in consent mode, so a choice locks before it is saved. */
+  consentRequiredJurisdictions: PrivacyJurisdiction[];
 }
+
+export type PrivacyJurisdiction = "uae" | "uae_difc" | "uae_adgm" | "eu" | "uk" | "ksa" | "qatar" | "other";
 
 /** Notices alone, or notices and consent requests per purpose (#1267). */
 export type CandidatePrivacyMode = "notices" | "consent";
@@ -41,6 +49,8 @@ export interface CandidatePrivacySettingsChange {
   shareWithClient: boolean;
   marketing: boolean;
   renewalDaysBefore: number;
+  /** Left null keeps what is held. */
+  jurisdiction: PrivacyJurisdiction | null;
 }
 
 export function getCandidatePrivacy(signal?: AbortSignal): Promise<CandidatePrivacySettings> {
