@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * A migration's sandbox holds the firm's people, so it goes with the firm's workspace. Workspaces are tombstoned, never
  * deleted, so no foreign key's cascade ever reaches it: when the firm's purge begins, each of its sandboxes is deleted
- * with nothing left to wait for, and the same purge pass takes it next. At the purge, not the deletion, as for
+ * with nothing left to wait for, and the next purge pass takes it. At the purge, not the deletion, as for
  * {@link FormerColleagueWorkspacePurge}: a firm restored in its grace period keeps its sandbox.
  */
 @Component

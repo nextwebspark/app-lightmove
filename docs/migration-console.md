@@ -84,7 +84,7 @@ system's, which the firm still holds and answers from until go-live. Once loaded
 
 **The sandbox goes with the firm.** Workspaces are tombstoned, never deleted, so no `ON DELETE CASCADE` on
 `sandbox_for` or `firm_workspace_id` ever fires. `SandboxWorkspacePurge` does it instead: when the firm's purge begins,
-each of its sandboxes is deleted with nothing to wait for, and the same purge pass takes it. At the purge, not the
+each of its sandboxes is deleted with nothing to wait for, and the next purge pass takes it. At the purge, not the
 deletion, so a firm restored in its grace period keeps its sandbox.
 
 ## Not built yet

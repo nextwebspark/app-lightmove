@@ -252,9 +252,13 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
                 + "purge_after = now() - interval '1 day' WHERE id = ?::uuid", firmId);
 
         purge.purgeDueAt(Instant.now());
-
         assertThat(db.queryForObject("SELECT purged_at IS NOT NULL FROM app_lm_workspace WHERE id = ?::uuid",
                 Boolean.class, firmId)).isTrue();
+        assertThat(db.queryForObject("SELECT status FROM app_lm_workspace WHERE id = ?::uuid", String.class,
+                sandboxId)).as("deleted as the firm's purge began").isEqualTo("DELETED");
+
+        purge.purgeDueAt(Instant.now());
+
         assertThat(db.queryForObject("SELECT status || ' ' || (purged_at IS NOT NULL) FROM app_lm_workspace "
                 + "WHERE id = ?::uuid", String.class, sandboxId)).isEqualTo("DELETED true");
     }
