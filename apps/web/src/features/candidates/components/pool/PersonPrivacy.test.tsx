@@ -48,6 +48,7 @@ const READY: CandidatePrivacySettings = {
   jurisdiction: null,
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 const PERSON = {
@@ -68,6 +69,8 @@ const PERSON = {
     basisSetAt: null,
     notifiedAt: null,
     noticeChannel: null,
+    noticeVersion: null,
+    currentNoticeVersion: null,
     optedOutAt: null,
     consents: [],
     consentWarning: false,

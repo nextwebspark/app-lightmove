@@ -583,7 +583,8 @@ export type PoolView =
   | "not_notified"
   | "consent_asked"
   | "consent_ending"
-  | "consent_refused";
+  | "consent_refused"
+  | "notice_outdated";
 export type PoolSortField =
   | "name"
   | "title"
@@ -709,15 +710,21 @@ export interface PersonPrivacy {
   basisSetAt: string | null;
   notifiedAt: string | null;
   noticeChannel: PrivacyNoticeChannel | null;
+  /** The firm's notice version they were last told under (#1474); null where none was published then. */
+  noticeVersion: string | null;
+  /** The firm's notice version in force now; null before the first is published. */
+  currentNoticeVersion: string | null;
   /** When their own stop link set the do not contact that stands now; null otherwise. */
   optedOutAt: string | null;
   /** One row per purpose asked about or answered (#1267); a purpose never asked has none. */
   consents: PersonConsent[];
-  /** Their basis in force is Consent, but no consent to keep them on file is in force. Warns, never blocks. */
+  /** Their basis in force is Consent, but no consent to keep them on file, or for a position, is in force. Warns. */
   consentWarning: boolean;
 }
 
-export type ConsentPurpose = "keep_on_file" | "share_with_client" | "marketing";
+export type ConsentPurpose = "keep_on_file" | "mandate" | "share_with_client" | "marketing";
+/** How an answer reached the firm (#1474); `privacy_page` is the person's own page, never recorded by hand. */
+export type ConsentChannel = "privacy_page" | "email" | "phone" | "meeting" | "message" | "in_writing";
 export type ConsentStatus = "requested" | "given" | "declined" | "withdrawn" | "expired";
 export type ConsentAnswer = "given" | "declined" | "withdrawn";
 
@@ -734,6 +741,13 @@ export interface PersonConsent {
   answeredVia: "page" | "by_hand" | null;
   validUntil: string | null;
   clientNamed: boolean;
+  channel: ConsentChannel | null;
+  /** One of the person's documents proving a recorded answer (#1474); staff-only, as the drawer is. */
+  evidenceDocumentId: string | null;
+  /** Their words, proving a recorded answer. */
+  evidenceText: string | null;
+  /** The firm's notice version the person had when they answered. */
+  noticeVersion: string | null;
 }
 
 export type ConsentRequestSkipReason =
@@ -872,7 +886,14 @@ export interface MapToPositionResult {
 }
 
 /** What a person's document is; the server's `PersonDocumentCategory` tokens. */
-export type PersonDocumentCategory = "cv" | "cover_letter" | "reference" | "certificate" | "assessment" | "other";
+export type PersonDocumentCategory =
+  | "cv"
+  | "cover_letter"
+  | "reference"
+  | "certificate"
+  | "assessment"
+  | "other"
+  | "consent_evidence";
 
 /** One file of a person's document. */
 export interface PersonDocumentVersion {

@@ -88,13 +88,14 @@ const VIEWS: Option<Exclude<PoolView, "all">>[] = [
   { value: "active", label: "In an active position" },
   { value: "unplaced", label: "Not in a position" },
   { value: "not_notified", label: "Not notified" },
+  { value: "notice_outdated", label: "On an older notice" },
   { value: "consent_asked", label: "Asked, no answer" },
   { value: "consent_ending", label: "Consent ending in 30 days" },
   { value: "consent_refused", label: "Declined or withdrawn" },
 ];
 
 /** Held over a month and never told the firm holds their data (#923); only where the people controls are offered. */
-const PRIVACY_VIEWS: readonly PoolView[] = ["not_notified"];
+const PRIVACY_VIEWS: readonly PoolView[] = ["not_notified", "notice_outdated"];
 
 /** Where consent requests stand (#1267); only while the workspace asks for consent. */
 const CONSENT_VIEWS: readonly PoolView[] = ["consent_asked", "consent_ending", "consent_refused"];

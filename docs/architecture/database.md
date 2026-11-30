@@ -957,3 +957,12 @@ V267 adds `app_lm_workspace_candidate_privacy.jurisdiction` (#1479, epic #1467 p
 It sets `UAE` on every workspace whose company country is the United Arab Emirates (any case), and nothing else: the
 mode follows the deployment's list when the settings are read, and the firm's basis and choices stay its own. A
 workspace founded since is seeded the same way (`JurisdictionSeeding`, on `WorkspaceFounded`).
+
+V268 is the consent record (#1474). `app_lm_person_consent` takes the purpose `MANDATE` (consent for one position),
+and its position check covers it with the share (`app_lm_person_consent_position_chk`). Both the consent and its event
+gain `answered_channel`/`channel` (`PRIVACY_PAGE`, `EMAIL`, `PHONE`, `MEETING`, `MESSAGE`, `IN_WRITING`),
+`evidence_document_id` (on the consent a foreign key to the person's document, `ON DELETE SET NULL`; on the event none,
+since V223's trigger forbids updating it), `evidence_text` (≤ 4,000) and `notice_version`. Person documents gain the
+category `CONSENT_EVIDENCE`. `app_lm_workspace_privacy_notice_version` holds each version of the firm's notice published
+(unique per workspace, forced RLS), and `app_lm_person.privacy_notice_version` the version a person was last told
+under.

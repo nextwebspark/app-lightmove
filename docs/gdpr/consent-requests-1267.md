@@ -170,6 +170,40 @@ them; a change is made in both.
 - What reads it next: the warnings (#1476), the ContactOut switch (#1480), and a block-on-grey rule should counsel
   answer B14 that way.
 
+## Phase 4: the consent record (#1474)
+
+Every answer now says who, how, when, for which position and under which notice version (V268).
+
+- **Consent for a position** (`MANDATE`): to be held and considered for one search, a row per position like a share.
+  Given, it is live while the position is open and twelve months after it closes (E1): a position already archived
+  when the answer is recorded dates it from the archive (`PersonConsentService.afterPositionCloses`); #1475's
+  listener dates the rest when a position closes. It holds the person beside keep on file, so it clears the No consent
+  recorded warning. It is recorded by hand only for now: nothing asks for it by email yet, and the Settings purposes do
+  not offer it.
+- **The proof.** `POST /api/v1/candidates/{personId}/consents/recorded` takes `answeredAt` (to the minute; an older
+  client's `answeredOn` still reads as noon UTC), `channel` (`email`, `phone`, `meeting`, `message`, `in_writing`;
+  `privacy_page` is the page's own), `projectIds` for a position consent (each needing `WORK_EXECUTE`, at most 20), and
+  `evidence`: one of the person's own documents (`documentId`, filed under the new category `consent_evidence`) or
+  their words (`text`, at most 4,000), never both. A document that proves a consent cannot be deleted from Documents
+  while the consent stands (`CONSENT_EVIDENCE_IN_USE`); erasing the person still takes both. The dialog files the
+  evidence once, and a retry after a refused record reuses it. The row keeps the last answer's channel, evidence and notice version;
+  the event keeps the same as the proof. An answer on the privacy page records `privacy_page` and the version in force.
+- **Notice versions.** `GET` and `POST /api/v1/workspace/candidate-privacy/notice-versions` (`CANDIDATE_POOL_MANAGE`,
+  `WORKSPACE_MANAGE`): a version name is used once (`PRIVACY_NOTICE_VERSION_TAKEN`), its link becomes the firm's notice
+  link, and the publish is audited `WORKSPACE_UPDATED` with `changed=noticeVersion`. From the first version on, the
+  version owns the link: the settings read takes it from the latest version, a `PUT` naming another link is refused
+  (`PRIVACY_NOTICE_LINK_VERSIONED`), and the card shows it read-only, so a version always means one text.
+  *Who is on an older one*: Candidates → Show → On an older notice (`view=notice_outdated`) lists everyone told under
+  a version that is not current, or before the first was published; Settings counts them the same way. Every telling — privacy email,
+  first outreach email, marked by hand, consent request — records the version in force on the person
+  (`app_lm_person.privacy_notice_version`), and a refused email puts the previous one back. Settings lists the
+  versions and how many people were last told under an older one.
+- **The register** gains How, Evidence (which kind, never the file's name or their words) and Notice version.
+- **Drawer.** A Considered for: {position} row per position answered for, and under each answered row its proof: the
+  hour for one recorded by hand, how, the evidence, and the notice version, marked older when replaced.
+- **Deviation from the mockup:** evidence is a file or their words; the mockup's "an email from their conversation" is
+  not offered, since the conversation ledger is `outreach`'s, which depends on `candidate` (uncava-design#31 updated).
+
 ## Left open
 
 - The emails' footer is the shared on-behalf footer ("Sent by {firm} with Uncava"), not the mockup's "{firm} is

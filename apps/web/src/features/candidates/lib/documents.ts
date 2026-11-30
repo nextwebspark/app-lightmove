@@ -16,6 +16,7 @@ export const DOCUMENT_CATEGORIES: {
   { value: "certificate", label: "Certificate", className: "bg-u-chart-5/15 text-u-chart-5" },
   { value: "assessment", label: "Assessment", className: "bg-u-inferred-tint text-u-inferred" },
   { value: "other", label: "Other", className: "bg-u-raised text-u-text2" },
+  { value: "consent_evidence", label: "Consent evidence", className: "bg-u-direct-tint text-u-direct" },
 ];
 
 export function categoryOf(value: PersonDocumentCategory) {

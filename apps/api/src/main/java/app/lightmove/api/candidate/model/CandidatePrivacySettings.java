@@ -13,6 +13,8 @@ import java.util.Set;
  * (#1267) it also says which purposes it asks about, how long a keep-on-file consent lasts, and how many days before
  * its end to ask again (0 never). Its jurisdiction (#1479) is null until chosen; whether it holds consent mode is the
  * deployment's call ({@code JurisdictionPolicy}), already applied to {@code mode} when the settings are read.
+ * {@code noticeVersion} is the latest version of the firm's notice published (#1474), which every telling and every
+ * answer records; null before the first.
  */
 public record CandidatePrivacySettings(
         String controllerName,
@@ -25,11 +27,17 @@ public record CandidatePrivacySettings(
         boolean shareWithClient,
         boolean marketing,
         int renewalDaysBefore,
-        PrivacyJurisdiction jurisdiction
+        PrivacyJurisdiction jurisdiction,
+        String noticeVersion
 ) {
 
     public static final CandidatePrivacySettings NOT_SET_UP = new CandidatePrivacySettings(null, null, null,
-            LawfulBasis.LEGITIMATE_INTEREST, CandidatePrivacyMode.NOTICES, true, 24, true, false, 30, null);
+            LawfulBasis.LEGITIMATE_INTEREST, CandidatePrivacyMode.NOTICES, true, 24, true, false, 30, null, null);
+
+    public CandidatePrivacySettings withNoticeVersion(String version) {
+        return new CandidatePrivacySettings(controllerName, privacyContactEmail, noticeUrl, defaultLawfulBasis, mode,
+                keepOnFile, keepOnFileMonths, shareWithClient, marketing, renewalDaysBefore, jurisdiction, version);
+    }
 
     /** A notice names the firm, says where to write and links its own notice; without all three none is sent. */
     public boolean isReadyForNotices() {

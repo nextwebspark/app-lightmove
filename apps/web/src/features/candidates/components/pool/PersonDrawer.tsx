@@ -580,6 +580,7 @@ function PersonDrawerBody({
         <RecordConsentDialog
           person={person}
           keepOnFileMonths={consentMode.firm.keepOnFileMonths}
+          noticeVersion={consentMode.firm.noticeVersion}
           onClose={() => setRecordingConsent(false)}
           onRecorded={(record) => {
             changed(record);

@@ -47,6 +47,7 @@ vi.mock("../../api/poolApi", async (importOriginal) => ({
 vi.mock("../../api/candidatePrivacyApi", async (importOriginal) => ({
   ...(await importOriginal<typeof candidatePrivacyApi>()),
   getCandidatePrivacy: vi.fn(),
+  getNoticeVersions: vi.fn(() => Promise.resolve({ versions: [], toldUnderOlder: 0 })),
 }));
 vi.mock("../../../pipeline/api/pipelineApi", async (importOriginal) => ({
   ...(await importOriginal<typeof pipelineApi>()),
@@ -69,6 +70,7 @@ const FIRM: CandidatePrivacySettings = {
   jurisdiction: null,
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 function renderWith(ui: ReactNode) {

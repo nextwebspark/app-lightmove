@@ -260,6 +260,10 @@ public class Person extends BaseEntity {
     @Column(name = "privacy_notice_channel")
     private PrivacyNoticeChannel privacyNoticeChannel;
 
+    /** The version of the firm's notice in force at that telling (V268, #1474); null where none was published. */
+    @Column(name = "privacy_notice_version")
+    private String privacyNoticeVersion;
+
     /**
      * The workspace's tags this person holds (V98), by id, so a rename reaches everyone at once. Who
      * tagged them, and when, is the timeline's.
@@ -897,12 +901,13 @@ public class Person extends BaseEntity {
     }
 
     /** The latest telling wins; an earlier one marked by hand after a later email never winds the date back. */
-    public void recordNotified(Instant at, PrivacyNoticeChannel channel) {
+    public void recordNotified(Instant at, PrivacyNoticeChannel channel, String noticeVersion) {
         if (privacyNotifiedAt != null && privacyNotifiedAt.isAfter(at)) {
             return;
         }
         this.privacyNotifiedAt = at;
         this.privacyNoticeChannel = channel;
+        this.privacyNoticeVersion = noticeVersion;
     }
 
     /**
@@ -910,12 +915,13 @@ public class Person extends BaseEntity {
      * email is still the latest telling — a colleague who marked them told since keeps their mark.
      */
     public boolean withdrawRefusedNotice(Instant sentAt, Instant previouslyNotifiedAt,
-                                         PrivacyNoticeChannel previousChannel) {
+                                         PrivacyNoticeChannel previousChannel, String previousNoticeVersion) {
         if (privacyNoticeChannel != PrivacyNoticeChannel.PRIVACY_EMAIL || !sentAt.equals(privacyNotifiedAt)) {
             return false;
         }
         this.privacyNotifiedAt = previouslyNotifiedAt;
         this.privacyNoticeChannel = previousChannel;
+        this.privacyNoticeVersion = previousNoticeVersion;
         return true;
     }
 

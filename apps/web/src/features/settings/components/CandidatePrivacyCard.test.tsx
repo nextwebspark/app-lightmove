@@ -13,6 +13,7 @@ vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { workspace:
 vi.mock("../../candidates/api/candidatePrivacyApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../candidates/api/candidatePrivacyApi")>()),
   putCandidatePrivacy: vi.fn(),
+  getNoticeVersions: vi.fn(() => Promise.resolve({ versions: [], toldUnderOlder: 0 })),
 }));
 
 const UNSET: CandidatePrivacySettings = {
@@ -31,6 +32,7 @@ const UNSET: CandidatePrivacySettings = {
   jurisdiction: null,
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 const SAVED: CandidatePrivacySettings = {
@@ -49,6 +51,7 @@ const SAVED: CandidatePrivacySettings = {
   jurisdiction: null,
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 function renderCard(saved: CandidatePrivacySettings) {
@@ -195,6 +198,29 @@ describe("CandidatePrivacyCard", () => {
     expect(screen.getByLabelText(/^Default lawful basis/)).toBeEnabled();
     expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
     expect(screen.getByText(/Nobody is asked for consent/)).toBeInTheDocument();
+  });
+
+  it("lists the notice versions and publishes a new one (#1474)", async () => {
+    vi.mocked(candidatePrivacyApi.getNoticeVersions).mockResolvedValueOnce({
+      versions: [
+        { version: "2026-09", noticeUrl: "https://meridian.example/privacy", publishedAt: "2026-09-10T09:00:00Z", publishedByName: "Leila Haddad", current: true },
+        { version: "2026-03", noticeUrl: "https://meridian.example/privacy-old", publishedAt: "2026-03-02T09:00:00Z", publishedByName: null, current: false },
+      ],
+      toldUnderOlder: 14,
+    });
+    const publish = vi.spyOn(candidatePrivacyApi, "publishNoticeVersion").mockResolvedValue({
+      versions: [{ version: "2026-12", noticeUrl: "https://meridian.example/privacy", publishedAt: "2026-12-01T09:00:00Z", publishedByName: "Leila Haddad", current: true }],
+      toldUnderOlder: 15,
+    });
+    const user = userEvent.setup();
+    renderCard(SAVED);
+
+    expect(await screen.findByText(/14 people were last told under an older version/)).toBeInTheDocument();
+    expect(screen.getByText("2026-03")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Publish a new version" }));
+    await user.type(screen.getByLabelText(/^Version/), "2026-12");
+    await user.click(screen.getByRole("button", { name: "Publish version" }));
+    await waitFor(() => expect(publish).toHaveBeenCalledWith("2026-12", "https://meridian.example/privacy"));
   });
 
   it("locks the mode until the firm's details are saved", () => {

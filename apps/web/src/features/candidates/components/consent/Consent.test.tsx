@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../../components/ui/Toast";
 import { formatInstantDate } from "../../../../lib/datetime";
 import type { CandidatePrivacySettings } from "../../api/candidatePrivacyApi";
+import * as documentsApi from "../../api/documentsApi";
 import * as poolApi from "../../api/poolApi";
 import type { PersonConsent, PersonRecord } from "../../api/types";
 import { PersonPrivacySection } from "../pool/PersonPrivacySection";
@@ -15,6 +16,10 @@ import { RequestConsentDialog } from "./RequestConsentDialog";
 
 // An agency workspace, so the client is called a client (useWorkspaceVocabulary).
 vi.mock("../../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { workspace: { mode: "AGENCY" } } }) }));
+vi.mock("../../api/documentsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../api/documentsApi")>()),
+  uploadDocument: vi.fn(),
+}));
 vi.mock("../../api/poolApi", async (importOriginal) => ({
   ...(await importOriginal<typeof poolApi>()),
   requestConsent: vi.fn(),
@@ -38,6 +43,7 @@ const FIRM: CandidatePrivacySettings = {
   jurisdiction: null,
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 const DAY = 86_400_000;
@@ -57,6 +63,10 @@ function consent(overrides: Partial<PersonConsent>): PersonConsent {
     answeredVia: null,
     validUntil: null,
     clientNamed: false,
+    channel: null,
+    evidenceDocumentId: null,
+    evidenceText: null,
+    noticeVersion: null,
     ...overrides,
   };
 }
@@ -81,6 +91,8 @@ function personWith(consents: PersonConsent[], extra: Partial<PersonRecord["priv
       basisSetAt: null,
       notifiedAt: null,
       noticeChannel: null,
+      noticeVersion: null,
+      currentNoticeVersion: null,
       optedOutAt: null,
       consents,
       consentWarning: false,
@@ -262,27 +274,110 @@ describe("Ask for consent", () => {
 });
 
 describe("Record an answer", () => {
-  it("records the purpose, the answer and the day", async () => {
+  it("records a consent for each position ticked, with how it came, the hour and their words (#1474)", async () => {
     const recorded = personWith([]);
     vi.mocked(poolApi.recordConsent).mockResolvedValue(recorded);
     const onRecorded = vi.fn();
     const user = userEvent.setup();
+    const onPosition: PersonRecord = {
+      ...personWith([]),
+      positions: [
+        {
+          candidateId: "candidate-1",
+          projectId: "project-1",
+          positionTitle: "Chief Financial Officer",
+          status: "identified",
+          addedByUserId: "user-1",
+          addedByName: null,
+          addedAt: "2026-09-01T09:00:00Z",
+          source: "manual",
+          workable: true,
+        },
+      ],
+    };
     renderWith(
-      <RecordConsentDialog person={personWith([])} keepOnFileMonths={24} onClose={vi.fn()} onRecorded={onRecorded} />,
+      <RecordConsentDialog
+        person={onPosition}
+        keepOnFileMonths={24}
+        noticeVersion="2026-09"
+        onClose={vi.fn()}
+        onRecorded={onRecorded}
+      />,
     );
 
-    expect(screen.getByText(/Today or earlier\. Valid until/)).toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Declined" }));
-    expect(screen.getByText("Today or earlier.")).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Purpose/)).toHaveValue("mandate");
+    expect(screen.getByText(/Valid while each position is open, then 12 months/)).toBeInTheDocument();
+    expect(screen.getByText(/kept with your privacy notice 2026-09/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/^How they answered/), "meeting");
+    await user.click(screen.getByRole("radio", { name: "Their words" }));
+    expect(screen.getByRole("button", { name: "Record answer" })).toBeDisabled();
+    await user.type(screen.getByLabelText("What they said"), "Happy to be put forward.");
     await user.click(screen.getByRole("button", { name: "Record answer" }));
 
     await waitFor(() =>
       expect(poolApi.recordConsent).toHaveBeenCalledWith("person-1", {
-        purpose: "keep_on_file",
-        answer: "declined",
-        answeredOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        purpose: "mandate",
+        answer: "given",
+        answeredAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+        channel: "meeting",
+        projectId: undefined,
+        projectIds: ["project-1"],
+        evidence: { text: "Happy to be put forward." },
       }),
     );
     expect(onRecorded).toHaveBeenCalledWith(recorded);
   });
+
+  it("files the evidence once, and a retry after a refused record reuses it", async () => {
+    vi.mocked(documentsApi.uploadDocument).mockClear();
+    vi.mocked(poolApi.recordConsent).mockReset();
+    vi.mocked(documentsApi.uploadDocument).mockResolvedValue({
+      outcome: "created",
+      document: { id: "doc-1" } as Awaited<ReturnType<typeof documentsApi.uploadDocument>>["document"],
+    });
+    vi.mocked(poolApi.recordConsent).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(personWith([]));
+    const user = userEvent.setup();
+    renderWith(
+      <RecordConsentDialog person={personWith([])} keepOnFileMonths={24} noticeVersion={null} onClose={vi.fn()} onRecorded={vi.fn()} />,
+    );
+
+    await user.selectOptions(screen.getByLabelText(/^Purpose/), "keep_on_file");
+    await user.click(screen.getByRole("radio", { name: "A file" }));
+    await user.upload(screen.getByLabelText("Evidence file"), new File(["%PDF"], "consent.pdf", { type: "application/pdf" }));
+    await user.click(screen.getByRole("button", { name: "Record answer" }));
+    await waitFor(() => expect(poolApi.recordConsent).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole("button", { name: "Record answer" }));
+    await waitFor(() => expect(poolApi.recordConsent).toHaveBeenCalledTimes(2));
+
+    expect(documentsApi.uploadDocument).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(poolApi.recordConsent).mock.calls[1][1]).toMatchObject({ evidence: { documentId: "doc-1" } });
+  });
+
+  it("records a decline to keep them on file, with nothing attached", async () => {
+    vi.mocked(poolApi.recordConsent).mockResolvedValue(personWith([]));
+    const user = userEvent.setup();
+    renderWith(
+      <RecordConsentDialog
+        person={personWith([])}
+        keepOnFileMonths={24}
+        noticeVersion={null}
+        onClose={vi.fn()}
+        onRecorded={vi.fn()}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText(/^Purpose/), "keep_on_file");
+    expect(screen.getByText(/Valid until/)).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Declined" }));
+    expect(screen.queryByText(/Valid until/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Record answer" }));
+
+    await waitFor(() =>
+      expect(poolApi.recordConsent).toHaveBeenCalledWith(
+        "person-1",
+        expect.objectContaining({ purpose: "keep_on_file", answer: "declined", channel: "phone", evidence: undefined }),
+      ),
+    );
+  });
 });
+

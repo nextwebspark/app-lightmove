@@ -33,6 +33,7 @@ const FIRM: CandidatePrivacySettings = {
   jurisdiction: null,
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 function renderConsentMode() {
