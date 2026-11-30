@@ -18,10 +18,4 @@ import java.util.UUID;
  */
 public record RecordConsentRequest(@NotBlank String purpose, UUID projectId, @Size(max = 20) List<UUID> projectIds,
                                    @NotBlank String answer, LocalDate answeredOn, Instant answeredAt,
-                                   String channel, @Valid ConsentEvidenceRequest evidence) {
-
-    @Override
-    public String toString() {
-        return "RecordConsentRequest[purpose=" + purpose + ", answer=" + answer + ", evidence=<redacted>]";
-    }
-}
+                                   String channel, @Valid ConsentEvidenceRequest evidence) {}

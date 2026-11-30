@@ -184,11 +184,17 @@ Every answer now says who, how, when, for which position and under which notice 
   client's `answeredOn` still reads as noon UTC), `channel` (`email`, `phone`, `meeting`, `message`, `in_writing`;
   `privacy_page` is the page's own), `projectIds` for a position consent (each needing `WORK_EXECUTE`, at most 20), and
   `evidence`: one of the person's own documents (`documentId`, filed under the new category `consent_evidence`) or
-  their words (`text`, at most 4,000), never both. The row keeps the last answer's channel, evidence and notice version;
+  their words (`text`, at most 4,000), never both. A document that proves a consent cannot be deleted from Documents
+  while the consent stands (`CONSENT_EVIDENCE_IN_USE`); erasing the person still takes both. The dialog files the
+  evidence once, and a retry after a refused record reuses it. The row keeps the last answer's channel, evidence and notice version;
   the event keeps the same as the proof. An answer on the privacy page records `privacy_page` and the version in force.
 - **Notice versions.** `GET` and `POST /api/v1/workspace/candidate-privacy/notice-versions` (`CANDIDATE_POOL_MANAGE`,
   `WORKSPACE_MANAGE`): a version name is used once (`PRIVACY_NOTICE_VERSION_TAKEN`), its link becomes the firm's notice
-  link, and the publish is audited `WORKSPACE_UPDATED` with `changed=noticeVersion`. Every telling — privacy email,
+  link, and the publish is audited `WORKSPACE_UPDATED` with `changed=noticeVersion`. From the first version on, the
+  version owns the link: the settings read takes it from the latest version, a `PUT` naming another link is refused
+  (`PRIVACY_NOTICE_LINK_VERSIONED`), and the card shows it read-only, so a version always means one text.
+  *Who is on an older one*: Candidates → Show → On an older notice (`view=notice_outdated`) lists everyone told under
+  a version that is not current, or before the first was published; Settings counts them the same way. Every telling — privacy email,
   first outreach email, marked by hand, consent request — records the version in force on the person
   (`app_lm_person.privacy_notice_version`), and a refused email puts the previous one back. Settings lists the
   versions and how many people were last told under an older one.

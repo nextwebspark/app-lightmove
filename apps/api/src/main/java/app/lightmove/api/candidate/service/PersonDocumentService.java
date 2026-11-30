@@ -88,13 +88,14 @@ public class PersonDocumentService {
     private final PositionRedaction positionRedaction;
     private final PdfConverter pdfConverter;
     private final RateLimitGuard rateLimit;
+    private final PersonConsentStore consents;
 
     public PersonDocumentService(PersonRepository people, PersonDocumentRepository documents,
                                  PersonDocumentVersionRepository versions, PersonDocumentWriter writer,
                                  DocumentStore store, UserRepository users, WorkspaceAccess workspaceAccess,
                                  AuditService audit, LightMoveProperties properties,
                                  PositionRedaction positionRedaction, PdfConverter pdfConverter,
-                                 RateLimitGuard rateLimit) {
+                                 RateLimitGuard rateLimit, PersonConsentStore consents) {
         this.people = people;
         this.documents = documents;
         this.versions = versions;
@@ -107,6 +108,7 @@ public class PersonDocumentService {
         this.positionRedaction = positionRedaction;
         this.pdfConverter = pdfConverter;
         this.rateLimit = rateLimit;
+        this.consents = consents;
     }
 
     @Transactional(readOnly = true)
@@ -168,6 +170,7 @@ public class PersonDocumentService {
 
     public void remove(UUID userId, UUID workspaceId, UUID personId, UUID documentId, UUID projectId,
                        HttpServletRequest httpRequest) {
+        refuseConsentEvidence(documentId);
         List<String> keys = writer.remove(userId, workspaceId, personId, documentId, projectId,
                 mayRemoveAny(userId, workspaceId));
         keys.forEach(this::deleteQuietly);
@@ -179,6 +182,7 @@ public class PersonDocumentService {
 
     public void removeVersion(UUID userId, UUID workspaceId, UUID personId, UUID documentId, UUID versionId,
                               UUID projectId, HttpServletRequest httpRequest) {
+        refuseConsentEvidence(documentId);
         List<String> keys = writer.removeVersion(userId, workspaceId, personId, documentId, versionId, projectId,
                 mayRemoveAny(userId, workspaceId));
         keys.forEach(this::deleteQuietly);
@@ -187,6 +191,16 @@ public class PersonDocumentService {
                 .detail("documentId", documentId.toString())
                 .detail("versionId", versionId.toString())
                 .record();
+    }
+
+    /**
+     * A file that proves a consent (#1474) stays while the consent it proves does: deleting it would leave the record
+     * saying how the person answered with nothing to show for it. The person's erasure still takes both.
+     */
+    private void refuseConsentEvidence(UUID documentId) {
+        if (consents.isEvidence(documentId)) {
+            throw ApiException.of(ErrorCode.CONSENT_EVIDENCE_IN_USE);
+        }
     }
 
     /** The version's file, and an audit event saying it left: a CV downloaded is a CV out of the app. */

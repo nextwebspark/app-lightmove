@@ -65,6 +65,8 @@ export function RecordConsentDialog({
   const toast = useToast();
   const now = wallClockOf(new Date());
   const fileInput = useRef<HTMLInputElement>(null);
+  // The file once uploaded, so a record that fails and is tried again never files a second copy.
+  const uploaded = useRef<{ file: File; documentId: string } | null>(null);
   // An answer for a position is recorded only where the viewer works it, as the server asks.
   const positions = person.positions.filter((position) => position.workable);
   const [purpose, setPurpose] = useState<ConsentPurpose>("mandate");
@@ -95,15 +97,17 @@ export function RecordConsentDialog({
 
   const recording = useMutation({
     mutationFn: async () => {
-      const documentId =
-        evidence === "file" && file
-          ? (
-              await documentsApi.uploadDocument({ kind: "person", personId: person.personId }, file, {
-                category: "consent_evidence",
-                asNewDocument: true,
-              })
-            ).document.id
-          : null;
+      let documentId: string | null = null;
+      if (evidence === "file" && file) {
+        if (uploaded.current?.file !== file) {
+          const upload = await documentsApi.uploadDocument({ kind: "person", personId: person.personId }, file, {
+            category: "consent_evidence",
+            asNewDocument: true,
+          });
+          uploaded.current = { file, documentId: upload.document.id };
+        }
+        documentId = uploaded.current.documentId;
+      }
       return poolApi.recordConsent(person.personId, {
         purpose,
         answer,

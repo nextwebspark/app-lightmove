@@ -167,6 +167,7 @@ const page = (people: PoolRow[]): PoolPage => ({
     consent_asked: 0,
     consent_ending: 0,
     consent_refused: 0,
+    notice_outdated: 0,
   },
   poolSize: 2,
   countries: ["United Arab Emirates"],

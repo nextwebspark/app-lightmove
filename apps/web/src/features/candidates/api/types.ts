@@ -583,7 +583,8 @@ export type PoolView =
   | "not_notified"
   | "consent_asked"
   | "consent_ending"
-  | "consent_refused";
+  | "consent_refused"
+  | "notice_outdated";
 export type PoolSortField =
   | "name"
   | "title"

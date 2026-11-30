@@ -226,12 +226,17 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         <Field
           label="Privacy notice link"
           error={errors.noticeUrl}
-          hint="Your firm's own privacy notice. Every notice and outreach email links to it."
+          hint={
+            saved.noticeVersion
+              ? `The link of version ${saved.noticeVersion}. To change it, publish a new version below.`
+              : "Your firm's own privacy notice. Every notice and outreach email links to it."
+          }
         >
           <Input
             type="url"
             value={draft.noticeUrl}
             maxLength={2048}
+            readOnly={!!saved.noticeVersion}
             placeholder="https://yourfirm.com/privacy"
             invalid={!!errors.noticeUrl}
             onChange={(event) => set("noticeUrl", event.target.value)}
