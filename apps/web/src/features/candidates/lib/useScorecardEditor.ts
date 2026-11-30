@@ -217,9 +217,8 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
     isBusy: saving.isPending || assessing.isPending || confirming.isPending,
     confirmingKey: confirming.isPending ? confirming.variables : null,
     pendingDrafts,
-    /** The assessment's AI decisions log, newest first; empty until it loads. */
     decisions: decisions.data ?? [],
-    /** The latest decision a person made on the draft under `key`, if any. */
+    /** The log is newest first, so this is the latest decision on `key`. */
     decisionOf: (key: string): AssessmentAiDecision | undefined =>
       decisions.data?.find((decision) => decision.key === key),
     /** What Next to confirm asked the tab to bring into view, and focus. */

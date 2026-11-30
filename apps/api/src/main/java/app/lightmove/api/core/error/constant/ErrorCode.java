@@ -401,11 +401,11 @@ public enum ErrorCode {
     CANDIDATE_ASSESSMENT_NOTHING_OPEN(HttpStatus.CONFLICT,
             "Every score and section is already your team's. There is nothing left for the AI to draft"),
 
-    /** Counsel C5 (#1469): every AI-drafted score and section is confirmed by a person before it is submitted. */
+    /** Counsel C5 (#1469). */
     ASSESSMENT_UNCONFIRMED_SCORES(HttpStatus.CONFLICT,
             "Confirm, change or clear every AI draft before you submit this assessment"),
 
-    /** Confirm named a score or section holding no AI draft: a teammate decided on it first, or it never was one. */
+    /** A teammate decided on the draft first. */
     ASSESSMENT_DRAFT_ALREADY_DECIDED(HttpStatus.CONFLICT,
             "That AI draft has already been confirmed, changed or cleared. Reload to see it"),
 

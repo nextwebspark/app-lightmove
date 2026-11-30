@@ -116,13 +116,9 @@ public class CandidateScorecard extends BaseEntity {
     }
 
     /**
-     * Writes what was sent over what was held, and answers a decision for each AI draft the save took from the AI: a
-     * value changed or cleared is the consultant's from then on, and a criterion the AI could not score that a person
-     * scored is theirs too. Marking it reviewed stamps who and when, and is refused while any AI draft is still
-     * unconfirmed (#1469): a draft is adopted one at a time, never wholesale by a submit. Any other save is a draft
-     * again. What a value was drafted from, and that one could not be drafted, are never the sender's to say: a value
-     * kept as it was keeps its sources, a changed one loses them, and an insufficient-evidence mark stays until
-     * somebody scores or writes there.
+     * Answers a decision for each AI draft the save took from the AI. A submit is refused while any draft is left
+     * (#1469): drafts are adopted one at a time, never wholesale. Sources and insufficient-evidence marks are never the
+     * sender's to say.
      */
     public List<AiDraftDecision> record(List<CriterionScore> newScores, ScorecardReport newReport,
                                         boolean markReviewed, UUID by, Instant at) {
@@ -149,10 +145,7 @@ public class CandidateScorecard extends BaseEntity {
         return decided;
     }
 
-    /**
-     * Confirm on the Assessment tab: one AI draft adopted as it stands, keeping what it rests on. Refused when the key
-     * holds no AI draft — a teammate confirmed, changed or cleared it first, or it never was one.
-     */
+    /** One AI draft adopted as it stands, with its sources; refused once a teammate has decided on it. */
     public AiDraftDecision confirm(String key, UUID by) {
         AiDraftDecision kept = aiDrafted.contains(key) ? keptDecisionOf(key) : null;
         if (kept == null) {
@@ -187,11 +180,7 @@ public class CandidateScorecard extends BaseEntity {
         return changed;
     }
 
-    /**
-     * One section rewritten by a researcher outside the tab — words applied from a call, which the researcher chose and
-     * could edit in Suggest changes. The section is theirs from then on, so an AI draft it still held is answered as
-     * changed; like any save it makes the assessment a draft again.
-     */
+    /** Words applied from a call, which the researcher chose: an AI draft the section held is answered as changed. */
     public Optional<AiDraftDecision> writeSection(ScorecardReportSection section, String text, UUID by) {
         String key = draftKeyOf(section);
         Optional<AiDraftDecision> decided = aiDrafted.contains(key)
@@ -208,10 +197,7 @@ public class CandidateScorecard extends BaseEntity {
         return decided;
     }
 
-    /**
-     * Whether a draft could still write anything: a criterion or section nobody holds or cleared, one still the AI's, or
-     * one the AI found too little evidence for, which a note or a call filed since may now speak to.
-     */
+    /** Whether a draft could still write anything; an insufficient-evidence mark stays open for a note filed since. */
     public boolean hasOpenAmong(Collection<String> criterionKeys) {
         Map<String, CriterionScore> held = byKey(scores);
         boolean criterionOpen = criterionKeys.stream().filter(key -> !aiDeclined.contains(key))
