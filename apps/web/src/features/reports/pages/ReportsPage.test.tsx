@@ -134,11 +134,11 @@ describe("ReportsPage", () => {
     renderPage();
 
     const marker = await screen.findByText("AI-assisted");
-    expect(marker).toHaveAttribute(
-      "title",
-      "Parts of the research behind this report were drafted with AI and confirmed by our consultants.",
-    );
-    expect(marker.parentElement).toHaveTextContent(/confidential · AI-assisted\. Generated/);
+    const explained = "Parts of the research behind this report were drafted with AI and confirmed by our consultants.";
+    expect(marker).toHaveAttribute("title", explained);
+    expect(marker).toHaveAccessibleDescription(explained);
+    expect(marker.parentElement).toHaveTextContent(/confidential · AI-assisted/);
+    expect(marker).toHaveAttribute("tabindex", "0");
   });
 
   it("leaves the AI-assisted line out where no AI draft was decided on", async () => {

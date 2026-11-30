@@ -12,6 +12,7 @@ import { ProjectDashboardBody, ProjectDashboardRail } from "../../dashboards/com
 import { DASHBOARD_PARAM } from "../../dashboards/components/DashboardRailSection";
 import * as reportApi from "../api/reportApi";
 import type { Report } from "../api/types";
+import { AiAssistedMarker } from "../components/AiAssistedMarker";
 import { ReportGap } from "../components/ReportGap";
 import { ReportNav } from "../components/ReportNav";
 import { DiversitySection } from "../sections/DiversitySection";
@@ -101,12 +102,7 @@ function ReportBody({ project, report }: { project: Project; report: Report }) {
             {report.aiAssisted && (
               <>
                 {" · "}
-                <span
-                  title="Parts of the research behind this report were drafted with AI and confirmed by our consultants."
-                  className="cursor-help underline decoration-dotted underline-offset-2"
-                >
-                  AI-assisted
-                </span>
+                <AiAssistedMarker />
               </>
             )}
             . Generated{" "}
