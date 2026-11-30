@@ -199,7 +199,6 @@ export function poolColumnFilters(
     ),
     added: ticked("added", "Added", ADDED),
     doNotContact: ticked("doNotContact", "Do not contact", PRESENCE),
-    // #1478: offered only while the workspace asks for consent, like the consent views.
     ...(sources.showsConsentViews ? { consent: ticked("consent", "Valid consent", VALID_CONSENT) } : {}),
     activity: ticked("activity", "Last activity", ACTIVITY),
     view: viewFilter(filters, onChange, sources),

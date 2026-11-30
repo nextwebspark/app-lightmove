@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.ContactChannel;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.dto.BulkPeopleChangeResponse;
@@ -87,6 +88,7 @@ public class CandidatePoolService {
     private final LightMoveProperties properties;
     private final Clock clock;
     private final PersonConsentStore consentStore;
+    private final CandidatePrivacySettingsService privacySettings;
 
     @Transactional(readOnly = true)
     public CandidatePoolResponse list(UUID userId, UUID workspaceId, PoolCriteria criteria, Integer page,
@@ -311,8 +313,10 @@ public class CandidatePoolService {
         Map<UUID, PersonEmployer> employers = persons.values().stream().collect(Collectors.toMap(Person::getId,
                 person -> PersonEmployerResolver.employerOf(person, mapped.getOrDefault(person.getId(), List.of()))));
         Map<UUID, String> logos = employerResolver.logosOf(workspaceId, employers);
-        Map<UUID, List<PersonConsent>> consents = properties.dataProtection().enabled()
-                ? consentStore.consentsOfEach(persons.keySet()) : Map.of();
+        // Only a workspace that asks for consent draws the colour (#1475): elsewhere it would say No consent of everyone.
+        boolean drawsTone = properties.dataProtection().enabled()
+                && privacySettings.settingsOf(workspaceId).mode() == CandidatePrivacyMode.CONSENT;
+        Map<UUID, List<PersonConsent>> consents = drawsTone ? consentStore.consentsOfEach(persons.keySet()) : Map.of();
         Instant now = clock.instant();
         return ids.stream().map(persons::get).filter(Objects::nonNull).map(person -> {
             List<Candidate> rows = mapped.getOrDefault(person.getId(), List.of());
@@ -324,7 +328,7 @@ public class CandidatePoolService {
                     person.getSource().value(), person.getCreatedAt(), person.getProfile().career().size(),
                     holds(person, ContactChannel.EMAIL), holds(person, ContactChannel.PHONE),
                     chipsOf(rows, mandates, named), List.copyOf(person.getTagIds()), person.getOwnerUserId(),
-                    latest.get(person.getId()), !properties.dataProtection().enabled() ? null
+                    latest.get(person.getId()), !drawsTone ? null
                             : ConsentStanding.toneOf(person.isDoNotContact(),
                                     consents.getOrDefault(person.getId(), List.of()), now).value());
         }).toList();

@@ -241,7 +241,7 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
   the drawer's standing), so no consent reaches a read a client seat makes.
 - **Not warned (yet):** adding an executive from a position's own Add executive, the import, the extension, and a CV
   uploaded from a position's executive drawer. Those screens read `CandidateResponse`, which a client seat shares, so
-  the warning needs a staff-only read of its own there; a follow-up.
+  the warning needs a staff-only read of its own there: #1588.
 
 ## Left open
 
