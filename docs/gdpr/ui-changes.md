@@ -35,15 +35,15 @@ Every signed-in screen
 
 Sidebar → Candidates (/candidates)
 ├── Filter → Show: Not notified · Asked, no answer · Consent ending in 30 days · Declined or withdrawn   #923 #1267
-├── Filter → Valid consent · Consent column (consent mode)                        #1478
-├── Add to position: "no consent" warning with Ask for consent                     #1476
+├── Filter → Valid consent · Consent column (consent mode)                        #1478 #1586
+├── Add to position: "no consent" warning with Ask for consent                     #1476 #1586
 ├── Selection bar: Privacy notice · Ask for consent                                  #923 #1267
 └── Click a person → drawer
     ├── ⋯ More: Send privacy notice… · Mark as notified… · Ask for consent… · Record an answer…
     │           Restrict processing… / Lift restriction · Export personal data… · Delete person permanently…
     ├── Header: Processing restricted pill and note · Opted out by email / Do not contact    #920 #924
-    ├── Profile tab → Privacy: standing and its clock · lawful basis · Notified / Not notified · consent rows · share rows   #923 #1267 #1475
-    └── Documents tab → upload tray: "no consent" warning on a CV                   #1476
+    ├── Profile tab → Privacy: standing and its clock · lawful basis · Notified / Not notified · consent rows · share rows   #923 #1267 #1475 #1585
+    └── Documents tab → upload tray: "no consent" warning on a CV                   #1476 #1586
 
 Sidebar → a position (/projects/:projectId)
 ├── Companies → any stage → Pipeline view → card: share badge · ⋯ Ask to share with client… · visibility prompt   #1267
@@ -62,8 +62,8 @@ Settings (avatar menu → Settings)
 ├── Workspace → General ............... Delete workspace (grace period, certificate) #926
 └── Workspace → Data & retention (/settings/data)
     ├── AI on people                                                                 #922
-    ├── Candidate privacy: jurisdiction · notice versions · renewal email (+ consent register download)   #923 #1267 #1479 #1474 #1477
-    ├── Candidate retention (the consent clocks, in consent mode)                    #921 #1475
+    ├── Candidate privacy: jurisdiction · notice versions · renewal email (+ consent register download)   #923 #1267 #1479 #1474 #1477 #1583 #1584 #1587
+    ├── Candidate retention (the consent clocks, in consent mode)                    #921 #1475 #1585
     ├── Due for deletion                                                             #921
     ├── Suppression list                                                             #920
     ├── Sub-processor changes (Object…, also opened by the notice email's link)      #1491
@@ -149,7 +149,7 @@ the flag on.
 | Profile tab → **Privacy** block | Lawful basis select (with "(workspace default)"), Notified / Not notified with the date, Mark as notified | #1328 |
 | Privacy block, consent mode | A row per purpose with a pill (Not asked, Asked, Given, Renewal asked, Declined, Withdrawn, Expired), the "No consent recorded." warning when the basis is Consent, Ask for consent / Record an answer | #1341 |
 | Privacy block, share offered | A share row per position the person was asked about | #1343 |
-| Privacy block, consent mode | One **standing** line: Do not contact · Consent to keep on file · Consent for a position · Consent asked · No consent, with the day it holds until; a declined answer stays *No consent*, still contactable (#1475) | #1585 |
+| Privacy block, standing (consent mode) | One **standing** line: Do not contact · Consent to keep on file · Consent for a position · Consent asked · No consent, with the day it holds until; a declined answer stays *No consent*, still contactable (#1475) | #1585 |
 | Documents tab → upload tray | A CV for someone with no consent to keep on file or for a position warns, with Ask for consent (#1476) | #1586 |
 | Activity timeline | New lines: privacy notice sent / marked, restriction set / lifted, opted out, consent asked / answered / recorded / expired, shown to client without share consent | #1180, #1328, #1330, #1341, #1343 |
 

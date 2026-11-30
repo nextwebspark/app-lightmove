@@ -1,4 +1,4 @@
-# GDPR: consent requests per purpose (#1267 phases 2 to 4)
+# GDPR: consent requests per purpose (#1267 phases 2 and 3; epic #1467 phase 4)
 
 Part of epic #917, step 7, after [privacy-notices-923.md](privacy-notices-923.md) (phase 1). A firm in consent mode asks a
 person, per purpose, whether it may keep their details on file, send them market updates, or (phase 3) share their
