@@ -84,6 +84,17 @@ class PoolConsentFilterIntegrationTest extends FlowTestSupport {
                 .containsEntry(declined, "no_consent").containsEntry(expired, "no_consent");
     }
 
+    @Test
+    @DisplayName("a workspace that only sends notices draws no colour: every row's tone is null")
+    void noColourOutsideConsentMode() throws Exception {
+        call(put("/api/v1/workspace/candidate-privacy"), CONSENT_MODE.replace("\"privacyMode\":\"consent\"",
+                "\"privacyMode\":\"notices\"")).andExpect(status().isOk());
+        for (JsonNode row : body(call(get("/api/v1/candidates?size=50"), null).andExpect(status().isOk()).andReturn())
+                .get("people")) {
+            assertThat(row.get("consentTone").isNull()).isTrue();
+        }
+    }
+
     private List<String> idsOf(String query) throws Exception {
         List<String> ids = new ArrayList<>();
         for (JsonNode row : body(call(get("/api/v1/candidates?size=50&" + query), null)

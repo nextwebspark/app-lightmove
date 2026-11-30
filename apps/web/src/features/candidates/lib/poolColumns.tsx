@@ -25,7 +25,7 @@ import { lastActivityOf } from "./candidateActivity";
 import { pipelineSwatchClass, statusStyle } from "./pipelineStatus";
 import { PersonAvatar } from "../components/pool/PersonAvatar";
 import { TagPill } from "../components/pool/TagPill";
-import { STANDING_CLASSES, STANDING_LABELS } from "./consentStanding";
+import { ConsentStandingChip } from "../components/consent/ConsentStandingChip";
 
 export const poolTableFeatures = tableFeatures({
   columnOrderingFeature,
@@ -59,6 +59,9 @@ const CHIPS_SHOWN = 2;
  * before and after they are filed; then what the team knows: positions, tags, owner and the latest line.
  * Built per render because the tags and the owner are read off the workspace's catalog and roster.
  */
+/** The column ids only a workspace that asks for consent offers (#1475): elsewhere every row would read No consent. */
+export const CONSENT_ONLY_POOL_COLUMNS: readonly string[] = ["consent"];
+
 export function poolColumnsFor(tagsById: Map<string, CandidateTag>, membersByUserId: Map<string, Member>) {
   return helper.columns([
     helper.accessor("fullName", {
@@ -268,18 +271,7 @@ export function poolColumnsFor(tagsById: Map<string, CandidateTag>, membersByUse
       meta: { share: 0, min: 170 },
       cell: (info) => {
         const tone = info.getValue();
-        if (!tone) return <DataGridCell value="—" muted />;
-        return (
-          <span
-            className={cn(
-              "type-tag inline-flex items-center gap-1.5 rounded-full px-2 py-0.5",
-              STANDING_CLASSES[tone],
-            )}
-          >
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-            {STANDING_LABELS[tone]}
-          </span>
-        );
+        return tone ? <ConsentStandingChip tone={tone} /> : <DataGridCell value="—" muted />;
       },
     }),
 

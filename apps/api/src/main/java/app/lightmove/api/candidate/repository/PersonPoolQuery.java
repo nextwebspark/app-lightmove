@@ -1,5 +1,7 @@
 package app.lightmove.api.candidate.repository;
 
+import app.lightmove.api.candidate.constant.ConsentPurpose;
+import app.lightmove.api.candidate.constant.PoolConsentFilter;
 import app.lightmove.api.candidate.constant.PoolExperienceBand;
 import app.lightmove.api.candidate.constant.PoolRecencyBand;
 import app.lightmove.api.candidate.constant.PoolView;
@@ -67,7 +69,7 @@ public class PersonPoolQuery {
     /** A consent given and not past its date, for any of the purposes named (#1478). */
     private static final String CONSENT_IN_FORCE = """
             EXISTS (SELECT 1 FROM app_lm_person_consent k
-                    WHERE k.person_id = p.id AND k.purpose IN (%s) AND k.status = 'GIVEN'
+                    WHERE k.person_id = p.id AND %s AND k.status = 'GIVEN'
                       AND (k.valid_until IS NULL OR k.valid_until > now()))""";
     private static final String CONSENT_REFUSED = """
             EXISTS (SELECT 1 FROM app_lm_person_consent k
@@ -236,13 +238,11 @@ public class PersonPoolQuery {
             case YES -> "p.do_not_contact";
             case NO -> "NOT p.do_not_contact";
         }).toList());
-        anyOf(clauses, criteria.consent().stream().map(consent -> switch (consent) {
-            case KEEP_ON_FILE -> CONSENT_IN_FORCE.formatted("'KEEP_ON_FILE'");
-            case MANDATE -> CONSENT_IN_FORCE.formatted("'MANDATE'");
-            case SHARE_WITH_CLIENT -> CONSENT_IN_FORCE.formatted("'SHARE_WITH_CLIENT'");
-            case MARKETING -> CONSENT_IN_FORCE.formatted("'MARKETING'");
-            case NONE -> "NOT " + CONSENT_IN_FORCE.formatted("'KEEP_ON_FILE', 'MANDATE', 'SHARE_WITH_CLIENT', 'MARKETING'");
-        }).toList());
+        // The filter's tokens are the purposes' own names, so a new purpose is a new token with nothing to edit here.
+        anyOf(clauses, criteria.consent().stream().map(consent -> consent == PoolConsentFilter.NONE
+                ? "NOT " + CONSENT_IN_FORCE.formatted("k.purpose = k.purpose")
+                : CONSENT_IN_FORCE.formatted("k.purpose = '" + ConsentPurpose.valueOf(consent.name()).name() + "'"))
+                .toList());
         if (withView && criteria.view() != PoolView.ALL) {
             clauses.add(switch (criteria.view()) {
                 case MINE -> OWNED_BY_CALLER;
