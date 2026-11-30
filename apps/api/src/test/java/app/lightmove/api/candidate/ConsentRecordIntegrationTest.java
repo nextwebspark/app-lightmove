@@ -140,6 +140,10 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
         assertThat(record.at("/privacy/consents/0/status").asText()).isEqualTo("declined");
         assertThat(record.at("/privacy/consents/0/evidenceDocumentId").asText()).isEqualTo(theirs);
         assertThat(record.at("/privacy/consentWarning").asBoolean()).as("a decline holds nobody").isTrue();
+        assertThat(body(call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                "/api/v1/candidates/" + person + "/documents/" + theirs), null)
+                .andExpect(status().isConflict()).andReturn()).get("code").asText())
+                .as("a consent's proof stays while the consent does").isEqualTo("CONSENT_EVIDENCE_IN_USE");
 
         String register = call(get("/api/v1/candidates/export/consent-register"), null).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -150,7 +154,11 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
     @Test
     @DisplayName("a notice version is published once, every telling records the one in force, and older ones are counted")
     void noticeVersions() throws Exception {
+        call(post("/api/v1/candidates/" + other + "/privacy-notice/marked"), """
+                {"notifiedOn":"%s"}""".formatted(today())).andExpect(status().isOk());
         publish("2026-09").andExpect(status().isCreated());
+        assertThat(body(call(get("/api/v1/workspace/candidate-privacy/notice-versions"), null).andReturn())
+                .get("toldUnderOlder").asLong()).as("told before the first version: under none, so older").isEqualTo(1);
         assertThat(codeOf(publish("2026-09").andExpect(status().isConflict()).andReturn()))
                 .isEqualTo("PRIVACY_NOTICE_VERSION_TAKEN");
         assertThat(body(call(post("/api/v1/workspace/candidate-privacy/notice-versions"), """
@@ -166,11 +174,22 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
         assertThat(versions.at("/versions/0/version").asText()).isEqualTo("2026-12");
         assertThat(versions.at("/versions/0/current").asBoolean()).isTrue();
         assertThat(versions.at("/versions/1/current").asBoolean()).isFalse();
-        assertThat(versions.get("toldUnderOlder").asLong()).isEqualTo(1);
+        assertThat(versions.get("toldUnderOlder").asLong()).isEqualTo(2);
+        assertThat(body(call(get("/api/v1/candidates?view=notice_outdated"), null).andExpect(status().isOk())
+                .andReturn()).at("/viewCounts/noticeOutdated").asLong()).isEqualTo(2);
 
         JsonNode settings = body(call(get("/api/v1/workspace/candidate-privacy"), null).andReturn());
         assertThat(settings.get("noticeVersion").asText()).isEqualTo("2026-12");
         assertThat(settings.get("noticeUrl").asText()).isEqualTo("https://meridian.example/privacy-2026-12");
+
+        // Once versioned, a link changes only with a new version: never one text under two names.
+        JsonNode refused = body(call(put("/api/v1/workspace/candidate-privacy"), FIRM.replace(
+                "https://meridian.example/privacy\"", "https://meridian.example/elsewhere\""))
+                .andExpect(status().isConflict()).andReturn());
+        assertThat(refused.get("code").asText()).isEqualTo("PRIVACY_NOTICE_LINK_VERSIONED");
+        call(put("/api/v1/workspace/candidate-privacy"), FIRM.replace(
+                "https://meridian.example/privacy\"", "https://meridian.example/privacy-2026-12\""))
+                .andExpect(status().isOk());
     }
 
     private ResultActions publish(String version) throws Exception {

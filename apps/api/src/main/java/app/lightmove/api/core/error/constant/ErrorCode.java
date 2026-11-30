@@ -517,6 +517,10 @@ public enum ErrorCode {
     CONSENT_MODE_REQUIRED(HttpStatus.CONFLICT, "Your firm's jurisdiction requires consent requests"),
     /** A notice version's name means one text, so it is never published twice (#1474). */
     PRIVACY_NOTICE_VERSION_TAKEN(HttpStatus.CONFLICT, "That version of your privacy notice was published before"),
+    /** Once a notice version is published, its link changes only with a new version (#1474). */
+    PRIVACY_NOTICE_LINK_VERSIONED(HttpStatus.CONFLICT, "Publish a new version of your notice to change its link"),
+    /** A consent's proof stays while the consent it proves does (#1474). */
+    CONSENT_EVIDENCE_IN_USE(HttpStatus.CONFLICT, "This file proves a consent, so it stays while the consent does"),
     PRIVACY_NOTICE_NO_EMAIL(HttpStatus.CONFLICT, "There's no email address on file for this person"),
     PRIVACY_NOTICE_RECENTLY_SENT(HttpStatus.CONFLICT, "This person was sent a privacy notice in the last 14 days"),
     /** The workspace's day of privacy notices is spent; the deployment sets how many. */

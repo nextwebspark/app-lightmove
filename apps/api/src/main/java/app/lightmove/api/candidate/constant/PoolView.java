@@ -32,7 +32,10 @@ public enum PoolView implements ApiValueEnum {
     CONSENT_ENDING("consent_ending"),
 
     /** Declined, or withdrew, a consent. */
-    CONSENT_REFUSED("consent_refused");
+    CONSENT_REFUSED("consent_refused"),
+
+    /** Told under a version of the firm's notice that is no longer current, or under none (#1474). */
+    NOTICE_OUTDATED("notice_outdated");
 
     private final String value;
 }

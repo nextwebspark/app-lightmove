@@ -44,7 +44,8 @@ class RequestLogExclusionCoverageTest {
      * use, redeemed within seconds and useless without the client's secret or PKCE verifier.
      */
     private static final Set<String> SAFE_TO_LOG = Set.of(
-            "action", "activity", "added", "category", "challenge", "client_id", "code", "company", "contact", "country",
+            "action", "activity", "added", "category", "challenge", "client_id", "code", "company", "consent", "contact",
+            "country",
             "cursor", "direction", "doNotContact", "error", "executiveStatuses", "experience", "filter", "format",
             "group", "linkedin", "outcome", "owner", "pipelineStage", "position", "redirect_uri", "scope", "seniority",
             "sort", "source", "stage", "state", "status", "tag", "tagMatch", "title", "triageStatus", "tz", "view",

@@ -36,6 +36,7 @@ interface CamelCasePrivacyCounts {
   consentAsked?: number;
   consentEnding?: number;
   consentRefused?: number;
+  noticeOutdated?: number;
 }
 export const POOL_PAGE_KEY = (filters: PoolFilters, page: number, size: number) =>
   [...POOL_KEY, "page", filters, page, size] as const;
@@ -108,6 +109,7 @@ export function listPool(
         consent_asked: page.viewCounts.consentAsked ?? 0,
         consent_ending: page.viewCounts.consentEnding ?? 0,
         consent_refused: page.viewCounts.consentRefused ?? 0,
+        notice_outdated: page.viewCounts.noticeOutdated ?? 0,
       },
     }),
   );
