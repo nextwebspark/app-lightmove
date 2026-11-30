@@ -787,7 +787,7 @@ failure there is a call cut off, stopped by the safety filter, or unbindable (on
 also would not bind is counted once); a guard refusal is the input's, not
 the prompt's, and is shown but not held against a version.
 Its API (#1317, `promptregistry`, under `/api/v1/platform/prompts` and `/ai-models`): `PROMPT_MANAGE` reads the list
-(`PlatformPrompt` names the seventeen), a prompt's versions and a version's text, saves a new version (text, model from
+(`PlatformPrompt` names the fifteen), a prompt's versions and a version's text, saves a new version (text, model from
 `AiModelCatalog`, settings inside that model's bounds, a change note; `PromptContract` keeps a prompt's `{variables}`)
 and runs **Try it** (`PromptTrial`, one bean beside each structured caller, a fictional input through the feature's own
 call path on the tried version's model and settings; `LlmBudget.PROMPT_TRIAL`). A save naming no model is on the
@@ -800,7 +800,9 @@ unless the eval gate below passed), which is also how a rollback is made, and re
 `AiModelCatalog.unusableBecause` refuses today (retired since it was saved, say) is `PROMPT_MODEL_UNAVAILABLE`, so a
 rollback cannot quietly hand a prompt to the configured model. Saving never changes what serves. Every act is audited
 (`PROMPT_VERSION_SAVED`, `PROMPT_TRIED`, `PROMPT_PUT_LIVE`, `PROMPT_ROLLED_BACK`) with the prompt id, version, model
-and note, never the text. The assistant and the shortlist prompt have no Try it. A list row flags
+and note, never the text. The assistant has no Try it. A prompt the build no longer ships (`candidate-nationality`,
+#1468; `recruiter-shortlist`, the AI shortlist verdict removed in #1470) keeps its append-only versions and counts,
+but with no `PlatformPrompt` it is left off the list and its pages answer 404. A list row flags
 `shippedChanged` (a release shipped a newer text than the live edit) and `modelUnavailable` (the live version's model
 is retired, no longer listed or unable to answer the prompt, `AiModelCatalog.unusableBecause`, so the configured
 model answers it).

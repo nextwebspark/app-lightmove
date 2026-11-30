@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.lightmove.api.TestLlmCallPolicy;
 import app.lightmove.api.TestPromptCalls;
-import app.lightmove.api.candidate.service.CandidateShortlistService;
+import app.lightmove.api.TestProsePrompt;
 import app.lightmove.api.core.llm.config.ChatClientConfig;
 import app.lightmove.api.core.llm.service.ChatCallLog;
 import ch.qos.logback.classic.Level;
@@ -114,12 +114,12 @@ class ChatClientLoggingTest {
     }
 
     @Test
-    @DisplayName("the shortlist service tags its own calls")
-    void shortlistTagsItsCalls() {
-        // Through the real service, because the tag is only useful if the call sites actually set it.
-        shortlistService().shortlist("a job brief", "a candidate profile");
+    @DisplayName("a call prepared through PromptCalls tags itself with its prompt")
+    void aPreparedCallTagsItself() {
+        // Through a real call path, because the tag is only useful if the call sites actually set it.
+        prosePrompt().ask("Which sector is the brief in?");
 
-        assertThat(lineContaining("chat request")).contains("prompt=recruiter-shortlist");
+        assertThat(lineContaining("chat request")).contains("prompt=" + TestProsePrompt.PROMPT_ID);
     }
 
     @Test
@@ -128,14 +128,14 @@ class ChatClientLoggingTest {
         // The guarantee this whole configuration exists for: SimpleLoggerAdvisor's own default
         // formatters dump the full request and response, and a job brief, a candidate profile and a
         // spreadsheet of executives are all client and candidate PII.
-        shortlistService().shortlist("CFO for Aurora Capital", "Layla Haddad, layla@acwa.example");
+        prosePrompt().ask("Is Layla Haddad, layla@acwa.example, right for the CFO seat at Aurora Capital?");
 
         assertThat(logged.list).isNotEmpty();
         assertThat(logged.list).allSatisfy(event -> assertThat(event.getFormattedMessage())
                 .doesNotContain("Layla Haddad")
                 .doesNotContain("layla@acwa.example")
                 .doesNotContain("Aurora Capital")
-                .doesNotContain("SHORTLIST this candidate"));
+                .doesNotContain("A strong fit for the seat"));
     }
 
     @Test
@@ -154,8 +154,8 @@ class ChatClientLoggingTest {
                 .contains("finish=?");
     }
 
-    private CandidateShortlistService shortlistService() {
-        return new CandidateShortlistService(chatClientOver(new FixedChatModel()),
+    private TestProsePrompt prosePrompt() {
+        return new TestProsePrompt(chatClientOver(new FixedChatModel()),
                 TestPromptCalls.bundledOnly(), TestLlmCallPolicy.asShipped());
     }
 
@@ -179,7 +179,7 @@ class ChatClientLoggingTest {
         public ChatResponse call(Prompt prompt) {
             return new ChatResponse(
                     List.of(new Generation(
-                            new AssistantMessage("SHORTLIST this candidate"),
+                            new AssistantMessage("A strong fit for the seat"),
                             ChatGenerationMetadata.builder().finishReason("MAX_TOKENS").build())),
                     ChatResponseMetadata.builder()
                             .id("resp-1")

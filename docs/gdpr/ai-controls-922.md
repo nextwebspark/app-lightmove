@@ -11,6 +11,15 @@ with #930 (step 7).
 | Background recorded by hand, staff-only: local-national status, citizenship, gender (#1468) | V264 | the staff drawers, `…/background` |
 | Behavioural scores drafted from notes and calls alone, each score's sources (#1469, part 1, counsel C5) | — | the assessment drafter |
 | Every AI score and section confirmed by a person, and the AI decisions log (#1469, part 2, counsel C5) | V265 | the Assessment tab, `…/assessment/confirm`, `…/assessment/ai-decisions` |
+| No AI shortlist or decline verdict (#1470, counsel C5) | — | `POST /api/v1/llm/shortlist` and its prompt removed |
+
+## No AI shortlist or decline verdict (#1470)
+
+Counsel names an AI verdict to shortlist or decline someone as the one high-risk AI use (C3, C5). The only one the
+code held was `POST /api/v1/llm/shortlist`, a stateless smoke test nothing called; it is removed with its service,
+its `recruiter-shortlist` prompt, its console entry and its budget. No AI output changes a candidate's status or
+stage: a person makes every move, with an exit reason where the status asks for one ([dpia.md](dpia.md), UAE
+addendum). The prompt's stored versions stay in the append-only registry, unlisted.
 
 ## No inferred gender or nationality (#1468)
 

@@ -84,6 +84,9 @@ The call path every prompt goes through is `docs/llm-guardrails.md`. The second 
   call and serves nothing.
 - **Fallbacks.** Registry unreadable: the bundled file serves. A version's model retired or unable to answer: the
   configured model answers, and the list says Model unavailable.
+- **A prompt the build stops shipping** (`candidate-nationality`, #1468; `recruiter-shortlist`, #1470) keeps its
+  versions and counts, which are append-only, but with no `PlatformPrompt` it is left off the list and its pages
+  answer 404. Nothing deletes or migrates its rows.
 - **`lightmove.ai.prompt-registry.enabled`.** Off, the bundled file serves and the registry is never read, so a
   version put live serves nothing and no call is counted.
 

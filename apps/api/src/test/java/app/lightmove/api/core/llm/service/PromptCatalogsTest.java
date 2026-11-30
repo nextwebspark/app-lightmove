@@ -2,6 +2,7 @@ package app.lightmove.api.core.llm.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.lightmove.api.TestProsePrompt;
 import app.lightmove.api.core.llm.constant.PromptKind;
 import app.lightmove.api.core.llm.model.AiModel;
 import app.lightmove.api.core.llm.model.BundledPrompt;
@@ -124,7 +125,7 @@ class PromptCatalogsTest {
     void aProseCallFromTheBundledFileNamesOnlyItsPrompt() {
         GoogleGenAiChatOptions options = (GoogleGenAiChatOptions)
                 new VertexGeminiChatModelProvider(new AiModelCatalog(), null, null, null)
-                .optionsFor(new PromptCallOptions("recruiter-shortlist", null, PromptKind.PROSE, null,
+                .optionsFor(new PromptCallOptions(TestProsePrompt.PROMPT_ID, null, PromptKind.PROSE, null,
                         GenerationSettings.UNSET))
                 .build();
 

@@ -150,11 +150,11 @@ check 22.2f "both acts are in the variable's history" "true" "$(json 'length >= 
 # --- a prompt -------------------------------------------------------------------
 section "22.3  a prompt version is saved, put live and rolled back"
 
-PROMPT=/platform/prompts/recruiter-shortlist
+PROMPT=/platform/prompts/executive-sourcing-words
 get "$PROMPT" -H "$SUPER"
 SHIPPED=$(json '.prompt.liveVersion')
 
-mutate POST "$PROMPT/versions" '{"body":"Weigh the candidate against the brief, briefly.","changeNote":"e2e: shorter"}'
+mutate POST "$PROMPT/versions" '{"body":"Draft the search words from the brief, briefly.","changeNote":"e2e: shorter"}'
 check_status 22.3a "a save is a new version" 201
 EDITED=$(json '.versions[0].version')
 check 22.3b "which serves nothing yet" "$SHIPPED" "$(json '.prompt.liveVersion')"
@@ -163,7 +163,7 @@ mutate PUT "$PROMPT/production" "$(jq -nc --argjson v "$EDITED" '{version:$v, re
 check_status 22.3c "it is put live with a written reason" 200
 check 22.3d "and is the version that serves" "$EDITED EDITED" "$(json '"\(.prompt.liveVersion) \(.prompt.origin)"')"
 get "$PROMPT/versions/$EDITED" -H "$SUPER"
-check 22.3e "its text is the text saved" "Weigh the candidate against the brief, briefly." "$(json '.body')"
+check 22.3e "its text is the text saved" "Draft the search words from the brief, briefly." "$(json '.body')"
 get "$PROMPT/usage" -H "$SUPER"
 check_status 22.3f "its usage reads, with nothing counted on a stack that calls no model" 200
 
@@ -171,9 +171,11 @@ mutate PUT "$PROMPT/production" "$(jq -nc --argjson v "$SHIPPED" '{version:$v, r
 check_status 22.3g "the shipped version is put back" 200
 check 22.3h "and serves again" "$SHIPPED" "$(json '.prompt.liveVersion')"
 check 22.3i "the two moves are audited, never the prompt's text" "2 0" \
-  "$(sql "SELECT count(*) || ' ' || count(*) FILTER (WHERE metadata::text LIKE '%Weigh the candidate%')
+  "$(sql "SELECT count(*) || ' ' || count(*) FILTER (WHERE metadata::text LIKE '%Draft the search words%')
           FROM app_lm_audit_event WHERE event_type IN ('PROMPT_PUT_LIVE', 'PROMPT_ROLLED_BACK')
             AND actor_user_id = (SELECT id FROM app_lm_user WHERE email = '$SUPER_EMAIL')")"
+get /platform/prompts/recruiter-shortlist -H "$SUPER"
+check_status 22.3j "the removed shortlist verdict has no page (#1470)" 404
 
 # --- everyone else --------------------------------------------------------------
 section "22.4  a workspace admin, a member and a client are told none of it exists"
