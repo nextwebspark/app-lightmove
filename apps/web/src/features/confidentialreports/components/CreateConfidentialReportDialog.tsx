@@ -2,10 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, FormError, Modal, Select } from "../../../components/ui";
+import { cn } from "../../../lib/cn";
 import { formatInstantDate } from "../../../lib/format";
-import { messageFor } from "../../../lib/errorCodes";
+import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { DOCUMENTS_KEY, listDocuments, uploadDocument } from "../../candidates/api/documentsApi";
 import type { PersonDocument } from "../../candidates/api/types";
+import { listReportTemplates, REPORT_TEMPLATES_KEY } from "../api/reportTemplatesApi";
+import {
+  initialTemplateOf,
+  startPayloadOf,
+  templateOptionsOf,
+  type TemplateChoice,
+  type TemplateKey,
+} from "../lib/templatePicker";
 import type { ConfidentialReportActions } from "../lib/useConfidentialReport";
 
 const NO_CV = "";
@@ -16,8 +25,9 @@ interface CvOption {
 }
 
 /**
- * Create confidential report (`PositionConfidentialReport.dc.html`, the create dialog): the template, and the CV the
- * draft reads — the primary CV's latest file unless another is chosen, or none, when the record fills the career.
+ * Create confidential report (`PositionConfidentialReport.dc.html`, the create dialog): the template — Standard or a
+ * published one of the firm's, the default unless another is asked for — and the CV the draft reads: the primary
+ * CV's latest file unless another is chosen, or none, when the record fills the career.
  */
 export function CreateConfidentialReportDialog({
   open,
@@ -25,6 +35,7 @@ export function CreateConfidentialReportDialog({
   positionTitle,
   actions,
   preferredCvVersionId,
+  templateChoice,
   onClose,
 }: {
   open: boolean;
@@ -33,6 +44,7 @@ export function CreateConfidentialReportDialog({
   actions: ConfidentialReportActions;
   /** The CV the last draft read, offered again on a retry; undefined picks the primary CV. */
   preferredCvVersionId?: string | null;
+  templateChoice?: TemplateChoice;
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -41,6 +53,15 @@ export function CreateConfidentialReportDialog({
     queryFn: ({ signal }) => listDocuments(actions.scope, signal),
     enabled: open,
   });
+  const templates = useQuery({
+    queryKey: REPORT_TEMPLATES_KEY,
+    queryFn: ({ signal }) => listReportTemplates(signal),
+    enabled: open,
+  });
+  const templateOptions = templateOptionsOf(templates.data ?? []);
+  const [pickedTemplate, setPickedTemplate] = useState<TemplateKey | null>(null);
+  const stillReady = templateOptions.some((option) => option.ready && option.key === pickedTemplate);
+  const template = stillReady && pickedTemplate ? pickedTemplate : initialTemplateOf(templateOptions, templateChoice);
   const options = cvOptionsOf(documents.data ?? []);
   const [chosen, setChosen] = useState<string | null>(null);
   const cvVersionId = chosen ?? defaultCvOf(options, documents.data ?? [], preferredCvVersionId);
@@ -54,26 +75,34 @@ export function CreateConfidentialReportDialog({
     },
   });
 
+  const forget = () => {
+    upload.reset();
+    setChosen(null);
+    setPickedTemplate(null);
+  };
+
   const handleStart = () =>
-    actions.start.mutate(
-      { template: "standard", cvVersionId: cvVersionId || null },
-      {
-        onSuccess: () => {
-          upload.reset();
-          setChosen(null);
-          onClose();
-        },
+    actions.start.mutate(startPayloadOf(template, cvVersionId || null), {
+      onSuccess: () => {
+        forget();
+        onClose();
       },
-    );
+      onError: (failure) => {
+        const code = codeOf(failure);
+        if (code !== "CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE" && code !== "NOT_FOUND") return;
+        setPickedTemplate(null);
+        void queryClient.invalidateQueries({ queryKey: REPORT_TEMPLATES_KEY });
+      },
+    });
 
   const handleClose = () => {
     actions.start.reset();
-    upload.reset();
-    setChosen(null);
+    forget();
     onClose();
   };
 
-  const error = documents.error ?? actions.start.error ?? upload.error;
+  const error =
+    documents.error ?? (templates.data ? null : templates.error) ?? actions.start.error ?? upload.error;
 
   return (
     <Modal
@@ -88,7 +117,11 @@ export function CreateConfidentialReportDialog({
           <Button variant="secondary" onClick={handleClose}>
             Cancel
           </Button>
-          <Button onClick={handleStart} loading={actions.start.isPending} disabled={!documents.isSuccess}>
+          <Button
+            onClick={handleStart}
+            loading={actions.start.isPending}
+            disabled={!documents.isSuccess || templates.data === undefined}
+          >
             Start draft
           </Button>
         </div>
@@ -99,28 +132,43 @@ export function CreateConfidentialReportDialog({
           Template
         </span>
         <div role="radiogroup" aria-labelledby="cr-template-label" className="grid gap-1.5">
-          <button
-            type="button"
-            role="radio"
-            aria-checked="true"
-            className="flex w-full items-start gap-2.5 rounded-lg border border-u-accent bg-u-accent-tint px-3 py-2.5 text-start"
-          >
-            <span
-              aria-hidden="true"
-              className="mt-0.5 size-3.5 flex-none rounded-full border-4 border-u-accent-solid bg-u-surface"
-            />
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1.5 text-note font-semibold text-u-text">
-                Standard
-                <span className="rounded-sm bg-u-raised px-1.5 py-px font-mono text-eyebrow font-bold uppercase tracking-wide text-u-text3">
-                  Default
+          {templateOptions.map((option) => {
+            const on = option.key === template;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-disabled={!option.ready}
+                onClick={() => option.ready && setPickedTemplate(option.key)}
+                className={cn(
+                  "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-start",
+                  on ? "border-u-accent bg-u-accent-tint" : "border-u-border bg-u-surface",
+                  !option.ready && "cursor-not-allowed opacity-60",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "mt-0.5 size-3.5 flex-none rounded-full bg-u-surface",
+                    on ? "border-4 border-u-accent-solid" : "border border-u-border-strong",
+                  )}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-note font-semibold text-u-text">
+                    {option.name}
+                    {option.isDefault && (
+                      <span className="rounded-sm bg-u-raised px-1.5 py-px font-mono text-eyebrow font-bold uppercase tracking-wide text-u-text3">
+                        Default
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-meta text-u-text3">{option.meta}</span>
                 </span>
-              </span>
-              <span className="mt-0.5 block font-mono text-meta text-u-text3">
-                Built in · branded with your workspace
-              </span>
-            </span>
-          </button>
+              </button>
+            );
+          })}
         </div>
 
         {options.length > 0 ? (

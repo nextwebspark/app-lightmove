@@ -18,7 +18,7 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 | 4.1a | Uploaded templates: upload, clean, read once by AI and tagged, confirmed on the review API, published (V274) | **Built** |
 | 4.1b | The Settings list, upload dialog and field review page for uploaded templates | **Built** |
 | 4.2a | Creating a report in an uploaded template: the parts it asks the AI for, rating levels, "Not disclosed" (V275) | **Built** |
-| 4.2b | The template picker in the create dialog, its written parts on the review panel, "Create from another template" | Later |
+| 4.2b | The template picker in the create dialog, its written parts on the review panel, "Create from another template" | **Built** |
 
 ## The Word renderer (`core/docx`)
 
@@ -558,6 +558,24 @@ document and versions as Standard. What fills it:
   scorecard criterion by name (case and spacing aside), and a row with no match is left unrated. A level comes from the
   template's bands, never from the CV.
 
+**On screen (step 4.2b).** The create dialog lists Standard first, then the workspace's uploaded templates from
+`GET /report-templates`; one not yet published is shown and cannot be picked ("Not ready yet · an admin is still
+reviewing its fields"). It opens on the default (a published uploaded default, else Standard); Try again and Start a
+new draft open on the report's own template, and the created card's ⋯ offers **Create from another template** while
+another published one exists, opening on the default unless that is the report's, else the first other. Standard is
+sent as `template: "standard"`, an uploaded one as `templateId`. `CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE`, or `NOT_FOUND` for one
+deleted meanwhile, reads the list again and falls back to the default.
+
+The review panel's subtitle and the created card name the template. The report's own parts are a section, **Written
+for this template**, after Evaluation; an entry's sit under its lines, the employer's first, then each role's
+labelled with the role's title. While an employer's lines are edited the panel reads its roles as `CareerLines` does
+(`lib/writtenParts.ts`, Java's whitespace and all) and keeps each role's part with its role by title and dates, then
+title, a role written in showing its parts empty — what the server will place on Keep; a part typed before its own
+role's line was corrected stays with it while no role was added or taken away. Only a changed part is sent, by tag and the role it now
+sits with, and an entry's list is then sent whole. `CONFIDENTIAL_REPORT_TEMPLATE_CHANGED` at Create clears the panel's
+edits (the server kept them in the refreshed draft) and shows the message over the refreshed parts; a draft whose
+template was deleted says so at the top and holds Create and Preview.
+
 ## Data protection
 
 The settings row holds no personal data: no person and no account, since who changed it is in the audit trail. An
@@ -584,6 +602,10 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
 - `ReportSettingsIntegrationTest`: admin versus member versus client seat, the logo's storage lifecycle, refusals,
   previews with and without a converter.
 - `StandardBrandingPage.test.tsx` and `ReportTemplatesPage.test.tsx`.
+- `ConfidentialReportCard.test.tsx` (uploaded template): the picker's default, a template not yet published, one taken
+  back at start; the written parts at the top, per employer and per role, only the changed sent; a role's part kept
+  with its role when one is written in above; a changed template; a deleted one; Create from another template.
+  `writtenParts.test.ts`, `templatePicker.test.ts`.
 - `ReportDraftBuilderTest`: each kind's order of sources, disagreements left to pick, the contact only ever a
   personal one, a call with no text passed over, an AI nationality left out, the evaluation's order, AI off, an
   out-of-date CV, a long career held to the panel's limits.

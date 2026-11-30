@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { ActionMenu, MenuItem } from "../../../components/ui/ActionMenu";
@@ -15,8 +15,10 @@ import { pdfFileNameOf } from "../../candidates/lib/documents";
 import { usePersonDocuments } from "../../candidates/lib/usePersonDocuments";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import { downloadConfidentialReportPdf } from "../api/confidentialReportApi";
+import { listReportTemplates, REPORT_TEMPLATES_KEY } from "../api/reportTemplatesApi";
 import type { ConfidentialReport, ConfidentialReportFailure } from "../api/types";
-import { stateOf } from "../lib/reportDraft";
+import { stateOf, templateNameOf } from "../lib/reportDraft";
+import { templateKeyOf, templateOptionsOf, type TemplateChoice } from "../lib/templatePicker";
 import { isDrafting, useConfidentialReport, type ConfidentialReportActions } from "../lib/useConfidentialReport";
 import { ConfidentialReportReview } from "./ConfidentialReportReview";
 import { WaitingDot } from "./WaitingDot";
@@ -55,6 +57,7 @@ export function ConfidentialReportCard({
   const toast = useToast();
   const vocabulary = useWorkspaceVocabulary();
   const [dialog, setDialog] = useState<"none" | "create" | "review" | "discard">("none");
+  const [templateChoice, setTemplateChoice] = useState<TemplateChoice | undefined>(undefined);
   const report = actions.report.data;
 
   if (actions.report.isError && !report) {
@@ -66,8 +69,9 @@ export function ConfidentialReportCard({
   }
   if (!report) return null;
 
-  const openCreate = () => {
+  const openCreate = (choice?: TemplateChoice) => {
     actions.start.reset();
+    setTemplateChoice(choice);
     setDialog("create");
   };
 
@@ -80,7 +84,7 @@ export function ConfidentialReportCard({
             title="Confidential report"
             line={`The report the ${vocabulary.contactLower} reads on this candidate, in your firm's template — from the CV, the record, your calls and this assessment.`}
           >
-            <Button size="xs" onClick={openCreate}>
+            <Button size="xs" onClick={() => openCreate()}>
               Create confidential report
             </Button>
           </Row>
@@ -140,7 +144,7 @@ export function ConfidentialReportCard({
             report={report}
             actions={actions}
             onEdit={() => setDialog("review")}
-            onStartAgain={openCreate}
+            onStartAgain={(choice) => openCreate(choice)}
             onOpenDocuments={onOpenDocuments}
           />
         )}
@@ -155,7 +159,7 @@ export function ConfidentialReportCard({
                 {report.failure ? FAILURES[report.failure] : FAILURES.stoppedUnexpectedly}
               </div>
             </div>
-            <Button size="xs" variant="secondary" onClick={openCreate}>
+            <Button size="xs" variant="secondary" onClick={() => openCreate({ prefer: templateKeyOf(report) })}>
               Try again
             </Button>
           </div>
@@ -168,6 +172,7 @@ export function ConfidentialReportCard({
         positionTitle={positionTitle}
         actions={actions}
         preferredCvVersionId={retryCvOf(report)}
+        templateChoice={templateChoice}
         onClose={() => setDialog("none")}
       />
       {report.draft && (
@@ -222,10 +227,14 @@ function CreatedRow({
   report: ConfidentialReport;
   actions: ConfidentialReportActions;
   onEdit: () => void;
-  onStartAgain: () => void;
+  onStartAgain: (choice: TemplateChoice) => void;
   onOpenDocuments?: () => void;
 }) {
   const toast = useToast();
+  const current = templateKeyOf(report);
+  const templates = useQuery({ queryKey: REPORT_TEMPLATES_KEY, queryFn: ({ signal }) => listReportTemplates(signal) });
+  const hasAnother = templateOptionsOf(templates.data ?? []).some((option) => option.ready && option.key !== current);
+  const templateName = templateNameOf(report) ?? "Deleted template";
   const { documents, download } = usePersonDocuments(actions.scope);
   const document = documents.data?.find((each) => each.id === report.documentId);
   const latest: PersonDocumentVersion | undefined = document?.versions[0];
@@ -238,12 +247,12 @@ function CreatedRow({
   });
 
   const meta = latest
-    ? ["Standard", `v${latest.versionNo}`, latest.uploadedByName, formatInstantDate(latest.uploadedAt)]
+    ? [templateName, `v${latest.versionNo}`, latest.uploadedByName, formatInstantDate(latest.uploadedAt)]
         .filter(Boolean)
         .join(" · ")
     : document === undefined && documents.isSuccess
       ? "Removed from Documents — create it again to file a new copy"
-      : "Standard";
+      : templateName;
 
   return (
     <Row
@@ -314,11 +323,23 @@ function CreatedRow({
                 }
                 onSelect={() => {
                   close();
-                  onStartAgain();
+                  onStartAgain({ prefer: current });
                 }}
               >
                 Start a new draft
               </MenuItem>
+              {templates.isSuccess && hasAnother && (
+                <MenuItem
+                  icon={ICONS.copy}
+                  note="A new draft for the same person, laid out in another of your templates"
+                  onSelect={() => {
+                    close();
+                    onStartAgain({ avoid: current });
+                  }}
+                >
+                  Create from another template
+                </MenuItem>
+              )}
               {onOpenDocuments && (
                 <MenuItem
                   icon={ICONS.fileText}

@@ -26,9 +26,11 @@ import {
   previewFileNameOf,
   sourceOf,
   stateOf,
+  templateNameOf,
   valueOf,
   type EntryList,
 } from "../lib/reportDraft";
+import { entryPartsOf, roleTagsOf } from "../lib/writtenParts";
 import type { ConfidentialReportActions } from "../lib/useConfidentialReport";
 import { useReportEdits } from "../lib/useReportEdits";
 import { DisputedValueChoices } from "./DisputedValueChoices";
@@ -46,6 +48,7 @@ type SectionId =
   | "career"
   | "education"
   | "evaluation"
+  | "written"
   | "competencies"
   | "consultant"
   | "attach";
@@ -78,6 +81,7 @@ const SECTIONS: readonly ReportSectionSpec[] = [
   { id: "career", title: "Career summary", hint: "Repeats for each employer, with the roles inside", fields: [] },
   { id: "education", title: "Education and training", fields: [] },
   { id: "evaluation", title: "Evaluation", fields: ["summary", "brings", "workingStyle", "motivation"] },
+  { id: "written", title: "Written for this template", fields: [] },
   { id: "competencies", title: "Competency assessment", fields: [] },
   { id: "consultant", title: "Consultant", fields: [] },
   { id: "attach", title: "Attach at the end", fields: [] },
@@ -182,15 +186,22 @@ export function ConfidentialReportReview({
   const draft = report.draft;
   if (!draft) return null;
 
+  const templateName = templateNameOf(report);
+  const templateGone = report.template === "uploaded" && report.templateId === null;
+  const sections = SECTIONS.filter((section) => section.id !== "written" || draft.written.length > 0);
+  const writtenValueOf = (tag: string, value: string | null) => edits.written.top[tag] ?? value ?? "";
+  const emptyWritten = draft.written.filter((part) => writtenValueOf(part.tag, part.value).trim() === "").length;
   const fieldOf = (key: DraftFieldKey) => draft.fields.find((field) => field.key === key);
   const awaiting = draft.fields.filter((field) => isAwaitingValue(field, edits.fields[field.key])).length;
-  const empty = draft.fields.filter((field) => stateOf(field, edits.fields[field.key]) === "empty").length;
+  const empty =
+    draft.fields.filter((field) => stateOf(field, edits.fields[field.key]) === "empty").length + emptyWritten;
   const nameField = fieldOf("candidateName");
   const unnamed = !nameField || valueOf(nameField, edits.fields.candidateName).trim() === "";
   const pending = actions.keep.isPending || actions.create.isPending;
   const error = actions.keep.error ?? actions.create.error ?? actions.preview.error;
   const isStale = codeOf(error) === "CONFIDENTIAL_REPORT_STALE";
-  const canCreate = awaiting === 0 && !unnamed && !isStale;
+  const isGone = templateGone || codeOf(error) === "CONFIDENTIAL_REPORT_TEMPLATE_GONE";
+  const canCreate = awaiting === 0 && !unnamed && !isStale && !isGone;
   const attachments = edits.attachments ?? draft.attachments;
   const refusedDocumentId =
     error instanceof ApiRequestError && ATTACHMENT_REFUSALS.has(error.code) ? (error.problem.documentId ?? null) : null;
@@ -217,7 +228,7 @@ export function ConfidentialReportReview({
       close();
       return;
     }
-    actions.keep.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), {
+    actions.keep.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments, edits.written), {
       onSuccess: close,
       onError: sayIfGone,
     });
@@ -230,7 +241,7 @@ export function ConfidentialReportReview({
   };
 
   const handlePreview = () =>
-    actions.preview.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), {
+    actions.preview.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments, edits.written), {
       onSuccess: (pdf) => saveBlob(pdf, previewFileNameOf(nameField ? valueOf(nameField, edits.fields.candidateName) : candidateName)),
     });
 
@@ -241,17 +252,21 @@ export function ConfidentialReportReview({
 
   const handleCreate = () => {
     if (!canCreate) return;
-    actions.create.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments), {
+    actions.create.mutate(payloadOf(report, edits.fields, edits.entries, edits.attachments, edits.written), {
       onSuccess: () => {
         forgetEdits();
         onCreated();
       },
-      onError: sayIfGone,
+      onError: (failure) => {
+        if (codeOf(failure) === "CONFIDENTIAL_REPORT_TEMPLATE_CHANGED") edits.reset();
+        sayIfGone(failure);
+      },
     });
   };
 
   const waitsOf = (section: ReportSectionSpec) =>
     (section.id === "attach" && stillRefused ? 1 : 0) +
+    (section.id === "written" ? emptyWritten : 0) +
     section.fields.filter((key) => {
       const field = fieldOf(key);
       return field !== undefined && stateOf(field, edits.fields[key]) !== "set";
@@ -324,10 +339,12 @@ export function ConfidentialReportReview({
     );
   };
 
-  const renderEntries = (list: EntryList, items: DraftEntry[], long: boolean) =>
-    items.map((entry, index) => {
+  const renderEntries = (list: EntryList, items: DraftEntry[], long: boolean) => {
+    const roleTags = roleTagsOf(items);
+    return items.map((entry, index) => {
       const id = `cr-${list}-${index}`;
       const text = entryText(items, edits.entries[list], index);
+      const parts = entryPartsOf(entry, text, roleTags);
       const edited = edits.entries[list]?.[index] !== undefined;
       const missing = text.trim() === "";
       return (
@@ -355,9 +372,48 @@ export function ConfidentialReportReview({
               onToggle={() => edits.toggleEvidence(id)}
             />
           )}
+          {parts.length > 0 && (
+            <div className="mt-2.5 grid gap-3 border-s-2 border-u-border ps-3">
+              {parts.map((part, at) => {
+                const partId = `${id}-w-${at}`;
+                const typed = edits.written.entries[list]?.[index]?.[part.key];
+                const value = typed ?? part.value ?? "";
+                return (
+                  <div key={part.key}>
+                    <div className="mb-1 flex items-center gap-2">
+                      <label htmlFor={partId} className="min-w-0 flex-1 text-meta font-semibold text-u-text2">
+                        {part.roleTitle ? `${part.label} · ${part.roleTitle}` : part.label}
+                      </label>
+                      <SourceChip
+                        look={chipOf(typed !== undefined ? "you" : part.source, null, value.trim() ? "set" : "empty")}
+                      />
+                    </div>
+                    <ReportValueInput
+                      id={partId}
+                      long
+                      maxLength={LONGEST_VALUE}
+                      value={value}
+                      missing={value.trim() === ""}
+                      placeholder={value.trim() === "" ? LEFT_OUT_PLACEHOLDER : undefined}
+                      onChange={(next) => edits.setEntryWritten(list, index, part.key, next)}
+                    />
+                    {typed === undefined && part.evidence.length > 0 && (
+                      <ValueEvidence
+                        id={partId}
+                        items={part.evidence}
+                        open={edits.openEvidence.has(partId)}
+                        onToggle={() => edits.toggleEvidence(partId)}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </ValueRow>
       );
     });
+  };
 
   const renderSectionBody = (section: ReportSectionSpec): ReactNode => {
     switch (section.id) {
@@ -414,6 +470,42 @@ export function ConfidentialReportReview({
         ) : (
           <EmptyLine>Nothing on the CV or the record — this section is left out.</EmptyLine>
         );
+      case "written":
+        return draft.written.map((part, at) => {
+          const id = `cr-w-${at}`;
+          const typed = edits.written.top[part.tag];
+          const value = writtenValueOf(part.tag, part.value);
+          return (
+            <ValueRow
+              key={part.tag}
+              id={id}
+              label={part.label}
+              chip={
+                <SourceChip
+                  look={chipOf(typed !== undefined ? "you" : part.source, null, value.trim() ? "set" : "empty")}
+                />
+              }
+            >
+              <ReportValueInput
+                id={id}
+                long
+                maxLength={LONGEST_VALUE}
+                value={value}
+                missing={value.trim() === ""}
+                placeholder={value.trim() === "" ? LEFT_OUT_PLACEHOLDER : undefined}
+                onChange={(next) => edits.setWritten(part.tag, next)}
+              />
+              {typed === undefined && part.evidence.length > 0 && (
+                <ValueEvidence
+                  id={id}
+                  items={part.evidence}
+                  open={edits.openEvidence.has(id)}
+                  onToggle={() => edits.toggleEvidence(id)}
+                />
+              )}
+            </ValueRow>
+          );
+        });
       case "competencies":
         return <ReportCompetencies scorecard={scorecard} />;
       case "consultant":
@@ -453,7 +545,9 @@ export function ConfidentialReportReview({
       onClose={handleDismiss}
       dismissible={!pending}
       title="Review confidential report"
-      subtitle={`${candidateName} · ${positionTitle} · Standard template`}
+      subtitle={`${candidateName} · ${positionTitle} · ${
+        templateName ? `${templateName} template` : "its template was deleted"
+      }`}
       headerAside={
         settings.data?.pdfPreview ? (
           <Button
@@ -461,7 +555,7 @@ export function ConfidentialReportReview({
             variant="secondary"
             title="The report as it stands, your changes included; nothing is saved or filed"
             loading={actions.preview.isPending}
-            disabled={pending || isStale || unnamed}
+            disabled={pending || isStale || isGone || unnamed}
             onClick={handlePreview}
           >
             <Icon d={ICONS.eye} size={13} />
@@ -505,7 +599,7 @@ export function ConfidentialReportReview({
           aria-label="Report sections"
           className="hidden w-[210px] flex-none overflow-y-auto border-e border-u-border px-2.5 py-3.5 md:block"
         >
-          {SECTIONS.map((section) => {
+          {sections.map((section) => {
             const waits = waitsOf(section);
             return (
               <button
@@ -535,13 +629,18 @@ export function ConfidentialReportReview({
             </NoticeLine>
           ))}
 
-          {SECTIONS.map((section, index) => (
+          {templateGone && (
+            <NoticeLine tone="warn">{messageForCode("CONFIDENTIAL_REPORT_TEMPLATE_GONE")}</NoticeLine>
+          )}
+          {sections.map((section, index) => (
             <ReviewSection
               key={section.id}
               id={section.id}
               title={section.title}
-              hint={section.hint}
-              last={index === SECTIONS.length - 1}
+              hint={
+                section.id === "written" ? `What ${templateName ?? "the template"} asks the AI to write` : section.hint
+              }
+              last={index === sections.length - 1}
             >
               {renderSectionBody(section)}
             </ReviewSection>

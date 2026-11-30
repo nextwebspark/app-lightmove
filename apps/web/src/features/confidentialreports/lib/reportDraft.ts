@@ -8,6 +8,14 @@ import type {
   DraftFieldKey,
   ReportValueSource,
 } from "../api/types";
+import {
+  entryPartsOf,
+  entryWrittenEdits,
+  hasWrittenEdits,
+  NO_WRITTEN_EDITS,
+  roleTagsOf,
+  type WrittenEdits,
+} from "./writtenParts";
 
 /** What the researcher did to one value on the review panel: picked an alternative, or wrote it. */
 export type FieldEdit = { picked: number } | { value: string };
@@ -108,14 +116,16 @@ export function entryText(entries: DraftEntry[], edits: Record<number, string> |
 }
 
 /**
- * Only what the researcher touched: a field edited or picked, a list sent whole once any of its entries changed, so
- * every untouched value keeps its source on the server, and the attachments once any was ticked, unticked or moved.
+ * Only what the researcher touched: a field edited or picked, a list sent whole once any of its entries or their
+ * written parts changed, so every untouched value keeps its source on the server, the written parts changed, and the
+ * attachments once any was ticked, unticked or moved.
  */
 export function payloadOf(
   report: ConfidentialReport,
   fields: FieldEdits,
   entries: EntryEdits,
   attachments: string[] | null = null,
+  written: WrittenEdits = NO_WRITTEN_EDITS,
 ): ConfidentialReportDraftPayload {
   const draft = report.draft;
   const payload: ConfidentialReportDraftPayload = {
@@ -127,19 +137,28 @@ export function payloadOf(
     ),
   };
   if (attachments) payload.attachments = attachments;
+  const top = Object.entries(written.top);
+  if (top.length > 0) payload.written = top.map(([tag, value]) => ({ tag, role: null, value }));
   if (!draft) return payload;
   for (const list of ["career", "education", "training"] as const) {
-    const edited = entries[list];
-    if (edited && Object.keys(edited).length > 0) {
-      payload[list] = draft[list].map((entry, index) => ({ title: entry.title, text: edited[index] ?? entry.text }));
-    }
+    const edited = entries[list] ?? {};
+    const writtenEdited = written.entries[list] ?? {};
+    const untouched = Object.values(writtenEdited).every((one) => Object.keys(one).length === 0);
+    if (Object.keys(edited).length === 0 && untouched) continue;
+    const roleTags = roleTagsOf(draft[list]);
+    payload[list] = draft[list].map((entry, index) => {
+      const text = edited[index] ?? entry.text;
+      const parts = entryWrittenEdits(entryPartsOf(entry, text, roleTags), writtenEdited[index]);
+      return parts.length > 0 ? { title: entry.title, text, written: parts } : { title: entry.title, text };
+    });
   }
   return payload;
 }
 
-export function isDirty(fields: FieldEdits, entries: EntryEdits): boolean {
+export function isDirty(fields: FieldEdits, entries: EntryEdits, written: WrittenEdits = NO_WRITTEN_EDITS): boolean {
   return (
     Object.keys(fields).length > 0 ||
+    hasWrittenEdits(written) ||
     Object.values(entries).some((edited) => edited !== undefined && Object.keys(edited).length > 0)
   );
 }
@@ -186,4 +205,9 @@ export function previewFileNameOf(candidateName: string): string {
 /** A Keep or Create answered so has found the draft gone: expired, or replaced by a new one being made. */
 export function isDraftGone(code: string | undefined): boolean {
   return code === "CONFIDENTIAL_REPORT_NOT_READY" || code === "NOT_FOUND";
+}
+
+/** The template a report is written in, by name; null for an uploaded one deleted since. */
+export function templateNameOf(report: ConfidentialReport): string | null {
+  return report.template === "uploaded" ? report.templateName : "Standard";
 }

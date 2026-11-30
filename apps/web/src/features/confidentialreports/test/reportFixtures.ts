@@ -1,4 +1,4 @@
-import type { ConfidentialReport, DraftField } from "../api/types";
+import type { ConfidentialReport, DraftField, DraftWrittenPart } from "../api/types";
 
 /** A fictional finance chief's draft, as the server answers it; nobody here exists. */
 export function aDraftedReport(overrides: Partial<ConfidentialReport> = {}): ConfidentialReport {
@@ -77,6 +77,53 @@ export function aDraftedReport(overrides: Partial<ConfidentialReport> = {}): Con
       empty: 2,
       attachments: [],
       written: [],
+    },
+    ...overrides,
+  };
+}
+
+/** The same draft written for a firm's uploaded template: a part of its own, and one per employer and per role. */
+export function anUploadedReport(overrides: Partial<ConfidentialReport> = {}): ConfidentialReport {
+  const drafted = aDraftedReport();
+  const draft = drafted.draft!;
+  const written = (tag: string, label: string, role: number | null, value: string): DraftWrittenPart => ({
+    tag,
+    label,
+    role,
+    value,
+    source: "ai",
+    evidence: [],
+  });
+  return {
+    ...drafted,
+    template: "uploaded",
+    templateId: "t1",
+    templateName: "Board shortlist profile",
+    draft: {
+      ...draft,
+      written: [
+        {
+          tag: "custom.hobbies",
+          label: "Hobbies",
+          role: null,
+          value: "Sailing",
+          source: "ai",
+          evidence: [{ from: "Call · 14 Nov 2026", quote: "I sail most weekends." }],
+        },
+      ],
+      career: [
+        {
+          title: "Harbourline Holdings",
+          text: "Group Finance Director · 2019 – Present\nFinance Director · 2015 – 2019",
+          source: "cv",
+          evidence: [],
+          written: [
+            written("customCompanyNote", "About the company", null, "A Gulf holding group"),
+            written("customReasonForLeaving", "Reason for leaving", 0, "Still there"),
+            written("customReasonForLeaving", "Reason for leaving", 1, "Promoted"),
+          ],
+        },
+      ],
     },
     ...overrides,
   };
