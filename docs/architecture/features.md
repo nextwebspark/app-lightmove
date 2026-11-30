@@ -284,7 +284,9 @@ publishes it on Settings → Confidential reports (`ReportTemplateReviewPage`, e
 carrying its own tags, Standard's starting point included, is read as it is. A report started in a published template
 pins its version (V275); the parts it asks the AI for are written by `confidential-report-template-parts` once at the
 top or per employer, role, school or course, each grounded word for word, and Create draws the tagged copy through
-`TemplateReportFields`.
+`TemplateReportFields`. The create dialog picks the template (the default first, one not yet published held back),
+the review panel shows the parts under Written for this template and under each entry and role, and the created
+card offers Create from another template.
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads

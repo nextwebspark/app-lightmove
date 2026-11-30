@@ -12,9 +12,11 @@ import * as documentsApi from "../../candidates/api/documentsApi";
 import type { PersonDocument } from "../../candidates/api/types";
 import * as reportApi from "../api/confidentialReportApi";
 import * as reportSettingsApi from "../api/reportSettingsApi";
+import * as reportTemplatesApi from "../api/reportTemplatesApi";
 import { CONFIDENTIAL_REPORT_KEY } from "../api/confidentialReportApi";
 import type { ConfidentialReport, ReportSettings } from "../api/types";
-import { aDraftedReport } from "../test/reportFixtures";
+import { aDraftedReport, anUploadedReport } from "../test/reportFixtures";
+import { aTemplateSummary } from "../test/templateFixtures";
 import { ConfidentialReportCard } from "./ConfidentialReportCard";
 
 vi.mock("../api/confidentialReportApi", async (importOriginal) => ({
@@ -30,6 +32,10 @@ vi.mock("../api/confidentialReportApi", async (importOriginal) => ({
 vi.mock("../api/reportSettingsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/reportSettingsApi")>()),
   getReportSettings: vi.fn(),
+}));
+vi.mock("../api/reportTemplatesApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/reportTemplatesApi")>()),
+  listReportTemplates: vi.fn(),
 }));
 vi.mock("../../candidates/api/documentsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../candidates/api/documentsApi")>()),
@@ -156,6 +162,7 @@ describe("ConfidentialReportCard", () => {
     session.mode = "COMPANY";
     vi.mocked(documentsApi.listDocuments).mockResolvedValue([CV]);
     vi.mocked(reportSettingsApi.getReportSettings).mockResolvedValue(SETTINGS);
+    vi.mocked(reportTemplatesApi.listReportTemplates).mockResolvedValue([]);
   });
 
   it("previews the draft with the changes on screen as a PDF, saving nothing", async () => {
@@ -673,5 +680,177 @@ describe("ConfidentialReportCard", () => {
     await userEvent.click(screen.getByRole("button", { name: "Discard draft" }));
 
     await waitFor(() => expect(reportApi.discardConfidentialReport).toHaveBeenCalledWith("p1", "c1"));
+  });
+
+  describe("in a firm's uploaded template", () => {
+    const BOARD = aTemplateSummary({ id: "t1", name: "Board shortlist profile", status: "ready", isDefault: true });
+    const SHORT = aTemplateSummary({ id: "t2", name: "Short profile", status: "ready", fileName: "Short.docx" });
+    const DRAFT = aTemplateSummary({ id: "t3", name: "Panel pack", status: "draft" });
+
+    it("starts in the firm's default template, holds back one not yet published, and can start in Standard", async () => {
+      vi.mocked(reportTemplatesApi.listReportTemplates).mockResolvedValue([BOARD, DRAFT]);
+      vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(NONE);
+      vi.mocked(reportApi.startConfidentialReport).mockResolvedValue({ ...NONE, status: "queued" });
+      renderCard();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Create confidential report" }));
+      const board = await screen.findByRole("radio", { name: /Board shortlist profile/ });
+      expect(board).toHaveAttribute("aria-checked", "true");
+      expect(within(board).getByText("Default")).toBeInTheDocument();
+      const pending = screen.getByRole("radio", { name: /Panel pack/ });
+      expect(pending).toHaveAttribute("aria-disabled", "true");
+      await userEvent.click(pending);
+      expect(board).toHaveAttribute("aria-checked", "true");
+      await userEvent.click(screen.getByRole("button", { name: "Start draft" }));
+
+      await waitFor(() =>
+        expect(reportApi.startConfidentialReport).toHaveBeenCalledWith("p1", "c1", {
+          templateId: "t1",
+          cvVersionId: "cv-v2",
+        }),
+      );
+    });
+
+    it("says when the picked template was taken back, and offers the list again", async () => {
+      vi.mocked(reportTemplatesApi.listReportTemplates).mockResolvedValue([BOARD]);
+      vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(NONE);
+      vi.mocked(reportApi.startConfidentialReport).mockRejectedValue(
+        failure("CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE", 409),
+      );
+      renderCard();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Create confidential report" }));
+      await screen.findByRole("radio", { name: /Board shortlist profile/ });
+      vi.mocked(reportTemplatesApi.listReportTemplates).mockResolvedValue([{ ...BOARD, status: "draft" }]);
+      await userEvent.click(screen.getByRole("button", { name: "Start draft" }));
+
+      expect(await screen.findByText("That template isn't published yet. Pick another, or Standard.")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("radio", { name: /Standard/ })).toHaveAttribute("aria-checked", "true"));
+    });
+
+    it("falls back to the default when the picked template was deleted meanwhile", async () => {
+      vi.mocked(reportTemplatesApi.listReportTemplates).mockResolvedValue([BOARD]);
+      vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(NONE);
+      vi.mocked(reportApi.startConfidentialReport).mockRejectedValue(failure("NOT_FOUND", 404));
+      renderCard();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Create confidential report" }));
+      await screen.findByRole("radio", { name: /Board shortlist profile/ });
+      vi.mocked(reportTemplatesApi.listReportTemplates).mockResolvedValue([]);
+      await userEvent.click(screen.getByRole("button", { name: "Start draft" }));
+
+      await waitFor(() => expect(screen.queryByRole("radio", { name: /Board shortlist profile/ })).not.toBeInTheDocument());
+      expect(screen.getByRole("radio", { name: /Standard/ })).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("reviews the parts the template asks for, the whole report's and each employer's and role's, sending only the changed", async () => {
+      const drafted = anUploadedReport();
+      vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(drafted);
+      vi.mocked(reportApi.keepConfidentialReportDraft).mockResolvedValue(drafted);
+      renderCard();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Review draft" }));
+      expect(
+        screen.getByText("Margot Ellery · Chief Financial Officer · Board shortlist profile template"),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Written for this template" })).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "About the company" })).toHaveValue("A Gulf holding group");
+      expect(screen.getByRole("textbox", { name: "Reason for leaving · Finance Director" })).toHaveValue("Promoted");
+
+      const hobbies = screen.getByRole("textbox", { name: "Hobbies" });
+      await userEvent.clear(hobbies);
+      await userEvent.type(hobbies, "Sailing, chess");
+      const reason = screen.getByRole("textbox", { name: "Reason for leaving · Finance Director" });
+      await userEvent.clear(reason);
+      await userEvent.type(reason, "Promoted to group");
+      await userEvent.click(screen.getByRole("button", { name: "Keep as draft" }));
+
+      await waitFor(() =>
+        expect(reportApi.keepConfidentialReportDraft).toHaveBeenCalledWith("p1", "c1", {
+          version: 3,
+          fields: [],
+          written: [{ tag: "custom.hobbies", role: null, value: "Sailing, chess" }],
+          career: [
+            {
+              title: "Harbourline Holdings",
+              text: "Group Finance Director · 2019 – Present\nFinance Director · 2015 – 2019",
+              written: [{ tag: "customReasonForLeaving", role: 1, value: "Promoted to group" }],
+            },
+          ],
+        }),
+      );
+    });
+
+    it("keeps a role's part with its role when a role is written in above it", async () => {
+      const drafted = anUploadedReport();
+      vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(drafted);
+      vi.mocked(reportApi.keepConfidentialReportDraft).mockResolvedValue(drafted);
+      renderCard();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Review draft" }));
+      const reason = screen.getByRole("textbox", { name: "Reason for leaving · Finance Director" });
+      await userEvent.clear(reason);
+      await userEvent.type(reason, "Promoted to group");
+      const lines = screen.getByRole("textbox", { name: "Harbourline Holdings" });
+      fireEvent.change(lines, { target: { value: `Chief Financial Officer · 2025 – Present\n${drafted.draft!.career[0].text}` } });
+
+      expect(screen.getByRole("textbox", { name: "Reason for leaving · Chief Financial Officer" })).toHaveValue("");
+      expect(screen.getByRole("textbox", { name: "Reason for leaving · Group Finance Director" })).toHaveValue("Still there");
+      expect(screen.getByRole("textbox", { name: "Reason for leaving · Finance Director" })).toHaveValue("Promoted to group");
+      await userEvent.click(screen.getByRole("button", { name: "Keep as draft" }));
+
+      await waitFor(() =>
+        expect(vi.mocked(reportApi.keepConfidentialReportDraft).mock.calls[0][2].career?.[0].written).toEqual([
+          { tag: "customReasonForLeaving", role: 2, value: "Promoted to group" },
+        ]),
+      );
+    });
+
+    it("refreshes the draft when the template changed since it was written, and says so", async () => {
+      const drafted = anUploadedReport();
+      vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(drafted);
+      vi.mocked(reportApi.createConfidentialReport).mockRejectedValue(
+        failure("CONFIDENTIAL_REPORT_TEMPLATE_CHANGED", 409),
+      );
+      renderCard();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Review draft" }));
+      await userEvent.click(screen.getByRole("radio", { name: /2 months, negotiable/ }));
+      vi.mocked(reportApi.getConfidentialReport).mockResolvedValue({ ...drafted, version: 4 });
+      await userEvent.click(screen.getByRole("button", { name: "Create report" }));
+
+      expect(await screen.findByText(/The template changed since this draft was written/)).toBeInTheDocument();
+      await waitFor(() => expect(reportApi.getConfidentialReport).toHaveBeenCalledTimes(2));
+      expect(screen.getByRole("radio", { name: /2 months, negotiable/ })).not.toBeChecked();
+    });
+
+    it("holds Create on a draft whose template was deleted, and says to start again", async () => {
+      vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(
+        anUploadedReport({ templateId: null, templateName: null }),
+      );
+      renderCard();
+
+      await userEvent.click(await screen.findByRole("button", { name: "Review draft" }));
+
+      expect(screen.getByText(/has been deleted. Start a new draft in another template/)).toBeInTheDocument();
+      expect(screen.getByText(/its template was deleted/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Create report" })).toBeDisabled();
+    });
+
+    it("names the template on the created report, and creates from another with that one picked", async () => {
+      vi.mocked(reportTemplatesApi.listReportTemplates).mockResolvedValue([BOARD, SHORT]);
+      vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(
+        anUploadedReport({ status: "created", documentId: "report-doc" }),
+      );
+      vi.mocked(documentsApi.listDocuments).mockResolvedValue([CV, FILED]);
+      renderCard();
+
+      expect(await screen.findByText(/Board shortlist profile · v2 · Yara Haddad/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "More for this report" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: /Create from another template/ }));
+
+      expect(await screen.findByRole("radio", { name: /Standard/ })).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByRole("radio", { name: /Board shortlist profile/ })).toHaveAttribute("aria-checked", "false");
+    });
   });
 });
