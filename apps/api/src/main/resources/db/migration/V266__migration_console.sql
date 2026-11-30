@@ -67,17 +67,20 @@ COMMENT ON TABLE app_lm_migration IS
     'A firm''s data migration, run from the platform console: its sandbox, its own service account and its export''s '
     'check. Platform data: ids, counts and codes only.';
 
--- One stored part of an upload. Every part but the last is exactly the part size; the check reads them in order.
+-- One stored part of an upload. Every part but the last is exactly the part size; the check reads them in order. Each
+-- PUT is stored under a key of its own and recorded here under the migration's row lock, so the bytes a check reads
+-- never change under it: a part sent again lands on a new key, and one sent after the finish is never recorded.
 CREATE TABLE app_lm_migration_part (
-    migration_id uuid    NOT NULL REFERENCES app_lm_migration (id) ON DELETE CASCADE,
-    part_number  integer NOT NULL CONSTRAINT app_lm_migration_part_number_chk CHECK (part_number >= 0),
-    size_bytes   integer NOT NULL CONSTRAINT app_lm_migration_part_size_chk CHECK (size_bytes > 0),
-    stored_at    timestamptz NOT NULL DEFAULT now(),
+    migration_id uuid         NOT NULL REFERENCES app_lm_migration (id) ON DELETE CASCADE,
+    part_number  integer      NOT NULL CONSTRAINT app_lm_migration_part_number_chk CHECK (part_number >= 0),
+    size_bytes   integer      NOT NULL CONSTRAINT app_lm_migration_part_size_chk CHECK (size_bytes > 0),
+    storage_key  varchar(300) NOT NULL,
+    stored_at    timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (migration_id, part_number)
 );
 
 COMMENT ON TABLE app_lm_migration_part IS
-    'The parts of a migration''s uploaded export, stored under the firm''s documents. Sizes only.';
+    'The parts of a migration''s uploaded export, stored under the firm''s documents: number, size and storage key.';
 
 -- M3: every record of a checked export, as the bundle holds it, waiting to be loaded. A record whose entity has no
 -- home in Uncava yet stays here, deferred, until the phase that gives it one. Personal data: forced RLS on the firm's

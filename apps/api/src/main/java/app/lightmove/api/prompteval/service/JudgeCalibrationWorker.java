@@ -2,6 +2,7 @@ package app.lightmove.api.prompteval.service;
 
 import app.lightmove.api.core.audit.constant.PlatformEventType;
 import app.lightmove.api.core.audit.service.AuditService;
+import app.lightmove.api.core.concurrent.service.ClaimedJobDrainer;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.config.PlatformEvalSettings;
 import app.lightmove.api.core.llm.model.ServedPrompt;

@@ -23,7 +23,7 @@ record ([Migrations](#migrations)).
 | Migrations | `/platform/migrations` | A firm's data brought in from another system: its sandbox, its export's upload and check | [Migrations](#migrations) |
 
 The call path every prompt goes through is `docs/llm-guardrails.md`. The second factor is
-`docs/security/platform-two-factor.md`. Tables are in `docs/architecture/database.md` (V57, V234 to V243, V248, V265).
+`docs/security/platform-two-factor.md`. Tables are in `docs/architecture/database.md` (V57, V234 to V243, V248, V266).
 
 ## Who gets in
 
@@ -145,7 +145,7 @@ F7). The customer side is Settings → Data & retention's Sub-processor changes;
 
 ## Migrations
 
-`migration`; V265. Screens: Platform → Migrations, one migration's stepper, New migration. The flow, the upload in
+`migration`; V266. Screens: Platform → Migrations, one migration's stepper, New migration. The flow, the upload in
 parts and the check are [migration-console.md](migration-console.md); the plan is
 [data-migration.md](data-migration.md).
 

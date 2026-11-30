@@ -936,14 +936,16 @@ it) and `last_loaded_at`; `person_id` cascades it away with the person, and a `P
 user. The user CHECK holds it to an address under `former.uncava.invalid` and no password, as V251 does for `SERVICE`,
 so a placeholder blocks nobody's real address. Both tables are under forced RLS. No existing CHECK is relaxed.
 
-V265 is the migration console's first part (`docs/migration-console.md`, `docs/data-migration.md` Phase 2: M3, M8).
+V266 is the migration console's first part (`docs/migration-console.md`, `docs/data-migration.md` Phase 2: M3, M8).
 `app_lm_migration` is console data with no `workspace_id`, like V248's notice: the firm's workspace
 (`firm_workspace_id`), its sandbox (`sandbox_workspace_id`), the migration's own `SERVICE` account (one per migration),
 the source system and label, and the uploaded bundle's state (`NONE`, `UPLOADING`, `QUEUED`, `CHECKING`, `PASSED`,
 `PROBLEMS`, `FAILED`), name, size, SHA-256 and the check's `report` (counts and problems by place and code, never a
 value), with the check's claim (`check_attempts`, `check_claimed_at`). `ref_number` gives the console's `M-0012`.
-`app_lm_migration_part` records each arrived part of an upload by number and size; the bytes are stored under the
-firm's documents (`ws/{firm}/migrations/{id}/bundle/{uploadId}/`). `app_lm_migration_staged_record` is the staging
+`app_lm_migration_part` records each arrived part of an upload by number, size and `storage_key`, a key of its own per
+PUT under the firm's documents (`ws/{firm}/migrations/{id}/bundle/{uploadId}/`), recorded under the migration's row
+lock so the bytes a check reads never change. The `ON DELETE CASCADE`s on `firm_workspace_id` and `sandbox_for` never
+fire, since workspaces are tombstoned: `SandboxWorkspacePurge` deletes a firm's sandboxes when its purge begins. `app_lm_migration_staged_record` is the staging
 table (M3): every record of a checked bundle as JSON, under the firm's `workspace_id` with forced RLS, unique by
 `(migration_id, entity, source_id)`, `PENDING` until a load gives it `LOADED`, `DEFERRED` or `REJECTED` with a
 reason. `app_lm_workspace.sandbox_for` names the firm a migration's sandbox stands in for. It seeds the

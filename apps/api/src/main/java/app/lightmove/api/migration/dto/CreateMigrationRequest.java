@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
-/** New migration: the firm's workspace, where its data comes from, and a label to tell its exports apart. */
+/** Platform → Migrations, New migration. */
 public record CreateMigrationRequest(
         @NotNull UUID firmWorkspaceId,
         @NotNull SourceSystem source,

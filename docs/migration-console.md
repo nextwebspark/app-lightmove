@@ -18,7 +18,7 @@ A later step shows on the stepper but cannot be opened until its part ships.
 
 ## Nobody from Uncava joins the firm
 
-- **A migration is console data** (`app_lm_migration`, V265): ids, a label, the export's name and size, the check's
+- **A migration is console data** (`app_lm_migration`, V266): ids, a label, the export's name and size, the check's
   counts and problem codes. It carries no `workspace_id`; it names the firm's workspace.
 - **It has its own account.** Creating a migration makes a `SERVICE` user named "Uncava migration M-0012", with no
   password, no sign-in and no membership (`User.serviceAccountForMigration`). Rows the load writes name it, or the
@@ -37,17 +37,23 @@ Cloud Run takes no request over 32 MiB, and an export can be 2 GB, so the browse
 1. `POST /api/v1/platform/migrations/{id}/uploads` with the file's name and size, which needs a fresh two-factor code.
    It answers an `uploadId`, the part size (8 MiB) and how many parts to send. It throws away the last upload, its
    parts and anything it staged, and is refused while a check is running.
-2. `PUT …/uploads/{uploadId}/parts/{n}`, the raw bytes. Every part but the last is exactly 8 MiB; a part sent again
-   replaces the one before it. Each is stored under the firm's documents,
-   `ws/{firm}/migrations/{id}/bundle/{uploadId}/{n}`, so the firm's purge takes it with the rest.
-3. `POST …/uploads/{uploadId}/finish` checks that every part arrived at its size and queues the check.
+2. `PUT …/uploads/{uploadId}/parts/{n}`, the raw bytes. Every part but the last is exactly 8 MiB. Each PUT is stored
+   under a key of its own, `ws/{firm}/migrations/{id}/bundle/{uploadId}/{n}-{random}`, under the firm's documents so
+   its purge takes it, and then recorded in `app_lm_migration_part` under the migration's row lock. A part sent again
+   replaces the one recorded before it, whose object is then deleted.
+3. `POST …/uploads/{uploadId}/finish` checks that every part arrived at its size, queues the check and wakes the
+   worker once it commits.
 
-A part of an upload already replaced is refused, so two operators, or a retry arriving late, never mix two files.
+A part of an upload already finished or replaced is refused and its object deleted, so the bytes a check reads never
+change under it, and two operators, or a retry arriving late, never mix two files. Start and every part are refused
+once the firm's workspace is deleted (`MIGRATION_FIRM_NOT_ELIGIBLE`).
 
 ## Check
 
-`MigrationCheckWorker` (every `lightmove.migration.check-tick`, one check at a time on each instance) claims the
-oldest queued bundle and runs `MigrationBundleCheck`:
+`MigrationCheckWorker` claims the oldest queued bundle and runs `MigrationBundleCheck` on a thread of its own
+(`ClaimedJobDrainer`, as the eval runs use), never on the scheduler's shared threads: a check takes minutes. A finish
+wakes it after commit, and `lightmove.migration.check-tick` looks again in case a wake was missed. It reads the
+recorded part keys once, when it claims:
 
 1. **Read where it is stored.** `StoredBundleChannel` reads the parts as one seekable file, one part in memory at a
    time, so a 2 GB bundle is checked on a 1 GiB instance. The zip reader is commons-compress's, which takes a channel.
@@ -56,7 +62,9 @@ oldest queued bundle and runs `MigrationBundleCheck`:
    stores them, so no part is fetched twice.
 4. **Staging (M3).** A bundle with no problems has every record written to `app_lm_migration_staged_record` under the
    firm's workspace, in its `WorkspaceScope`, 500 to a transaction, replacing whatever an earlier attempt staged. Each
-   row holds the record as JSON, its entity, source id and line, and waits as `PENDING`.
+   row holds the record as JSON, its entity, source id and line, and waits as `PENDING`. Every staging transaction
+   first holds the firm's row `FOR SHARE` and checks it is still live, so a deletion or the purge waits for the batch
+   rather than people's records landing in a workspace on its way out; a firm gone ends the check `FAILED`.
 
 The check touches its claim with every part it reads and in every staging transaction, and each touch and its finish
 name the attempt and the upload it claimed: a check whose claim another instance took, or whose upload was replaced,
@@ -74,9 +82,17 @@ firm's purge takes both (`docs/gdpr/retention-schedule.md`). Deleting them 30 da
 Staged records name no person yet, so a subject access request does not reach them: they are a copy of the source
 system's, which the firm still holds and answers from until go-live. Once loaded, the person's own rows are exported.
 
+**The sandbox goes with the firm.** Workspaces are tombstoned, never deleted, so no `ON DELETE CASCADE` on
+`sandbox_for` or `firm_workspace_id` ever fires. `SandboxWorkspacePurge` does it instead: when the firm's purge begins,
+each of its sandboxes is deleted with nothing to wait for, and the same purge pass takes it. At the purge, not the
+deletion, so a firm restored in its grace period keeps its sandbox.
+
 ## Not built yet
 
 - Workbooks and LinkedIn Recruiter exports (part 2). Upload takes a bundle `.zip` only.
 - Mapping, the dry run, the review, permission and go-live (parts 2 to 4).
-- What happens to a sandbox once its migration is live, and when it is deleted
+- Deleting the export and its staging 30 days after go-live (part 4). It must ship before a real firm's export is
+  uploaded; until then a new upload or the firm's purge is what deletes them.
+- The migration's own service account outlives the migration: no membership and no sign-in, but its row stays.
+- What happens to a sandbox once its migration is live, and when it is deleted before the firm is
   (`docs/data-migration.md`, Open questions).

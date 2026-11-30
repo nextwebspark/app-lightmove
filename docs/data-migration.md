@@ -111,7 +111,7 @@ four parts, each deployable alone; [migration-console.md](migration-console.md) 
 holds what.
 - [ ] M8 Platform-console migration screens (mockup): create migration, upload, map, dry run, reconcile, sign off, go live
   — part 1 has create, upload and check
-- [x] M3 Staging tables with forced RLS: `app_lm_migration_staged_record` (V265, part 1)
+- [x] M3 Staging tables with forced RLS: `app_lm_migration_staged_record` (V266, part 1)
 - [ ] M4 Mapping: fields, statuses and stages (F22), exit reasons, users (F3), tags, custom columns
 - [ ] M5 Loader: people on positions, contacts, notes, documents, tasks, tags, scorecards
 - [ ] M6 Sandbox dry run, reconcile report, recorded sign-off

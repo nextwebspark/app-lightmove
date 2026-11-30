@@ -5,6 +5,8 @@ import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.workspace.constant.WorkspaceStatus;
 import app.lightmove.api.workspace.model.Workspace;
 import app.lightmove.api.workspace.repository.WorkspaceRepository;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,23 @@ public class SandboxWorkspaces {
     @Transactional(readOnly = true)
     public List<Workspace> eligibleFirms() {
         return workspaces.findEligibleFirms();
+    }
+
+    /** Asked in the transaction about to write the firm's data, which it holds the firm's row against. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean isFirmStillLive(UUID firmWorkspaceId) {
+        return workspaces.lockLiveFirm(firmWorkspaceId).isPresent();
+    }
+
+    /** Deleted for purging at once: a sandbox is founded by a migration, so nobody is owed a notice or a grace period. */
+    @Transactional
+    public int deleteSandboxesOf(UUID firmWorkspaceId, Instant now) {
+        List<Workspace> live = workspaces.findBySandboxForAndStatus(firmWorkspaceId, WorkspaceStatus.ACTIVE);
+        live.forEach(sandbox -> sandbox.delete(sandbox.getCreatedBy(), now, Duration.ZERO, null));
+        if (!live.isEmpty()) {
+            log.info("{} sandbox workspaces of purged workspace {} deleted for purging", live.size(), firmWorkspaceId);
+        }
+        return live.size();
     }
 
     /** A firm a migration may load into: live, not deleted, and not itself a sandbox. */

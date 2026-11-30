@@ -21,7 +21,7 @@ import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * The migrations (V265): a platform table, read and written from the console and by the check worker, never from a
+ * The migrations (V266): a platform table, read and written from the console and by the check worker, never from a
  * workspace. The names it joins in are the workspaces' and the people's, read off global tables.
  */
 @Repository
@@ -141,6 +141,20 @@ public class MigrationRepository {
                 .query((row, index) -> new CheckClaim(row.getObject("id", UUID.class), row.getInt("check_attempts"),
                         row.getObject("bundle_upload_id", UUID.class)))
                 .optional();
+    }
+
+    /** Wider than the claim, never narrower: what the drainer asks before standing down. */
+    public boolean isCheckWaiting(Instant staleBefore, int maxAttempts) {
+        return Boolean.TRUE.equals(jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM app_lm_migration
+                                        WHERE check_attempts < :maxAttempts
+                                          AND (bundle_state = 'QUEUED'
+                                               OR (bundle_state = 'CHECKING' AND check_claimed_at < :staleBefore)))
+                        """)
+                .param("maxAttempts", maxAttempts)
+                .param("staleBefore", Timestamp.from(staleBefore))
+                .query(Boolean.class)
+                .single());
     }
 
     public int giveUpStaleChecks(Instant staleBefore, int maxAttempts) {

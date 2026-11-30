@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * A checked bundle's records, staged under the firm's workspace (V265, forced RLS): every call runs in a
+ * A checked bundle's records, staged under the firm's workspace (V266, forced RLS): every call runs in a
  * {@code WorkspaceScope} on the migration's firm and names it.
  */
 @Repository

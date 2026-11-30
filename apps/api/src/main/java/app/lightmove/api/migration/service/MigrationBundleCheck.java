@@ -8,9 +8,11 @@ import app.lightmove.api.migration.model.BundleReport;
 import app.lightmove.api.migration.model.CheckClaim;
 import app.lightmove.api.migration.model.Migration;
 import app.lightmove.api.migration.model.StagedRecordDraft;
+import app.lightmove.api.migration.model.StoredPart;
 import app.lightmove.api.migration.repository.MigrationPartRepository;
 import app.lightmove.api.migration.repository.MigrationRepository;
 import app.lightmove.api.migration.repository.StagedRecordRepository;
+import app.lightmove.api.workspace.service.SandboxWorkspaces;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
@@ -20,7 +22,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -47,6 +48,7 @@ public class MigrationBundleCheck {
     private final MigrationPartRepository parts;
     private final StagedRecordRepository staged;
     private final BundleValidator validator;
+    private final SandboxWorkspaces firms;
     private final DocumentStore store;
     private final TransactionTemplate transactions;
 
@@ -56,20 +58,26 @@ public class MigrationBundleCheck {
                 || migration.bundleSizeBytes() == null) {
             return;
         }
+        // Read once: recorded under the row lock before the finish, they never change while this check holds it.
+        List<String> keys = parts.inOrder(migration.id()).stream().map(StoredPart::storageKey).toList();
         try {
-            String sha256 = sha256Of(migration, claim);
-            BundleReport report = validator.validate(open(migration, claim), fileNameOf(migration));
+            requireFirmLive(migration);
+            String sha256 = sha256Of(migration, keys, claim);
+            BundleReport report = validator.validate(open(migration, keys, claim), fileNameOf(migration));
             if (!report.isValid()) {
                 migrations.finishCheck(claim, BundleState.PROBLEMS, sha256, report);
                 log.info("Migration {} bundle checked: {} problems", claim.migrationId(), report.problemCount());
                 return;
             }
-            long stagedCount = stage(migration, claim);
+            long stagedCount = stage(migration, keys, claim);
             migrations.finishCheck(claim, BundleState.PASSED, sha256, report);
             log.info("Migration {} bundle checked and {} records staged", claim.migrationId(), stagedCount);
         } catch (ClaimLost lost) {
             log.info("Migration {} check attempt {} stopped: its claim was taken or its upload replaced",
                     claim.migrationId(), claim.attempt());
+        } catch (FirmGone gone) {
+            log.warn("Migration {} check stopped: its firm's workspace is no longer live", claim.migrationId());
+            migrations.finishCheck(claim, BundleState.FAILED, null, null);
         } catch (RuntimeException failed) {
             // The class only, never the message: a failed insert's message can quote the record it carried.
             log.warn("Migration {} bundle check failed: {}", claim.migrationId(), failed.getClass().getName());
@@ -81,15 +89,16 @@ public class MigrationBundleCheck {
      * Staging is replaced whole: a check taken again after its instance stopped finds what the last one staged. Each
      * transaction touches the claim first, holding the migration's row, so no batch lands once another check holds it.
      */
-    private long stage(Migration migration, CheckClaim claim) {
+    private long stage(Migration migration, List<String> keys, CheckClaim claim) {
         return WorkspaceScope.call(migration.firmWorkspaceId(), () -> {
             transactions.executeWithoutResult(status -> {
                 requireClaim(claim);
+                requireFirmLive(migration);
                 staged.deleteAll(migration.firmWorkspaceId(), migration.id());
             });
             List<StagedRecordDraft> batch = new ArrayList<>(STAGING_BATCH);
             long[] count = {0};
-            validator.forEachRecord(open(migration, claim), (entity, line, record) -> {
+            validator.forEachRecord(open(migration, keys, claim), (entity, line, record) -> {
                 batch.add(new StagedRecordDraft(entity, record.path("id").asString(), line,
                         withoutNul(record).toString()));
                 if (batch.size() == STAGING_BATCH) {
@@ -109,6 +118,7 @@ public class MigrationBundleCheck {
         batch.clear();
         transactions.executeWithoutResult(status -> {
             requireClaim(claim);
+            requireFirmLive(migration);
             staged.insert(migration.firmWorkspaceId(), migration.id(), records);
         });
         return records.size();
@@ -117,6 +127,17 @@ public class MigrationBundleCheck {
     private void requireClaim(CheckClaim claim) {
         if (!migrations.touchCheck(claim)) {
             throw new ClaimLost();
+        }
+    }
+
+    /**
+     * Inside a staging transaction this holds the firm's row, so a deletion or the purge's claim waits for the batch
+     * rather than letting people's records land in a workspace on its way out. Outside one it opens its own.
+     */
+    private void requireFirmLive(Migration migration) {
+        Boolean live = transactions.execute(status -> firms.isFirmStillLive(migration.firmWorkspaceId()));
+        if (!Boolean.TRUE.equals(live)) {
+            throw new FirmGone();
         }
     }
 
@@ -139,14 +160,14 @@ public class MigrationBundleCheck {
         return node;
     }
 
-    private String sha256Of(Migration migration, CheckClaim claim) {
+    private String sha256Of(Migration migration, List<String> keys, CheckClaim claim) {
         MessageDigest digest;
         try {
             digest = MessageDigest.getInstance("SHA-256");
         } catch (NoSuchAlgorithmException unavailable) {
             throw new IllegalStateException(unavailable);
         }
-        try (SeekableByteChannel channel = open(migration, claim)) {
+        try (SeekableByteChannel channel = open(migration, keys, claim)) {
             ByteBuffer buffer = ByteBuffer.allocate(64 * 1024);
             while (channel.read(buffer) != -1) {
                 buffer.flip();
@@ -160,11 +181,7 @@ public class MigrationBundleCheck {
     }
 
     /** Every part fetched touches the claim: the reads are what take a large bundle's time. */
-    private SeekableByteChannel open(Migration migration, CheckClaim claim) {
-        int partCount = parts.sizesInOrder(migration.id()).size();
-        List<String> keys = IntStream.range(0, partCount)
-                .mapToObj(part -> migration.partKey(claim.uploadId(), part))
-                .toList();
+    private SeekableByteChannel open(Migration migration, List<String> keys, CheckClaim claim) {
         return new StoredBundleChannel(store, keys, MigrationSettings.PART_SIZE_BYTES, migration.bundleSizeBytes(),
                 () -> requireClaim(claim));
     }
@@ -177,6 +194,14 @@ public class MigrationBundleCheck {
     private static final class ClaimLost extends RuntimeException {
 
         ClaimLost() {
+            super(null, null, false, false);
+        }
+    }
+
+    /** The firm's workspace was deleted or purged: nothing more of its people is staged. */
+    private static final class FirmGone extends RuntimeException {
+
+        FirmGone() {
             super(null, null, false, false);
         }
     }

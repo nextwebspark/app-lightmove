@@ -6,15 +6,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.core.config.MigrationSettings;
+import app.lightmove.api.core.storage.service.DocumentStore;
 import app.lightmove.api.core.tenant.WorkspaceScope;
 import app.lightmove.api.migration.model.CheckClaim;
 import app.lightmove.api.migration.service.MigrationBundleCheck;
 import app.lightmove.api.migration.service.MigrationCheckWorker;
 import app.lightmove.api.positiontemplate.PositionTemplateFlowSupport;
+import app.lightmove.api.workspace.service.WorkspacePurge;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
@@ -41,6 +45,8 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
 
     @Autowired MigrationCheckWorker worker;
     @Autowired MigrationBundleCheck check;
+    @Autowired DocumentStore store;
+    @Autowired WorkspacePurge purge;
     @Autowired JdbcTemplate app;
 
     @Test
@@ -114,9 +120,6 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
         byte[] bundle = bundle(MigrationSettings.PART_SIZE_BYTES + 1024);
 
         String uploadId = uploadBundle(platform, migrationId, bundle);
-        assertThat(getJson(platform, MIGRATIONS + "/" + migrationId).get("bundleState").asString())
-                .isEqualTo("QUEUED");
-        expectRefused(409, "MIGRATION_CHECK_RUNNING", startUpload(platform, migrationId, "again.zip", 10));
 
         JsonNode checked = checked(platform, migrationId);
         assertThat(checked.get("bundleState").asString()).isEqualTo("PASSED");
@@ -173,6 +176,9 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
         Firm firm = firm("Stale Claim Partners", "stale");
         String migrationId = create(platform, workspaceIdOf(firm.email())).get("id").asString();
         uploadBundle(platform, migrationId, bundle(1024));
+        assertThat(checked(platform, migrationId).get("bundleState").asString()).isEqualTo("PASSED");
+        long staged = count("SELECT count(*) FROM app_lm_migration_staged_record WHERE migration_id = '"
+                + migrationId + "'");
         CheckClaim stale = claimOnly(migrationId);
         // Another instance takes it as stale: the attempt moves on.
         db.update("UPDATE app_lm_migration SET check_attempts = check_attempts + 1 WHERE id = ?::uuid", migrationId);
@@ -182,7 +188,75 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(db.queryForObject("SELECT bundle_state FROM app_lm_migration WHERE id = ?::uuid", String.class,
                 migrationId)).isEqualTo("CHECKING");
         assertThat(count("SELECT count(*) FROM app_lm_migration_staged_record WHERE migration_id = '" + migrationId
+                + "'")).as("nothing deleted, nothing added").isEqualTo(staged);
+    }
+
+    @Test
+    @DisplayName("while a bundle waits for its check no new upload starts, and a part sent after the finish is refused "
+            + "and changes nothing the check reads")
+    void aFinishedUploadNeverChanges() throws Exception {
+        String platform = superAdmin();
+        Firm firm = firm("Settled Bytes Partners", "settled");
+        String migrationId = create(platform, workspaceIdOf(firm.email())).get("id").asString();
+        byte[] bundle = bundle(1024);
+        String uploadId = uploadBundle(platform, migrationId, bundle);
+        checked(platform, migrationId);
+        String recorded = db.queryForObject("SELECT storage_key FROM app_lm_migration_part WHERE migration_id = ?::uuid"
+                + " AND part_number = 0", String.class, migrationId);
+        // Held as queued with no wake, as a check waiting its turn is.
+        db.update("UPDATE app_lm_migration SET bundle_state = 'QUEUED' WHERE id = ?::uuid", migrationId);
+
+        expectRefused(409, "MIGRATION_CHECK_RUNNING", startUpload(platform, migrationId, "again.zip", 10));
+        byte[] other = Arrays.copyOf(bundle, bundle.length);
+        other[0] ^= 1;
+        expectRefused(409, "MIGRATION_UPLOAD_NOT_OPEN", putPart(platform, migrationId, uploadId, 0, other));
+
+        assertThat(db.queryForObject("SELECT storage_key FROM app_lm_migration_part WHERE migration_id = ?::uuid"
+                + " AND part_number = 0", String.class, migrationId)).isEqualTo(recorded);
+        try (InputStream stored = store.open(recorded)) {
+            assertThat(stored.readAllBytes()).isEqualTo(bundle);
+        }
+        db.update("UPDATE app_lm_migration SET bundle_state = 'PASSED' WHERE id = ?::uuid", migrationId);
+    }
+
+    @Test
+    @DisplayName("a firm deleted before its check stages none of its people, and the check ends failed")
+    void aDeletedFirmGetsNothingStaged() throws Exception {
+        String platform = superAdmin();
+        Firm firm = firm("Leaving Search Partners", "leaving");
+        String firmId = workspaceIdOf(firm.email());
+        String migrationId = create(platform, firmId).get("id").asString();
+        byte[] bundle = bundle(1024);
+        JsonNode started = expect(201, startUpload(platform, migrationId, "export.zip", bundle.length));
+        String uploadId = started.get("uploadId").asString();
+        expect(204, putPart(platform, migrationId, uploadId, 0, bundle));
+        db.update("UPDATE app_lm_workspace SET status = 'DELETED', deleted_at = now(), "
+                + "purge_after = now() + interval '30 days' WHERE id = ?::uuid", firmId);
+
+        expect(204, finish(platform, migrationId, uploadId));
+
+        assertThat(checked(platform, migrationId).get("bundleState").asString()).isEqualTo("FAILED");
+        assertThat(count("SELECT count(*) FROM app_lm_migration_staged_record WHERE migration_id = '" + migrationId
                 + "'")).isZero();
+        expectRefused(409, "MIGRATION_FIRM_NOT_ELIGIBLE", startUpload(platform, migrationId, "again.zip", 10));
+    }
+
+    @Test
+    @DisplayName("a firm's purge takes its sandbox with it, which no foreign key's cascade would")
+    void theFirmsPurgeTakesItsSandbox() throws Exception {
+        String platform = superAdmin();
+        Firm firm = firm("Closing Search Partners", "closing");
+        String firmId = workspaceIdOf(firm.email());
+        String sandboxId = create(platform, firmId).get("sandboxWorkspaceId").asString();
+        db.update("UPDATE app_lm_workspace SET status = 'DELETED', deleted_at = now() - interval '31 days', "
+                + "purge_after = now() - interval '1 day' WHERE id = ?::uuid", firmId);
+
+        purge.purgeDueAt(Instant.now());
+
+        assertThat(db.queryForObject("SELECT purged_at IS NOT NULL FROM app_lm_workspace WHERE id = ?::uuid",
+                Boolean.class, firmId)).isTrue();
+        assertThat(db.queryForObject("SELECT status || ' ' || (purged_at IS NOT NULL) FROM app_lm_workspace "
+                + "WHERE id = ?::uuid", String.class, sandboxId)).isEqualTo("DELETED true");
     }
 
     @Test
@@ -245,14 +319,15 @@ class MigrationConsoleIntegrationTest extends PositionTemplateFlowSupport {
                 row.getObject("bundle_upload_id", UUID.class)), migrationId);
     }
 
-    /** Every queued bundle of the suite is checked oldest first, one a tick, so this one may wait behind others. */
+    /** The finish wakes the worker after commit; this waits for its thread, which checks the oldest bundle first. */
     private JsonNode checked(String platform, String migrationId) throws Exception {
-        for (int tick = 0; tick < 20; tick++) {
+        for (int wait = 0; wait < 300; wait++) {
             JsonNode migration = getJson(platform, MIGRATIONS + "/" + migrationId);
             if (!List.of("QUEUED", "CHECKING").contains(migration.get("bundleState").asString())) {
                 return migration;
             }
-            worker.checkNext();
+            worker.wake();
+            Thread.sleep(100);
         }
         return getJson(platform, MIGRATIONS + "/" + migrationId);
     }

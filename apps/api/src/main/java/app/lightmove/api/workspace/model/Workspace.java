@@ -146,7 +146,7 @@ public class Workspace extends BaseEntity {
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
-    /** The firm's live workspace, on a migration's sandbox (V265); null on every other. */
+    /** The firm's live workspace, on a migration's sandbox (V266); null on every other. */
     @Column(name = "sandbox_for", updatable = false)
     private UUID sandboxFor;
 
