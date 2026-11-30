@@ -79,8 +79,9 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       {older > 0 && (
         <p className="mt-1.5 font-mono text-meta text-u-text3">
           {older === 1
-            ? "1 person was last told under an older version."
-            : `${older} people were last told under an older version.`}
+            ? "1 person was last told under an older version, or before the first."
+            : `${older} people were last told under an older version, or before the first.`}{" "}
+          Find them in Candidates → Show → On an older notice.
         </p>
       )}
       {publishing ? (

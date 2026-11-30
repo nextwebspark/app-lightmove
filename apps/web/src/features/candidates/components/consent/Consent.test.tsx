@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../../components/ui/Toast";
 import { formatInstantDate } from "../../../../lib/datetime";
 import type { CandidatePrivacySettings } from "../../api/candidatePrivacyApi";
+import * as documentsApi from "../../api/documentsApi";
 import * as poolApi from "../../api/poolApi";
 import type { PersonConsent, PersonRecord } from "../../api/types";
 import { PersonPrivacySection } from "../pool/PersonPrivacySection";
@@ -15,6 +16,10 @@ import { RequestConsentDialog } from "./RequestConsentDialog";
 
 // An agency workspace, so the client is called a client (useWorkspaceVocabulary).
 vi.mock("../../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { workspace: { mode: "AGENCY" } } }) }));
+vi.mock("../../api/documentsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../api/documentsApi")>()),
+  uploadDocument: vi.fn(),
+}));
 vi.mock("../../api/poolApi", async (importOriginal) => ({
   ...(await importOriginal<typeof poolApi>()),
   requestConsent: vi.fn(),
@@ -321,6 +326,31 @@ describe("Record an answer", () => {
       }),
     );
     expect(onRecorded).toHaveBeenCalledWith(recorded);
+  });
+
+  it("files the evidence once, and a retry after a refused record reuses it", async () => {
+    vi.mocked(documentsApi.uploadDocument).mockClear();
+    vi.mocked(poolApi.recordConsent).mockReset();
+    vi.mocked(documentsApi.uploadDocument).mockResolvedValue({
+      outcome: "created",
+      document: { id: "doc-1" } as Awaited<ReturnType<typeof documentsApi.uploadDocument>>["document"],
+    });
+    vi.mocked(poolApi.recordConsent).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(personWith([]));
+    const user = userEvent.setup();
+    renderWith(
+      <RecordConsentDialog person={personWith([])} keepOnFileMonths={24} noticeVersion={null} onClose={vi.fn()} onRecorded={vi.fn()} />,
+    );
+
+    await user.selectOptions(screen.getByLabelText(/^Purpose/), "keep_on_file");
+    await user.click(screen.getByRole("radio", { name: "A file" }));
+    await user.upload(screen.getByLabelText("Evidence file"), new File(["%PDF"], "consent.pdf", { type: "application/pdf" }));
+    await user.click(screen.getByRole("button", { name: "Record answer" }));
+    await waitFor(() => expect(poolApi.recordConsent).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole("button", { name: "Record answer" }));
+    await waitFor(() => expect(poolApi.recordConsent).toHaveBeenCalledTimes(2));
+
+    expect(documentsApi.uploadDocument).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(poolApi.recordConsent).mock.calls[1][1]).toMatchObject({ evidence: { documentId: "doc-1" } });
   });
 
   it("records a decline to keep them on file, with nothing attached", async () => {
