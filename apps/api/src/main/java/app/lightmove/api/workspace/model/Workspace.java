@@ -41,6 +41,8 @@ public class Workspace extends BaseEntity {
 
     public static final int DEFAULT_RECENTLY_APPROACHED_DAYS = 90;
     public static final int MAX_RECENTLY_APPROACHED_DAYS = 365;
+    public static final String SANDBOX_SUFFIX = " (sandbox)";
+    private static final int MAX_SANDBOX_FIRM_NAME = 160 - SANDBOX_SUFFIX.length();
 
     @Setter
     @Column(nullable = false, length = 160)
@@ -144,6 +146,10 @@ public class Workspace extends BaseEntity {
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
+    /** The firm's live workspace, on a migration's sandbox (V266); null on every other. */
+    @Column(name = "sandbox_for", updatable = false)
+    private UUID sandboxFor;
+
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
@@ -188,6 +194,23 @@ public class Workspace extends BaseEntity {
         workspace.persona = HiringPersona.seededFrom(seedOf(company));
         workspace.defaultCurrency = Currencies.startingCurrencyFor(company == null ? null : company.country());
         return workspace;
+    }
+
+    /**
+     * A migration's sandbox: the firm's name, domain, mode and company, founded by the migration's own account. It
+     * holds the dry run's data alone, and the firm's reviewers are invited into it.
+     */
+    public static Workspace sandboxOf(Workspace firm, String slug, UUID foundedBy) {
+        String name = firm.name.length() > MAX_SANDBOX_FIRM_NAME
+                ? firm.name.substring(0, MAX_SANDBOX_FIRM_NAME).strip() : firm.name;
+        Workspace sandbox = create(name + SANDBOX_SUFFIX, slug, firm.emailDomain, foundedBy, firm.mode,
+                firm.getCompany());
+        sandbox.sandboxFor = firm.getId();
+        return sandbox;
+    }
+
+    public boolean isSandbox() {
+        return sandboxFor != null;
     }
 
     /** Only as the workspace is founded: a new version of the agreement asks the workspaces created after it. */

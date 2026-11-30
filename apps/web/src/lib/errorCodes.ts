@@ -52,6 +52,12 @@ export type ApiErrorCode =
   | "EVAL_JUDGE_CHECK_IN_PROGRESS"
   | "PLATFORM_SETTING_NOT_CHANGED"
   | "SUBPROCESSOR_NOTICE_CLOSED"
+  | "MIGRATION_FIRM_NOT_ELIGIBLE"
+  | "MIGRATION_UPLOAD_NOT_OPEN"
+  | "MIGRATION_BUNDLE_TOO_LARGE"
+  | "MIGRATION_PART_INVALID"
+  | "MIGRATION_UPLOAD_INCOMPLETE"
+  | "MIGRATION_CHECK_RUNNING"
   | "ACCOUNT_SIGN_IN_AGAIN"
   | "ACCOUNT_HANDOVER_REQUIRED"
   | "SESSION_NOT_FOUND"
@@ -350,6 +356,12 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   EVAL_JUDGE_CHECK_IN_PROGRESS: "The judge is being checked already.",
   PLATFORM_SETTING_NOT_CHANGED: "That value is already on its default.",
   SUBPROCESSOR_NOTICE_CLOSED: "This change has already taken effect, so it can no longer be objected to.",
+  MIGRATION_FIRM_NOT_ELIGIBLE: "That workspace cannot take a migration.",
+  MIGRATION_UPLOAD_NOT_OPEN: "This upload is no longer open. Choose the file again.",
+  MIGRATION_BUNDLE_TOO_LARGE: "That file is larger than a migration takes.",
+  MIGRATION_PART_INVALID: "Part of the file did not arrive whole. Choose the file again.",
+  MIGRATION_UPLOAD_INCOMPLETE: "Some of the file has not arrived. Choose the file again.",
+  MIGRATION_CHECK_RUNNING: "The file is being checked. Upload another once the check is done.",
   ACCOUNT_SIGN_IN_AGAIN: "Sign in again to show it's you, then delete your account within 10 minutes.",
   ACCOUNT_HANDOVER_REQUIRED: "Hand over the workspaces and positions only you run first.",
   SESSION_NOT_FOUND: "That session has already ended.",

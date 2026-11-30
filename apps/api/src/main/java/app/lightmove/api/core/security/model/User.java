@@ -178,6 +178,16 @@ public class User extends BaseEntity {
         return user;
     }
 
+    /**
+     * A migration's own account (docs/data-migration.md, "Who writes into a customer's workspace"): what its loaded
+     * rows name where the source names nobody. Like a key's, it cannot sign in and holds no membership.
+     */
+    public static User serviceAccountForMigration(String migrationRef) {
+        User user = serviceAccountFor(migrationRef);
+        user.fullName = "Uncava migration " + migrationRef;
+        return user;
+    }
+
     public boolean isServiceAccount() {
         return kind == UserKind.SERVICE;
     }

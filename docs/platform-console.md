@@ -5,10 +5,13 @@ need a release: a sourcing limit, the text and model of an AI prompt. A change i
 seconds, is recorded with who made it and why, and can be put back.
 
 It sits **above every tenant and inside none**. No screen, Try it, eval case or count reads a workspace's people,
-notes or documents, and every table it adds is a platform table with no `workspace_id` — but one. A workspace's
+notes or documents, and every table it adds is a platform table with no `workspace_id` — but two. A workspace's
 objection to a sub-processor change (`app_lm_subprocessor_objection`, and who was emailed about it) is a tenant table:
 it is the customer's correspondence about the contract, never people data, and the console reads it one workspace at
 a time, each named by V248's resolver and read inside that workspace's own scope ([Sub-processors](#sub-processors)).
+A migration's staged records (`app_lm_migration_staged_record`) are the firm's own export, staged under its
+workspace with forced RLS and read only inside its scope; the console shows their counts and problem codes, never a
+record ([Migrations](#migrations)).
 
 | Screen | Route | What it changes | Detail |
 |---|---|---|---|
@@ -17,17 +20,18 @@ a time, each named by V248's resolver and read inside that workspace's own scope
 | Prompts | `/platform/prompts` | Each AI prompt's text, model and generation settings, as versions | [Prompts](#prompts) |
 | Evals | `/platform/evals` | Nothing that serves: datasets, runs and the check before a version goes live | [Evals](#evals) |
 | Sub-processors | `/platform/subprocessors` | Announces a new sub-processor to every workspace's admins, 30 days ahead; reads their objections | [Sub-processors](#sub-processors) |
+| Migrations | `/platform/migrations` | A firm's data brought in from another system: its sandbox, its export's upload and check | [Migrations](#migrations) |
 
 The call path every prompt goes through is `docs/llm-guardrails.md`. The second factor is
-`docs/security/platform-two-factor.md`. Tables are in `docs/architecture/database.md` (V57, V234 to V243, V248).
+`docs/security/platform-two-factor.md`. Tables are in `docs/architecture/database.md` (V57, V234 to V243, V248, V266).
 
 ## Who gets in
 
 - **The role is `SUPER_ADMIN`** (V57), granted only by `ops/cloudsql/grant-platform-role.sh <email>`, never by the
   application, and never carried in the JWT: every check re-reads the database.
-- **Nine platform actions** hang off it: `TEMPLATE_LIBRARY_MANAGE`, `CREDIT_GRANT`, `SUBSCRIPTION_MANAGE`,
+- **Ten platform actions** hang off it: `TEMPLATE_LIBRARY_MANAGE`, `CREDIT_GRANT`, `SUBSCRIPTION_MANAGE`,
   `WORKSPACE_LIFECYCLE_MANAGE`, `PROMPT_MANAGE`, `PROMPT_PROMOTE`, `EVAL_RUN`, `PLATFORM_SETTINGS_MANAGE`,
-  `SUBPROCESSOR_NOTICE_MANAGE`.
+  `SUBPROCESSOR_NOTICE_MANAGE`, `MIGRATION_MANAGE`.
   `RbacCatalogTest` keeps the enum and the seeded rows in step.
 - **Everyone else is told 404, on every route.** A workspace admin's `WORKSPACE_MANAGE` opens none of it. Two
   guards make that true:
@@ -44,7 +48,7 @@ The call path every prompt goes through is `docs/llm-guardrails.md`. The second 
   action, and the `/platform` chunk is lazy, so tenant users never download it; the server refuses regardless.
 - **Two-factor.** With `lightmove.platform.require-two-factor` on, a super admin without a factor is answered
   `PLATFORM_TWO_FACTOR_REQUIRED` and shown Set up two-factor. High-impact acts (a sub-processor change published, a variable change or reset, a
-  prompt put live or rolled back, a credit grant, an invoiced subscription) also need a code entered within the
+  prompt put live or rolled back, a credit grant, an invoiced subscription, a firm's export uploaded) also need a code entered within the
   last ten minutes (`PLATFORM_STEP_UP_REQUIRED`, the Confirm it's you dialog).
 
 ## Variables
@@ -139,9 +143,24 @@ F7). The customer side is Settings → Data & retention's Sub-processor changes;
   workspaces holding one, and each is read in its own `WorkspaceScope`: the workspace's name, the admin who last wrote
   it, the reason and when. The console reads nothing else of any workspace.
 
+## Migrations
+
+`migration`; V266. Screens: Platform → Migrations, one migration's stepper, New migration. The flow, the upload in
+parts and the check are [migration-console.md](migration-console.md); the plan is
+[data-migration.md](data-migration.md).
+
+- **New migration** (`POST /api/v1/platform/migrations`, `MIGRATION_MANAGE`): the firm's workspace, picked from
+  `GET …/firms` (every live workspace, never a sandbox, searched as it is typed), the source system and a label. It makes the migration's own
+  service account and founds its sandbox; audited `MIGRATION_CREATED`.
+- **Upload** (`POST …/{id}/uploads`, `MIGRATION_MANAGE` and a fresh code: the file holds the firm's people), then
+  `PUT …/uploads/{uploadId}/parts/{n}` and `POST …/uploads/{uploadId}/finish`, audited `MIGRATION_BUNDLE_UPLOADED`.
+- **Check**: `MigrationCheckWorker` validates the bundle where it is stored and stages its records under the firm's
+  workspace. The page shows the counts and the first 500 problems by file, line, record id and field.
+
 ## Nothing outside the database
 
-Every piece of state the console adds is a Postgres table: versions, the label and its moves, overrides and their
+Every piece of state the console adds is a Postgres table, but a migration's uploaded export, which is the firm's
+document and is stored with its other documents under `ws/{id}/`: versions, the label and its moves, overrides and their
 history, datasets, runs, results, the daily counts, the step-up timestamp. Nothing is written to a bucket, Secret
 Manager or BigQuery, and no screen reads its answer back from Cloud Logging or from a Vertex call label. What
 stays in code or yml is configuration: the model catalogue, the variables allowlist, the gate tolerances, the

@@ -9,15 +9,19 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.HexFormat;
@@ -25,9 +29,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
-import java.util.zip.ZipFile;
+import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
@@ -40,7 +44,8 @@ import tools.jackson.databind.json.JsonMapper;
  * the manifest, every record's fields, every id unique within its entity, every reference resolving, and every
  * attachment present with the size and SHA-256 its records state. Reads the zip in place and extracts nothing. Two
  * passes, so memory holds the ids rather than the references: the first checks fields and collects ids, the second
- * resolves references.
+ * resolves references. The zip is read through a seekable channel, so a bundle is checked where it is stored
+ * ({@link StoredBundleChannel}) without an instance holding it.
  */
 @Component
 public class BundleValidator {
@@ -57,27 +62,85 @@ public class BundleValidator {
     private final BundleSchema schema = BundleSchema.load(json);
 
     public BundleReport validate(Path bundle) {
+        try {
+            return validate(Files.newByteChannel(bundle, StandardOpenOption.READ), bundle.getFileName().toString());
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException("The bundle could not be read", unreadable);
+        }
+    }
+
+    /** Closes the channel. {@code name} is what a problem with the zip as a whole names. */
+    public BundleReport validate(SeekableByteChannel bundle, String name) {
         Problems problems = new Problems();
-        try (ZipFile zip = new ZipFile(bundle.toFile(), StandardCharsets.UTF_8)) {
+        try (ZipFile zip = open(bundle)) {
             return validate(zip, problems);
         } catch (ZipException notZip) {
-            problems.add(new BundleProblem(bundle.getFileName().toString(), 0, null, BundleProblemCode.NOT_A_BUNDLE,
-                    null));
+            problems.add(new BundleProblem(name, 0, null, BundleProblemCode.NOT_A_BUNDLE, null));
             return problems.report(null, Map.of());
         } catch (IOException unreadable) {
             throw new UncheckedIOException("The bundle could not be read", unreadable);
         }
     }
 
+    /** What a sink is handed for each record of a bundle. */
+    public interface RecordSink {
+        void accept(String entity, long line, JsonNode record);
+    }
+
+    /**
+     * Every record of a bundle {@link #validate} passed, entity by entity in the manifest's order. Closes the channel.
+     * Asked of a bundle that did not pass, it hands over whatever it can read and skips the rest.
+     */
+    public void forEachRecord(SeekableByteChannel bundle, RecordSink sink) {
+        try (ZipFile zip = open(bundle)) {
+            ZipArchiveEntry manifestEntry = zip.getEntry(MANIFEST);
+            if (manifestEntry == null) {
+                return;
+            }
+            JsonNode manifest;
+            try (InputStream in = zip.getInputStream(manifestEntry)) {
+                manifest = json.readTree(in.readNBytes(MAX_MANIFEST_BYTES));
+            }
+            for (Map.Entry<String, JsonNode> entry : manifest.path("files").properties()) {
+                String path = entry.getValue().path("path").asString("");
+                if (!schema.entityNames().contains(entry.getKey()) || zip.getEntry(path) == null || isUnsafe(path)) {
+                    continue;
+                }
+                readRecords(zip, path, Problems.IGNORED, (record, line) -> sink.accept(entry.getKey(), line, record));
+            }
+        } catch (IOException unreadable) {
+            throw new UncheckedIOException("The bundle could not be read", unreadable);
+        }
+    }
+
+    /** @throws ZipException when the bytes are not a zip, which commons-compress reports wrapped in an IOException */
+    private static ZipFile open(SeekableByteChannel bundle) throws IOException {
+        try {
+            // Each entry's local header is read when the entry is, in order, not all of them as the zip opens: read in
+            // the central directory's order they can jump about a stored bundle and fetch a part for each.
+            return ZipFile.builder().setSeekableByteChannel(bundle).setCharset(StandardCharsets.UTF_8)
+                    .setIgnoreLocalFileHeader(true).get();
+        } catch (IOException | RuntimeException unopened) {
+            bundle.close();
+            for (Throwable cause = unopened; cause != null; cause = cause.getCause()) {
+                if (cause instanceof ZipException notZip) {
+                    throw notZip;
+                }
+            }
+            throw unopened;
+        }
+    }
+
     private BundleReport validate(ZipFile zip, Problems problems) throws IOException {
-        zip.stream().map(ZipEntry::getName).filter(BundleValidator::isUnsafe)
+        List<String> names = Collections.list(zip.getEntries()).stream().map(ZipArchiveEntry::getName).toList();
+        names.stream().filter(BundleValidator::isUnsafe)
                 .forEach(name -> problems.add(new BundleProblem(name, 0, null, BundleProblemCode.UNSAFE_PATH, null)));
         // A name the zip holds twice is two files to whoever streams it: one could pass here and the other be loaded.
         Set<String> entryNames = new HashSet<>();
-        zip.stream().map(ZipEntry::getName).filter(name -> !entryNames.add(name)).distinct()
+        names.stream().filter(name -> !entryNames.add(name)).distinct()
                 .forEach(name -> problems.add(new BundleProblem(name, 0, null, BundleProblemCode.DUPLICATE_ENTRY,
                         null)));
-        ZipEntry manifestEntry = zip.getEntry(MANIFEST);
+        ZipArchiveEntry manifestEntry = zip.getEntry(MANIFEST);
         if (manifestEntry == null) {
             problems.add(new BundleProblem(MANIFEST, 0, null, BundleProblemCode.MISSING_MANIFEST, null));
             return problems.report(null, Map.of());
@@ -206,9 +269,14 @@ public class BundleValidator {
 
     private static void checkAttachments(ZipFile zip, Map<String, Long> attachments, Problems problems)
             throws IOException {
-        for (Map.Entry<String, Long> attachment : attachments.entrySet()) {
+        // Read in the order they are stored: a bundle read where it is stored holds one part at a time, so reading
+        // out of order would fetch a part again for every file.
+        List<Map.Entry<String, Long>> ordered = attachments.entrySet().stream()
+                .sorted(Comparator.comparingLong(attachment -> storedAt(zip, attachment.getKey())))
+                .toList();
+        for (Map.Entry<String, Long> attachment : ordered) {
             String path = ATTACHMENTS + attachment.getKey();
-            ZipEntry entry = zip.getEntry(path);
+            ZipArchiveEntry entry = zip.getEntry(path);
             if (entry == null) {
                 problems.add(new BundleProblem(path, 0, null, BundleProblemCode.MISSING_ATTACHMENT, null));
                 continue;
@@ -236,6 +304,11 @@ public class BundleValidator {
                 problems.add(new BundleProblem(path, 0, null, BundleProblemCode.ATTACHMENT_CHECKSUM_MISMATCH, null));
             }
         }
+    }
+
+    private static long storedAt(ZipFile zip, String sha256) {
+        ZipArchiveEntry entry = zip.getEntry(ATTACHMENTS + sha256);
+        return entry == null ? Long.MAX_VALUE : entry.getLocalHeaderOffset();
     }
 
     private static @Nullable String idOf(JsonNode record) {

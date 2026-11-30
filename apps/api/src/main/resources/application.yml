@@ -832,6 +832,11 @@ lightmove:
     max-output-size: ${PDF_CONVERTER_MAX_OUTPUT_SIZE:30MB}
     max-concurrent-conversions: ${PDF_CONVERTER_MAX_CONCURRENT_CONVERSIONS:4}
 
+  # A firm's data migration (docs/migration-console.md); the rest of its settings default in MigrationSettings.
+  # check-tick is read by @Scheduled, which never sees a binding default, so it is spelled out here.
+  migration:
+    check-tick: ${MIGRATION_CHECK_TICK:30s}
+
   # The bell (epic #862). An assignment or a mention still unread after email-delay is emailed; the digest goes at
   # digest-hour in each person's own zone. The crons are UTC and spelled out: @Scheduled reads them.
   notifications:

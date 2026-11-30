@@ -68,7 +68,9 @@ Rules worth knowing:
 
 ## Validation
 
-`BundleValidator.validate(Path)` reads the zip in place, extracts nothing, and returns a `BundleReport`: the record
+`BundleValidator.validate` reads the zip in place, from a file or from any seekable channel (the console reads an
+uploaded bundle where it is stored, [migration-console.md](migration-console.md)), extracts nothing, and returns a
+`BundleReport`: the record
 count of each entity, the first 500 problems, and how many there were in all. A problem names the file, line, record
 id, field and a `BundleProblemCode`, **never the value**, because bundles hold personal data and a report is shown and
 logged. It checks:

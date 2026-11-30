@@ -134,6 +134,19 @@ public enum ErrorCode {
     SUBPROCESSOR_NOTICE_CLOSED(HttpStatus.CONFLICT,
             "This change has already taken effect, so it can no longer be objected to"),
 
+    MIGRATION_FIRM_NOT_ELIGIBLE(HttpStatus.CONFLICT, "That workspace cannot take a migration"),
+
+    MIGRATION_UPLOAD_NOT_OPEN(HttpStatus.CONFLICT, "This upload is no longer open. Choose the file again"),
+
+    MIGRATION_BUNDLE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "That file is larger than a migration takes"),
+
+    MIGRATION_PART_INVALID(HttpStatus.BAD_REQUEST, "Part of the file did not arrive whole. Choose the file again"),
+
+    MIGRATION_UPLOAD_INCOMPLETE(HttpStatus.CONFLICT, "Some of the file has not arrived. Choose the file again"),
+
+    /** A new upload while the last one is being checked: the check would stage a file that is no longer there. */
+    MIGRATION_CHECK_RUNNING(HttpStatus.CONFLICT, "The file is being checked. Upload another once the check is done"),
+
     /** Account deletion, by a person with no password: the proof is a sign-in moments ago, as for two-factor. */
     ACCOUNT_SIGN_IN_AGAIN(HttpStatus.CONFLICT, "Sign in again, then delete your account within 10 minutes"),
 
