@@ -1,4 +1,4 @@
-import type { MappingRow, MigrationMapping } from "../api/types";
+import type { MappingKind, MappingRow, MigrationMapping } from "../api/types";
 import { formatCount } from "./migrationLabels";
 
 export type MapTab = "fields" | "stages" | "people" | "tags";
@@ -64,3 +64,25 @@ export function choiceOf(value: string): { target: string; targetDetail: string 
   const detail = bar < 0 ? "" : value.slice(bar + 1);
   return { target, targetDetail: detail === "" ? null : detail };
 }
+
+/**
+ * A choice applied to the held mapping before the server answers, so a select never snaps back while it saves. The
+ * counts wait for the answer.
+ */
+export function withChoice(mapping: MigrationMapping, kind: MappingKind, sourceKey: string, target: string,
+  targetDetail: string | null): MigrationMapping {
+  const tab = TAB_OF_KIND[kind];
+  return {
+    ...mapping,
+    [tab]: mapping[tab].map((row) => (row.sourceKey === sourceKey ? { ...row, target, targetDetail } : row)),
+  };
+}
+
+/** A choice's answer carries no samples, so the ones already drawn are kept. */
+export function withSamplesKept(answer: MigrationMapping, held: MigrationMapping | undefined): MigrationMapping {
+  if (!held) return answer;
+  const samples = new Map(held.fields.map((row) => [row.sourceKey, row.samples]));
+  return { ...answer, fields: answer.fields.map((row) => ({ ...row, samples: samples.get(row.sourceKey) ?? row.samples })) };
+}
+
+const TAB_OF_KIND: Record<MappingKind, MapTab> = { FIELD: "fields", STAGE: "stages", USER: "people", TAG: "tags" };

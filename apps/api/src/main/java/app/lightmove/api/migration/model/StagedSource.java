@@ -12,6 +12,7 @@ public record StagedSource(
         List<StagedTag> tags,
         Map<String, Long> peopleByTag,
         List<SourceValueCount> fields,
+        int fieldsNotShown,
         Map<String, List<String>> fieldSamples
 ) {
 }

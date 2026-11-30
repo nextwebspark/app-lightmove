@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Repository;
 public class MigrationMappingRepository {
 
     private final JdbcClient jdbc;
+    private final JdbcTemplate batch;
 
     public List<MigrationMapping> findAll(UUID migrationId) {
         return jdbc.sql("""
@@ -34,20 +36,27 @@ public class MigrationMappingRepository {
                 .list();
     }
 
-    /** A proposal never replaces what is held, proposed or decided. */
+    /**
+     * Writes proposals in one batch. A proposal replaces another proposal, so it follows the firm's catalogue as it
+     * changes (a colleague who has since joined, a tag since made), but never an operator's answer.
+     */
     public void propose(UUID migrationId, List<MigrationMapping> proposals) {
-        for (MigrationMapping proposal : proposals) {
-            jdbc.sql("""
-                            INSERT INTO app_lm_migration_mapping (migration_id, kind, source_key, target, target_detail)
-                            VALUES (:migration, :kind, :key, :target, :detail)
-                            ON CONFLICT (migration_id, kind, source_key) DO NOTHING""")
-                    .param("migration", migrationId)
-                    .param("kind", proposal.kind().name())
-                    .param("key", proposal.sourceKey())
-                    .param("target", proposal.target())
-                    .param("detail", proposal.targetDetail())
-                    .update();
+        if (proposals.isEmpty()) {
+            return;
         }
+        batch.batchUpdate("""
+                        INSERT INTO app_lm_migration_mapping (migration_id, kind, source_key, target, target_detail)
+                        VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT (migration_id, kind, source_key)
+                        DO UPDATE SET target = EXCLUDED.target, target_detail = EXCLUDED.target_detail
+                         WHERE app_lm_migration_mapping.decided_at IS NULL""", proposals, proposals.size(),
+                (statement, proposal) -> {
+                    statement.setObject(1, migrationId);
+                    statement.setString(2, proposal.kind().name());
+                    statement.setString(3, proposal.sourceKey());
+                    statement.setString(4, proposal.target());
+                    statement.setString(5, proposal.targetDetail());
+                });
     }
 
     public void decide(UUID migrationId, MappingKind kind, String sourceKey, @Nullable String target,

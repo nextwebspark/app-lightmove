@@ -90,6 +90,12 @@ a new upload of a corrected export keeps them.
 | People | source user, with their notes and tasks | a member, a former colleague (F3), or nobody named (the migration's own account) | the member with the same address ("Matched by email"); else a former colleague |
 | Tags | source tag, with the people given it | one of the firm's tags, a new one, or none | the tag with the same label; else a new one |
 
+A proposal is kept until an operator answers, and follows the firm's catalogue until then: a colleague who has since
+joined, or a tag since made, is proposed on the next look. An operator's answer is never replaced. A field key longer
+than 300 characters, or blank, is not listed, and only the first 200 keys are (the rest are counted); like any field
+kept in the record, they travel with it. A tag given to no person waits for its home with companies and positions
+(Phase 6) and is not listed.
+
 A status or user with no answer, a status that offers reasons with none chosen, or an answer the firm no longer offers
 is left, and **the dry run waits on what is left**. A choice is checked against the firm's catalogue before it is kept,
 and audited `MIGRATION_MAPPING_CHANGED` with its keys. A source user's address is read from staging to match and to

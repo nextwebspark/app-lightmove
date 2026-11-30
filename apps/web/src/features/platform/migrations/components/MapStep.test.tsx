@@ -92,6 +92,32 @@ describe("The Map step", () => {
     expect(await within(table).findByRole("alert")).toHaveTextContent("That is not a choice this workspace offers.");
   });
 
+  it("shows a choice at once while it saves, rather than snapping back", async () => {
+    vi.mocked(migrationApi.decideMapping).mockReturnValue(new Promise(() => {}));
+    renderStep();
+    fireEvent.click(await screen.findByRole("tab", { name: /People/ }));
+
+    const select = within(screen.getByRole("table", { name: "People" })).getByLabelText("Leila Mansour in Uncava");
+    fireEvent.change(select, { target: { value: "UNNAMED|" } });
+
+    // The save never answers here: the select moves on the choice alone.
+    await waitFor(() => expect(select).toHaveValue("UNNAMED|"));
+  });
+
+  it("asks again where the held answer is one the workspace no longer offers", async () => {
+    vi.mocked(migrationApi.getMapping).mockResolvedValue(mappingFixture({
+      memberOptions: [{ userId: "user-omar", name: "Omar Said" }],
+      tagOptions: ["Passive"],
+    }));
+    renderStep();
+    fireEvent.click(await screen.findByRole("tab", { name: /People/ }));
+
+    expect(screen.getByLabelText("Yara Haddad in Uncava")).toHaveValue("");
+    expect(screen.getByLabelText("Yara Haddad in Uncava")).toHaveDisplayValue("Choose…");
+    fireEvent.click(screen.getByRole("tab", { name: /Tags/ }));
+    expect(screen.getByLabelText("Tag for Board ready")).toHaveDisplayValue("Choose…");
+  });
+
   it("puts a source tag onto one of the workspace's, a new one, or none", async () => {
     renderStep();
     fireEvent.click(await screen.findByRole("tab", { name: /Tags/ }));

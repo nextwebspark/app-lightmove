@@ -34,6 +34,10 @@ export const STEPS: readonly { key: StepKey; label: string; isBuilt: boolean }[]
   { key: "golive", label: "Go live", isBuilt: false },
 ];
 
+export function stepIndex(step: StepKey): number {
+  return STEPS.findIndex((option) => option.key === step);
+}
+
 /** The step a migration has reached: Upload until its file has arrived whole, Check until it passes, then Map. */
 export function currentStepOf(migration: Migration): StepKey {
   if (migration.bundleState === "NONE" || migration.bundleState === "UPLOADING") return "upload";

@@ -129,6 +129,31 @@ class MigrationMappingIntegrationTest extends MigrationFlowSupport {
         assertThat(row(again.get("people"), "u2").get("decidedByName").isNull()).isFalse();
     }
 
+    @Test
+    @DisplayName("a proposal follows the firm's catalogue as it changes, an operator's answer stays, and a field name "
+            + "too long to keep or a tag given to nobody is not listed")
+    void proposalsFollowTheCatalogueAndAnswersStay() throws Exception {
+        String platform = superAdmin();
+        Firm firm = firm("Growing Map Partners", "growing");
+        String migrationId = checkedMigration(platform, workspaceIdOf(firm.email()), firm.email());
+        String mapping = MIGRATIONS + "/" + migrationId + "/mapping";
+        JsonNode first = getJson(platform, mapping);
+        assertThat(row(first.get("tags"), "t2").get("target").asString()).isEqualTo("NEW");
+        expect(200, decide(platform, mapping, "TAG", "t1", "SKIP", null));
+
+        expect(201, postJson(firm.token(), "/api/v1/candidate-tags", """
+                {"label":"2019 Energy List"}"""));
+        expect(201, postJson(firm.token(), "/api/v1/candidate-tags", """
+                {"label":"Passive two"}"""));
+
+        JsonNode again = getJson(platform, mapping);
+        assertThat(row(again.get("tags"), "t2").get("target").asString()).isEqualTo("EXISTING");
+        assertThat(row(again.get("tags"), "t2").get("targetDetail").asString()).isEqualTo("2019 Energy List");
+        assertThat(row(again.get("tags"), "t1").get("target").asString()).as("the operator's").isEqualTo("SKIP");
+        assertThat(again.get("tags").findValuesAsString("sourceKey")).doesNotContain("t3");
+        assertThat(again.get("fields").findValuesAsString("sourceKey")).noneMatch(key -> key.length() > 300);
+    }
+
     private String checkedMigration(String platform, String firmId, String memberEmail) throws Exception {
         String migrationId = create(platform, firmId).get("id").asString();
         uploadBundle(platform, migrationId, bundle(memberEmail));
@@ -166,10 +191,10 @@ class MigrationMappingIntegrationTest extends MigrationFlowSupport {
                 {"id":"u2","name":"Leila Mansour","email":"leila@old-firm.example"}
                 """.formatted(memberEmail.toUpperCase()));
         files.put("person", """
-                {"id":"p1","full_name":"Khalid Al Harbi","extra":{"customText7":"Energy","Job Title":"CFO","Personal email":"khalid.alharbi@example.com"}}
+                {"id":"p1","full_name":"Khalid Al Harbi","extra":{"customText7":"Energy","Job Title":"CFO","Personal email":"khalid.alharbi@example.com","%s":"long"}}
                 {"id":"p2","full_name":"Fatima Al Mazrouei"}
                 {"id":"p3","full_name":"Rajesh Menon"}
-                """);
+                """.formatted("q".repeat(301)));
         files.put("position", """
                 {"id":"j1","title":"Chief Financial Officer"}
                 """);
@@ -185,6 +210,7 @@ class MigrationMappingIntegrationTest extends MigrationFlowSupport {
         files.put("tag", """
                 {"id":"t1","name":"passive"}
                 {"id":"t2","name":"2019 energy list"}
+                {"id":"t3","name":"Company only"}
                 """);
         files.put("tagging", """
                 {"id":"g1","tag_id":"t1","target_entity":"person","target_id":"p1"}

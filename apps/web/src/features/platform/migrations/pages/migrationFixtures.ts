@@ -75,6 +75,7 @@ export const mappingFixture = (overrides: Partial<MigrationMapping> = {}): Migra
   ],
   memberOptions: [{ userId: "user-yara", name: "Yara Haddad" }, { userId: "user-omar", name: "Omar Said" }],
   tagOptions: ["Board ready", "Passive"],
+  fieldsNotShown: 0,
   mapped: 7,
   total: 9,
   left: 2,

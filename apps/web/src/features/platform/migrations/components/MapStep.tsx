@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Children, useRef, useState, type ReactNode } from "react";
 import { Button, FormError, LinesSkeleton, Select } from "../../../../components/ui";
 import { cn } from "../../../../lib/cn";
 import { messageFor } from "../../../../lib/errorCodes";
@@ -18,6 +18,8 @@ import {
   tabCount,
   UNSET,
   UNSET_LABEL,
+  withChoice,
+  withSamplesKept,
 } from "../lib/mapLabels";
 import { formatCount, sourceLabel } from "../lib/migrationLabels";
 
@@ -38,20 +40,47 @@ export function MapStep({ migration }: { migration: Migration }) {
   const [refusals, setRefusals] = useState<Record<string, string>>({});
   const key = migrationApi.MIGRATION_MAPPING_KEY(migration.id);
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => migrationApi.getMapping(migration.id, signal) });
+  // Each choice is shown at once and saved behind it. Only the latest choice's answer is applied: an earlier one may
+  // land after it. Choices that overlapped, or one refused, are reconciled with one read once all have settled.
+  const latestChoice = useRef(0);
+  const inFlight = useRef(0);
+  const needsRead = useRef(false);
   const decide = useMutation({
-    mutationFn: (choice: MappingChoice) => migrationApi.decideMapping(migration.id, choice),
-    onSuccess: (mapping, choice) => {
-      queryClient.setQueryData(key, mapping);
+    mutationFn: ({ choice }: { choice: MappingChoice; sequence: number }) =>
+      migrationApi.decideMapping(migration.id, choice),
+    onMutate: ({ choice }) => {
+      inFlight.current += 1;
+      if (inFlight.current > 1) needsRead.current = true;
+      queryClient.setQueryData<MigrationMapping>(key, (held) => held && withChoice(held, choice.kind, choice.sourceKey,
+        choice.target, choice.targetDetail ?? null));
+    },
+    onSuccess: (answer, { choice, sequence }) => {
+      if (sequence === latestChoice.current) {
+        queryClient.setQueryData<MigrationMapping>(key, (held) => withSamplesKept(answer, held));
+      }
       setRefusals((held) => without(held, refusalKey(choice)));
     },
-    onError: (error, choice) => setRefusals((held) => ({ ...held, [refusalKey(choice)]: messageFor(error) })),
+    onError: (error, { choice }) => {
+      needsRead.current = true;
+      setRefusals((held) => ({ ...held, [refusalKey(choice)]: messageFor(error) }));
+    },
+    onSettled: () => {
+      inFlight.current -= 1;
+      if (inFlight.current === 0 && needsRead.current) {
+        needsRead.current = false;
+        void queryClient.invalidateQueries({ queryKey: key });
+      }
+    },
   });
 
   if (query.isPending) return <LinesSkeleton lines={6} />;
   if (query.isError) return <FormError message={messageFor(query.error)} />;
   const mapping = query.data;
   const source = sourceLabel(migration.source);
-  const choose = (choice: MappingChoice) => decide.mutate(choice);
+  const choose = (choice: MappingChoice) => {
+    latestChoice.current += 1;
+    decide.mutate({ choice, sequence: latestChoice.current });
+  };
   const refusalOf = (kind: MappingChoice["kind"], row: MappingRow) => refusals[`${kind}:${row.sourceKey}`];
 
   return (
@@ -64,9 +93,11 @@ export function MapStep({ migration }: { migration: Migration }) {
             return (
               <button
                 key={option.key}
+                id={`map-tab-${option.key}`}
                 type="button"
                 role="tab"
                 aria-selected={isOpen}
+                aria-controls="map-panel"
                 onClick={() => setTab(option.key)}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-note font-medium",
@@ -89,9 +120,13 @@ export function MapStep({ migration }: { migration: Migration }) {
         </span>
       </div>
 
+      <div role="tabpanel" id="map-panel" aria-labelledby={`map-tab-${tab}`}>
       {tab === "fields" && (
         <MapTable label="Fields" grid={FIELD_GRID} headings={[`Field in ${source}`, "Comes in as"]}
-          footnote="A field you keep out still travels with the record, so nothing is lost; it can be given a home later.">
+          footnote={"A field you keep out still travels with the record, so nothing is lost; it can be given a home later."
+            + (mapping.fieldsNotShown > 0
+              ? ` ${formatCount(mapping.fieldsNotShown)} more ${mapping.fieldsNotShown === 1 ? "field is" : "fields are"} not listed and travel with their records.`
+              : "")}>
           {mapping.fields.map((row) => (
             <MapRow key={row.sourceKey} grid={FIELD_GRID} refusal={refusalOf("FIELD", row)}>
               <div className="min-w-0">
@@ -138,9 +173,9 @@ export function MapStep({ migration }: { migration: Migration }) {
               </div>
               <span className="text-note text-u-text2">{recordsLabel(row)}</span>
               <Select aria-label={`${row.label} in Uncava`} density="compact" invalid={row.left}
-                value={choiceValue(row)}
+                value={offered(row, peopleValues(mapping))}
                 onChange={(event) => choose({ kind: "USER", sourceKey: row.sourceKey, ...choiceOf(event.target.value) })}>
-                {row.target === null && <option value={UNSET}>{UNSET_LABEL}</option>}
+                {offered(row, peopleValues(mapping)) === UNSET && <option value={UNSET}>{UNSET_LABEL}</option>}
                 {mapping.memberOptions.map((member) => (
                   <option key={member.userId} value={`MEMBER|${member.userId}`}>{member.name} · member</option>
                 ))}
@@ -159,8 +194,9 @@ export function MapStep({ migration }: { migration: Migration }) {
               <span className="truncate text-body text-u-text">{row.label}</span>
               <span className="text-note text-u-text2">{formatCount(row.count)}</span>
               <Select aria-label={`Tag for ${row.label}`} density="compact" invalid={row.left}
-                value={choiceValue(row)}
+                value={offered(row, tagValues(mapping))}
                 onChange={(event) => choose({ kind: "TAG", sourceKey: row.sourceKey, ...choiceOf(event.target.value) })}>
+                {offered(row, tagValues(mapping)) === UNSET && <option value={UNSET}>{UNSET_LABEL}</option>}
                 {mapping.tagOptions.map((label) => (
                   <option key={label} value={`EXISTING|${label}`}>{label}</option>
                 ))}
@@ -171,8 +207,23 @@ export function MapStep({ migration }: { migration: Migration }) {
           ))}
         </MapTable>
       )}
+      </div>
     </div>
   );
+}
+
+/** The held choice if the firm still offers it; otherwise nothing, so the select says Choose… rather than another. */
+function offered(row: MappingRow, values: Set<string>): string {
+  const value = choiceValue(row);
+  return values.has(value) ? value : UNSET;
+}
+
+function peopleValues(mapping: MigrationMapping): Set<string> {
+  return new Set([...mapping.memberOptions.map((member) => `MEMBER|${member.userId}`), "FORMER_COLLEAGUE|", "UNNAMED|"]);
+}
+
+function tagValues(mapping: MigrationMapping): Set<string> {
+  return new Set([...mapping.tagOptions.map((label) => `EXISTING|${label}`), "NEW|", "SKIP|"]);
 }
 
 function StageRow({ row, mapping, refusal, onChoose }: {
@@ -183,6 +234,7 @@ function StageRow({ row, mapping, refusal, onChoose }: {
 }) {
   const status = mapping.stageOptions.flatMap((stage) => stage.statuses).find((option) => option.key === row.target);
   const reasons = status?.reasons ?? [];
+  const reason = reasons.find((option) => option.key === row.targetDetail);
   return (
     <MapRow grid={STAGE_GRID} refusal={refusal}>
       <span className="truncate text-body text-u-text">{row.label}</span>
@@ -200,11 +252,11 @@ function StageRow({ row, mapping, refusal, onChoose }: {
         ))}
       </Select>
       {reasons.length > 0 && status ? (
-        <Select aria-label={`Reason for ${row.label}`} density="compact" invalid={!row.targetDetail}
-          value={row.targetDetail ?? UNSET}
+        <Select aria-label={`Reason for ${row.label}`} density="compact" invalid={!reason}
+          value={reason ? reason.key : UNSET}
           onChange={(event) => onChoose({ kind: "STAGE", sourceKey: row.sourceKey, target: status.key,
             targetDetail: event.target.value })}>
-          {!row.targetDetail && <option value={UNSET}>{UNSET_LABEL}</option>}
+          {!reason && <option value={UNSET}>{UNSET_LABEL}</option>}
           {reasons.map((reason) => (
             <option key={reason.key} value={reason.key}>{reason.label}</option>
           ))}
@@ -221,7 +273,7 @@ function MapTable({ label, grid, headings, footnote, children }: {
   grid: string;
   headings: string[];
   footnote?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-2.5">
@@ -242,10 +294,14 @@ function MapTable({ label, grid, headings, footnote, children }: {
   );
 }
 
-function MapRow({ grid, refusal, children }: { grid: string; refusal: string | undefined; children: React.ReactNode }) {
+function MapRow({ grid, refusal, children }: { grid: string; refusal: string | undefined; children: ReactNode }) {
   return (
     <div role="row" className="border-b border-u-border py-2.5 last:border-b-0">
-      <div className={grid}>{children}</div>
+      <div className={grid}>
+        {Children.map(children, (cell) => (cell === null || cell === false ? null : (
+          <div role="cell" className="min-w-0">{cell}</div>
+        )))}
+      </div>
       {refusal && <div role="alert" className="px-4 pt-1.5 text-xs text-u-offlimits">{refusal}</div>}
     </div>
   );

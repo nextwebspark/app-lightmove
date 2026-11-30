@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -55,6 +56,8 @@ public class MigrationMappingService {
 
     static final int FIELD_KEYS = 200;
     static final int SAMPLES = 3;
+    /** As long as {@code app_lm_migration_mapping.source_key} keeps. */
+    static final int MAX_SOURCE_KEY = 300;
 
     private static final Map<ImportTargetField, FieldTarget> FIELD_MATCHES = Map.of(
             ImportTargetField.CANDIDATE_TITLE, FieldTarget.TITLE,
@@ -76,8 +79,8 @@ public class MigrationMappingService {
     public MigrationMappingResponse view(UUID migrationId) {
         Migration migration = requireChecked(migrationId);
         FirmCatalogue firm = catalogue.of(migration.firmWorkspaceId());
-        StagedSource source = read(migration);
-        mappings.propose(migrationId, proposals(source, firm));
+        StagedSource source = read(migration, true);
+        proposeWhatChanged(migrationId, source, firm);
         return responseOf(source, firm, held(migrationId));
     }
 
@@ -86,12 +89,13 @@ public class MigrationMappingService {
                                            HttpServletRequest httpRequest) {
         Migration migration = requireChecked(migrationId);
         FirmCatalogue firm = catalogue.of(migration.firmWorkspaceId());
-        StagedSource source = read(migration);
+        StagedSource source = read(migration, false);
         String detail = blankToNull(request.targetDetail());
         if (!sourceKeysOf(source, request.kind()).contains(request.sourceKey())
                 || !isOffered(request.kind(), request.target(), detail, firm)) {
             throw ApiException.of(ErrorCode.MIGRATION_MAPPING_INVALID);
         }
+        proposeWhatChanged(migrationId, source, firm);
         mappings.decide(migrationId, request.kind(), request.sourceKey(), request.target(), detail, operatorId);
         audit.event(PlatformEventType.MIGRATION_MAPPING_CHANGED)
                 .actor(operatorId)
@@ -113,21 +117,44 @@ public class MigrationMappingService {
         return migration;
     }
 
-    private StagedSource read(Migration migration) {
+    /**
+     * Samples are read for the page only: a choice is answered without them, as reading every person's fields again for
+     * one select would be the slowest thing the step does.
+     */
+    private StagedSource read(Migration migration, boolean withSamples) {
         UUID firm = migration.firmWorkspaceId();
         UUID id = migration.id();
         return WorkspaceScope.call(firm, () -> {
-            List<SourceValueCount> fields = staged.personExtraKeys(firm, id, FIELD_KEYS);
+            List<SourceValueCount> keys = staged.personExtraKeys(firm, id, MAX_SOURCE_KEY);
             Map<String, List<String>> samples = new LinkedHashMap<>();
-            for (SourceValueCount field : fields) {
-                samples.put(field.value(), staged.personExtraSamples(firm, id, field.value(), SAMPLES).stream()
-                        .map(SampleValues::shortened)
-                        .toList());
+            if (withSamples) {
+                staged.personExtraSamples(firm, id, SAMPLES).forEach((key, values) ->
+                        samples.put(key, values.stream().map(SampleValues::shortened).toList()));
             }
+            Map<String, Long> peopleByTag = staged.personTaggings(firm, id);
+            // A tag given to no person waits for its home (companies, positions: Phase 6) and has nothing to map.
+            List<StagedTag> personTags = staged.tags(firm, id).stream()
+                    .filter(tag -> peopleByTag.getOrDefault(tag.sourceId(), 0L) > 0)
+                    .toList();
             return new StagedSource(staged.candidacyStatuses(firm, id), staged.users(firm, id),
                     staged.countsBy(firm, id, "note", "author_id"), staged.countsBy(firm, id, "task", "assignee_id"),
-                    staged.tags(firm, id), staged.personTaggings(firm, id), fields, samples);
+                    personTags, peopleByTag, keys.stream().limit(FIELD_KEYS).toList(),
+                    Math.max(0, keys.size() - FIELD_KEYS), samples);
         });
+    }
+
+    /** Only what is new, or a proposal the firm's catalogue now answers otherwise: an operator's answer stays. */
+    private void proposeWhatChanged(UUID migrationId, StagedSource source, FirmCatalogue firm) {
+        Map<String, MigrationMapping> held = held(migrationId);
+        List<MigrationMapping> changed = proposals(source, firm).stream()
+                .filter(proposal -> {
+                    MigrationMapping current = held.get(key(proposal.kind(), proposal.sourceKey()));
+                    return current == null || (current.decidedAt() == null
+                            && !(Objects.equals(current.target(), proposal.target())
+                                    && Objects.equals(current.targetDetail(), proposal.targetDetail())));
+                })
+                .toList();
+        mappings.propose(migrationId, changed);
     }
 
     private List<MigrationMapping> proposals(StagedSource source, FirmCatalogue firm) {
@@ -232,7 +259,7 @@ public class MigrationMappingService {
                 .count();
         return new MigrationMappingResponse(fields, stages, people, tags, stageOptionsOf(firm),
                 firm.members().stream().map(member -> new MappingMemberOption(member.userId(), member.name())).toList(),
-                firm.tags(), total - left, total, left);
+                firm.tags(), source.fieldsNotShown(), total - left, total, left);
     }
 
     private static MappingRowResponse row(MappingKind kind, String sourceKey, String label, long count,

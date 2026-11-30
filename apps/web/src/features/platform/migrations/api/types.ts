@@ -149,6 +149,8 @@ export interface MigrationMapping {
   stageOptions: MappingStageOption[];
   memberOptions: MappingMemberOption[];
   tagOptions: string[];
+  /** Fields past the first 200, which still travel with their records. */
+  fieldsNotShown: number;
   mapped: number;
   total: number;
   left: number;

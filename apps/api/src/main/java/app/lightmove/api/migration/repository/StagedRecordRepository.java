@@ -4,6 +4,7 @@ import app.lightmove.api.migration.model.SourceValueCount;
 import app.lightmove.api.migration.model.StagedRecordDraft;
 import app.lightmove.api.migration.model.StagedTag;
 import app.lightmove.api.migration.model.StagedUser;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -68,7 +69,7 @@ public class StagedRecordRepository {
         return jdbc.query("""
                 SELECT source_id, payload ->> 'name' AS name, payload ->> 'email' AS email
                   FROM app_lm_migration_staged_record
-                 WHERE workspace_id = ? AND migration_id = ? AND entity = 'user'
+                 WHERE workspace_id = ? AND migration_id = ? AND entity = 'user' AND btrim(source_id) <> ''
                  ORDER BY lower(payload ->> 'name'), source_id""",
                 (row, index) -> new StagedUser(row.getString("source_id"), row.getString("name"),
                         row.getString("email")), workspaceId, migrationId);
@@ -88,7 +89,7 @@ public class StagedRecordRepository {
     public List<StagedTag> tags(UUID workspaceId, UUID migrationId) {
         return jdbc.query("""
                 SELECT source_id, payload ->> 'name' AS name FROM app_lm_migration_staged_record
-                 WHERE workspace_id = ? AND migration_id = ? AND entity = 'tag'
+                 WHERE workspace_id = ? AND migration_id = ? AND entity = 'tag' AND btrim(source_id) <> ''
                  ORDER BY lower(payload ->> 'name'), source_id""",
                 (row, index) -> new StagedTag(row.getString("source_id"), row.getString("name")), workspaceId,
                 migrationId);
@@ -106,23 +107,35 @@ public class StagedRecordRepository {
         return counts;
     }
 
-    /** Each key people's {@code extra} holds, with how many people hold it; the first {@code limit} by name. */
-    public List<SourceValueCount> personExtraKeys(UUID workspaceId, UUID migrationId, int limit) {
+    /**
+     * Each key people's {@code extra} holds, with how many people hold it. A blank key, or one longer than a mapping
+     * keeps ({@code maxLength}), is left out: it still travels with its record.
+     */
+    public List<SourceValueCount> personExtraKeys(UUID workspaceId, UUID migrationId, int maxLength) {
         return jdbc.query("""
                 SELECT key AS value, count(*) AS count
                   FROM app_lm_migration_staged_record, jsonb_object_keys(payload -> 'extra') AS key
                  WHERE workspace_id = ? AND migration_id = ? AND entity = 'person'
                    AND jsonb_typeof(payload -> 'extra') = 'object'
-                 GROUP BY key ORDER BY key LIMIT ?""", COUNTED, workspaceId, migrationId, limit);
+                   AND btrim(key) <> '' AND length(key) <= ?
+                 GROUP BY key ORDER BY key""", COUNTED, workspaceId, migrationId, maxLength);
     }
 
-    /** A few of the distinct values people hold under one {@code extra} key, as text. */
-    public List<String> personExtraSamples(UUID workspaceId, UUID migrationId, String key, int limit) {
-        return jdbc.queryForList("""
-                SELECT DISTINCT payload -> 'extra' ->> ? AS value FROM app_lm_migration_staged_record
-                 WHERE workspace_id = ? AND migration_id = ? AND entity = 'person'
-                   AND nullif(btrim(payload -> 'extra' ->> ?), '') IS NOT NULL
-                 ORDER BY 1 LIMIT ?""", String.class, key, workspaceId, migrationId, key, limit);
+    /** The first few distinct values, trimmed, people hold under each {@code extra} key: one pass for every key. */
+    public Map<String, List<String>> personExtraSamples(UUID workspaceId, UUID migrationId, int perKey) {
+        Map<String, List<String>> samples = new HashMap<>();
+        jdbc.query("""
+                SELECT key, value FROM (
+                    SELECT key, value, row_number() OVER (PARTITION BY key ORDER BY value) AS rank
+                      FROM (SELECT DISTINCT field.key, btrim(field.value) AS value
+                              FROM app_lm_migration_staged_record,
+                                   jsonb_each_text(payload -> 'extra') AS field
+                             WHERE workspace_id = ? AND migration_id = ? AND entity = 'person'
+                               AND jsonb_typeof(payload -> 'extra') = 'object'
+                               AND btrim(field.value) <> '') AS distinct_values) AS ranked
+                 WHERE rank <= ?""", (RowCallbackHandler) row -> samples
+                .computeIfAbsent(row.getString("key"), ignored -> new ArrayList<>())
+                .add(row.getString("value")), workspaceId, migrationId, perKey);
+        return samples;
     }
-
 }
