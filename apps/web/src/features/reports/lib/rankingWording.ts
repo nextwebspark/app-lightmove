@@ -16,15 +16,19 @@ import {
 
 /**
  * Every sentence the Ranking chapter says about its numbers, built from them alone — no model is asked, so each
- * claim is one the arithmetic makes. A panel's points read out of 10, as the scores do.
+ * claim is one the arithmetic makes. Every figure reads whole, as the drawer's Assessment tab does (#1469), and a lead
+ * is the difference of the two whole totals shown, so the sentence and the table never disagree.
  */
 
-export const oneDecimal = (value: number) => (Math.round(value * 10) / 10).toFixed(1);
+export const wholeNumber = (value: number) => String(Math.round(value));
+
+/** How far `ahead` leads `behind`, in the whole points both are shown in. */
+export const leadOf = (ahead: number, behind: number) => String(Math.round(ahead) - Math.round(behind));
 
 export function signedPoints(value: number): string {
-  const rounded = Math.round(value * 100) / 100;
-  if (rounded === 0) return "0.00 pts";
-  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded).toFixed(2)} pts`;
+  const rounded = Math.round(value);
+  if (rounded === 0) return "0 pts";
+  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)} pts`;
 }
 
 export function rankShiftLabel(shift: number): string {
@@ -35,7 +39,7 @@ export function rankShiftLabel(shift: number): string {
 
 export const firstName = (candidate: RankedCandidate) => candidate.fullName.split(/\s+/)[0] || candidate.fullName;
 const possessive = (candidate: RankedCandidate) => `${firstName(candidate)}'s`;
-const outOfTen = (points: number) => `${oneDecimal(points / 10)}/10`;
+const outOfHundred = (points: number) => `${Math.round(points)}/100`;
 
 export const splitLabel = (share: number) => `${share}:${100 - share}`;
 
@@ -58,12 +62,12 @@ export function insightOf(
   if (!runner) {
     return { title, lead: null, text: `${firstName(leader.candidate)} is the only candidate assessed so far.` };
   }
-  const lead = `${oneDecimal(leader.total - runner.total)}-point lead over ${firstName(runner.candidate)}`;
+  const lead = `${leadOf(leader.total, runner.total)}-point lead over ${firstName(runner.candidate)}`;
   if (atBaseline) {
     return {
       title,
       lead,
-      text: `On the agreed ${splitLabel(baseline.share)} baseline, ${firstName(leader.candidate)} scores ${oneDecimal(leader.total)} against ${possessive(runner.candidate)} ${oneDecimal(runner.total)}.`,
+      text: `On the agreed ${splitLabel(baseline.share)} baseline, ${firstName(leader.candidate)} scores ${wholeNumber(leader.total)} against ${possessive(runner.candidate)} ${wholeNumber(runner.total)}.`,
     };
   }
   const leaderPoints = standingOf(leader.candidate, criteria, scenario).points;
@@ -75,8 +79,8 @@ export function insightOf(
   const share = technicalLeads ? scenario.share : 100 - scenario.share;
   const verdict = leaderPanel >= runnerPanel ? "favours" : "does not overturn";
   const text = hasBothPanels(criteria)
-    ? `${technicalLeads ? "Technical" : "Behavioural"} weighting at ${share}% ${verdict} ${possessive(leader.candidate)} ${outOfTen(leaderPanel)} ${panel} score.`
-    : `${firstName(leader.candidate)} scores ${oneDecimal(leader.total)} against ${possessive(runner.candidate)} ${oneDecimal(runner.total)}.`;
+    ? `${technicalLeads ? "Technical" : "Behavioural"} weighting at ${share}% ${verdict} ${possessive(leader.candidate)} ${outOfHundred(leaderPanel)} ${panel} score.`
+    : `${firstName(leader.candidate)} scores ${wholeNumber(leader.total)} against ${possessive(runner.candidate)} ${wholeNumber(runner.total)}.`;
   return { title, lead, text: text + focusLine(leader.candidate, runner.candidate, criteria, scenario) };
 }
 
@@ -117,20 +121,20 @@ export function whyOrderOf(
   const [a, b] = pair;
   const [baseA, baseB] = pairAtBaseline;
   const baselineLeader = baseA.total >= baseB.total ? baseA : baseB;
-  const baselineGap = Math.abs(baseA.total - baseB.total);
+  const baselineTrailer = baselineLeader === baseA ? baseB : baseA;
   const changed = criteria.some((criterion) => scenario.weights[criterion.key] !== criterion.weight);
   const scenarioEyebrow = atBaseline
     ? `AGREED BASELINE · ${splitLabel(baseline.share)}`
     : `${splitLabel(scenario.share)}${changed ? " + COMPETENCY WEIGHT CHANGES" : ""}`;
   const allocation = hasBothPanels(criteria)
-    ? `The ${scenario.share}% technical allocation ${a.points.technical >= b.points.technical ? "favours" : "limits"} ${possessive(a.candidate)} ${outOfTen(a.points.technical)} technical score.`
+    ? `The ${scenario.share}% technical allocation ${a.points.technical >= b.points.technical ? "favours" : "limits"} ${possessive(a.candidate)} ${outOfHundred(a.points.technical)} technical score.`
     : "Only one group of competencies is scored, so the technical split moves nothing.";
   return {
     title: baselineLeader.candidate.candidateId === a.candidate.candidateId ? "Why the order holds" : "Why the order changes",
     baselineEyebrow: `AGREED BASELINE · ${splitLabel(baseline.share)}`,
-    baselineText: `${firstName(baselineLeader.candidate)} leads by ${oneDecimal(baselineGap)} pts`,
+    baselineText: `${firstName(baselineLeader.candidate)} leads by ${leadOf(baselineLeader.total, baselineTrailer.total)} pts`,
     scenarioEyebrow,
-    scenarioText: `${firstName(a.candidate)} leads by ${oneDecimal(a.total - b.total)} pts`,
+    scenarioText: `${firstName(a.candidate)} leads by ${leadOf(a.total, b.total)} pts`,
     text: `${allocation}${focusLine(a.candidate, b.candidate, criteria, scenario)} Assessed scores are unchanged.`,
   };
 }
@@ -143,7 +147,7 @@ export function sensitivityOf(flips: readonly LeaderFlip[] | null, leader: Stand
   }
   const points = flips.map(
     (flip, index) =>
-      `${oneDecimal(flip.at)}%${index === 0 ? " technical" : ""} (${firstName(flip.from)} → ${firstName(flip.to)})`,
+      `${Math.round(flip.at)}%${index === 0 ? " technical" : ""} (${firstName(flip.from)} → ${firstName(flip.to)})`,
   );
   return `Reference sensitivity: ${points.join(", then ")}. Check these thresholds against the competency weights in force before relying on them.`;
 }
@@ -153,7 +157,7 @@ export function differentiatorsOf(a: RankedCandidate, b: RankedCandidate, criter
   const side = (candidate: RankedCandidate, gaps: typeof forA) =>
     gaps.length === 0
       ? null
-      : `${firstName(candidate)}: ${joinNames(gaps.map((gap) => `+${oneDecimal(gap.gap)} in ${gap.criterion.name}`))}.`;
+      : `${firstName(candidate)}: ${joinNames(gaps.map((gap) => `+${wholeNumber(gap.gap)} in ${gap.criterion.name}`))}.`;
   const sides = [side(a, forA), side(b, forB)].filter(Boolean);
   const lines = sides.length > 0 ? sides.join(" ") : "They score alike on every competency both have scored.";
   return notCompared > 0
@@ -170,6 +174,13 @@ export function validateOf(pair: readonly [RankedRow, RankedRow], baselineLeader
   return `${open}Review the evidence behind the largest competency differences, and confirm which assessed competencies support ${possessive(baselineLeader)} baseline advantage before deciding.`;
 }
 
+/** An AI draft nobody has confirmed is counted as unscored, and said so. */
+export function unscoredLabel(unscored: number, unconfirmed: number): string {
+  return unconfirmed > 0
+    ? `${unscored} unscored (${unconfirmed} AI ${unconfirmed === 1 ? "draft" : "drafts"})`
+    : `${unscored} unscored`;
+}
+
 export function evidenceContextOf(candidate: RankedCandidate, formatDate: (iso: string) => string): string {
   const { assessment } = candidate;
   const reviewed =
@@ -182,7 +193,7 @@ export function evidenceContextOf(candidate: RankedCandidate, formatDate: (iso: 
     `evidence on ${evidenced} of ${assessment.criteriaCount}`,
   ];
   const unscored = assessment.criteriaCount - assessment.scoredCount;
-  if (unscored > 0) parts.push(`${unscored} unscored`);
+  if (unscored > 0) parts.push(unscoredLabel(unscored, assessment.unconfirmedCount));
   if (assessment.retiredCount > 0) {
     parts.push(`${assessment.retiredCount} retired ${assessment.retiredCount === 1 ? "score" : "scores"} not counted`);
   }

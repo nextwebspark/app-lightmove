@@ -6,12 +6,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
+import app.lightmove.api.StubChatModel;
+import java.time.Duration;
 import java.util.List;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -162,11 +169,202 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    @DisplayName("each AI draft is confirmed, changed or cleared on its own, submit waits for all of them, the log "
+            + "names who decided, and a client seat learns only that the report was AI-assisted")
+    void everyAiDraftIsConfirmedByAPerson() throws Exception {
+        firm("Confirm Firm");
+        String cfo = mandate("Chief Financial Officer");
+        competencies(cfo, """
+                {"technical":[{"name":"Treasury","weight":60},{"name":"Reporting","weight":40}],
+                 "behavioural":[{"name":"Leadership","weight":100}],"technicalShare":60}""");
+        String candidateId = add(cfo, "Noura Al Kaabi");
+        String client = clientOn(cfo);
+        assertThat(report(client, cfo).get("aiAssisted").asBoolean()).isFalse();
+
+        model.answerWhenSystemContains(DRAFTING_PROMPT, AI_DRAFT);
+        JsonNode drafted;
+        try {
+            drafted = body(mvc.perform(post(url(cfo, candidateId) + "/ai").header("Authorization", "Bearer " + admin))
+                    .andExpect(status().isOk())
+                    .andReturn());
+        } finally {
+            model.reset();
+        }
+        JsonNode treasury = drafted.get("panels").get(0).get("criteria").get(0);
+        assertThat(treasury.get("aiDrafted").asBoolean()).isTrue();
+        String treasuryKey = treasury.get("key").asText();
+        assertThat(treasuryKey).isEqualTo("TECHNICAL:treasury");
+
+        String unconfirmed = codeOf(mvc.perform(put(url(cfo, candidateId))
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(untouched(drafted)))
+                .andExpect(status().isConflict())
+                .andReturn());
+        assertThat(unconfirmed).isEqualTo("ASSESSMENT_UNCONFIRMED_SCORES");
+
+        JsonNode confirmed = confirm(cfo, candidateId, drafted.get("version").asLong(), treasuryKey);
+        JsonNode keptTreasury = confirmed.get("panels").get(0).get("criteria").get(0);
+        assertThat(keptTreasury.get("aiDrafted").asBoolean()).isFalse();
+        assertThat(keptTreasury.get("score").asInt()).isEqualTo(8);
+        assertThat(keptTreasury.get("sources")).as("a confirmed value keeps what it rests on").hasSize(1);
+
+        String again = codeOf(mvc.perform(post(url(cfo, candidateId) + "/confirm")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":%d,"key":"%s"}""".formatted(confirmed.get("version").asLong(), treasuryKey)))
+                .andExpect(status().isConflict())
+                .andReturn());
+        assertThat(again).isEqualTo("ASSESSMENT_DRAFT_ALREADY_DECIDED");
+        String stale = codeOf(mvc.perform(post(url(cfo, candidateId) + "/confirm")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":%d,"key":"report:careerSummary"}""".formatted(drafted.get("version").asLong())))
+                .andExpect(status().isConflict())
+                .andReturn());
+        assertThat(stale).isEqualTo("CANDIDATE_ASSESSMENT_STALE");
+
+        JsonNode careerKept = confirm(cfo, candidateId, confirmed.get("version").asLong(), "report:careerSummary");
+        JsonNode reviewed = save(admin, cfo, candidateId, """
+                {"version":%d,"markReviewed":true,
+                 "scores":[{"panel":"technical","name":"Treasury","score":8,"evidence":"Ran group treasury."},
+                           {"panel":"technical","name":"Reporting","score":7,"evidence":"Built the reporting function."}],
+                 "report":{"careerSummary":"A GCC finance leader."}}""".formatted(careerKept.get("version").asLong()));
+        assertThat(reviewed.get("status").asText()).isEqualTo("reviewed");
+        assertThat(reviewed.get("overall").asInt()).as("29 of 36 and 17 of 24").isEqualTo(46);
+
+        JsonNode log = body(mvc.perform(get(url(cfo, candidateId) + "/ai-decisions")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(log).hasSize(4);
+        assertThat(log.findValuesAsString("decidedByName")).containsOnly("Alok Kumar");
+        assertThat(log.get(log.size() - 1).get("key").asText()).as("newest first").isEqualTo(treasuryKey);
+        assertThat(log).anySatisfy(line -> {
+            assertThat(line.get("criterion").asText()).isEqualTo("Reporting");
+            assertThat(line.get("panel").asText()).isEqualTo("technical");
+            assertThat(line.get("outcome").asText()).isEqualTo("changed");
+            assertThat(line.get("aiScore").asInt()).isEqualTo(6);
+            assertThat(line.get("finalScore").asInt()).isEqualTo(7);
+        });
+        assertThat(log).anySatisfy(line -> {
+            assertThat(line.get("section").asText()).isEqualTo("concerns");
+            assertThat(line.get("outcome").asText()).isEqualTo("cleared");
+        });
+        assertThat(log).filteredOn(line -> line.get("outcome").asText().equals("kept")).hasSize(2);
+        String stored = db.queryForObject("""
+                SELECT string_agg(coalesce(ai_text, '') || coalesce(final_text, ''), ' ')
+                FROM app_lm_candidate_assessment_ai_decision WHERE candidate_id = ?::uuid""", String.class, candidateId);
+        assertThat(stored).as("the log keeps the candidate's evidence, never a colleague's name")
+                .contains("Probe the reporting.").doesNotContain("Alok Kumar");
+
+        mvc.perform(get(url(cfo, candidateId) + "/ai-decisions").header("Authorization", "Bearer " + client))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(url(cfo, candidateId) + "/confirm")
+                        .header("Authorization", "Bearer " + client)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":0,"key":"report:coreValue"}"""))
+                .andExpect(status().isForbidden());
+        String clientReport = mvc.perform(get("/api/v1/projects/" + cfo + "/report")
+                        .header("Authorization", "Bearer " + client))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(clientReport).get("aiAssisted").asBoolean()).isTrue();
+        assertThat(clientReport).doesNotContain("Ran group treasury", "Probe the reporting", "A GCC finance leader",
+                "\"overall\"", "aiDrafted", "Alok Kumar");
+
+        model.answerWhenSystemContains(DRAFTING_PROMPT, AI_DRAFT);
+        JsonNode redrafted;
+        try {
+            redrafted = body(mvc.perform(post(url(cfo, candidateId) + "/ai").header("Authorization", "Bearer " + admin))
+                    .andExpect(status().isOk())
+                    .andReturn());
+        } finally {
+            model.reset();
+        }
+        assertThat(redrafted.get("report").toString()).as("a section a person cleared stays theirs")
+                .doesNotContain("Probe the reporting");
+        assertThat(redrafted.get("reportAiDrafted")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a save and a confirm are announced on the position's stream, so a colleague's open drawer rereads it")
+    void aSaveAndAConfirmAreAnnounced() throws Exception {
+        firm("Announce Firm");
+        String cfo = mandate("Chief Financial Officer");
+        competencies(cfo, """
+                {"technical":[{"name":"Treasury","weight":100}],
+                 "behavioural":[{"name":"Leadership","weight":100}],"technicalShare":60}""");
+        String candidateId = add(cfo, "Noura Al Kaabi");
+        MvcResult stream = openStream("/api/v1/projects/" + cfo + "/stream", admin);
+        awaitContent(stream, "event:connected");
+
+        JsonNode saved = save(admin, cfo, candidateId, """
+                {"version":null,"markReviewed":false,
+                 "scores":[{"panel":"technical","name":"Treasury","score":8}],"report":{}}""");
+        awaitAnnouncements(stream, 1);
+
+        db.update("UPDATE app_lm_candidate_scorecard SET ai_drafted = ?::jsonb WHERE candidate_id = ?::uuid",
+                "[\"TECHNICAL:treasury\"]", candidateId);
+        confirm(cfo, candidateId, saved.get("version").asLong(), "TECHNICAL:treasury");
+        awaitAnnouncements(stream, 2);
+    }
+
     // ── fixture ──────────────────────────────────────────────────────────────
+
+    private static final String DRAFTING_PROMPT = "drafting an assessment";
+
+    private static final String AI_DRAFT = """
+            {"scores":[{"id":"T1","evidence":"Ran group treasury.","score":8,"sources":["P"]},
+                       {"id":"T2","evidence":"Built the reporting function.","score":6,"sources":["P"]}],
+             "report":{"careerSummary":"A GCC finance leader.","concerns":"Probe the reporting."},
+             "reportSources":{"careerSummary":{"sources":["P"]},"concerns":{"sources":["P"]}}}""";
+
+    @Autowired private StubChatModel model;
+    @Autowired @FixtureJdbc private JdbcTemplate db;
+
+    private JsonNode confirm(String projectId, String candidateId, long version, String key) throws Exception {
+        return body(mvc.perform(post(url(projectId, candidateId) + "/confirm")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":%d,"key":"%s"}""".formatted(version, key)))
+                .andExpect(status().isOk())
+                .andReturn());
+    }
+
+    private void awaitAnnouncements(MvcResult stream, int count) {
+        Awaitility.await()
+                .atMost(Duration.ofMillis(STREAM_WAIT_MS))
+                .pollInterval(Duration.ofMillis(100))
+                .untilAsserted(() -> assertThat(stream.getResponse().getContentAsString()
+                        .split("candidate-enriched", -1)).hasSizeGreaterThan(count));
+    }
+
+    private JsonNode report(String token, String projectId) throws Exception {
+        return body(mvc.perform(get("/api/v1/projects/" + projectId + "/report")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn());
+    }
+
+    /** Mark reviewed &amp; submit with every AI draft sent back as it was drafted. */
+    private static String untouched(JsonNode assessment) {
+        return """
+                {"version":%d,"markReviewed":true,
+                 "scores":[{"panel":"technical","name":"Treasury","score":8,"evidence":"Ran group treasury."},
+                           {"panel":"technical","name":"Reporting","score":6,"evidence":"Built the reporting function."}],
+                 "report":{"careerSummary":"A GCC finance leader.","concerns":"Probe the reporting."}}"""
+                .formatted(assessment.get("version").asLong());
+    }
 
     private void firm(String name) throws Exception {
         String address = "alok@" + domain;
-        createWorkspace(verifiedUser("Alok Kumar", address), name);
+        switchOnPeopleAi(createWorkspace(verifiedUser("Alok Kumar", address), name));
         admin = login(address);
     }
 

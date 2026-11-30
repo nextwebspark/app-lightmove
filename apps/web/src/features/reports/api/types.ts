@@ -238,6 +238,11 @@ export interface Report {
   market: ReportMarket;
   remuneration: ReportRemuneration;
   diversity: ReportDiversity;
+  /**
+   * A person decided on an AI draft on an assessment of the position (#1469): the footer says AI-assisted. The one
+   * thing a client seat learns of any assessment.
+   */
+  aiAssisted: boolean;
 }
 
 /**
@@ -361,11 +366,13 @@ export interface RankedAssessment {
   updatedAt: string | null;
   reviewedAt: string | null;
   reviewedByName: string | null;
-  /** Out of 100 at the brief's weighting, rounded as the drawer's Assessment tab rounds it. */
+  /** Out of 100 at the brief's weighting, rounded as the drawer's Assessment tab rounds it, with no AI draft counted. */
   baselineOverall: number;
   scoredCount: number;
   criteriaCount: number;
   retiredCount: number;
+  /** Competencies holding an AI draft nobody has confirmed: sent unscored, so they never shape the order (#1469). */
+  unconfirmedCount: number;
   scores: RankedScore[];
 }
 

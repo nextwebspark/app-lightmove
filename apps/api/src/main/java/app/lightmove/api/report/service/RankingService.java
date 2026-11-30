@@ -165,6 +165,7 @@ public class RankingService {
                 standing.tally().scoredCount(),
                 standing.tally().criteriaCount(),
                 standing.tally().retired().size(),
+                standing.unconfirmedCount(),
                 scores);
         return new RankedCandidateDto(
                 person.candidateId(),

@@ -9,6 +9,8 @@ with #930 (step 7).
 | Gender and nationality behind their own API scope | V217 | `candidates.demographics:read` on API keys and AI apps |
 | No AI-inferred gender or nationality, for anyone (#1468, counsel C1/C2) | V263 | the background call, the switches |
 | Background recorded by hand, staff-only: local-national status, citizenship, gender (#1468) | V264 | the staff drawers, `…/background` |
+| Behavioural scores drafted from notes and calls alone, each score's sources (#1469, part 1, counsel C5) | — | the assessment drafter |
+| Every AI score and section confirmed by a person, and the AI decisions log (#1469, part 2, counsel C5) | V265 | the Assessment tab, `…/assessment/confirm`, `…/assessment/ai-decisions` |
 | No AI shortlist or decline verdict (#1470, counsel C5) | — | `POST /api/v1/llm/shortlist` and its prompt removed |
 
 ## No AI shortlist or decline verdict (#1470)
@@ -68,7 +70,26 @@ no names, as `AuditDetailKeysTest` requires. A save naming a removed switch is r
 `CANDIDATE_AI_ENRICH_ON_CAPTURE` stays as the platform's kill-switch above the last one.
 
 Existing assessment drafts are not cleared when Draft assessments goes off. They are a consultant's work in progress,
-and every drafted value stays marked as the AI's.
+and every drafted value stays marked as the AI's until a person confirms, changes or clears it.
+
+## Every AI score confirmed by a person (#1469, counsel C5)
+
+An AI-drafted score or report section is adopted one at a time: Confirm (`POST …/assessment/confirm`, `{version, key}`)
+keeps it as drafted, with its sources; a save that edits or empties it decides it as changed or cleared. Mark reviewed &
+submit is refused while any draft is left (`ASSESSMENT_UNCONFIRMED_SCORES`, 409), so no submit adopts the AI's values
+wholesale. An insufficient-evidence mark is never a draft, so it never blocks. A re-run of Assess with AI rewrites only
+what is still the AI's draft, never a value a person confirmed, changed or scored — and never refills one a person
+cleared (`ai_declined`), which stays the person's to write.
+
+Each decision is a row of `app_lm_candidate_assessment_ai_decision` (V265), written in the transaction that adopted the
+value: the AI's score, text and sources, the prompt version that drafted it, what the person kept, who (an id, named at
+read time) and when. It is staff-only (`GET …/assessment/ai-decisions`, `WORK_EXECUTE`) and counts kept or changed
+against the drafting prompt version in the platform console. A client seat learns one thing of it: the report and its
+dashboards say AI-assisted once a person has decided on any AI draft on the position (`ReportResponse.aiAssisted`).
+
+Words applied to Motivation from a recorded call (Suggest changes) are the researcher's: they chose and could edit each
+suggestion there, so the section is theirs; an AI draft it still held is logged as changed. An interview plan never
+counts an unconfirmed AI score as evidence (`InterviewPlanService`).
 
 ### History: turning gender or nationality off cleared what the AI left
 

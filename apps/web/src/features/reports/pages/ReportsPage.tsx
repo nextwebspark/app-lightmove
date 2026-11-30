@@ -12,6 +12,7 @@ import { ProjectDashboardBody, ProjectDashboardRail } from "../../dashboards/com
 import { DASHBOARD_PARAM } from "../../dashboards/components/DashboardRailSection";
 import * as reportApi from "../api/reportApi";
 import type { Report } from "../api/types";
+import { AiAssistedMarker } from "../components/AiAssistedMarker";
 import { ReportGap } from "../components/ReportGap";
 import { ReportNav } from "../components/ReportNav";
 import { DiversitySection } from "../sections/DiversitySection";
@@ -97,7 +98,14 @@ function ReportBody({ project, report }: { project: Project; report: Report }) {
         ) : undefined}
         footer={
           <>
-            Talent mapping report, prepared for {project.clientName} — confidential. Generated{" "}
+            Talent mapping report, prepared for {project.clientName} — confidential
+            {report.aiAssisted && (
+              <>
+                {" · "}
+                <AiAssistedMarker />
+              </>
+            )}
+            . Generated{" "}
             {formatRelativeTime(report.head.generatedAt)}, live from the mandate's rows.
             {report.head.truncated && " Row caps were hit: the chapters describe a sample."}
           </>

@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 public enum PlatformPrompt {
 
     ASSESSMENT_DRAFT("candidate-scorecard-draft", "Assessment draft",
-            "Drafts a score and its evidence for each competency of the brief.", PromptKind.STRUCTURED),
+            "Drafts a score and its evidence for each competency of the brief.", PromptKind.STRUCTURED, true),
     ASSISTANT("assistant-core", "Assistant",
             "The assistant's standing instructions on every screen.", PromptKind.TOOL_CALLING),
     MEETING_SUMMARY("meeting-summary", "Meeting summary",
