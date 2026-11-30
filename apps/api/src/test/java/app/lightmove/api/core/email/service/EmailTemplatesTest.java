@@ -127,8 +127,9 @@ class EmailTemplatesTest {
                         List.of("keep your details on file for future roles"), LINK, notice, "12 December 2026"),
                 templates.buildShareConsentRequestEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "LinkedIn",
                         "Group CFO", null, LINK, notice, "12 December 2026"),
-                templates.buildConsentRenewalEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "1 December 2024",
-                        "1 December 2026", 24, LINK, notice, "1 December 2026"),
+                templates.buildConsentRenewalEmail("dana@x.ae", firm, replyTo,
+                        "Your consent to keep your details ends on 1 December 2026", "Dear Dana,\n\nIt ends soon.",
+                        LINK, notice, "1 December 2026"),
                 templates.buildConsentConfirmationEmail("dana@x.ae", "Dana Haddad", firm, replyTo,
                         "26 November 2026", List.of("Keep on file: yes"), LINK, "26 November 2027", notice));
 

@@ -243,6 +243,23 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
   uploaded from a position's executive drawer. Those screens read `CandidateResponse`, which a client seat shares, so
   the warning needs a staff-only read of its own there: #1588.
 
+## Phase 4: the renewal email's own words (#1477)
+
+- **Settings → Data & retention → Candidate privacy → Renewal email** (`WORKSPACE_MANAGE`): the firm writes the subject
+  and the message of the renewal email Uncava sends `consent_renewal_days` before a keep-on-file consent ends. A live
+  preview fills the variables with sample values; Reset to Uncava's wording deletes the firm's.
+- **Variables:** `{{firstName}}`, `{{firmName}}`, `{{agreedOn}}`, `{{endsOn}}`, `{{months}}`. Any other `{{name}}` is
+  refused at save (`VALIDATION_FAILED` on the field), so a renewal never goes out with a hole in it.
+- **The frame stays Uncava's:** the firm named as responsible (sender and footer), the Choose your answer button, the
+  notice and rights line ("This link works until …. Our privacy notice …. Questions go to …"), and How Uncava handles
+  your details. None of it is stored with the words, so no edit can remove it. Every paragraph is escaped like any value.
+  The AI-processing line #1481 adds will sit in that frame.
+- `GET`, `PUT` and `DELETE /api/v1/workspace/privacy-email-templates/consent_renewal`; the table is
+  `app_lm_workspace_privacy_email_template` (V270), one row per workspace and kind, no row being Uncava's words. Each
+  edit and reset is audited `WORKSPACE_UPDATED`, `section=privacyEmailTemplate`, by what changed, never the words.
+- Uncava's default wording is the renewal email as it has always read (`client-message-templates.md` A.5 on the
+  alignment branch).
+
 ## Left open
 
 - The emails' footer is the shared on-behalf footer ("Sent by {firm} with Uncava"), not the mockup's "{firm} is

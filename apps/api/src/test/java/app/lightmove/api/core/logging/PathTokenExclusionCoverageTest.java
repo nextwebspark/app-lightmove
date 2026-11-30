@@ -33,8 +33,8 @@ class PathTokenExclusionCoverageTest {
     private static final Set<String> SECRET_IN_PATH = Set.of("token");
 
     /** Picked from a fixed list, a number, or public by design: a booking page's slug is sent to be shared. */
-    private static final Set<String> SAFE_IN_PATH = Set.of("code", "key", "partNumber", "provider", "slug", "stage",
-            "trigger", "version");
+    private static final Set<String> SAFE_IN_PATH = Set.of("code", "key", "kind", "partNumber", "provider", "slug",
+            "stage", "trigger", "version");
 
     /**
      * The profile photo's link is stored raw on purpose: every colleague's screen draws it, and it opens that one

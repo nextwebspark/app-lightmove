@@ -464,20 +464,18 @@ public class EmailTemplates {
                 firm, replyTo);
     }
 
-    /** Before a keep-on-file consent ends: asked once whether to keep the details for another period. */
-    public EmailMessage buildConsentRenewalEmail(String recipient, String recipientName, String firm, String replyTo,
-                                                 String agreedOn, String endsOn, int months, String pageLink,
-                                                 String noticeUrl, String linkUntil) {
-        return renderer.renderPrivacyMail(recipient, "Your consent to keep your details ends on %s".formatted(endsOn),
-                new EmailContent("Your permission", List.of(
-                        greetingOf(recipientName),
-                        EmailParagraph.of("On %s you agreed that %s could keep your details on file for future roles. "
-                                + "That consent ends on %s.", plain(agreedOn), plain(firm), plain(endsOn)),
-                        EmailParagraph.of("Would you like us to keep them for another %s months? If you don't answer, "
-                                + "your consent ends on that day and nothing else changes.", plain(String.valueOf(months))),
-                        new EmailAction("Choose your answer", pageLink),
-                        consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo))),
-                firm, replyTo);
+    /** A renewal in the firm's filled words (#1477), each paragraph escaped, inside a frame that is never theirs. */
+    public EmailMessage buildConsentRenewalEmail(String recipient, String firm, String replyTo, String subject,
+                                                 String body, String pageLink, String noticeUrl, String linkUntil) {
+        List<EmailBlock> blocks = new ArrayList<>();
+        for (String paragraph : body.strip().split("\\R\\s*\\R")) {
+            if (!paragraph.isBlank()) {
+                blocks.add(EmailParagraph.of("%s", plain(paragraph.strip().replaceAll("\\s*\\R\\s*", " "))));
+            }
+        }
+        blocks.add(new EmailAction("Choose your answer", pageLink));
+        blocks.add(consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo));
+        return renderer.renderPrivacyMail(recipient, subject, new EmailContent("Your permission", blocks), firm, replyTo);
     }
 
     /**
@@ -600,7 +598,8 @@ public class EmailTemplates {
         return hours + (hours == 1 ? " hour" : " hours");
     }
 
-    private static String firstName(String fullName) {
+    /** How an email greets a person: their first name, or "there" for one with no name on file. */
+    public static String firstName(String fullName) {
         if (fullName == null || fullName.isBlank()) {
             return "there";
         }
