@@ -8,6 +8,7 @@ import app.lightmove.api.candidate.constant.ConsentPurpose;
 import app.lightmove.api.candidate.constant.ConsentRequestSkipReason;
 import app.lightmove.api.candidate.constant.ConsentStatus;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
+import app.lightmove.api.candidate.constant.PrivacyEmailKind;
 import app.lightmove.api.candidate.constant.PrivacyLinkPurpose;
 import app.lightmove.api.candidate.constant.PrivacyNoticeChannel;
 import app.lightmove.api.candidate.constant.PrivacyNoticeSkipReason;
@@ -23,13 +24,14 @@ import app.lightmove.api.candidate.model.CandidatePrivacySettings;
 import app.lightmove.api.candidate.model.ConsentClocks;
 import app.lightmove.api.candidate.model.ConsentPriorState;
 import app.lightmove.api.candidate.model.ConsentProof;
-import app.lightmove.api.candidate.model.FilledPrivacyEmail;
 import app.lightmove.api.candidate.model.ConsentRegisterLine;
-import app.lightmove.api.candidate.model.ObjectionRegisterRow;
 import app.lightmove.api.candidate.model.ConsentRequestsQueued;
+import app.lightmove.api.candidate.model.FilledPrivacyEmail;
 import app.lightmove.api.candidate.model.MintedPrivacyLink;
+import app.lightmove.api.candidate.model.ObjectionRegisterRow;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonConsent;
+import app.lightmove.api.candidate.model.PrivacyEmailWords;
 import app.lightmove.api.candidate.model.QueuedConsentRequest;
 import app.lightmove.api.candidate.model.ShareTarget;
 import app.lightmove.api.candidate.repository.CandidateRepository;
@@ -544,6 +546,8 @@ public class PersonConsentService {
                 REQUEST_LIFETIME);
         Instant expiresAt = now.plus(REQUEST_LIFETIME);
         int months = firm.keepOnFileMonths();
+        PrivacyEmailWords renewalWords = renewals.isEmpty() ? null
+                : emailTemplates.wordsOf(workspaceId, PrivacyEmailKind.CONSENT_RENEWAL);
         List<QueuedConsentRequest> queued = new ArrayList<>(asking.size());
         asking.forEach((person, purposes) -> {
             MintedPrivacyLink link = links.get(person.getId());
@@ -591,7 +595,7 @@ public class PersonConsentService {
                             share.target().roleTitle(), share.clientNameOrNull(), pageLink, firm.noticeUrl(),
                             ConsentWording.dayOf(expiresAt))
                     : renewal
-                    ? renewalEmailOf(workspaceId, recipient, person, firm, renewing, months, pageLink, expiresAt)
+                    ? renewalEmailOf(renewalWords, recipient, person, firm, renewing, months, pageLink, expiresAt)
                     : templates.buildConsentRequestEmail(recipient, person.getFullName(), firm.controllerName(),
                             firm.privacyContactEmail(), PrivacyNoticeWording.sourceOf(person.getSource()), asks,
                             pageLink, firm.noticeUrl(), ConsentWording.dayOf(expiresAt));
@@ -602,11 +606,11 @@ public class PersonConsentService {
     }
 
     /** A renewal in the firm's own words where it wrote some (#1477), else Uncava's. */
-    private EmailMessage renewalEmailOf(UUID workspaceId, String recipient, Person person,
+    private EmailMessage renewalEmailOf(PrivacyEmailWords renewalWords, String recipient, Person person,
                                         CandidatePrivacySettings firm, PersonConsent renewing, int months,
                                         String pageLink, Instant expiresAt) {
-        FilledPrivacyEmail words = emailTemplates.renewalOf(workspaceId, Map.of(
-                "firstName", EmailTemplates.firstNameOf(person.getFullName()),
+        FilledPrivacyEmail words = renewalWords.filledWith(Map.of(
+                "firstName", EmailTemplates.firstName(person.getFullName()),
                 "firmName", firm.controllerName(),
                 "agreedOn", ConsentWording.dayOf(renewing.answeredAt()),
                 "endsOn", ConsentWording.dayOf(renewing.validUntil()),

@@ -464,12 +464,7 @@ public class EmailTemplates {
                 firm, replyTo);
     }
 
-    /** Before a keep-on-file consent ends: asked once whether to keep the details for another period. */
-    /**
-     * A renewal in the firm's words (#1477): {@code subject} and {@code body} arrive filled, the body's paragraphs split
-     * by blank lines and every one escaped like any value. The frame is never theirs to change: the answer button,
-     * the notice and rights line, and the footer naming the firm are added here.
-     */
+    /** A renewal in the firm's filled words (#1477), each paragraph escaped, inside a frame that is never theirs. */
     public EmailMessage buildConsentRenewalEmail(String recipient, String firm, String replyTo, String subject,
                                                  String body, String pageLink, String noticeUrl, String linkUntil) {
         List<EmailBlock> blocks = new ArrayList<>();
@@ -604,11 +599,7 @@ public class EmailTemplates {
     }
 
     /** How an email greets a person: their first name, or "there" for one with no name on file. */
-    public static String firstNameOf(String fullName) {
-        return firstName(fullName);
-    }
-
-    private static String firstName(String fullName) {
+    public static String firstName(String fullName) {
         if (fullName == null || fullName.isBlank()) {
             return "there";
         }

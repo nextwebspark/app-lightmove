@@ -72,6 +72,12 @@ class PrivacyEmailTemplateIntegrationTest extends FlowTestSupport {
         assertThat(body(call(put(URL), """
                 {"subject":"Hello {{consultant}}","body":"Dear {{firstName}},"}""")
                 .andExpect(status().isBadRequest()).andReturn()).get("fieldErrors").has("subject")).isTrue();
+        assertThat(body(call(put(URL), """
+                {"subject":"Hello","body":"Dear {{first_name}}, {{ agreed-on }}"}""")
+                .andExpect(status().isBadRequest()).andReturn()).get("fieldErrors").has("body")).isTrue();
+        assertThat(body(call(put(URL), """
+                {"subject":"Hello\\r\\nBcc: someone@example.com","body":"Dear {{firstName}},"}""")
+                .andExpect(status().isBadRequest()).andReturn()).get("fieldErrors").has("subject")).isTrue();
 
         JsonNode saved = body(call(put(URL), """
                 {"subject":"Shall we keep your details, {{firstName}}?",

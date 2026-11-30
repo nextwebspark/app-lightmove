@@ -56,6 +56,6 @@ public class PrivacyEmailTemplateController {
     }
 
     private static PrivacyEmailKind kindOf(String wire) {
-        return ApiValueEnum.require(PrivacyEmailKind.class, wire, "email");
+        return ApiValueEnum.require(PrivacyEmailKind.class, wire, "email template");
     }
 }

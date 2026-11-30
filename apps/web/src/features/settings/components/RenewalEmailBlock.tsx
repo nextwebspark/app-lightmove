@@ -6,7 +6,7 @@ import { formatInstantDate } from "../../../lib/datetime";
 import { messageFor } from "../../../lib/errorCodes";
 import * as templateApi from "../api/privacyEmailTemplateApi";
 
-const VARIABLE = /\{\{\s*([A-Za-z]+)\s*\}\}/g;
+const VARIABLE = /\{\{\s*([^{}]*?)\s*\}\}/g;
 
 const SAMPLE: Record<string, string> = {
   firstName: "Fatima",
@@ -16,6 +16,13 @@ const SAMPLE: Record<string, string> = {
 
 function unknownVariablesOf(text: string, known: readonly string[]): string[] {
   return [...new Set([...text.matchAll(VARIABLE)].map((match) => match[1]).filter((name) => !known.includes(name)))];
+}
+
+type Caret = { field: "subject" | "body"; at: number };
+
+function inserted(text: string, at: number, token: string): string {
+  const position = Math.min(at, text.length);
+  return text.slice(0, position) + token + text.slice(position);
 }
 
 function filled(text: string, values: Record<string, string>): string {
@@ -38,6 +45,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [caret, setCaret] = useState<Caret>({ field: "body", at: Number.MAX_SAFE_INTEGER });
 
   const onSaved = (next: templateApi.PrivacyEmailTemplate, message: string) => {
     queryClient.setQueryData(templateApi.RENEWAL_TEMPLATE_KEY, next);
@@ -49,8 +57,8 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
     onSuccess: (next) => onSaved(next, "Renewal email saved — recorded in the audit log"),
     onError: (failure) =>
       setError(
-        failure instanceof ApiRequestError && Object.keys(failure.fieldErrors).length > 0
-          ? "Use only the variables offered."
+        failure instanceof ApiRequestError && Object.values(failure.fieldErrors).length > 0
+          ? `${Object.values(failure.fieldErrors)[0]}.`
           : messageFor(failure),
       ),
   });
@@ -60,6 +68,13 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
     onError: (failure) => setError(messageFor(failure)),
   });
 
+  if (template.isError) {
+    return (
+      <div role="group" aria-label="Renewal email" className="mt-3 border-t border-u-border pt-3">
+        <FormError message={`Renewal email: ${messageFor(template.error)}`} />
+      </div>
+    );
+  }
   if (!template.isSuccess) return null;
   const saved = template.data;
   const unknown = unknownVariablesOf(`${subject} ${body}`, saved.variables);
@@ -68,6 +83,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
     setSubject(saved.subject);
     setBody(saved.body);
     setError(null);
+    setCaret({ field: "body", at: saved.body.length });
     setEditing(true);
   };
 
@@ -94,10 +110,23 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
           <div className="grid gap-3.5 md:grid-cols-2">
             <div>
               <Field label="Subject">
-                <Input value={subject} maxLength={200} onChange={(event) => setSubject(event.target.value)} />
+                <Input
+                  value={subject}
+                  maxLength={200}
+                  onChange={(event) => setSubject(event.target.value)}
+                  onSelect={(event) =>
+                    setCaret({ field: "subject", at: event.currentTarget.selectionStart ?? subject.length })
+                  }
+                />
               </Field>
               <Field label="Message">
-                <TextArea rows={8} maxLength={4000} value={body} onChange={(event) => setBody(event.target.value)} />
+                <TextArea
+                  rows={8}
+                  maxLength={4000}
+                  value={body}
+                  onChange={(event) => setBody(event.target.value)}
+                  onSelect={(event) => setCaret({ field: "body", at: event.currentTarget.selectionStart })}
+                />
               </Field>
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-mono text-meta text-u-text3">Insert</span>
@@ -105,7 +134,12 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
                   <button
                     key={name}
                     type="button"
-                    onClick={() => setBody((current) => `${current}{{${name}}}`)}
+                    onClick={() => {
+                      const token = `{{${name}}}`;
+                      const write = caret.field === "subject" ? setSubject : setBody;
+                      write((current) => inserted(current, caret.at, token));
+                      setCaret({ field: caret.field, at: caret.at + token.length });
+                    }}
                     className="rounded-full border border-u-border-strong px-2 py-0.5 font-mono text-meta text-u-text2 hover:text-u-text"
                   >
                     {`{{${name}}}`}

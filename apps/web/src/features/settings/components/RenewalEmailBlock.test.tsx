@@ -68,4 +68,28 @@ describe("RenewalEmailBlock", () => {
       ),
     );
   });
+
+  it("refuses any braced name it cannot fill and inserts a variable where the cursor is", async () => {
+    const user = userEvent.setup();
+    renderBlock();
+
+    await user.click(await screen.findByRole("button", { name: "Edit wording" }));
+    const subject = screen.getByLabelText(/^Subject/);
+    await user.clear(subject);
+    await user.type(subject, "Hi {{{{first_name}}");
+    expect(screen.getByRole("alert")).toHaveTextContent("Not a variable: {{first_name}}");
+
+    await user.clear(subject);
+    await user.type(subject, "Hi , ends soon");
+    await user.keyboard("{ArrowLeft>11/}");
+    await user.click(screen.getByRole("button", { name: "{{firstName}}" }));
+    expect(subject).toHaveValue("Hi {{firstName}}, ends soon");
+  });
+
+  it("says why the editor is missing when the template cannot be read", async () => {
+    vi.mocked(templateApi.getRenewalTemplate).mockRejectedValue(new Error("offline"));
+    renderBlock();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^Renewal email:/);
+  });
 });
