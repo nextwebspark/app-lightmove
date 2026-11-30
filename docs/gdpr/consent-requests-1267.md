@@ -1,4 +1,4 @@
-# GDPR: consent requests per purpose (#1267 phases 2 and 3)
+# GDPR: consent requests per purpose (#1267 phases 2 to 4)
 
 Part of epic #917, step 7, after [privacy-notices-923.md](privacy-notices-923.md) (phase 1). A firm in consent mode asks a
 person, per purpose, whether it may keep their details on file, send them market updates, or (phase 3) share their
@@ -268,3 +268,6 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
   it says who was, after.
 - The Ask dialog does not pre-tick the share purpose, as the mockup does: sharing is a separate act for one position.
 - Marketing consent is recorded only; nothing sends marketing.
+- Phase 4 (epic #1467): warn-only stands until counsel answers B7; the doors not yet warned (Add executive, the
+  spreadsheet import summary, the extension) are #1588. The renewal email's AI-processing line waits on #1481, which
+  fills the place the frame reserves for it; #1477 stays open for it.

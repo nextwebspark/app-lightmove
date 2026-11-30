@@ -600,6 +600,16 @@ firm, where the details came from and a link to stop emails, minted per email an
 `List-Unsubscribe` target (Gmail, Nylas; not Microsoft Graph); taking it sets do not contact, suppresses, and stops
 every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. See
 `docs/gdpr/privacy-notices-923.md`.
+**Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270):** a workspace in consent mode asks per
+purpose (keep on file, for a position, share with a client for one position, market updates) and the person answers on
+the privacy page; staff can also record an answer given elsewhere, with its channel, evidence and the notice version
+in force (`PersonConsentService`). The workspace's jurisdiction (`JurisdictionPolicy`) can hold it in consent mode.
+Each person has one standing with its own clock (`ConsentStanding`: no consent, asked, for a position until it closes
+plus 12 months, keep on file); when that clock ends, the person is listed for review in Due for deletion, never erased
+by it. The Candidates filter **Valid consent** and a Consent column read the standing, Add to position and a CV upload
+warn (warn-only) about anyone without consent, and the renewal email's words are the firm's own
+(`PrivacyEmailTemplateService`) inside Uncava's frame. Staff-only throughout. See
+`docs/gdpr/consent-requests-1267.md`.
 `CandidateAiEnrichWorker` runs the background alone, unprompted and audited like a press, once a capture's research
 lands or Find executives files someone — asking nothing when nothing is missing, and nothing at all while the
 workspace's AI-enrich on capture is off (`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays the platform's kill-switch above it)

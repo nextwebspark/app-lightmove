@@ -2,7 +2,7 @@
 
 What the GDPR work has changed on screen, and how to reach each change. Back-end-only work (log masking, audit ids,
 the residency ADR, the accountability documents) is listed at the end only to say it has no screen. State as of
-2026-11-15, `main` at #1343.
+2026-11-30, `main` at #1587 (epic #1467 phase 4).
 
 Each row names the click path from the app's sidebar, who sees it, whether `DATA_PROTECTION_ENABLED` gates it, and
 the PR that shipped it. The feature docs beside this file hold the rules behind each screen.
@@ -12,7 +12,7 @@ the PR that shipped it. The feature docs beside this file hold the rules behind 
 | Gate | Effect on screen |
 |---|---|
 | `DATA_PROTECTION_ENABLED` (#1260) **off in production** | Off, the Candidates drawer has no ⋯ menu, Data & retention shows only *AI on people*, the privacy Show choices are hidden, the outreach footer is not added and the `/privacy/:token` page has nothing to open. |
-| Candidate privacy mode = *Notices and consent requests* | Adds every consent control (#1267 phases 2–3). Can only be chosen once the firm's name, privacy contact and notice link are saved. |
+| Candidate privacy mode = *Notices and consent requests* | Adds every consent control (#1267 phases 2–4). Can only be chosen once the firm's name, privacy contact and notice link are saved. A jurisdiction the deployment lists in `consent-mode-jurisdictions` (the UAE's three by default) holds the workspace in it (#1479). |
 | `LEGAL_DPA_VERSION` + `LEGAL_DPA_URL` | Adds the DPA tick when founding a workspace. Blank, no tick. |
 | Not gated, **live** | AI on people (#1300, in `v0.36.0`), the terms ticks (#928), account deletion and Download my data (#926), workspace deletion (#926), the booking page and extension privacy notes (#929). |
 
@@ -35,12 +35,15 @@ Every signed-in screen
 
 Sidebar → Candidates (/candidates)
 ├── Filter → Show: Not notified · Asked, no answer · Consent ending in 30 days · Declined or withdrawn   #923 #1267
+├── Filter → Valid consent · Consent column (consent mode)                        #1478
+├── Add to position: "no consent" warning with Ask for consent                     #1476
 ├── Selection bar: Privacy notice · Ask for consent                                  #923 #1267
 └── Click a person → drawer
     ├── ⋯ More: Send privacy notice… · Mark as notified… · Ask for consent… · Record an answer…
     │           Restrict processing… / Lift restriction · Export personal data… · Delete person permanently…
     ├── Header: Processing restricted pill and note · Opted out by email / Do not contact    #920 #924
-    └── Contact tab → Privacy: lawful basis · Notified / Not notified · consent rows · share rows   #923 #1267
+    ├── Profile tab → Privacy: standing and its clock · lawful basis · Notified / Not notified · consent rows · share rows   #923 #1267 #1475
+    └── Documents tab → upload tray: "no consent" warning on a CV                   #1476
 
 Sidebar → a position (/projects/:projectId)
 ├── Companies → any stage → Pipeline view → card: share badge · ⋯ Ask to share with client… · visibility prompt   #1267
@@ -59,8 +62,8 @@ Settings (avatar menu → Settings)
 ├── Workspace → General ............... Delete workspace (grace period, certificate) #926
 └── Workspace → Data & retention (/settings/data)
     ├── AI on people                                                                 #922
-    ├── Candidate privacy (+ consent register download)                              #923 #1267
-    ├── Candidate retention                                                          #921
+    ├── Candidate privacy: jurisdiction · notice versions · renewal email (+ consent register download)   #923 #1267 #1479 #1474 #1477
+    ├── Candidate retention (the consent clocks, in consent mode)                    #921 #1475
     ├── Due for deletion                                                             #921
     ├── Suppression list                                                             #920
     ├── Sub-processor changes (Object…, also opened by the notice email's link)      #1491
@@ -87,8 +90,8 @@ changes.
 | Card | What it does | Flag | PR |
 |---|---|---|---|
 | **AI on people** | Two switches: Draft assessments with AI, AI-enrich on capture, and the line "Uncava never guesses a person's nationality or gender." Infer gender and Infer nationality, and the confirmation that cleared them, were removed in #1468. New workspaces start with both off. | No | #1300, #1468 |
-| **Candidate privacy** | Firm's legal name, privacy contact email, privacy notice link, default lawful basis. Mode: *Notices* or *Notices and consent requests* (locked until the firm's details are saved). In consent mode: the three purposes (keep on file for future roles, share with a client for a specific role, career and market updates), *Valid for*, and *Ask again N days before consent ends* (0–90). A download of the **consent register** CSV for the whole workspace, audited. | Yes | #1328, #1341, #1343 |
-| **Candidate retention** | "Keep candidates untouched for" N months. Under it, only while that rule runs: anyone never contacted and with no consent is deleted automatically N months (the server's period, 6 by default) after they were added, unless kept, whatever is chosen (#1490). | Yes | #1186, #1490 |
+| **Candidate privacy** | Firm's legal name, privacy contact email, privacy notice link, default lawful basis. Mode: *Notices* or *Notices and consent requests* (locked until the firm's details are saved). In consent mode: the three purposes (keep on file for future roles, share with a client for a specific role, career and market updates), *Valid for*, and *Ask again N days before consent ends* (0–90). A download of the **consent register** CSV for the whole workspace, audited. **Jurisdiction** select: a UAE jurisdiction locks Mode to consent requests (#1479). **Privacy notice versions**: the version in force, how many people were last told under an older one, Publish a new version (#1474). **Renewal email**: Edit wording, subject and message with the offered variables, a live preview inside Uncava's fixed frame, Reset to Uncava's wording (#1477). | Yes | #1328, #1341, #1343, #1583, #1584, #1587 |
+| **Candidate retention** | "Keep candidates untouched for" N months. Under it, only while that rule runs: anyone never contacted and with no consent is deleted automatically N months (the server's period, 6 by default) after they were added, unless kept, whatever is chosen (#1490). In consent mode the card shows the consent clocks instead: no consent 6 months from last touch, consent asked 3 months, for a position until it closes + 12 months, keep on file its own period (#1475). | Yes | #1186, #1490, #1585 |
 | **Due for deletion** | Table of candidates past the period (Candidate, Last activity, Positions, Owner), select some or all, **Keep** (another period from today) or **Delete selected**. Empty state "Nobody is due for deletion". Nothing is deleted on its own. | Yes | #1186 |
 | **Suppression list** | Who may never be added again. Add by LinkedIn profile and/or email (hashed on save) with a reason (*Added by an admin* or *Objected*); remove with a confirmation. | Yes | #1186 (list itself #1178) |
 | **Sub-processor changes** | Each new sub-processor Uncava announced (provider, what it receives, Takes effect / In effect since). **Object…** until it takes effect opens *Object to {provider}*: "Why do you object?" (required, 2,000 characters, counted), **Send objection**; once sent the row reads "You objected on {day} · Change". A change already in effect says it can no longer be objected to. The notice email's Object link opens `/settings/data?object={id}`. | No | #1491 |
@@ -110,13 +113,15 @@ Route `/candidates`. Sidebar: **Candidates** (mobile: the Candidates tab). Staff
 | Consent ending in 30 days | A consent that ends within 30 days | Consent mode | #1341 |
 | Declined or withdrawn | Refused or withdrawn consent | Consent mode | #1341 |
 
+Filter → **Valid consent** (consent mode, #1478): To keep on file · For a position · To share with a client · For market updates · None in force. A **Consent** column draws each row's standing chip. #1586
+
 ### 2.2 Selection bar (tick one or more people)
 
 | Action | Opens | Shown when | PR |
 |---|---|---|---|
 | Privacy notice | `SendPrivacyNoticeDialog` for the selection | Flag on | #1328 |
 | Ask for consent | `RequestConsentDialog` in bulk (never the share purpose); after sending it says who was skipped and why | Consent mode | #1341 |
-| Add to position | Now refuses suppressed and restricted people with a toast naming why | Always | #1178, #1180 |
+| Add to position | Now refuses suppressed and restricted people with a toast naming why. In consent mode it warns, without blocking, how many hold no consent to keep on file or for a position, with **Ask for consent** (#1476) | Always | #1178, #1180, #1586 |
 
 ### 2.3 The drawer's ⋯ menu
 
@@ -128,7 +133,7 @@ the flag on.
 | Send privacy notice… | Staff | `SendPrivacyNoticeDialog` (email preview) | #1328 |
 | Mark as notified… | Staff | `MarkNotifiedDialog` (the day they were told another way) | #1328 |
 | Ask for consent… | Staff, consent mode | `RequestConsentDialog` for one person, the email previewed word for word; already-given or recently refused purposes are locked; a share purpose names one position the viewer works | #1341, #1343 |
-| Record an answer… | Staff, consent mode | `RecordConsentDialog` (consent given outside the product) | #1341 |
+| Record an answer… | Staff, consent mode | `RecordConsentDialog` (consent given outside the product): purpose incl. *Considered for a position* (one row per position picked), answer, date and time, channel, evidence (*Nothing* · *A file* · *Their words*), the notice version shown (#1474) | #1341, #1584 |
 | Restrict processing… | Anyone on the team | `RestrictProcessingDialog`: reason, optional "also add to the suppression list" | #1180 |
 | Lift restriction | Whoever set it, or an admin | Lifts at once, toast "Restriction lifted" | #1180 |
 | Export personal data… | Admin | `SubjectAccessExportDialog` → Download (one zip) | #1288 |
@@ -141,9 +146,11 @@ the flag on.
 | Header | **Processing restricted** pill; a note with reason, who, when, and Lift (or "Only {name} or an admin can lift it.") | #1180 |
 | Header | **Opted out by email.** banner while do not contact stands after an email opt-out; **Do not contact** banner otherwise | #1330 |
 | Header | **Do not contact** pill: with data protection on, a confirm dialog ("Mark {name} do not contact?") records their objection; clearing it while they are suppressed answers "They objected to being contacted. An admin can lift that from the suppression list in Settings." | #1489 |
-| Contact tab → **Privacy** block | Lawful basis select (with "(workspace default)"), Notified / Not notified with the date, Mark as notified | #1328 |
+| Profile tab → **Privacy** block | Lawful basis select (with "(workspace default)"), Notified / Not notified with the date, Mark as notified | #1328 |
 | Privacy block, consent mode | A row per purpose with a pill (Not asked, Asked, Given, Renewal asked, Declined, Withdrawn, Expired), the "No consent recorded." warning when the basis is Consent, Ask for consent / Record an answer | #1341 |
 | Privacy block, share offered | A share row per position the person was asked about | #1343 |
+| Privacy block, consent mode | One **standing** line: Do not contact · Consent to keep on file · Consent for a position · Consent asked · No consent, with the day it holds until; a declined answer stays *No consent*, still contactable (#1475) | #1585 |
+| Documents tab → upload tray | A CV for someone with no consent to keep on file or for a position warns, with Ask for consent (#1476) | #1586 |
 | Activity timeline | New lines: privacy notice sent / marked, restriction set / lifted, opted out, consent asked / answered / recorded / expired, shown to client without share consent | #1180, #1328, #1330, #1341, #1343 |
 
 ## 3. A position
