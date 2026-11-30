@@ -82,6 +82,7 @@ function poolQueryOf(filters: PoolFilters): URLSearchParams {
     ["source", filters.sources],
     ["added", filters.added],
     ["doNotContact", filters.doNotContact],
+    ["consent", filters.consent],
   ];
   for (const [key, values] of lists) for (const value of values) params.append(key, value);
   params.set("sort", filters.sort);

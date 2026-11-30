@@ -39,6 +39,7 @@ import { SendPrivacyNoticeDialog } from "./SendPrivacyNoticeDialog";
 import { RequestConsentDialog } from "../consent/RequestConsentDialog";
 import { useConsentMode } from "../../lib/useConsentMode";
 import { useDataProtection } from "../../lib/useDataProtection";
+import { HOLDING_TONES } from "../../lib/consentStanding";
 
 const POOL_LAYOUT_COLUMNS = layoutColumnsOf(poolColumnsFor(new Map(), new Map()));
 const HIDEABLE_POOL_COLUMNS = hideableColumnsOf(poolColumnsFor(new Map(), new Map()));
@@ -316,6 +317,12 @@ export function PeopleView({
           targetName={selectedPeople === 1 ? (rows.find((row) => rowSelection[row.personId])?.fullName ?? null) : null}
           alreadyInByPosition={alreadyInByPositionOf(rows, rowSelection)}
           positions={lookups.workablePositions}
+          withoutConsent={
+            consentMode.on
+              ? rows.filter((row) => rowSelection[row.personId] && row.consentTone && !HOLDING_TONES.has(row.consentTone))
+                  .length
+              : 0
+          }
           onDone={() => setRowSelection(NOTHING_SELECTED)}
         />
       )}

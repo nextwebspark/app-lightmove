@@ -22,6 +22,7 @@ export function AddToPositionDialog({
   targetName,
   alreadyInByPosition,
   positions,
+  withoutConsent = 0,
   onDone,
 }: {
   open: boolean;
@@ -32,6 +33,11 @@ export function AddToPositionDialog({
   /** How many of the people each position already holds. */
   alreadyInByPosition: Map<string, number>;
   positions: Project[];
+  /**
+   * #1476, warn-only: how many of them hold no consent to keep them on file or for a position, in consent mode; 0
+   * draws nothing.
+   */
+  withoutConsent?: number;
   onDone?: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -129,6 +135,15 @@ export function AddToPositionDialog({
           {toAdd <= 0 ? "Nobody new" : toAdd === 1 ? "1 person" : `${toAdd} people`} will be added as Identified.
           {alreadyIn > 0 &&
             ` ${alreadyIn === 1 ? "1 is" : `${alreadyIn} are`} already in this position and ${alreadyIn === 1 ? "stays as is" : "stay as they are"}.`}
+        </p>
+      )}
+      {chosen && withoutConsent > 0 && (
+        <p role="note" className="mt-2 rounded-[8px] bg-u-signal-tint px-3 py-2 text-[12.5px] text-u-text2">
+          <b className="text-u-signal">No consent yet.</b>{" "}
+          {personIds.length === 1
+            ? "They have no consent in force to keep on file or for a position."
+            : `${withoutConsent} of ${personIds.length} have no consent in force to keep on file or for a position.`}{" "}
+          Adding them isn&apos;t blocked: ask them for consent once they&apos;re on it.
         </p>
       )}
     </Modal>

@@ -1,6 +1,7 @@
 package app.lightmove.api.candidate.model;
 
 import app.lightmove.api.candidate.constant.CandidateSource;
+import app.lightmove.api.candidate.constant.PoolConsentFilter;
 import app.lightmove.api.candidate.constant.PoolContactFilter;
 import app.lightmove.api.candidate.constant.PoolExperienceBand;
 import app.lightmove.api.candidate.constant.PoolPresence;
@@ -54,6 +55,7 @@ public record PoolCriteria(
         Set<CandidateSource> sources,
         Set<PoolRecencyBand> added,
         Set<PoolPresence> doNotContact,
+        Set<PoolConsentFilter> consent,
         PoolSortField sort,
         boolean ascending
 ) {
@@ -85,6 +87,7 @@ public record PoolCriteria(
         sources = setOf(sources);
         added = setOf(added);
         doNotContact = setOf(doNotContact);
+        consent = setOf(consent);
         sort = sort == null ? PoolSortField.ACTIVITY : sort;
     }
 
@@ -132,6 +135,7 @@ public record PoolCriteria(
                 .sources(enums(CandidateSource.class, params.get("source"), "source"))
                 .added(added)
                 .doNotContact(enums(PoolPresence.class, params.get("doNotContact"), "do-not-contact filter"))
+                .consent(enums(PoolConsentFilter.class, params.get("consent"), "consent filter"))
                 .sort(sortField)
                 .ascending(sortDirection == PoolSortDirection.ASC)
                 .build();

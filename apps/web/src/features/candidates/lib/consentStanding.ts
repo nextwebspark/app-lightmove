@@ -20,6 +20,9 @@ export const STANDING_CLASSES: Record<ConsentStandingTone, string> = {
   no_consent: "bg-u-surface text-u-text3",
 };
 
+/** The standings a consent holds someone in: anyone else has no consent to keep them on file or for a position (#1476). */
+export const HOLDING_TONES: ReadonlySet<ConsentStandingTone> = new Set(["keep_on_file", "for_a_position"]);
+
 /** How long each standing holds someone, in the order the retention card lists them (E1). */
 export const STANDING_CLOCKS: readonly { tone: ConsentStandingTone; line: string }[] = [
   { tone: "no_consent", line: "6 months after their last activity" },

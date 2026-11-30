@@ -220,6 +220,23 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
   nothing is deleted on a clock. `GET /workspace/retention` gains `consentClocks`, and the Candidate retention card shows
   each status's clock while it is true.
 
+## Phase 4: the Valid consent filter and the warnings (#1478, #1476)
+
+- **Valid consent** (Candidates → Filter, consent mode only): `GET /api/v1/candidates?consent=` repeats `keep_on_file`,
+  `mandate`, `share_with_client`, `marketing` or `none`. A purpose matches anyone with a consent for it given and not
+  past its date; `none`, anyone with none in force. It is one more fixed fragment in `PersonPoolQuery`'s `WHERE`, every
+  value bound, under the same workspace fence as every other filter; an unknown token is `VALIDATION_FAILED`.
+- **The Consent column** (hidden until the Columns menu shows it): each row's `consentTone`, the standing's colour
+  (#1475), computed from the page's people's consents in one read. Null while data protection is off. Like every
+  consent, it rides only the staff Candidates rows, never `CandidateResponse`.
+- **Warn, never block (B7, B14).** Adding someone to a position from Candidates (one person or a selection) says how
+  many hold no consent in force to keep them on file or for a position; a CV in the drawer's upload tray says the same,
+  with Ask for consent beside it. Nothing waits on an answer. Both read what the screen already holds (the row's tone,
+  the drawer's standing), so no consent reaches a read a client seat makes.
+- **Not warned (yet):** adding an executive from a position's own Add executive, the import, the extension, and a CV
+  uploaded from a position's executive drawer. Those screens read `CandidateResponse`, which a client seat shares, so
+  the warning needs a staff-only read of its own there; a follow-up.
+
 ## Left open
 
 - The emails' footer is the shared on-behalf footer ("Sent by {firm} with Uncava"), not the mockup's "{firm} is

@@ -25,6 +25,7 @@ import { lastActivityOf } from "./candidateActivity";
 import { pipelineSwatchClass, statusStyle } from "./pipelineStatus";
 import { PersonAvatar } from "../components/pool/PersonAvatar";
 import { TagPill } from "../components/pool/TagPill";
+import { STANDING_CLASSES, STANDING_LABELS } from "./consentStanding";
 
 export const poolTableFeatures = tableFeatures({
   columnOrderingFeature,
@@ -46,6 +47,7 @@ export const DEFAULT_POOL_COLUMN_VISIBILITY: ColumnVisibilityState = {
   source: false,
   added: false,
   doNotContact: false,
+  consent: false,
 };
 
 /** How many chips a cell draws before it says "+N". */
@@ -257,6 +259,28 @@ export function poolColumnsFor(tagsById: Map<string, CandidateTag>, membersByUse
         ) : (
           <DataGridCell value="—" muted />
         ),
+    }),
+
+    helper.accessor("consentTone", {
+      id: "consent",
+      header: "Consent",
+      enableSorting: false,
+      meta: { share: 0, min: 170 },
+      cell: (info) => {
+        const tone = info.getValue();
+        if (!tone) return <DataGridCell value="—" muted />;
+        return (
+          <span
+            className={cn(
+              "type-tag inline-flex items-center gap-1.5 rounded-full px-2 py-0.5",
+              STANDING_CLASSES[tone],
+            )}
+          >
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+            {STANDING_LABELS[tone]}
+          </span>
+        );
+      },
     }),
 
     helper.accessor((row) => row.lastActivity?.occurredAt ?? "", {
