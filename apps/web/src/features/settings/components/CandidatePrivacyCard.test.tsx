@@ -215,7 +215,7 @@ describe("CandidatePrivacyCard", () => {
     const user = userEvent.setup();
     renderCard(SAVED);
 
-    expect(await screen.findByText("14 people were last told under an older version.")).toBeInTheDocument();
+    expect(await screen.findByText(/14 people were last told under an older version/)).toBeInTheDocument();
     expect(screen.getByText("2026-03")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Publish a new version" }));
     await user.type(screen.getByLabelText(/^Version/), "2026-12");

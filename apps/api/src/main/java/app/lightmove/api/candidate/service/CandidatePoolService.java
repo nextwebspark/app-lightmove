@@ -104,11 +104,12 @@ public class CandidatePoolService {
             case CONSENT_ASKED -> counts.consentAsked();
             case CONSENT_ENDING -> counts.consentEnding();
             case CONSENT_REFUSED -> counts.consentRefused();
+            case NOTICE_OUTDATED -> counts.noticeOutdated();
         };
         return new CandidatePoolResponse(rowsOf(userId, workspaceId, ids), total,
                 new CandidatePoolViewCountsResponse(counts.all(), counts.mine(), counts.active(), counts.unplaced(),
                         counts.notNotified(), counts.consentAsked(), counts.consentEnding(),
-                        counts.consentRefused()),
+                        counts.consentRefused(), counts.noticeOutdated()),
                 counts.pool(), pool.countries(workspaceId));
     }
 

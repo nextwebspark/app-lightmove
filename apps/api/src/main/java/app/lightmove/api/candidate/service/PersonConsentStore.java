@@ -151,6 +151,14 @@ class PersonConsentStore {
                 (row, index) -> row.getTimestamp(1).toInstant());
     }
 
+    /** Whether any consent, or any answer in its history, names the document as its proof. */
+    boolean isEvidence(UUID documentId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM app_lm_person_consent WHERE evidence_document_id = :documentId)
+                    OR EXISTS (SELECT 1 FROM app_lm_person_consent_event WHERE evidence_document_id = :documentId)
+                """, new MapSqlParameterSource("documentId", documentId), Boolean.class));
+    }
+
     boolean isPersonsDocument(UUID workspaceId, UUID personId, UUID documentId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM app_lm_person_document

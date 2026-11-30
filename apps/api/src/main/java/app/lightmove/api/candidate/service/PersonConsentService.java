@@ -376,19 +376,23 @@ public class PersonConsentService {
                     throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "projectIds",
                             "Choose at least one position");
                 }
-                yield named.stream().map(projectId -> positionOf(userId, workspaceId, projectId, person)).toList();
+                named.forEach(projectId -> requirePositionOf(userId, workspaceId, projectId, person));
+                Map<UUID, ShareTarget> targets = shareTargets.each(named);
+                if (targets.size() != named.size()) {
+                    throw ApiException.of(ErrorCode.NOT_FOUND);
+                }
+                yield named.stream().map(targets::get).toList();
             }
             case KEEP_ON_FILE, MARKETING -> Collections.singletonList(null);
         };
     }
 
-    private ShareTarget positionOf(UUID userId, UUID workspaceId, UUID projectId, Person person) {
+    /** Worked by the caller, and the person on it: what recording an answer for that position asks. */
+    private void requirePositionOf(UUID userId, UUID workspaceId, UUID projectId, Person person) {
         projectAccess.requireAction(userId, workspaceId, projectId, ProjectAction.WORK_EXECUTE);
-        ShareTarget target = shareTargets.require(workspaceId, projectId);
         if (candidates.findByProjectIdAndPersonId(projectId, person.getId()).isEmpty()) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "projectIds", "They are not on that position");
         }
-        return target;
     }
 
     /**
