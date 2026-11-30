@@ -17,6 +17,7 @@ import type {
 import type { LawfulBasis } from "../../candidates/api/types";
 import { LAWFUL_BASES } from "../../candidates/lib/candidatePrivacy";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { NoticeVersionsBlock } from "./NoticeVersionsBlock";
 
 type Errors = Partial<Record<"privacyContactEmail" | "noticeUrl" | "renewalDaysBefore", string>>;
 
@@ -232,6 +233,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             onChange={(event) => set("noticeUrl", event.target.value)}
           />
         </Field>
+        <NoticeVersionsBlock defaultUrl={saved.noticeUrl ?? ""} />
         <Field
           label="Default lawful basis"
           hint="Recorded for every candidate unless someone records another basis on them."

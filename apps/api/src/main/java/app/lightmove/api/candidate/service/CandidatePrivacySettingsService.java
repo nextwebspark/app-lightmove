@@ -4,6 +4,9 @@ import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.LawfulBasis;
 import app.lightmove.api.candidate.constant.PrivacyJurisdiction;
 import app.lightmove.api.candidate.dto.CandidatePrivacySettingsResponse;
+import app.lightmove.api.candidate.dto.PrivacyNoticeVersionResponse;
+import app.lightmove.api.candidate.dto.PrivacyNoticeVersionsResponse;
+import app.lightmove.api.candidate.dto.PublishPrivacyNoticeVersionRequest;
 import app.lightmove.api.candidate.dto.UpdateCandidatePrivacySettingsRequest;
 import app.lightmove.api.candidate.model.CandidatePrivacySettings;
 import app.lightmove.api.common.constant.ApiValueEnum;
@@ -42,7 +45,8 @@ public class CandidatePrivacySettingsService {
 
     @Transactional(readOnly = true)
     public CandidatePrivacySettings settingsOf(UUID workspaceId) {
-        return jdbc.query("""
+        String noticeVersion = noticeVersionOf(workspaceId);
+        CandidatePrivacySettings held = jdbc.query("""
                 SELECT controller_name, privacy_contact_email, notice_url, default_lawful_basis, privacy_mode,
                        consent_keep_on_file, keep_on_file_months, consent_share_with_client, consent_marketing,
                        consent_renewal_days, jurisdiction
@@ -57,9 +61,19 @@ public class CandidatePrivacySettingsService {
                             row.getBoolean("consent_keep_on_file"), row.getInt("keep_on_file_months"),
                             row.getBoolean("consent_share_with_client"), row.getBoolean("consent_marketing"),
                             row.getInt("consent_renewal_days"), jurisdiction,
-                            jurisdictions.requiresConsent(jurisdiction));
+                            jurisdictions.requiresConsent(jurisdiction), noticeVersion);
                 })
-                .stream().findFirst().orElse(CandidatePrivacySettings.NOT_SET_UP);
+                .stream().findFirst().orElse(null);
+        return held != null ? held : CandidatePrivacySettings.NOT_SET_UP.withNoticeVersion(noticeVersion);
+    }
+
+    /** The latest version of the firm's notice published (#1474), or null before the first. */
+    private String noticeVersionOf(UUID workspaceId) {
+        return jdbc.query("""
+                SELECT version FROM app_lm_workspace_privacy_notice_version
+                WHERE workspace_id = :workspaceId ORDER BY published_at DESC, id DESC LIMIT 1
+                """, new MapSqlParameterSource("workspaceId", workspaceId), (row, index) -> row.getString("version"))
+                .stream().findFirst().orElse(null);
     }
 
     @Transactional(readOnly = true)
@@ -85,7 +99,7 @@ public class CandidatePrivacySettingsService {
                 orHeld(request.shareWithClient(), held.shareWithClient()),
                 orHeld(request.marketing(), held.marketing()),
                 renewalDaysOf(request.renewalDaysBefore(), held.renewalDaysBefore()),
-                jurisdiction, consentRequired);
+                jurisdiction, consentRequired, held.noticeVersion());
         // A jurisdiction that requires consent mode (B13) holds it, and Consent as the basis, with or without the
         // firm's details: nobody is asked anything until they are saved, since readyForConsent needs them.
         if (consentRequired && (wanted.mode() != CandidatePrivacyMode.CONSENT
@@ -138,6 +152,64 @@ public class CandidatePrivacySettingsService {
                 .detail("changed", String.join(",", changed))
                 .record();
         return toResponse(wanted);
+    }
+
+    /** Every version of the firm's notice published, newest first, and who was last told under an older one. */
+    @Transactional(readOnly = true)
+    public PrivacyNoticeVersionsResponse noticeVersionsOf(UUID workspaceId) {
+        MapSqlParameterSource parameters = new MapSqlParameterSource("workspaceId", workspaceId);
+        List<PrivacyNoticeVersionResponse> versions = new ArrayList<>(jdbc.query("""
+                SELECT v.version, v.notice_url, v.published_at, u.full_name AS published_by_name
+                FROM app_lm_workspace_privacy_notice_version v
+                LEFT JOIN app_lm_user u ON u.id = v.published_by
+                WHERE v.workspace_id = :workspaceId
+                ORDER BY v.published_at DESC, v.id DESC
+                """, parameters, (row, index) -> new PrivacyNoticeVersionResponse(row.getString("version"),
+                row.getString("notice_url"), row.getTimestamp("published_at").toInstant(),
+                row.getString("published_by_name"), index == 0)));
+        long older = versions.isEmpty() ? 0 : jdbc.queryForObject("""
+                SELECT count(*) FROM app_lm_person
+                WHERE workspace_id = :workspaceId AND privacy_notice_version IS NOT NULL
+                  AND privacy_notice_version <> :current
+                """, parameters.addValue("current", versions.getFirst().version()), Long.class);
+        return new PrivacyNoticeVersionsResponse(List.copyOf(versions), older);
+    }
+
+    /**
+     * A new version of the firm's notice (#1474): every telling and answer from now on records it, and its link becomes
+     * the one every notice and footer sends people to. A name is never used twice, so a version always means one text.
+     */
+    @Transactional
+    public PrivacyNoticeVersionsResponse publishNoticeVersion(UUID actorId, UUID workspaceId,
+                                                              PublishPrivacyNoticeVersionRequest request,
+                                                              HttpServletRequest httpRequest) {
+        String version = request.version().strip();
+        String noticeUrl = noticeUrlOf(request.noticeUrl());
+        MapSqlParameterSource parameters = new MapSqlParameterSource("workspaceId", workspaceId)
+                .addValue("version", version)
+                .addValue("noticeUrl", noticeUrl)
+                .addValue("actorId", actorId);
+        int added = jdbc.update("""
+                INSERT INTO app_lm_workspace_privacy_notice_version (workspace_id, version, notice_url, published_by)
+                VALUES (:workspaceId, :version, :noticeUrl, :actorId)
+                ON CONFLICT (workspace_id, version) DO NOTHING
+                """, parameters);
+        if (added == 0) {
+            throw ApiException.withField(ErrorCode.PRIVACY_NOTICE_VERSION_TAKEN, "version",
+                    "That version was published before");
+        }
+        jdbc.update("""
+                INSERT INTO app_lm_workspace_candidate_privacy (workspace_id, notice_url, updated_by)
+                VALUES (:workspaceId, :noticeUrl, :actorId)
+                ON CONFLICT (workspace_id) DO UPDATE SET notice_url = EXCLUDED.notice_url, updated_by = EXCLUDED.updated_by
+                """, parameters);
+        audit.event(WorkspaceEventType.WORKSPACE_UPDATED)
+                .actor(actorId).workspace(workspaceId).from(httpRequest)
+                .detail("section", "candidatePrivacy")
+                .detail("changed", "noticeVersion")
+                .detail("noticeVersion", version)
+                .record();
+        return noticeVersionsOf(workspaceId);
     }
 
     private static List<String> changedFields(CandidatePrivacySettings held, CandidatePrivacySettings wanted) {
@@ -235,6 +307,6 @@ public class CandidatePrivacySettingsService {
                 settings.shareWithClient(), settings.marketing(), settings.renewalDaysBefore(),
                 settings.isReadyForConsent(),
                 settings.jurisdiction() == null ? null : settings.jurisdiction().value(), settings.consentRequired(),
-                jurisdictions.consentRequiredTokens());
+                jurisdictions.consentRequiredTokens(), settings.noticeVersion());
     }
 }

@@ -8,6 +8,7 @@ import java.util.List;
  * {@code readyForConsent} says consent requests can be sent (#1267). {@code jurisdiction} is a {@code
  * PrivacyJurisdiction} token or null; {@code consentRequired} says it locks consent mode and the Consent basis (#1479),
  * and {@code consentRequiredJurisdictions} names every jurisdiction that would, so the card can lock on a choice.
+ * {@code noticeVersion} is the firm's notice version in force (#1474), null before the first is published.
  */
 public record CandidatePrivacySettingsResponse(
         String controllerName,
@@ -24,5 +25,6 @@ public record CandidatePrivacySettingsResponse(
         boolean readyForConsent,
         String jurisdiction,
         boolean consentRequired,
-        List<String> consentRequiredJurisdictions
+        List<String> consentRequiredJurisdictions,
+        String noticeVersion
 ) {}

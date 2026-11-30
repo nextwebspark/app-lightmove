@@ -18,6 +18,8 @@ public enum PersonDocumentCategory implements ApiValueEnum {
     REFERENCE("reference"),
     CERTIFICATE("certificate"),
     ASSESSMENT("assessment"),
+    /** What proves a consent recorded by hand (#1474). */
+    CONSENT_EVIDENCE("consent_evidence"),
     OTHER("other");
 
     private static final Pattern CV_WORDS = Pattern.compile("(^|[^a-z])(cv|resume|résumé|curriculum)([^a-z]|$)");

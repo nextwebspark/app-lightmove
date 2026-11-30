@@ -196,13 +196,14 @@ public class PersonRecordService {
         List<PersonConsent> held = consentStore.consentsOf(person.getId());
         Map<UUID, User> askers = usersOf(held.stream().map(PersonConsent::requestedBy).toList());
         LawfulBasis basis = PersonPrivacyService.basisOf(person, firm);
-        boolean consentInForce = held.stream().anyMatch(consent ->
-                consent.purpose() == ConsentPurpose.KEEP_ON_FILE && consent.isLiveAt(now));
+        // A consent to keep them on file, or for a position they are on, holds them (#1474); sharing alone does not.
+        boolean consentInForce = held.stream().anyMatch(consent -> consent.isLiveAt(now)
+                && (consent.purpose() == ConsentPurpose.KEEP_ON_FILE || consent.purpose() == ConsentPurpose.MANDATE));
         return new PersonPrivacyResponse(basis.value(),
                 person.getLawfulBasis() == null, setter == null ? null : setter.getFullName(),
                 person.getLawfulBasisSetAt(), person.getPrivacyNotifiedAt(),
                 person.getPrivacyNoticeChannel() == null ? null : person.getPrivacyNoticeChannel().value(),
-                person.optedOutByEmailAt(),
+                person.getPrivacyNoticeVersion(), firm.noticeVersion(), person.optedOutByEmailAt(),
                 held.stream().map(consent -> consentOf(consent, askers, now)).toList(),
                 basis == LawfulBasis.CONSENT && !consentInForce);
     }
@@ -213,7 +214,9 @@ public class PersonRecordService {
                 consent.status().value(), consent.requestedAt(), asker == null ? null : asker.getFullName(),
                 consent.isOpenAt(now) ? consent.requestExpiresAt() : null, consent.answeredAt(),
                 consent.answeredVia() == null ? null : consent.answeredVia().value(), consent.validUntil(),
-                consent.clientNamedAt(now));
+                consent.clientNamedAt(now),
+                consent.answeredChannel() == null ? null : consent.answeredChannel().value(),
+                consent.evidenceDocumentId(), consent.evidenceText(), consent.noticeVersion());
     }
 
     private Map<UUID, User> usersOf(Collection<UUID> ids) {

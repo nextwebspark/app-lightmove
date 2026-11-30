@@ -1,4 +1,5 @@
 import type {
+  ConsentChannel,
   ConsentPurpose,
   ConsentRequestSkipReason,
   PersonConsent,
@@ -17,9 +18,55 @@ export type PersonalPurpose = (typeof PERSONAL_PURPOSES)[number];
 
 const ROW_LABELS: Record<ConsentPurpose, string> = {
   keep_on_file: "Keep on file",
+  mandate: "Considered for",
   share_with_client: "Share with client",
   marketing: "Career and market updates",
 };
+
+/** The ways a colleague says an answer came (#1474), as Record an answer offers them. */
+export const CONSENT_CHANNELS: readonly { value: Exclude<ConsentChannel, "privacy_page">; label: string }[] = [
+  { value: "phone", label: "Phone call" },
+  { value: "email", label: "Email" },
+  { value: "meeting", label: "Meeting" },
+  { value: "message", label: "Message" },
+  { value: "in_writing", label: "In writing" },
+];
+
+const CHANNEL_LABELS: Record<ConsentChannel, string> = {
+  privacy_page: "Their privacy page",
+  phone: "Phone call",
+  email: "Email",
+  meeting: "Meeting",
+  message: "Message",
+  in_writing: "In writing",
+};
+
+/**
+ * The proof line under an answered row (#1474): the hour for an answer recorded by hand, how it came, what proves it,
+ * and the notice version, marked older when a newer one is in force. Empty for a row nobody answered.
+ */
+export function consentProofOf(
+  consent: PersonConsent | null,
+  time: (instant: string) => string,
+  currentNoticeVersion: string | null,
+): string {
+  if (!consent || !consent.answeredAt || consent.status === "requested" || consent.status === "expired") return "";
+  const parts = [
+    consent.answeredVia === "by_hand" ? time(consent.answeredAt) : "",
+    consent.channel && consent.channel !== "privacy_page" ? CHANNEL_LABELS[consent.channel] : "",
+    consent.evidenceText
+      ? `“${consent.evidenceText}”`
+      : consent.evidenceDocumentId
+        ? "a file in their documents"
+        : consent.answeredVia === "by_hand"
+          ? "no evidence attached"
+          : "",
+    consent.noticeVersion
+      ? `notice ${consent.noticeVersion}${currentNoticeVersion && consent.noticeVersion !== currentNoticeVersion ? " (older)" : ""}`
+      : "",
+  ];
+  return parts.filter(Boolean).join(" · ");
+}
 
 function consentRowLabel(purpose: ConsentPurpose): string {
   return ROW_LABELS[purpose];
@@ -53,7 +100,11 @@ export function consentRowOf(
       };
     case "given": {
       const renewing = !!consent.requestOpenUntil;
-      const base = consent.validUntil ? `Until ${day(consent.validUntil)} · ${via}` : `Since ${day(consent.answeredAt)} · ${via}`;
+      const base = consent.validUntil
+        ? `Until ${day(consent.validUntil)} · ${via}`
+        : purpose === "mandate"
+          ? `While the position is open, then 12 months · ${via}`
+          : `Since ${day(consent.answeredAt)} · ${via}`;
       return {
         label,
         pill: renewing ? "Renewal asked" : "Given",

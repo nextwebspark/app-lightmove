@@ -114,7 +114,7 @@ public class PersonPrivacyService {
         }
         Person person = people.requireInWorkspace(personId, workspaceId);
         person.recordNotified(notifiedOn.atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC),
-                PrivacyNoticeChannel.MARKED_BY_HAND);
+                PrivacyNoticeChannel.MARKED_BY_HAND, settings.settingsOf(workspaceId).noticeVersion());
         activity.record(person, null, userId, PersonActivityKind.PRIVACY_NOTICE_MARKED,
                 PersonActivityDetails.of("notifiedOn", notifiedOn.toString()));
         audit.event(ProjectEventType.PERSON_PRIVACY_NOTICE_MARKED)
@@ -196,7 +196,8 @@ public class PersonPrivacyService {
             MintedPrivacyLink link = links.get(person.getId());
             Instant previouslyNotifiedAt = person.getPrivacyNotifiedAt();
             PrivacyNoticeChannel previousChannel = person.getPrivacyNoticeChannel();
-            person.recordNotified(now, PrivacyNoticeChannel.PRIVACY_EMAIL);
+            String previousNoticeVersion = person.getPrivacyNoticeVersion();
+            person.recordNotified(now, PrivacyNoticeChannel.PRIVACY_EMAIL, firm.noticeVersion());
             activity.record(person, null, userId, PersonActivityKind.PRIVACY_NOTICE_SENT,
                     PersonActivityDetails.of("channel", PrivacyNoticeChannel.PRIVACY_EMAIL));
             audit.event(ProjectEventType.PERSON_PRIVACY_NOTICE_SENT)
@@ -208,7 +209,7 @@ public class PersonPrivacyService {
                     PrivacyNoticeWording.basisOf(basisOf(person, firm)), baseUrl + "/privacy/" + link.token(),
                     firm.noticeUrl());
             queued.add(new QueuedPrivacyNotice(link.id(), person.getId(), now, previouslyNotifiedAt, previousChannel,
-                    email));
+                    previousNoticeVersion, email));
         }
         events.publishEvent(new PrivacyNoticesQueued(workspaceId, userId, List.copyOf(queued)));
     }

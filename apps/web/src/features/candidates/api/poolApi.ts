@@ -1,6 +1,7 @@
 import { request, requestBlob } from "../../../lib/apiClient";
 import { HISTORY_LIMIT, type ActivityHistory } from "./personCrmApi";
 import type {
+  ConsentChannel,
   BulkConsentRequestResult,
   BulkPrivacyNoticeResult,
   CandidateTag,
@@ -226,9 +227,18 @@ export function requestConsents(personIds: string[], purposes: ConsentPurpose[])
 }
 
 /** An answer they gave another way; `answeredOn` is a `YYYY-MM-DD` day, today or earlier. */
+/** An answer given another way (#1474): to the minute, how it came, what proves it; a position consent per position. */
 export function recordConsent(
   personId: string,
-  answer: { purpose: ConsentPurpose; answer: ConsentAnswer; answeredOn: string },
+  answer: {
+    purpose: ConsentPurpose;
+    answer: ConsentAnswer;
+    answeredAt: string;
+    channel: ConsentChannel;
+    projectId?: string;
+    projectIds?: string[];
+    evidence?: { documentId?: string; text?: string };
+  },
 ): Promise<PersonRecord> {
   return request<PersonRecord>(`/candidates/${personId}/consents/recorded`, { method: "POST", body: answer });
 }
