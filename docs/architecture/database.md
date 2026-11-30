@@ -967,6 +967,8 @@ category `CONSENT_EVIDENCE`. `app_lm_workspace_privacy_notice_version` holds eac
 (unique per workspace, forced RLS), and `app_lm_person.privacy_notice_version` the version a person was last told
 under.
 
-V269 is a firm's own wording for a privacy email (#1477): `app_lm_workspace_privacy_email_template` (workspace, `kind`
+V269 dates every consent for a position (#1475) that was given before its position was archived and never dated:
+`valid_until = archived_at + 12 months`, as `PositionCloseConsents` does on every archive since.
+V270 is a firm's own wording for a privacy email (#1477): `app_lm_workspace_privacy_email_template` (workspace, `kind`
 `CONSENT_RENEWAL`, subject ≤ 200, body ≤ 4,000, who last edited it), unique per workspace and kind, under forced RLS.
 No row is Uncava's default wording; the frame around the words is never stored.

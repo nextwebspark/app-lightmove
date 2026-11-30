@@ -4,7 +4,7 @@ import app.lightmove.api.candidate.model.ConsentClocks;
 import app.lightmove.api.project.model.ProjectArchived;
 import app.lightmove.api.project.model.ProjectRestored;
 import java.sql.Timestamp;
-import java.time.ZoneOffset;
+import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 class PositionCloseConsents {
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final Clock clock;
 
     @EventListener
     @Transactional(propagation = Propagation.MANDATORY)
@@ -33,8 +34,7 @@ class PositionCloseConsents {
                   AND status = 'GIVEN' AND valid_until IS NULL
                 """, new MapSqlParameterSource("workspaceId", archived.workspaceId())
                 .addValue("projectId", archived.projectId())
-                .addValue("until", Timestamp.from(archived.archivedAt().atZone(ZoneOffset.UTC)
-                        .plusMonths(ConsentClocks.AFTER_POSITION_CLOSES_MONTHS).toInstant())));
+                .addValue("until", Timestamp.from(ConsentClocks.afterPositionCloses(archived.archivedAt()))));
     }
 
     @EventListener
@@ -43,8 +43,9 @@ class PositionCloseConsents {
         jdbc.update("""
                 UPDATE app_lm_person_consent SET valid_until = NULL
                 WHERE workspace_id = :workspaceId AND project_id = :projectId AND purpose = 'MANDATE'
-                  AND status = 'GIVEN' AND valid_until IS NOT NULL
+                  AND status = 'GIVEN' AND valid_until > :now
                 """, new MapSqlParameterSource("workspaceId", restored.workspaceId())
-                .addValue("projectId", restored.projectId()));
+                .addValue("projectId", restored.projectId())
+                .addValue("now", Timestamp.from(clock.instant())));
     }
 }

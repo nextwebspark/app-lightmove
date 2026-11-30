@@ -137,26 +137,19 @@ class PersonConsentStore {
         return byPerson;
     }
 
-    /**
-     * When anything but a consent line last touched the person: their latest activity, their adding, or an admin's
-     * keep. Asking for consent is not a touch, so a request nobody answers keeps nobody (#1475).
-     */
-    Instant lastTouchOf(UUID personId, Collection<String> consentKinds) {
-        return jdbc.queryForObject("""
-                SELECT greatest(p.created_at, p.retention_kept_at,
-                                (SELECT max(a.occurred_at) FROM app_lm_person_activity a
-                                 WHERE a.person_id = p.id AND a.kind NOT IN (:consentKinds)))
-                FROM app_lm_person p WHERE p.id = :personId
-                """, new MapSqlParameterSource("personId", personId).addValue("consentKinds", consentKinds),
-                (row, index) -> row.getTimestamp(1).toInstant());
-    }
-
     /** Whether any consent, or any answer in its history, names the document as its proof. */
     boolean isEvidence(UUID documentId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM app_lm_person_consent WHERE evidence_document_id = :documentId)
                     OR EXISTS (SELECT 1 FROM app_lm_person_consent_event WHERE evidence_document_id = :documentId)
                 """, new MapSqlParameterSource("documentId", documentId), Boolean.class));
+    }
+
+    /** When a position was archived (#1475); null while it is open. */
+    Instant archivedAtOf(UUID projectId) {
+        return jdbc.query("SELECT archived_at FROM app_lm_project WHERE id = :projectId",
+                        new MapSqlParameterSource("projectId", projectId), (row, index) -> instantOf(row, "archived_at"))
+                .stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
     }
 
     boolean isPersonsDocument(UUID workspaceId, UUID personId, UUID documentId) {

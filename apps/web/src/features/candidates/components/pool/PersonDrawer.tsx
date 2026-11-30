@@ -470,7 +470,7 @@ function PersonDrawerBody({
               personName={person.fullName.split(" ")[0]}
               onPreview={openPreview}
               noConsent={
-                consentMode.on && !HOLDING_TONES.has(person.privacy.standing.tone)
+                consentMode.on && !!person.privacy.standing && !HOLDING_TONES.has(person.privacy.standing.tone)
                   ? { onAsk: () => setAskingConsent(true) }
                   : undefined
               }
@@ -628,7 +628,7 @@ function PersonDrawerBody({
           targetName={person.fullName}
           alreadyInByPosition={new Map(person.positions.map((position) => [position.projectId, 1]))}
           positions={lookups.workablePositions}
-          withoutConsent={consentMode.on && !HOLDING_TONES.has(person.privacy.standing.tone) ? 1 : 0}
+          withoutConsent={consentMode.on && !!person.privacy.standing && !HOLDING_TONES.has(person.privacy.standing.tone) ? 1 : 0}
         />
       )}
     </>

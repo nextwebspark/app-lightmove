@@ -255,7 +255,7 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
   your details. None of it is stored with the words, so no edit can remove it. Every paragraph is escaped like any value.
   The AI-processing line #1481 adds will sit in that frame.
 - `GET`, `PUT` and `DELETE /api/v1/workspace/privacy-email-templates/consent_renewal`; the table is
-  `app_lm_workspace_privacy_email_template` (V269), one row per workspace and kind, no row being Uncava's words. Each
+  `app_lm_workspace_privacy_email_template` (V270), one row per workspace and kind, no row being Uncava's words. Each
   edit and reset is audited `WORKSPACE_UPDATED`, `section=privacyEmailTemplate`, by what changed, never the words.
 - Uncava's default wording is the renewal email as it has always read (`client-message-templates.md` A.5 on the
   alignment branch).

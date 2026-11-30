@@ -1,5 +1,8 @@
 package app.lightmove.api.candidate.model;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+
 /**
  * How long each consent standing holds a person before the retention review lists them (#1475, E1, agreed with counsel
  * on 23 Nov 2026). Keep on file runs to its own date and Do not contact has no clock of its own, so neither is here.
@@ -14,5 +17,10 @@ public final class ConsentClocks {
     public static final int AFTER_POSITION_CLOSES_MONTHS = 12;
 
     private ConsentClocks() {
+    }
+
+    /** The day a consent for a position closed at {@code closedAt} ends (E1). */
+    public static Instant afterPositionCloses(Instant closedAt) {
+        return closedAt.atZone(ZoneOffset.UTC).plusMonths(AFTER_POSITION_CLOSES_MONTHS).toInstant();
     }
 }
