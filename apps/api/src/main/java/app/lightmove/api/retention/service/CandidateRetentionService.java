@@ -121,7 +121,9 @@ public class CandidateRetentionService {
 
     /** The months of untouched time that lists a person; null is never. */
     private Integer reviewMonthsOf(UUID workspaceId) {
-        return consentClocksRun(workspaceId) ? ConsentClocks.NO_CONSENT_MONTHS : period(workspaceId).months();
+        // Boxed on purpose: a ternary of an int and an Integer unboxes the Integer, and a chosen "never" is null.
+        return consentClocksRun(workspaceId) ? Integer.valueOf(ConsentClocks.NO_CONSENT_MONTHS)
+                : period(workspaceId).months();
     }
 
     /** Recorded only where something changed, as every workspace setting is. */
