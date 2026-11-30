@@ -32,6 +32,7 @@ class PlatformPromptTest {
             "app/lightmove/api/outreach/service/OutreachEnrollmentService.java", Set.of("outreach-opener"),
             "app/lightmove/api/candidate/service/CandidateService.java",
             Set.of("candidate-ai-enrich"),
+            "app/lightmove/api/candidate/service/AssessmentAiDecisions.java", Set.of("candidate-scorecard-draft"),
             "app/lightmove/api/position/service/PositionSuggestions.java",
             Set.of("position-extract-details", "position-extract-context", "position-extract-reporting",
                     "position-extract-assessment"));

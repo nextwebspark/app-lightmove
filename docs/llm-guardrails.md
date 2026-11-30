@@ -11,6 +11,9 @@ with no guard on what that text could say, no bound on how long the call could t
 a reply that came back wrong. And the call had no bound of any kind: a hung Vertex held a request
 thread, and the user's browser, for as long as it liked.
 
+The shortlist verdict was removed in #1470; the prose path is now held by the test-only
+`prompts/prose-fixture.st` (`TestProsePrompt`).
+
 Left alone, the next feature to call the model would have inherited all of it and probably copied
 whatever the previous one happened to do. So the policy belongs in `core/llm`, applied per prompt from
 a spec, rather than assembled by hand at each call site.
@@ -50,7 +53,7 @@ So a structured call names `responseMimeType("application/json")` in its own
 - **At the call site, not in `LlmCallPolicy`.** A policy method would have shared a line without
   enforcing it: a caller can forget to call it exactly as easily as it can forget the option.
 - **Not the global `spring.ai.google.genai.chat.response-mime-type`.** That one is real and it does
-  merge (below), but it would put the shortlist prompt, which asks for prose, into JSON mode.
+  merge (below), but it would put a prompt that asks for prose into JSON mode.
 - **`responseSchema` is deliberately unset.** Gemini's is a restricted OpenAPI subset that rejects
   the `$schema` and union types our answer schemas use, and the validating advisor already holds the
   full schema.
@@ -97,8 +100,8 @@ default cannot serve both a prose reply and a typed record.
 
 So the safety net is in the spec instead. `PromptGuardSpec` refuses, at construction, any blocked
 answer that does not carry `BlockedAnswer.MARKER`, and requires a structured prompt to name its own.
-Without that marker a canned refusal reads as the model's own verdict — which on the shortlist prompt
-would be an assessment of a candidate that nobody made. `LlmCallPolicy.requireModelAnswer` owns that
+Without that marker a canned refusal reads as the model's own answer — which on a prompt weighing a
+person would be an assessment nobody made. `LlmCallPolicy.requireModelAnswer` owns that
 translation so no caller has to remember it, and refuses an empty reply for the same reason
 (`content()` is nullable).
 
@@ -215,7 +218,7 @@ default it on (#1324).
 and response in full and both are client and candidate PII. What is logged is metadata:
 
 ```
-chat request  prompt=recruiter-shortlist promptVersion=3 model=gemini-3.5-flash temperature=0.4
+chat request  prompt=import-column-mapping promptVersion=3 model=gemini-3.5-flash temperature=0.4
 chat response id=… model=… inputTokens=1200 outputTokens=340 totalTokens=1540 finish=STOP
 ```
 
@@ -256,9 +259,8 @@ deterministic matcher.
   this bean does not honour (`api-key`, `credentials-uri`, `vertex-ai`) is refused rather than ignored.
 - `ChatClientLoggingTest` — the log line carries prompt id, token counts and finish reason, and carries
   **no** prompt or response content.
-- `CandidateShortlistServiceTest` — both fields reach the prompt, and a call naming only its prompt still
-  inherits the configured model, temperature and ceiling. The blocked and empty cases are
-  pinned on `LlmCallPolicy.requireModelAnswer`, which owns that translation for every caller.
+- The blocked and empty prose cases are pinned on `LlmCallPolicy.requireModelAnswer`, which owns that
+  translation for every caller; `TestProsePrompt` is the prose call the registry and logging tests make.
 - `PromptRegistryIntegrationTest` (registry on) — every prompt served equals its shipped file; a changed
   shipped prompt moves production and an edited live one stays; another revision's shipped text is never
   served here; a sync that changed something bumps the reload; two boots record one version; a version put

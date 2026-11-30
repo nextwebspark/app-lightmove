@@ -1,5 +1,10 @@
 # Spring AI + Google GenAI (Vertex) integration
 
+> **The shortlist demo is gone (#1470).** `POST /api/v1/llm/shortlist`, `CandidateShortlistService`, its DTOs, its
+> budget and `prompts/recruiter-shortlist-system.st` were removed: counsel named an AI shortlist or decline verdict
+> as the one high-risk AI use, and no model output may decide it ([gdpr/dpia.md](gdpr/dpia.md), UAE addendum).
+> `/api/v1/llm/embed` stays. The record below is the integration as it first shipped.
+
 ## Context
 
 LightMove had no LLM integration before this change: no Spring AI dependencies, no `core/llm`

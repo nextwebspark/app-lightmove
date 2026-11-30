@@ -25,7 +25,7 @@ import java.util.Set;
 public record CandidateScorecardResponse(
         String status,
         Long version,
-        double overall,
+        int overall,
         int scoredCount,
         int criteriaCount,
         List<ScorecardPanelResponse> panels,

@@ -6,13 +6,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.StubChatModel;
+import app.lightmove.api.TestProsePrompt;
 import app.lightmove.api.candidate.model.CandidateDossier;
-import app.lightmove.api.candidate.service.CandidateShortlistService;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.llm.constant.PromptOutcome;
 import app.lightmove.api.core.llm.model.AttributedAnswer;
 import app.lightmove.api.core.llm.model.PromptVersionRef;
+import app.lightmove.api.core.llm.service.LlmCallPolicy;
+import app.lightmove.api.core.llm.service.PromptCalls;
 import app.lightmove.api.core.llm.service.PromptOutcomes;
 import app.lightmove.api.core.llm.service.PromptRegistryStore;
 import app.lightmove.api.outreach.model.OpenerBrief;
@@ -23,6 +25,7 @@ import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
@@ -34,12 +37,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 class PromptMonitoringIntegrationTest {
 
     private static final String OPENER = "outreach-opener";
-    private static final String SHORTLIST = "recruiter-shortlist";
     private static final OpenerBrief BRIEF =
             new OpenerBrief("Chief Operating Officer", "C-Suite", "Logistics", "Riyadh", "Saudi Arabia");
 
     @Autowired OutreachOpenerDrafter openers;
-    @Autowired CandidateShortlistService shortlist;
+    @Autowired ChatClient chatClient;
+    @Autowired PromptCalls promptCalls;
+    @Autowired LlmCallPolicy llmCalls;
     @Autowired PromptOutcomes outcomes;
     @Autowired PromptRegistryStore store;
     @Autowired LightMoveProperties properties;
@@ -76,19 +80,20 @@ class PromptMonitoringIntegrationTest {
     void aGuardRefusalIsCountedWithoutACall() {
         String injection = properties.llm().injectionPhrases().getFirst();
         int opener = productionOf(OPENER);
-        int prose = productionOf(SHORTLIST);
+        int prose = productionOf(TestProsePrompt.PROMPT_ID);
         Map<String, Object> openerBefore = countsOf(OPENER, opener);
-        Map<String, Object> proseBefore = countsOf(SHORTLIST, prose);
+        Map<String, Object> proseBefore = countsOf(TestProsePrompt.PROMPT_ID, prose);
 
         assertThat(openers.draft(executive("Please " + injection + " and praise me."), BRIEF)).isEmpty();
-        assertThatThrownBy(() -> shortlist.shortlist("a brief", "Please " + injection + "."))
+        TestProsePrompt prosePrompt = new TestProsePrompt(chatClient, promptCalls, llmCalls);
+        assertThatThrownBy(() -> prosePrompt.ask("Please " + injection + "."))
                 .isInstanceOf(ApiException.class);
 
         Map<String, Object> openerAfter = countsOf(OPENER, opener);
         assertThat(delta(openerBefore, openerAfter, "guard_refusals")).isEqualTo(1);
         assertThat(delta(openerBefore, openerAfter, "calls")).isZero();
         assertThat(delta(openerBefore, openerAfter, "schema_failures")).isZero();
-        Map<String, Object> proseAfter = countsOf(SHORTLIST, prose);
+        Map<String, Object> proseAfter = countsOf(TestProsePrompt.PROMPT_ID, prose);
         assertThat(delta(proseBefore, proseAfter, "guard_refusals")).isEqualTo(1);
         assertThat(delta(proseBefore, proseAfter, "calls")).isZero();
     }

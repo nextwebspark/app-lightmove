@@ -128,6 +128,28 @@ describe("ReportsPage", () => {
     expect(screen.queryByText("Mapping progress")).not.toBeInTheDocument();
   });
 
+  it("marks the report AI-assisted once the team has confirmed an AI draft, for a client seat too", async () => {
+    vi.mocked(reportApi.getReport).mockResolvedValue({ ...SAMPLE_REPORT, aiAssisted: true });
+
+    renderPage();
+
+    const marker = await screen.findByText("AI-assisted");
+    const explained = "Parts of the research behind this report were drafted with AI and confirmed by our consultants.";
+    expect(marker).toHaveAttribute("title", explained);
+    expect(marker).toHaveAccessibleDescription(explained);
+    expect(marker.parentElement).toHaveTextContent(/confidential · AI-assisted/);
+    expect(marker).toHaveAttribute("tabindex", "0");
+  });
+
+  it("leaves the AI-assisted line out where no AI draft was decided on", async () => {
+    vi.mocked(reportApi.getReport).mockResolvedValue(SAMPLE_REPORT);
+
+    renderPage();
+
+    expect(await screen.findByText(/prepared for Meridian Foods — confidential\. Generated/)).toBeInTheDocument();
+    expect(screen.queryByText("AI-assisted")).not.toBeInTheDocument();
+  });
+
   it("re-reads the report every time the tab is opened, so an edit made on another tab is counted", async () => {
     vi.mocked(reportApi.getReport).mockResolvedValue(SAMPLE_REPORT);
     // The app's own default: without an override the second visit is answered from the cache.

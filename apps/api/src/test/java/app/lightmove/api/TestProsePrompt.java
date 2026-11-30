@@ -1,4 +1,4 @@
-package app.lightmove.api.candidate.service;
+package app.lightmove.api;
 
 import app.lightmove.api.core.llm.model.PreparedPrompt;
 import app.lightmove.api.core.llm.model.PromptCallSpec;
@@ -7,17 +7,14 @@ import app.lightmove.api.core.llm.service.LlmCallPolicy;
 import app.lightmove.api.core.llm.service.PromptCalls;
 import java.util.function.Consumer;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.stereotype.Service;
 
 /**
- * Asks the recruiter {@link ChatClient} to weigh one candidate against one brief, its system prompt set per call so the
- * shared bean stays reusable; stateless. Both texts are free text, so the call is guarded through {@link LlmCallPolicy}.
+ * A prose call through the seams a feature would use, on {@code prompts/prose-fixture.st}, which only the tests ship:
+ * no production prompt has answered in prose since the shortlist verdict was removed (#1470).
  */
-@Service
-public class CandidateShortlistService {
+public final class TestProsePrompt {
 
-    /** Names this feature in the shared client's log line. */
-    private static final String PROMPT_ID = "recruiter-shortlist";
+    public static final String PROMPT_ID = "prose-fixture";
 
     private static final PromptCallSpec SYSTEM_PROMPT = PromptCallSpec.prose(PROMPT_ID);
 
@@ -26,31 +23,22 @@ public class CandidateShortlistService {
     private final LlmCallPolicy llmCalls;
     private final Consumer<ChatClient.AdvisorSpec> guardedAdvisors;
 
-    public CandidateShortlistService(ChatClient chatClient, PromptCalls prompts, LlmCallPolicy llmCalls) {
+    public TestProsePrompt(ChatClient chatClient, PromptCalls prompts, LlmCallPolicy llmCalls) {
         this.chatClient = chatClient;
         this.prompts = prompts;
         this.llmCalls = llmCalls;
         this.guardedAdvisors = llmCalls.forPrompt(PromptGuardSpec.prose(PROMPT_ID));
     }
 
-    public String shortlist(String jobBrief, String candidateProfile) {
+    public String ask(String question) {
         PreparedPrompt prompt = prompts.prepare(SYSTEM_PROMPT);
         String answer = chatClient.prompt()
                 .advisors(guardedAdvisors.andThen(prompt.attribution()))
                 .options(prompt.options())
                 .system(prompt.systemText())
-                .user(user -> user.text("""
-                        Job brief:
-                        {jobBrief}
-
-                        Candidate profile:
-                        {candidateProfile}
-                        """)
-                        .param("jobBrief", jobBrief)
-                        .param("candidateProfile", candidateProfile))
+                .user(user -> user.text("Question: {question}").param("question", question))
                 .call()
                 .content();
-
         return llmCalls.requireModelAnswer(PROMPT_ID, answer);
     }
 }

@@ -8,8 +8,8 @@ import java.util.Set;
 public record ScorecardPanelResponse(
         String panel,
         int share,
-        double points,
-        Double average,
+        int points,
+        Integer average,
         int scoredCount,
         List<ScorecardCriterionResponse> criteria
 ) {

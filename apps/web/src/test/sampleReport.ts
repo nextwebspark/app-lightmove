@@ -214,4 +214,5 @@ export const SAMPLE_REPORT: Report = {
     genderUnrecorded: 2,
     genderHeldBack: 5,
   },
+  aiAssisted: false,
 };
