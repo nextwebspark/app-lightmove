@@ -198,6 +198,28 @@ Every answer now says who, how, when, for which position and under which notice 
 - **Deviation from the mockup:** evidence is a file or their words; the mockup's "an email from their conversation" is
   not offered, since the conversation ledger is `outreach`'s, which depends on `candidate` (uncava-design#31 updated).
 
+## Phase 4: the consent clocks (#1475)
+
+Counsel's statuses (E1) as one colour per person, and the day the retention review lists them from.
+
+- **The standing** (`ConsentStanding`, `ConsentStandingTone`): red (Do not contact), dark green (a keep-on-file consent
+  in force), light green (a consent for a position in force), orange (asked and not answered, 3 months from the request:
+  a request lapses at 30 days, B8, but still holds the person until then), grey (nothing). A declined or withdrawn
+  answer holds nobody, so it is grey. The latest clock wins: grey runs 6 months from the last touch (activity other than
+  consent lines, their adding, an admin's keep), dark green to its date, light green while the position is open and
+  then 12 months, orange 3 months from the last unanswered ask. The drawer reads it as `privacy.standing`
+  (`{tone, reviewFrom, heldWhileOpen}`), staff-only like the rest of the block, and draws the pill with "Listed for
+  review from …" or "Not listed for review while their position is open".
+- **The position's close.** `PositionCloseConsents` hears `ProjectArchived` (now carrying `archivedAt`) and sets
+  `valid_until = archivedAt + 12 months` on that position's given consents, in the archiving transaction; a new
+  `ProjectRestored` clears it again on any still in force. The daily scan expires them when the date passes, as any
+  other consent.
+- **The review.** `CandidateRetentionService`, in consent mode with data protection on, lists anyone untouched for 6
+  months (`ConsentClocks.NO_CONSENT_MONTHS`) instead of the workspace's period, unless a keep-on-file or position consent
+  is in force or an unanswered ask is under 3 months old, and as before never anyone on a live position. It lists;
+  nothing is deleted on a clock. `GET /workspace/retention` gains `consentClocks`, and the Candidate retention card shows
+  each status's clock while it is true.
+
 ## Left open
 
 - The emails' footer is the shared on-behalf footer ("Sent by {firm} with Uncava"), not the mockup's "{firm} is

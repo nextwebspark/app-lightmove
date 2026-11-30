@@ -57,6 +57,7 @@ const PERSON: PersonRecord = {
     optedOutAt: null,
     consents: [],
     consentWarning: false,
+    standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false },
   },
   tagIds: [],
   source: "manual",

@@ -15,6 +15,7 @@ import {
   PERSONAL_PURPOSES,
   type PersonalPurpose,
 } from "../../lib/consentPreview";
+import { STANDING_CLASSES, STANDING_LABELS, standingLineOf } from "../../lib/consentStanding";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
 
 const DEFAULT = "default";
@@ -161,6 +162,20 @@ export function PersonPrivacySection({
         {consentFirm && (
           <div aria-label="Consent" role="group" className="mt-3 border-t border-u-border pt-2.5">
             <div className="type-label mb-1 text-u-text3">Consent</div>
+            <div className="my-1 flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "type-tag inline-flex flex-none items-center gap-1.5 rounded-full px-2 py-0.5",
+                  STANDING_CLASSES[privacy.standing.tone],
+                )}
+              >
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                {STANDING_LABELS[privacy.standing.tone]}
+              </span>
+              <span className="min-w-0 flex-1 font-mono text-meta text-u-text3">
+                {standingLineOf(privacy.standing, (instant) => formatInstantDate(instant) ?? "")}
+              </span>
+            </div>
             {privacy.consentWarning && (
               <p role="note" className="my-1.5 rounded-u-chip bg-u-signal-tint px-2 py-1.5 text-note text-u-text2">
                 <b className="text-u-signal">No consent recorded.</b> Their lawful basis is Consent, but no consent to

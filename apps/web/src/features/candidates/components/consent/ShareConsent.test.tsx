@@ -92,7 +92,7 @@ const fatima = {
   },
   doNotContact: null,
   processingRestriction: null,
-  privacy: { consents: [], consentWarning: false },
+  privacy: { consents: [], consentWarning: false, standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false } },
   addedAt: "2026-07-01T10:00:00Z",
   source: "extension",
   positions: [

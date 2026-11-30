@@ -91,6 +91,7 @@ function personWith(consents: PersonConsent[], extra: Partial<PersonRecord["priv
       optedOutAt: null,
       consents,
       consentWarning: false,
+      standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false },
       ...extra,
     },
     addedAt: "2026-07-01T10:00:00Z",
@@ -117,7 +118,7 @@ describe("the drawer's consent rows", () => {
         consent({ status: "requested", requestedAt: asked, requestedByName: "Yara Haddad", requestOpenUntil: iso(28) }),
         consent({ id: "c-2", purpose: "marketing", status: "declined", answeredAt: iso(-1), answeredVia: "page" }),
       ],
-      { lawfulBasis: "consent", basisIsDefault: false, consentWarning: true },
+      { lawfulBasis: "consent", basisIsDefault: false, consentWarning: true, standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false } },
     );
     renderWith(
       <PersonPrivacySection

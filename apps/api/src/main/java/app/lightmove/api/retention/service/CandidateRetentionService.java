@@ -1,6 +1,9 @@
 package app.lightmove.api.retention.service;
 
+import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
+import app.lightmove.api.candidate.model.ConsentClocks;
+import app.lightmove.api.candidate.service.CandidatePrivacySettingsService;
 import app.lightmove.api.candidate.service.PersonErasureService;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.constant.WorkspaceEventType;
@@ -39,8 +42,7 @@ public class CandidateRetentionService {
 
     private static final String KEPT_KIND = "RETENTION_KEPT";
     /** Asking for consent is not a touch: a request nobody answers must not keep someone past their period. */
-    private static final List<String> CONSENT_KINDS = Arrays.stream(PersonActivityKind.values())
-            .map(Enum::name).filter(kind -> kind.startsWith("CONSENT_")).toList();
+    private static final List<String> CONSENT_KINDS = PersonActivityKind.consentKinds();
     public static final int MAX_PAGE = 500;
 
     /**
@@ -64,6 +66,13 @@ public class CandidateRetentionService {
                   SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.purpose = 'KEEP_ON_FILE'
                      AND k.status = 'GIVEN' AND k.valid_until > :now)
               AND NOT EXISTS (
+                  SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.purpose = 'MANDATE'
+                     AND k.status = 'GIVEN' AND (k.valid_until IS NULL OR k.valid_until > :now))
+              AND NOT EXISTS (
+                  SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.requested_at > :askedCutoff
+                     AND k.status IN ('REQUESTED', 'EXPIRED')
+                     AND (k.answered_at IS NULL OR k.answered_at < k.requested_at))
+              AND NOT EXISTS (
                   SELECT 1 FROM app_lm_project_candidate c JOIN app_lm_project pr ON pr.id = c.project_id
                   WHERE c.person_id = p.id AND pr.archived_at IS NULL)
             """;
@@ -74,16 +83,21 @@ public class CandidateRetentionService {
     private final Clock clock;
     private final RetentionSettings settings;
     private final Optional<NeverContactedErasure> neverContacted;
+    private final CandidatePrivacySettingsService privacy;
+    private final boolean dataProtection;
 
     public CandidateRetentionService(NamedParameterJdbcTemplate jdbc, PersonErasureService erasure,
                                      AuditService audit, Clock clock, LightMoveProperties properties,
-                                     Optional<NeverContactedErasure> neverContacted) {
+                                     Optional<NeverContactedErasure> neverContacted,
+                                     CandidatePrivacySettingsService privacy) {
         this.jdbc = jdbc;
         this.erasure = erasure;
         this.audit = audit;
         this.clock = clock;
         this.settings = properties.retention();
         this.neverContacted = neverContacted;
+        this.privacy = privacy;
+        this.dataProtection = properties.dataProtection() != null && properties.dataProtection().enabled();
     }
 
     @Transactional(readOnly = true)
@@ -92,7 +106,22 @@ public class CandidateRetentionService {
         // Not Optional.map: a chosen "never" is a null period, which map would read as no choice at all.
         Integer months = chosen.isPresent() ? chosen.get().months() : settings.candidateMonths();
         return new CandidateRetentionResponse(months, chosen.isPresent(), settings.candidateMonths(),
-                RetentionSettings.CANDIDATE_MONTHS, neverContacted.map(NeverContactedErasure::months).orElse(null));
+                RetentionSettings.CANDIDATE_MONTHS, neverContacted.map(NeverContactedErasure::months).orElse(null),
+                consentClocksRun(workspaceId));
+    }
+
+    /**
+     * In consent mode, with data protection on, each standing keeps its own clock (#1475, E1) and the workspace's period
+     * stops applying: no consent is listed six months after the last activity, unless a consent or a recent ask holds
+     * them longer. Nobody is deleted on a clock; it only lists them here.
+     */
+    private boolean consentClocksRun(UUID workspaceId) {
+        return dataProtection && privacy.settingsOf(workspaceId).mode() == CandidatePrivacyMode.CONSENT;
+    }
+
+    /** The months of untouched time that lists a person; null is never. */
+    private Integer reviewMonthsOf(UUID workspaceId) {
+        return consentClocksRun(workspaceId) ? ConsentClocks.NO_CONSENT_MONTHS : period(workspaceId).months();
     }
 
     /** Recorded only where something changed, as every workspace setting is. */
@@ -121,7 +150,7 @@ public class CandidateRetentionService {
 
     @Transactional(readOnly = true)
     public RetentionDueResponse due(UUID workspaceId, int limit, int offset) {
-        Integer months = period(workspaceId).months();
+        Integer months = reviewMonthsOf(workspaceId);
         if (months == null) {
             return new RetentionDueResponse(null, null, 0, List.of());
         }
@@ -163,7 +192,7 @@ public class CandidateRetentionService {
      */
     public RetentionEraseResponse erase(UUID actorId, UUID workspaceId, List<UUID> personIds,
                                         HttpServletRequest httpRequest) {
-        Integer months = period(workspaceId).months();
+        Integer months = reviewMonthsOf(workspaceId);
         if (months == null) {
             return new RetentionEraseResponse(0, personIds.size(), 0);
         }
@@ -229,6 +258,8 @@ public class CandidateRetentionService {
     private MapSqlParameterSource dueParameters(UUID workspaceId, Instant cutoff) {
         return new MapSqlParameterSource("workspaceId", workspaceId).addValue("cutoff", Timestamp.from(cutoff))
                 .addValue("now", Timestamp.from(clock.instant()))
+                .addValue("askedCutoff", Timestamp.from(clock.instant().atZone(ZoneOffset.UTC)
+                        .minusMonths(ConsentClocks.ASKED_MONTHS).toInstant()))
                 .addValue("consentKinds", CONSENT_KINDS);
     }
 

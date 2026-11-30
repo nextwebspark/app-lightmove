@@ -719,6 +719,17 @@ export interface PersonPrivacy {
   consents: PersonConsent[];
   /** Their basis in force is Consent, but no consent to keep them on file, or for a position, is in force. Warns. */
   consentWarning: boolean;
+  /** Their consent colour, and when the retention review lists them from (#1475). */
+  standing: ConsentStanding;
+}
+
+export type ConsentStandingTone = "do_not_contact" | "keep_on_file" | "for_a_position" | "asked" | "no_consent";
+
+export interface ConsentStanding {
+  tone: ConsentStandingTone;
+  /** The day the retention review lists them from once nothing holds them; null while an open position does. */
+  reviewFrom: string | null;
+  heldWhileOpen: boolean;
 }
 
 export type ConsentPurpose = "keep_on_file" | "mandate" | "share_with_client" | "marketing";

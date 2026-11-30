@@ -52,7 +52,7 @@ const TWO_YEARS: CandidateRetention = {
   chosen: false,
   defaultMonths: 24,
   options: [12, 24, 36, 60],
-  neverContactedMonths: 6,
+  neverContactedMonths: 6, consentClocks: false,
 };
 
 const DUE: RetentionDue = {
@@ -170,14 +170,14 @@ describe("SettingsDataRetentionPage", () => {
   });
 
   it("says when the never-contacted are deleted on their own, and nothing while that rule is off", async () => {
-    vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, neverContactedMonths: 9 });
+    vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, neverContactedMonths: 9 , consentClocks: false});
     const { unmount } = renderPage();
     expect(
       await screen.findByText(/anyone never contacted and with no consent is deleted automatically 9 months after/),
     ).toBeInTheDocument();
     unmount();
 
-    vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, neverContactedMonths: null });
+    vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, neverContactedMonths: null , consentClocks: false});
     renderPage();
     expect(await screen.findByRole("combobox", { name: "Retention period" })).toBeInTheDocument();
     expect(screen.queryByText(/never contacted/)).not.toBeInTheDocument();

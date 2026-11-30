@@ -137,6 +137,20 @@ class PersonConsentStore {
         return byPerson;
     }
 
+    /**
+     * When anything but a consent line last touched the person: their latest activity, their adding, or an admin's
+     * keep. Asking for consent is not a touch, so a request nobody answers keeps nobody (#1475).
+     */
+    Instant lastTouchOf(UUID personId, Collection<String> consentKinds) {
+        return jdbc.queryForObject("""
+                SELECT greatest(p.created_at, p.retention_kept_at,
+                                (SELECT max(a.occurred_at) FROM app_lm_person_activity a
+                                 WHERE a.person_id = p.id AND a.kind NOT IN (:consentKinds)))
+                FROM app_lm_person p WHERE p.id = :personId
+                """, new MapSqlParameterSource("personId", personId).addValue("consentKinds", consentKinds),
+                (row, index) -> row.getTimestamp(1).toInstant());
+    }
+
     boolean isPersonsDocument(UUID workspaceId, UUID personId, UUID documentId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM app_lm_person_document

@@ -20,6 +20,7 @@ import app.lightmove.api.candidate.dto.ShareConsentRowResponse;
 import app.lightmove.api.candidate.dto.ShareConsentsResponse;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidatePrivacySettings;
+import app.lightmove.api.candidate.model.ConsentClocks;
 import app.lightmove.api.candidate.model.ConsentPriorState;
 import app.lightmove.api.candidate.model.ConsentProof;
 import app.lightmove.api.candidate.model.ConsentRegisterLine;
@@ -77,8 +78,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class PersonConsentService {
 
     static final Duration REQUEST_LIFETIME = Duration.ofDays(30);
-    /** A consent for a position holds the person this long after the position closes (E1, #1475). */
-    static final int MANDATE_MONTHS_AFTER_CLOSE = 12;
     /** A browser clock a little ahead of ours is still now. */
     private static final Duration ANSWER_CLOCK_SLACK = Duration.ofMinutes(5);
     private static final Duration RECENTLY = Duration.ofDays(14);
@@ -409,7 +408,7 @@ public class PersonConsentService {
     }
 
     static Instant afterPositionCloses(Instant closedAt) {
-        return closedAt.atZone(ZoneOffset.UTC).plusMonths(MANDATE_MONTHS_AFTER_CLOSE).toInstant();
+        return closedAt.atZone(ZoneOffset.UTC).plusMonths(ConsentClocks.AFTER_POSITION_CLOSES_MONTHS).toInstant();
     }
 
     private static ConsentChannel channelOf(String wire) {

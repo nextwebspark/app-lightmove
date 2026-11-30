@@ -22,6 +22,8 @@ export interface CandidateRetention {
   options: number[];
   /** Months after which anyone never contacted is deleted without review; null while that rule is off. */
   neverContactedMonths: number | null;
+  /** In consent mode each consent standing keeps its own clock, and `months` stops applying (#1475). */
+  consentClocks: boolean;
 }
 
 export interface RetentionDuePerson {

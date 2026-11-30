@@ -1,5 +1,7 @@
 package app.lightmove.api.candidate.constant;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -144,4 +146,9 @@ public enum PersonActivityKind {
 
     /** Kinds still on old rows that no read shows. */
     public static final Set<PersonActivityKind> RETIRED = Set.of(NOTE_EDITED);
+
+    /** The kinds a consent line writes: asking is not a touch, so none of them keeps a person (#1267, #1475). */
+    public static List<String> consentKinds() {
+        return Arrays.stream(values()).map(Enum::name).filter(kind -> kind.startsWith("CONSENT_")).toList();
+    }
 }
