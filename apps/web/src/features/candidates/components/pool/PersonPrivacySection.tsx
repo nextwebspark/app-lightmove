@@ -15,7 +15,8 @@ import {
   PERSONAL_PURPOSES,
   type PersonalPurpose,
 } from "../../lib/consentPreview";
-import { STANDING_CLASSES, STANDING_LABELS, standingLineOf } from "../../lib/consentStanding";
+import { standingLineOf } from "../../lib/consentStanding";
+import { ConsentStandingChip } from "../consent/ConsentStandingChip";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
 
 const DEFAULT = "default";
@@ -241,15 +242,7 @@ export function PersonPrivacySection({
 function StandingLine({ standing }: { standing: ConsentStanding }) {
   return (
     <div className="my-1 flex flex-wrap items-center gap-2">
-      <span
-        className={cn(
-          "type-tag inline-flex flex-none items-center gap-1.5 rounded-full px-2 py-0.5",
-          STANDING_CLASSES[standing.tone],
-        )}
-      >
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-        {STANDING_LABELS[standing.tone]}
-      </span>
+      <ConsentStandingChip tone={standing.tone} className="flex-none" />
       <span className="min-w-0 flex-1 font-mono text-meta text-u-text3">
         {standingLineOf(standing, (instant) => formatInstantDate(instant) ?? "")}
       </span>

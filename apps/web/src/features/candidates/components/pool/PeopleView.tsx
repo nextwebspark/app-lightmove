@@ -23,6 +23,7 @@ import { useAddressedGridPaging } from "../../../../lib/useGridPaging";
 import * as poolApi from "../../api/poolApi";
 import type { PoolFilters, PoolRow, PoolSortField } from "../../api/types";
 import {
+  CONSENT_ONLY_POOL_COLUMNS,
   DEFAULT_POOL_COLUMN_VISIBILITY,
   POOL_COLUMN_PINNING,
   poolColumnsFor,
@@ -39,6 +40,7 @@ import { SendPrivacyNoticeDialog } from "./SendPrivacyNoticeDialog";
 import { RequestConsentDialog } from "../consent/RequestConsentDialog";
 import { useConsentMode } from "../../lib/useConsentMode";
 import { useDataProtection } from "../../lib/useDataProtection";
+import { withoutConsentOf } from "../../lib/consentStanding";
 
 const POOL_LAYOUT_COLUMNS = layoutColumnsOf(poolColumnsFor(new Map(), new Map()));
 const HIDEABLE_POOL_COLUMNS = hideableColumnsOf(poolColumnsFor(new Map(), new Map()));
@@ -140,8 +142,11 @@ export function PeopleView({
   const selectedIds = useMemo(() => Object.keys(rowSelection), [rowSelection]);
 
   const columns = useMemo(
-    () => poolColumnsFor(lookups.tagsById, lookups.membersByUserId),
-    [lookups.tagsById, lookups.membersByUserId],
+    () =>
+      poolColumnsFor(lookups.tagsById, lookups.membersByUserId).filter(
+        (column) => consentMode.on || !CONSENT_ONLY_POOL_COLUMNS.includes(column.id ?? ""),
+      ),
+    [lookups.tagsById, lookups.membersByUserId, consentMode.on],
   );
   const table = useDataGridTable<typeof poolTableFeatures, PoolRow, PoolSortField>({
     features: poolTableFeatures,
@@ -188,7 +193,7 @@ export function PeopleView({
         columns={
           <ColumnPicker
             variant="toolbar"
-            columns={HIDEABLE_POOL_COLUMNS}
+            columns={consentMode.on ? HIDEABLE_POOL_COLUMNS : HIDEABLE_POOL_COLUMNS.filter((column) => !CONSENT_ONLY_POOL_COLUMNS.includes(column.id))}
             visibility={columnVisibility}
             defaults={DEFAULT_POOL_COLUMN_VISIBILITY}
             onChange={setColumnVisibility}
@@ -316,6 +321,7 @@ export function PeopleView({
           targetName={selectedPeople === 1 ? (rows.find((row) => rowSelection[row.personId])?.fullName ?? null) : null}
           alreadyInByPosition={alreadyInByPositionOf(rows, rowSelection)}
           positions={lookups.workablePositions}
+          withoutConsent={consentMode.on ? withoutConsentOf(rows, rowSelection) : 0}
           onDone={() => setRowSelection(NOTHING_SELECTED)}
         />
       )}

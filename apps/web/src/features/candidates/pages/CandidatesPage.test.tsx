@@ -140,6 +140,7 @@ const fatima: PoolRow = {
     noteEditedAt: null,
     noteEditedByName: null,
   },
+  consentTone: null,
 };
 
 const rajesh: PoolRow = {

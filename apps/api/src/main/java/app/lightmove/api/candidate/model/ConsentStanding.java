@@ -53,12 +53,22 @@ public record ConsentStanding(ConsentStandingTone tone, Instant reviewFrom, bool
             clocks.add(asked);
         }
         Instant reviewFrom = openPosition ? null : clocks.stream().max(Comparator.naturalOrder()).orElseThrow();
-        ConsentStandingTone tone = doNotContact ? ConsentStandingTone.DO_NOT_CONTACT
+        return new ConsentStanding(toneOf(doNotContact, keepOnFile, forAPosition, asked, now), reviewFrom,
+                openPosition);
+    }
+
+    /** The colour alone, which no clock moves: what a list of people draws (#1478). */
+    public static ConsentStandingTone toneOf(boolean doNotContact, List<PersonConsent> consents, Instant now) {
+        return of(doNotContact, consents, now, now).tone();
+    }
+
+    private static ConsentStandingTone toneOf(boolean doNotContact, boolean keepOnFile, boolean forAPosition,
+                                              Instant asked, Instant now) {
+        return doNotContact ? ConsentStandingTone.DO_NOT_CONTACT
                 : keepOnFile ? ConsentStandingTone.KEEP_ON_FILE
                 : forAPosition ? ConsentStandingTone.FOR_A_POSITION
                 : asked != null && asked.isAfter(now) ? ConsentStandingTone.ASKED
                 : ConsentStandingTone.NO_CONSENT;
-        return new ConsentStanding(tone, reviewFrom, openPosition);
     }
 
     /** Asked and never answered since: an open request, or one that lapsed. A no is answered, and holds nobody. */

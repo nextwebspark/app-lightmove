@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.ContactChannel;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.dto.BulkPeopleChangeResponse;
@@ -12,7 +13,9 @@ import app.lightmove.api.candidate.dto.PersonRecordResponse;
 import app.lightmove.api.candidate.dto.PersonTimelineEntryResponse;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidateTag;
+import app.lightmove.api.candidate.model.ConsentStanding;
 import app.lightmove.api.candidate.model.Person;
+import app.lightmove.api.candidate.model.PersonConsent;
 import app.lightmove.api.candidate.model.PersonEmployer;
 import app.lightmove.api.candidate.model.PoolCriteria;
 import app.lightmove.api.candidate.model.PoolPersonExport;
@@ -36,6 +39,7 @@ import app.lightmove.api.project.model.Project;
 import app.lightmove.api.project.repository.ProjectRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -83,6 +87,8 @@ public class CandidatePoolService {
     private final SuppressionGate suppressionGate;
     private final LightMoveProperties properties;
     private final Clock clock;
+    private final PersonConsentStore consentStore;
+    private final CandidatePrivacySettingsService privacySettings;
 
     @Transactional(readOnly = true)
     public CandidatePoolResponse list(UUID userId, UUID workspaceId, PoolCriteria criteria, Integer page,
@@ -307,6 +313,11 @@ public class CandidatePoolService {
         Map<UUID, PersonEmployer> employers = persons.values().stream().collect(Collectors.toMap(Person::getId,
                 person -> PersonEmployerResolver.employerOf(person, mapped.getOrDefault(person.getId(), List.of()))));
         Map<UUID, String> logos = employerResolver.logosOf(workspaceId, employers);
+        // Only a workspace that asks for consent draws the colour (#1475): elsewhere it would say No consent of everyone.
+        boolean drawsTone = properties.dataProtection().enabled()
+                && privacySettings.settingsOf(workspaceId).mode() == CandidatePrivacyMode.CONSENT;
+        Map<UUID, List<PersonConsent>> consents = drawsTone ? consentStore.consentsOfEach(persons.keySet()) : Map.of();
+        Instant now = clock.instant();
         return ids.stream().map(persons::get).filter(Objects::nonNull).map(person -> {
             List<Candidate> rows = mapped.getOrDefault(person.getId(), List.of());
             return new CandidatePoolRowResponse(person.getId(), person.getFullName(), person.getTitle(),
@@ -317,7 +328,9 @@ public class CandidatePoolService {
                     person.getSource().value(), person.getCreatedAt(), person.getProfile().career().size(),
                     holds(person, ContactChannel.EMAIL), holds(person, ContactChannel.PHONE),
                     chipsOf(rows, mandates, named), List.copyOf(person.getTagIds()), person.getOwnerUserId(),
-                    latest.get(person.getId()));
+                    latest.get(person.getId()), !drawsTone ? null
+                            : ConsentStanding.toneOf(person.isDoNotContact(),
+                                    consents.getOrDefault(person.getId(), List.of()), now).value());
         }).toList();
     }
 

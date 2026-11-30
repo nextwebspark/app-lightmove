@@ -1,4 +1,5 @@
-import type { ConsentStanding, ConsentStandingTone } from "../api/types";
+import type { RowSelectionState } from "@tanstack/react-table";
+import type { ConsentStanding, ConsentStandingTone, PoolRow } from "../api/types";
 
 /**
  * A person's consent colour (#1475, `Candidates.dc.html`'s standing pill and `SettingsDataRetention.dc.html`'s clocks):
@@ -20,6 +21,14 @@ export const STANDING_CLASSES: Record<ConsentStandingTone, string> = {
   no_consent: "bg-u-surface text-u-text3",
 };
 
+/**
+ * Whether the no-consent warning applies (#1476): no consent in force, or asked and not answered. Do not contact
+ * outranks a consent in the colour, so it says nothing about one; it is never warned of here, being shown on its own.
+ */
+export function warnsOfNoConsent(tone: ConsentStandingTone | null | undefined): boolean {
+  return tone === "no_consent" || tone === "asked";
+}
+
 /** How long each standing holds someone, in the order the retention card lists them (E1). */
 export const STANDING_CLOCKS: readonly { tone: ConsentStandingTone; line: string }[] = [
   { tone: "no_consent", line: "6 months after their last activity" },
@@ -34,4 +43,9 @@ export function standingLineOf(standing: ConsentStanding, day: (instant: string)
   if (standing.tone === "do_not_contact") return "They objected: never contacted again.";
   if (standing.heldWhileOpen || !standing.reviewFrom) return "Not listed for review while their position is open.";
   return `Listed for review from ${day(standing.reviewFrom)}${standing.tone === "no_consent" ? " unless they consent" : ""}.`;
+}
+
+/** How many of the selected rows the no-consent warning applies to (#1476). */
+export function withoutConsentOf(rows: readonly PoolRow[], selection: RowSelectionState): number {
+  return rows.filter((row) => selection[row.personId] && warnsOfNoConsent(row.consentTone)).length;
 }

@@ -625,6 +625,8 @@ export interface PoolFilters {
   sources: CandidateSource[];
   added: PoolRecencyBand[];
   doNotContact: PoolPresence[];
+  /** Valid consent (#1478): a consent in force for any purpose ticked, or `none` in force. */
+  consent: PoolConsentFilter[];
   sort: PoolSortField;
   direction: "asc" | "desc";
 }
@@ -657,6 +659,8 @@ export interface PoolRow {
   tagIds: string[];
   ownerUserId: string | null;
   lastActivity: PersonTimelineEntry | null;
+  /** Their consent colour (#1475); null while data protection is off. */
+  consentTone: ConsentStandingTone | null;
 }
 
 export interface PoolPage {
@@ -725,6 +729,8 @@ export interface PersonPrivacy {
 }
 
 export type ConsentStandingTone = "do_not_contact" | "keep_on_file" | "for_a_position" | "asked" | "no_consent";
+
+export type PoolConsentFilter = "keep_on_file" | "mandate" | "share_with_client" | "marketing" | "none";
 
 export interface ConsentStanding {
   tone: ConsentStandingTone;

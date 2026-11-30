@@ -7,6 +7,7 @@ import type { Member, PipelineCatalog } from "../../workspace/api/types";
 import type {
   CandidateSource,
   CandidateTag,
+  PoolConsentFilter,
   PoolContactFilter,
   PoolExperienceBand,
   PoolFilters,
@@ -36,6 +37,7 @@ export const NO_POOL_FILTERS: PoolFilters = {
   sources: [],
   added: [],
   doNotContact: [],
+  consent: [],
   sort: "activity",
   direction: "desc",
 };
@@ -52,6 +54,14 @@ type Option<T extends string = string> = { value: T; label: string; indent?: boo
 const PRESENCE: Option<PoolPresence>[] = [
   { value: "yes", label: "Yes" },
   { value: "no", label: "No" },
+];
+
+const VALID_CONSENT: Option<PoolConsentFilter>[] = [
+  { value: "keep_on_file", label: "To keep on file" },
+  { value: "mandate", label: "For a position" },
+  { value: "share_with_client", label: "To share with a client" },
+  { value: "marketing", label: "For market updates" },
+  { value: "none", label: "None in force" },
 ];
 
 const LINKEDIN: Option<PoolPresence>[] = [
@@ -189,6 +199,7 @@ export function poolColumnFilters(
     ),
     added: ticked("added", "Added", ADDED),
     doNotContact: ticked("doNotContact", "Do not contact", PRESENCE),
+    ...(sources.showsConsentViews ? { consent: ticked("consent", "Valid consent", VALID_CONSENT) } : {}),
     activity: ticked("activity", "Last activity", ACTIVITY),
     view: viewFilter(filters, onChange, sources),
   };
