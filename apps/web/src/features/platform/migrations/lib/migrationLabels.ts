@@ -28,15 +28,16 @@ export type StepKey = "upload" | "check" | "map" | "dryrun" | "review" | "golive
 export const STEPS: readonly { key: StepKey; label: string; isBuilt: boolean }[] = [
   { key: "upload", label: "Upload", isBuilt: true },
   { key: "check", label: "Check", isBuilt: true },
-  { key: "map", label: "Map", isBuilt: false },
+  { key: "map", label: "Map", isBuilt: true },
   { key: "dryrun", label: "Dry run", isBuilt: false },
   { key: "review", label: "Customer review", isBuilt: false },
   { key: "golive", label: "Go live", isBuilt: false },
 ];
 
-/** The step a migration has reached: Upload until its file has arrived whole, then Check. */
+/** The step a migration has reached: Upload until its file has arrived whole, Check until it passes, then Map. */
 export function currentStepOf(migration: Migration): StepKey {
-  return migration.bundleState === "NONE" || migration.bundleState === "UPLOADING" ? "upload" : "check";
+  if (migration.bundleState === "NONE" || migration.bundleState === "UPLOADING") return "upload";
+  return migration.bundleState === "PASSED" ? "map" : "check";
 }
 
 export type StageTone = "plain" | "warning" | "danger" | "live";

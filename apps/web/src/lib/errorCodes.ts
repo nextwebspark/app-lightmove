@@ -58,6 +58,8 @@ export type ApiErrorCode =
   | "MIGRATION_PART_INVALID"
   | "MIGRATION_UPLOAD_INCOMPLETE"
   | "MIGRATION_CHECK_RUNNING"
+  | "MIGRATION_NOT_CHECKED"
+  | "MIGRATION_MAPPING_INVALID"
   | "ACCOUNT_SIGN_IN_AGAIN"
   | "ACCOUNT_HANDOVER_REQUIRED"
   | "SESSION_NOT_FOUND"
@@ -362,6 +364,8 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   MIGRATION_PART_INVALID: "Part of the file did not arrive whole. Choose the file again.",
   MIGRATION_UPLOAD_INCOMPLETE: "Some of the file has not arrived. Choose the file again.",
   MIGRATION_CHECK_RUNNING: "The file is being checked. Upload another once the check is done.",
+  MIGRATION_NOT_CHECKED: "Map once the file has passed its check.",
+  MIGRATION_MAPPING_INVALID: "That is not a choice this workspace offers.",
   ACCOUNT_SIGN_IN_AGAIN: "Sign in again to show it's you, then delete your account within 10 minutes.",
   ACCOUNT_HANDOVER_REQUIRED: "Hand over the workspaces and positions only you run first.",
   SESSION_NOT_FOUND: "That session has already ended.",

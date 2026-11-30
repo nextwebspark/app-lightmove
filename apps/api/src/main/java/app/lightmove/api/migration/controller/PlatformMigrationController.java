@@ -6,10 +6,13 @@ import app.lightmove.api.core.security.rbac.RequirePlatformPermission;
 import app.lightmove.api.core.security.rbac.RequireRecentTwoFactor;
 import app.lightmove.api.migration.dto.BundleUploadResponse;
 import app.lightmove.api.migration.dto.CreateMigrationRequest;
+import app.lightmove.api.migration.dto.DecideMappingRequest;
 import app.lightmove.api.migration.dto.MigrationFirmResponse;
+import app.lightmove.api.migration.dto.MigrationMappingResponse;
 import app.lightmove.api.migration.dto.PlatformMigrationResponse;
 import app.lightmove.api.migration.dto.StartBundleUploadRequest;
 import app.lightmove.api.migration.service.MigrationBundleUpload;
+import app.lightmove.api.migration.service.MigrationMappingService;
 import app.lightmove.api.migration.service.MigrationService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -39,6 +42,7 @@ public class PlatformMigrationController {
 
     private final MigrationService migrations;
     private final MigrationBundleUpload uploads;
+    private final MigrationMappingService mappings;
 
     @GetMapping
     @RequirePlatformPermission(PlatformAction.MIGRATION_MANAGE)
@@ -90,5 +94,20 @@ public class PlatformMigrationController {
     public void finishUpload(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID migrationId,
                              @PathVariable UUID uploadId, HttpServletRequest httpRequest) {
         uploads.finish(principal.userId(), migrationId, uploadId, httpRequest);
+    }
+
+    @GetMapping("/{migrationId}/mapping")
+    @RequirePlatformPermission(PlatformAction.MIGRATION_MANAGE)
+    public MigrationMappingResponse mapping(@PathVariable UUID migrationId) {
+        return mappings.view(migrationId);
+    }
+
+    @PutMapping("/{migrationId}/mapping")
+    @RequirePlatformPermission(PlatformAction.MIGRATION_MANAGE)
+    public MigrationMappingResponse decideMapping(@AuthenticationPrincipal AuthPrincipal principal,
+                                                  @PathVariable UUID migrationId,
+                                                  @Valid @RequestBody DecideMappingRequest request,
+                                                  HttpServletRequest httpRequest) {
+        return mappings.decide(principal.userId(), migrationId, request, httpRequest);
     }
 }

@@ -156,6 +156,9 @@ parts and the check are [migration-console.md](migration-console.md); the plan i
   `PUT …/uploads/{uploadId}/parts/{n}` and `POST …/uploads/{uploadId}/finish`, audited `MIGRATION_BUNDLE_UPLOADED`.
 - **Check**: `MigrationCheckWorker` validates the bundle where it is stored and stages its records under the firm's
   workspace. The page shows the counts and the first 500 problems by file, line, record id and field.
+- **Map** (`GET`/`PUT …/{id}/mapping`, `MIGRATION_MANAGE`): every source status, user, tag and person field, answered
+  from the firm's own catalogue; audited `MIGRATION_MAPPING_CHANGED`. A source user's address is shown to match and
+  never stored.
 
 ## Nothing outside the database
 

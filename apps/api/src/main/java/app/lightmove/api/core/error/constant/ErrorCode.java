@@ -144,6 +144,11 @@ public enum ErrorCode {
 
     MIGRATION_UPLOAD_INCOMPLETE(HttpStatus.CONFLICT, "Some of the file has not arrived. Choose the file again"),
 
+    /** The Map step reads the records a passed check staged: there are none to map before it. */
+    MIGRATION_NOT_CHECKED(HttpStatus.CONFLICT, "Map once the file has passed its check"),
+
+    MIGRATION_MAPPING_INVALID(HttpStatus.BAD_REQUEST, "That is not a choice this workspace offers"),
+
     /** A new upload while the last one is being checked: the check would stage a file that is no longer there. */
     MIGRATION_CHECK_RUNNING(HttpStatus.CONFLICT, "The file is being checked. Upload another once the check is done"),
 

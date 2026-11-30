@@ -41,7 +41,8 @@ public enum PlatformEventType implements AuditEventType {
     SUBPROCESSOR_NOTICE_PUBLISHED,
 
     MIGRATION_CREATED,
-    MIGRATION_BUNDLE_UPLOADED;
+    MIGRATION_BUNDLE_UPLOADED,
+    MIGRATION_MAPPING_CHANGED;
 
     @Override
     public String code() {

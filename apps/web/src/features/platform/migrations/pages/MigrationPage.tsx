@@ -9,6 +9,7 @@ import { PlatformTwoFactorRequired } from "../../components/PlatformTwoFactorReq
 import { usePlatformPageCrumb } from "../../platformCrumb";
 import * as migrationApi from "../api/migrationApi";
 import { CheckStep } from "../components/CheckStep";
+import { MapStep } from "../components/MapStep";
 import { MigrationStepper } from "../components/MigrationStepper";
 import { StagePill } from "../components/StagePill";
 import { UploadStep } from "../components/UploadStep";
@@ -71,14 +72,14 @@ export default function MigrationPage() {
 
       <MigrationStepper reached={reached} open={step} onOpen={setOpenStep} />
 
-      {step === "upload" ? (
+      {step === "upload" && (
         <UploadStep migration={migration} onCheck={() => {
           setOpenStep("check");
           void query.refetch();
         }} />
-      ) : (
-        <CheckStep migration={migration} />
       )}
+      {step === "check" && <CheckStep migration={migration} onMap={() => setOpenStep("map")} />}
+      {step === "map" && <MapStep migration={migration} />}
     </div>
   );
 }

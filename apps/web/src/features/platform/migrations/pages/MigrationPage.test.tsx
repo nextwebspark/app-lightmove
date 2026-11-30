@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../../components/ui";
 import * as migrationApi from "../api/migrationApi";
-import { migration } from "./migrationFixtures";
+import { mappingFixture, migration } from "./migrationFixtures";
 import MigrationPage from "./MigrationPage";
 
 vi.mock("../api/migrationApi", async (importOriginal) => ({
@@ -17,6 +17,8 @@ vi.mock("../api/migrationApi", async (importOriginal) => ({
   startUpload: vi.fn(),
   sendPart: vi.fn(),
   finishUpload: vi.fn(),
+  getMapping: vi.fn(),
+  decideMapping: vi.fn(),
 }));
 
 const renderPage = () =>
@@ -35,20 +37,25 @@ const renderPage = () =>
 describe("One migration", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("opens on Check once the export has arrived, with what it holds; the steps not built yet stay quiet", async () => {
-    vi.mocked(migrationApi.getMigration).mockResolvedValue(migration());
-    renderPage();
+  it("opens on Map once the export has passed; Check still shows what it holds; the steps not built yet stay quiet",
+    async () => {
+      vi.mocked(migrationApi.getMigration).mockResolvedValue(migration());
+      vi.mocked(migrationApi.getMapping).mockResolvedValue(mappingFixture());
+      renderPage();
 
-    expect(await screen.findByText(/No problems\. Every record matches the format/)).toBeInTheDocument();
-    expect(screen.getByText("Meridian Search Partners · Bullhorn")).toBeInTheDocument();
-    expect(screen.getByText("Meridian Search Partners (sandbox)")).toBeInTheDocument();
-    expect(screen.getByText("18,233")).toBeInTheDocument();
-    expect(screen.getByText("People")).toBeInTheDocument();
-    const steps = screen.getByRole("list", { name: "Migration steps" });
-    expect(within(steps).getByRole("button", { name: /Check/ })).toHaveAttribute("aria-current", "step");
-    expect(within(steps).getByRole("button", { name: /Map/ })).toBeDisabled();
-    expect(within(steps).getByRole("button", { name: /Go live/ })).toBeDisabled();
-  });
+      expect(await screen.findByRole("tablist", { name: "Mapping" })).toBeInTheDocument();
+      expect(screen.getByText("Meridian Search Partners · Bullhorn")).toBeInTheDocument();
+      expect(screen.getByText("Meridian Search Partners (sandbox)")).toBeInTheDocument();
+      const steps = screen.getByRole("list", { name: "Migration steps" });
+      expect(within(steps).getByRole("button", { name: /Map/ })).toHaveAttribute("aria-current", "step");
+      expect(within(steps).getByRole("button", { name: /Dry run/ })).toBeDisabled();
+      expect(within(steps).getByRole("button", { name: /Go live/ })).toBeDisabled();
+
+      fireEvent.click(within(steps).getByRole("button", { name: /Check/ }));
+      expect(screen.getByText(/No problems\. Every record matches the format/)).toBeInTheDocument();
+      expect(screen.getByText("18,233")).toBeInTheDocument();
+      expect(screen.getByText("People")).toBeInTheDocument();
+    });
 
   it("lists a bundle's problems by place and code, and counts the ones not listed", async () => {
     vi.mocked(migrationApi.getMigration).mockResolvedValue(migration({
