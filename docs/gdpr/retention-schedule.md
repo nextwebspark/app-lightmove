@@ -161,6 +161,7 @@ contacted (#1490), and only where both `RETENTION_ENABLED` and `DATA_PROTECTION_
 | `app_lm_credit_hold` | user, person | a paid find in flight | with the ledger | — | — |
 | `app_lm_credit_entry` | user, person | the contact-credit ledger, append-only | statutory ⚖️; financial record | — | none: append-only (#256) |
 | `app_lm_audit_event` | actor, ids, IP address, browser line; never a name or contact in its details (#927) | the security audit trail | 12 months, then deleted (E2, recommended) | age | none until #256; then #921 |
+| `app_lm_workspace_privacy_email_template` | the admin who last edited it; the firm's own words, no person's data | the firm's own wording for its consent renewal email (#1477) | while the workspace exists; deleted by Reset | workspace purge, reset | `WorkspacePurge` |
 | `app_lm_workspace_privacy_notice_version` | the admin who published each version | which version of the firm's notice every telling and answer was given under (#1474) | while the workspace exists | workspace purge | `WorkspacePurge` |
 | `app_lm_workspace_candidate_privacy` | the firm's privacy contact address, the admin who last changed it | the firm as controller in every privacy notice (#923), and its consent mode and purposes (#1267) | while the workspace exists | workspace purge, an admin clearing it | `WorkspacePurge` |
 | `app_lm_workspace_suppression` | one-way hashes only | who no door may file again | until an admin removes the entry | removal | — |

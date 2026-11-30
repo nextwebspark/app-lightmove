@@ -10,6 +10,13 @@ import { CandidatePrivacyCard } from "./CandidatePrivacyCard";
 
 vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { workspace: { mode: "AGENCY" } } }) }));
 
+vi.mock("../api/privacyEmailTemplateApi", () => ({
+  RENEWAL_TEMPLATE_KEY: ["privacy-email-templates", "consent_renewal"],
+  getRenewalTemplate: vi.fn(() => new Promise(() => {})),
+  putRenewalTemplate: vi.fn(),
+  resetRenewalTemplate: vi.fn(),
+}));
+
 vi.mock("../../candidates/api/candidatePrivacyApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../candidates/api/candidatePrivacyApi")>()),
   putCandidatePrivacy: vi.fn(),

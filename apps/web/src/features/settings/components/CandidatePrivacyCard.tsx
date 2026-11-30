@@ -18,6 +18,7 @@ import type { LawfulBasis } from "../../candidates/api/types";
 import { LAWFUL_BASES } from "../../candidates/lib/candidatePrivacy";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import { NoticeVersionsBlock } from "./NoticeVersionsBlock";
+import { RenewalEmailBlock } from "./RenewalEmailBlock";
 
 type Errors = Partial<Record<"privacyContactEmail" | "noticeUrl" | "renewalDaysBefore", string>>;
 
@@ -338,6 +339,9 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
               {errors.renewalDaysBefore ?? renewalHintOf(draft.renewalDaysBefore)}
             </p>
           </div>
+          {saved.readyForNotices && (
+            <RenewalEmailBlock firmName={saved.controllerName ?? ""} keepOnFileMonths={draft.keepOnFileMonths} />
+          )}
           {saved.privacyMode === "consent" && (
             <div className="mt-3.5 flex flex-wrap items-center gap-3">
               <Button
