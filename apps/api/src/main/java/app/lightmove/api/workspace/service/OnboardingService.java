@@ -19,6 +19,7 @@ import app.lightmove.api.core.tenant.WorkspaceScope;
 import app.lightmove.api.workspace.constant.MemberStatus;
 import app.lightmove.api.workspace.model.CreateWorkspaceCommand;
 import app.lightmove.api.workspace.model.Workspace;
+import app.lightmove.api.workspace.model.WorkspaceFounded;
 import app.lightmove.api.workspace.model.WorkspaceMember;
 import app.lightmove.api.workspace.repository.WorkspaceMemberRepository;
 import app.lightmove.api.workspace.repository.WorkspaceRepository;
@@ -28,6 +29,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,6 +55,7 @@ public class OnboardingService {
     private final WorkspaceTrials trials;
     private final Clock clock;
     private final LightMoveProperties properties;
+    private final ApplicationEventPublisher events;
 
     /** Signup's door, gated on verification alone — so shut to anyone already in a workspace. */
     @Transactional
@@ -98,6 +101,8 @@ public class OnboardingService {
         // Flushed inside the scope: written at commit, the trial would be checked against the caller's workspace.
         WorkspaceScope.runInJoinedTransaction(workspace.getId(), () -> {
             trials.start(workspace.getId(), userId);
+            events.publishEvent(new WorkspaceFounded(workspace.getId(), userId,
+                    workspace.getCompany() == null ? null : workspace.getCompany().country()));
             workspaces.flush();
         });
 

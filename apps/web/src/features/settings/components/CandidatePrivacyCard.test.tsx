@@ -28,6 +28,9 @@ const UNSET: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: false,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
 };
 
 const SAVED: CandidatePrivacySettings = {
@@ -43,6 +46,9 @@ const SAVED: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: false,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
 };
 
 function renderCard(saved: CandidatePrivacySettings) {
@@ -124,6 +130,36 @@ describe("CandidatePrivacyCard", () => {
 
     expect(await screen.findByText("Enter 0 to 90 days")).toBeInTheDocument();
     expect(candidatePrivacyApi.putCandidatePrivacy).not.toHaveBeenCalled();
+  });
+
+  it("holds consent mode and the Consent basis once a UAE jurisdiction is chosen (#1479)", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(SAVED);
+    const user = userEvent.setup();
+    renderCard(SAVED);
+
+    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "uae_difc");
+
+    expect(screen.getByLabelText(/^Default lawful basis/)).toBeDisabled();
+    expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("consent");
+    expect(screen.getByText(/Your jurisdiction asks for consent/)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Consent requests" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({ jurisdiction: "uae_difc", privacyMode: "consent", defaultLawfulBasis: "consent" }),
+      ),
+    );
+  });
+
+  it("leaves the mode to the firm in a jurisdiction that does not require consent", async () => {
+    const user = userEvent.setup();
+    renderCard(SAVED);
+
+    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "eu");
+
+    expect(screen.getByLabelText(/^Default lawful basis/)).toBeEnabled();
+    expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
+    expect(screen.getByText(/Nobody is asked for consent/)).toBeInTheDocument();
   });
 
   it("locks the mode until the firm's details are saved", () => {

@@ -513,6 +513,9 @@ public enum ErrorCode {
     /** The firm's legal name, privacy contact and notice link are needed before any privacy notice is sent (#923). */
     CANDIDATE_PRIVACY_NOT_SET_UP(HttpStatus.CONFLICT,
             "An admin needs to fill in your firm's privacy details in Settings → Data & retention first"),
+    /** A jurisdiction that requires consent (#1479, B13) holds consent mode and Consent as the default basis. */
+    CONSENT_MODE_REQUIRED(HttpStatus.CONFLICT,
+            "Your firm's jurisdiction requires consent requests, with Consent as the default lawful basis"),
     PRIVACY_NOTICE_NO_EMAIL(HttpStatus.CONFLICT, "There's no email address on file for this person"),
     PRIVACY_NOTICE_RECENTLY_SENT(HttpStatus.CONFLICT, "This person was sent a privacy notice in the last 14 days"),
     /** The workspace's day of privacy notices is spent; the deployment sets how many. */

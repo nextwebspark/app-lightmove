@@ -12,6 +12,7 @@ import type {
   CandidatePrivacySettings,
   CandidatePrivacySettingsChange,
   KeepOnFileMonths,
+  PrivacyJurisdiction,
 } from "../../candidates/api/candidatePrivacyApi";
 import type { LawfulBasis } from "../../candidates/api/types";
 import { LAWFUL_BASES } from "../../candidates/lib/candidatePrivacy";
@@ -25,6 +26,17 @@ const MODES = [
 ] as const;
 
 const KEEP_MONTHS: readonly KeepOnFileMonths[] = [12, 24, 36];
+
+const JURISDICTIONS: readonly { value: PrivacyJurisdiction; label: string }[] = [
+  { value: "uae", label: "United Arab Emirates (onshore)" },
+  { value: "uae_difc", label: "UAE: Dubai International Financial Centre" },
+  { value: "uae_adgm", label: "UAE: Abu Dhabi Global Market" },
+  { value: "eu", label: "European Union" },
+  { value: "uk", label: "United Kingdom" },
+  { value: "ksa", label: "Saudi Arabia" },
+  { value: "qatar", label: "Qatar" },
+  { value: "other", label: "Somewhere else" },
+];
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const HTTPS_LINK = /^https:\/\/\S+\.\S+/i;
@@ -41,10 +53,12 @@ function draftOf(saved: CandidatePrivacySettings): CandidatePrivacySettingsChang
     shareWithClient: saved.shareWithClient,
     marketing: saved.marketing,
     renewalDaysBefore: saved.renewalDaysBefore,
+    jurisdiction: saved.jurisdiction,
   };
 }
 
-function modeHintOf(locked: boolean, mode: CandidatePrivacyMode): string {
+function modeHintOf(locked: boolean, required: boolean, mode: CandidatePrivacyMode): string {
+  if (required) return "Your jurisdiction asks for consent. The uses below are what candidates are asked to agree to.";
   if (locked) return "Save your firm's name, privacy contact and notice link to choose a mode.";
   return mode === "consent"
     ? "Candidates are told you hold their details, and can be asked to agree to the uses below, one at a time."
@@ -114,8 +128,18 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
-  const modeLocked = !saved.readyForNotices;
-  const mode = modeLocked ? "notices" : draft.privacyMode;
+  // B13: a jurisdiction that requires consent holds the mode and the basis, whether or not the details are saved yet.
+  const consentRequired = draft.jurisdiction !== null && saved.consentRequiredJurisdictions.includes(draft.jurisdiction);
+  const modeLocked = !saved.readyForNotices || consentRequired;
+  const mode = consentRequired ? "consent" : modeLocked ? "notices" : draft.privacyMode;
+  const handleJurisdiction = (next: PrivacyJurisdiction) => {
+    const requires = saved.consentRequiredJurisdictions.includes(next);
+    setDraft((current) => ({
+      ...current,
+      jurisdiction: next,
+      ...(requires ? { privacyMode: "consent" as const, defaultLawfulBasis: "consent" as const } : {}),
+    }));
+  };
   const purposes = [
     {
       key: "keepOnFile",
@@ -150,6 +174,32 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         What the people you hold are told about who keeps their data, and why.
       </p>
       <div className="mt-3.5 max-w-[560px]">
+        <Field
+          label="Jurisdiction"
+          hint={
+            consentRequired
+              ? "Consent requests stay on and Consent is the default basis in this jurisdiction, until counsel confirms otherwise."
+              : "Where your firm is regulated. A UAE jurisdiction requires consent requests."
+          }
+        >
+          <Select
+            density="compact"
+            className="w-auto"
+            value={draft.jurisdiction ?? ""}
+            onChange={(event) => handleJurisdiction(event.target.value as PrivacyJurisdiction)}
+          >
+            {draft.jurisdiction === null && (
+              <option value="" disabled>
+                Choose where you're regulated
+              </option>
+            )}
+            {JURISDICTIONS.map((jurisdiction) => (
+              <option key={jurisdiction.value} value={jurisdiction.value}>
+                {jurisdiction.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
         <Field label="Firm's legal name" hint="Named as the controller in every privacy notice and outreach email.">
           <Input
             value={draft.controllerName}
@@ -189,6 +239,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
           <Select
             density="compact"
             className="w-auto"
+            disabled={consentRequired}
             value={draft.defaultLawfulBasis}
             onChange={(event) => set("defaultLawfulBasis", event.target.value as LawfulBasis)}
           >
@@ -210,8 +261,10 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
               onChange={(next) => set("privacyMode", next)}
             />
           </fieldset>
-          <p className={cn("mt-1.5 font-mono text-meta", modeLocked ? "text-u-signal" : "text-u-text3")}>
-            {modeHintOf(modeLocked, mode)}
+          <p
+            className={cn("mt-1.5 font-mono text-meta", modeLocked && !consentRequired ? "text-u-signal" : "text-u-text3")}
+          >
+            {modeHintOf(modeLocked, consentRequired, mode)}
           </p>
         </div>
       </div>

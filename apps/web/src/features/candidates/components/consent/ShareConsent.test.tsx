@@ -66,6 +66,9 @@ const FIRM: CandidatePrivacySettings = {
   marketing: true,
   renewalDaysBefore: 30,
   readyForConsent: true,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
 };
 
 function renderWith(ui: ReactNode) {

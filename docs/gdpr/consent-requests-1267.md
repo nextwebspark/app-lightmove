@@ -146,6 +146,23 @@ them; a change is made in both.
   position's Advanced menu (that position's shares).
 - **The drawer** lists a share row per position the person was asked about, or is on while share is offered.
 
+## Phase 4 (epic #1467): jurisdiction (#1479)
+
+- **Where the firm is regulated.** `jurisdiction` on the workspace's privacy row (V267): `uae`, `uae_difc`, `uae_adgm`,
+  `eu`, `uk`, `ksa`, `qatar`, `other`, or null until chosen; `PUT /api/v1/workspace/candidate-privacy` takes it, audited
+  by name like every other field.
+- **Consent mode by jurisdiction (B13).** `JurisdictionPolicy` reads `lightmove.data-protection.consent-mode-jurisdictions`
+  (`DATA_PROTECTION_CONSENT_MODE_JURISDICTIONS`, default the UAE's three) and fails the boot on an unknown token. In such
+  a jurisdiction the row holds `CONSENT` mode and Consent as the default basis: a save asking otherwise is
+  `CONSENT_MODE_REQUIRED` (409), and consent mode needs no firm details there, since nothing is asked of anyone until
+  `readyForConsent`. Settings reads `consentRequired` and `consentRequiredJurisdictions`, so choosing one locks the Mode
+  and the basis before the save.
+- **Where it starts.** V267 puts every workspace whose company country is the United Arab Emirates in `UAE`, and
+  `JurisdictionSeeding` does the same for a workspace founded since (`WorkspaceFounded`, published in the founding
+  transaction under the new workspace's scope). A firm typed in by hand, or elsewhere, starts unchosen.
+- What reads it next: the warnings (#1476), the ContactOut switch (#1480), and a block-on-grey rule should counsel
+  answer B14 that way.
+
 ## Left open
 
 - The emails' footer is the shared on-behalf footer ("Sent by {firm} with Uncava"), not the mockup's "{firm} is

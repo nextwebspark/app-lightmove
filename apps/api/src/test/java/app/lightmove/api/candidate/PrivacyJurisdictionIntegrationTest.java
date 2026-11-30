@@ -1,0 +1,125 @@
+package app.lightmove.api.candidate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import app.lightmove.api.ApolloUniverse;
+import app.lightmove.api.FixtureJdbc;
+import app.lightmove.api.FlowTestSupport;
+import app.lightmove.api.IntegrationTest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+
+/** #1479: a workspace's jurisdiction, and the consent mode a UAE one is held in (B13). */
+@IntegrationTest
+class PrivacyJurisdictionIntegrationTest extends FlowTestSupport {
+
+    private static final String FIRM = """
+            "controllerName":"Meridian Search Partners FZ-LLC","privacyContactEmail":"privacy@meridian.example",
+            "noticeUrl":"https://meridian.example/privacy\"""";
+
+    @Autowired @FixtureJdbc JdbcTemplate db;
+
+    private String admin;
+    private String workspace;
+
+    @BeforeEach
+    void seedUniverse() {
+        ApolloUniverse universe = new ApolloUniverse(db);
+        universe.reset();
+        universe.company("apollo-dubai", "Meridian Dubai").country("United Arab Emirates").city("Dubai").insert();
+        universe.company("apollo-riyadh", "Meridian Riyadh").country("Saudi Arabia").city("Riyadh").insert();
+    }
+
+    @Test
+    @DisplayName("a firm in the UAE starts in consent mode with Consent as its basis, before anyone saves Settings")
+    void aUaeFirmStartsInConsentMode() throws Exception {
+        found("apollo-dubai");
+
+        JsonNode settings = body(call(get("/api/v1/workspace/candidate-privacy"), null)
+                .andExpect(status().isOk()).andReturn());
+        assertThat(settings.get("jurisdiction").asText()).isEqualTo("uae");
+        assertThat(settings.get("consentRequired").asBoolean()).isTrue();
+        assertThat(settings.get("privacyMode").asText()).isEqualTo("consent");
+        assertThat(settings.get("defaultLawfulBasis").asText()).isEqualTo("consent");
+        assertThat(settings.get("readyForConsent").asBoolean())
+                .as("nobody is asked anything until the firm's details are saved").isFalse();
+    }
+
+    @Test
+    @DisplayName("a jurisdiction that requires consent refuses notices only and any basis but Consent")
+    void consentModeIsHeld() throws Exception {
+        found("apollo-dubai");
+
+        assertThat(codeOf(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
+                ,"defaultLawfulBasis":"consent","privacyMode":"notices"}""")
+                .andExpect(status().isConflict()).andReturn())).isEqualTo("CONSENT_MODE_REQUIRED");
+        assertThat(codeOf(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
+                ,"defaultLawfulBasis":"legitimate_interest"}""")
+                .andExpect(status().isConflict()).andReturn())).isEqualTo("CONSENT_MODE_REQUIRED");
+
+        JsonNode saved = body(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
+                ,"defaultLawfulBasis":"consent"}""").andExpect(status().isOk()).andReturn());
+        assertThat(saved.get("readyForConsent").asBoolean()).isTrue();
+    }
+
+    @Test
+    @DisplayName("a firm elsewhere chooses its jurisdiction, audited by name, and choosing the UAE needs no details")
+    void jurisdictionIsChosen() throws Exception {
+        found("apollo-riyadh");
+        JsonNode start = body(call(get("/api/v1/workspace/candidate-privacy"), null)
+                .andExpect(status().isOk()).andReturn());
+        assertThat(start.get("jurisdiction").isNull()).isTrue();
+        assertThat(start.get("consentRequired").asBoolean()).isFalse();
+
+        assertThat(body(call(put("/api/v1/workspace/candidate-privacy"), """
+                {"defaultLawfulBasis":"legitimate_interest","jurisdiction":"atlantis"}""")
+                .andExpect(status().isBadRequest()).andReturn()).get("code").asText()).isEqualTo("VALIDATION_FAILED");
+
+        JsonNode uae = body(call(put("/api/v1/workspace/candidate-privacy"), """
+                {"defaultLawfulBasis":"consent","privacyMode":"consent","jurisdiction":"uae_difc"}""")
+                .andExpect(status().isOk()).andReturn());
+        assertThat(uae.get("consentRequired").asBoolean()).isTrue();
+
+        JsonNode eu = body(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
+                ,"defaultLawfulBasis":"legitimate_interest","privacyMode":"notices","jurisdiction":"eu"}""")
+                .andExpect(status().isOk()).andReturn());
+        assertThat(eu.get("jurisdiction").asText()).isEqualTo("eu");
+        assertThat(eu.get("consentRequired").asBoolean()).isFalse();
+        assertThat(db.queryForList("select metadata ->> 'changed' from app_lm_audit_event where workspace_id = ?::uuid"
+                + " and metadata ->> 'section' = 'candidatePrivacy' order by id", String.class, workspace))
+                .containsExactly("defaultLawfulBasis,privacyMode,jurisdiction",
+                        "controllerName,privacyContactEmail,noticeUrl,defaultLawfulBasis,privacyMode,jurisdiction");
+    }
+
+    private void found(String apolloAccountId) throws Exception {
+        String address = "leila@" + domain;
+        String token = verifiedUser("Leila Haddad", address);
+        JsonNode created = body(mvc.perform(post("/api/v1/onboarding/workspace")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"mode":"COMPANY","name":"Meridian","apolloAccountId":"%s"}""".formatted(apolloAccountId)))
+                .andExpect(status().isCreated()).andReturn());
+        workspace = created.at("/workspace/id").asText();
+        admin = login(address);
+    }
+
+    private ResultActions call(MockHttpServletRequestBuilder request, String json) throws Exception {
+        request.header("Authorization", "Bearer " + admin);
+        if (json != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(json);
+        }
+        return mvc.perform(request);
+    }
+}
