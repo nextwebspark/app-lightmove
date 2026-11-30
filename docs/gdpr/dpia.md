@@ -121,10 +121,10 @@ The C5 controls, by the change that built each:
 |---|---|
 | No AI inference of nationality or gender; background is recorded by a person only | #1564, #1569 |
 | Behavioural scores drafted only from notes and recorded calls; each drafted value names its sources | #1567 |
-| Every AI-drafted score confirmed separately by a person; the assessment cannot be submitted until each is | #1469 part 2 |
-| A log of the draft against what the person submitted | #1469 part 2 |
-| An AI-assisted label on what the AI drafted | #1469 part 2 |
-| No AI shortlist or decline verdict | #1470 |
+| Every AI-drafted score confirmed separately by a person; the assessment cannot be submitted until each is | #1576 |
+| A log of the draft against what the person submitted | #1576 |
+| An AI-assisted label on what the AI drafted | #1576 |
+| No AI shortlist or decline verdict | #1573 |
 
 Left for counsel ⚖️ (C4): whether Regulation 10's high-risk status applies, a recognised certification scheme, and
 an Autonomous Systems Officer.
