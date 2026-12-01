@@ -160,6 +160,43 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("background lands through its own door: citizenship as a code, an unreadable cell left out and said so")
+    void importsBackgroundThroughItsDoor() throws Exception {
+        String admin = adminOf("Import Background Firm");
+        String projectId = project(admin);
+
+        JsonNode summary = importFile(admin, projectId, """
+                Full Name,Local national,Nationality,Gender
+                Layla Haddad,Not a local national,Lebanese,F
+                Hind Al Suwaidi,UAE national,United Arab Emirates,female
+                Omar Farouk,Maybe,Martian,Unsure
+                """);
+
+        assertThat(summary.get("candidatesCreated").asInt()).isEqualTo(3);
+        assertThat(summary.get("rowErrors")).isEmpty();
+        assertThat(summary.get("rowWarnings")).as("Local national, Nationality and Gender alike").hasSize(3);
+        assertThat(summary.get("rowWarnings").findValuesAsString("rowNumber")).containsOnly("3");
+        assertThat(candidates(admin, projectId).get("candidates").get(0).has("nationality")).isFalse();
+        assertThat(db.queryForList("""
+                select full_name, local_national, nationality, gender from app_lm_person
+                where workspace_id = (select workspace_id from app_lm_project where id = ?::uuid) order by full_name""",
+                projectId))
+                .extracting(row -> row.get("full_name") + ":" + row.get("local_national") + ":" + row.get("nationality")
+                        + ":" + row.get("gender"))
+                .containsExactly("Hind Al Suwaidi:UAE_NATIONAL:AE:FEMALE", "Layla Haddad:NOT_LOCAL_NATIONAL:LB:FEMALE",
+                        "Omar Farouk:null:null:null");
+
+        importFile(admin, projectId, """
+                Full Name,Gender
+                Layla Haddad,
+                """);
+        assertThat(db.queryForObject("""
+                select nationality from app_lm_person where full_name = 'Layla Haddad'
+                and workspace_id = (select workspace_id from app_lm_project where id = ?::uuid)""",
+                String.class, projectId)).as("a later file without the column clears nothing").isEqualTo("LB");
+    }
+
+    @Test
     @DisplayName("a combined file maps each person to the company on their own row")
     void importsCompaniesAndPeopleTogether() throws Exception {
         String admin = adminOf("Import Both Firm");
@@ -709,26 +746,27 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
         String admin = adminOf("Import Over AI Value Firm");
         String projectId = project(admin);
         importFile(admin, projectId, """
-                Company,Full Name,Job Title,Gender
-                ACWA Power,Layla Haddad,CFO,Female
+                Company,Full Name,Job Title,Seniority
+                ACWA Power,Layla Haddad,CFO,N-1
                 """);
         int version = db.queryForObject("SELECT version FROM app_lm_platform_prompt_label "
                 + "WHERE prompt_id = 'candidate-ai-enrich' AND label = 'production'", Integer.class);
         String candidateId = candidates(admin, projectId).get("candidates").get(0).get("id").asText();
         db.update("""
-                UPDATE app_lm_person SET ai_inferred_fields = '["gender"]', ai_inferred_by = jsonb_build_object(
-                    'gender', jsonb_build_object('promptId', 'candidate-ai-enrich', 'version', ?))
+                UPDATE app_lm_person SET ai_inferred_fields = '["seniority"]', ai_inferred_by = jsonb_build_object(
+                    'seniority', jsonb_build_object('promptId', 'candidate-ai-enrich', 'version', ?))
                 WHERE id = (SELECT person_id FROM app_lm_project_candidate WHERE id = ?::uuid)
                 """, version, candidateId);
         long decidedBefore = decisionsOn("candidate-ai-enrich", version);
 
         JsonNode second = importFile(admin, projectId, """
-                Company,Full Name,Job Title,Gender
-                ACWA Power,Layla Haddad,CFO,Male
+                Company,Full Name,Job Title,Seniority
+                ACWA Power,Layla Haddad,CFO,C-Suite
                 """);
 
         assertThat(second.get("candidatesUpdated").asInt()).isEqualTo(1);
-        assertThat(candidates(admin, projectId).get("candidates").get(0).get("gender").asText()).isEqualTo("male");
+        assertThat(candidates(admin, projectId).get("candidates").get(0).get("seniority").asText())
+                .isEqualTo("C-Suite");
         assertThat(decisionsOn("candidate-ai-enrich", version)).isEqualTo(decidedBefore);
     }
 

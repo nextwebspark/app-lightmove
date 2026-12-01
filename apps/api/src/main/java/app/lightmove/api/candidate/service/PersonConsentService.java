@@ -1,16 +1,19 @@
 package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
+import app.lightmove.api.candidate.constant.ConsentChannel;
 import app.lightmove.api.candidate.constant.ConsentEventAction;
 import app.lightmove.api.candidate.constant.ConsentEventVia;
 import app.lightmove.api.candidate.constant.ConsentPurpose;
 import app.lightmove.api.candidate.constant.ConsentRequestSkipReason;
 import app.lightmove.api.candidate.constant.ConsentStatus;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
+import app.lightmove.api.candidate.constant.PrivacyEmailKind;
 import app.lightmove.api.candidate.constant.PrivacyLinkPurpose;
 import app.lightmove.api.candidate.constant.PrivacyNoticeChannel;
 import app.lightmove.api.candidate.constant.PrivacyNoticeSkipReason;
 import app.lightmove.api.candidate.dto.BulkConsentRequestResponse;
+import app.lightmove.api.candidate.dto.ConsentEvidenceRequest;
 import app.lightmove.api.candidate.dto.ConsentRequestSkipResponse;
 import app.lightmove.api.candidate.dto.PersonRecordResponse;
 import app.lightmove.api.candidate.dto.RecordConsentRequest;
@@ -18,13 +21,17 @@ import app.lightmove.api.candidate.dto.ShareConsentRowResponse;
 import app.lightmove.api.candidate.dto.ShareConsentsResponse;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidatePrivacySettings;
+import app.lightmove.api.candidate.model.ConsentClocks;
 import app.lightmove.api.candidate.model.ConsentPriorState;
+import app.lightmove.api.candidate.model.ConsentProof;
 import app.lightmove.api.candidate.model.ConsentRegisterLine;
-import app.lightmove.api.candidate.model.ObjectionRegisterRow;
 import app.lightmove.api.candidate.model.ConsentRequestsQueued;
+import app.lightmove.api.candidate.model.FilledPrivacyEmail;
 import app.lightmove.api.candidate.model.MintedPrivacyLink;
+import app.lightmove.api.candidate.model.ObjectionRegisterRow;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonConsent;
+import app.lightmove.api.candidate.model.PrivacyEmailWords;
 import app.lightmove.api.candidate.model.QueuedConsentRequest;
 import app.lightmove.api.candidate.model.ShareTarget;
 import app.lightmove.api.candidate.repository.CandidateRepository;
@@ -48,6 +55,7 @@ import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -73,6 +81,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class PersonConsentService {
 
     static final Duration REQUEST_LIFETIME = Duration.ofDays(30);
+    /** A browser clock a little ahead of ours is still now. */
+    private static final Duration ANSWER_CLOCK_SLACK = Duration.ofMinutes(5);
     private static final Duration RECENTLY = Duration.ofDays(14);
     /** A person's objection sits beside their consents, after them. */
     private static final Comparator<ConsentRegisterLine> REGISTER_ORDER = Comparator
@@ -101,6 +111,7 @@ public class PersonConsentService {
     private final AuditService audit;
     private final Clock clock;
     private final ClientViewRefresh clientView;
+    private final PrivacyEmailTemplateService emailTemplates;
     private final String baseUrl;
 
     public PersonConsentService(PersonRepository people, PersonRecordService records, PersonActivityRecorder activity,
@@ -108,7 +119,8 @@ public class PersonConsentService {
                                 PrivacyEmailBudget budget, PrivacyLinkStore privacyLinks, PersonConsentStore consents,
                                 ShareTargets shareTargets, CandidateRepository candidates, ProjectAccess projectAccess,
                                 EmailTemplates templates, ApplicationEventPublisher events, AuditService audit,
-                                Clock clock, ClientViewRefresh clientView, LightMoveProperties properties) {
+                                Clock clock, ClientViewRefresh clientView, PrivacyEmailTemplateService emailTemplates,
+                                LightMoveProperties properties) {
         this.people = people;
         this.records = records;
         this.activity = activity;
@@ -125,6 +137,7 @@ public class PersonConsentService {
         this.audit = audit;
         this.clock = clock;
         this.clientView = clientView;
+        this.emailTemplates = emailTemplates;
         this.baseUrl = properties.web().baseUrl();
     }
 
@@ -287,7 +300,10 @@ public class PersonConsentService {
         return new BulkConsentRequestResponse(asking.size(), skipped);
     }
 
-    /** Told another way — a call, a letter, the firm's own form. Only the answer and the day are kept. */
+    /**
+     * Told another way — a call, a meeting, a message (#1474). The answer keeps when it came to the minute, how, what
+     * proves it and the notice version the person had then; a consent for a position is one row per position named.
+     */
     @Transactional
     public PersonRecordResponse recordByHand(UUID userId, UUID workspaceId, UUID personId,
                                              RecordConsentRequest request, HttpServletRequest httpRequest) {
@@ -297,33 +313,142 @@ public class PersonConsentService {
         if (!ANSWERS_BY_HAND.contains(answer)) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "answer", "Choose given, declined or withdrawn");
         }
+        Instant answeredAt = answeredAtOf(request);
+        Person person = people.requireInWorkspace(personId, workspaceId);
+        ConsentProof proof = new ConsentProof(channelOf(request.channel()),
+                evidenceDocumentOf(workspaceId, personId, request.evidence()), evidenceTextOf(request.evidence()),
+                firm.noticeVersion());
+        for (ShareTarget position : positionsOf(userId, workspaceId, purpose, request, person)) {
+            UUID projectId = position == null ? null : position.projectId();
+            Instant validUntil = validUntilByHand(purpose, answer, answeredAt, firm, position);
+            UUID consentId = consents.recordByHand(workspaceId, personId, purpose, projectId, answer, answeredAt,
+                    validUntil, proof);
+            consents.appendEvent(workspaceId, personId, consentId, ConsentEventAction.RECORDED, answer,
+                    ConsentEventVia.BY_HAND, null, userId, null, null, now(), proof);
+            if (purpose == ConsentPurpose.SHARE_WITH_CLIENT) {
+                clientView.refreshPosition(projectId);
+            }
+            activity.record(person, projectId, userId, PersonActivityKind.CONSENT_ANSWERED,
+                    PersonActivityDetails.of("purpose", purpose.value()).and("status", answer.value())
+                            .and("via", "by_hand")
+                            .and("channel", proof.channel() == null ? null : proof.channel().value()));
+            audit.event(ProjectEventType.PERSON_CONSENT_RECORDED)
+                    .actor(userId).workspace(workspaceId).target(PERSON_TARGET, personId).from(httpRequest)
+                    .detail("purpose", purpose.value())
+                    .detail("status", answer.value())
+                    .detailIfPresent("projectId", projectId == null ? null : projectId.toString())
+                    .detailIfPresent("channel", proof.channel() == null ? null : proof.channel().value())
+                    .detail("evidence", proof.evidenceDocumentId() != null ? "document"
+                            : proof.evidenceText() != null ? "words" : "none")
+                    .detailIfPresent("noticeVersion", proof.noticeVersion())
+                    .record();
+        }
+        return records.toRecord(userId, person);
+    }
+
+    /** To the minute where the client sends it; an older client's day reads as noon UTC, as it always did. */
+    private Instant answeredAtOf(RecordConsentRequest request) {
+        if (request.answeredAt() != null) {
+            if (request.answeredAt().isAfter(clock.instant().plus(ANSWER_CLOCK_SLACK))) {
+                throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "answeredAt", "Choose a time in the past");
+            }
+            return request.answeredAt().truncatedTo(ChronoUnit.MINUTES);
+        }
+        if (request.answeredOn() == null) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "answeredAt", "Choose when they answered");
+        }
+        // A day ahead of UTC is still today somewhere a consultant works.
         if (request.answeredOn().isAfter(LocalDate.now(clock).plusDays(1))) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "answeredOn", "Choose today or an earlier day");
         }
-        Person person = people.requireInWorkspace(personId, workspaceId);
-        UUID projectId = purpose == ConsentPurpose.SHARE_WITH_CLIENT
-                ? shareFromPoolOf(userId, workspaceId, request.projectId(), person, false).target().projectId()
-                : null;
-        Instant answeredAt = request.answeredOn().atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC);
-        Instant validUntil = answer == ConsentStatus.GIVEN && purpose == ConsentPurpose.KEEP_ON_FILE
-                ? answeredAt.atZone(ZoneOffset.UTC).plusMonths(firm.keepOnFileMonths()).toInstant() : null;
-        UUID consentId = consents.recordByHand(workspaceId, personId, purpose, projectId, answer, answeredAt,
-                validUntil);
-        consents.appendEvent(workspaceId, personId, consentId, ConsentEventAction.RECORDED, answer,
-                ConsentEventVia.BY_HAND, null, userId, null, null, now());
-        if (projectId != null) {
-            clientView.refreshPosition(projectId);
+        return request.answeredOn().atTime(LocalTime.NOON).toInstant(ZoneOffset.UTC);
+    }
+
+    /** The positions an answer is for: one for a share, each one named for a position consent, none otherwise. */
+    private List<ShareTarget> positionsOf(UUID userId, UUID workspaceId, ConsentPurpose purpose,
+                                          RecordConsentRequest request, Person person) {
+        return switch (purpose) {
+            case SHARE_WITH_CLIENT ->
+                    List.of(shareFromPoolOf(userId, workspaceId, request.projectId(), person, false).target());
+            case MANDATE -> {
+                Set<UUID> named = new LinkedHashSet<>();
+                if (request.projectIds() != null) {
+                    request.projectIds().stream().filter(Objects::nonNull).forEach(named::add);
+                }
+                if (request.projectId() != null) {
+                    named.add(request.projectId());
+                }
+                if (named.isEmpty()) {
+                    throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "projectIds",
+                            "Choose at least one position");
+                }
+                named.forEach(projectId -> requirePositionOf(userId, workspaceId, projectId, person));
+                Map<UUID, ShareTarget> targets = shareTargets.each(named);
+                if (targets.size() != named.size()) {
+                    throw ApiException.of(ErrorCode.NOT_FOUND);
+                }
+                yield named.stream().map(targets::get).toList();
+            }
+            case KEEP_ON_FILE, MARKETING -> Collections.singletonList(null);
+        };
+    }
+
+    /** Worked by the caller, and the person on it: what recording an answer for that position asks. */
+    private void requirePositionOf(UUID userId, UUID workspaceId, UUID projectId, Person person) {
+        projectAccess.requireAction(userId, workspaceId, projectId, ProjectAction.WORK_EXECUTE);
+        if (candidates.findByProjectIdAndPersonId(projectId, person.getId()).isEmpty()) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "projectIds", "They are not on that position");
         }
-        activity.record(person, projectId, userId, PersonActivityKind.CONSENT_ANSWERED,
-                PersonActivityDetails.of("purpose", purpose.value()).and("status", answer.value())
-                        .and("via", "by_hand"));
-        audit.event(ProjectEventType.PERSON_CONSENT_RECORDED)
-                .actor(userId).workspace(workspaceId).target(PERSON_TARGET, personId).from(httpRequest)
-                .detail("purpose", purpose.value())
-                .detail("status", answer.value())
-                .detailIfPresent("projectId", projectId == null ? null : projectId.toString())
-                .record();
-        return records.toRecord(userId, person);
+    }
+
+    /**
+     * Keep on file lasts the firm's months; a consent for a position lasts while it is open and 12 months after it
+     * closes (E1), so one recorded on a position already archived runs from that day. Anything else has no date.
+     */
+    private static Instant validUntilByHand(ConsentPurpose purpose, ConsentStatus answer, Instant answeredAt,
+                                            CandidatePrivacySettings firm, ShareTarget position) {
+        if (answer != ConsentStatus.GIVEN) {
+            return null;
+        }
+        return switch (purpose) {
+            case KEEP_ON_FILE -> answeredAt.atZone(ZoneOffset.UTC).plusMonths(firm.keepOnFileMonths()).toInstant();
+            case MANDATE -> position.archivedAt() == null ? null : afterPositionCloses(position.archivedAt());
+            case SHARE_WITH_CLIENT, MARKETING -> null;
+        };
+    }
+
+    static Instant afterPositionCloses(Instant closedAt) {
+        return ConsentClocks.afterPositionCloses(closedAt);
+    }
+
+    private static ConsentChannel channelOf(String wire) {
+        if (wire == null || wire.isBlank()) {
+            return null;
+        }
+        ConsentChannel channel = ApiValueEnum.require(ConsentChannel.class, wire, "channel");
+        if (channel == ConsentChannel.PRIVACY_PAGE) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "channel",
+                    "An answer on their privacy page records itself");
+        }
+        return channel;
+    }
+
+    /** One of this person's own documents, never another's: the id is the client's to send. */
+    private UUID evidenceDocumentOf(UUID workspaceId, UUID personId, ConsentEvidenceRequest evidence) {
+        if (evidence == null || evidence.documentId() == null) {
+            return null;
+        }
+        if (evidenceTextOf(evidence) != null) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "evidence", "Attach a file or their words");
+        }
+        if (!consents.isPersonsDocument(workspaceId, personId, evidence.documentId())) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "evidence", "That file is not theirs");
+        }
+        return evidence.documentId();
+    }
+
+    private static String evidenceTextOf(ConsentEvidenceRequest evidence) {
+        return evidence == null || evidence.text() == null || evidence.text().isBlank() ? null : evidence.text().strip();
     }
 
     /**
@@ -421,6 +546,8 @@ public class PersonConsentService {
                 REQUEST_LIFETIME);
         Instant expiresAt = now.plus(REQUEST_LIFETIME);
         int months = firm.keepOnFileMonths();
+        PrivacyEmailWords renewalWords = renewals.isEmpty() ? null
+                : emailTemplates.wordsOf(workspaceId, PrivacyEmailKind.CONSENT_RENEWAL);
         List<QueuedConsentRequest> queued = new ArrayList<>(asking.size());
         asking.forEach((person, purposes) -> {
             MintedPrivacyLink link = links.get(person.getId());
@@ -445,7 +572,8 @@ public class PersonConsentService {
             }
             Instant previouslyNotifiedAt = person.getPrivacyNotifiedAt();
             PrivacyNoticeChannel previousChannel = person.getPrivacyNoticeChannel();
-            person.recordNotified(now, PrivacyNoticeChannel.PRIVACY_EMAIL);
+            String previousNoticeVersion = person.getPrivacyNoticeVersion();
+            person.recordNotified(now, PrivacyNoticeChannel.PRIVACY_EMAIL, firm.noticeVersion());
             String purposeTokens = purposes.stream().map(ConsentPurpose::value).collect(Collectors.joining(","));
             UUID sharedProjectId = share != null && purposes.contains(ConsentPurpose.SHARE_WITH_CLIENT)
                     ? share.target().projectId() : null;
@@ -467,17 +595,28 @@ public class PersonConsentService {
                             share.target().roleTitle(), share.clientNameOrNull(), pageLink, firm.noticeUrl(),
                             ConsentWording.dayOf(expiresAt))
                     : renewal
-                    ? templates.buildConsentRenewalEmail(recipient, person.getFullName(), firm.controllerName(),
-                            firm.privacyContactEmail(), ConsentWording.dayOf(renewing.answeredAt()),
-                            ConsentWording.dayOf(renewing.validUntil()), months, pageLink,
-                            firm.noticeUrl(), ConsentWording.dayOf(expiresAt))
+                    ? renewalEmailOf(renewalWords, recipient, person, firm, renewing, months, pageLink, expiresAt)
                     : templates.buildConsentRequestEmail(recipient, person.getFullName(), firm.controllerName(),
                             firm.privacyContactEmail(), PrivacyNoticeWording.sourceOf(person.getSource()), asks,
                             pageLink, firm.noticeUrl(), ConsentWording.dayOf(expiresAt));
             queued.add(new QueuedConsentRequest(link.id(), person.getId(), now, previouslyNotifiedAt,
-                    previousChannel, List.copyOf(priors), email));
+                    previousChannel, previousNoticeVersion, List.copyOf(priors), email));
         });
         events.publishEvent(new ConsentRequestsQueued(workspaceId, senderId, List.copyOf(queued)));
+    }
+
+    /** A renewal in the firm's own words where it wrote some (#1477), else Uncava's. */
+    private EmailMessage renewalEmailOf(PrivacyEmailWords renewalWords, String recipient, Person person,
+                                        CandidatePrivacySettings firm, PersonConsent renewing, int months,
+                                        String pageLink, Instant expiresAt) {
+        FilledPrivacyEmail words = renewalWords.filledWith(Map.of(
+                "firstName", EmailTemplates.firstName(person.getFullName()),
+                "firmName", firm.controllerName(),
+                "agreedOn", ConsentWording.dayOf(renewing.answeredAt()),
+                "endsOn", ConsentWording.dayOf(renewing.validUntil()),
+                "months", String.valueOf(months)));
+        return templates.buildConsentRenewalEmail(recipient, firm.controllerName(), firm.privacyContactEmail(),
+                words.subject(), words.body(), pageLink, firm.noticeUrl(), ConsentWording.dayOf(expiresAt));
     }
 
     /** A renewal extends from the day the consent ends, so answering early loses nothing. */

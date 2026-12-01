@@ -616,6 +616,7 @@ const FIELD_LABELS: Record<string, string> = {
   title: "Title",
   seniority: "Seniority",
   location: "Location",
+  localNational: "Local national",
   nationality: "Nationality",
   gender: "Gender",
   yearsExperience: "Years of experience",

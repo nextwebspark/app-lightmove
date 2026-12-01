@@ -18,6 +18,8 @@ public enum PersonDocumentCategory implements ApiValueEnum {
     REFERENCE("reference"),
     CERTIFICATE("certificate"),
     ASSESSMENT("assessment"),
+    /** What proves a consent recorded by hand (#1474). */
+    CONSENT_EVIDENCE("consent_evidence"),
     /** A confidential report Uncava made for a position; never guessed from a file name. */
     CONFIDENTIAL_REPORT("confidential_report"),
     OTHER("other");
@@ -29,6 +31,12 @@ public enum PersonDocumentCategory implements ApiValueEnum {
     private static final Pattern ASSESSMENT_WORDS = Pattern.compile("assessment|psychometric|hogan");
 
     private final String value;
+
+    /** How a prompt and a draft's Sources chip name it: "CV", "Cover letter". */
+    public String label() {
+        String spaced = name().replace('_', ' ').toLowerCase(Locale.ROOT);
+        return name().length() <= 2 ? name() : Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
+    }
 
     /** A first guess from the file name, for an upload that named no category; the researcher can change it. */
     public static PersonDocumentCategory guessFrom(String fileName) {

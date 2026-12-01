@@ -46,6 +46,7 @@ function candidate(
       scoredCount: scored,
       criteriaCount: CRITERIA.length,
       retiredCount: 0,
+      unconfirmedCount: 0,
       scores: CRITERIA.map((criterion) => ({ key: criterion.key, score: scores[criterion.key] ?? null, hasEvidence: false })),
     },
   };

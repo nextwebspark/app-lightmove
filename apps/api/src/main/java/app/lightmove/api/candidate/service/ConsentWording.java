@@ -28,6 +28,8 @@ public final class ConsentWording {
         return switch (purpose) {
             case KEEP_ON_FILE -> "We would keep your details for %d months, so we can think of you when a suitable role "
                     .formatted(keepOnFileMonths) + "comes up.";
+            case MANDATE -> "We would keep your details while this search for %s role is open, and for 12 months after it closes."
+                    .formatted(IndefiniteArticle.before(roleTitle));
             case SHARE_WITH_CLIENT -> "We would like to send your profile to %s for %s role."
                     .formatted(clientOf(clientName), IndefiniteArticle.before(roleTitle));
             case MARKETING -> "Occasional emails from us about roles and the market. You can stop them at any time.";
@@ -44,6 +46,8 @@ public final class ConsentWording {
     public static String askingOf(ConsentPurpose purpose, int keepOnFileMonths, String clientName, String roleTitle) {
         return switch (purpose) {
             case KEEP_ON_FILE -> "keep your details on file for future roles, for %d months".formatted(keepOnFileMonths);
+            case MANDATE -> "consider you for %s role, while the search is open and for 12 months after it closes"
+                    .formatted(IndefiniteArticle.before(roleTitle));
             case SHARE_WITH_CLIENT -> "share your profile with %s for %s role".formatted(clientOf(clientName),
                     IndefiniteArticle.before(roleTitle));
             case MARKETING -> "send you career and market updates";
@@ -54,6 +58,7 @@ public final class ConsentWording {
     public static String labelOf(ConsentPurpose purpose, String clientName, String roleTitle) {
         return switch (purpose) {
             case KEEP_ON_FILE -> "Keep your details on file for future roles";
+            case MANDATE -> "Consider you for %s role".formatted(IndefiniteArticle.before(roleTitle));
             case SHARE_WITH_CLIENT -> "Share your profile with %s for %s role".formatted(clientOf(clientName),
                     IndefiniteArticle.before(roleTitle));
             case MARKETING -> "Career and market updates";

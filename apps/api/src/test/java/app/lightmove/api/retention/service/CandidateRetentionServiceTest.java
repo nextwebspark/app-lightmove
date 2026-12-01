@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.lightmove.api.candidate.service.CandidatePrivacySettingsService;
 import app.lightmove.api.candidate.service.PersonErasureService;
 import app.lightmove.api.core.audit.service.AuditService;
+import app.lightmove.api.core.config.DataProtectionSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.config.RetentionSettings;
 import java.time.Clock;
@@ -23,6 +25,7 @@ class CandidateRetentionServiceTest {
     @DisplayName("the never-contacted period is the pass's own, and null wherever no pass erases anyone")
     void neverContactedPeriodIsThePassInForce() {
         when(properties.retention()).thenReturn(mock(RetentionSettings.class));
+        when(properties.dataProtection()).thenReturn(new DataProtectionSettings(false, 500, java.util.List.of()));
         NeverContactedErasure running = mock(NeverContactedErasure.class);
         when(running.months()).thenReturn(9);
         NeverContactedErasure blank = mock(NeverContactedErasure.class);
@@ -35,6 +38,7 @@ class CandidateRetentionServiceTest {
 
     private CandidateRetentionService service(Optional<NeverContactedErasure> neverContacted) {
         return new CandidateRetentionService(mock(NamedParameterJdbcTemplate.class), mock(PersonErasureService.class),
-                mock(AuditService.class), Clock.systemUTC(), properties, neverContacted);
+                mock(AuditService.class), Clock.systemUTC(), properties, neverContacted,
+                mock(CandidatePrivacySettingsService.class));
     }
 }

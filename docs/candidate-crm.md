@@ -226,7 +226,7 @@ keeps every edit.
 
 - `model/Candidate` — the **person** entity (table `app_lm_candidate`). Keeps the aggregate methods that
   are about the human: `describe`, `remember`, `replaceContacts`, `enrich`, `proposeBackground`,
-  `confirmBackground`, `recordNationalityReading`, `recordFoundEmails/Phones`, `compensation()`.
+  `confirmBackground`, `recordFoundEmails/Phones`, `compensation()`.
 - `model/MandateCandidate` — the mapping entity (table `app_lm_project_candidate`): `moveTo(status)`,
   `remapTo(triageCompany)`, `annotate(note)`, `rank(int)`, `describeCustomFields`, `assess(aiAssessment)`.
 - `model/CandidateMatch` — result of the pool lookup: `HARD(candidate, key)` / `POSSIBLE(candidates)` / `NONE`.
@@ -865,7 +865,7 @@ and nobody has needed V91's copies for a repair. Take the next free migration nu
   - **Photos** are read and written only through `PersonPhoto` (`app_lm_person_photo`), on both photo
     routes.
   - **The mandate row:** the `Candidate` entity maps none of the columns listed above.
-  - **Native SQL and scripts** (`CandidateRepository`, `PersonPoolQuery`, `export-golden.sh`,
+  - **Native SQL and scripts** (`CandidateRepository`, `PersonPoolQuery`,
     `seed-report.sql`, `e2e/api/{17,18,19}`, `e2e/spa/companies.mjs`) read name, gender, nationality and
     profile from `app_lm_person`.
   - **Only the two migration tests** name the old tables, and they run Flyway to a fixed version.
@@ -948,7 +948,7 @@ CLAUDE.md and the skill paragraphs in the same PR as the behaviour.
 `enrichment/candidate/service/{CandidateEnrichmentWorker,CandidateAiEnrichWorker}.java`,
 migrations `V91__candidate_person_pool.sql` and `V95__person_profile_slug.sql` (built), then
 `V96__person_notes.sql`, `V97__candidate_pool_action.sql`, `V98__person_owner_tags.sql`, `ops/cloudsql/harden.sql`.
-Scripts that touch the tables directly: `ops/dev/seed-report.sql`, `ops/eval/export-golden.sh`, `e2e/api/{17,18,19}-*.sh`,
+Scripts that touch the tables directly: `ops/dev/seed-report.sql`, `e2e/api/{17,18,19}-*.sh`,
 `e2e/spa/{companies,import-export}.mjs`.
 
 **Web** (`web/`): `features/candidates/api/{candidatesApi,poolApi,types}.ts`,

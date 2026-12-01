@@ -3,7 +3,24 @@ export type ScorecardPanel = "technical" | "behavioural";
 
 export type ScorecardStatus = "draft" | "reviewed";
 
+export type EvidenceSourceKind = "profile" | "note" | "transcript" | "document";
+
+/**
+ * One piece of material an AI draft rests on, as its Sources chip names it ("Note · Yara Haddad", 16 Sep). The label
+ * is named as the note's author and the document stand today: "Note" or "Document" once either is gone.
+ */
+export interface EvidenceSource {
+  kind: EvidenceSourceKind;
+  /** The note's, meeting's or document's id; null for the profile. */
+  refId: string | null;
+  label: string;
+  /** When the note was written, the call held or the file uploaded; null for the profile. */
+  at: string | null;
+}
+
 export interface ScorecardCriterion {
+  /** What Confirm names it by, and what its lines in the AI decisions log carry. */
+  key: string;
   panel: ScorecardPanel;
   name: string;
   /** The brief's own words for what it measures; null on a retired criterion. */
@@ -17,8 +34,12 @@ export interface ScorecardCriterion {
   score: number | null;
   points: number;
   evidence: string | null;
-  /** Still the AI's draft, untouched by anyone: it wears a sparkle until a consultant changes it. */
+  /** Still the AI's draft: a person confirms, changes or clears it before the assessment can be submitted. */
   aiDrafted: boolean;
+  /** What the AI drafted the held value from; empty once a person has changed it. */
+  sources: EvidenceSource[];
+  /** The AI was not allowed to score it: no note or call speaks to this behavioural competency. */
+  insufficientEvidence: boolean;
 }
 
 export interface ScorecardPanelTally {
@@ -39,6 +60,12 @@ export interface ScorecardReport {
   motivation: string | null;
 }
 
+/** What an AI-drafted section rests on, or that the AI had too little evidence to draft it. */
+export interface ReportSectionEvidence {
+  sources: EvidenceSource[];
+  insufficientEvidence: boolean;
+}
+
 export interface CandidateScorecard {
   status: ScorecardStatus;
   /** Null until the first save; sent back with the next one. */
@@ -50,14 +77,41 @@ export interface CandidateScorecard {
   /** Scores given against criteria the brief no longer has: kept and shown, never counted. */
   retired: ScorecardCriterion[];
   report: ScorecardReport;
-  /** The report sections still holding the AI's untouched draft. */
+  /** The report sections still holding the AI's draft, waiting for a person to confirm, change or clear it. */
   reportAiDrafted: (keyof ScorecardReport)[];
+  /** By section, for those the AI drafted or could not: a section with neither is absent. */
+  reportEvidence: Partial<Record<keyof ScorecardReport, ReportSectionEvidence>>;
   /** When the AI last drafted it; null when it never has. */
   aiDraftedAt: string | null;
   updatedAt: string | null;
   updatedByName: string | null;
   reviewedAt: string | null;
   reviewedByName: string | null;
+}
+
+/** What a person did with one AI draft; `scored` is a criterion the AI found too little evidence for, scored by hand. */
+export type AiDecisionOutcome = "kept" | "changed" | "cleared" | "scored";
+
+/** One line of the AI decisions log, newest first. Staff-only. */
+export interface AssessmentAiDecision {
+  key: string;
+  /** The criterion's panel and name; both null for a report section. */
+  panel: ScorecardPanel | null;
+  criterion: string | null;
+  /** The report section; null for a criterion. */
+  section: keyof ScorecardReport | null;
+  outcome: AiDecisionOutcome;
+  aiScore: number | null;
+  finalScore: number | null;
+  draftedAt: string | null;
+  decidedAt: string;
+  /** Named as the colleague stands today; null once they have no name. */
+  decidedByName: string | null;
+}
+
+export interface ConfirmAiDraftPayload {
+  version: number;
+  key: string;
 }
 
 export interface CriterionScoreInput {

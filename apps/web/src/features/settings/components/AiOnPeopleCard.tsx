@@ -1,35 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Toggle, useToast } from "../../../components/ui";
-import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { messageFor } from "../../../lib/errorCodes";
 import type { AiControls } from "../../workspace/api/types";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
-import { AI_SWITCHES, clearingConfirmation, type ClearingInference } from "../lib/aiOnPeople";
+import { AI_SWITCHES } from "../lib/aiOnPeople";
 
-/**
- * Settings → Data & retention's AI on people (#922): what the AI may do with the workspace's people. Turning on acts
- * at once; turning gender or nationality off clears what the AI suggested and nobody confirmed, so it asks first and
- * says how many people it touches.
- */
+/** Settings → Data & retention's AI on people (#922): what the AI may do with the workspace's people. */
 export function AiOnPeopleCard({ controls }: { controls: AiControls }) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [clearing, setClearing] = useState<ClearingInference | null>(null);
-
-  const held = useQuery({
-    queryKey: workspaceApi.INFERRED_BACKGROUND_KEY,
-    queryFn: workspaceApi.inferredBackground,
-    enabled: clearing !== null,
-  });
 
   const change = useMutation({
     mutationFn: (next: AiControls) => workspaceApi.changeAiControls(next),
     onSuccess: (saved) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, saved);
-      void queryClient.invalidateQueries({ queryKey: workspaceApi.INFERRED_BACKGROUND_KEY });
-      setClearing(null);
       toast("AI on people saved");
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -37,14 +22,8 @@ export function AiOnPeopleCard({ controls }: { controls: AiControls }) {
 
   const handleToggle = (key: keyof AiControls, next: boolean) => {
     if (change.isPending) return;
-    if (!next && (key === "inferGender" || key === "inferNationality")) {
-      setClearing(key);
-      return;
-    }
     change.mutate({ ...controls, [key]: next });
   };
-
-  const confirmation = clearing ? clearingConfirmation(clearing, held.data) : null;
 
   return (
     <section aria-label="AI on people" className="rounded-u-card border border-u-border bg-u-raised p-5">
@@ -68,25 +47,9 @@ export function AiOnPeopleCard({ controls }: { controls: AiControls }) {
       </ul>
       <div className="mt-3.5 flex gap-2.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-2.5 font-mono text-meta text-u-text2">
         <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
-        <span>
-          Turning an inference off clears what the AI suggested that nobody has confirmed. Values your team recorded
-          stay. A consultant reviews every suggestion and decides.
-        </span>
+        <span>A consultant reviews every suggestion and decides.</span>
       </div>
-      {clearing && confirmation && (
-        <ConfirmDialog
-          open
-          title={confirmation.title}
-          confirmLabel="Turn off and clear"
-          pending={change.isPending}
-          confirmDisabled={held.isPending}
-          onConfirm={() => change.mutate({ ...controls, [clearing]: false })}
-          onClose={() => setClearing(null)}
-        >
-          <p>{held.isError ? messageFor(held.error) : confirmation.body}</p>
-          <p>This can't be undone.</p>
-        </ConfirmDialog>
-      )}
+      <p className="mt-3 text-note text-u-text3">Uncava never guesses a person's nationality or gender.</p>
     </section>
   );
 }

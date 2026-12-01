@@ -134,6 +134,19 @@ public enum ErrorCode {
     SUBPROCESSOR_NOTICE_CLOSED(HttpStatus.CONFLICT,
             "This change has already taken effect, so it can no longer be objected to"),
 
+    MIGRATION_FIRM_NOT_ELIGIBLE(HttpStatus.CONFLICT, "That workspace cannot take a migration"),
+
+    MIGRATION_UPLOAD_NOT_OPEN(HttpStatus.CONFLICT, "This upload is no longer open. Choose the file again"),
+
+    MIGRATION_BUNDLE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "That file is larger than a migration takes"),
+
+    MIGRATION_PART_INVALID(HttpStatus.BAD_REQUEST, "Part of the file did not arrive whole. Choose the file again"),
+
+    MIGRATION_UPLOAD_INCOMPLETE(HttpStatus.CONFLICT, "Some of the file has not arrived. Choose the file again"),
+
+    /** A new upload while the last one is being checked: the check would stage a file that is no longer there. */
+    MIGRATION_CHECK_RUNNING(HttpStatus.CONFLICT, "The file is being checked. Upload another once the check is done"),
+
     /** Account deletion, by a person with no password: the proof is a sign-in moments ago, as for two-factor. */
     ACCOUNT_SIGN_IN_AGAIN(HttpStatus.CONFLICT, "Sign in again, then delete your account within 10 minutes"),
 
@@ -434,6 +447,10 @@ public enum ErrorCode {
     CANDIDATE_ASSESSMENT_STALE(HttpStatus.CONFLICT,
             "Someone saved this assessment after you opened it. Reload to see their changes"),
 
+    /** The person was saved elsewhere after their Background section was opened here. */
+    PERSON_BACKGROUND_STALE(HttpStatus.CONFLICT,
+            "This profile changed after you opened it. Reload to see the changes"),
+
     /** A teammate saved the position's ranking scenario after it was opened here. */
     RANKING_SCENARIO_STALE(HttpStatus.CONFLICT,
             "Someone saved this scenario after you opened it. Reload to see their changes"),
@@ -479,6 +496,14 @@ public enum ErrorCode {
     /** Every score and section is a consultant's: a draft could write nothing, so it is never paid for. */
     CANDIDATE_ASSESSMENT_NOTHING_OPEN(HttpStatus.CONFLICT,
             "Every score and section is already your team's. There is nothing left for the AI to draft"),
+
+    /** Counsel C5 (#1469). */
+    ASSESSMENT_UNCONFIRMED_SCORES(HttpStatus.CONFLICT,
+            "Confirm, change or clear every AI draft before you submit this assessment"),
+
+    /** A teammate decided on the draft first. */
+    ASSESSMENT_DRAFT_ALREADY_DECIDED(HttpStatus.CONFLICT,
+            "That AI draft has already been confirmed, changed or cleared. Reload to see it"),
 
     /** The workspace has switched AI-drafted assessments off (#922); a consultant still scores by hand. */
     AI_ASSESSMENT_DISABLED(HttpStatus.CONFLICT,
@@ -571,6 +596,14 @@ public enum ErrorCode {
     /** The firm's legal name, privacy contact and notice link are needed before any privacy notice is sent (#923). */
     CANDIDATE_PRIVACY_NOT_SET_UP(HttpStatus.CONFLICT,
             "An admin needs to fill in your firm's privacy details in Settings → Data & retention first"),
+    /** A jurisdiction that requires consent (#1479, B13) holds consent mode. */
+    CONSENT_MODE_REQUIRED(HttpStatus.CONFLICT, "Your firm's jurisdiction requires consent requests"),
+    /** A notice version's name means one text, so it is never published twice (#1474). */
+    PRIVACY_NOTICE_VERSION_TAKEN(HttpStatus.CONFLICT, "That version of your privacy notice was published before"),
+    /** Once a notice version is published, its link changes only with a new version (#1474). */
+    PRIVACY_NOTICE_LINK_VERSIONED(HttpStatus.CONFLICT, "Publish a new version of your notice to change its link"),
+    /** A consent's proof stays while the consent it proves does (#1474). */
+    CONSENT_EVIDENCE_IN_USE(HttpStatus.CONFLICT, "This file proves a consent, so it stays while the consent does"),
     PRIVACY_NOTICE_NO_EMAIL(HttpStatus.CONFLICT, "There's no email address on file for this person"),
     PRIVACY_NOTICE_RECENTLY_SENT(HttpStatus.CONFLICT, "This person was sent a privacy notice in the last 14 days"),
     /** The workspace's day of privacy notices is spent; the deployment sets how many. */
@@ -618,6 +651,9 @@ public enum ErrorCode {
     /** A conflict rather than a quiet re-run, whose "added 0" would read as a failure. */
     ASSISTANT_PROPOSAL_ALREADY_ACCEPTED(HttpStatus.CONFLICT,
             "This proposal has already been filed"),
+
+    /** A second confirmation of a turn's proposed changes, or one sent while the first is still being made. */
+    ASSISTANT_CHANGES_ALREADY_CONFIRMED(HttpStatus.CONFLICT, "These changes have already been confirmed"),
 
     /** Nothing is spent: the deployment has no people-search provider configured. */
     EXECUTIVE_SOURCING_UNAVAILABLE(HttpStatus.CONFLICT,
@@ -905,6 +941,45 @@ public enum ErrorCode {
 
     /** A live key asking a route outside its scopes; the body names the scope as {@code requiredScope}. */
     API_KEY_SCOPE_MISSING(HttpStatus.FORBIDDEN, "This API key does not carry the scope this request needs"),
+
+    /** A workspace key changing something only a person changes, such as a task, without naming who it acts for. */
+    API_KEY_ON_BEHALF_OF_REQUIRED(HttpStatus.BAD_REQUEST,
+            "A workspace key changes this only for a member: send Uncava-On-Behalf-Of with their user id"),
+
+    /** {@code Uncava-On-Behalf-Of} from a personal key, or naming no active staff member of the key's workspace. */
+    API_KEY_ON_BEHALF_OF_INVALID(HttpStatus.BAD_REQUEST,
+            "Uncava-On-Behalf-Of must name an active staff member of this workspace, and only a workspace key may send it"),
+
+    /** A write through a key or an AI app in a workspace whose admin has not allowed that door to write. */
+    /** A workspace holds as many webhook endpoints as it may. */
+    WEBHOOK_ENDPOINT_LIMIT_REACHED(HttpStatus.CONFLICT,
+            "This workspace already has as many webhook endpoints as it may. Delete one first"),
+
+    /** No credential encryption key is configured, so no webhook's signing secret can be stored. */
+    WEBHOOK_SIGNING_UNAVAILABLE(HttpStatus.CONFLICT, "Webhooks cannot be signed on this deployment"),
+
+    EXTERNAL_WRITES_DISABLED(HttpStatus.FORBIDDEN,
+            "This workspace does not allow changes through this connection. An admin of the workspace can allow them"),
+
+    /** A destructive public route called without {@code If-Match}: a removal must name the version it saw. */
+    PRECONDITION_REQUIRED(HttpStatus.PRECONDITION_REQUIRED,
+            "Send If-Match with the ETag you read, so nothing changed since is removed"),
+
+    /** An {@code Idempotency-Key} whose first request is still running: retry once it has answered. */
+    IDEMPOTENCY_IN_PROGRESS(HttpStatus.CONFLICT,
+            "A request with this Idempotency-Key is still running. Retry once it has answered"),
+
+    /** An {@code Idempotency-Key} already used for a different request by the same credential. */
+    IDEMPOTENCY_KEY_REUSED(HttpStatus.UNPROCESSABLE_CONTENT,
+            "This Idempotency-Key was already used for a different request. Use a new key for a new request"),
+
+    /** An {@code Idempotency-Key} that is blank, longer than 255 characters, or not printable ASCII. */
+    IDEMPOTENCY_KEY_INVALID(HttpStatus.BAD_REQUEST,
+            "An Idempotency-Key is 1 to 255 printable characters, such as a UUID"),
+
+    /** An {@code If-Match} naming a version the row has moved past. */
+    PRECONDITION_FAILED(HttpStatus.PRECONDITION_FAILED,
+            "This record changed since you read it. Read it again and retry"),
 
     /** A universe read past {@code lightmove.export.*}: refused, never truncated, as the export is. */
     PUBLIC_API_UNIVERSE_TOO_LARGE(HttpStatus.BAD_REQUEST,

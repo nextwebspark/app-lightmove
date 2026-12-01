@@ -5,9 +5,9 @@ import { type RankedRow, rankStandings, type Standing, type Weighting } from "..
 import {
   differentiatorsOf,
   evidenceContextOf,
-  oneDecimal,
   splitLabel,
   validateOf,
+  wholeNumber,
   whyOrderOf,
 } from "../lib/rankingWording";
 import { CompetencyBars } from "./CompetencyBars";
@@ -64,7 +64,7 @@ export function ShortlistComparison({
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-body font-semibold">{row.candidate.fullName}</span>
               <span className="text-meta text-u-text3">
-                #{row.rank} in scenario · {oneDecimal(row.baselineTotal)} baseline
+                #{row.rank} in scenario · {wholeNumber(row.baselineTotal)} baseline
               </span>
               <button
                 type="button"
@@ -76,7 +76,7 @@ export function ShortlistComparison({
             </div>
             <div className="flex flex-col items-end gap-0.5">
               <span className={`font-u-num text-title font-semibold ${index === 0 ? "text-u-inferred" : "text-u-signal"}`}>
-                {oneDecimal(row.total)}
+                {wholeNumber(row.total)}
               </span>
               <span className="text-eyebrow uppercase tracking-[0.06em] text-u-text3">Overall / 100</span>
             </div>

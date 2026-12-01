@@ -51,7 +51,8 @@ class CandidateToolsTest {
     @Test
     void theSummaryTheModelReadsCarriesNoContactPayOrCustomField() {
         assertThat(Arrays.stream(MappedExecutiveSummary.class.getRecordComponents()).map(c -> c.getName()))
-                .doesNotContain("contacts", "compensation", "customFields", "nationality", "gender", "email");
+                .doesNotContain("contacts", "compensation", "customFields", "localNational", "nationality", "gender",
+                        "email");
     }
 
     @Test
@@ -122,7 +123,7 @@ class CandidateToolsTest {
         when(pipeline.catalogOf(any())).thenReturn(new PipelineCatalog(List.of(), List.of()));
         LightMoveProperties properties = mock(LightMoveProperties.class);
         when(properties.assistant()).thenReturn(new AssistantSettings("gemini-2.5-flash", 0.2, 512, 12, 25, 250,
-                4, 10, 5, Duration.ofSeconds(25), 15, Duration.ofSeconds(150), 4, Duration.ofSeconds(12)));
+                4, 10, 5, Duration.ofSeconds(25), 15, Duration.ofSeconds(150), 4, Duration.ofSeconds(12), false));
         return new CandidateTools(candidates, pipeline, triaged, properties);
     }
 

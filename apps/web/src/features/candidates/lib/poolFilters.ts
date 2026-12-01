@@ -7,6 +7,7 @@ import type { Member, PipelineCatalog } from "../../workspace/api/types";
 import type {
   CandidateSource,
   CandidateTag,
+  PoolConsentFilter,
   PoolContactFilter,
   PoolExperienceBand,
   PoolFilters,
@@ -36,6 +37,7 @@ export const NO_POOL_FILTERS: PoolFilters = {
   sources: [],
   added: [],
   doNotContact: [],
+  consent: [],
   sort: "activity",
   direction: "desc",
 };
@@ -52,6 +54,14 @@ type Option<T extends string = string> = { value: T; label: string; indent?: boo
 const PRESENCE: Option<PoolPresence>[] = [
   { value: "yes", label: "Yes" },
   { value: "no", label: "No" },
+];
+
+const VALID_CONSENT: Option<PoolConsentFilter>[] = [
+  { value: "keep_on_file", label: "To keep on file" },
+  { value: "mandate", label: "For a position" },
+  { value: "share_with_client", label: "To share with a client" },
+  { value: "marketing", label: "For market updates" },
+  { value: "none", label: "None in force" },
 ];
 
 const LINKEDIN: Option<PoolPresence>[] = [
@@ -88,13 +98,14 @@ const VIEWS: Option<Exclude<PoolView, "all">>[] = [
   { value: "active", label: "In an active position" },
   { value: "unplaced", label: "Not in a position" },
   { value: "not_notified", label: "Not notified" },
+  { value: "notice_outdated", label: "On an older notice" },
   { value: "consent_asked", label: "Asked, no answer" },
   { value: "consent_ending", label: "Consent ending in 30 days" },
   { value: "consent_refused", label: "Declined or withdrawn" },
 ];
 
 /** Held over a month and never told the firm holds their data (#923); only where the people controls are offered. */
-const PRIVACY_VIEWS: readonly PoolView[] = ["not_notified"];
+const PRIVACY_VIEWS: readonly PoolView[] = ["not_notified", "notice_outdated"];
 
 /** Where consent requests stand (#1267); only while the workspace asks for consent. */
 const CONSENT_VIEWS: readonly PoolView[] = ["consent_asked", "consent_ending", "consent_refused"];
@@ -188,6 +199,7 @@ export function poolColumnFilters(
     ),
     added: ticked("added", "Added", ADDED),
     doNotContact: ticked("doNotContact", "Do not contact", PRESENCE),
+    ...(sources.showsConsentViews ? { consent: ticked("consent", "Valid consent", VALID_CONSENT) } : {}),
     activity: ticked("activity", "Last activity", ACTIVITY),
     view: viewFilter(filters, onChange, sources),
   };

@@ -45,6 +45,10 @@ const READY: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: false,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 const PERSON = {
@@ -65,9 +69,12 @@ const PERSON = {
     basisSetAt: null,
     notifiedAt: null,
     noticeChannel: null,
+    noticeVersion: null,
+    currentNoticeVersion: null,
     optedOutAt: null,
     consents: [],
     consentWarning: false,
+    standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false },
   },
   addedAt: "2026-07-01T10:00:00Z",
   source: "extension",

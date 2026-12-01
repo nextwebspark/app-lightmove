@@ -1,0 +1,205 @@
+[ {
+  "name" : "candidates.add",
+  "scope" : "candidates:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "candidates.change_status",
+  "scope" : "candidates:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP", "ASSISTANT" ]
+}, {
+  "name" : "candidates.get",
+  "scope" : "candidates:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "candidates.list",
+  "scope" : "candidates:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "candidates.move_stage",
+  "scope" : "candidates:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP", "ASSISTANT" ]
+}, {
+  "name" : "candidates.notes.add",
+  "scope" : "notes:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "candidates.notes.list",
+  "scope" : "notes:read",
+  "action" : "WORK_EXECUTE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "candidates.remove",
+  "scope" : "candidates:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "DESTRUCTIVE",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "candidates.set_fields",
+  "scope" : "candidates:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "columns.list",
+  "scope" : "projects:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "companies.add",
+  "scope" : "companies:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "companies.get",
+  "scope" : "companies:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "companies.list",
+  "scope" : "companies:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "companies.move_stage",
+  "scope" : "companies:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP", "ASSISTANT" ]
+}, {
+  "name" : "companies.notes.add",
+  "scope" : "notes:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "companies.notes.list",
+  "scope" : "notes:read",
+  "action" : "WORK_EXECUTE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "companies.search_market",
+  "scope" : "companies:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "companies.set_fields",
+  "scope" : "companies:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "documents.download",
+  "scope" : "documents:read",
+  "action" : "WORK_EXECUTE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "documents.list",
+  "scope" : "documents:read",
+  "action" : "WORK_EXECUTE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "documents.upload",
+  "scope" : "documents:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "handoffs.link",
+  "scope" : "projects:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "people.tag",
+  "scope" : "people:write",
+  "action" : "workspace:CANDIDATE_POOL_MANAGE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "people.tags.list",
+  "scope" : "people:read",
+  "action" : "workspace:CANDIDATE_POOL_MANAGE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "people.untag",
+  "scope" : "people:write",
+  "action" : "workspace:CANDIDATE_POOL_MANAGE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "projects.create",
+  "scope" : "projects:write",
+  "action" : "workspace:PROJECT_CREATE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "projects.get",
+  "scope" : "projects:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "projects.list",
+  "scope" : "projects:read",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "projects.set_target_date",
+  "scope" : "projects:write",
+  "action" : "PROJECT_EDIT",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "projects.summary",
+  "scope" : "projects:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "tasks.change_status",
+  "scope" : "tasks:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "UPDATE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "tasks.create",
+  "scope" : "tasks:write",
+  "action" : "WORK_EXECUTE",
+  "risk" : "ADDITIVE",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "tasks.list",
+  "scope" : "tasks:read",
+  "action" : "WORK_EXECUTE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "universe.get",
+  "scope" : "companies:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API", "MCP" ]
+} ]

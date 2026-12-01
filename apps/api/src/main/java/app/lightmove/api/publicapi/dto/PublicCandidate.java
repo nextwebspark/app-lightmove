@@ -2,6 +2,7 @@ package app.lightmove.api.publicapi.dto;
 
 import app.lightmove.api.candidate.constant.BackgroundField;
 import app.lightmove.api.candidate.dto.CandidateResponse;
+import app.lightmove.api.candidate.model.PersonDemographics;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 import java.util.List;
@@ -10,13 +11,14 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 /**
- * An executive as a key reads them. A background value a model proposed and no researcher has since
- * confirmed (seniority, nationality, gender, years of experience) is sent as null: outside the product
- * there is no badge to say it is a guess. Gender and nationality leave only under their own scope.
+ * An executive as a key reads them. A seniority or years of experience a model proposed and no researcher has
+ * since confirmed is sent as null: outside the product there is no badge to say it is a guess. Local-national
+ * status, nationality and gender are only ever a person's record (#1468), and leave only under their own scope.
  */
-@Schema(name = "Candidate", description = "An executive a position has mapped. Seniority, nationality, gender and "
-        + "years of experience are null until a person has recorded or confirmed them; nationality and gender are "
-        + "also null unless the key holds candidates.demographics:read")
+@Schema(name = "Candidate", description = "An executive a position has mapped. Seniority, local-national status, "
+        + "nationality, gender and years of experience are null until a person has recorded or confirmed them; "
+        + "local-national status, nationality and gender are also null unless the key holds "
+        + "candidates.demographics:read")
 public record PublicCandidate(
         @Schema(description = "This executive's id within the position") UUID id,
         @Schema(description = "The person's id, the same on every position that maps them, so one person can be followed across positions")
@@ -46,8 +48,12 @@ public record PublicCandidate(
         @Schema(description = "The city they live in", nullable = true, example = "Dubai") String city,
         @Schema(description = "The country they live in", nullable = true, example = "United Arab Emirates")
         String country,
-        @Schema(description = "Their nationality group. Null unless the key holds candidates.demographics:read",
-                nullable = true, example = "Emirati")
+        @Schema(description = "Whether they count towards a Gulf localisation quota, as the team confirmed it; null "
+                + "where not confirmed. Null unless the key holds candidates.demographics:read", nullable = true,
+                allowableValues = {"uae_national", "ksa_national", "other_gcc_national", "not_local_national"})
+        String localNational,
+        @Schema(description = "Their citizenship, an ISO 3166-1 alpha-2 country code. Null unless the key holds "
+                + "candidates.demographics:read", nullable = true, example = "AE")
         String nationality,
         @Schema(description = "Their gender, where recorded. Null unless the key holds candidates.demographics:read",
                 nullable = true,
@@ -68,8 +74,9 @@ public record PublicCandidate(
         PublicCompensation compensation
 ) {
 
+    /** {@code demographics} is null for a reader without {@code candidates.demographics:read}. */
     public static PublicCandidate of(CandidateResponse candidate, boolean withContacts, boolean withCompensation,
-                                     boolean withDemographics) {
+                                     PersonDemographics demographics) {
         Set<String> proposed = candidate.aiInferredFields() == null ? Set.of() : candidate.aiInferredFields();
         return new PublicCandidate(candidate.id(), candidate.personId(), candidate.triageCompanyId(),
                 candidate.companyName(), candidate.fullName(), candidate.title(),
@@ -77,8 +84,10 @@ public record PublicCandidate(
                 candidate.status(), candidate.statusLabel(), candidate.statusOutOfProcess(),
                 PublicPipelineStage.of(candidate.pipelineStage()),
                 candidate.linkedinUrl(), candidate.locationCity(), candidate.locationCountry(),
-                withDemographics ? recorded(proposed, BackgroundField.NATIONALITY, candidate.nationality()) : null,
-                withDemographics ? recorded(proposed, BackgroundField.GENDER, candidate.gender()) : null,
+                demographics == null || demographics.localNational() == null ? null
+                        : demographics.localNational().value(),
+                demographics == null ? null : demographics.nationality(),
+                demographics == null || demographics.gender() == null ? null : demographics.gender().value(),
                 recorded(proposed, BackgroundField.YEARS_EXPERIENCE, candidate.yearsExperience()),
                 candidate.summary(),
                 candidate.career().stream()
@@ -96,8 +105,8 @@ public record PublicCandidate(
     /** This executive with their free text rewritten — summary as prose, titles as lines — and every other field kept. */
     public PublicCandidate withFreeText(UnaryOperator<String> prose, UnaryOperator<String> line) {
         return new PublicCandidate(id, personId, companyId, companyName, fullName, line.apply(title), seniority, status,
-                statusLabel, outOfProcess, pipelineStage, linkedinUrl, city, country, nationality, gender,
-                yearsExperience, prose.apply(summary),
+                statusLabel, outOfProcess, pipelineStage, linkedinUrl, city, country, localNational, nationality,
+                gender, yearsExperience, prose.apply(summary),
                 career.stream()
                         .map(entry -> new PublicCareerEntry(entry.company(), line.apply(entry.title()), entry.period(),
                                 entry.location()))

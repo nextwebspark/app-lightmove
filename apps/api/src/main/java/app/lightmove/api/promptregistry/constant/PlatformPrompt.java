@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 public enum PlatformPrompt {
 
     ASSESSMENT_DRAFT("candidate-scorecard-draft", "Assessment draft",
-            "Drafts a score and its evidence for each competency of the brief.", PromptKind.STRUCTURED),
+            "Drafts a score and its evidence for each competency of the brief.", PromptKind.STRUCTURED, true),
     ASSISTANT("assistant-core", "Assistant",
             "The assistant's standing instructions on every screen.", PromptKind.TOOL_CALLING),
     MEETING_SUMMARY("meeting-summary", "Meeting summary",
@@ -31,13 +31,9 @@ public enum PlatformPrompt {
     INTERVIEW_COACH("interview-coach", "Interview coach",
             "Suggests the next question during a call.", PromptKind.STRUCTURED),
     PROFILE_ENRICHMENT("candidate-ai-enrich", "Profile enrichment",
-            "Reads seniority and function from a profile.", PromptKind.STRUCTURED, true),
-    NATIONALITY("candidate-nationality", "Nationality",
-            "Proposes a nationality from a profile, with its reason.", PromptKind.STRUCTURED, true),
+            "Proposes years of experience and seniority from a profile.", PromptKind.STRUCTURED, true),
     SOURCING_SEARCH_WORDS("executive-sourcing-words", "Sourcing search words",
             "Turns a brief into the words a people search uses.", PromptKind.STRUCTURED),
-    SHORTLIST("recruiter-shortlist", "Shortlist",
-            "Ranks the people found for a company against the brief.", PromptKind.PROSE),
     IMPORT_COLUMN_MAPPING("import-column-mapping", "Import column mapping",
             "Matches a spreadsheet's columns to Uncava's fields.", PromptKind.STRUCTURED),
     POSITION_DETAILS("position-extract-details", "Position details",

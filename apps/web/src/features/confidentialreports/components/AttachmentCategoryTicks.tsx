@@ -1,9 +1,10 @@
 import { CheckBox } from "../../../components/ui/FilterCheckRow";
 import type { PersonDocumentCategory } from "../../candidates/api/types";
 import { DOCUMENT_CATEGORIES } from "../../candidates/lib/documents";
+import { NEVER_ATTACHED } from "../lib/reportAttachments";
 
-/** A report is never attached to another, so its own category is not one to tick. */
-const ATTACHABLE_CATEGORIES = DOCUMENT_CATEGORIES.filter((category) => category.value !== "confidential_report");
+/** A report is never attached to another, nor a consent's proof, so neither category is one to tick. */
+const ATTACHABLE_CATEGORIES = DOCUMENT_CATEGORIES.filter((category) => !NEVER_ATTACHED.has(category.value));
 
 /** The document categories ticked on every new report: they follow the report, untouched, at the end of its PDF. */
 export function AttachmentCategoryTicks({

@@ -163,13 +163,13 @@ public class TenantResolvers {
                 Timestamp.from(staleBefore));
     }
 
-    /** A confidential report's draft waiting its turn, or claimed and not beaten on since {@code staleBefore} (V271). */
+    /** A confidential report's draft waiting its turn, or claimed and not beaten on since {@code staleBefore} (V272). */
     public List<UUID> workspacesWithConfidentialReportsDue(Instant staleBefore) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_confidential_reports_due(?)",
                 Timestamp.from(staleBefore));
     }
 
-    /** A report template's file waiting to be read, or one whose reader stopped beating (V274): its worker's walk. */
+    /** A report template's file waiting to be read, or one whose reader stopped beating (V275): its worker's walk. */
     public List<UUID> workspacesWithReportTemplatesDue(Instant staleBefore) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_report_templates_due(?)",
                 Timestamp.from(staleBefore));
@@ -179,6 +179,10 @@ public class TenantResolvers {
     public List<UUID> workspacesWithImportEnrichmentExpired(Instant finishedBefore) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_import_enrichment_expired(?)",
                 Timestamp.from(finishedBefore));
+    }
+
+    public List<UUID> workspacesWithWebhookDeliveriesDue(Instant at) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_webhook_deliveries_due(?)", Timestamp.from(at));
     }
 
     public List<UUID> workspacesWithNotificationEmailsDue(Instant at) {

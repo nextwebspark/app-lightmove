@@ -1,7 +1,6 @@
 package app.lightmove.api.enrichment.candidate.service;
 
 import app.lightmove.api.candidate.constant.BackgroundField;
-import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.candidate.model.CandidateDossier;
 import app.lightmove.api.candidate.model.InferredBackground;
 import app.lightmove.api.common.constant.Seniority;
@@ -12,7 +11,6 @@ import app.lightmove.api.core.llm.service.StructuredPromptFactory;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -21,7 +19,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * One model call over a candidate's {@link CandidateDossier} and the notes and documents filed on them: the most
- * probable gender, years of experience and seniority still missing. Nationality is the classifier's, never this call's.
+ * probable years of experience and seniority still missing.
  */
 @Service
 @Slf4j
@@ -32,11 +30,10 @@ public class CandidateAiEnricher {
     private static final int MIN_PLAUSIBLE_YEARS = 0;
     private static final int MAX_PLAUSIBLE_YEARS = 60;
 
-    private static final String BLOCKED = "{\"gender\":\"" + BlockedAnswer.MARKER + "\"}";
+    private static final String BLOCKED = "{\"seniority\":\"" + BlockedAnswer.MARKER + "\"}";
 
     /** The fields this call proposes; with none of them missing there is nothing to ask. */
-    static final Set<BackgroundField> INFERRED = Set.of(
-            BackgroundField.GENDER, BackgroundField.YEARS_EXPERIENCE, BackgroundField.SENIORITY);
+    static final Set<BackgroundField> INFERRED = Set.of(BackgroundField.YEARS_EXPERIENCE, BackgroundField.SENIORITY);
 
     /** What is sent beside the instructions: the same text for every call, filled from the dossier and the material. */
     static final String USER_MESSAGE = """
@@ -75,9 +72,8 @@ public class CandidateAiEnricher {
     }
 
     /**
-     * Proposes only the fields {@code asked}: a field the workspace has switched off is neither listed to the model
-     * nor kept from its answer. Empty when the model could not be reached or answered nothing usable; a blocked
-     * prompt is refused instead.
+     * Proposes only the fields {@code asked}: one not asked is neither listed to the model nor kept from its answer.
+     * Empty when the model could not be reached or answered nothing usable; a blocked prompt is refused instead.
      */
     Optional<InferredBackground> infer(CandidateDossier dossier, MaterialText material, Set<BackgroundField> asked) {
         return inferAttributed(dossier, material, asked).map(AttributedAnswer::answer);
@@ -93,7 +89,7 @@ public class CandidateAiEnricher {
             return Optional.empty();
         }
         ModelAnswer found = answered.answer();
-        if (found != null && BlockedAnswer.matches(found.gender())) {
+        if (found != null && BlockedAnswer.matches(found.seniority())) {
             throw AiRefusals.blockedText();
         }
         return Optional.ofNullable(found)
@@ -113,7 +109,6 @@ public class CandidateAiEnricher {
     /** Only what was asked, which was missing when the run began; {@code Person.proposeBackground} re-checks at write. */
     private static InferredBackground backgroundOf(ModelAnswer answered, Set<BackgroundField> missing) {
         return new InferredBackground(
-                missing.contains(BackgroundField.GENDER) ? genderOf(answered) : null,
                 missing.contains(BackgroundField.YEARS_EXPERIENCE) ? yearsExperienceOf(answered) : null,
                 missing.contains(BackgroundField.SENIORITY) ? seniorityOf(answered) : null);
     }
@@ -123,18 +118,12 @@ public class CandidateAiEnricher {
         return answered.seniority() == null ? null : Seniority.fromValue(answered.seniority().trim());
     }
 
-    private static Gender genderOf(ModelAnswer answered) {
-        return answered.gender() == null ? null
-                : Gender.fromValue(answered.gender().trim().toLowerCase(Locale.ROOT));
-    }
-
     /** An implausible figure is discarded rather than stored as a hallucination. */
     private static Integer yearsExperienceOf(ModelAnswer answered) {
         Integer years = answered.yearsExperience();
         return years == null || years < MIN_PLAUSIBLE_YEARS || years > MAX_PLAUSIBLE_YEARS ? null : years;
     }
 
-    /** Nationality is never listed here: the classifier answers it, and this call must not. */
     private static String missingOf(Set<BackgroundField> missing) {
         String listed = missing.stream()
                 .filter(INFERRED::contains)
@@ -143,5 +132,5 @@ public class CandidateAiEnricher {
         return listed.isEmpty() ? "none" : listed;
     }
 
-    private record ModelAnswer(String gender, Integer yearsExperience, String seniority) {}
+    private record ModelAnswer(Integer yearsExperience, String seniority) {}
 }

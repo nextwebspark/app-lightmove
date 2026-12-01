@@ -12,8 +12,8 @@ import java.util.List;
 public record ScorecardPanelTally(
         CompetencyPanel panel,
         int share,
-        double points,
-        Double average,
+        int points,
+        Integer average,
         int scoredCount,
         List<ScoredCriterion> criteria
 ) {}

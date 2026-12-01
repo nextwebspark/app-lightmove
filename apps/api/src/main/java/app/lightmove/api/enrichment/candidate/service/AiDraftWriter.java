@@ -4,9 +4,11 @@ import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.CandidateScorecardResponse;
 import app.lightmove.api.candidate.model.AiScorecardDraft;
 import app.lightmove.api.candidate.model.CandidateScorecard;
+import app.lightmove.api.candidate.model.InferredBackground;
 import app.lightmove.api.candidate.service.CandidateScorecardService;
 import app.lightmove.api.candidate.service.CandidateService;
 import app.lightmove.api.core.error.service.ConstraintViolations;
+import app.lightmove.api.core.llm.model.AttributedAnswer;
 import java.util.UUID;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +27,10 @@ class AiDraftWriter {
     private final CandidateService candidates;
     private final CandidateScorecardService scorecards;
 
-    CandidateResponse writeBackground(UUID workspaceId, UUID projectId, UUID candidateId, UUID requestedBy,
-                                      BackgroundProposals proposals) {
-        return onceMoreIfRaced(() -> candidates.applyAiBackground(workspaceId, projectId, candidateId, requestedBy,
-                proposals.background(), proposals.reading(), proposals.source()));
+    CandidateResponse writeBackground(UUID projectId, UUID candidateId, UUID requestedBy,
+                                      AttributedAnswer<InferredBackground> proposed) {
+        return onceMoreIfRaced(() -> candidates.applyAiBackground(projectId, candidateId, requestedBy,
+                proposed.answer(), proposed.answeredBy()));
     }
 
     CandidateScorecardResponse writeScorecard(UUID workspaceId, UUID projectId, UUID candidateId, UUID requestedBy,

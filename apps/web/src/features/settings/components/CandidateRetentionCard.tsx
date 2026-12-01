@@ -5,6 +5,8 @@ import { Button, Select, useToast } from "../../../components/ui";
 import { messageFor } from "../../../lib/errorCodes";
 import * as dataRetentionApi from "../api/dataRetentionApi";
 import type { CandidateRetention } from "../api/dataRetentionApi";
+import { cn } from "../../../lib/cn";
+import { STANDING_CLASSES, STANDING_CLOCKS, STANDING_LABELS } from "../../candidates/lib/consentStanding";
 import { NEVER, neverContactedNote, periodLabel, retentionNote, savedToast } from "../lib/dataRetention";
 
 /** How long a candidate nobody is working with stays before they wait for review (`Settings.dc.html`, `data`). */
@@ -45,6 +47,36 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
         </Select>
         <span>after their last activity, once they're in no live position.</span>
       </label>
+      {saved.consentClocks && (
+        <div
+          role="group"
+          aria-label="Consent clocks"
+          className="mt-3.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-1.5"
+        >
+          <p className="py-1.5 text-note font-medium text-u-text2">
+            In consent mode each candidate is listed for review by their consent:
+          </p>
+          <ul className="divide-y divide-u-border">
+            {STANDING_CLOCKS.map((clock) => (
+              <li key={clock.tone} className="flex flex-wrap items-center gap-3 py-2">
+                <span
+                  className={cn(
+                    "type-tag inline-flex min-w-[180px] flex-none items-center gap-1.5 rounded-full px-2 py-0.5",
+                    STANDING_CLASSES[clock.tone],
+                  )}
+                >
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                  {STANDING_LABELS[clock.tone]}
+                </span>
+                <span className="min-w-0 flex-1 font-mono text-meta text-u-text2">{clock.line}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="py-1.5 font-mono text-meta text-u-text3">
+            The longest clock wins. The period above applies only while you send notices without asking for consent.
+          </p>
+        </div>
+      )}
       {saved.neverContactedMonths !== null && (
         <p className="mt-2 font-mono text-meta text-u-text3">{neverContactedNote(saved.neverContactedMonths)}</p>
       )}

@@ -47,7 +47,8 @@ public class McpScopeStepUpFilter extends OncePerRequestFilter {
         String toolName = calledToolOf(request);
         // A name no tool carries passes on: the transport answers it as an unknown tool, and nothing is served.
         Set<ApiKeyScope> needed = toolName == null ? Set.of() : tools.scopesOf(toolName).orElse(Set.of());
-        if (needed.stream().allMatch(caller::holds)) {
+        // A scope no consent can grant is nothing to step up to: the guard answers it in a result instead.
+        if (needed.stream().allMatch(caller::holds) || !ApiKeyScope.oauthScopes().containsAll(needed)) {
             chain.doFilter(request, response);
             return;
         }

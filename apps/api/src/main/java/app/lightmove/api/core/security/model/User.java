@@ -2,6 +2,7 @@ package app.lightmove.api.core.security.model;
 import app.lightmove.api.common.time.constant.DateFormatStyle;
 import app.lightmove.api.common.time.constant.TimeFormatStyle;
 import app.lightmove.api.core.persistence.model.BaseEntity;
+import app.lightmove.api.core.security.constant.UserKind;
 import app.lightmove.api.core.security.constant.UserStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,6 +27,14 @@ public class User extends BaseEntity {
     /** What a deleted account is called wherever its old rows are drawn. */
     public static final String FORMER_MEMBER_NAME = "Former member";
 
+    /** RFC 6761's reserved domain: mail to it is never delivered, so no reset or invitation ever reaches anyone. */
+    public static final String SERVICE_ACCOUNT_DOMAIN = "service.uncava.invalid";
+
+    /** The same reserved domain for a former colleague's placeholder (V262): it blocks nobody's real address. */
+    public static final String FORMER_COLLEAGUE_DOMAIN = "former.uncava.invalid";
+
+    public static final int MAX_FULL_NAME = 160;
+
     /** V25's reserved source: the person's own photo, or their removal of one. No registration id may take it. */
     public static final String UPLOADED_AVATAR_SOURCE = "USER";
 
@@ -37,7 +46,7 @@ public class User extends BaseEntity {
     private String passwordHash;
 
     @Setter
-    @Column(name = "full_name", nullable = false, length = 160)
+    @Column(name = "full_name", nullable = false, length = MAX_FULL_NAME)
     private String fullName;
 
     /** Descriptive only; authority is the workspace role. */
@@ -97,6 +106,10 @@ public class User extends BaseEntity {
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "kind", nullable = false, length = 16, updatable = false)
+    private UserKind kind = UserKind.PERSON;
+
     @Column(name = "failed_login_attempts", nullable = false)
     private int failedLoginAttempts;
 
@@ -149,6 +162,71 @@ public class User extends BaseEntity {
      */
     public boolean isAvatarEditable() {
         return true;
+    }
+
+    /**
+     * A workspace key's own account (V251): changes the key makes are attributed to it. No password and an address
+     * under {@code .invalid}, so it can neither sign in nor be sent a reset; it is given no membership.
+     */
+    public static User serviceAccountFor(String keyName) {
+        User user = new User();
+        user.email = "svc-" + UUID.randomUUID() + "@" + SERVICE_ACCOUNT_DOMAIN;
+        user.fullName = keyName + " (workspace key)";
+        user.status = UserStatus.ACTIVE;
+        user.emailVerifiedAt = Instant.now();
+        user.kind = UserKind.SERVICE;
+        return user;
+    }
+
+    /**
+     * A migration's own account (docs/data-migration.md, "Who writes into a customer's workspace"): what its loaded
+     * rows name where the source names nobody. Like a key's, it cannot sign in and holds no membership.
+     */
+    public static User serviceAccountForMigration(String migrationRef) {
+        User user = serviceAccountFor(migrationRef);
+        user.fullName = "Uncava migration " + migrationRef;
+        return user;
+    }
+
+    public boolean isServiceAccount() {
+        return kind == UserKind.SERVICE;
+    }
+
+    /**
+     * The author of migrated records who never joined (V262), under the name the source gave them: no password, an
+     * address under {@code .invalid} and no membership, so nobody signs in as it or is mailed through it.
+     */
+    public static User formerColleague(String sourceName) {
+        String name = sourceName.strip();
+        if (name.isEmpty()) {
+            name = FORMER_MEMBER_NAME;
+        }
+        if (name.codePointCount(0, name.length()) > MAX_FULL_NAME) {
+            name = name.substring(0, name.offsetByCodePoints(0, MAX_FULL_NAME)).strip();
+        }
+        User user = new User();
+        user.email = "former-" + UUID.randomUUID() + "@" + FORMER_COLLEAGUE_DOMAIN;
+        user.fullName = name;
+        user.status = UserStatus.ACTIVE;
+        user.emailVerifiedAt = Instant.now();
+        user.kind = UserKind.FORMER_COLLEAGUE;
+        return user;
+    }
+
+    public boolean isFormerColleague() {
+        return kind == UserKind.FORMER_COLLEAGUE;
+    }
+
+    /** A person's own account: the only kind with a mailbox, a password or a session. */
+    public boolean isPerson() {
+        return kind == UserKind.PERSON;
+    }
+
+    /** A placeholder's name goes with its workspace; the row stays so what it wrote still resolves. */
+    public void forgetFormerColleague(Instant now) {
+        this.fullName = FORMER_MEMBER_NAME;
+        this.status = UserStatus.DELETED;
+        this.deletedAt = now;
     }
 
     /** The caller hashes; the domain never sees a plaintext credential. */

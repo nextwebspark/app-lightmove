@@ -59,8 +59,7 @@ class ExecutiveSourcingIntegrationTest extends FlowTestSupport {
             {"levels":["C_LEVEL","SENIOR_VP","VP_HEAD_DIRECTOR"],"functionTerms":["Finance","Financial"],
              "localLevelWords":[],"standaloneTitles":["CFO"],"excludedWords":["Assistant"],
              "suggestions":["Treasury"],"roleSummary":"The group's finance chief.",
-             "category":"Emirati","confidence":"high","evidence_for":[],"evidence_against":[],"rule_applied":"none",
-             "gender":"male","yearsExperience":20,"seniority":"C-Suite"}""";
+             "yearsExperience":20,"seniority":"C-Suite"}""";
 
     private static final String WORDS_PROMPT = "You are a researcher on an executive search mandate";
 
@@ -238,7 +237,7 @@ class ExecutiveSourcingIntegrationTest extends FlowTestSupport {
         assertThat(cfo.get("source").asText()).isEqualTo("ai_sourced");
         assertThat(cfo.get("triageCompanyId").asText()).isEqualTo(dpWorld);
         assertThat(cfo.get("title").asText()).isEqualTo("Chief Financial Officer at DP World Jeddah");
-        assertThat(cfo.get("nationality").asText()).isEqualTo("Emirati");
+        assertThat(cfo.has("nationality")).as("no door but a person records background").isFalse();
         assertThat(enrichedByOf(cfo)).isEqualTo("CONTACTOUT");
 
         JsonNode again = add(projectId, dpWorld, "risalat-rehman");

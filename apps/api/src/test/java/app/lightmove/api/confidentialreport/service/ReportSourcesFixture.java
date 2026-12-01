@@ -32,7 +32,7 @@ final class ReportSourcesFixture {
     String company = "Harbourline Holdings";
     String city = "Dubai";
     String country = "United Arab Emirates";
-    String nationality = "British";
+    String citizenship = "GB";
     Set<String> aiInferred = Set.of();
     String noticePeriod = "3 months";
     MoveExpectationsDto expectations = new MoveExpectationsDto(1_700_000L, 4_000_000L, null, "region", "GCC",
@@ -63,15 +63,15 @@ final class ReportSourcesFixture {
 
     ReportSources sources() {
         CandidateResponse candidate = new CandidateResponse(UUID.randomUUID(), null, company, "Margot Ellery", title,
-                null, null, null, country, city, nationality, null, null, aiInferred, null,
+                null, null, null, country, city, null, aiInferred, null,
                 new CandidateCompensationDto("AED", 1_450_000L, 580_000L, 560_000L, null, noticePeriod, List.of(),
                         List.of(), expectations),
                 career, languages, education, List.of(), null, null, Map.of(), Instant.EPOCH, null,
                 new CandidateContactsDto(emails, phones, null, null, null), UUID.randomUUID(), false, null, null,
                 false, null, null, false, null, null);
         CandidateScorecardResponse assessment = new CandidateScorecardResponse(assessmentStatus, 1L, 0, scored, 4,
-                List.of(), List.of(), assessed, List.of(), null, null, null, null, null);
-        return new ReportSources(candidate, new ReportPosition("Chief Financial Officer", "Business unit",
+                List.of(), List.of(), assessed, List.of(), Map.of(), null, null, null, null, null);
+        return new ReportSources(candidate, citizenship, new ReportPosition("Chief Financial Officer", "Business unit",
                 "Group Finance"), cv, assessment, calls, "", "", aiAllowed);
     }
 }

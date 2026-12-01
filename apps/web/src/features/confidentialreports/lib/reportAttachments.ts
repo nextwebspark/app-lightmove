@@ -1,18 +1,21 @@
 import { countOf } from "../../../lib/format";
-import type { PersonDocument } from "../../candidates/api/types";
+import type { PersonDocument, PersonDocumentCategory } from "../../candidates/api/types";
 
 /** The server's own cap on what one report's PDF carries. */
 export const MOST_ATTACHMENTS = 10;
 
+/** Another report, and the proof a consent was given, never follow a report to the client. */
+export const NEVER_ATTACHED: ReadonlySet<PersonDocumentCategory> = new Set(["confidential_report", "consent_evidence"]);
+
 const AS_FILED: ReadonlySet<string> = new Set(["application/pdf", "image/png", "image/jpeg"]);
 
 /**
- * A document the report's PDF can carry: never another report, and only a PDF, an image, or a file the converter lays
+ * A document the report's PDF can carry: never another report or a consent's proof, and only a PDF, an image, or a file the converter lays
  * out here. The server holds the draft to the same rule.
  */
 export function isAttachable(document: PersonDocument): boolean {
   const latest = document.versions[0];
-  if (document.category === "confidential_report" || !latest) return false;
+  if (NEVER_ATTACHED.has(document.category) || !latest) return false;
   return AS_FILED.has(latest.contentType) || latest.pdfConvertible;
 }
 

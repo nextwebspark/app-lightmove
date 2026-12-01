@@ -28,14 +28,33 @@ export interface CandidatePipelineStage {
 export type CandidateSeniority = SeniorityToken;
 
 /**
- * Gender, for the report's diversity chapter. A researcher's own entry, or a captured profile's
- * AI-suggested value — see `aiInferredFields` — flagged until reviewed either way. `null` — nobody
- * recorded or confirmed one — is a different fact from `other`, which somebody did.
+ * Gender, for the report's diversity chapter: a person's own entry. `null` —
+ * nobody recorded one — is a different fact from `other`, which somebody did.
  */
 export type CandidateGender = "female" | "male" | "other";
 
-/** The four fields `aiInferredFields` can flag as an unreviewed AI suggestion. */
-export type CandidateBackgroundField = "nationality" | "gender" | "yearsExperience" | "seniority";
+/**
+ * Whether an executive counts towards a Gulf localisation quota, as the team confirmed it (#1468). `null` is "Not
+ * confirmed", which no report counts on either side.
+ */
+export type LocalNational = "uae_national" | "ksa_national" | "other_gcc_national" | "not_local_national";
+
+/**
+ * The team's record of who someone is — staff-only, read and saved on its own route, never on `Candidate`, which a
+ * client seat reads. `nationality` is citizenship, an ISO 3166-1 alpha-2 code.
+ */
+export interface PersonBackground {
+  localNational: LocalNational | null;
+  nationality: string | null;
+  gender: CandidateGender | null;
+  /** The person's version, sent back on a save so a teammate's change in between is refused, not overwritten. */
+  version: number;
+}
+
+export type UpdatePersonBackgroundPayload = Omit<PersonBackground, "version"> & { version: number };
+
+/** The fields `aiInferredFields` can flag as an unreviewed AI suggestion. Never nationality or gender. */
+export type CandidateBackgroundField = "yearsExperience" | "seniority";
 
 /** Which door a profile came through. Only `manual` is reachable today. */
 export type CandidateSource = "manual" | "csv" | "extension" | "ai_sourced" | "people_search";
@@ -126,10 +145,8 @@ export interface Candidate {
   linkedinUrl: string | null;
   locationCountry: string | null;
   locationCity: string | null;
-  nationality: string | null;
-  gender: CandidateGender | null;
   yearsExperience: number | null;
-  /** Which of nationality/gender/yearsExperience hold a value AI proposed, not yet reviewed. */
+  /** Which of yearsExperience/seniority hold a value AI proposed, not yet reviewed. */
   aiInferredFields: CandidateBackgroundField[];
   summary: string | null;
   compensation: CandidateCompensation;
@@ -260,8 +277,6 @@ export interface SaveCandidatePayload {
   linkedinUrl?: string;
   locationCountry?: string;
   locationCity?: string;
-  nationality?: string;
-  gender?: CandidateGender;
   yearsExperience?: number;
   summary?: string;
   /** Filed as a general note on the person about this position; never read back on the row. */
@@ -277,22 +292,6 @@ export interface SaveCandidatePayload {
   addAsNewPerson?: boolean;
   /** The same dialog's "add them here": file this workspace person. Read on a hand-typed add only. */
   existingPersonId?: string;
-}
-
-/** How strongly the classifier's evidence supports its category; only `high` fills the field. */
-export type NationalityConfidence = "high" | "medium" | "low";
-
-/**
- * The nationality classifier's last reading. `category` is one of the groups, or "Unknown" when the
- * evidence did not decide it. Staff-only: its evidence reasons about a person's origin.
- */
-export interface NationalityReading {
-  category: string;
-  confidence: NationalityConfidence;
-  evidenceFor: string[];
-  evidenceAgainst: string[];
-  rule: string;
-  readAt: string;
 }
 
 /** What a note records, as the composer offers it. */
@@ -584,7 +583,8 @@ export type PoolView =
   | "not_notified"
   | "consent_asked"
   | "consent_ending"
-  | "consent_refused";
+  | "consent_refused"
+  | "notice_outdated";
 export type PoolSortField =
   | "name"
   | "title"
@@ -625,6 +625,8 @@ export interface PoolFilters {
   sources: CandidateSource[];
   added: PoolRecencyBand[];
   doNotContact: PoolPresence[];
+  /** Valid consent (#1478): a consent in force for any purpose ticked, or `none` in force. */
+  consent: PoolConsentFilter[];
   sort: PoolSortField;
   direction: "asc" | "desc";
 }
@@ -657,6 +659,8 @@ export interface PoolRow {
   tagIds: string[];
   ownerUserId: string | null;
   lastActivity: PersonTimelineEntry | null;
+  /** Their consent colour (#1475); null while data protection is off. */
+  consentTone: ConsentStandingTone | null;
 }
 
 export interface PoolPage {
@@ -710,15 +714,34 @@ export interface PersonPrivacy {
   basisSetAt: string | null;
   notifiedAt: string | null;
   noticeChannel: PrivacyNoticeChannel | null;
+  /** The firm's notice version they were last told under (#1474); null where none was published then. */
+  noticeVersion: string | null;
+  /** The firm's notice version in force now; null before the first is published. */
+  currentNoticeVersion: string | null;
   /** When their own stop link set the do not contact that stands now; null otherwise. */
   optedOutAt: string | null;
   /** One row per purpose asked about or answered (#1267); a purpose never asked has none. */
   consents: PersonConsent[];
-  /** Their basis in force is Consent, but no consent to keep them on file is in force. Warns, never blocks. */
+  /** Their basis in force is Consent, but no consent to keep them on file, or for a position, is in force. Warns. */
   consentWarning: boolean;
+  /** Their consent colour, and when the retention review lists them from (#1475); null outside consent mode. */
+  standing: ConsentStanding | null;
 }
 
-export type ConsentPurpose = "keep_on_file" | "share_with_client" | "marketing";
+export type ConsentStandingTone = "do_not_contact" | "keep_on_file" | "for_a_position" | "asked" | "no_consent";
+
+export type PoolConsentFilter = "keep_on_file" | "mandate" | "share_with_client" | "marketing" | "none";
+
+export interface ConsentStanding {
+  tone: ConsentStandingTone;
+  /** The day the retention review lists them from once nothing holds them; null while an open position does. */
+  reviewFrom: string | null;
+  heldWhileOpen: boolean;
+}
+
+export type ConsentPurpose = "keep_on_file" | "mandate" | "share_with_client" | "marketing";
+/** How an answer reached the firm (#1474); `privacy_page` is the person's own page, never recorded by hand. */
+export type ConsentChannel = "privacy_page" | "email" | "phone" | "meeting" | "message" | "in_writing";
 export type ConsentStatus = "requested" | "given" | "declined" | "withdrawn" | "expired";
 export type ConsentAnswer = "given" | "declined" | "withdrawn";
 
@@ -735,6 +758,13 @@ export interface PersonConsent {
   answeredVia: "page" | "by_hand" | null;
   validUntil: string | null;
   clientNamed: boolean;
+  channel: ConsentChannel | null;
+  /** One of the person's documents proving a recorded answer (#1474); staff-only, as the drawer is. */
+  evidenceDocumentId: string | null;
+  /** Their words, proving a recorded answer. */
+  evidenceText: string | null;
+  /** The firm's notice version the person had when they answered. */
+  noticeVersion: string | null;
 }
 
 export type ConsentRequestSkipReason =
@@ -763,6 +793,9 @@ export interface PersonRecord {
   enrichedAt: string | null;
   locationCity: string | null;
   locationCountry: string | null;
+  /** The pool is staff-only, so its drawer reads the team's background record. */
+  localNational: LocalNational | null;
+  /** Citizenship, an ISO 3166-1 alpha-2 code. */
   nationality: string | null;
   gender: CandidateGender | null;
   yearsExperience: number | null;
@@ -877,7 +910,8 @@ export type PersonDocumentCategory =
   | "certificate"
   | "assessment"
   | "confidential_report"
-  | "other";
+  | "other"
+  | "consent_evidence";
 
 /** One file of a person's document. */
 export interface PersonDocumentVersion {

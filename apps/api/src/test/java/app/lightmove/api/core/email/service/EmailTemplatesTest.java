@@ -31,7 +31,7 @@ class EmailTemplatesTest {
 
     private final EmailTemplates templates = new EmailTemplates(new LightMoveProperties(
             TestAuthSettings.production().auth(), null, new WebSettings(BASE_URL, List.of(), "/auth/callback", 0, true, DataSize.ofMegabytes(2)),
-            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
 
     @Test
     @DisplayName("every one renders, subject and both bodies, under one brand")
@@ -75,7 +75,7 @@ class EmailTemplatesTest {
                 withInvitationTtl(Duration.ofHours(36)), null,
                 new WebSettings(BASE_URL, List.of(), "/auth/callback", 0, true, DataSize.ofMegabytes(2)),
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null));
         assertThat(shortLived.buildClientInvitationEmail("nadia@x.ae", "Alok Sharma", "Meridian", "Acme",
                 BASE_URL + "/auth/accept-invite?token=t").textBody())
                 .contains("This invitation expires in 1 day.");
@@ -127,8 +127,9 @@ class EmailTemplatesTest {
                         List.of("keep your details on file for future roles"), LINK, notice, "12 December 2026"),
                 templates.buildShareConsentRequestEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "LinkedIn",
                         "Group CFO", null, LINK, notice, "12 December 2026"),
-                templates.buildConsentRenewalEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "1 December 2024",
-                        "1 December 2026", 24, LINK, notice, "1 December 2026"),
+                templates.buildConsentRenewalEmail("dana@x.ae", firm, replyTo,
+                        "Your consent to keep your details ends on 1 December 2026", "Dear Dana,\n\nIt ends soon.",
+                        LINK, notice, "1 December 2026"),
                 templates.buildConsentConfirmationEmail("dana@x.ae", "Dana Haddad", firm, replyTo,
                         "26 November 2026", List.of("Keep on file: yes"), LINK, "26 November 2027", notice));
 

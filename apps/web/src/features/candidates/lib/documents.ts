@@ -17,6 +17,7 @@ export const DOCUMENT_CATEGORIES: {
   { value: "assessment", label: "Assessment", className: "bg-u-inferred-tint text-u-inferred" },
   { value: "confidential_report", label: "Confidential report", className: "bg-u-inferred-tint text-u-inferred" },
   { value: "other", label: "Other", className: "bg-u-raised text-u-text2" },
+  { value: "consent_evidence", label: "Consent evidence", className: "bg-u-direct-tint text-u-direct" },
 ];
 
 const OTHER = DOCUMENT_CATEGORIES[DOCUMENT_CATEGORIES.length - 1];

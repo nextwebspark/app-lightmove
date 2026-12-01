@@ -6,13 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui/Toast";
 import * as contactLookupApi from "../../contactlookup/api/contactLookupApi";
 import * as candidatesApi from "../api/candidatesApi";
-import type { Candidate, NationalityReading } from "../api/types";
+import type { Candidate } from "../api/types";
 import { CandidateDrawer } from "./CandidateDrawer";
 
 vi.mock("../api/candidatesApi", async (importOriginal) => ({
   ...(await importOriginal<typeof candidatesApi>()),
   getCandidate: vi.fn(),
-  getNationalityReading: vi.fn(),
   suggestBackground: vi.fn(),
   updateCandidate: vi.fn(),
 }));
@@ -49,8 +48,6 @@ const yasmin: Candidate = {
   linkedinUrl: null,
   locationCountry: "UAE",
   locationCity: "Dubai",
-  nationality: "Egyptian",
-  gender: "female",
   yearsExperience: 18,
   aiInferredFields: [],
   summary: null,
@@ -94,25 +91,13 @@ const yasmin: Candidate = {
   },
 };
 
-const unrecorded: Candidate = { ...yasmin, nationality: null };
-
-const reading = (overrides: Partial<NationalityReading>): NationalityReading => ({
-  category: "Arab expat, non-GCC",
-  confidence: "medium",
-  evidenceFor: [],
-  evidenceAgainst: [],
-  rule: "B",
-  readAt: "2026-09-27T10:00:00Z",
-  ...overrides,
-});
-
 let client: QueryClient;
 
-/** The reading's query settled, so an absence asserted next is the answer and not the first render. */
-const readingSettled = () =>
-  waitFor(() =>
-    expect(client.getQueryState(candidatesApi.NATIONALITY_READING_KEY("p1", "c1"))?.status).toMatch(/success|error/),
-  );
+/** The drawer has read the executive, so an absence asserted next is the answer and not the first render. */
+const drawerSettled = async () => {
+  expect(await screen.findByText("Yasmin El-Sayed", { selector: "h2" })).toBeInTheDocument();
+  await waitFor(() => expect(candidatesApi.getCandidate).toHaveBeenCalled());
+};
 
 const renderDrawer = (canWrite = true, candidate: Candidate = yasmin, onSaved = () => {}) =>
   render(
@@ -135,22 +120,21 @@ const renderDrawer = (canWrite = true, candidate: Candidate = yasmin, onSaved = 
   );
 
 /**
- * The Background section's AI: Suggest with AI in its header while something is still missing that the AI has not
- * read, and the nationality classifier's reading offered as a suggestion. A client seat is offered neither.
+ * The Background section's AI: Suggest with AI in its header while years or seniority is still missing. It never
+ * proposes a nationality or a gender (#1468), and a client seat is never offered it.
  */
 describe("Background AI", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     vi.mocked(candidatesApi.getCandidate).mockResolvedValue(yasmin);
-    vi.mocked(candidatesApi.getNationalityReading).mockResolvedValue(null);
     vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ enabled: false });
   });
 
   it("offers Suggest with AI while background is missing, and hands back what it filled", async () => {
     const user = userEvent.setup();
-    const missing: Candidate = { ...yasmin, gender: null, yearsExperience: null };
-    const filled: Candidate = { ...missing, gender: "female", yearsExperience: 18, aiInferredFields: ["gender"] };
+    const missing: Candidate = { ...yasmin, yearsExperience: null };
+    const filled: Candidate = { ...missing, yearsExperience: 18, aiInferredFields: ["yearsExperience"] };
     vi.mocked(candidatesApi.getCandidate).mockResolvedValue(missing);
     vi.mocked(candidatesApi.suggestBackground).mockResolvedValue(filled);
     const onSaved = vi.fn();
@@ -162,25 +146,17 @@ describe("Background AI", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(filled));
   });
 
-  it("offers nothing once the background is complete", async () => {
-    renderDrawer();
+  it("offers nothing once years and seniority are recorded, though nationality and gender are not", async () => {
+    const demographicsMissing: Candidate = { ...yasmin };
+    vi.mocked(candidatesApi.getCandidate).mockResolvedValue(demographicsMissing);
+    renderDrawer(true, demographicsMissing);
 
-    await readingSettled();
+    await drawerSettled();
     expect(screen.queryByRole("button", { name: "Suggest with AI" })).not.toBeInTheDocument();
   });
 
-  it("still offers Suggest with AI for a missing gender when the nationality reading cannot be read", async () => {
-    const missing: Candidate = { ...yasmin, gender: null };
-    vi.mocked(candidatesApi.getNationalityReading).mockRejectedValue(new Error("offline"));
-    vi.mocked(candidatesApi.getCandidate).mockResolvedValue(missing);
-    renderDrawer(true, missing);
-
-    await readingSettled();
-    expect(screen.getByRole("button", { name: "Suggest with AI" })).toBeEnabled();
-  });
-
   it("holds the Background pencil while the AI writes, so its form cannot save over the answer", async () => {
-    const missing: Candidate = { ...yasmin, gender: null };
+    const missing: Candidate = { ...yasmin, seniority: null };
     vi.mocked(candidatesApi.getCandidate).mockResolvedValue(missing);
     vi.mocked(candidatesApi.suggestBackground).mockReturnValue(new Promise(() => {}));
     renderDrawer(true, missing);
@@ -190,57 +166,10 @@ describe("Background AI", () => {
     expect(await screen.findByRole("button", { name: "Edit background" })).toBeDisabled();
   });
 
-  it("offers a medium nationality reading as a suggestion, and Accept records it", async () => {
-    const user = userEvent.setup();
-    vi.mocked(candidatesApi.getNationalityReading).mockResolvedValue(
-      reading({ evidenceFor: ["BCom, Cairo University"], evidenceAgainst: ["Career entirely in Dubai"] }),
-    );
-    vi.mocked(candidatesApi.getCandidate).mockResolvedValue(unrecorded);
-    vi.mocked(candidatesApi.updateCandidate).mockResolvedValue({ ...unrecorded, nationality: "Arab expat, non-GCC" });
-    renderDrawer(true, unrecorded);
+  it("offers a client seat no AI", async () => {
+    renderDrawer(false, { ...yasmin, yearsExperience: null });
 
-    // The fold starts shut, so its one-line summary is where the suggestion is first seen.
-    await user.click(await screen.findByRole("button", { name: /Background.*AI suggests Arab expat, non-GCC/ }));
-    expect(await screen.findByText("Arab expat, non-GCC")).toBeInTheDocument();
-    expect(screen.getByText("(medium confidence)")).toBeInTheDocument();
-    expect(screen.getByText("BCom, Cairo University")).toBeInTheDocument();
+    await drawerSettled();
     expect(screen.queryByRole("button", { name: "Suggest with AI" })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Accept" }));
-
-    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
-    const payload = vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2];
-    expect(payload.nationality).toBe("Arab expat, non-GCC");
-    expect(payload.confirmBackground).toBeUndefined();
-  });
-
-  it("says when the classifier could not tell, and offers nothing to accept", async () => {
-    vi.mocked(candidatesApi.getNationalityReading).mockResolvedValue(
-      reading({ category: "Unknown", confidence: "low", rule: "E" }),
-    );
-    vi.mocked(candidatesApi.getCandidate).mockResolvedValue(unrecorded);
-    renderDrawer(true, unrecorded);
-
-    await userEvent.click(await screen.findByRole("button", { name: /^Background/ }));
-    expect(await screen.findByText("AI couldn't tell this executive's nationality.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
-  });
-
-  it("shows no suggestion once a nationality is on the row", async () => {
-    vi.mocked(candidatesApi.getNationalityReading).mockResolvedValue(reading({ category: "Western expat" }));
-    renderDrawer();
-
-    await readingSettled();
-    await userEvent.click(await screen.findByRole("button", { name: /^Background/ }));
-    expect(screen.queryByText(/AI suggests nationality/)).not.toBeInTheDocument();
-  });
-
-  it("offers a client seat no AI and never asks for the reading", async () => {
-    renderDrawer(false, { ...yasmin, gender: null });
-
-    expect(await screen.findByText("Yasmin El-Sayed", { selector: "h2" })).toBeInTheDocument();
-    await waitFor(() => expect(candidatesApi.getCandidate).toHaveBeenCalled());
-    expect(screen.queryByRole("button", { name: "Suggest with AI" })).not.toBeInTheDocument();
-    expect(candidatesApi.getNationalityReading).not.toHaveBeenCalled();
   });
 });

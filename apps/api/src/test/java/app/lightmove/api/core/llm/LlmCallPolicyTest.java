@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.lightmove.api.TestLlmCallPolicy;
+import app.lightmove.api.TestProsePrompt;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.llm.model.BlockedAnswer;
 import app.lightmove.api.core.llm.model.PromptGuardSpec;
@@ -90,7 +91,7 @@ class LlmCallPolicyTest {
         CountingChatModel model = new CountingChatModel("A sentence, not a document.");
 
         ChatClient.builder(model).build().prompt()
-                .advisors(TestLlmCallPolicy.asShipped().forPrompt(PromptGuardSpec.prose("recruiter-shortlist")))
+                .advisors(TestLlmCallPolicy.asShipped().forPrompt(PromptGuardSpec.prose(TestProsePrompt.PROMPT_ID)))
                 .user("Weigh this candidate")
                 .call()
                 .content();
@@ -152,8 +153,8 @@ class LlmCallPolicyTest {
     @Test
     @DisplayName("a real answer passes through untouched")
     void passesARealAnswerThrough() {
-        assertThat(TestLlmCallPolicy.asShipped().requireModelAnswer("f", "SHORTLIST — strong match."))
-                .isEqualTo("SHORTLIST — strong match.");
+        assertThat(TestLlmCallPolicy.asShipped().requireModelAnswer("f", "A strong sector match."))
+                .isEqualTo("A strong sector match.");
     }
 
     private static final class CountingChatModel implements ChatModel {

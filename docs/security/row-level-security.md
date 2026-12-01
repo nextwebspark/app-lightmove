@@ -197,8 +197,8 @@ warning where it does not; harden.sql's step 2c does the same as their owner, id
 - **`ThreadContextPropagation`** (`core/concurrent`) carries the submitter's MDC and workspace into `@Async` tasks
   (`ThreadContextTaskDecorator`) and hand-built pools, composing `MdcPropagation` with `TenantContext.propagating`.
   This covers the assistant's tool threads, Find executives, People Search filing and the AI enrich worker. The two
-  virtual-thread pools that do not propagate (`BackgroundProposer`, `OutreachOpenerService.draftAll`) call only the
-  model, never the database.
+  virtual-thread pool that does not propagate (`OutreachOpenerService.draftAll`) calls only the model, never the
+  database.
 
 ### 2.6 Resolve, then scope (#1173)
 
@@ -501,8 +501,8 @@ through its resolver. **Change a job's claim and its V191 function together.**
 - Anyone using `ops/cloudsql/psql.sh` (IAM, read-only) sees **zero rows** in every protected table until they run
   `SET app.workspace_id = '<id>'`, or `SET app.rls_maintenance = 'on'` to see everything. Saved queries, BI tools and
   ad hoc reports on those tables silently return nothing.
-- `ops/eval/export-golden.sh` connects as `lm_app` and will export an **empty golden set** unless it sets the
-  maintenance flag or connects as `postgres`. Not yet updated.
+- `ops/eval/export-golden.sh` connected as `lm_app` and would have exported an **empty golden set**; it went with the
+  nationality eval (#1468).
 
 #### Risk 13 (LOW, team): the shared dev database and local volumes
 
@@ -859,7 +859,7 @@ query would always have answered nothing and the two jobs would have stopped. It
 - [ ] Query plans before and after for the Candidates list and the Companies grid (§6.6).
 - [ ] Decide on risk 1: a quiet-window release (A); the split (C) is no longer practical once V184 is applied anywhere.
 - [ ] Optional: `SET lock_timeout` in Flyway's `-initSql` (risk 3).
-- [ ] Update `ops/eval/export-golden.sh` to read past RLS (risk 12).
+- [x] ~~Update `ops/eval/export-golden.sh` to read past RLS (risk 12).~~ Removed with the nationality eval (#1468).
 - [ ] Production pre-flight queries (§5.1).
 - [ ] Rollback SQL and owner credentials ready (§5.4).
 - [ ] Release #1132 **on its own**, in the quiet window, then run the after-release checks and the recovery query

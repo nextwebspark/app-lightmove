@@ -5,6 +5,7 @@ import app.lightmove.api.candidate.model.PersonNoteMentioned;
 import app.lightmove.api.candidate.model.PersonOptedOut;
 import app.lightmove.api.candidate.model.PersonPrivacyRequested;
 import app.lightmove.api.candidate.service.CandidateTaskService;
+import app.lightmove.api.core.migration.service.ImportContext;
 import app.lightmove.api.core.security.rbac.ProjectAccess;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.WorkspaceAccess;
@@ -187,6 +188,9 @@ public class NotificationRules {
      * pool thread, or on the deleting thread itself once it has committed, where a plain scope is refused.
      */
     private void inItsWorkspace(UUID workspaceId, Runnable delivery) {
+        if (ImportContext.isQuiet()) {
+            return;
+        }
         TransactionTemplate own = new TransactionTemplate(transactionManager);
         own.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         WorkspaceScope.runInJoinedTransaction(workspaceId, () -> own.executeWithoutResult(status -> delivery.run()));

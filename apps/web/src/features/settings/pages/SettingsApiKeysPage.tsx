@@ -9,6 +9,7 @@ import * as apiKeysApi from "../api/apiKeysApi";
 import type { ApiKey, CreateApiKeyRequest } from "../api/types";
 import { ApiKeyRow } from "../components/ApiKeyRow";
 import { CreateApiKeyModal } from "../components/CreateApiKeyModal";
+import { ExternalWritesPanel } from "../components/ExternalWritesPanel";
 import { RevealApiKeyModal } from "../components/RevealApiKeyModal";
 import { RevokeApiKeyModal } from "../components/RevokeApiKeyModal";
 
@@ -80,9 +81,11 @@ export function SettingsApiKeysPage() {
     <>
       <PageHeader
         title="API keys"
-        subtitle="Connect an ATS, a BI tool or a script to Uncava's public API. A key reads positions, their companies and their executives as JSON. It never changes anything."
+        subtitle="Connect an ATS, a BI tool, a script or an AI agent to Uncava. A key reads positions, their companies and their executives — as JSON from the public API, or over MCP when it allows AI access. It changes data only when it holds a write scope and an admin allows changes through keys."
         action={keys.isSuccess && rows.length > 0 ? createButton : undefined}
       />
+
+      {isAdmin && <ExternalWritesPanel />}
 
       {isAdmin && (
         <SegmentedControl
@@ -109,7 +112,7 @@ export function SettingsApiKeysPage() {
           <div className="text-[14px] font-semibold">No API keys yet</div>
           <div className="mx-auto mt-1.5 max-w-[440px] font-mono text-[12px]/[1.55] text-u-text3">
             Create a key for each tool that reads from Uncava, so you can revoke one without breaking the others. A key
-            reads positions, companies and executives; it never changes anything.
+            reads positions, companies and executives, and changes them only when it holds a write scope.
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3.5">
             {createButton}

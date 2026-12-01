@@ -1,9 +1,13 @@
 package app.lightmove.api.dataimport.service;
 
 import app.lightmove.api.candidate.constant.ContactSource;
+import app.lightmove.api.candidate.constant.Gender;
+import app.lightmove.api.candidate.constant.LocalNational;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.SaveCandidateRequest;
+import app.lightmove.api.candidate.model.ImportedBackground;
 import app.lightmove.api.candidate.service.CandidateService;
+import app.lightmove.api.candidate.service.PersonBackgroundService;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.error.constant.ErrorCode;
@@ -63,6 +67,14 @@ import org.springframework.web.multipart.MultipartFile;
 public class ProjectImportService {
 
     static final String ROW_RACED = "This row was being changed by someone else at the same moment. Import it again.";
+    static final String NATIONALITY_UNREAD = "Nationality names no country we know, so it was left as it was.";
+    static final String LOCAL_NATIONAL_UNREAD =
+            "Local national is not one we know (UAE national, KSA national, Other GCC national or Not a local "
+                    + "national), so it was left as it was.";
+    static final String GENDER_UNREAD = "Gender is not one we know (Female, Male or Other), so it was left as it was.";
+    static final String BACKGROUND_RACED =
+            "Background was being changed by someone else at the same moment, so it was left as it was. Import it "
+                    + "again.";
 
     private final SpreadsheetReader reader;
     private final ImportTemplateWriter templateWriter;
@@ -70,6 +82,7 @@ public class ProjectImportService {
     private final CustomColumnService customColumns;
     private final TriageCompanyService triage;
     private final CandidateService candidates;
+    private final PersonBackgroundService backgrounds;
     private final ImportRequestBuilder requests;
     private final ProjectRepository projects;
     private final AuditService audit;
@@ -124,6 +137,7 @@ public class ProjectImportService {
                     LinkedInLinks.companySlugsIn(sheet, firstColumnMappedTo(request, ImportTargetField.COMPANY_LINKEDIN)).size());
         }
         Set<ImportEnrichmentTarget> targets = new LinkedHashSet<>();
+        List<StatedBackground> backgroundRows = new ArrayList<>();
 
         // Columns first: defined lazily mid-loop, earlier rows would miss a column later rows got.
         Map<Integer, ResolvedColumn> resolved = resolveColumns(projectId, userId, workspaceId, request, tally);
@@ -132,7 +146,11 @@ public class ProjectImportService {
             List<String> row = sheet.rows().get(rowIndex);
             tally.countRow();
             try {
-                FiledRow filed = importRow(userId, workspaceId, projectId, sheet, row, resolved, tally, httpRequest);
+                FiledRow filed = importRow(userId, workspaceId, projectId, sheet, row, rowIndex + 1, resolved, tally,
+                        httpRequest);
+                if (filed.background() != null && !filed.background().statesNothing()) {
+                    backgroundRows.add(new StatedBackground(rowIndex + 1, filed.background()));
+                }
                 if (enrich) {
                     targets.addAll(filed.enrichmentTargets());
                 }
@@ -146,6 +164,7 @@ public class ProjectImportService {
             }
         }
 
+        recordBackgrounds(userId, workspaceId, projectId, backgroundRows, tally, httpRequest);
         QueuedEnrichment queued = enrich ? enrichment.queue(workspaceId, projectId, userId, targets) : null;
 
         audit.projectEvent(ProjectEventType.SPREADSHEET_IMPORTED, userId, workspaceId, projectId, httpRequest)
@@ -162,7 +181,7 @@ public class ProjectImportService {
         return new ImportSummaryResponse(
                 tally.rowsRead(), tally.companiesCreated(), tally.companiesUpdated(),
                 tally.companiesSkipped(), tally.candidatesCreated(), tally.candidatesUpdated(),
-                tally.customColumnsCreated(), tally.rowErrors(),
+                tally.customColumnsCreated(), tally.rowErrors(), tally.rowWarnings(),
                 queued == null ? null : ImportEnrichmentQueuedDto.of(queued));
     }
 
@@ -237,8 +256,8 @@ public class ProjectImportService {
     }
 
     private FiledRow importRow(UUID userId, UUID workspaceId, UUID projectId, ParsedSheet sheet,
-                               List<String> row, Map<Integer, ResolvedColumn> resolved, ImportTally tally,
-                               HttpServletRequest httpRequest) {
+                               List<String> row, int rowNumber, Map<Integer, ResolvedColumn> resolved,
+                               ImportTally tally, HttpServletRequest httpRequest) {
         RowFields fields = RowFields.read(sheet, row, resolved);
         String companyName = fields.field(ImportTargetField.COMPANY_NAME);
         String personName = fields.personName();
@@ -254,7 +273,8 @@ public class ProjectImportService {
                 : upsertCandidate(userId, workspaceId, projectId, triageCompanyId, companyName, personName,
                         fields, tally, httpRequest);
         return new FiledRow(company, LinkedInLinks.companySlugOf(fields.field(ImportTargetField.COMPANY_LINKEDIN)),
-                person, LinkedInLinks.profileSlugOf(fields.field(ImportTargetField.CANDIDATE_LINKEDIN)));
+                person, LinkedInLinks.profileSlugOf(fields.field(ImportTargetField.CANDIDATE_LINKEDIN)),
+                person == null ? null : backgroundOf(person.id(), fields, rowNumber, tally));
     }
 
     private TriageCompanyResponse upsertCompany(UUID userId, UUID workspaceId, UUID projectId,
@@ -318,6 +338,42 @@ public class ProjectImportService {
         return updated;
     }
 
+    /**
+     * Background goes through its own door, never the profile save, and only over what the row states. A cell that
+     * names nothing the field holds is left out and said so: a guessed citizenship would be worse than none.
+     */
+    private static ImportedBackground backgroundOf(UUID candidateId, RowFields fields, int rowNumber,
+                                                   ImportTally tally) {
+        String localCell = RowValues.text(fields.field(ImportTargetField.CANDIDATE_LOCAL_NATIONAL));
+        String nationalityCell = RowValues.text(fields.field(ImportTargetField.CANDIDATE_NATIONALITY));
+        String genderCell = RowValues.text(fields.field(ImportTargetField.CANDIDATE_GENDER));
+        LocalNational localNational = RowValues.localNational(localCell);
+        String nationality = RowValues.nationality(nationalityCell);
+        Gender gender = RowValues.gender(genderCell);
+        if (localCell != null && localNational == null) {
+            tally.rowWarned(rowNumber, LOCAL_NATIONAL_UNREAD);
+        }
+        if (nationalityCell != null && nationality == null) {
+            tally.rowWarned(rowNumber, NATIONALITY_UNREAD);
+        }
+        if (genderCell != null && gender == null) {
+            tally.rowWarned(rowNumber, GENDER_UNREAD);
+        }
+        return new ImportedBackground(candidateId, localNational, nationality, gender);
+    }
+
+    /** Every row's background in one write after the sheet: one read for the lot, never two per row. */
+    private void recordBackgrounds(UUID userId, UUID workspaceId, UUID projectId, List<StatedBackground> rows,
+                                   ImportTally tally, HttpServletRequest httpRequest) {
+        try {
+            backgrounds.recordFromImport(userId, workspaceId, projectId,
+                    rows.stream().map(StatedBackground::cells).toList(), httpRequest);
+        } catch (ApiException | DataAccessException refused) {
+            // The rows themselves are filed: only what their background cells said is left out, and said so.
+            rows.forEach(row -> tally.rowWarned(row.rowNumber(), BACKGROUND_RACED));
+        }
+    }
+
     private static CustomColumnTarget customTargetOf(ProposedColumnMappingDto mapping) {
         CustomColumnTarget target = mapping.customTarget() == null
                 ? null
@@ -349,4 +405,6 @@ public class ProjectImportService {
                 mapping.customColumnTarget() == null ? null : mapping.customColumnTarget().value(),
                 mapping.customType() == null ? null : mapping.customType().value());
     }
+
+    private record StatedBackground(int rowNumber, ImportedBackground cells) {}
 }

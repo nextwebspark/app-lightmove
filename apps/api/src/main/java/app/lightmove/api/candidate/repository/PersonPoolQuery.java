@@ -1,5 +1,7 @@
 package app.lightmove.api.candidate.repository;
 
+import app.lightmove.api.candidate.constant.ConsentPurpose;
+import app.lightmove.api.candidate.constant.PoolConsentFilter;
 import app.lightmove.api.candidate.constant.PoolExperienceBand;
 import app.lightmove.api.candidate.constant.PoolRecencyBand;
 import app.lightmove.api.candidate.constant.PoolView;
@@ -55,6 +57,20 @@ public class PersonPoolQuery {
                     WHERE k.person_id = p.id AND k.status = 'GIVEN'
                       AND k.valid_until > now() AND k.valid_until <= now() + interval '30 days')""";
 
+    /** Told, but not under the firm's current notice version: an older one, or none before the first (#1474). */
+    private static final String NOTICE_OUTDATED = """
+            p.privacy_notified_at IS NOT NULL AND EXISTS (
+                SELECT 1 FROM app_lm_workspace_privacy_notice_version cv
+                WHERE cv.workspace_id = p.workspace_id
+                  AND cv.published_at = (SELECT max(lv.published_at) FROM app_lm_workspace_privacy_notice_version lv
+                                         WHERE lv.workspace_id = p.workspace_id)
+                  AND cv.version IS DISTINCT FROM p.privacy_notice_version)""";
+
+    /** A consent given and not past its date, for any of the purposes named (#1478). */
+    private static final String CONSENT_IN_FORCE = """
+            EXISTS (SELECT 1 FROM app_lm_person_consent k
+                    WHERE k.person_id = p.id AND %s AND k.status = 'GIVEN'
+                      AND (k.valid_until IS NULL OR k.valid_until > now()))""";
     private static final String CONSENT_REFUSED = """
             EXISTS (SELECT 1 FROM app_lm_person_consent k
                     WHERE k.person_id = p.id AND k.status IN ('DECLINED', 'WITHDRAWN'))""";
@@ -131,12 +147,13 @@ public class PersonPoolQuery {
                 + " count(*) FILTER (WHERE " + CONSENT_ASKED + ") AS consent_asked,"
                 + " count(*) FILTER (WHERE " + CONSENT_ENDING + ") AS consent_ending,"
                 + " count(*) FILTER (WHERE " + CONSENT_REFUSED + ") AS consent_refused,"
+                + " count(*) FILTER (WHERE " + NOTICE_OUTDATED + ") AS notice_outdated,"
                 + " (SELECT count(*) FROM app_lm_person q WHERE q.workspace_id = :workspaceId) AS pool"
                 + " FROM app_lm_person p WHERE " + where;
         return jdbc.queryForObject(sql, params, (row, index) -> new PoolViewCounts(row.getLong("everyone"),
                 row.getLong("mine"), row.getLong("active"), row.getLong("unplaced"), row.getLong("not_notified"),
                 row.getLong("consent_asked"), row.getLong("consent_ending"), row.getLong("consent_refused"),
-                row.getLong("pool")));
+                row.getLong("notice_outdated"), row.getLong("pool")));
     }
 
     /** The countries the pool's people are recorded in, for the filter's list. */
@@ -221,6 +238,11 @@ public class PersonPoolQuery {
             case YES -> "p.do_not_contact";
             case NO -> "NOT p.do_not_contact";
         }).toList());
+        // The filter's tokens are the purposes' own names, so a new purpose is a new token with nothing to edit here.
+        anyOf(clauses, criteria.consent().stream().map(consent -> consent == PoolConsentFilter.NONE
+                ? "NOT " + CONSENT_IN_FORCE.formatted("k.purpose = k.purpose")
+                : CONSENT_IN_FORCE.formatted("k.purpose = '" + ConsentPurpose.valueOf(consent.name()).name() + "'"))
+                .toList());
         if (withView && criteria.view() != PoolView.ALL) {
             clauses.add(switch (criteria.view()) {
                 case MINE -> OWNED_BY_CALLER;
@@ -230,6 +252,7 @@ public class PersonPoolQuery {
                 case CONSENT_ASKED -> CONSENT_ASKED;
                 case CONSENT_ENDING -> CONSENT_ENDING;
                 case CONSENT_REFUSED -> CONSENT_REFUSED;
+                case NOTICE_OUTDATED -> NOTICE_OUTDATED;
                 case ALL -> "true";
             });
         }

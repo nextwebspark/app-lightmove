@@ -18,7 +18,8 @@ public class ConsentRegisterCsvWriter {
     private static final String BYTE_ORDER_MARK = "﻿";
     private static final DateTimeFormatter DAY = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC);
     private static final List<String> HEADERS = List.of("Name", "Person id", "Purpose", "Position", "Client named",
-            "Status", "Asked on", "Asked by", "Answered on", "Answered", "Valid until", "Wording version", "Wording");
+            "Status", "Asked on", "Asked by", "Answered on", "Answered", "How", "Evidence", "Notice version",
+            "Valid until", "Wording version", "Wording");
 
     public String write(List<ConsentRegisterLine> lines) {
         StringBuilder csv = new StringBuilder(BYTE_ORDER_MARK).append(row(HEADERS));
@@ -35,18 +36,20 @@ public class ConsentRegisterCsvWriter {
         return List.of(text(line.personName()), line.personId().toString(), purposeOf(line),
                 text(line.positionTitle()), line.clientNamed() ? "Yes" : "", statusOf(line),
                 day(line.requestedAt()), text(line.requestedByName()), day(line.answeredAt()), viaOf(line),
-                day(line.validUntil()), text(line.wordingVersion()), text(line.wording()));
+                channelOf(line), evidenceOf(line), text(line.noticeVersion()), day(line.validUntil()),
+                text(line.wordingVersion()), text(line.wording()));
     }
 
     /** Nobody asked for an objection, so it is answered: on the day it was set, by the door it came through. */
     private static List<String> cellsOf(ObjectionRegisterRow line) {
         return List.of(text(line.personName()), line.personId().toString(), "Objection to contact", "", "",
-                "Objected", "", "", day(line.objectedAt()), viaOf(line), "", "", "");
+                "Objected", "", "", day(line.objectedAt()), viaOf(line), "", "", "", "", "", "");
     }
 
     private static String purposeOf(ConsentRegisterRow line) {
         return switch (line.purpose()) {
             case KEEP_ON_FILE -> "Keep on file";
+            case MANDATE -> "Considered for a position";
             case SHARE_WITH_CLIENT -> "Share with client";
             case MARKETING -> "Career and market updates";
         };
@@ -70,6 +73,28 @@ public class ConsentRegisterCsvWriter {
             case PAGE -> "On their privacy page";
             case BY_HAND -> "Recorded by hand";
         };
+    }
+
+    private static String channelOf(ConsentRegisterRow line) {
+        if (line.answeredChannel() == null) {
+            return "";
+        }
+        return switch (line.answeredChannel()) {
+            case PRIVACY_PAGE -> "Privacy page";
+            case EMAIL -> "Email";
+            case PHONE -> "Phone call";
+            case MEETING -> "Meeting";
+            case MESSAGE -> "Message";
+            case IN_WRITING -> "In writing";
+        };
+    }
+
+    /** Which kind of proof is on file, never the proof: the register leaves the firm, the evidence does not. */
+    private static String evidenceOf(ConsentRegisterRow line) {
+        if (line.evidenceDocument()) {
+            return "A document";
+        }
+        return line.evidenceWords() ? "Their words" : "";
     }
 
     private static String viaOf(ObjectionRegisterRow line) {

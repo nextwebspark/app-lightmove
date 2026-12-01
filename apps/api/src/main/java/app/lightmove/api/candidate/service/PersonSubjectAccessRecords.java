@@ -24,13 +24,14 @@ import tools.jackson.databind.JsonNode;
 /**
  * The person's own tables in a subject access export: the record, contacts, tags, notes (a deleted one too, until
  * it is purged), documents, what research vendors answered (V229), the timeline, every mapping with V91's frozen copy
- * on it, and the scorecards. Only machinery is withheld — the row version, a storage key, a lookup key derived from a value already exported.
+ * on it, the scorecards, and what the AI drafted on them against what the team decided (V265). Only machinery is
+ * withheld — the row version, a storage key, a lookup key derived from a value already exported.
  */
 @Component
 @RequiredArgsConstructor
 class PersonSubjectAccessRecords implements SubjectAccessContributor {
 
-    private static final Set<String> BACKGROUND_KEYS = Set.of("gender", "yearsExperience", "seniority");
+    private static final Set<String> BACKGROUND_KEYS = Set.of("yearsExperience", "seniority");
 
     private final RowSnapshotReader rows;
     private final NamedParameterJdbcTemplate jdbc;
@@ -40,7 +41,8 @@ class PersonSubjectAccessRecords implements SubjectAccessContributor {
         return Set.of("app_lm_person", "app_lm_person_photo", "app_lm_person_contact", "app_lm_person_tag",
                 "app_lm_person_note", "app_lm_person_document", "app_lm_person_document_version",
                 "app_lm_person_activity", "app_lm_project_candidate", "app_lm_candidate_contact",
-                "app_lm_candidate_photo", "app_lm_candidate_scorecard", "app_lm_person_privacy_link",
+                "app_lm_candidate_photo", "app_lm_candidate_scorecard", "app_lm_candidate_assessment_ai_decision",
+                "app_lm_person_privacy_link",
                 "app_lm_person_consent", "app_lm_person_consent_event", "app_lm_person_vendor_record");
     }
 
@@ -99,6 +101,11 @@ class PersonSubjectAccessRecords implements SubjectAccessContributor {
                 WHERE workspace_id = :workspaceId AND candidate_id = ANY (:candidateIds)
                 ORDER BY created_at, id""", parameters, Set.of("workspace_id", "version"));
         sections.add(new SubjectAccessSection("scorecards", "Assessments", scorecards));
+        sections.add(new SubjectAccessSection("assessmentAiDecisions",
+                "What the AI drafted on your assessments, and what the team kept", rows.rowsOf("""
+                        SELECT * FROM app_lm_candidate_assessment_ai_decision
+                        WHERE workspace_id = :workspaceId AND candidate_id = ANY (:candidateIds)
+                        ORDER BY decided_at, id""", parameters, Set.of("workspace_id"))));
         sections.add(new SubjectAccessSection("earlierContacts", "Earlier copy of your contact details",
                 rows.rowsOf("""
                         SELECT * FROM app_lm_candidate_contact WHERE candidate_id = ANY (:candidateIds)
@@ -116,9 +123,6 @@ class PersonSubjectAccessRecords implements SubjectAccessContributor {
                                        List<Map<String, Object>> scorecards, List<Map<String, Object>> timeline) {
         Set<AiUse> uses = EnumSet.noneOf(AiUse.class);
         for (Map<String, Object> row : concat(person, positions)) {
-            if (row.get("ai_nationality_reading") != null || inferred(row).contains("nationality")) {
-                uses.add(AiUse.NATIONALITY);
-            }
             if (inferred(row).stream().anyMatch(BACKGROUND_KEYS::contains)) {
                 uses.add(AiUse.BACKGROUND);
             }
@@ -137,8 +141,8 @@ class PersonSubjectAccessRecords implements SubjectAccessContributor {
 
     /**
      * The flag in {@code ai_inferred_fields} goes once a researcher confirms or changes the value, but the run's
-     * timeline line stays, so a value the model proposed is still explained after it was confirmed. The line is
-     * written for a nationality reading alone too: naming the background model then over-explains, never hides.
+     * timeline line stays, so a value the model proposed is still explained after it was confirmed. A line written
+     * before #1468 for a nationality reading alone names the background model too: that over-explains, never hides.
      */
     private static boolean isBackgroundRun(Map<String, Object> line) {
         return PersonActivityKind.AI_ASSESSED.name().equals(line.get("kind"))

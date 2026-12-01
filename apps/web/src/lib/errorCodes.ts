@@ -52,6 +52,12 @@ export type ApiErrorCode =
   | "EVAL_JUDGE_CHECK_IN_PROGRESS"
   | "PLATFORM_SETTING_NOT_CHANGED"
   | "SUBPROCESSOR_NOTICE_CLOSED"
+  | "MIGRATION_FIRM_NOT_ELIGIBLE"
+  | "MIGRATION_UPLOAD_NOT_OPEN"
+  | "MIGRATION_BUNDLE_TOO_LARGE"
+  | "MIGRATION_PART_INVALID"
+  | "MIGRATION_UPLOAD_INCOMPLETE"
+  | "MIGRATION_CHECK_RUNNING"
   | "ACCOUNT_SIGN_IN_AGAIN"
   | "ACCOUNT_HANDOVER_REQUIRED"
   | "SESSION_NOT_FOUND"
@@ -121,8 +127,11 @@ export type ApiErrorCode =
   | "CANDIDATE_TAG_EXISTS"
   | "CANDIDATE_TAG_RETIRED"
   | "CANDIDATE_ASSESSMENT_STALE"
+  | "PERSON_BACKGROUND_STALE"
   | "CANDIDATE_ASSESSMENT_NO_CRITERIA"
   | "CANDIDATE_ASSESSMENT_NOTHING_OPEN"
+  | "ASSESSMENT_UNCONFIRMED_SCORES"
+  | "ASSESSMENT_DRAFT_ALREADY_DECIDED"
   | "AI_ASSESSMENT_DISABLED"
   | "RANKING_SCENARIO_STALE"
   | "DASHBOARD_NOT_FOUND"
@@ -160,6 +169,10 @@ export type ApiErrorCode =
   | "PERSON_ERASE_SEND_IN_FLIGHT"
   | "SUPPRESSION_UNAVAILABLE"
   | "CANDIDATE_PRIVACY_NOT_SET_UP"
+  | "CONSENT_MODE_REQUIRED"
+  | "PRIVACY_NOTICE_VERSION_TAKEN"
+  | "PRIVACY_NOTICE_LINK_VERSIONED"
+  | "CONSENT_EVIDENCE_IN_USE"
   | "PRIVACY_NOTICE_NO_EMAIL"
   | "PRIVACY_NOTICE_RECENTLY_SENT"
   | "PRIVACY_NOTICE_DAILY_LIMIT"
@@ -299,6 +312,9 @@ export type ApiErrorCode =
   | "API_KEY_NOT_FOUND"
   | "API_KEY_LIMIT_REACHED"
   | "API_KEY_READS_NOTHING"
+  | "ASSISTANT_CHANGES_ALREADY_CONFIRMED"
+  | "WEBHOOK_ENDPOINT_LIMIT_REACHED"
+  | "WEBHOOK_SIGNING_UNAVAILABLE"
   | "OAUTH_GRANT_NOT_FOUND"
   | "INTERNAL_ERROR"
   | "TASK_PRESET_EXISTS";
@@ -330,6 +346,9 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   FORBIDDEN: "You don't have permission to do this.",
   API_KEY_NOT_FOUND: "That key no longer exists. Reload to see the current list.",
   API_KEY_LIMIT_REACHED: "You have the most API keys allowed. Revoke one you no longer use.",
+  ASSISTANT_CHANGES_ALREADY_CONFIRMED: "These changes were already confirmed, from here or another tab.",
+  WEBHOOK_ENDPOINT_LIMIT_REACHED: "This workspace already has as many webhook endpoints as it may. Delete one first.",
+  WEBHOOK_SIGNING_UNAVAILABLE: "Webhooks can't be signed here yet, so none can be added. Ask Uncava support.",
   API_KEY_READS_NOTHING: "Choose what the key may read as well as MCP access.",
   RATE_LIMITED: "Too many requests in a short time. Wait a minute and try again.",
   INVALID_CREDENTIALS: "Invalid email or password. Please try again.",
@@ -367,6 +386,12 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   EVAL_JUDGE_CHECK_IN_PROGRESS: "The judge is being checked already.",
   PLATFORM_SETTING_NOT_CHANGED: "That value is already on its default.",
   SUBPROCESSOR_NOTICE_CLOSED: "This change has already taken effect, so it can no longer be objected to.",
+  MIGRATION_FIRM_NOT_ELIGIBLE: "That workspace cannot take a migration.",
+  MIGRATION_UPLOAD_NOT_OPEN: "This upload is no longer open. Choose the file again.",
+  MIGRATION_BUNDLE_TOO_LARGE: "That file is larger than a migration takes.",
+  MIGRATION_PART_INVALID: "Part of the file did not arrive whole. Choose the file again.",
+  MIGRATION_UPLOAD_INCOMPLETE: "Some of the file has not arrived. Choose the file again.",
+  MIGRATION_CHECK_RUNNING: "The file is being checked. Upload another once the check is done.",
   ACCOUNT_SIGN_IN_AGAIN: "Sign in again to show it's you, then delete your account within 10 minutes.",
   ACCOUNT_HANDOVER_REQUIRED: "Hand over the workspaces and positions only you run first.",
   SESSION_NOT_FOUND: "That session has already ended.",
@@ -438,6 +463,9 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   CANDIDATE_TAG_EXISTS: "Your team already has that tag.",
   CANDIDATE_TAG_RETIRED: "That tag is retired. Restore it in Settings to use it again.",
   CANDIDATE_ASSESSMENT_STALE: "Someone saved this assessment after you opened it. Reload to keep your changes over theirs.",
+  ASSESSMENT_UNCONFIRMED_SCORES: "Confirm, change or clear every AI draft before you submit this assessment.",
+  ASSESSMENT_DRAFT_ALREADY_DECIDED: "That AI draft has already been confirmed, changed or cleared. Reload to see it.",
+  PERSON_BACKGROUND_STALE: "This profile changed after you opened it. Reload to see the changes.",
   RANKING_SCENARIO_STALE: "Someone saved this scenario after you opened it. Reload to keep your changes over theirs.",
   RANKING_BRIEF_CHANGED: "The brief's competencies changed since you opened this. Reload to see them.",
   DASHBOARD_NOT_FOUND: "That dashboard no longer exists, or it is no longer shared with you.",
@@ -481,6 +509,10 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   SUPPRESSION_UNAVAILABLE: "Your workspace's suppression list can't be checked right now, so nobody can be added. Contact Uncava support.",
   CANDIDATE_PRIVACY_NOT_SET_UP:
     "An admin needs to fill in your firm's privacy details in Settings → Data & retention before notices can go.",
+  CONSENT_MODE_REQUIRED: "Your firm's jurisdiction requires consent requests.",
+  PRIVACY_NOTICE_VERSION_TAKEN: "That version of your privacy notice was published before. Give the new one its own name.",
+  PRIVACY_NOTICE_LINK_VERSIONED: "Publish a new version of your notice to change its link.",
+  CONSENT_EVIDENCE_IN_USE: "This file proves a consent, so it stays while the consent does.",
   PRIVACY_NOTICE_NO_EMAIL: "There's no email address on file for this person.",
   PRIVACY_NOTICE_RECENTLY_SENT: "This person was sent a privacy notice in the last 14 days.",
   PRIVACY_NOTICE_DAILY_LIMIT: "Your workspace has sent today's privacy emails. Try again tomorrow.",

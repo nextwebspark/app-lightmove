@@ -3,13 +3,13 @@ package app.lightmove.api.confidentialreport.service;
 import static app.lightmove.api.confidentialreport.service.NullSafe.joined;
 import static app.lightmove.api.confidentialreport.service.NullSafe.withoutNulls;
 
-import app.lightmove.api.candidate.constant.BackgroundField;
 import app.lightmove.api.candidate.constant.Mobility;
 import app.lightmove.api.candidate.constant.ScorecardStatus;
 import app.lightmove.api.candidate.dto.CandidateCompensationDto;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.MoveExpectationsDto;
 import app.lightmove.api.candidate.dto.ScorecardReportDto;
+import app.lightmove.api.common.location.service.Nationalities;
 import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.DraftNotice;
@@ -71,7 +71,7 @@ final class ReportDraftBuilder {
                 DraftField.of(DraftFieldKey.CANDIDATE_NAME, candidate.fullName(), ReportSource.RECORD),
                 currentRoleOf(candidate, cv.currentRole(), staleCv),
                 locationOf(sources),
-                nationalityOf(candidate),
+                nationalityOf(sources),
                 DraftField.of(DraftFieldKey.CONTACT, DraftContact.of(candidate.contacts()), ReportSource.RECORD),
                 languagesOf(candidate, cv.languages()),
                 noticeOf(sources),
@@ -158,11 +158,10 @@ final class ReportDraftBuilder {
                 new DraftAlternative(ReportSource.RECORD, "Record", onRecord.strip(), null), said.asAlternative()));
     }
 
-    /** Only what the team recorded or confirmed: a nationality the model proposed and nobody changed is left out. */
-    private static DraftField nationalityOf(CandidateResponse candidate) {
-        Set<String> inferred = candidate.aiInferredFields() == null ? Set.of() : candidate.aiInferredFields();
-        String nationality = inferred.contains(BackgroundField.NATIONALITY.key()) ? null : candidate.nationality();
-        return DraftField.of(DraftFieldKey.NATIONALITY, nationality, ReportSource.RECORD);
+    /** Only ever what a person recorded or confirmed (#1468), as the country's name. */
+    private static DraftField nationalityOf(ReportSources sources) {
+        return DraftField.of(DraftFieldKey.NATIONALITY, Nationalities.nameOf(sources.citizenship()),
+                ReportSource.RECORD);
     }
 
     private static DraftField languagesOf(CandidateResponse candidate, List<CvLanguage> fromCv) {

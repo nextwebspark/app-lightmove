@@ -21,6 +21,7 @@ import type {
   CandidateStatus,
   ContactEntryInput,
   LongTermIncentiveType,
+  PersonBackground,
   SaveCandidatePayload,
 } from "../api/types";
 import { NOTE_MAX_STORED } from "../../tasks/lib/mentions";
@@ -151,8 +152,11 @@ export const candidateSchema = z.object({
   linkedinUrl: optionalWebAddress("LinkedIn URL"),
   locationCountry: z.string().trim().max(100),
   locationCity: z.string().trim().max(100),
-  nationality: z.string().trim().max(100),
-  // "" is "not recorded", which the report counts apart from "other" — see CandidateGender.
+  // The three background choices are the team's record, saved through their own door (#1468), never the profile save.
+  // "" is "Not confirmed" / "Not recorded", which the report counts apart from any value — see LocalNational.
+  localNational: z.enum(["", "uae_national", "ksa_national", "other_gcc_national", "not_local_national"]),
+  // Citizenship, as its country's ISO code.
+  nationality: z.string().regex(/^([A-Z]{2})?$/, "Choose a country from the list"),
   gender: z.enum(["", "female", "male", "other"]),
   yearsExperience: optionalWholeNumber("Years of experience", 70),
   summary: z.string().trim().max(4000),
@@ -257,6 +261,7 @@ export const EMPTY_FORM: CandidateForm = {
   linkedinUrl: "",
   locationCountry: "",
   locationCity: "",
+  localNational: "",
   nationality: "",
   gender: "",
   yearsExperience: "",
@@ -316,7 +321,7 @@ export const SECTION_FIELDS = {
     "mobility",
     "mobilityNote",
   ],
-  background: ["nationality", "gender", "yearsExperience", "languages"],
+  background: ["localNational", "nationality", "gender", "yearsExperience", "languages"],
   note: ["note"],
 } as const satisfies Record<string, readonly (keyof CandidateForm)[]>;
 
@@ -348,8 +353,11 @@ export function sectionResolver<S extends ProfileFormSection>(
   >;
 }
 
-/** The stored profile, back in the shapes the inputs hold: strings, and a comma-joined language list. */
-export function formOf(candidate: Candidate): CandidateForm {
+/**
+ * The stored profile, back in the shapes the inputs hold: strings, and a comma-joined language list. Background is
+ * not on the profile a client reads, so it comes from its own read where the caller has one.
+ */
+export function formOf(candidate: Candidate, background?: PersonBackground | null): CandidateForm {
   return {
     fullName: candidate.fullName,
     title: candidate.title ?? "",
@@ -361,8 +369,9 @@ export function formOf(candidate: Candidate): CandidateForm {
     linkedinUrl: candidate.linkedinUrl ?? "",
     locationCountry: candidate.locationCountry ?? "",
     locationCity: candidate.locationCity ?? "",
-    nationality: candidate.nationality ?? "",
-    gender: candidate.gender ?? "",
+    localNational: background?.localNational ?? "",
+    nationality: background?.nationality ?? "",
+    gender: background?.gender ?? "",
     yearsExperience: candidate.yearsExperience?.toString() ?? "",
     summary: candidate.summary ?? "",
     note: "",
@@ -434,8 +443,6 @@ export function replayOf(candidate: Candidate): SaveCandidatePayload {
     linkedinUrl: candidate.linkedinUrl ?? undefined,
     locationCountry: candidate.locationCountry ?? undefined,
     locationCity: candidate.locationCity ?? undefined,
-    nationality: candidate.nationality ?? undefined,
-    gender: candidate.gender ?? undefined,
     yearsExperience: candidate.yearsExperience ?? undefined,
     summary: candidate.summary ?? undefined,
     compensation: { ...candidate.compensation },
@@ -515,8 +522,6 @@ const PATCHES: {
   },
   background: (parsed) => ({
     confirmBackground: true,
-    nationality: parsed.nationality || undefined,
-    gender: parsed.gender || undefined,
     yearsExperience: parsed.yearsExperience,
     languages: parsed.languages
       .split(",")
@@ -525,6 +530,21 @@ const PATCHES: {
   }),
   note: (parsed) => ({ note: parsed.note || undefined }),
 };
+
+type BackgroundChoices = Pick<ParsedCandidateForm, "localNational" | "nationality" | "gender">;
+
+/** The form's three background choices as their own door takes them; each blank is "not recorded". */
+export function backgroundChoicesOf(parsed: BackgroundChoices): Omit<PersonBackground, "version"> {
+  return {
+    localNational: parsed.localNational || null,
+    nationality: parsed.nationality || null,
+    gender: parsed.gender || null,
+  };
+}
+
+export function hasBackgroundChoice(parsed: BackgroundChoices): boolean {
+  return Boolean(parsed.localNational || parsed.nationality || parsed.gender);
+}
 
 export function patchOf<S extends ProfileFormSection>(
   section: S,

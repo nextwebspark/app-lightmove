@@ -10,9 +10,17 @@ import { CandidatePrivacyCard } from "./CandidatePrivacyCard";
 
 vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { workspace: { mode: "AGENCY" } } }) }));
 
+vi.mock("../api/privacyEmailTemplateApi", () => ({
+  RENEWAL_TEMPLATE_KEY: ["privacy-email-templates", "consent_renewal"],
+  getRenewalTemplate: vi.fn(() => new Promise(() => {})),
+  putRenewalTemplate: vi.fn(),
+  resetRenewalTemplate: vi.fn(),
+}));
+
 vi.mock("../../candidates/api/candidatePrivacyApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../candidates/api/candidatePrivacyApi")>()),
   putCandidatePrivacy: vi.fn(),
+  getNoticeVersions: vi.fn(() => Promise.resolve({ versions: [], toldUnderOlder: 0 })),
 }));
 
 const UNSET: CandidatePrivacySettings = {
@@ -28,6 +36,10 @@ const UNSET: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: false,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 const SAVED: CandidatePrivacySettings = {
@@ -43,6 +55,10 @@ const SAVED: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: false,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 function renderCard(saved: CandidatePrivacySettings) {
@@ -124,6 +140,94 @@ describe("CandidatePrivacyCard", () => {
 
     expect(await screen.findByText("Enter 0 to 90 days")).toBeInTheDocument();
     expect(candidatePrivacyApi.putCandidatePrivacy).not.toHaveBeenCalled();
+  });
+
+  it("holds consent mode once a UAE jurisdiction is chosen, and leaves the basis to the firm (#1479)", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(SAVED);
+    const user = userEvent.setup();
+    renderCard(SAVED);
+
+    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "uae_difc");
+
+    expect(screen.getByRole("radio", { name: "Notices" })).toBeDisabled();
+    expect(screen.getByLabelText(/^Default lawful basis/)).toBeEnabled();
+    expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
+    expect(screen.getByText(/Your jurisdiction asks for consent/)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Consent requests" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          jurisdiction: "uae_difc",
+          privacyMode: "consent",
+          defaultLawfulBasis: "legitimate_interest",
+        }),
+      ),
+    );
+  });
+
+  it("lets a UAE workspace with no details leave for the EU, sending the notices it shows", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(UNSET);
+    const user = userEvent.setup();
+    renderCard({ ...UNSET, jurisdiction: "uae", consentRequired: true, privacyMode: "consent" });
+
+    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "eu");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({ jurisdiction: "eu", privacyMode: "notices" }),
+      ),
+    );
+  });
+
+  it("draws a held jurisdiction in consent mode on load, even should its row say notices", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(SAVED);
+    const user = userEvent.setup();
+    renderCard({ ...SAVED, jurisdiction: "uae", consentRequired: true, privacyMode: "notices" });
+
+    expect(screen.getByRole("radio", { name: "Notices and consent requests" })).toBeChecked();
+    await user.type(screen.getByLabelText(/^Firm's legal name/), " Ltd");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({ privacyMode: "consent" }),
+      ),
+    );
+  });
+
+  it("leaves the mode to the firm in a jurisdiction that does not require consent", async () => {
+    const user = userEvent.setup();
+    renderCard(SAVED);
+
+    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "eu");
+
+    expect(screen.getByLabelText(/^Default lawful basis/)).toBeEnabled();
+    expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
+    expect(screen.getByText(/Nobody is asked for consent/)).toBeInTheDocument();
+  });
+
+  it("lists the notice versions and publishes a new one (#1474)", async () => {
+    vi.mocked(candidatePrivacyApi.getNoticeVersions).mockResolvedValueOnce({
+      versions: [
+        { version: "2026-09", noticeUrl: "https://meridian.example/privacy", publishedAt: "2026-09-10T09:00:00Z", publishedByName: "Leila Haddad", current: true },
+        { version: "2026-03", noticeUrl: "https://meridian.example/privacy-old", publishedAt: "2026-03-02T09:00:00Z", publishedByName: null, current: false },
+      ],
+      toldUnderOlder: 14,
+    });
+    const publish = vi.spyOn(candidatePrivacyApi, "publishNoticeVersion").mockResolvedValue({
+      versions: [{ version: "2026-12", noticeUrl: "https://meridian.example/privacy", publishedAt: "2026-12-01T09:00:00Z", publishedByName: "Leila Haddad", current: true }],
+      toldUnderOlder: 15,
+    });
+    const user = userEvent.setup();
+    renderCard(SAVED);
+
+    expect(await screen.findByText(/14 people were last told under an older version/)).toBeInTheDocument();
+    expect(screen.getByText("2026-03")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Publish a new version" }));
+    await user.type(screen.getByLabelText(/^Version/), "2026-12");
+    await user.click(screen.getByRole("button", { name: "Publish version" }));
+    await waitFor(() => expect(publish).toHaveBeenCalledWith("2026-12", "https://meridian.example/privacy"));
   });
 
   it("locks the mode until the firm's details are saved", () => {

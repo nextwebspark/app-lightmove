@@ -20,7 +20,7 @@ import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A workspace's branding of the Standard template (V270) and the documents a new draft attaches (V272); the defaults
+ * A workspace's branding of the Standard template (V271) and the documents a new draft attaches (V273); the defaults
  * until an admin first saves it.
  */
 @Entity
@@ -57,7 +57,7 @@ public class ReportSettings extends BaseEntity {
     @Column(name = "default_attachments", nullable = false, columnDefinition = "jsonb")
     private List<PersonDocumentCategory> defaultAttachments;
 
-    /** The uploaded template a new report starts in (V274); none is Standard. */
+    /** The uploaded template a new report starts in (V275); none is Standard. */
     @Column(name = "default_template_id")
     private @Nullable UUID defaultTemplateId;
 

@@ -96,7 +96,8 @@ public class OutreachPrivacyService {
         if (person == null || person.getPrivacyNotifiedAt() != null) {
             return;
         }
-        person.recordNotified(sentAt, PrivacyNoticeChannel.OUTREACH_EMAIL);
+        person.recordNotified(sentAt, PrivacyNoticeChannel.OUTREACH_EMAIL,
+                settings.settingsOf(workspaceId).noticeVersion());
         activity.record(person, null, senderUserId, PersonActivityKind.PRIVACY_NOTICE_SENT,
                 PersonActivityDetails.of("channel", PrivacyNoticeChannel.OUTREACH_EMAIL));
         audit.event(ProjectEventType.PERSON_PRIVACY_NOTICE_SENT)

@@ -8,7 +8,6 @@ import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.Getter;
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 /**
@@ -27,7 +26,7 @@ public abstract class BaseEntity {
     @Column(nullable = false, updatable = false)
     private UUID id;
 
-    @CreationTimestamp
+    @ImportAwareCreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

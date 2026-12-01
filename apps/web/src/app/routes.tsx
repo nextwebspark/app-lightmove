@@ -57,6 +57,7 @@ import { SettingsIntegrationsPage } from "../features/settings/pages/SettingsInt
 import { ReportTemplateReviewPage } from "../features/confidentialreports/pages/ReportTemplateReviewPage";
 import { ReportTemplatesPage } from "../features/confidentialreports/pages/ReportTemplatesPage";
 import { StandardBrandingPage } from "../features/confidentialreports/pages/StandardBrandingPage";
+import { SettingsWebhooksPage } from "../features/webhooks/pages/SettingsWebhooksPage";
 import { SettingsDataRetentionPage } from "../features/settings/pages/SettingsDataRetentionPage";
 import { SettingsMeetingsPage } from "../features/settings/pages/SettingsMeetingsPage";
 import { SettingsGeneralPage } from "../features/settings/pages/SettingsGeneralPage";
@@ -217,6 +218,7 @@ export function AppRoutes() {
           <Route path="/settings/candidate-tags" element={<SettingsCandidateTagsPage />} />
           <Route path="/settings/task-presets" element={<SettingsTaskPresetsPage />} />
           <Route path="/settings/integrations" element={<SettingsIntegrationsPage />} />
+          <Route path="/settings/webhooks" element={<SettingsWebhooksPage />} />
           <Route path="/settings/data" element={<SettingsDataRetentionPage />} />
           <Route path="/settings/report-templates" element={<ReportTemplatesPage />} />
           <Route path="/settings/report-templates/standard" element={<StandardBrandingPage />} />

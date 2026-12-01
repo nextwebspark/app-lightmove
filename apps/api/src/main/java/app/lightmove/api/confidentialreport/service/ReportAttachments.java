@@ -34,6 +34,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class ReportAttachments {
 
+    /** Never carried to a client: another report, and the proof a consent was given (#1474). */
+    static final Set<PersonDocumentCategory> NEVER_ATTACHED =
+            Set.of(PersonDocumentCategory.CONFIDENTIAL_REPORT, PersonDocumentCategory.CONSENT_EVIDENCE);
+
     private final PersonDocumentService documents;
     private final ReportSettingsService settings;
     private final PdfConverter converter;
@@ -121,7 +125,7 @@ class ReportAttachments {
 
     private List<FiledDocument> attachableOf(UUID workspaceId, UUID personId) {
         return documents.filedDocumentsOf(workspaceId, personId).stream()
-                .filter(document -> document.category() != PersonDocumentCategory.CONFIDENTIAL_REPORT)
+                .filter(document -> !NEVER_ATTACHED.contains(document.category()))
                 .filter(document -> DocumentFormat.ofContentType(document.latest().contentType())
                         .filter(this::binds).isPresent())
                 .toList();

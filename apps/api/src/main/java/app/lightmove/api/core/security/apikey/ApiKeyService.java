@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -75,7 +76,9 @@ public class ApiKeyService {
         }
 
         MintedApiKey minted = ApiKeySecrets.mint(kind);
-        ApiKey key = keys.save(ApiKey.issued(workspaceId, kind, actorId, request.name().strip(), minted, scopes,
+        String name = request.name().strip();
+        UUID serviceUserId = kind == ApiKeyKind.SERVICE ? users.save(User.serviceAccountFor(name)).getId() : null;
+        ApiKey key = keys.save(ApiKey.issued(workspaceId, kind, actorId, serviceUserId, name, minted, scopes,
                 expiresAt));
 
         audit.event(WorkspaceEventType.API_KEY_CREATED).actor(actorId).workspace(workspaceId)
@@ -144,11 +147,15 @@ public class ApiKeyService {
                 .record();
     }
 
-    /** Deduplicated, in the enum's order, so two keys asking the same thing store the same list. */
+    /**
+     * Deduplicated, in the enum's order, so two keys asking the same thing store the same list; a write brings the
+     * read it implies, so a key never holds a change it cannot read back.
+     */
     private static List<ApiKeyScope> scopesOf(Collection<String> tokens) {
         Set<ApiKeyScope> asked = tokens.stream()
                 .map(token -> ApiValueEnum.require(ApiKeyScope.class, token, "scope"))
-                .collect(Collectors.toSet());
+                .collect(Collectors.toCollection(HashSet::new));
+        Set.copyOf(asked).forEach(scope -> scope.impliedRead().ifPresent(asked::add));
         if (ApiKeyScope.dataScopes().stream().noneMatch(asked::contains)) {
             throw ApiException.of(ErrorCode.API_KEY_READS_NOTHING);
         }

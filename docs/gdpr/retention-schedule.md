@@ -28,7 +28,10 @@ never told, never emailed either way, never met, no call that reached them, no c
 archived, unless they are on a live position, restricted, do not contact or ever kept by an admin (a Keep stands for
 good against a rule that asks nobody); at most `never-contacted-per-run` (500) a pass, with no actor, no suppression
 and an audit line naming the rule. It needs `DATA_PROTECTION_ENABLED` as well as `RETENTION_ENABLED`, and Settings
-states its period (`neverContactedMonths` on the retention read) only while it runs. `WorkspacePurge` (#926,
+states its period (`neverContactedMonths` on the retention read) only while it runs. A person migrated from another
+platform keeps the source's creation date, so for both rules their period runs from the import
+(`app_lm_migration_record.imported_at`, docs/data-migration.md F5): the first load, which a later load of the same record
+never moves, since loading again is no contact. Contact history the migration carried counts as contact. `WorkspacePurge` (#926,
 `lightmove.retention.workspace-purge-interval`) is how a workspace goes: a deleted workspace's members lose access at
 once, and `lightmove.retention.deleted-workspaces-after` (30 days ⚖️) later every row of every table carrying its
 `workspace_id` is deleted — but the audit trail and the billing records, kept by id — with every file under its
@@ -53,18 +56,19 @@ by the consent status of epic #1467. Agreed with counsel; the timers are built b
 #1490. Every other period below still needs counsel's approval before `RETENTION_ENABLED` is turned on
 ([governance-decisions.md](governance-decisions.md) E1).
 
-How they meet the workspace's review period: until #1475 ships, the review period above (24 months ⚖️ by default) is
-the only clock, and it still deletes no one without an admin's review. #1475 replaces that single period with the
-status's own; whether a status timer lists the person for review or deletes them is #1475's to settle with counsel.
-The one rule that already erases without review is Never contacted (#1490), and only where both `RETENTION_ENABLED`
-and `DATA_PROTECTION_ENABLED` are on.
+How they meet the workspace's review period (#1475): in consent mode, with data protection on, each status keeps its
+own clock and the workspace's period stops applying — the latest clock wins, and the person waits under Due for
+deletion once every one has run out and they are on no live position. **A timer lists the person for review; it never
+deletes** (decided 30 Nov 2026, as every other retention rule here waits on an admin; counsel may turn it into an erasure
+later). A workspace that only sends notices keeps its single period. The one rule that erases without review is Never
+contacted (#1490), and only where both `RETENTION_ENABLED` and `DATA_PROTECTION_ENABLED` are on.
 
 | Status | Meaning | Kept for | Built by |
 |---|---|---|---|
-| Grey | no consent: held on legitimate interests | 6 months | #1475 |
+| Grey | no consent: held on legitimate interests; a declined or withdrawn consent returns them here | 6 months from the last activity (asking is not activity) | #1475 |
 | Never contacted | grey, and never told or reached (B2) | 6 months from being added, then erased | #1490 |
-| Light green | consent for one mandate | until the mandate closes, + 12 months | #1475 |
-| Dark green | consent to stay on file | 24 months | #1475 |
+| Light green | consent for one position (#1474) | while the position is open; archiving it starts 12 months, restoring it stops them | #1475 |
+| Dark green | consent to stay on file | to its own date (12, 24 or 36 months, 24 by default) | #1475 |
 | Orange | consent requested, no answer yet. The request lapses unanswered after 30 days and the person is grey again (B8); the 3 months count from the request, so a lapsed request still holds the person until then | 3 months from the request | #1475 |
 | Red | do not contact: an objection or a stop request | no period of its own; never contacted again, and the suppression entry stays until an admin removes it | #924, #1489 |
 
@@ -98,7 +102,7 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_mfa_challenge` | user, challenge hash | a sign-in waiting on its code | 1 day past expiry ⚖️ | expiry, account deletion | `RetentionSweeper` |
 | `app_lm_verification_token` | user, token hash | email verification, password reset | 30 days past expiry ⚖️ | expiry, account deletion | `RetentionSweeper` |
 | `app_lm_refresh_token` | user, IP address, browser line | sessions, stolen-token detection | 30 days past the family's last expiry ⚖️ | expiry, account deletion | `RetentionSweeper` |
-| `app_lm_workspace` | the firm's email domain, company snapshot, the deleting admin's email | the tenant | while the workspace lives; once deleted, 30 days ⚖️, then a tombstone of ids — the admin's email and the firm's name kept on it only until the certificate's email is accepted, a week at most | deletion, then the purge | `WorkspacePurge` |
+| `app_lm_workspace` | the firm's email domain, company snapshot, the deleting admin's email | the tenant | while the workspace lives; once deleted, 30 days ⚖️, then a tombstone of ids — the admin's email and the firm's name kept on it only until the certificate's email is accepted, a week at most | deletion, then the purge; a migration's sandbox goes with its firm's purge | `WorkspacePurge`, `SandboxWorkspacePurge` |
 | `app_lm_workspace_export` | who asked; the zip is a copy of everything | an admin's export of the whole workspace | 7 days after it is built ⚖️ | expiry, workspace purge | `WorkspaceExportExpiry`, `StorageDeletionSweeper` |
 | `app_lm_workspace_purge_certificate` | the deleting admin's id, counts only | proof a workspace's data was deleted | kept with the tombstone ⚖️ | — | — |
 | `app_lm_workspace_member` | user | membership | while a member; the removed row is kept for a rejoin | workspace purge, account deletion | — |
@@ -106,6 +110,10 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_client_representative` | name, email, user | a client's hiring manager | while the client record lives | removed by staff, workspace purge | — |
 | `app_lm_member_availability` | user, working hours | booking pages, send windows | while a member | workspace purge, account deletion | — |
 | `app_lm_api_key` | owner user | public API access | until revoked or expired | revoked, member removed, account deletion | — |
+| `app_lm_former_colleague` | placeholder user (a migrated record's author who never joined) | migration (F3) | with the workspace; the placeholder's name is cleared at its purge, not its deletion, so a restored workspace keeps it | workspace purge | `FormerColleagueWorkspacePurge` |
+| `app_lm_migration` | the Uncava operators who created and uploaded it; the firm's and sandbox's ids, the export's name and size, the check's counts and problem codes (never a value) | running a firm's migration from the platform console (docs/migration-console.md) | while the firm's workspace lives; its tombstone keeps the ids | — | — |
+| `app_lm_migration_part` | sizes and storage keys; each part's bytes are the firm's export, people's data included, stored under the firm's documents | an export uploaded in parts | until the next upload replaces it, or the firm's workspace is purged | next upload, workspace purge | `WorkspacePurge` (the `ws/{id}/` prefix) |
+| `app_lm_migration_staged_record` | the firm's export, every record as the source system held it, people's data included | staging a checked export to load (M3); a record with no home yet waits as deferred | until the next upload replaces it, or the firm's workspace is purged; 30 days after the migration goes live once go-live ships (Phase 2, docs/data-migration.md) ⚖️ | next upload, workspace purge | `WorkspacePurge` |
 | `app_lm_oauth_authorization` | user, token hashes | AI-app connections (MCP) | while the grant lives | disconnected, refresh replayed, password change, account deletion | — |
 | `app_lm_mailbox_authorization` | user | a mailbox connect in flight | until the connect completes | completion, account deletion | — |
 | `app_lm_mailbox_connection` | user, address, sealed refresh token | sending from the consultant's own mailbox | while connected | disconnected, workspace purge, account deletion | — |
@@ -119,9 +127,10 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_person_document` | person, CV and references | the team's record | with the person | erasure, removal | cascade |
 | `app_lm_person_document_version` | person, file metadata | each file of a document | with the person | erasure, removal | cascade, `StorageDeletionSweeper` |
 | `app_lm_person_activity` | person, who did what | the timeline | with the person | erasure | cascade |
+| `app_lm_migration_record` | person, source system ids and dates | migration re-runs and deltas (F1); a migrated person's retention period runs from `imported_at` (F5) | with the person | erasure | cascade |
 | `app_lm_person_privacy_link` | person, who sent a notice or an outreach email, when, when a stop link was used; the link's token as a hash | the person's privacy notices (#923), each outreach email's stop link (#924), consent requests and the link to change an answer (#1267), and the page they open | with the person | erasure | cascade |
-| `app_lm_person_consent` | person, each purpose asked about, who asked, the answer, when, until when, the sentence answered | the person's consents per purpose (#1267); a keep-on-file consent in force holds them out of the retention review | with the person | erasure | cascade |
-| `app_lm_person_consent_event` | person, each request, answer, record by hand and expiry, who acted, the sentence shown | the append-only proof of what was asked and answered (#1267) | with the person | erasure | cascade |
+| `app_lm_person_consent` | person, each purpose asked about (a position consent per position, #1474), who asked, the answer, when to the minute, how it came, its evidence (one of the person's documents or their words), the notice version they had, until when, the sentence answered | the person's consents per purpose (#1267); a keep-on-file consent in force holds them out of the retention review | with the person | erasure | cascade |
+| `app_lm_person_consent_event` | person, each request, answer, record by hand and expiry, who acted, how it came, its evidence, the notice version, the sentence shown | the append-only proof of what was asked and answered (#1267, #1474) | with the person | erasure | cascade |
 | `app_lm_person_meeting` | person, consultant, call times | calls with the executive | with the person | erasure, calendar change | cascade |
 | `app_lm_project_candidate` | person on a position, frozen V91 copy | the mapping | with the person or the position | erasure, unmapping | cascade |
 | `app_lm_candidate_contact` | frozen V54 copy of contacts | none: frozen for #606 | with the mapping | erasure, #606 cleanup | cascade |
@@ -130,6 +139,7 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_confidential_report` | person on a position, the draft's values (contact, nationality, career, evaluation) and their sources, who asked, the file names of the documents its PDF carries | the confidential report's draft and job; the created report is a person document | with the person and the mapping; a draft until it is created or discarded, or 30 days unchanged | erasure, unmapping, discard, `ConfidentialReportDraftExpiry` (`confidential-report-drafts-after`, 30d ⚖️) | cascade, or deleted on discard; an expired draft goes with its row, or alone where the report was created |
 | `app_lm_report_template` | who uploaded it, its name | a firm's own confidential report template (no person) | until an admin deletes it, or with the workspace | deletion, workspace purge | deleted |
 | `app_lm_report_template_version` | who asked for it to be read, the file's name; the cleaned file and its tagged copy in the bucket (an earlier candidate's details cleaned out of its properties, comments, tracked changes, thumbnail and variables) | a template's file as read and tagged; a file replaced stays as an earlier version, unread by any route | with its template: earlier versions are not deleted when a file is replaced | deletion, workspace purge | cascade, its files deleted after |
+| `app_lm_candidate_assessment_ai_decision` | what the AI drafted on the assessment against what the team kept: scores, evidence text, sources cited, who decided (an id) | the AI decisions log, staff-only (#1469, counsel C5) | with the scorecard | erasure, unmapping | cascade |
 | `app_lm_ranking_scenario` | who saved it, the team's rationale | the position's ranking scenario (no person) | with the position | position or workspace deleted | cascade |
 | `app_lm_dashboard` | who made it, its name | a member's custom dashboard (the charts chosen; no figures, no person) | with its owner and its position or workspace | owner's account, position or workspace deleted | cascade |
 | `app_lm_home_layout` | whose Home it is | a member's old Home layout per workspace, no longer read and dropped by a later migration (sections and charts chosen, Needs you groups; no figures, no other person) | with its member | account or workspace deleted, or reset to the default | cascade, or deleted on reset |
@@ -156,6 +166,8 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_credit_hold` | user, person | a paid find in flight | with the ledger | — | — |
 | `app_lm_credit_entry` | user, person | the contact-credit ledger, append-only | statutory ⚖️; financial record | — | none: append-only (#256) |
 | `app_lm_audit_event` | actor, ids, IP address, browser line; never a name or contact in its details (#927) | the security audit trail | 12 months, then deleted (E2, recommended) | age | none until #256; then #921 |
+| `app_lm_workspace_privacy_email_template` | the admin who last edited it; the firm's own words, no person's data | the firm's own wording for its consent renewal email (#1477) | while the workspace exists; deleted by Reset | workspace purge, reset | `WorkspacePurge` |
+| `app_lm_workspace_privacy_notice_version` | the admin who published each version | which version of the firm's notice every telling and answer was given under (#1474) | while the workspace exists | workspace purge | `WorkspacePurge` |
 | `app_lm_workspace_candidate_privacy` | the firm's privacy contact address, the admin who last changed it | the firm as controller in every privacy notice (#923), and its consent mode and purposes (#1267) | while the workspace exists | workspace purge, an admin clearing it | `WorkspacePurge` |
 | `app_lm_workspace_suppression` | one-way hashes only | who no door may file again | until an admin removes the entry | removal | — |
 | `app_lm_vendor_person` | an executive's vendor record | the people cache, shared by every workspace | `lightmove.enrichment.people-cache-ttl` (30 days) | age, erasure | `RetentionSweeper` |

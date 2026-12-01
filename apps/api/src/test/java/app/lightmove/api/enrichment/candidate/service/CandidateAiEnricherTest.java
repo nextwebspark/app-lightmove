@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.lightmove.api.TestLlmCallPolicy;
 import app.lightmove.api.candidate.constant.BackgroundField;
-import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.candidate.model.CandidateCareerEntry;
 import app.lightmove.api.candidate.model.CandidateDossier;
 import app.lightmove.api.candidate.model.InferredBackground;
@@ -27,7 +26,7 @@ class CandidateAiEnricherTest {
     private static final Set<BackgroundField> ALL_MISSING = EnumSet.allOf(BackgroundField.class);
 
     private static final String FULL_ANSWER = """
-            {"gender":"Female","yearsExperience":14,"seniority":"N-1"}""";
+            {"yearsExperience":14,"seniority":"N-1"}""";
 
     @Test
     @DisplayName("an answer maps to canonical background, asked as JSON without web search")
@@ -36,7 +35,7 @@ class CandidateAiEnricherTest {
 
         InferredBackground inferred = enricherOver(model).infer(dossier(ALL_MISSING)).orElseThrow();
 
-        assertThat(inferred).isEqualTo(new InferredBackground(Gender.FEMALE, 14, Seniority.N_MINUS_1));
+        assertThat(inferred).isEqualTo(new InferredBackground(14, Seniority.N_MINUS_1));
         GoogleGenAiChatOptions options = (GoogleGenAiChatOptions) model.options.getLast();
         assertThat(options.getGoogleSearchRetrieval()).isNotEqualTo(true);
         assertThat(options.getResponseMimeType()).isEqualTo("application/json");
@@ -49,7 +48,7 @@ class CandidateAiEnricherTest {
     @DisplayName("an implausible figure or unknown level is dropped, and only missing background is answered")
     void outOfRangeAndPresentFieldsAreDropped() {
         InferredBackground inferred = enricherOver(new RecordingChatModel("""
-                {"gender":"male","yearsExperience":75,"seniority":"Chief"}"""))
+                {"yearsExperience":75,"seniority":"Chief"}"""))
                 .infer(dossier(EnumSet.of(BackgroundField.SENIORITY, BackgroundField.YEARS_EXPERIENCE)))
                 .orElseThrow();
 
@@ -57,29 +56,29 @@ class CandidateAiEnricherTest {
     }
 
     @Test
-    @DisplayName("a field the workspace has switched off is neither asked nor kept from the answer (#922)")
+    @DisplayName("a field not asked is neither listed nor kept from the answer")
     void anUnaskedFieldIsNeitherListedNorKept() {
         RecordingChatModel model = new RecordingChatModel(FULL_ANSWER);
 
         InferredBackground inferred = enricherOver(model)
-                .infer(dossier(ALL_MISSING), MaterialText.NONE,
-                        EnumSet.of(BackgroundField.YEARS_EXPERIENCE, BackgroundField.SENIORITY))
+                .infer(dossier(ALL_MISSING), MaterialText.NONE, EnumSet.of(BackgroundField.SENIORITY))
                 .orElseThrow();
 
-        assertThat(inferred).isEqualTo(new InferredBackground(null, 14, Seniority.N_MINUS_1));
-        assertThat(model.prompts.getLast()).contains("Background fields still to propose: yearsExperience, seniority")
-                .doesNotContain("propose: gender");
+        assertThat(inferred).isEqualTo(new InferredBackground(null, Seniority.N_MINUS_1));
+        assertThat(model.prompts.getLast()).contains("Background fields still to propose: seniority");
     }
 
     @Test
-    @DisplayName("nationality is never asked of this call — the classifier answers it")
-    void nationalityIsNotAsked() {
-        RecordingChatModel model = new RecordingChatModel(FULL_ANSWER);
+    @DisplayName("neither a gender nor a nationality is ever asked of the model, whatever its answer carries (#1468)")
+    void noDemographicIsAsked() {
+        RecordingChatModel model = new RecordingChatModel("""
+                {"gender":"female","nationality":"Emirati","yearsExperience":14,"seniority":"N-1"}""");
 
-        enricherOver(model).infer(dossier(EnumSet.of(BackgroundField.NATIONALITY))).orElseThrow();
+        InferredBackground inferred = enricherOver(model).infer(dossier(ALL_MISSING)).orElseThrow();
 
-        assertThat(model.prompts.getLast()).contains("Background fields still to propose: none")
-                .doesNotContain("Western expat");
+        assertThat(inferred).isEqualTo(new InferredBackground(14, Seniority.N_MINUS_1));
+        assertThat(model.prompts.getLast()).doesNotContainIgnoringCase("gender")
+                .doesNotContainIgnoringCase("nationality");
     }
 
     @Test

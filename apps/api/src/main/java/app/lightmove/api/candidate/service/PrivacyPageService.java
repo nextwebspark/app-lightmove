@@ -18,6 +18,8 @@ import app.lightmove.api.candidate.model.ConsentAnswered;
 import app.lightmove.api.candidate.model.ConsentConfirmationQueued;
 import app.lightmove.api.candidate.model.MintedPrivacyLink;
 import app.lightmove.api.candidate.model.Person;
+import app.lightmove.api.candidate.model.ConsentClocks;
+import app.lightmove.api.candidate.model.ConsentProof;
 import app.lightmove.api.candidate.model.PersonConsent;
 import app.lightmove.api.candidate.model.PersonOptedOut;
 import app.lightmove.api.candidate.model.PersonPrivacyRequested;
@@ -195,8 +197,8 @@ public class PrivacyPageService {
                     throw ApiException.of(ErrorCode.NOT_FOUND);
                 }
                 ConsentStatus status = answerOf(link.purpose(), answer.answer());
-                Instant validUntil = validUntilOf(consent, status, firm, now);
-                if (!recordAnswer(link, person, consent, status, validUntil, now, request)) {
+                Instant validUntil = validUntilOf(consent, status, firm, now, consents);
+                if (!recordAnswer(link, person, consent, status, validUntil, firm.noticeVersion(), now, request)) {
                     continue;
                 }
                 asker = asker != null ? asker : consent.requestedBy();
@@ -240,11 +242,12 @@ public class PrivacyPageService {
     }
 
     private boolean recordAnswer(PrivacyLink link, Person person, PersonConsent consent, ConsentStatus status,
-                                 Instant validUntil, Instant now, HttpServletRequest request) {
+                                 Instant validUntil, String noticeVersion, Instant now, HttpServletRequest request) {
         boolean renewalDeclined = status == ConsentStatus.DECLINED && consent.isLiveAt(now);
-        boolean changed = status == ConsentStatus.WITHDRAWN ? consents.withdraw(consent.id(), person.getId(), now)
+        boolean changed = status == ConsentStatus.WITHDRAWN
+                ? consents.withdraw(consent.id(), person.getId(), now, noticeVersion)
                 : renewalDeclined ? consents.closeRenewal(consent.id(), link.id(), now)
-                : consents.answer(consent.id(), link.id(), status, now, validUntil);
+                : consents.answer(consent.id(), link.id(), status, now, validUntil, noticeVersion);
         if (!changed) {
             return false;
         }
@@ -255,7 +258,8 @@ public class PrivacyPageService {
         consents.appendEvent(link.workspaceId(), person.getId(), consent.id(), ConsentEventAction.ANSWERED, status,
                 ConsentEventVia.PAGE, link.id(), null,
                 answeredRequest ? consent.requestWordingVersion() : consent.wordingVersion(),
-                answeredRequest ? consent.requestWording() : consent.wording(), now);
+                answeredRequest ? consent.requestWording() : consent.wording(), now,
+                ConsentProof.onTheirPage(noticeVersion));
         activity.record(person, consent.projectId(), null, PersonActivityKind.CONSENT_ANSWERED,
                 PersonActivityDetails.of("purpose", consent.purpose().value()).and("status", status.value())
                         .and("via", "page"));
@@ -269,7 +273,12 @@ public class PrivacyPageService {
 
     /** How long a yes lasts is what the request said when it was sent, never what the settings say today. */
     private static Instant validUntilOf(PersonConsent consent, ConsentStatus status, CandidatePrivacySettings firm,
-                                        Instant now) {
+                                        Instant now, PersonConsentStore consents) {
+        if (status == ConsentStatus.GIVEN && consent.purpose() == ConsentPurpose.MANDATE) {
+            // Answered after the position closed: it ends twelve months from the close, never open-ended (#1475).
+            Instant closedAt = consents.archivedAtOf(consent.projectId());
+            return closedAt == null ? null : ConsentClocks.afterPositionCloses(closedAt);
+        }
         if (status != ConsentStatus.GIVEN || consent.purpose() != ConsentPurpose.KEEP_ON_FILE) {
             return null;
         }
@@ -424,7 +433,8 @@ public class PrivacyPageService {
                 || !person.expectations().isUnknown()) {
             categories.add("compensation");
         }
-        if (person.getNationality() != null || person.getGender() != null || person.getYearsExperience() != null) {
+        if (person.getLocalNational() != null || person.getNationality() != null || person.getGender() != null
+                || person.getYearsExperience() != null) {
             categories.add("background");
         }
         MapSqlParameterSource byPerson = new MapSqlParameterSource("personId", person.getId());

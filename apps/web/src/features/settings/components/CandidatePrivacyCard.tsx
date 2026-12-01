@@ -12,10 +12,13 @@ import type {
   CandidatePrivacySettings,
   CandidatePrivacySettingsChange,
   KeepOnFileMonths,
+  PrivacyJurisdiction,
 } from "../../candidates/api/candidatePrivacyApi";
 import type { LawfulBasis } from "../../candidates/api/types";
 import { LAWFUL_BASES } from "../../candidates/lib/candidatePrivacy";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { NoticeVersionsBlock } from "./NoticeVersionsBlock";
+import { RenewalEmailBlock } from "./RenewalEmailBlock";
 
 type Errors = Partial<Record<"privacyContactEmail" | "noticeUrl" | "renewalDaysBefore", string>>;
 
@@ -26,25 +29,39 @@ const MODES = [
 
 const KEEP_MONTHS: readonly KeepOnFileMonths[] = [12, 24, 36];
 
+const JURISDICTIONS: readonly { value: PrivacyJurisdiction; label: string }[] = [
+  { value: "uae", label: "United Arab Emirates (onshore)" },
+  { value: "uae_difc", label: "UAE: Dubai International Financial Centre" },
+  { value: "uae_adgm", label: "UAE: Abu Dhabi Global Market" },
+  { value: "eu", label: "European Union" },
+  { value: "uk", label: "United Kingdom" },
+  { value: "ksa", label: "Saudi Arabia" },
+  { value: "qatar", label: "Qatar" },
+  { value: "other", label: "Somewhere else" },
+];
+
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const HTTPS_LINK = /^https:\/\/\S+\.\S+/i;
 
+/** What the card holds; a jurisdiction held in consent mode is drawn in it even should the row say otherwise. */
 function draftOf(saved: CandidatePrivacySettings): CandidatePrivacySettingsChange {
   return {
     controllerName: saved.controllerName ?? "",
     privacyContactEmail: saved.privacyContactEmail ?? "",
     noticeUrl: saved.noticeUrl ?? "",
     defaultLawfulBasis: saved.defaultLawfulBasis,
-    privacyMode: saved.privacyMode,
+    privacyMode: saved.consentRequired ? "consent" : saved.privacyMode,
     keepOnFile: saved.keepOnFile,
     keepOnFileMonths: saved.keepOnFileMonths,
     shareWithClient: saved.shareWithClient,
     marketing: saved.marketing,
     renewalDaysBefore: saved.renewalDaysBefore,
+    jurisdiction: saved.jurisdiction,
   };
 }
 
-function modeHintOf(locked: boolean, mode: CandidatePrivacyMode): string {
+function modeHintOf(locked: boolean, required: boolean, mode: CandidatePrivacyMode): string {
+  if (required) return "Your jurisdiction asks for consent. The uses below are what candidates are asked to agree to.";
   if (locked) return "Save your firm's name, privacy contact and notice link to choose a mode.";
   return mode === "consent"
     ? "Candidates are told you hold their details, and can be asked to agree to the uses below, one at a time."
@@ -90,7 +107,8 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     onError: (error) => toast.error(messageFor(error)),
   });
   const save = useMutation({
-    mutationFn: () => candidatePrivacyApi.putCandidatePrivacy(draft),
+    // The mode drawn, not the draft's: a locked control must never send what it does not show.
+    mutationFn: () => candidatePrivacyApi.putCandidatePrivacy({ ...draft, privacyMode: mode }),
     onSuccess: (next) => {
       queryClient.setQueryData(candidatePrivacyApi.CANDIDATE_PRIVACY_KEY, next);
       setDraft(draftOf(next));
@@ -114,8 +132,20 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
-  const modeLocked = !saved.readyForNotices;
-  const mode = modeLocked ? "notices" : draft.privacyMode;
+  // B13: a jurisdiction that requires consent holds the mode, whether or not the details are saved yet. The default
+  // basis stays the firm's own: consent mode asks people, it never tells them their details rest on a consent.
+  const consentRequired = draft.jurisdiction !== null && saved.consentRequiredJurisdictions.includes(draft.jurisdiction);
+  const modeLocked = !saved.readyForNotices || consentRequired;
+  const mode = consentRequired ? "consent" : modeLocked ? "notices" : draft.privacyMode;
+  const handleJurisdiction = (next: PrivacyJurisdiction) => {
+    const requires = saved.consentRequiredJurisdictions.includes(next);
+    setDraft((current) => ({
+      ...current,
+      jurisdiction: next,
+      // Leaving a held jurisdiction with no details saved falls back to notices, the only mode it can save.
+      privacyMode: requires ? "consent" : saved.readyForNotices ? current.privacyMode : "notices",
+    }));
+  };
   const purposes = [
     {
       key: "keepOnFile",
@@ -150,6 +180,32 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         What the people you hold are told about who keeps their data, and why.
       </p>
       <div className="mt-3.5 max-w-[560px]">
+        <Field
+          label="Jurisdiction"
+          hint={
+            consentRequired
+              ? "Consent requests stay on in this jurisdiction, until counsel confirms otherwise."
+              : "Where your firm is regulated. A UAE jurisdiction requires consent requests."
+          }
+        >
+          <Select
+            density="compact"
+            className="w-auto"
+            value={draft.jurisdiction ?? ""}
+            onChange={(event) => handleJurisdiction(event.target.value as PrivacyJurisdiction)}
+          >
+            {draft.jurisdiction === null && (
+              <option value="" disabled>
+                Choose where you're regulated
+              </option>
+            )}
+            {JURISDICTIONS.map((jurisdiction) => (
+              <option key={jurisdiction.value} value={jurisdiction.value}>
+                {jurisdiction.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
         <Field label="Firm's legal name" hint="Named as the controller in every privacy notice and outreach email.">
           <Input
             value={draft.controllerName}
@@ -171,17 +227,23 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         <Field
           label="Privacy notice link"
           error={errors.noticeUrl}
-          hint="Your firm's own privacy notice. Every notice and outreach email links to it."
+          hint={
+            saved.noticeVersion
+              ? `The link of version ${saved.noticeVersion}. To change it, publish a new version below.`
+              : "Your firm's own privacy notice. Every notice and outreach email links to it."
+          }
         >
           <Input
             type="url"
             value={draft.noticeUrl}
             maxLength={2048}
+            readOnly={!!saved.noticeVersion}
             placeholder="https://yourfirm.com/privacy"
             invalid={!!errors.noticeUrl}
             onChange={(event) => set("noticeUrl", event.target.value)}
           />
         </Field>
+        <NoticeVersionsBlock defaultUrl={saved.noticeUrl ?? ""} />
         <Field
           label="Default lawful basis"
           hint="Recorded for every candidate unless someone records another basis on them."
@@ -210,8 +272,10 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
               onChange={(next) => set("privacyMode", next)}
             />
           </fieldset>
-          <p className={cn("mt-1.5 font-mono text-meta", modeLocked ? "text-u-signal" : "text-u-text3")}>
-            {modeHintOf(modeLocked, mode)}
+          <p
+            className={cn("mt-1.5 font-mono text-meta", modeLocked && !consentRequired ? "text-u-signal" : "text-u-text3")}
+          >
+            {modeHintOf(modeLocked, consentRequired, mode)}
           </p>
         </div>
       </div>
@@ -280,6 +344,9 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
               {errors.renewalDaysBefore ?? renewalHintOf(draft.renewalDaysBefore)}
             </p>
           </div>
+          {saved.readyForNotices && (
+            <RenewalEmailBlock firmName={saved.controllerName ?? ""} keepOnFileMonths={draft.keepOnFileMonths} />
+          )}
           {saved.privacyMode === "consent" && (
             <div className="mt-3.5 flex flex-wrap items-center gap-3">
               <Button

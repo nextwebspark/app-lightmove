@@ -3,7 +3,9 @@ package app.lightmove.api.publicapi.service;
 import app.lightmove.api.candidate.dto.CandidateListCriteria;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.CandidatesResponse;
+import app.lightmove.api.candidate.model.PersonDemographics;
 import app.lightmove.api.candidate.service.CandidateService;
+import app.lightmove.api.candidate.service.PersonBackgroundService;
 import app.lightmove.api.core.config.CompanyListSettings;
 import app.lightmove.api.core.config.ExportSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
@@ -35,6 +37,7 @@ import app.lightmove.api.triagecompany.dto.TriageCompanyListCriteria;
 import app.lightmove.api.triagecompany.dto.TriageCountsDto;
 import app.lightmove.api.triagecompany.model.TriageCompanyFilters;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -42,6 +45,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -58,6 +62,7 @@ public class PublicReadService {
     private final ProjectAccess projectAccess;
     private final TriageCompanyReadService companies;
     private final CandidateService candidates;
+    private final PersonBackgroundService backgrounds;
     private final StagePairingService pairing;
     private final LightMoveProperties properties;
 
@@ -121,9 +126,10 @@ public class PublicReadService {
                 null, page, pageSize), audience);
         boolean withContacts = reader.holds(ApiKeyScope.CANDIDATE_CONTACTS_READ);
         boolean withCompensation = reader.holds(ApiKeyScope.CANDIDATE_COMPENSATION_READ);
-        boolean withDemographics = reader.holds(ApiKeyScope.CANDIDATE_DEMOGRAPHICS_READ);
+        Map<UUID, PersonDemographics> demographics = demographicsOf(reader, projectId, found.candidates());
         List<PublicCandidate> rows = found.candidates().stream()
-                .map(candidate -> PublicCandidate.of(candidate, withContacts, withCompensation, withDemographics))
+                .map(candidate -> PublicCandidate.of(candidate, withContacts, withCompensation,
+                        demographics.get(candidate.id())))
                 .toList();
         return new PublicPage<>(rows, found.page(), found.size(), found.totalCount());
     }
@@ -149,11 +155,17 @@ public class PublicReadService {
     }
 
     public PublicCandidate candidate(PublicReader reader, UUID projectId, UUID candidateId) {
-        return PublicCandidate.of(candidates.get(reader.workspaceId(), projectId, candidateId,
-                        audienceOf(reader, projectId)),
+        CandidateResponse candidate = candidates.get(reader.workspaceId(), projectId, candidateId,
+                audienceOf(reader, projectId));
+        return PublicCandidate.of(candidate,
                 reader.holds(ApiKeyScope.CANDIDATE_CONTACTS_READ),
                 reader.holds(ApiKeyScope.CANDIDATE_COMPENSATION_READ),
-                reader.holds(ApiKeyScope.CANDIDATE_DEMOGRAPHICS_READ));
+                demographicsOf(reader, projectId, List.of(candidate)).get(candidate.id()));
+    }
+
+    /** The executive's row version, the ETag a removal names in {@code If-Match}. */
+    public long candidateVersion(PublicReader reader, UUID projectId, UUID candidateId) {
+        return candidates.versionOf(reader.workspaceId(), projectId, candidateId);
     }
 
     /** The company, and its executives only for a reader who may read executives. */
@@ -182,14 +194,26 @@ public class PublicReadService {
 
         boolean withContacts = reader.holds(ApiKeyScope.CANDIDATE_CONTACTS_READ);
         boolean withCompensation = reader.holds(ApiKeyScope.CANDIDATE_COMPENSATION_READ);
-        boolean withDemographics = reader.holds(ApiKeyScope.CANDIDATE_DEMOGRAPHICS_READ);
-        Function<CandidateResponse, PublicCandidate> toPublic =
-                candidate -> PublicCandidate.of(candidate, withContacts, withCompensation, withDemographics);
+        Map<UUID, PersonDemographics> demographics = demographicsOf(reader, projectId, Stream.concat(
+                paired.companies().companies().stream().flatMap(company -> paired.peopleAt(company.id()).stream()),
+                paired.unassigned().stream()).toList());
+        Function<CandidateResponse, PublicCandidate> toPublic = candidate ->
+                PublicCandidate.of(candidate, withContacts, withCompensation, demographics.get(candidate.id()));
         List<PublicUniverseCompany> rows = paired.companies().companies().stream()
                 .map(company -> new PublicUniverseCompany(PublicCompany.of(company),
                         paired.peopleAt(company.id()).stream().map(toPublic).toList()))
                 .toList();
         return new PublicUniverse(status.value(), rows, paired.unassigned().stream().map(toPublic).toList());
+    }
+
+    /** The team's record of each, read only for a reader holding {@code candidates.demographics:read}. */
+    private Map<UUID, PersonDemographics> demographicsOf(PublicReader reader, UUID projectId,
+                                                         Collection<CandidateResponse> rows) {
+        if (!reader.holds(ApiKeyScope.CANDIDATE_DEMOGRAPHICS_READ) || rows.isEmpty()) {
+            return Map.of();
+        }
+        return backgrounds.confirmedOf(reader.workspaceId(), projectId,
+                rows.stream().map(CandidateResponse::id).toList());
     }
 
     private static void refuseIfPast(String what, long total, int cap) {

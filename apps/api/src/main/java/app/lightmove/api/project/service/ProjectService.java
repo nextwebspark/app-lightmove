@@ -33,6 +33,8 @@ import app.lightmove.api.project.model.PendingRepresentativeAttachment;
 import app.lightmove.api.project.model.PositionVisibility;
 import app.lightmove.api.project.model.Project;
 import app.lightmove.api.project.model.ProjectArchived;
+import app.lightmove.api.project.model.ProjectRestored;
+import app.lightmove.api.project.model.ProjectCreated;
 import app.lightmove.api.project.model.ProjectMember;
 import app.lightmove.api.project.model.ProjectTimeline;
 import app.lightmove.api.project.repository.ClientRepository;
@@ -43,6 +45,7 @@ import app.lightmove.api.project.repository.ProjectRepository;
 import app.lightmove.api.workspace.model.WorkspaceMember;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -203,6 +206,7 @@ public class ProjectService {
                 .detail("position", project.getPositionTitle())
                 .detail("type", project.getProjectType().name())
                 .record();
+        events.publishEvent(new ProjectCreated(workspaceId, project.getId(), project.getPositionTitle(), userId));
 
         return responseFor(workspaceId, project, ProjectAudience.STAFF);
     }
@@ -243,8 +247,9 @@ public class ProjectService {
         if (!ConfirmationName.matches(project.getPositionTitle(), confirmName)) {
             throw ApiException.of(ErrorCode.ARCHIVE_NAME_MISMATCH);
         }
-        if (project.archive(userId, clock.instant())) {
-            events.publishEvent(new ProjectArchived(workspaceId, projectId, userId));
+        Instant archivedAt = clock.instant();
+        if (project.archive(userId, archivedAt)) {
+            events.publishEvent(new ProjectArchived(workspaceId, projectId, userId, archivedAt));
             log.info("User {} archived project {} in workspace {}", userId, projectId, workspaceId);
             audit.projectEvent(ProjectEventType.PROJECT_ARCHIVED, userId, workspaceId, projectId, httpRequest)
                     .detail("position", project.getPositionTitle())
@@ -262,6 +267,7 @@ public class ProjectService {
             requireLiveClient(project.getClientId(), workspaceId);
         }
         if (project.restore()) {
+            events.publishEvent(new ProjectRestored(workspaceId, projectId, userId));
             log.info("User {} restored project {} in workspace {}", userId, projectId, workspaceId);
             audit.projectEvent(ProjectEventType.PROJECT_RESTORED, userId, workspaceId, projectId, httpRequest)
                     .detail("position", project.getPositionTitle())

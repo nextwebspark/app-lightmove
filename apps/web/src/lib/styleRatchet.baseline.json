@@ -383,7 +383,7 @@
     "arbitraryRadius": 1
   },
   "features/reports/components/GenderPyramid.tsx": {
-    "arbitraryText": 7
+    "arbitraryText": 6
   },
   "features/reports/components/HubMapPanel.tsx": {
     "arbitraryRadius": 1
