@@ -77,4 +77,4 @@ REVOKE ALL ON FUNCTION app_lm_workspaces_with_confidential_reports_due(timestamp
 -- A created report is one of the person's documents, filed under its own category.
 ALTER TABLE app_lm_person_document DROP CONSTRAINT app_lm_person_document_category_chk;
 ALTER TABLE app_lm_person_document ADD CONSTRAINT app_lm_person_document_category_chk
-    CHECK (category IN ('CV', 'COVER_LETTER', 'REFERENCE', 'CERTIFICATE', 'ASSESSMENT', 'OTHER', 'CONFIDENTIAL_REPORT'));
+    CHECK (category IN ('CV', 'COVER_LETTER', 'REFERENCE', 'CERTIFICATE', 'ASSESSMENT', 'CONSENT_EVIDENCE', 'OTHER', 'CONFIDENTIAL_REPORT'));

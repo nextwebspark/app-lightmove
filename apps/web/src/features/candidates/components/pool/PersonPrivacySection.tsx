@@ -2,13 +2,21 @@ import { useMutation } from "@tanstack/react-query";
 import { Icon, ICONS } from "../../../../components/layout/Icon";
 import { Button, Select, useToast } from "../../../../components/ui";
 import { cn } from "../../../../lib/cn";
-import { formatInstantDate, formatInstantDateTime } from "../../../../lib/datetime";
+import { formatInstantDate, formatInstantDateTime, formatInstantTime } from "../../../../lib/datetime";
 import { messageFor } from "../../../../lib/errorCodes";
 import type { CandidatePrivacySettings } from "../../api/candidatePrivacyApi";
 import * as poolApi from "../../api/poolApi";
-import type { LawfulBasis, PersonConsent, PersonRecord } from "../../api/types";
+import type { ConsentStanding, LawfulBasis, PersonConsent, PersonRecord } from "../../api/types";
 import { LAWFUL_BASES, lawfulBasisLabel, noticeChannelLabel } from "../../lib/candidatePrivacy";
-import { type ConsentTone, consentRowOf, PERSONAL_PURPOSES, type PersonalPurpose } from "../../lib/consentPreview";
+import {
+  type ConsentTone,
+  consentProofOf,
+  consentRowOf,
+  PERSONAL_PURPOSES,
+  type PersonalPurpose,
+} from "../../lib/consentPreview";
+import { standingLineOf } from "../../lib/consentStanding";
+import { ConsentStandingChip } from "../consent/ConsentStandingChip";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
 
 const DEFAULT = "default";
@@ -30,17 +38,18 @@ function rowPurposesOf(firm: CandidatePrivacySettings, consents: PersonConsent[]
 }
 
 /**
- * The share-with-client rows (#1267 phase 3): a position this person was asked about, or one they are on while the
- * workspace asks for consent to share.
+ * The per-position rows: a share with the client (#1267 phase 3) or a consent for the position (#1474) — a position this
+ * person was asked about or answered for, or, while the workspace asks it, one they are on.
  */
-function shareRowsOf(
-  firm: CandidatePrivacySettings,
+function positionRowsOf(
+  purpose: "share_with_client" | "mandate",
+  offered: boolean,
   person: PersonRecord,
 ): { projectId: string; title: string; consent: PersonConsent | null }[] {
   const titles = new Map(person.positions.map((position) => [position.projectId, position.positionTitle ?? "Position"]));
-  const asked = person.privacy.consents.filter((consent) => consent.purpose === "share_with_client" && consent.projectId);
+  const asked = person.privacy.consents.filter((consent) => consent.purpose === purpose && consent.projectId);
   const projectIds = new Set(asked.map((consent) => consent.projectId as string));
-  if (firm.shareWithClient) person.positions.forEach((position) => projectIds.add(position.projectId));
+  if (offered) person.positions.forEach((position) => projectIds.add(position.projectId));
   return [...projectIds].map((projectId) => ({
     projectId,
     title: titles.get(projectId) ?? "Position",
@@ -84,6 +93,7 @@ export function PersonPrivacySection({
   });
 
   const notified = !!privacy.notifiedAt;
+  const proofTime = (instant: string) => `${formatInstantDate(instant) ?? ""} ${formatInstantTime(instant) ?? ""}`.trim();
 
   return (
     <section aria-label="Privacy" className="mb-4 flex gap-3 rounded-u-card border border-u-border bg-u-raised p-3">
@@ -131,7 +141,11 @@ export function PersonPrivacySection({
           </span>
           <span className="font-mono text-meta text-u-text3">
             {notified && privacy.noticeChannel
-              ? `${formatInstantDate(privacy.notifiedAt)} · ${noticeChannelLabel(privacy.noticeChannel)}`
+              ? `${formatInstantDate(privacy.notifiedAt)} · ${noticeChannelLabel(privacy.noticeChannel)}${
+                  privacy.noticeVersion
+                    ? ` · notice ${privacy.noticeVersion}${privacy.currentNoticeVersion && privacy.noticeVersion !== privacy.currentNoticeVersion ? " (older)" : ""}`
+                    : ""
+                }`
               : `On file since ${formatInstantDate(person.addedAt)}`}
           </span>
         </div>
@@ -149,21 +163,25 @@ export function PersonPrivacySection({
         {consentFirm && (
           <div aria-label="Consent" role="group" className="mt-3 border-t border-u-border pt-2.5">
             <div className="type-label mb-1 text-u-text3">Consent</div>
+            {privacy.standing && <StandingLine standing={privacy.standing} />}
             {privacy.consentWarning && (
               <p role="note" className="my-1.5 rounded-u-chip bg-u-signal-tint px-2 py-1.5 text-note text-u-text2">
-                <b className="text-u-signal">No consent recorded.</b> Their lawful basis is Consent, but they haven&apos;t
-                given any. Nothing is blocked: ask them, or record another basis.
+                <b className="text-u-signal">No consent recorded.</b> Their lawful basis is Consent, but no consent to
+                keep them on file or for a position is in force. Nothing is blocked: ask them, record their answer, or
+                record another basis.
               </p>
             )}
             <ul className="flex flex-col">
               {rowPurposesOf(consentFirm, privacy.consents).map((purpose) => {
                 const consent = privacy.consents.find((held) => held.purpose === purpose && !held.projectId) ?? null;
                 const row = consentRowOf(purpose, consent, (instant) => formatInstantDate(instant) ?? "");
+                const proof = consentProofOf(consent, proofTime, privacy.currentNoticeVersion);
                 return (
                   <li key={purpose} className="flex items-start gap-2.5 py-1.5">
                     <span className="min-w-0 flex-1">
                       <span className="block text-note font-medium text-u-text">{row.label}</span>
                       <span className="mt-0.5 block font-mono text-meta text-u-text3">{row.line}</span>
+                      {proof && <span className="mt-0.5 block font-mono text-meta text-u-text3">{proof}</span>}
                     </span>
                     <span className={cn("type-tag flex-none rounded px-1.5 py-0.5", PILL_TONES[row.tone])}>
                       {row.pill}
@@ -171,7 +189,23 @@ export function PersonPrivacySection({
                   </li>
                 );
               })}
-              {shareRowsOf(consentFirm, person).map(({ projectId, title, consent }) => {
+              {positionRowsOf("mandate", false, person).map(({ projectId, title, consent }) => {
+                const row = consentRowOf("mandate", consent, (instant) => formatInstantDate(instant) ?? "");
+                const proof = consentProofOf(consent, proofTime, privacy.currentNoticeVersion);
+                return (
+                  <li key={`mandate-${projectId}`} className="flex items-start gap-2.5 py-1.5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-note font-medium text-u-text">Considered for: {title}</span>
+                      <span className="mt-0.5 block font-mono text-meta text-u-text3">{row.line}</span>
+                      {proof && <span className="mt-0.5 block font-mono text-meta text-u-text3">{proof}</span>}
+                    </span>
+                    <span className={cn("type-tag flex-none rounded px-1.5 py-0.5", PILL_TONES[row.tone])}>
+                      {row.pill}
+                    </span>
+                  </li>
+                );
+              })}
+              {positionRowsOf("share_with_client", consentFirm.shareWithClient, person).map(({ projectId, title, consent }) => {
                 const row = consentRowOf("share_with_client", consent, (instant) => formatInstantDate(instant) ?? "");
                 return (
                   <li key={projectId} className="flex items-start gap-2.5 py-1.5">
@@ -201,5 +235,17 @@ export function PersonPrivacySection({
         )}
       </div>
     </section>
+  );
+}
+
+/** The person's consent colour and when the retention review lists them (#1475). */
+function StandingLine({ standing }: { standing: ConsentStanding }) {
+  return (
+    <div className="my-1 flex flex-wrap items-center gap-2">
+      <ConsentStandingChip tone={standing.tone} className="flex-none" />
+      <span className="min-w-0 flex-1 font-mono text-meta text-u-text3">
+        {standingLineOf(standing, (instant) => formatInstantDate(instant) ?? "")}
+      </span>
+    </div>
   );
 }

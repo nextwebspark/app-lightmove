@@ -44,11 +44,17 @@ export function DocumentsPanel({
   documents,
   personName,
   onPreview,
+  noConsent,
 }: {
   scope: DocumentScope;
   documents: PersonDocuments;
   personName: string;
   onPreview: (document: PersonDocument, version: PersonDocumentVersion) => void;
+  /**
+   * #1476, warn-only: in consent mode with no consent in force to keep them on file or for a position, a CV in the tray
+   * says so beside its Ask for consent. Absent where the screen knows nothing of their consents.
+   */
+  noConsent?: { onAsk: () => void };
 }) {
   const toast = useToast();
   const filesInput = useRef<HTMLInputElement>(null);
@@ -217,6 +223,20 @@ export function DocumentsPanel({
               />
             ))}
           </ul>
+          {noConsent && tray.some((item) => item.category === "cv") && (
+            <p
+              role="note"
+              className="mx-3 mb-2.5 flex flex-wrap items-center gap-2 rounded-u-chip bg-u-signal-tint px-2.5 py-2 text-note text-u-text2"
+            >
+              <span className="min-w-0 flex-1">
+                <b className="text-u-signal">No consent yet.</b> {personName} has no consent in force to keep on file or
+                for a position. Uploading their CV isn&apos;t blocked: ask them for consent, or record their answer.
+              </span>
+              <Button variant="secondary" size="xs" onClick={noConsent.onAsk}>
+                Ask for consent
+              </Button>
+            </p>
+          )}
           <div className="flex items-center gap-3 border-t border-u-border px-3 py-2.5">
             <span className="min-w-0 flex-1 font-mono text-[11px]/[1.45] text-u-text3">
               {tray.some((item) => item.state === "duplicate")

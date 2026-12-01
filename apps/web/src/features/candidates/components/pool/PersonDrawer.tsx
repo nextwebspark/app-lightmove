@@ -41,6 +41,7 @@ import { RecordObjectionDialog } from "./RecordObjectionDialog";
 import { RestrictProcessingDialog } from "./RestrictProcessingDialog";
 import { SubjectAccessExportDialog } from "./SubjectAccessExportDialog";
 import { useConsentMode } from "../../lib/useConsentMode";
+import { warnsOfNoConsent } from "../../lib/consentStanding";
 import { RecordConsentDialog } from "../consent/RecordConsentDialog";
 import { RequestConsentDialog } from "../consent/RequestConsentDialog";
 import { MarkNotifiedDialog } from "./MarkNotifiedDialog";
@@ -468,6 +469,11 @@ function PersonDrawerBody({
               documents={documents}
               personName={person.fullName.split(" ")[0]}
               onPreview={openPreview}
+              noConsent={
+                consentMode.on && warnsOfNoConsent(person.privacy.standing?.tone)
+                  ? { onAsk: () => setAskingConsent(true) }
+                  : undefined
+              }
             />
           </div>
         )}
@@ -580,6 +586,7 @@ function PersonDrawerBody({
         <RecordConsentDialog
           person={person}
           keepOnFileMonths={consentMode.firm.keepOnFileMonths}
+          noticeVersion={consentMode.firm.noticeVersion}
           onClose={() => setRecordingConsent(false)}
           onRecorded={(record) => {
             changed(record);
@@ -621,6 +628,7 @@ function PersonDrawerBody({
           targetName={person.fullName}
           alreadyInByPosition={new Map(person.positions.map((position) => [position.projectId, 1]))}
           positions={lookups.workablePositions}
+          withoutConsent={consentMode.on && warnsOfNoConsent(person.privacy.standing?.tone) ? 1 : 0}
         />
       )}
     </>

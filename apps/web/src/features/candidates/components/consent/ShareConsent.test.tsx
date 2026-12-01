@@ -47,6 +47,7 @@ vi.mock("../../api/poolApi", async (importOriginal) => ({
 vi.mock("../../api/candidatePrivacyApi", async (importOriginal) => ({
   ...(await importOriginal<typeof candidatePrivacyApi>()),
   getCandidatePrivacy: vi.fn(),
+  getNoticeVersions: vi.fn(() => Promise.resolve({ versions: [], toldUnderOlder: 0 })),
 }));
 vi.mock("../../../pipeline/api/pipelineApi", async (importOriginal) => ({
   ...(await importOriginal<typeof pipelineApi>()),
@@ -66,6 +67,10 @@ const FIRM: CandidatePrivacySettings = {
   marketing: true,
   renewalDaysBefore: 30,
   readyForConsent: true,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
+  noticeVersion: null,
 };
 
 function renderWith(ui: ReactNode) {
@@ -87,7 +92,7 @@ const fatima = {
   },
   doNotContact: null,
   processingRestriction: null,
-  privacy: { consents: [], consentWarning: false },
+  privacy: { consents: [], consentWarning: false, standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false } },
   addedAt: "2026-07-01T10:00:00Z",
   source: "extension",
   positions: [

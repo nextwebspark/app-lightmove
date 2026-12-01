@@ -56,18 +56,19 @@ by the consent status of epic #1467. Agreed with counsel; the timers are built b
 #1490. Every other period below still needs counsel's approval before `RETENTION_ENABLED` is turned on
 ([governance-decisions.md](governance-decisions.md) E1).
 
-How they meet the workspace's review period: until #1475 ships, the review period above (24 months ⚖️ by default) is
-the only clock, and it still deletes no one without an admin's review. #1475 replaces that single period with the
-status's own; whether a status timer lists the person for review or deletes them is #1475's to settle with counsel.
-The one rule that already erases without review is Never contacted (#1490), and only where both `RETENTION_ENABLED`
-and `DATA_PROTECTION_ENABLED` are on.
+How they meet the workspace's review period (#1475): in consent mode, with data protection on, each status keeps its
+own clock and the workspace's period stops applying — the latest clock wins, and the person waits under Due for
+deletion once every one has run out and they are on no live position. **A timer lists the person for review; it never
+deletes** (decided 30 Nov 2026, as every other retention rule here waits on an admin; counsel may turn it into an erasure
+later). A workspace that only sends notices keeps its single period. The one rule that erases without review is Never
+contacted (#1490), and only where both `RETENTION_ENABLED` and `DATA_PROTECTION_ENABLED` are on.
 
 | Status | Meaning | Kept for | Built by |
 |---|---|---|---|
-| Grey | no consent: held on legitimate interests | 6 months | #1475 |
+| Grey | no consent: held on legitimate interests; a declined or withdrawn consent returns them here | 6 months from the last activity (asking is not activity) | #1475 |
 | Never contacted | grey, and never told or reached (B2) | 6 months from being added, then erased | #1490 |
-| Light green | consent for one mandate | until the mandate closes, + 12 months | #1475 |
-| Dark green | consent to stay on file | 24 months | #1475 |
+| Light green | consent for one position (#1474) | while the position is open; archiving it starts 12 months, restoring it stops them | #1475 |
+| Dark green | consent to stay on file | to its own date (12, 24 or 36 months, 24 by default) | #1475 |
 | Orange | consent requested, no answer yet. The request lapses unanswered after 30 days and the person is grey again (B8); the 3 months count from the request, so a lapsed request still holds the person until then | 3 months from the request | #1475 |
 | Red | do not contact: an objection or a stop request | no period of its own; never contacted again, and the suppression entry stays until an admin removes it | #924, #1489 |
 
@@ -128,8 +129,8 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_person_activity` | person, who did what | the timeline | with the person | erasure | cascade |
 | `app_lm_migration_record` | person, source system ids and dates | migration re-runs and deltas (F1); a migrated person's retention period runs from `imported_at` (F5) | with the person | erasure | cascade |
 | `app_lm_person_privacy_link` | person, who sent a notice or an outreach email, when, when a stop link was used; the link's token as a hash | the person's privacy notices (#923), each outreach email's stop link (#924), consent requests and the link to change an answer (#1267), and the page they open | with the person | erasure | cascade |
-| `app_lm_person_consent` | person, each purpose asked about, who asked, the answer, when, until when, the sentence answered | the person's consents per purpose (#1267); a keep-on-file consent in force holds them out of the retention review | with the person | erasure | cascade |
-| `app_lm_person_consent_event` | person, each request, answer, record by hand and expiry, who acted, the sentence shown | the append-only proof of what was asked and answered (#1267) | with the person | erasure | cascade |
+| `app_lm_person_consent` | person, each purpose asked about (a position consent per position, #1474), who asked, the answer, when to the minute, how it came, its evidence (one of the person's documents or their words), the notice version they had, until when, the sentence answered | the person's consents per purpose (#1267); a keep-on-file consent in force holds them out of the retention review | with the person | erasure | cascade |
+| `app_lm_person_consent_event` | person, each request, answer, record by hand and expiry, who acted, how it came, its evidence, the notice version, the sentence shown | the append-only proof of what was asked and answered (#1267, #1474) | with the person | erasure | cascade |
 | `app_lm_person_meeting` | person, consultant, call times | calls with the executive | with the person | erasure, calendar change | cascade |
 | `app_lm_project_candidate` | person on a position, frozen V91 copy | the mapping | with the person or the position | erasure, unmapping | cascade |
 | `app_lm_candidate_contact` | frozen V54 copy of contacts | none: frozen for #606 | with the mapping | erasure, #606 cleanup | cascade |
@@ -165,6 +166,8 @@ and `DATA_PROTECTION_ENABLED` are on.
 | `app_lm_credit_hold` | user, person | a paid find in flight | with the ledger | — | — |
 | `app_lm_credit_entry` | user, person | the contact-credit ledger, append-only | statutory ⚖️; financial record | — | none: append-only (#256) |
 | `app_lm_audit_event` | actor, ids, IP address, browser line; never a name or contact in its details (#927) | the security audit trail | 12 months, then deleted (E2, recommended) | age | none until #256; then #921 |
+| `app_lm_workspace_privacy_email_template` | the admin who last edited it; the firm's own words, no person's data | the firm's own wording for its consent renewal email (#1477) | while the workspace exists; deleted by Reset | workspace purge, reset | `WorkspacePurge` |
+| `app_lm_workspace_privacy_notice_version` | the admin who published each version | which version of the firm's notice every telling and answer was given under (#1474) | while the workspace exists | workspace purge | `WorkspacePurge` |
 | `app_lm_workspace_candidate_privacy` | the firm's privacy contact address, the admin who last changed it | the firm as controller in every privacy notice (#923), and its consent mode and purposes (#1267) | while the workspace exists | workspace purge, an admin clearing it | `WorkspacePurge` |
 | `app_lm_workspace_suppression` | one-way hashes only | who no door may file again | until an admin removes the entry | removal | — |
 | `app_lm_vendor_person` | an executive's vendor record | the people cache, shared by every workspace | `lightmove.enrichment.people-cache-ttl` (30 days) | age, erasure | `RetentionSweeper` |

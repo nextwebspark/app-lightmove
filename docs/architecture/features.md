@@ -296,24 +296,24 @@ sends its client on one candidate, laid out in a Word template. `core/docx`'s `D
 mustache tags (`{{path}}`, sections, `{{@picture}}`) on the package's own XML, a section spanning the smallest piece of
 the layout holding both its tags, and never reads a value as a tag. The built-in **Standard** template is kept as XML
 parts under `resources/confidentialreport/standard`, recoloured to the workspace's accent; Settings → Confidential
-report templates (`REPORT_TEMPLATE_MANAGE`, V270) brands it — accent, the "Prepared with Uncava" line, a print logo —
-and previews it on a fictional candidate. A report is created per candidate per position (V271): `POST …/confidential-report`
+report templates (`REPORT_TEMPLATE_MANAGE`, V271) brands it — accent, the "Prepared with Uncava" line, a print logo —
+and previews it on a fictional candidate. A report is created per candidate per position (V272): `POST …/confidential-report`
 queues a draft that `ConfidentialReportWorker` fills from the record, the chosen CV (`confidential-report-cv-facts`,
 every item checked word for word against the CV), the Assessment tab's report, calls nobody has applied and, for the
 parts nobody wrote, `confidential-report-narrative` (each part citing passages the code finds in the material);
 the researcher picks wherever the record and a call disagree, and Create renders Standard into the person's Documents
 (`CONFIDENTIAL_REPORT`, a version per re-create), with the package and scores read live. The Assessment tab's card
 draws each state, and its review panel shows every value with its source chip for the researcher to settle and create.
-The person's own documents can follow the report in its PDF, untouched (V272): ticked on the review panel (report
+The person's own documents can follow the report in its PDF, untouched (V273): ticked on the review panel (report
 settings name the categories ticked by default), pinned at Create, and bound after the report's last page by
 `GET …/confidential-report/pdf` (`ReportPdfBinder`, PDFBox), each with a bookmark; the DOCX is the report alone.
 The review's Preview PDF draws the draft with its unsaved edits (`POST …/preview`), and a draft unchanged for 30 days
-expires (V273, `ConfidentialReportDraftExpiry`). A firm's own Word template (V274) is uploaded, cleaned
+expires (V274, `ConfidentialReportDraftExpiry`). A firm's own Word template (V275) is uploaded, cleaned
 (`DocxSanitiser`), read once by `confidential-report-template-map` over `DocxOutline`'s numbered paragraphs, held to the
 file by `TemplateMapChecks` and tagged by `TemplateTagger`; an admin confirms what the reading was unsure of and
 publishes it on Settings → Confidential reports (`ReportTemplateReviewPage`, every change kept as it is made). A file
 carrying its own tags, Standard's starting point included, is read as it is. A report started in a published template
-pins its version (V275); the parts it asks the AI for are written by `confidential-report-template-parts` once at the
+pins its version (V276); the parts it asks the AI for are written by `confidential-report-template-parts` once at the
 top or per employer, role, school or course, each grounded word for word, and Create draws the tagged copy through
 `TemplateReportFields`. The create dialog picks the template (the default first, one not yet published held back),
 the review panel shows the parts under Written for this template and under each entry and role, and the created
@@ -617,16 +617,6 @@ every value the AI had left.
 switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Draft assessments with AI and
 AI-enrich on capture. Off, Assess with AI is `AI_ASSESSMENT_DISABLED` and the worker below runs nothing. Workspaces
 founded since V216 start with both off; see `docs/gdpr/ai-controls-922.md`.
-**Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), a
-lawful basis per person (null follows the workspace's default), Mark as notified, and Send privacy notice from the
-drawer or the selection bar (`PersonPrivacyService`), sent by Uncava in the firm's name with its reply-to. The notice
-links to the public `/privacy/:token` page (`PrivacyPageService`, resolved through V218's resolver), where the person
-objects (do not contact plus suppression) or asks the admins for a copy or a deletion; a Not notified view (Filter → Show) lists
-anyone held over a month and never told. **Every outreach email** (#924, V220) ends with a privacy footer naming the
-firm, where the details came from and a link to stop emails, minted per email and also its one-click
-`List-Unsubscribe` target (Gmail, Nylas; not Microsoft Graph); taking it sets do not contact, suppresses, and stops
-every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. See
-`docs/gdpr/privacy-notices-923.md`.
 `CandidateAiEnrichWorker` runs the background alone, unprompted and audited like a press, once a capture's research
 lands or Find executives files someone — asking nothing when nothing is missing, and nothing at all while the
 workspace's AI-enrich on capture is off (`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays the platform's kill-switch above it)
@@ -655,7 +645,29 @@ the one copy of the email and phone patterns, which `PositionDocumentRedactor` u
 and number out of the About, the notes, the transcripts and
 the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person, so it is
 staff-only — `GET …/candidates/{id}/assessment`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
-client seat reads; a filled seniority is a mapping fact and is. **Nationality is citizenship**, an ISO 3166-1
+client seat reads; a filled seniority is a mapping fact and is.
+**Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), a
+lawful basis per person (null follows the workspace's default), Mark as notified, and Send privacy notice from the
+drawer or the selection bar (`PersonPrivacyService`), sent by Uncava in the firm's name with its reply-to. The notice
+links to the public `/privacy/:token` page (`PrivacyPageService`, resolved through V218's resolver), where the person
+objects (do not contact plus suppression) or asks the admins for a copy or a deletion; a Not notified view (Filter → Show) lists
+anyone held over a month and never told. **Every outreach email** (#924, V220) ends with a privacy footer naming the
+firm, where the details came from and a link to stop emails, minted per email and also its one-click
+`List-Unsubscribe` target (Gmail, Nylas; not Microsoft Graph); taking it sets do not contact, suppresses, and stops
+every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. See
+`docs/gdpr/privacy-notices-923.md`.
+**Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270):** a workspace in consent mode asks per
+purpose (keep on file, for a position, share with a client for one position, market updates) and the person answers on
+the privacy page; staff can also record an answer given elsewhere, with its channel, evidence and the notice version
+in force (`PersonConsentService`). The workspace's jurisdiction (`JurisdictionPolicy`) can hold it in consent mode.
+Each person has one standing (`ConsentStanding`: do not contact, keep on file, for a position, asked, no consent), and
+the retention review lists them from the latest clock that holds them (no consent 6 months from last touch, an
+unanswered ask 3 months, keep on file its `valid_until`, a closed position plus 12 months); a consent for an open
+position holds them with no date. A clock that runs out lists the person in Due for deletion, never erases them. The Candidates filter **Valid consent** and a Consent column read the standing, Add to position and a CV upload
+warn (warn-only) about anyone without consent, and the renewal email's words are the firm's own
+(`PrivacyEmailTemplateService`) inside Uncava's frame. Staff-only throughout. See
+`docs/gdpr/consent-requests-1267.md`.
+**Nationality is citizenship**, an ISO 3166-1
 alpha-2 code picked from the served country catalog (V264 retired the eleven origin groups); a spreadsheet's
 "Egyptian" is read as `EG` (`Nationalities`, `data/nationality-demonyms.json`) and an unreadable cell is left out
 and listed. **A notice period is one of five** — None, 1, 2, 3 or 6 months — on both halves

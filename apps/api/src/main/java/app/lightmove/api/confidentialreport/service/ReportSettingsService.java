@@ -170,15 +170,15 @@ public class ReportSettingsService {
                 saved.getId() == null ? null : saved.getUpdatedAt());
     }
 
-    /** A report is never attached to another, so its own category is not one to tick. */
+    /** A report is never attached to another, nor a consent's proof, so neither category is one to tick. */
     static Set<PersonDocumentCategory> categoriesOf(List<String> tokens) {
         Set<PersonDocumentCategory> categories = EnumSet.noneOf(PersonDocumentCategory.class);
         for (String token : tokens) {
             PersonDocumentCategory category = ApiValueEnum.require(PersonDocumentCategory.class, token,
                     "document category");
-            if (category == PersonDocumentCategory.CONFIDENTIAL_REPORT) {
+            if (ReportAttachments.NEVER_ATTACHED.contains(category)) {
                 throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "defaultAttachments",
-                        "A report is never attached to another report");
+                        "Never attached to a report: " + category.value());
             }
             categories.add(category);
         }

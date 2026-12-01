@@ -8,8 +8,11 @@ import java.util.List;
  * {@code basisIsDefault} says it is the workspace's rather than one recorded on the person. {@code noticeChannel} is
  * a {@code PrivacyNoticeChannel} wire token; both notice fields are null for someone never told. {@code optedOutAt} is
  * when their own stop link set the do not contact that stands now. {@code consents} are the purposes they were asked
- * about (#1267), and {@code consentWarning} says their basis is consent with no keep-on-file consent in force — a
- * warning, never a block.
+ * about (#1267), and {@code consentWarning} says their basis is consent with no consent to keep them on file, or for a
+ * position, in force — a warning, never a block. {@code noticeVersion} is the firm's notice version they were last told
+ * under and {@code currentNoticeVersion} the one in force now (#1474); either is null where none was published.
+ * {@code standing} is their consent colour and when the retention review lists them from (#1475); null outside
+ * consent mode, where nothing draws it.
  */
 public record PersonPrivacyResponse(
         String lawfulBasis,
@@ -18,7 +21,10 @@ public record PersonPrivacyResponse(
         Instant basisSetAt,
         Instant notifiedAt,
         String noticeChannel,
+        String noticeVersion,
+        String currentNoticeVersion,
         Instant optedOutAt,
         List<PersonConsentResponse> consents,
-        boolean consentWarning
+        boolean consentWarning,
+        ConsentStandingResponse standing
 ) {}

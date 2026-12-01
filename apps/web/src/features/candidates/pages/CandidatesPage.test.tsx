@@ -140,6 +140,7 @@ const fatima: PoolRow = {
     noteEditedAt: null,
     noteEditedByName: null,
   },
+  consentTone: null,
 };
 
 const rajesh: PoolRow = {
@@ -167,6 +168,7 @@ const page = (people: PoolRow[]): PoolPage => ({
     consent_asked: 0,
     consent_ending: 0,
     consent_refused: 0,
+    notice_outdated: 0,
   },
   poolSize: 2,
   countries: ["United Arab Emirates"],
@@ -211,9 +213,12 @@ const record: PersonRecord = {
     basisSetAt: null,
     notifiedAt: null,
     noticeChannel: null,
+    noticeVersion: null,
+    currentNoticeVersion: null,
     optedOutAt: null,
     consents: [],
     consentWarning: false,
+    standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false },
   },
   tagIds: ["t1"],
   source: "manual",

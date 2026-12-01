@@ -1,6 +1,7 @@
 import { request, requestBlob } from "../../../lib/apiClient";
 import { HISTORY_LIMIT, type ActivityHistory } from "./personCrmApi";
 import type {
+  ConsentChannel,
   BulkConsentRequestResult,
   BulkPrivacyNoticeResult,
   CandidateTag,
@@ -35,6 +36,7 @@ interface CamelCasePrivacyCounts {
   consentAsked?: number;
   consentEnding?: number;
   consentRefused?: number;
+  noticeOutdated?: number;
 }
 export const POOL_PAGE_KEY = (filters: PoolFilters, page: number, size: number) =>
   [...POOL_KEY, "page", filters, page, size] as const;
@@ -81,6 +83,7 @@ function poolQueryOf(filters: PoolFilters): URLSearchParams {
     ["source", filters.sources],
     ["added", filters.added],
     ["doNotContact", filters.doNotContact],
+    ["consent", filters.consent],
   ];
   for (const [key, values] of lists) for (const value of values) params.append(key, value);
   params.set("sort", filters.sort);
@@ -106,6 +109,7 @@ export function listPool(
         consent_asked: page.viewCounts.consentAsked ?? 0,
         consent_ending: page.viewCounts.consentEnding ?? 0,
         consent_refused: page.viewCounts.consentRefused ?? 0,
+        notice_outdated: page.viewCounts.noticeOutdated ?? 0,
       },
     }),
   );
@@ -226,9 +230,18 @@ export function requestConsents(personIds: string[], purposes: ConsentPurpose[])
 }
 
 /** An answer they gave another way; `answeredOn` is a `YYYY-MM-DD` day, today or earlier. */
+/** An answer given another way (#1474): to the minute, how it came, what proves it; a position consent per position. */
 export function recordConsent(
   personId: string,
-  answer: { purpose: ConsentPurpose; answer: ConsentAnswer; answeredOn: string },
+  answer: {
+    purpose: ConsentPurpose;
+    answer: ConsentAnswer;
+    answeredAt: string;
+    channel: ConsentChannel;
+    projectId?: string;
+    projectIds?: string[];
+    evidence?: { documentId?: string; text?: string };
+  },
 ): Promise<PersonRecord> {
   return request<PersonRecord>(`/candidates/${personId}/consents/recorded`, { method: "POST", body: answer });
 }

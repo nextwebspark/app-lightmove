@@ -1,4 +1,4 @@
-# GDPR: consent requests per purpose (#1267 phases 2 and 3)
+# GDPR: consent requests per purpose (#1267 phases 2 and 3; epic #1467 phase 4)
 
 Part of epic #917, step 7, after [privacy-notices-923.md](privacy-notices-923.md) (phase 1). A firm in consent mode asks a
 person, per purpose, whether it may keep their details on file, send them market updates, or (phase 3) share their
@@ -146,6 +146,120 @@ them; a change is made in both.
   position's Advanced menu (that position's shares).
 - **The drawer** lists a share row per position the person was asked about, or is on while share is offered.
 
+## Phase 4 (epic #1467): jurisdiction (#1479)
+
+- **Where the firm is regulated.** `jurisdiction` on the workspace's privacy row (V267): `uae`, `uae_difc`, `uae_adgm`,
+  `eu`, `uk`, `ksa`, `qatar`, `other`, or null until chosen; `PUT /api/v1/workspace/candidate-privacy` takes it, audited
+  by name like every other field.
+- **Consent mode by jurisdiction (B13).** `JurisdictionPolicy` reads `lightmove.data-protection.consent-mode-jurisdictions`
+  (`DATA_PROTECTION_CONSENT_MODE_JURISDICTIONS`, default the UAE's three) and fails the boot on an unknown token. The
+  list is the rule when the settings are **read**: such a jurisdiction is in consent mode whatever its row says, so a
+  change to the list moves every workspace at once. A save asking for notices there is `CONSENT_MODE_REQUIRED` (409),
+  and consent mode needs no firm details there, since nothing is asked of anyone until `readyForConsent`. Settings reads
+  `consentRequired` and `consentRequiredJurisdictions`, so choosing one locks the Mode before the save, and on load.
+- **The basis is never forced.** Consent mode asks people for consent; it never tells them their details already rest
+  on one. The default lawful basis stays the firm's (`PrivacyNoticeWording.basisOf(CONSENT)` would otherwise say "your
+  consent" in a notice to people never asked). Should counsel decide otherwise under B13, that is its own change.
+- **Where it starts.** V267 sets `UAE` on every workspace whose company country is the United Arab Emirates, and
+  `JurisdictionSeeding` does the same for a workspace founded since (`WorkspaceFounded`, published in the founding
+  transaction under the new workspace's scope, after the flush). Only the jurisdiction is written. A firm typed in by
+  hand, or elsewhere, starts unchosen.
+- **Self-declared.** The jurisdiction is the firm's own: an admin who picks another leaves consent mode, audited.
+  Enforcing one rule on every firm in the UAE would need a jurisdiction an admin cannot change, which item 4 has not
+  asked for.
+- What reads it next: the warnings (#1476), the ContactOut switch (#1480), and a block-on-grey rule should counsel
+  answer B14 that way.
+
+## Phase 4: the consent record (#1474)
+
+Every answer now says who, how, when, for which position and under which notice version (V268).
+
+- **Consent for a position** (`MANDATE`): to be held and considered for one search, a row per position like a share.
+  Given, it is live while the position is open and twelve months after it closes (E1): a position already archived
+  when the answer is recorded dates it from the archive (`PersonConsentService.afterPositionCloses`); #1475's
+  listener dates the rest when a position closes. It holds the person beside keep on file, so it clears the No consent
+  recorded warning. It is recorded by hand only for now: nothing asks for it by email yet, and the Settings purposes do
+  not offer it.
+- **The proof.** `POST /api/v1/candidates/{personId}/consents/recorded` takes `answeredAt` (to the minute; an older
+  client's `answeredOn` still reads as noon UTC), `channel` (`email`, `phone`, `meeting`, `message`, `in_writing`;
+  `privacy_page` is the page's own), `projectIds` for a position consent (each needing `WORK_EXECUTE`, at most 20), and
+  `evidence`: one of the person's own documents (`documentId`, filed under the new category `consent_evidence`) or
+  their words (`text`, at most 4,000), never both. A document that proves a consent cannot be deleted from Documents
+  while the consent stands (`CONSENT_EVIDENCE_IN_USE`); erasing the person still takes both. The dialog files the
+  evidence once, and a retry after a refused record reuses it. The row keeps the last answer's channel, evidence and notice version;
+  the event keeps the same as the proof. An answer on the privacy page records `privacy_page` and the version in force.
+- **Notice versions.** `GET` and `POST /api/v1/workspace/candidate-privacy/notice-versions` (`CANDIDATE_POOL_MANAGE`,
+  `WORKSPACE_MANAGE`): a version name is used once (`PRIVACY_NOTICE_VERSION_TAKEN`), its link becomes the firm's notice
+  link, and the publish is audited `WORKSPACE_UPDATED` with `changed=noticeVersion`. From the first version on, the
+  version owns the link: the settings read takes it from the latest version, a `PUT` naming another link is refused
+  (`PRIVACY_NOTICE_LINK_VERSIONED`), and the card shows it read-only, so a version always means one text.
+  *Who is on an older one*: Candidates → Show → On an older notice (`view=notice_outdated`) lists everyone told under
+  a version that is not current, or before the first was published; Settings counts them the same way. Every telling — privacy email,
+  first outreach email, marked by hand, consent request — records the version in force on the person
+  (`app_lm_person.privacy_notice_version`), and a refused email puts the previous one back. Settings lists the
+  versions and how many people were last told under an older one.
+- **The register** gains How, Evidence (which kind, never the file's name or their words) and Notice version.
+- **Drawer.** A Considered for: {position} row per position answered for, and under each answered row its proof: the
+  hour for one recorded by hand, how, the evidence, and the notice version, marked older when replaced.
+- **Deviation from the mockup:** evidence is a file or their words; the mockup's "an email from their conversation" is
+  not offered, since the conversation ledger is `outreach`'s, which depends on `candidate` (uncava-design#31 updated).
+
+## Phase 4: the consent clocks (#1475)
+
+Counsel's statuses (E1) as one colour per person, and the day the retention review lists them from.
+
+- **The standing** (`ConsentStanding`, `ConsentStandingTone`): red (Do not contact), dark green (a keep-on-file consent
+  in force), light green (a consent for a position in force), orange (asked and not answered, 3 months from the request:
+  a request lapses at 30 days, B8, but still holds the person until then), grey (nothing). A declined or withdrawn
+  answer holds nobody, so it is grey. The latest clock wins: grey runs 6 months from the last touch (activity other than
+  consent lines, their adding, an admin's keep), dark green to its date, light green while the position is open and
+  then 12 months, orange 3 months from the last unanswered ask. The drawer reads it as `privacy.standing`
+  (`{tone, reviewFrom, heldWhileOpen}`), staff-only like the rest of the block, and draws the pill with "Listed for
+  review from …" or "Not listed for review while their position is open".
+- **The position's close.** `PositionCloseConsents` hears `ProjectArchived` (now carrying `archivedAt`) and sets
+  `valid_until = archivedAt + 12 months` on that position's given consents, in the archiving transaction; a new
+  `ProjectRestored` clears it again on any still in force. The daily scan expires them when the date passes, as any
+  other consent.
+- **The review.** `CandidateRetentionService`, in consent mode with data protection on, lists anyone untouched for 6
+  months (`ConsentClocks.NO_CONSENT_MONTHS`) instead of the workspace's period, unless a keep-on-file or position consent
+  is in force or an unanswered ask is under 3 months old, and as before never anyone on a live position. It lists;
+  nothing is deleted on a clock. `GET /workspace/retention` gains `consentClocks`, and the Candidate retention card shows
+  each status's clock while it is true.
+
+## Phase 4: the Valid consent filter and the warnings (#1478, #1476)
+
+- **Valid consent** (Candidates → Filter, consent mode only): `GET /api/v1/candidates?consent=` repeats `keep_on_file`,
+  `mandate`, `share_with_client`, `marketing` or `none`. A purpose matches anyone with a consent for it given and not
+  past its date; `none`, anyone with none in force. It is one more fixed fragment in `PersonPoolQuery`'s `WHERE`, every
+  value bound, under the same workspace fence as every other filter; an unknown token is `VALIDATION_FAILED`.
+- **The Consent column** (hidden until the Columns menu shows it): each row's `consentTone`, the standing's colour
+  (#1475), computed from the page's people's consents in one read. Null while data protection is off. Like every
+  consent, it rides only the staff Candidates rows, never `CandidateResponse`.
+- **Warn, never block (B7, B14).** Adding someone to a position from Candidates (one person or a selection) says how
+  many hold no consent in force to keep them on file or for a position; a CV in the drawer's upload tray says the same,
+  with Ask for consent beside it. Nothing waits on an answer. Both read what the screen already holds (the row's tone,
+  the drawer's standing), so no consent reaches a read a client seat makes.
+- **Not warned (yet):** adding an executive from a position's own Add executive, the import, the extension, and a CV
+  uploaded from a position's executive drawer. Those screens read `CandidateResponse`, which a client seat shares, so
+  the warning needs a staff-only read of its own there: #1588.
+
+## Phase 4: the renewal email's own words (#1477)
+
+- **Settings → Data & retention → Candidate privacy → Renewal email** (`WORKSPACE_MANAGE`): the firm writes the subject
+  and the message of the renewal email Uncava sends `consent_renewal_days` before a keep-on-file consent ends. A live
+  preview fills the variables with sample values; Reset to Uncava's wording deletes the firm's.
+- **Variables:** `{{firstName}}`, `{{firmName}}`, `{{agreedOn}}`, `{{endsOn}}`, `{{months}}`. Any other `{{name}}` is
+  refused at save (`VALIDATION_FAILED` on the field), so a renewal never goes out with a hole in it.
+- **The frame stays Uncava's:** the firm named as responsible (sender and footer), the Choose your answer button, the
+  notice and rights line ("This link works until …. Our privacy notice …. Questions go to …"), and How Uncava handles
+  your details. None of it is stored with the words, so no edit can remove it. Every paragraph is escaped like any value.
+  The AI-processing line #1481 adds will sit in that frame.
+- `GET`, `PUT` and `DELETE /api/v1/workspace/privacy-email-templates/consent_renewal`; the table is
+  `app_lm_workspace_privacy_email_template` (V270), one row per workspace and kind, no row being Uncava's words. Each
+  edit and reset is audited `WORKSPACE_UPDATED`, `section=privacyEmailTemplate`, by what changed, never the words.
+- Uncava's default wording is the renewal email as it has always read (`client-message-templates.md` A.5 on the
+  alignment branch).
+
 ## Left open
 
 - The emails' footer is the shared on-behalf footer ("Sent by {firm} with Uncava"), not the mockup's "{firm} is
@@ -154,3 +268,6 @@ them; a change is made in both.
   it says who was, after.
 - The Ask dialog does not pre-tick the share purpose, as the mockup does: sharing is a separate act for one position.
 - Marketing consent is recorded only; nothing sends marketing.
+- Phase 4 (epic #1467): warn-only stands until counsel answers B7; the doors not yet warned (Add executive, the
+  spreadsheet import summary, the extension) are #1588. The renewal email's AI-processing line waits on #1481, which
+  fills the place the frame reserves for it; #1477 stays open for it.

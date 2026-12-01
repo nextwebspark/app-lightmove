@@ -63,7 +63,7 @@ public class ConsentRequestMailer {
     private void recordRefused(ConsentRequestsQueued queued, QueuedConsentRequest request) {
         request.priorStates().forEach(prior -> consents.restore(prior, request.linkId(), request.sentAt()));
         refusals.withdraw(queued.workspaceId(), request.linkId(), request.personId(), request.sentAt(),
-                        request.previouslyNotifiedAt(), request.previousChannel())
+                        request.previouslyNotifiedAt(), request.previousChannel(), request.previousNoticeVersion())
                 .ifPresent(person -> activity.record(person, null, queued.senderUserId(),
                         PersonActivityKind.CONSENT_REQUEST_FAILED, PersonActivityDetails.none()));
         audit.event(ProjectEventType.PERSON_CONSENT_REQUEST_FAILED)

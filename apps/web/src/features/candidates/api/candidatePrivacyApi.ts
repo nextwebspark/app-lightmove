@@ -23,7 +23,17 @@ export interface CandidatePrivacySettings {
   renewalDaysBefore: number;
   /** Consent mode is on, the firm's details are set, and at least one purpose is offered (#1267). */
   readyForConsent: boolean;
+  /** Where the firm is regulated (#1479); null until chosen. */
+  jurisdiction: PrivacyJurisdiction | null;
+  /** The jurisdiction holds consent mode and Consent as the default basis (B13). */
+  consentRequired: boolean;
+  /** Every jurisdiction the deployment holds in consent mode, so a choice locks before it is saved. */
+  consentRequiredJurisdictions: PrivacyJurisdiction[];
+  /** The firm's notice version in force (#1474); null before the first is published. */
+  noticeVersion: string | null;
 }
+
+export type PrivacyJurisdiction = "uae" | "uae_difc" | "uae_adgm" | "eu" | "uk" | "ksa" | "qatar" | "other";
 
 /** Notices alone, or notices and consent requests per purpose (#1267). */
 export type CandidatePrivacyMode = "notices" | "consent";
@@ -41,6 +51,8 @@ export interface CandidatePrivacySettingsChange {
   shareWithClient: boolean;
   marketing: boolean;
   renewalDaysBefore: number;
+  /** Left null keeps what is held. */
+  jurisdiction: PrivacyJurisdiction | null;
 }
 
 export function getCandidatePrivacy(signal?: AbortSignal): Promise<CandidatePrivacySettings> {
@@ -49,4 +61,33 @@ export function getCandidatePrivacy(signal?: AbortSignal): Promise<CandidatePriv
 
 export function putCandidatePrivacy(change: CandidatePrivacySettingsChange): Promise<CandidatePrivacySettings> {
   return request<CandidatePrivacySettings>("/workspace/candidate-privacy", { method: "PUT", body: change });
+}
+
+/** One published version of the firm's privacy notice (#1474); `current` is the one tellings record now. */
+export interface PrivacyNoticeVersion {
+  version: string;
+  noticeUrl: string;
+  publishedAt: string;
+  publishedByName: string | null;
+  current: boolean;
+}
+
+export interface PrivacyNoticeVersions {
+  /** Newest first. */
+  versions: PrivacyNoticeVersion[];
+  /** People last told under a version that is no longer current. */
+  toldUnderOlder: number;
+}
+
+export const NOTICE_VERSIONS_KEY = ["candidate-privacy", "notice-versions"] as const;
+
+export function getNoticeVersions(signal?: AbortSignal): Promise<PrivacyNoticeVersions> {
+  return request<PrivacyNoticeVersions>("/workspace/candidate-privacy/notice-versions", { signal });
+}
+
+export function publishNoticeVersion(version: string, noticeUrl: string): Promise<PrivacyNoticeVersions> {
+  return request<PrivacyNoticeVersions>("/workspace/candidate-privacy/notice-versions", {
+    method: "POST",
+    body: { version, noticeUrl },
+  });
 }

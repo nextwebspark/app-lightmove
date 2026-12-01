@@ -54,7 +54,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 
 /**
- * A confidential report end to end (V271): started from the Assessment tab, drafted by the worker from the record and
+ * A confidential report end to end (V272): started from the Assessment tab, drafted by the worker from the record and
  * the CV, reviewed, created into the person's Documents and created again as a new version — with contacts never sent
  * to the model, the workspace's AI switch and a restriction honoured, and no client seat reaching any of it.
  */

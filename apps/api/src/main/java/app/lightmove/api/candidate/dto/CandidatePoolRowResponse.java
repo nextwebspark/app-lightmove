@@ -40,5 +40,7 @@ public record CandidatePoolRowResponse(
         List<UUID> tagIds,
         UUID ownerUserId,
         /** Their latest timeline line; null for someone nothing has been recorded about. */
-        PersonTimelineEntryResponse lastActivity
+        PersonTimelineEntryResponse lastActivity,
+        /** Their consent colour (#1475), a {@code ConsentStandingTone} token; null outside consent mode. */
+        String consentTone
 ) {}

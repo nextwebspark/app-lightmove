@@ -51,7 +51,7 @@ public class PrivacyNoticeMailer {
 
     private void recordRefused(PrivacyNoticesQueued queued, QueuedPrivacyNotice notice) {
         refusals.withdraw(queued.workspaceId(), notice.linkId(), notice.personId(), notice.sentAt(),
-                        notice.previouslyNotifiedAt(), notice.previousChannel())
+                        notice.previouslyNotifiedAt(), notice.previousChannel(), notice.previousNoticeVersion())
                 .ifPresent(person -> activity.record(person, null, queued.senderUserId(),
                         PersonActivityKind.PRIVACY_NOTICE_FAILED, PersonActivityDetails.none()));
         audit.event(ProjectEventType.PERSON_PRIVACY_NOTICE_FAILED)

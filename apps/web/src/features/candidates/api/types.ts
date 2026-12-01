@@ -583,7 +583,8 @@ export type PoolView =
   | "not_notified"
   | "consent_asked"
   | "consent_ending"
-  | "consent_refused";
+  | "consent_refused"
+  | "notice_outdated";
 export type PoolSortField =
   | "name"
   | "title"
@@ -624,6 +625,8 @@ export interface PoolFilters {
   sources: CandidateSource[];
   added: PoolRecencyBand[];
   doNotContact: PoolPresence[];
+  /** Valid consent (#1478): a consent in force for any purpose ticked, or `none` in force. */
+  consent: PoolConsentFilter[];
   sort: PoolSortField;
   direction: "asc" | "desc";
 }
@@ -656,6 +659,8 @@ export interface PoolRow {
   tagIds: string[];
   ownerUserId: string | null;
   lastActivity: PersonTimelineEntry | null;
+  /** Their consent colour (#1475); null while data protection is off. */
+  consentTone: ConsentStandingTone | null;
 }
 
 export interface PoolPage {
@@ -709,15 +714,34 @@ export interface PersonPrivacy {
   basisSetAt: string | null;
   notifiedAt: string | null;
   noticeChannel: PrivacyNoticeChannel | null;
+  /** The firm's notice version they were last told under (#1474); null where none was published then. */
+  noticeVersion: string | null;
+  /** The firm's notice version in force now; null before the first is published. */
+  currentNoticeVersion: string | null;
   /** When their own stop link set the do not contact that stands now; null otherwise. */
   optedOutAt: string | null;
   /** One row per purpose asked about or answered (#1267); a purpose never asked has none. */
   consents: PersonConsent[];
-  /** Their basis in force is Consent, but no consent to keep them on file is in force. Warns, never blocks. */
+  /** Their basis in force is Consent, but no consent to keep them on file, or for a position, is in force. Warns. */
   consentWarning: boolean;
+  /** Their consent colour, and when the retention review lists them from (#1475); null outside consent mode. */
+  standing: ConsentStanding | null;
 }
 
-export type ConsentPurpose = "keep_on_file" | "share_with_client" | "marketing";
+export type ConsentStandingTone = "do_not_contact" | "keep_on_file" | "for_a_position" | "asked" | "no_consent";
+
+export type PoolConsentFilter = "keep_on_file" | "mandate" | "share_with_client" | "marketing" | "none";
+
+export interface ConsentStanding {
+  tone: ConsentStandingTone;
+  /** The day the retention review lists them from once nothing holds them; null while an open position does. */
+  reviewFrom: string | null;
+  heldWhileOpen: boolean;
+}
+
+export type ConsentPurpose = "keep_on_file" | "mandate" | "share_with_client" | "marketing";
+/** How an answer reached the firm (#1474); `privacy_page` is the person's own page, never recorded by hand. */
+export type ConsentChannel = "privacy_page" | "email" | "phone" | "meeting" | "message" | "in_writing";
 export type ConsentStatus = "requested" | "given" | "declined" | "withdrawn" | "expired";
 export type ConsentAnswer = "given" | "declined" | "withdrawn";
 
@@ -734,6 +758,13 @@ export interface PersonConsent {
   answeredVia: "page" | "by_hand" | null;
   validUntil: string | null;
   clientNamed: boolean;
+  channel: ConsentChannel | null;
+  /** One of the person's documents proving a recorded answer (#1474); staff-only, as the drawer is. */
+  evidenceDocumentId: string | null;
+  /** Their words, proving a recorded answer. */
+  evidenceText: string | null;
+  /** The firm's notice version the person had when they answered. */
+  noticeVersion: string | null;
 }
 
 export type ConsentRequestSkipReason =
@@ -879,7 +910,8 @@ export type PersonDocumentCategory =
   | "certificate"
   | "assessment"
   | "confidential_report"
-  | "other";
+  | "other"
+  | "consent_evidence";
 
 /** One file of a person's document. */
 export interface PersonDocumentVersion {

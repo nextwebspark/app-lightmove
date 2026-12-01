@@ -88,17 +88,19 @@ const reference: PersonDocument = {
   ],
 };
 
-function Harness({ onPreview = () => {} }: { onPreview?: () => void }) {
+function Harness({ onPreview = () => {}, noConsent }: { onPreview?: () => void; noConsent?: { onAsk: () => void } }) {
   const documents = usePersonDocuments(scope);
-  return <DocumentsPanel scope={scope} documents={documents} personName="Fatima" onPreview={onPreview} />;
+  return (
+    <DocumentsPanel scope={scope} documents={documents} personName="Fatima" onPreview={onPreview} noConsent={noConsent} />
+  );
 }
 
-function renderPanel(onPreview?: () => void) {
+function renderPanel(onPreview?: () => void, noConsent?: { onAsk: () => void }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <ToastProvider>
-        <Harness onPreview={onPreview} />
+        <Harness onPreview={onPreview} noConsent={noConsent} />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -131,6 +133,23 @@ describe("DocumentsPanel", () => {
     });
     expect(await screen.findByText("1 new document — on the timeline")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Ready to upload" })).not.toBeInTheDocument();
+  });
+
+  it("warns, never blocks, when a CV goes up for someone with no consent in force (#1476)", async () => {
+    const user = userEvent.setup();
+    const onAsk = vi.fn();
+    renderPanel(undefined, { onAsk });
+    await screen.findByText("Fatima Al Mazrouei CV");
+
+    await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Board_presentation.pdf"));
+    const tray = screen.getByRole("region", { name: "Ready to upload" });
+    expect(within(tray).queryByText("No consent yet.")).not.toBeInTheDocument();
+
+    await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Fatima_CV_2026.pdf"));
+    expect(within(tray).getByText("No consent yet.")).toBeInTheDocument();
+    await user.click(within(tray).getByRole("button", { name: "Ask for consent" }));
+    expect(onAsk).toHaveBeenCalled();
+    expect(within(tray).getByRole("button", { name: /Upload 2 files/ })).toBeEnabled();
   });
 
   it("keeps a file the server already holds in the tray, greyed, naming where it is", async () => {
