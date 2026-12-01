@@ -134,7 +134,7 @@ class DashboardIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("every library query answers in its shape; gender is researcher-recorded only and small levels hidden")
+    @DisplayName("every library query answers in its shape, and a small level's genders are hidden")
     void everyQueryAnswersInItsShape() throws Exception {
         firm("Dashboard Query Firm");
         String cfo = mandate();
@@ -151,8 +151,6 @@ class DashboardIntegrationTest extends FlowTestSupport {
         add(cfo, "Majid Al Futtaim", "N-2", "male");
         add(cfo, "Yousef Al Nahyan", "N-2", "male");
         add(cfo, "Mariam Al Romaithi", "N-2", "female");
-        db.update("UPDATE app_lm_person SET ai_inferred_fields = '[\"gender\"]'::jsonb WHERE full_name = ?",
-                "Reem Al Nuaimi");
 
         for (JsonNode query : list(admin, url + "/library")) {
             JsonNode result = body(run(admin, url, query.get("id").asText(), "{}")
@@ -168,15 +166,15 @@ class DashboardIntegrationTest extends FlowTestSupport {
                 .containsExactly("C-Suite", "N-1", "N-2");
         assertThat(byLevel.get("values").get(0).asDouble()).isEqualTo(7d);
 
-        // C-Suite: 3 women and 3 men recorded (Reem's gender is the AI's guess, left out) — shown. N-1: one man —
-        // hidden. N-2: three men and one woman — hidden too, or the one woman would be named.
+        // C-Suite: 4 women and 3 men — shown. N-1: one man — hidden. N-2: three men and one woman — hidden too, or
+        // the one woman would be named.
         JsonNode gender = body(run(admin, url, "genderByLevel", "{}").andExpect(status().isOk()).andReturn());
         assertThat(gender.get("labels").valueStream().map(JsonNode::asText).toList())
                 .containsExactly("C-Suite", "N-1", "N-2");
         assertThat(gender.get("suppressed").valueStream().map(JsonNode::asBoolean).toList())
                 .containsExactly(false, true, true);
         assertThat(gender.get("series").findValuesAsString("name")).containsExactly("Female", "Male", "Other");
-        assertThat(gender.get("series").get(0).get("values").get(0).asDouble()).isEqualTo(3d);
+        assertThat(gender.get("series").get(0).get("values").get(0).asDouble()).isEqualTo(4d);
         assertThat(gender.get("series").get(0).get("values").get(2).asDouble()).isZero();
         assertThat(gender.get("series").get(1).get("values").get(2).asDouble()).isZero();
 
@@ -379,14 +377,25 @@ class DashboardIntegrationTest extends FlowTestSupport {
                 .andReturn()).get("accessToken").asText();
     }
 
+    /** Gender is recorded through the background door (#1468), never the profile save. */
     private void add(String projectId, String fullName, String seniority, String gender) throws Exception {
-        mvc.perform(post("/api/v1/projects/" + projectId + "/candidates")
+        String candidateId = body(mvc.perform(post("/api/v1/projects/" + projectId + "/candidates")
                         .header("Authorization", "Bearer " + admin)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fullName":"%s","seniority":"%s","gender":"%s"}""".formatted(fullName, seniority,
-                                gender)))
-                .andExpect(status().isCreated());
+                                {"fullName":"%s","seniority":"%s"}""".formatted(fullName, seniority)))
+                .andExpect(status().isCreated())
+                .andReturn()).get("id").asText();
+        String background = "/api/v1/projects/" + projectId + "/candidates/" + candidateId + "/background";
+        long version = body(mvc.perform(get(background).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn()).get("version").asLong();
+        mvc.perform(put(background)
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"gender":"%s","version":%d}""".formatted(gender, version)))
+                .andExpect(status().isOk());
     }
 
     private static String projectUrl(String projectId) {

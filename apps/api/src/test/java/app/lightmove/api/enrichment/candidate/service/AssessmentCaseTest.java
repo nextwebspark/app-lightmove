@@ -70,16 +70,17 @@ class AssessmentCaseTest {
         assertThat(material.transcriptCount()).isEqualTo(1);
         assertThat(material.documentCount()).isEqualTo(1);
         assertThat(material.notes())
-                .startsWith("- [Call · 14 Oct 2026 · Connected] Spoke for twenty minutes.")
+                .startsWith("- N1 [Call · 14 Oct 2026 · Connected] Spoke for twenty minutes.")
                 .contains("[email removed]").contains("[phone removed]")
                 .doesNotContain(AssessmentCaseFixture.EMAIL).doesNotContain("555 0147")
-                .contains("- [General · 2 Oct 2026] A former colleague");
+                .contains("- N2 [General · 2 Oct 2026] A former colleague");
         assertThat(material.transcripts())
-                .startsWith("=== Call: First interview · 20 Oct 2026 ===\n")
+                .startsWith("=== T1 · Call: First interview · 20 Oct 2026 ===\n")
                 .contains("[00:40] Omar Nasser (your team): You have run three turnarounds, I hear.")
                 .contains("[03:10] Layla Haddad: When we bought the two carriers")
                 .contains("in four months. I am a strong leader.");
-        assertThat(material.documents()).startsWith("=== Other: Board paper March 2024 ===\n");
+        assertThat(material.documents()).startsWith("=== D1 · Other: Board paper March 2024 ===\n");
+        assertThat(material.citable()).containsOnlyKeys("P", "N1", "N2", "T1", "D1");
     }
 
     @Test

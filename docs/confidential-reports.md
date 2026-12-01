@@ -221,7 +221,7 @@ the draft is written and only if the model was asked.
 | Name, location, notice, available from, mobility | the record; a call nobody has applied where the record has none; **both, unsettled**, where a call's location or notice differs |
 | Current role | the CV's, unless the CV is out of date; then the record's |
 | Languages, career, education, training | the CV (`confidential-report-cv-facts`), then the record |
-| Nationality | the record only, and never a value the AI proposed that nobody confirmed |
+| Nationality | the citizenship the team recorded or confirmed (the Background section, `PersonBackgroundService`, #1468), by its country's name; never a model's |
 | Contact | a personal email and a personal phone from the record, the primary first; never a work one, nor one of no known kind (`ContactKind.fromValue`, any case) |
 | Summary, what they bring, working style, motivation | the Assessment tab's report; for motivation, then a call; then `confidential-report-narrative` |
 | Package, competency scores | read live at Create from the record and the Assessment tab, never kept in the draft |
@@ -607,7 +607,7 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
   with its role when one is written in above; a changed template; a deleted one; Create from another template.
   `writtenParts.test.ts`, `templatePicker.test.ts`.
 - `ReportDraftBuilderTest`: each kind's order of sources, disagreements left to pick, the contact only ever a
-  personal one, a call with no text passed over, an AI nationality left out, the evaluation's order, AI off, an
+  personal one, a call with no text passed over, the evaluation's order, AI off, an
   out-of-date CV, a long career held to the panel's limits.
 - `CvFactsReaderTest`, `ReportNarrativeWriterTest`: what is not word for word is dropped, an invented title or
   language, a trivial snippet or quote; with no CV only the record's lines are quotable; a guard refusal; an

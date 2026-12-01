@@ -70,10 +70,10 @@ Errors: `DASHBOARD_NOT_FOUND` (not visible), `DASHBOARD_READ_ONLY` (a teammate's
 ## Personal data
 
 - **Staff only.** A client seat reaches no dashboard and keeps the report's Overview.
-- **Gender** (`genderByLevel`) counts only a value a researcher recorded or confirmed — one still in
-  `aiInferredFields` is left out — and a level is held back and zeroed before it leaves the server when fewer than 3
-  are recorded there or when any gender in it counts 1 or 2, so nobody can be singled out (two men and one woman
-  would otherwise name the woman). Female, Male and Other are always all drawn, so an Other column that is empty on
+- **Gender** (`genderByLevel`) counts only a value a person recorded, read through `PersonBackgroundService` (#1468) — and a
+  level is held back and zeroed before it leaves the server when any gender in it counts 1 or 2 — the report's own
+  rule, `SmallGroups.tooSmallToShow` — so nobody can be singled out (two men and one woman would otherwise name the
+  woman). Female, Male and Other are always all drawn, so an Other column that is empty on
   every shown level cannot point at a hidden one. Aggregate only: no query lists people by gender.
 - **Nationality** has no library query until the Art. 9 decision (`gdpr/governance-decisions.md` C2).
 - A chart reads what its reader may read today; nothing is cached on the dashboard.

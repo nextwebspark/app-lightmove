@@ -27,7 +27,7 @@ class ScorecardScoringTest {
             new ScorecardCriterion(BEHAVIOURAL, "Resilience", null, 20));
 
     @Test
-    @DisplayName("the mockup's example adds up out of 100, each panel carrying its share")
+    @DisplayName("the mockup's example adds up out of 100 in whole points, each panel the sum of its rounded rows")
     void tallyMatchesTheMockup() {
         ScorecardTally tally = ScorecardScoring.tally(BRIEF, 60, List.of(
                 score(TECHNICAL, "Enterprise Architecture", 8), score(TECHNICAL, "Cybersecurity", 6),
@@ -36,11 +36,16 @@ class ScorecardScoringTest {
                 score(BEHAVIOURAL, "Resilience", 7)));
 
         assertThat(tally.panels().get(0).share()).isEqualTo(60);
-        assertThat(tally.panels().get(0).points()).isEqualTo(42.0);
-        assertThat(tally.panels().get(1).points()).isEqualTo(28.2);
-        assertThat(tally.overall()).isEqualTo(70.2);
+        assertThat(tally.panels().get(0).criteria()).extracting("maxPoints").containsExactly(21, 21, 18);
+        assertThat(tally.panels().get(0).criteria()).extracting("points").containsExactly(17, 13, 13);
+        assertThat(tally.panels().get(1).criteria()).extracting("maxPoints").containsExactly(12, 10, 10, 8);
+        assertThat(tally.panels().get(1).criteria()).extracting("points").containsExactly(10, 6, 7, 6);
+        assertThat(tally.panels().get(0).points()).isEqualTo(43);
+        assertThat(tally.panels().get(1).points()).isEqualTo(29);
+        assertThat(tally.overall()).isEqualTo(72);
+        assertThat(tally.panels().get(0).average()).isEqualTo(7);
+        assertThat(tally.panels().get(1).average()).isEqualTo(7);
         assertThat(tally.scoredCount()).isEqualTo(7);
-        assertThat(tally.panels().get(0).criteria().get(0).maxPoints()).isEqualTo(21.0);
     }
 
     @Test
@@ -50,7 +55,7 @@ class ScorecardScoringTest {
 
         assertThat(tally.scoredCount()).isEqualTo(1);
         assertThat(tally.overall()).isZero();
-        assertThat(tally.panels().get(0).average()).isEqualTo(0.0);
+        assertThat(tally.panels().get(0).average()).isZero();
         assertThat(tally.panels().get(1).average()).isNull();
         assertThat(tally.panels().get(0).criteria().get(0).score()).isNull();
     }
@@ -66,9 +71,26 @@ class ScorecardScoringTest {
 
         ScorecardTally tally = ScorecardScoring.tally(brief, 50, List.of(score(TECHNICAL, "Two", 10)));
 
-        assertThat(tally.panels().get(0).criteria().get(1).weightInPanel()).isEqualTo(75.0);
-        assertThat(tally.panels().get(1).criteria().get(0).weightInPanel()).isEqualTo(50.0);
-        assertThat(tally.overall()).isEqualTo(37.5);
+        assertThat(tally.panels().get(0).criteria().get(1).weightInPanel()).isEqualTo(75);
+        assertThat(tally.panels().get(1).criteria().get(0).weightInPanel()).isEqualTo(50);
+        assertThat(tally.panels().get(0).criteria()).extracting("maxPoints").containsExactly(13, 37);
+        assertThat(tally.overall()).isEqualTo(37);
+    }
+
+    @Test
+    @DisplayName("a share split three ways is still worth all of it, so a perfect score reads 100, not 99")
+    void wholePointsNeverLoseAPointToRounding() {
+        List<ScorecardCriterion> thirds = List.of(new ScorecardCriterion(TECHNICAL, "A", null, 1),
+                new ScorecardCriterion(TECHNICAL, "B", null, 1), new ScorecardCriterion(TECHNICAL, "C", null, 1));
+
+        ScorecardTally tally = ScorecardScoring.tally(thirds, 100, List.of(score(TECHNICAL, "A", 10),
+                score(TECHNICAL, "B", 10), score(TECHNICAL, "C", 10)));
+
+        assertThat(tally.panels().get(0).criteria()).extracting("maxPoints").containsExactly(34, 33, 33);
+        assertThat(tally.panels().get(0).criteria()).extracting("weightInPanel").containsExactly(34, 33, 33);
+        assertThat(tally.overall()).isEqualTo(100);
+        assertThat(ScorecardScoring.apportioned(new int[] {0, 0}, 40)).containsExactly(20, 20);
+        assertThat(ScorecardScoring.apportioned(new int[] {}, 40)).isEmpty();
     }
 
     @Test
@@ -80,7 +102,7 @@ class ScorecardScoringTest {
 
         assertThat(tally.panels().get(0).share()).isZero();
         assertThat(tally.panels().get(1).share()).isEqualTo(100);
-        assertThat(tally.overall()).isEqualTo(100.0);
+        assertThat(tally.overall()).isEqualTo(100);
     }
 
     @Test
@@ -94,7 +116,7 @@ class ScorecardScoringTest {
         assertThat(tally.panels().get(0).criteria().get(0).score()).isEqualTo(10);
         assertThat(tally.panels().get(0).criteria().get(1).score()).isNull();
         assertThat(tally.retired()).extracting(CriterionScore::name).containsExactly("Data Strategy", "Cybersecurity");
-        assertThat(tally.overall()).isEqualTo(21.0);
+        assertThat(tally.overall()).isEqualTo(21);
     }
 
     @Test

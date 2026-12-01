@@ -8,6 +8,7 @@ import java.io.InterruptedIOException;
 import java.net.URI;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -17,18 +18,22 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.net.ssl.SSLContext;
 import org.apache.hc.client5.http.DnsResolver;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
+import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.HttpHeaders;
+import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.util.Timeout;
 
 /**
- * A GET of a URL a stranger chose, from inside our network: every address the host resolves to must be public and the
- * connection dials exactly those ({@link PublicAddressResolver}), no redirect is followed, the body is capped, and one
+ * A GET, or a webhook's POST, of a URL a stranger chose, from inside our network: every address the host resolves to
+ * must be public and the connection dials exactly those ({@link PublicAddressResolver}), no redirect is followed, the body is capped, and one
  * deadline covers the whole exchange, so a host trickling a byte at a time is cut off there.
  */
 public final class GuardedHttpClient implements AutoCloseable {
@@ -86,6 +91,22 @@ public final class GuardedHttpClient implements AutoCloseable {
     public <T> T get(URI url, String accept, int maxBytes, GuardedResponseReader<T> reader) {
         HttpGet request = new HttpGet(url);
         request.setHeader(HttpHeaders.ACCEPT, accept);
+        return send(request, url, maxBytes, reader);
+    }
+
+    /**
+     * A POST of {@code body} to a URL a stranger chose, under the same guards as {@link #get}: a webhook's delivery.
+     * The answer's body is read only as far as {@code reader} reads it.
+     */
+    public <T> T post(URI url, String contentType, Map<String, String> headers, byte[] body, int maxBytes,
+                      GuardedResponseReader<T> reader) {
+        HttpPost request = new HttpPost(url);
+        headers.forEach(request::setHeader);
+        request.setEntity(new ByteArrayEntity(body, ContentType.parse(contentType)));
+        return send(request, url, maxBytes, reader);
+    }
+
+    private <T> T send(HttpUriRequestBase request, URI url, int maxBytes, GuardedResponseReader<T> reader) {
         AtomicBoolean timedOut = new AtomicBoolean();
         AtomicReference<T> answerWithoutBody = new AtomicReference<>();
         ScheduledFuture<?> stop = deadlines.schedule(() -> {

@@ -49,7 +49,8 @@ public class NeverContactedErasure {
     /**
      * Over {@code p}, every value bound by {@link #parameters}. Told is contacted: a privacy notice, a footer, a
      * consent request or a colleague's mark all set {@code privacy_notified_at}. A call that rang out never reached
-     * them. An admin's Keep is for good: this rule asks nobody, so it never overrides one, however long ago.
+     * them. An admin's Keep is for good: this rule asks nobody, so it never overrides one, however long ago. A
+     * migrated person keeps their source's creation date, so their period runs from the import instead (F5).
      */
     private static final String DUE_WHERE = """
             WHERE p.workspace_id = :workspaceId
@@ -58,6 +59,9 @@ public class NeverContactedErasure {
               AND NOT p.do_not_contact
               AND p.uncava_notice_sent_at IS NULL
               AND p.created_at < :cutoff
+              AND NOT EXISTS (
+                  SELECT 1 FROM app_lm_migration_record r
+                  WHERE r.person_id = p.id AND r.target_entity = 'PERSON' AND r.imported_at >= :cutoff)
               AND p.retention_kept_at IS NULL
               AND NOT EXISTS (
                   SELECT 1 FROM app_lm_project_candidate c JOIN app_lm_project pr ON pr.id = c.project_id

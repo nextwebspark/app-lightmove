@@ -210,16 +210,19 @@ class ReportDraftBuilderTest {
     }
 
     @Test
-    @DisplayName("a nationality the AI proposed and nobody confirmed is left out")
-    void anInferredNationalityIsLeftOut() {
+    @DisplayName("the nationality is the citizenship a person recorded, by its country's name, and none is left out")
+    void theNationalityIsTheRecordedCitizenship() {
         ReportSourcesFixture fixture = new ReportSourcesFixture();
-        fixture.aiInferred = Set.of("nationality");
 
-        DraftField nationality = field(ReportDraftBuilder.build(fixture.sources(), FROM_CV, ReportNarrative.NONE),
+        DraftField recorded = field(ReportDraftBuilder.build(fixture.sources(), FROM_CV, ReportNarrative.NONE),
+                DraftFieldKey.NATIONALITY);
+        fixture.citizenship = null;
+        DraftField none = field(ReportDraftBuilder.build(fixture.sources(), FROM_CV, ReportNarrative.NONE),
                 DraftFieldKey.NATIONALITY);
 
-        assertThat(nationality.isEmpty()).isTrue();
-        assertThat(nationality.source()).isEqualTo(ReportSource.NONE);
+        assertThat(recorded.value()).isEqualTo("United Kingdom");
+        assertThat(recorded.source()).isEqualTo(ReportSource.RECORD);
+        assertThat(none.isEmpty()).isTrue();
     }
 
     @Test

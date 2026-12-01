@@ -32,7 +32,7 @@ import tools.jackson.databind.JsonNode;
 class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
 
     private static final String DATASETS = "/api/v1/platform/evals/datasets";
-    private static final String NATIONALITY = "candidate-nationality";
+    private static final String SENIORITY = "candidate-ai-enrich";
     private static final String ASSESSMENT = "candidate-scorecard-draft";
     private static final String PROFILE = """
             {"fullName":"Greta Lindqvist","title":"Chief Risk Officer","companyName":"Saltmarsh Bank",\
@@ -53,17 +53,20 @@ class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
     void theShippedSetsAreListed() throws Exception {
         String admin = superAdmin();
 
-        JsonNode nationality = datasetNamed(getJson(admin, DATASETS), "Nationality: synthetic profiles");
-        assertThat(nationality.get("promptId").asString()).isEqualTo(NATIONALITY);
-        assertThat(nationality.get("promptName").asString()).isEqualTo("Nationality");
-        assertThat(nationality.get("cases").asInt()).isEqualTo(12);
-        assertThat(nationality.get("dev").asInt()).isEqualTo(8);
-        assertThat(nationality.get("holdout").asInt()).isEqualTo(4);
-        assertThat(nationality.get("importable").asBoolean()).isTrue();
+        JsonNode seniority = datasetNamed(getJson(admin, DATASETS), "Seniority: synthetic profiles");
+        assertThat(seniority.get("promptId").asString()).isEqualTo(SENIORITY);
+        assertThat(seniority.get("promptName").asString()).isEqualTo("Profile enrichment");
+        assertThat(seniority.get("cases").asInt()).isEqualTo(12);
+        assertThat(seniority.get("dev").asInt()).isEqualTo(8);
+        assertThat(seniority.get("holdout").asInt()).isEqualTo(4);
+        assertThat(seniority.get("importable").asBoolean()).isTrue();
+        assertThat(getJson(admin, DATASETS).valueStream().map(dataset -> dataset.get("promptId").asString()))
+                .as("no set ships for a prompt that infers a nationality (#1468)")
+                .doesNotContain("candidate-nationality");
 
-        JsonNode first = getJson(admin, DATASETS + "/" + nationality.get("id").asString()).get("cases").get(0);
+        JsonNode first = getJson(admin, DATASETS + "/" + seniority.get("id").asString()).get("cases").get(0);
         assertThat(first.get("key").asString()).isEqualTo("syn-01");
-        assertThat(first.get("name").asString()).isEqualTo("location trap");
+        assertThat(first.get("name").asString()).isEqualTo("syn-01");
         assertThat(first.get("split").asString()).isEqualTo("DEV");
         assertThat(first.get("addedBy").isNull()).isTrue();
         assertThat(first.has("input")).isFalse();
@@ -83,7 +86,7 @@ class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(datasetNamed(getJson(admin, DATASETS), "Seniority: synthetic profiles").get("cases").asInt())
                 .isEqualTo(12);
         assertThat(db.queryForObject("SELECT count(*) FROM app_lm_eval_dataset WHERE created_by IS NULL",
-                Integer.class)).isEqualTo(7);
+                Integer.class)).isEqualTo(6);
     }
 
     @Test
@@ -149,10 +152,10 @@ class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
     @DisplayName("an import is previewed without writing, then added, and a second import of the file adds nothing")
     void anImportIsPreviewedThenAdded() throws Exception {
         String admin = superAdmin();
-        String dataset = DATASETS + "/" + newDataset(NATIONALITY);
-        byte[] file = casesFile(row("T-1", "DEV", "SYNTHETIC", PROFILE, "Western expat"),
+        String dataset = DATASETS + "/" + newDataset(SENIORITY);
+        byte[] file = casesFile(row("T-1", "DEV", "SYNTHETIC", PROFILE, "C-Suite"),
                 "// a comment line, and a blank one, are skipped", "",
-                row("T-2", "HOLDOUT", "SYNTHETIC", PROFILE, "Unknown"));
+                row("T-2", "HOLDOUT", "SYNTHETIC", PROFILE, "N-1"));
 
         JsonNode preview = expect(200, uploadCases(admin, dataset + "/cases/import/preview", file));
         assertThat(preview.get("committed").asBoolean()).isFalse();
@@ -184,17 +187,17 @@ class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
     @DisplayName("a row of the wrong shape, or not marked synthetic, is named and nothing in the file is added")
     void aRowAtFaultStopsTheWholeImport() throws Exception {
         String admin = superAdmin();
-        String dataset = DATASETS + "/" + newDataset(NATIONALITY);
+        String dataset = DATASETS + "/" + newDataset(SENIORITY);
         String withAnEmail = PROFILE.substring(0, PROFILE.length() - 1) + ",\"email\":\"greta@example.com\"}";
         byte[] file = casesFile(
-                row("T-1", "DEV", "SYNTHETIC", PROFILE, "Western expat"),
-                row("T-2", "DEV", "PRODUCTION", PROFILE, "Western expat"),
-                row("T-3", "DEV", "SYNTHETIC", withAnEmail, "Western expat"),
+                row("T-1", "DEV", "SYNTHETIC", PROFILE, "C-Suite"),
+                row("T-2", "DEV", "PRODUCTION", PROFILE, "C-Suite"),
+                row("T-3", "DEV", "SYNTHETIC", withAnEmail, "C-Suite"),
                 row("T-4", "DEV", "SYNTHETIC", PROFILE, "Martian"),
-                row("T-5", "SOMETIMES", "SYNTHETIC", PROFILE, "Unknown"),
-                row("T-1", "DEV", "SYNTHETIC", PROFILE, "Unknown"),
+                row("T-5", "SOMETIMES", "SYNTHETIC", PROFILE, "N-1"),
+                row("T-1", "DEV", "SYNTHETIC", PROFILE, "N-1"),
                 "{not json",
-                row("T-8", "DEV", "SYNTHETIC", "{\"title\":\"Nobody\"}", "Unknown"));
+                row("T-8", "DEV", "SYNTHETIC", "{\"title\":\"Nobody\"}", "N-1"));
 
         JsonNode preview = expect(200, uploadCases(admin, dataset + "/cases/import/preview", file));
 
@@ -203,7 +206,7 @@ class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
                 .containsExactly("source is not SYNTHETIC. Only synthetic cases can be imported.");
         assertThat(problemsAt(preview, 3)).singleElement().asString().contains("a contact, a salary or a note");
         assertThat(problemsAt(preview, 4))
-                .containsExactly("expected.nationality is not a nationality group or Unknown.");
+                .containsExactly("expected.seniority is not a seniority level.");
         assertThat(problemsAt(preview, 5)).containsExactly("split is not DEV or HOLDOUT.");
         assertThat(problemsAt(preview, 6)).containsExactly("key T-1 appears earlier in this file.");
         assertThat(problemsAt(preview, 7)).containsExactly("This line is not valid JSON.");
@@ -218,8 +221,8 @@ class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
     @DisplayName("a case is retired, never rewritten or removed, and its key is never given to another")
     void aCaseIsRetiredAndNeverRewritten() throws Exception {
         String admin = superAdmin();
-        String dataset = DATASETS + "/" + newDataset(NATIONALITY);
-        byte[] file = casesFile(row("T-1", "HOLDOUT", "SYNTHETIC", PROFILE, "Unknown"));
+        String dataset = DATASETS + "/" + newDataset(SENIORITY);
+        byte[] file = casesFile(row("T-1", "HOLDOUT", "SYNTHETIC", PROFILE, "N-1"));
         expect(200, uploadCases(admin, dataset + "/cases/import/commit", file));
         String caseId = getJson(admin, dataset).get("cases").get(0).get("id").asString();
         String retire = "/api/v1/platform/evals/cases/" + caseId + "/retire";
@@ -260,7 +263,7 @@ class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
         String dataset = DATASETS + "/" + newDataset("assistant-core");
 
         refused(409, "EVAL_SUBJECT_UNAVAILABLE", uploadCases(admin, dataset + "/cases/import/preview",
-                casesFile(row("T-1", "DEV", "SYNTHETIC", PROFILE, "Unknown"))));
+                casesFile(row("T-1", "DEV", "SYNTHETIC", PROFILE, "N-1"))));
     }
 
     @Test
@@ -269,20 +272,20 @@ class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
         JsonNode input = json.readTree(db.queryForObject("""
                 SELECT c.input::text FROM app_lm_eval_case c JOIN app_lm_eval_dataset d ON d.id = c.dataset_id
                 WHERE d.prompt_id = ? AND d.created_by IS NULL AND c.case_key = 'syn-01'
-                """, String.class, NATIONALITY));
-        EvalSubject subject = subjects.of(NATIONALITY).orElseThrow();
+                """, String.class, SENIORITY));
+        EvalSubject subject = subjects.of(SENIORITY).orElseThrow();
 
         subject.answer(input);
 
         assertThat(model.lastPrompt().getUserMessage().getText())
-                .contains("Name: Oliver Pembridge")
-                .contains("Current location (residence — not evidence of nationality): Dubai");
+                .contains("Oliver Pembridge")
+                .contains("Background fields still to propose: seniority");
     }
 
     @Test
     @DisplayName("nobody without the platform role is told any of it exists")
     void theRoutesAreGuarded() throws Exception {
-        String dataset = DATASETS + "/" + newDataset(NATIONALITY);
+        String dataset = DATASETS + "/" + newDataset(SENIORITY);
         Firm firm = firm("Ordinary Firm", "admin");
         MockMultipartFile file = new MockMultipartFile("file", "cases.jsonl", "application/jsonl", new byte[0]);
         List<AbstractMockHttpServletRequestBuilder<?>> routes = List.of(
@@ -307,11 +310,11 @@ class EvalDatasetIntegrationTest extends PositionTemplateFlowSupport {
                 """, UUID.class, promptId, "Test set " + UUID.randomUUID());
     }
 
-    private static String row(String key, String split, String source, String profile, String nationality) {
+    private static String row(String key, String split, String source, String profile, String seniority) {
         return """
                 {"key":"%s","name":"A test case","tag":"test","split":"%s","source":"%s",\
-                "input":{"profile":%s},"expected":{"nationality":"%s"}}""".formatted(key, split, source, profile,
-                nationality);
+                "input":{"profile":%s},"expected":{"seniority":"%s"}}""".formatted(key, split, source, profile,
+                seniority);
     }
 
     private static byte[] casesFile(String... lines) {

@@ -1,30 +1,34 @@
 package app.lightmove.api.report.service;
 
 import app.lightmove.api.candidate.constant.Gender;
+import app.lightmove.api.candidate.constant.LocalNational;
 import app.lightmove.api.common.constant.Seniority;
+import app.lightmove.api.common.location.service.Nationalities;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.config.ReportSettings;
 import app.lightmove.api.report.dto.DiversityDto;
 import app.lightmove.api.report.dto.GenderLevelRowDto;
 import app.lightmove.api.report.dto.GenderSplitDto;
-import app.lightmove.api.report.dto.LevelCountDto;
+import app.lightmove.api.report.dto.LocalNationalLevelDto;
+import app.lightmove.api.report.dto.LocalNationalSplitDto;
 import app.lightmove.api.report.dto.NationalityRowDto;
 import app.lightmove.api.report.model.ExecutiveRow;
 import app.lightmove.api.report.model.ReportSources;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
+import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 /**
- * Chapter four: nationality by group and seniority, the tail folded into "Other" past the cap and Gulf nationals totalled.
- * Gender only where recorded and never read off a name, so a mandate recording none reads as unmeasured.
+ * Chapter four, from what the team recorded or confirmed and nothing inferred (#1468). A client seat reads it beside
+ * every name and level, so each group is sorted by {@link DemographicGroups} and every total adds up shown cells only:
+ * no subtraction gives a held-back group back.
  */
 @Component
 class DiversityReporter {
+
+    static final int SMALLEST_GROUP = SmallGroups.SMALLEST_SHOWN;
+    static final String OTHER_GROUP = "Other / fewer than 3";
 
     private final ReportSettings caps;
 
@@ -33,105 +37,101 @@ class DiversityReporter {
     }
 
     DiversityDto report(ReportSources sources) {
-        List<NationalExecutive> nationals = new ArrayList<>();
-        int unknown = 0;
-        for (ExecutiveRow row : sources.executives()) {
-            String group = NationalityCatalog.groupOf(row.executive().nationality());
-            if (group == null) {
-                unknown++;
-            } else {
-                nationals.add(new NationalExecutive(row, group));
-            }
-        }
+        List<ExecutiveRow> executives = sources.executives();
+        DemographicGroups local = DemographicGroups.of(executives, DemographicGroups::localNationalCells);
+        DemographicGroups gender = DemographicGroups.of(executives, DemographicGroups::genderCells);
+        NationalityMix nationalities = nationalities(executives);
+        return new DiversityDto(local.levels().stream().map(Seniority::value).toList(), SMALLEST_GROUP, OTHER_GROUP,
+                splitOf(local.shownRows()), localNationalByLevel(local), local.heldBack(), nationalities.rows(),
+                (int) executives.stream().filter(row -> row.nationality() == null).count(), nationalities.heldBack(),
+                genderByLevel(gender), genderSplitOf(gender.shownRows()),
+                gender.isUnplacedShown() ? genderSplitOf(gender.unplaced()) : null,
+                (int) executives.stream().filter(row -> row.gender() == null).count(), gender.heldBack());
+    }
 
-        Tally<String> byNationality = new Tally<>();
-        nationals.forEach(national -> byNationality.add(national.group()));
-        List<String> leading = namedGroups(byNationality);
-        List<NationalityRowDto> rows = new ArrayList<>();
-        for (String group : leading) {
-            rows.add(row(group, NationalityCatalog.isGcc(group), nationals, group::equals));
+    private static List<LocalNationalLevelDto> localNationalByLevel(DemographicGroups local) {
+        List<LocalNationalLevelDto> rows = new ArrayList<>(local.levels().stream()
+                .filter(local::isShownAlone)
+                .map(level -> new LocalNationalLevelDto(level.value(), splitOf(local.at(level)), List.of()))
+                .toList());
+        if (!local.folded().isEmpty()) {
+            rows.add(new LocalNationalLevelDto(OTHER_GROUP, splitOf(local.foldedRows()), tokensOf(local.folded())));
         }
-        if (byNationality.outside(leading) > 0) {
-            rows.add(row(ReportVocabulary.OTHER, false, nationals, group -> !leading.contains(group)));
-        }
+        return rows;
+    }
 
-        long gccNationals = nationals.stream().filter(national -> NationalityCatalog.isGcc(national.group())).count();
-        return new DiversityDto(ReportVocabulary.levelTokens(), rows, unknown, gccNationals,
-                genderByLevel(sources.executives()), genderWithoutLevel(sources.executives()),
-                genderUnrecorded(sources.executives()));
+    private static LocalNationalSplitDto splitOf(List<ExecutiveRow> rows) {
+        return new LocalNationalSplitDto(count(rows, LocalNational.UAE_NATIONAL),
+                count(rows, LocalNational.KSA_NATIONAL), count(rows, LocalNational.OTHER_GCC_NATIONAL),
+                count(rows, LocalNational.NOT_LOCAL_NATIONAL),
+                (int) rows.stream().filter(row -> row.localNational() == null).count());
+    }
+
+    private static int count(List<ExecutiveRow> rows, LocalNational status) {
+        return (int) rows.stream().filter(row -> row.localNational() == status).count();
     }
 
     /**
-     * The groups that get a row of their own, in rank order. The eleven always do — a localisation
-     * quota is read off them, so a small Gulf group is never the one folded to make room — and a
-     * spelling the catalog could not place takes a row only while the cap has room left.
+     * Citizenship by country, largest first. A country with fewer than {@link #SMALLEST_GROUP} folds into one row, and
+     * so does any beyond the cap — that row is then plain "Other", since some of what it holds is not small. A fold
+     * still under {@link #SMALLEST_GROUP} is held back.
      */
-    private List<String> namedGroups(Tally<String> byNationality) {
-        List<String> ranked = byNationality.top(Integer.MAX_VALUE);
-        int room = caps.maxNationalities() - (int) ranked.stream().filter(NationalityCatalog::isGroup).count();
-        List<String> named = new ArrayList<>();
-        for (String label : ranked) {
-            if (NationalityCatalog.isGroup(label)) {
-                named.add(label);
-            } else if (room > 0 && !ReportVocabulary.OTHER.equals(label)) {
-                named.add(label);
-                room--;
-            }
-        }
-        return named;
-    }
-
-    /**
-     * The gender split of each level, over the rows that carry one. A level nobody recorded answers
-     * three zeros rather than being left out, so the chapter can say it is unmeasured.
-     */
-    private static List<GenderLevelRowDto> genderByLevel(List<ExecutiveRow> executives) {
-        Map<Seniority, List<ExecutiveRow>> byLevel = byLevel(executives);
-        return Arrays.stream(Seniority.values())
-                .map(level -> {
-                    List<ExecutiveRow> here = byLevel.getOrDefault(level, List.of());
-                    return new GenderLevelRowDto(level.value(), count(here, Gender.FEMALE),
-                            count(here, Gender.MALE), count(here, Gender.OTHER));
-                })
+    private NationalityMix nationalities(List<ExecutiveRow> executives) {
+        Tally<String> byCountry = new Tally<>();
+        executives.stream().map(ExecutiveRow::nationality).filter(Objects::nonNull).forEach(byCountry::add);
+        List<String> ranked = byCountry.top(Integer.MAX_VALUE);
+        List<String> named = ranked.stream()
+                .filter(code -> byCountry.of(code) >= SMALLEST_GROUP)
+                .limit(caps.maxNationalities())
                 .toList();
+        List<NationalityRowDto> rows = new ArrayList<>(named.stream()
+                .map(code -> new NationalityRowDto(code, Objects.requireNonNullElse(Nationalities.nameOf(code), code),
+                        byCountry.of(code), false, 1))
+                .toList());
+        List<String> folded = ranked.stream().filter(code -> !named.contains(code)).toList();
+        int foldedTotal = byCountry.outside(named);
+        if (SmallGroups.tooSmallToShow(foldedTotal)) {
+            return new NationalityMix(rows, foldedTotal);
+        }
+        if (!folded.isEmpty()) {
+            boolean onlySmall = folded.stream().allMatch(code -> byCountry.of(code) < SMALLEST_GROUP);
+            rows.add(new NationalityRowDto(null, onlySmall ? OTHER_GROUP : ReportVocabulary.OTHER, foldedTotal, true,
+                    folded.size()));
+        }
+        return new NationalityMix(rows, 0);
     }
 
-    /** Everyone with a seniority on file, by level, in one pass. */
-    private static Map<Seniority, List<ExecutiveRow>> byLevel(List<ExecutiveRow> executives) {
-        return executives.stream()
-                .filter(row -> row.seniority() != null)
-                .collect(Collectors.groupingBy(ExecutiveRow::seniority));
+    /**
+     * Each level shown alone, then the fold of the small ones. A level nobody recorded answers three zeros rather than
+     * being left out, so the chapter can say it is unmeasured.
+     */
+    private static List<GenderLevelRowDto> genderByLevel(DemographicGroups gender) {
+        List<GenderLevelRowDto> rows = new ArrayList<>(gender.levels().stream()
+                .filter(gender::isShownAlone)
+                .map(level -> genderRowOf(level.value(), gender.at(level), List.of()))
+                .toList());
+        if (!gender.folded().isEmpty()) {
+            rows.add(genderRowOf(OTHER_GROUP, gender.foldedRows(), tokensOf(gender.folded())));
+        }
+        return rows;
     }
 
-    /** Recorded genders on rows with no seniority, which no level's split can hold. */
-    private static GenderSplitDto genderWithoutLevel(List<ExecutiveRow> executives) {
-        List<ExecutiveRow> unplaced = executives.stream().filter(row -> row.seniority() == null).toList();
-        return new GenderSplitDto(count(unplaced, Gender.FEMALE), count(unplaced, Gender.MALE),
-                count(unplaced, Gender.OTHER));
+    private static GenderLevelRowDto genderRowOf(String label, List<ExecutiveRow> rows, List<String> foldedLevels) {
+        return new GenderLevelRowDto(label, count(rows, Gender.FEMALE), count(rows, Gender.MALE),
+                count(rows, Gender.OTHER), foldedLevels);
+    }
+
+    private static GenderSplitDto genderSplitOf(List<ExecutiveRow> rows) {
+        return new GenderSplitDto(count(rows, Gender.FEMALE), count(rows, Gender.MALE), count(rows, Gender.OTHER));
     }
 
     private static int count(List<ExecutiveRow> executives, Gender gender) {
         return (int) executives.stream().filter(row -> row.gender() == gender).count();
     }
 
-    /** Everyone nobody recorded a gender for — counted apart from {@code OTHER}, which somebody did. */
-    private static int genderUnrecorded(List<ExecutiveRow> executives) {
-        return (int) executives.stream().filter(row -> row.gender() == null).count();
+    private static List<String> tokensOf(List<Seniority> levels) {
+        return levels.stream().map(Seniority::value).toList();
     }
 
-    private static NationalityRowDto row(String label, boolean gcc, List<NationalExecutive> nationals,
-                                         Predicate<String> belongs) {
-        List<ExecutiveRow> members = nationals.stream()
-                .filter(national -> belongs.test(national.group()))
-                .map(NationalExecutive::row)
-                .toList();
-        Map<Seniority, List<ExecutiveRow>> membersByLevel = byLevel(members);
-        List<LevelCountDto> levels = Arrays.stream(Seniority.values())
-                .map(level -> new LevelCountDto(level.value(), membersByLevel.getOrDefault(level, List.of()).size()))
-                .toList();
-        int classified = levels.stream().mapToInt(LevelCountDto::count).sum();
-        return new NationalityRowDto(label, gcc, levels, members.size() - classified, members.size());
-    }
-
-    private record NationalExecutive(ExecutiveRow row, String group) {}
+    private record NationalityMix(List<NationalityRowDto> rows, int heldBack) {}
 }

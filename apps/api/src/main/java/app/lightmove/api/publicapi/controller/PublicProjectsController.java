@@ -1,10 +1,9 @@
 package app.lightmove.api.publicapi.controller;
 
 import app.lightmove.api.core.security.apikey.ApiKeyPrincipal;
-import app.lightmove.api.core.security.apikey.ApiKeyScope;
-import app.lightmove.api.core.security.apikey.PublicReader;
-import app.lightmove.api.core.security.apikey.RequirePublicProjectRead;
-import app.lightmove.api.core.security.apikey.RequirePublicScope;
+import app.lightmove.api.publicapi.capability.CapabilityCallers;
+import app.lightmove.api.publicapi.capability.ReadCapabilities;
+import app.lightmove.api.publicapi.capability.Versioned;
 import app.lightmove.api.publicapi.dto.PublicCandidate;
 import app.lightmove.api.publicapi.dto.PublicCompany;
 import app.lightmove.api.publicapi.dto.PublicCompanyDetail;
@@ -14,9 +13,9 @@ import app.lightmove.api.publicapi.dto.PublicProblem;
 import app.lightmove.api.publicapi.dto.PublicProject;
 import app.lightmove.api.publicapi.dto.PublicUniverse;
 import app.lightmove.api.publicapi.service.PublicApiReadAudit;
-import app.lightmove.api.publicapi.service.PublicReadService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -24,8 +23,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -52,11 +52,11 @@ public class PublicProjectsController {
 
     private static final String NOT_FOUND = "No such position in the key's workspace (NOT_FOUND)";
 
-    private final PublicReadService reads;
+    private final ReadCapabilities capabilities;
+    private final CapabilityCallers callers;
     private final PublicApiReadAudit audit;
 
     @GetMapping
-    @RequirePublicScope(ApiKeyScope.PROJECTS_READ)
     @Tag(name = "Projects", description = "Positions: the search and mapping mandates")
     @Operation(operationId = "listProjects", summary = "List positions",
             description = "Needs `projects:read`. A personal key lists the positions its owner can open; "
@@ -71,13 +71,12 @@ public class PublicProjectsController {
             @Parameter(description = "Rows per page", schema = @Schema(type = "integer", minimum = "1", maximum = "100", defaultValue = "25"))
             @RequestParam(required = false) Integer size,
             HttpServletRequest request) {
-        PublicPage<PublicProject> found = reads.projects(PublicReader.of(key), title, page, size);
+        PublicPage<PublicProject> found = capabilities.projects(callers.of(key, request), title, page, size);
         audit.record(key, null, request, found.data().size());
         return found;
     }
 
     @GetMapping("/{projectId}")
-    @RequirePublicProjectRead(ApiKeyScope.PROJECTS_READ)
     @Tag(name = "Projects")
     @Operation(operationId = "getProject", summary = "Get one position", description = "Needs `projects:read`.")
     @ApiResponse(responseCode = "200", description = "The position")
@@ -86,13 +85,12 @@ public class PublicProjectsController {
     public PublicProject get(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
                              @Parameter(description = "The position's id") @PathVariable UUID projectId,
                              HttpServletRequest request) {
-        PublicProject project = reads.project(PublicReader.of(key), projectId);
+        PublicProject project = capabilities.project(callers.of(key, request), projectId);
         audit.record(key, projectId, request, 1);
         return project;
     }
 
     @GetMapping("/{projectId}/companies")
-    @RequirePublicProjectRead(ApiKeyScope.COMPANIES_READ)
     @Tag(name = "Companies", description = "The companies a position has filed, a stage at a time")
     @Operation(operationId = "listCompanies", summary = "List a position's companies",
             description = "Needs `companies:read`. One stage at a time, newest first.")
@@ -111,18 +109,17 @@ public class PublicProjectsController {
             @Parameter(description = "Rows per page", schema = @Schema(type = "integer", minimum = "1", maximum = "100", defaultValue = "25"))
             @RequestParam(required = false) Integer size,
             HttpServletRequest request) {
-        PublicPage<PublicCompany> found = reads.companies(PublicReader.of(key), projectId, stage, page, size);
+        PublicPage<PublicCompany> found = capabilities.companies(callers.of(key, request), projectId, stage, page, size);
         audit.record(key, projectId, request, found.data().size());
         return found;
     }
 
     @GetMapping("/{projectId}/candidates")
-    @RequirePublicProjectRead(ApiKeyScope.CANDIDATES_READ)
     @Tag(name = "Candidates", description = "The executives a position has mapped")
     @Operation(operationId = "listCandidates", summary = "List a position's executives",
             description = "Needs `candidates:read`. `contacts` is filled only with `candidates.contacts:read`, "
-                    + "`compensation` only with `candidates.compensation:read`, and `gender` and `nationality` "
-                    + "only with `candidates.demographics:read`; otherwise they are null. "
+                    + "`compensation` only with `candidates.compensation:read`, and `localNational`, `nationality` "
+                    + "and `gender` only with `candidates.demographics:read`; otherwise they are null. "
                     + "First mapped first.")
     @ApiResponse(responseCode = "200", description = "One page of executives")
     @ApiResponse(responseCode = "404", description = NOT_FOUND,
@@ -148,14 +145,13 @@ public class PublicProjectsController {
             @Parameter(description = "Rows per page", schema = @Schema(type = "integer", minimum = "1", maximum = "100", defaultValue = "25"))
             @RequestParam(required = false) Integer size,
             HttpServletRequest request) {
-        PublicPage<PublicCandidate> found = reads.candidates(PublicReader.of(key), projectId, status, companyId, q,
+        PublicPage<PublicCandidate> found = capabilities.candidates(callers.of(key, request), projectId, status, companyId, q,
                 stage, page, size);
         audit.record(key, projectId, request, found.data().size());
         return found;
     }
 
     @GetMapping("/{projectId}/summary")
-    @RequirePublicProjectRead(ApiKeyScope.PROJECTS_READ)
     @Tag(name = "Projects")
     @Operation(operationId = "getProjectSummary", summary = "Summarise one position",
             description = "Needs `projects:read`. Its companies at each stage, its executives at each status and its "
@@ -166,32 +162,32 @@ public class PublicProjectsController {
     public PublicPositionSummary summary(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
                                          @Parameter(description = "The position's id") @PathVariable UUID projectId,
                                          HttpServletRequest request) {
-        PublicPositionSummary summary = reads.summary(PublicReader.of(key), projectId);
+        PublicPositionSummary summary = capabilities.summary(callers.of(key, request), projectId);
         audit.record(key, projectId, request, 1);
         return summary;
     }
 
     @GetMapping("/{projectId}/candidates/{candidateId}")
-    @RequirePublicProjectRead(ApiKeyScope.CANDIDATES_READ)
     @Tag(name = "Candidates")
     @Operation(operationId = "getCandidate", summary = "Get one of a position's executives",
             description = "Needs `candidates:read`. `contacts` and `compensation` follow the same scopes as on the "
-                    + "candidates route.")
-    @ApiResponse(responseCode = "200", description = "The executive")
+                    + "candidates route. The `ETag` header is the executive's version: send it back as `If-Match` "
+                    + "to remove them.")
+    @ApiResponse(responseCode = "200", description = "The executive",
+            headers = @Header(name = HttpHeaders.ETAG, description = "The executive's version on this position"))
     @ApiResponse(responseCode = "404", description = "No such position, or no such executive on it (NOT_FOUND)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = PublicProblem.class)))
-    public PublicCandidate candidate(@Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
-                                     @Parameter(description = "The position's id") @PathVariable UUID projectId,
-                                     @Parameter(description = "The executive's id within the position")
-                                     @PathVariable UUID candidateId,
-                                     HttpServletRequest request) {
-        PublicCandidate candidate = reads.candidate(PublicReader.of(key), projectId, candidateId);
+    public ResponseEntity<PublicCandidate> candidate(
+            @Parameter(hidden = true) @AuthenticationPrincipal ApiKeyPrincipal key,
+            @Parameter(description = "The position's id") @PathVariable UUID projectId,
+            @Parameter(description = "The executive's id within the position") @PathVariable UUID candidateId,
+            HttpServletRequest request) {
+        Versioned<PublicCandidate> candidate = capabilities.candidate(callers.of(key, request), projectId, candidateId);
         audit.record(key, projectId, request, 1);
-        return candidate;
+        return ResponseEntity.ok().eTag(candidate.etag()).body(candidate.value());
     }
 
     @GetMapping("/{projectId}/companies/{companyId}")
-    @RequirePublicProjectRead(ApiKeyScope.COMPANIES_READ)
     @Tag(name = "Companies")
     @Operation(operationId = "getCompany", summary = "Get one of a position's companies, with its executives",
             description = "Needs `companies:read`. `executives` is that company's executives a page at a time, filled "
@@ -208,14 +204,13 @@ public class PublicProjectsController {
             @Parameter(description = "Executives per page", schema = @Schema(type = "integer", minimum = "1", maximum = "100", defaultValue = "25"))
             @RequestParam(required = false) Integer size,
             HttpServletRequest request) {
-        PublicCompanyDetail company = reads.company(PublicReader.of(key), projectId, companyId, page, size);
+        PublicCompanyDetail company = capabilities.company(callers.of(key, request), projectId, companyId, page, size);
         audit.record(key, projectId, request,
                 1 + (company.executives() == null ? 0 : company.executives().data().size()));
         return company;
     }
 
     @GetMapping("/{projectId}/universe")
-    @PreAuthorize("@publicApiAuthorizer.canReadProject(principal, #projectId, 'COMPANIES_READ', 'CANDIDATES_READ')")
     @Tag(name = "Universe", description = "A stage's companies with their executives nested, in one call")
     @Operation(operationId = "getUniverse", summary = "Read a stage with its executives",
             description = "Needs `companies:read` and `candidates:read`. Every company of the stage, each with "
@@ -235,7 +230,7 @@ public class PublicProjectsController {
                             defaultValue = "inUniverse"))
             @RequestParam(required = false) String stage,
             HttpServletRequest request) {
-        PublicUniverse universe = reads.universe(PublicReader.of(key), projectId, stage);
+        PublicUniverse universe = capabilities.universe(callers.of(key, request), projectId, stage);
         audit.record(key, projectId, request, universe.rowCount());
         return universe;
     }

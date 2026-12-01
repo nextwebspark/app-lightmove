@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -80,10 +81,10 @@ class ReportSourceReaderTest {
     }
 
     private static TranscriptOnFile call(Instant startsAt, List<SpokenLine> lines) {
-        return new TranscriptOnFile("Call", startsAt, lines);
+        return new TranscriptOnFile(UUID.randomUUID(), "Call", startsAt, lines);
     }
 
     private static NoteOnFile note(String body) {
-        return new NoteOnFile(PersonNoteKind.GENERAL, Instant.parse("2026-11-03T08:00:00Z"), null, body, null);
+        return new NoteOnFile(UUID.randomUUID(), PersonNoteKind.GENERAL, Instant.parse("2026-11-03T08:00:00Z"), null, body, null);
     }
 }

@@ -51,7 +51,7 @@ ops/migrations/*
 # rows across a wipe. Data, not source — re-pull it with `npm run dev:db:apollo`.
 ops/dev/.cache/
 
-# --- Nationality eval: real profiles, never committed (ops/eval/export-golden.sh) ---
+# --- Private eval sets: real profiles, never committed ---
 eval-data/
 
 # Uploaded documents under npm run dev (lightmove.storage.provider: filesystem)

@@ -1,17 +1,16 @@
 import { cn } from "../../../lib/cn";
 import type { NationalityRow } from "../api/types";
-import { percent } from "../lib/figures";
+import { shortNameOf } from "../lib/diversityStats";
+import { countriesOf, percent } from "../lib/figures";
 
 const SIZE = 200;
 const RADIUS = 66;
 const THICKNESS = 28;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const OTHER = "Other";
-
 // The categorical ramp is assigned in order and stops at six: the palette has no seventh hue. A
-// mandate can name eleven groups, so the five past it step through the neutrals and the sequential
-// ramp rather than sharing one grey and reading as a single arc; the tail row the API folds together
-// stays the faintest.
+// mandate can name eleven countries, so the five past it step through the neutrals and the sequential
+// ramp rather than sharing one grey and reading as a single arc; the row the API folds together is drawn
+// in the border's grey, as the mockup draws it.
 const SERIES = [
   { stroke: "stroke-u-chart-1", swatch: "bg-u-chart-1" },
   { stroke: "stroke-u-chart-2", swatch: "bg-u-chart-2" },
@@ -26,10 +25,11 @@ const SERIES = [
   { stroke: "stroke-u-grid-axis", swatch: "bg-u-grid-axis" },
 ];
 const TAIL = { stroke: "stroke-u-text3", swatch: "bg-u-text3" };
+const FOLDED = { stroke: "stroke-u-border-strong", swatch: "bg-u-border-strong" };
 
 /**
- * The nationality mix as one ring, the largest group's share at its centre — `stroke-dasharray` circles, not arc paths.
- * The list beside it names and counts every group, so the reading never rests on colour alone.
+ * Citizenship as one ring, the largest country's share at its centre — `stroke-dasharray` circles, not arc paths.
+ * The list beside it names and counts every row, so the reading never rests on colour alone.
  */
 export function NationalityDonut({
   rows,
@@ -43,7 +43,9 @@ export function NationalityDonut({
   let consumed = 0;
   const segments = rows.map((row, index) => {
     const dash = total === 0 ? 0 : (row.total / total) * CIRCUMFERENCE;
-    const segment = { row, dash, offset: -consumed, series: row.nationality === OTHER ? TAIL : (SERIES[index] ?? TAIL) };
+    const series = row.folded ? FOLDED : (SERIES[index] ?? TAIL);
+    const label = row.folded ? `${row.nationality} (${countriesOf(row.countries)})` : row.nationality;
+    const segment = { row, label, dash, offset: -consumed, series };
     consumed += dash;
     return segment;
   });
@@ -56,7 +58,7 @@ export function NationalityDonut({
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="flex-none"
         role="img"
-        aria-label={`Nationality mix of ${total} executives`}
+        aria-label={`Nationality mix of ${total} executives, by citizenship`}
       >
         <g transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
           {segments.map(({ row, dash, offset, series }) => (
@@ -84,16 +86,16 @@ export function NationalityDonut({
               textAnchor="middle"
               className="fill-u-text3 text-[9px] font-bold uppercase tracking-[0.05em]"
             >
-              {largest.nationality}
+              {shortNameOf(largest)}
             </text>
           </>
         )}
       </svg>
       <div className="flex min-w-[190px] flex-1 flex-col gap-2">
-        {segments.map(({ row, series }) => (
+        {segments.map(({ row, label, series }) => (
           <div key={row.nationality} className="flex items-center gap-[9px] text-[12.5px]">
             <span aria-hidden className={cn("size-[11px] flex-none rounded-[3px]", series.swatch)} />
-            <span className="flex-1 text-u-text2">{row.nationality}</span>
+            <span className="flex-1 text-u-text2">{label}</span>
             <span className="font-u-num font-bold">{row.total}</span>
           </div>
         ))}

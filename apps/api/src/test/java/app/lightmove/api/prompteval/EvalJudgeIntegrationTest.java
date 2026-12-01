@@ -221,6 +221,9 @@ class EvalJudgeIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(relabelled.get("differences").get(0).get("person").asString()).isEqualTo("A");
         assertThat(relabelled.get("differences").get(0).get("judge").asString()).isEqualTo("TIE");
         expect(200, postJson(admin, rubricUrl + "/check", "{}"));
+        // The check runs async: polled before it starts, the rubric still reads STALE, which is not CHECKING.
+        Awaitility.await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(audited("EVAL_JUDGE_CHECK_FINISHED")).isEqualTo(2));
         JsonNode rechecked = awaitChecked(admin, dataset);
         assertThat(rechecked.get("state").asString()).isEqualTo("COUNTS");
         assertThat(rechecked.get("agreed").asInt()).isEqualTo(39);

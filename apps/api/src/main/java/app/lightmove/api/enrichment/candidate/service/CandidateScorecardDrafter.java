@@ -1,17 +1,20 @@
 package app.lightmove.api.enrichment.candidate.service;
 
+import app.lightmove.api.candidate.constant.ScorecardReportSection;
 import app.lightmove.api.candidate.model.AiScorecardDraft;
 import app.lightmove.api.candidate.model.CandidateDossier;
 import app.lightmove.api.candidate.model.CandidateScorecard;
 import app.lightmove.api.candidate.model.CriterionScore;
 import app.lightmove.api.candidate.model.ScorecardReport;
 import app.lightmove.api.common.constant.CompetencyPanel;
+import app.lightmove.api.core.llm.model.AttributedAnswer;
 import app.lightmove.api.core.llm.model.BlockedAnswer;
 import app.lightmove.api.core.llm.service.StructuredPrompt;
 import app.lightmove.api.core.llm.service.StructuredPromptFactory;
 import app.lightmove.api.position.model.AssessmentBrief;
 import app.lightmove.api.position.model.BriefCompetency;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -23,9 +26,11 @@ import org.springframework.stereotype.Service;
 
 /**
  * One model call drafting a consultant's assessment from the profile, the team's notes, the documents on file and the
- * transcripts of the calls the position recorded: a score out of 10 and its evidence per competency, and the five
- * report sections. The total out of 100 is never the model's — {@code ScorecardScoring} weighs the scores exactly as
- * it weighs a consultant's.
+ * transcripts of the calls the position recorded: a score out of 10, its evidence and the material it rests on per
+ * competency, and the five report sections. Behaviour is drafted from notes and calls alone
+ * ({@link BehaviouralEvidenceRule}); with neither on file the behavioural competencies are not asked about at all. The
+ * total out of 100 is never the model's — {@code ScorecardScoring} weighs the scores exactly as it weighs a
+ * consultant's.
  */
 @Service
 @Slf4j
@@ -36,18 +41,21 @@ public class CandidateScorecardDrafter {
     private static final String BLOCKED =
             "{\"scores\":[],\"report\":{\"careerSummary\":\"" + BlockedAnswer.MARKER + "\"}}";
 
+    static final String BEHAVIOURAL_NOT_ASKED = "Behavioural competencies are not scored here: there is no note or "
+            + "call transcript on file. Answer workingStyle and motivation null with insufficientEvidence true.";
+
     /** What is sent beside the instructions: the same text for every call, filled from the dossier and the brief. */
     static final String USER_MESSAGE = """
-            THE CANDIDATE (their LinkedIn profile)
+            THE CANDIDATE (their LinkedIn profile; its id is P)
             {profile}
 
-            NOTES ON FILE (the team's own, newest first)
+            NOTES ON FILE (the team's own, newest first, each led by its id)
             {notes}
 
-            CALL TRANSCRIPTS (newest first; time into the call, speaker, words)
+            CALL TRANSCRIPTS (newest first, each led by its id; time into the call, speaker, words)
             {transcripts}
 
-            DOCUMENTS ON FILE
+            DOCUMENTS ON FILE (each led by its id)
             {documents}
 
             THE ROLE
@@ -85,13 +93,15 @@ public class CandidateScorecardDrafter {
         if (competencyById.isEmpty()) {
             return Optional.empty();
         }
-        ModelAnswer answered;
+        BehaviouralEvidenceRule rule = new BehaviouralEvidenceRule(material);
+        AttributedAnswer<ModelAnswer> attributed;
         try {
-            answered = ask(dossier, brief, material, competencyById);
+            attributed = ask(dossier, brief, material, askedOf(competencyById, material));
         } catch (RuntimeException e) {
             log.warn("Candidate scorecard draft skipped: {}", e.toString());
             return Optional.empty();
         }
+        ModelAnswer answered = attributed.answer();
         if (answered == null) {
             return Optional.empty();
         }
@@ -104,15 +114,36 @@ public class CandidateScorecardDrafter {
             }
             throw AiRefusals.blockedText();
         }
-        AiScorecardDraft draft = new AiScorecardDraft(scoresOf(answered.scores(), competencyById),
-                reportOf(answered.report()));
-        return draft.scores().isEmpty() && draft.report().equals(ScorecardReport.empty())
-                ? Optional.empty() : Optional.of(draft);
+        AiScorecardDraft draft = new AiScorecardDraft(scoresOf(answered.scores(), competencyById, rule),
+                reportOf(answered.report(), answered.reportSources(), rule), attributed.answeredBy());
+        return draftsAnything(draft) ? Optional.of(draft) : Optional.empty();
     }
 
-    private ModelAnswer ask(CandidateDossier dossier, AssessmentBrief brief, MaterialText material,
-                            Map<String, BriefCompetency> competencyById) {
-        return prompt.ask(ModelAnswer.class, user -> user.text(USER_MESSAGE)
+    /** Insufficient-evidence marks only ride along with a draft: on their own the model answered nothing usable. */
+    private static boolean draftsAnything(AiScorecardDraft draft) {
+        boolean scored = draft.scores().stream().anyMatch(score -> !score.insufficientEvidence());
+        boolean written = Arrays.stream(ScorecardReportSection.values())
+                .anyMatch(section -> draft.report().textOf(section) != null);
+        return scored || written;
+    }
+
+    /** The competencies put to the model: the behavioural ones only when a note or a call could speak to them. */
+    static Map<String, BriefCompetency> askedOf(Map<String, BriefCompetency> competencyById, MaterialText material) {
+        if (material.speaksToBehaviour()) {
+            return competencyById;
+        }
+        Map<String, BriefCompetency> asked = new LinkedHashMap<>();
+        competencyById.forEach((id, competency) -> {
+            if (competency.panel() != CompetencyPanel.BEHAVIOURAL) {
+                asked.put(id, competency);
+            }
+        });
+        return asked;
+    }
+
+    private AttributedAnswer<ModelAnswer> ask(CandidateDossier dossier, AssessmentBrief brief, MaterialText material,
+                                              Map<String, BriefCompetency> asked) {
+        return prompt.askAttributed(ModelAnswer.class, user -> user.text(USER_MESSAGE)
                 .param("profile", DossierText.of(dossier))
                 .param("notes", material.notes())
                 .param("transcripts", material.transcripts())
@@ -130,11 +161,18 @@ public class CandidateScorecardDrafter {
                                 criterion.mode().name().toLowerCase(Locale.ROOT), criterion.text()))
                         .collect(Collectors.joining("\n")))
                 .param("technicalShare", brief.competencies().technicalShare())
-                .param("competencies", competencyById.entrySet().stream()
-                        .map(entry -> "- %s [%s, weight %d] %s%s".formatted(entry.getKey(),
-                                entry.getValue().panel().value(), entry.getValue().weight(), entry.getValue().name(),
-                                entry.getValue().description() == null ? "" : ": " + entry.getValue().description()))
-                        .collect(Collectors.joining("\n"))));
+                .param("competencies", competenciesText(asked, material)));
+    }
+
+    private static String competenciesText(Map<String, BriefCompetency> asked, MaterialText material) {
+        List<String> lines = new ArrayList<>();
+        asked.forEach((id, competency) -> lines.add("- %s [%s, weight %d] %s%s".formatted(id,
+                competency.panel().value(), competency.weight(), competency.name(),
+                competency.description() == null ? "" : ": " + competency.description())));
+        if (!material.speaksToBehaviour()) {
+            lines.add(BEHAVIOURAL_NOT_ASKED);
+        }
+        return String.join("\n", lines);
     }
 
     /** T1, T2, … for the technical panel and B1, B2, … for the behavioural, each in the brief's own order. */
@@ -150,7 +188,8 @@ public class CandidateScorecardDrafter {
     }
 
     private static List<CriterionScore> scoresOf(List<ModelScore> answered,
-                                                 Map<String, BriefCompetency> competencyById) {
+                                                 Map<String, BriefCompetency> competencyById,
+                                                 BehaviouralEvidenceRule rule) {
         Map<String, CriterionScore> byKey = new LinkedHashMap<>();
         for (ModelScore score : answered == null ? List.<ModelScore>of() : answered) {
             BriefCompetency competency = score.id() == null ? null
@@ -158,11 +197,15 @@ public class CandidateScorecardDrafter {
             if (competency == null) {
                 continue;
             }
-            CriterionScore drafted = new CriterionScore(competency.panel(), competency.name(), competency.weight(),
-                    scoreOf(score.score()), trimmed(score.evidence(), CandidateScorecard.MAX_EVIDENCE));
-            if (!drafted.holdsNothing()) {
-                byKey.putIfAbsent(drafted.matchKey(), drafted);
-            }
+            rule.scoreOf(competency, scoreOf(score.score()), trimmed(score.evidence(), CandidateScorecard.MAX_EVIDENCE),
+                            score.sources(), Boolean.TRUE.equals(score.insufficientEvidence()))
+                    .ifPresent(drafted -> byKey.putIfAbsent(drafted.matchKey(), drafted));
+        }
+        if (!rule.materialSpeaksToBehaviour()) {
+            competencyById.values().stream()
+                    .filter(competency -> competency.panel() == CompetencyPanel.BEHAVIOURAL)
+                    .map(BehaviouralEvidenceRule::lackingEvidenceFor)
+                    .forEach(lacking -> byKey.put(lacking.matchKey(), lacking));
         }
         return new ArrayList<>(byKey.values());
     }
@@ -172,14 +215,17 @@ public class CandidateScorecardDrafter {
                 ? null : score;
     }
 
-    private static ScorecardReport reportOf(ModelReport answered) {
-        if (answered == null) {
-            return ScorecardReport.empty();
-        }
+    private static ScorecardReport reportOf(ModelReport answered, ModelReportSources sources,
+                                            BehaviouralEvidenceRule rule) {
+        ModelReport text = answered == null ? new ModelReport(null, null, null, null, null) : answered;
+        ScorecardReport report = ScorecardReport.empty();
         int max = CandidateScorecard.MAX_REPORT_SECTION;
-        return new ScorecardReport(trimmed(answered.careerSummary(), max), trimmed(answered.coreValue(), max),
-                trimmed(answered.concerns(), max), trimmed(answered.workingStyle(), max),
-                trimmed(answered.motivation(), max));
+        for (ScorecardReportSection section : ScorecardReportSection.values()) {
+            BehaviouralEvidenceRule.ReportSectionDraft ruled = rule.sectionOf(section,
+                    trimmed(text.textOf(section), max), sources == null ? List.of() : sources.idsOf(section));
+            report = report.withText(section, ruled.text()).withEvidence(ruled.evidence());
+        }
+        return report;
     }
 
     private static String trimmed(String text, int max) {
@@ -195,10 +241,41 @@ public class CandidateScorecardDrafter {
                 : lines.stream().map(line -> "- " + line).collect(Collectors.joining("\n"));
     }
 
-    private record ModelAnswer(List<ModelScore> scores, ModelReport report) {}
+    private record ModelAnswer(List<ModelScore> scores, ModelReport report, ModelReportSources reportSources) {}
 
-    private record ModelScore(String id, String evidence, Integer score) {}
+    private record ModelScore(String id, String evidence, Integer score, List<String> sources,
+                              Boolean insufficientEvidence) {}
 
     private record ModelReport(String careerSummary, String coreValue, String concerns, String workingStyle,
-                               String motivation) {}
+                               String motivation) {
+
+        String textOf(ScorecardReportSection section) {
+            return switch (section) {
+                case CAREER_SUMMARY -> careerSummary;
+                case CORE_VALUE -> coreValue;
+                case CONCERNS -> concerns;
+                case WORKING_STYLE -> workingStyle;
+                case MOTIVATION -> motivation;
+            };
+        }
+    }
+
+    private record ModelSectionSources(List<String> sources, Boolean insufficientEvidence) {}
+
+    private record ModelReportSources(ModelSectionSources careerSummary, ModelSectionSources coreValue,
+                                      ModelSectionSources concerns, ModelSectionSources workingStyle,
+                                      ModelSectionSources motivation) {
+
+        List<String> idsOf(ScorecardReportSection section) {
+            ModelSectionSources cited = switch (section) {
+                case CAREER_SUMMARY -> careerSummary;
+                case CORE_VALUE -> coreValue;
+                case CONCERNS -> concerns;
+                case WORKING_STYLE -> workingStyle;
+                case MOTIVATION -> motivation;
+            };
+            return cited == null || Boolean.TRUE.equals(cited.insufficientEvidence()) || cited.sources() == null
+                    ? List.of() : cited.sources();
+        }
+    }
 }

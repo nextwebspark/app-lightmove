@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOutletContext } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
@@ -49,14 +49,16 @@ import type { DocumentScope } from "../api/documentsApi";
 import type {
   Candidate,
   CandidatePhone,
+  PersonBackground,
   PersonDocument,
   PersonDocumentVersion,
   PersonNoteKind,
   SaveCandidatePayload,
 } from "../api/types";
-import { replayOf, type ProfileFormSection } from "../lib/candidateForm";
+import { backgroundChoicesOf, replayOf, type ProfileFormSection } from "../lib/candidateForm";
 import type { ActivityExecutive } from "../lib/activityPresentation";
-import { candidateGenderLabel } from "../lib/candidateVocabulary";
+import { candidateGenderLabel, LOCAL_NATIONAL_UNSET, localNationalLabel } from "../lib/candidateVocabulary";
+import { useCountries } from "../../../lib/countries";
 import { isOutOfProcess, statusStyle } from "../lib/pipelineStatus";
 import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
 import { ExitReasonPill } from "./ExitReasonPill";
@@ -83,6 +85,7 @@ import { DocumentsPanel } from "./documents/DocumentsPanel";
 import { StatusPicker } from "./StatusPicker";
 import {
   BackgroundFields,
+  BackgroundStaffNote,
   CareerFields,
   CompensationFields,
   IdentityFields,
@@ -115,13 +118,13 @@ import { RecordPageLayout } from "./RecordPageLayout";
 import { ProfileSectionForm, SectionEditButton, SectionEditor } from "./ProfileSectionForm";
 import { AiActionButton } from "./AiActionButton";
 import { AiInferredBadge } from "./AiInferredBadge";
-import { NationalitySuggestion } from "./NationalitySuggestion";
 import { focusNoteComposer } from "../../notes/lib/focusNoteComposer";
 
 /** What a pencil opens: one of the form's sections, or the mandate's own columns. */
 type EditableSection = Exclude<ProfileFormSection, "note"> | "columns";
 
 const TAB_ID_PREFIX = "executive-drawer";
+const SUBMIT_BLOCKED_ID = "assessment-submit-blocked";
 
 /**
  * One executive, read first and edited a section at a time; each save is still a full replace, so a section can only
@@ -313,6 +316,38 @@ export function CandidateProfile({
   const replace = (patch: Partial<SaveCandidatePayload>) =>
     candidatesApi.updateCandidate(projectId, candidate.id, { ...replayOf(candidate), ...patch });
 
+  // The team's background record: staff-only, on its own route, never on the row a client seat reads (#1468).
+  const queryClient = useQueryClient();
+  const background = useQuery({
+    queryKey: candidatesApi.BACKGROUND_KEY(projectId, candidate.id),
+    queryFn: ({ signal }) => candidatesApi.getBackground(projectId, candidate.id, signal),
+    enabled: canWrite,
+  });
+  const { countries } = useCountries();
+  const nationalityName = (code: string | null) =>
+    code === null ? null : (countries.find((country) => country.code === code)?.name ?? code);
+  const backgroundKey = candidatesApi.BACKGROUND_KEY(projectId, candidate.id);
+  const saveBackground = async (parsed: Parameters<typeof backgroundChoicesOf>[0]) => {
+    const held = queryClient.getQueryData<PersonBackground>(backgroundKey) ?? background.data;
+    if (!held) return;
+    const chosen = backgroundChoicesOf(parsed);
+    if (
+      chosen.localNational === held.localNational &&
+      chosen.nationality === held.nationality &&
+      chosen.gender === held.gender
+    ) {
+      return;
+    }
+    const saved = await candidatesApi.saveBackground(projectId, candidate.id, { ...chosen, version: held.version });
+    // Held at once, not on the profile save's success: a retry after that save fails must compare against and send
+    // the version this write moved on to, or it answers PERSON_BACKGROUND_STALE every time.
+    queryClient.setQueryData(backgroundKey, saved);
+  };
+  const finishBackground = (saved: Candidate) => {
+    void queryClient.invalidateQueries({ queryKey: backgroundKey });
+    finish(saved);
+  };
+
   const finish = (saved: Candidate) => {
     setEditing(null);
     onSaved(saved);
@@ -345,18 +380,8 @@ export function CandidateProfile({
   const openPreview = (document: PersonDocument, version: PersonDocumentVersion) =>
     setPreview({ documentId: document.id, versionId: version.id });
   const closePreview = useCallback(() => setPreview(null), []);
-  const background = useBackgroundSuggestion(projectId, candidate, canWrite, onSaved);
+  const suggestion = useBackgroundSuggestion(projectId, candidate, canWrite, onSaved);
   const toast = useToast();
-  // Accepting is the researcher recording the value, so it lands unflagged and confirms nothing else.
-  const acceptNationality = useMutation({
-    mutationFn: (group: string) => replace({ nationality: group }),
-    onSuccess: (saved) => {
-      toast("Nationality saved");
-      onSaved(saved);
-    },
-    onError: (error) => toast.error(messageFor(error)),
-  });
-  const nationalityReading = canWrite && !candidate.nationality ? background.nationalityReading : null;
   const saveInternational = useMutation({
     mutationFn: (phone: CandidatePhone) => candidatesApi.savePhoneInternational(projectId, candidate.id, phone.number),
     onSuccess: (saved) => {
@@ -413,16 +438,17 @@ export function CandidateProfile({
   if (canWrite && candidate.career.length === 0) missingFacts.push({ label: "Experience", section: "experience" });
   if (canWrite && candidate.languages.length === 0) missingFacts.push({ label: "Languages", section: "background" });
 
-  // The Background form seeds its values once, so one opened while the AI writes would save over the answer.
-  const backgroundPencil = pencil("background", "background", background.isSuggesting);
+  // The Background form seeds its values once, so one opened while the AI writes would save over the answer — and
+  // before the background read lands it would seed Not recorded over what is held.
+  const backgroundPencil = pencil("background", "background", suggestion.isSuggesting || !background.data);
   const backgroundActions =
-    background.isOffered && editing !== "background" ? (
+    suggestion.isOffered && editing !== "background" ? (
       <span className="flex items-center gap-2">
         <AiActionButton
           label="Suggest with AI"
-          isBusy={background.isSuggesting}
+          isBusy={suggestion.isSuggesting}
           disabled={editing !== null}
-          onClick={background.suggest}
+          onClick={suggestion.suggest}
         />
         {backgroundPencil}
       </span>
@@ -758,10 +784,7 @@ export function CandidateProfile({
               {...foldProps("background")}
               title="Background"
               summary={joinFacts([
-                candidate.nationality ??
-                  (nationalityReading && nationalityReading.category !== "Unknown"
-                    ? `AI suggests ${nationalityReading.category}`
-                    : null),
+                canWrite ? nationalityName(background.data?.nationality ?? null) : null,
                 candidate.yearsExperience ? `${candidate.yearsExperience} yrs` : null,
                 candidate.languages.length > 0 ? countOf(candidate.languages.length, "language") : null,
               ])}
@@ -772,17 +795,25 @@ export function CandidateProfile({
                   section="background"
                   candidate={candidate}
                   save={replace}
+                  seed={{
+                    localNational: background.data?.localNational ?? "",
+                    nationality: background.data?.nationality ?? "",
+                    gender: background.data?.gender ?? "",
+                  }}
+                  alsoSave={saveBackground}
                   doneMessage="Background saved"
-                  onDone={finish}
+                  onDone={finishBackground}
                   onCancel={() => setEditing(null)}
                 >
                   {(form) => (
-                    <BackgroundFields
-                      register={form.register}
-                      errors={form.formState.errors}
-                      storedNationality={candidate.nationality}
-                      aiInferred={new Set(candidate.aiInferredFields)}
-                    />
+                    <>
+                      <BackgroundFields
+                        register={form.register}
+                        errors={form.formState.errors}
+                        aiInferred={new Set(candidate.aiInferredFields)}
+                      />
+                      <BackgroundStaffNote className="mb-2" />
+                    </>
                   )}
                 </SectionEditor>
               ) : (
@@ -793,16 +824,25 @@ export function CandidateProfile({
                       value={candidate.seniority}
                       badge={candidate.aiInferredFields.includes("seniority") ? <AiInferredBadge /> : undefined}
                     />
-                    <DetailTile
-                      label="Nationality"
-                      value={candidate.nationality}
-                      badge={candidate.aiInferredFields.includes("nationality") ? <AiInferredBadge /> : undefined}
-                    />
-                    <DetailTile
-                      label="Gender"
-                      value={candidateGenderLabel(candidate.gender)}
-                      badge={candidate.aiInferredFields.includes("gender") ? <AiInferredBadge /> : undefined}
-                    />
+                    {canWrite && !background.isError && (
+                      <>
+                        <DetailTile
+                          label="Local national"
+                          value={localNationalLabel(background.data?.localNational ?? null)}
+                          emptyLabel={LOCAL_NATIONAL_UNSET}
+                        />
+                        <DetailTile
+                          label="Nationality"
+                          value={nationalityName(background.data?.nationality ?? null)}
+                          emptyLabel="Not recorded"
+                        />
+                        <DetailTile
+                          label="Gender"
+                          value={candidateGenderLabel(background.data?.gender ?? null)}
+                          emptyLabel="Not recorded"
+                        />
+                      </>
+                    )}
                     <DetailTile
                       label="Experience"
                       value={candidate.yearsExperience ? `${candidate.yearsExperience} years` : null}
@@ -811,16 +851,26 @@ export function CandidateProfile({
                       }
                     />
                   </DetailGrid>
-                  {nationalityReading && (
-                    <NationalitySuggestion
-                      reading={nationalityReading}
-                      onAccept={(group) => acceptNationality.mutate(group)}
-                      isAccepting={acceptNationality.isPending}
-                      isLocked={background.isSuggesting}
-                    />
+                  {canWrite && background.isError && (
+                    // A refused read is not an empty record: Not confirmed and Not recorded would state as fact
+                    // what nobody could read, beside a pencil that cannot open.
+                    <div
+                      role="alert"
+                      className="mt-3 flex flex-col items-start gap-2 rounded-xl border border-u-border bg-u-bg p-4 text-note text-u-text2"
+                    >
+                      <span>Couldn't load the background. {messageFor(background.error)}</span>
+                      <button
+                        type="button"
+                        onClick={() => void background.refetch()}
+                        className="font-medium text-u-accent hover:underline"
+                      >
+                        Try again
+                      </button>
+                    </div>
                   )}
                   {candidate.languages.length > 0 && <PillRow label="Languages" values={candidate.languages} />}
                   {candidate.skills.length > 0 && <PillRow label="Skills" values={candidate.skills} />}
+                  {canWrite && <BackgroundStaffNote className="mt-3" />}
                 </>
               )}
             </CollapsibleSection>
@@ -1161,20 +1211,39 @@ export function CandidateProfile({
   );
 }
 
-/** The Assessment tab's own foot: the scorecard saved as a draft, or reviewed and submitted. */
+/**
+ * The Assessment tab's own foot: the scorecard saved as a draft, or reviewed and submitted — never while an AI draft
+ * is still unconfirmed (#1469), with how many are left and a way to the first.
+ */
 function ScorecardFooterActions({ scorecard }: { scorecard: ScorecardEditor }) {
+  const pending = scorecard.pendingDrafts.length;
+  const isBlocked = pending > 0;
   return (
     <>
+      {isBlocked && (
+        <div className="ms-auto flex min-w-0 flex-col items-end">
+          <span id={SUBMIT_BLOCKED_ID} className="text-note font-medium whitespace-nowrap text-u-text2">
+            {pending} AI {pending === 1 ? "draft" : "drafts"} still to confirm
+          </span>
+          <button
+            type="button"
+            onClick={scorecard.showNextToConfirm}
+            className="text-note font-semibold whitespace-nowrap text-u-accent hover:underline"
+          >
+            Next to confirm
+          </button>
+        </div>
+      )}
       {scorecard.isDirty && (
-        <Button type="button" variant="ghost" className="ms-auto" onClick={scorecard.discard}>
+        <Button type="button" variant="ghost" className={cn(!isBlocked && "ms-auto")} onClick={scorecard.discard}>
           Discard
         </Button>
       )}
       <Button
         type="button"
         variant="secondary"
-        className={cn("whitespace-nowrap", !scorecard.isDirty && "ms-auto")}
-        disabled={!scorecard.isDirty || scorecard.isSaving || scorecard.isAssessing || !scorecard.saved.data}
+        className={cn("whitespace-nowrap", !scorecard.isDirty && !isBlocked && "ms-auto")}
+        disabled={!scorecard.isDirty || scorecard.isBusy || !scorecard.saved.data}
         loading={scorecard.isSaving && !scorecard.savingReviewed}
         onClick={() => scorecard.save(false)}
       >
@@ -1183,8 +1252,10 @@ function ScorecardFooterActions({ scorecard }: { scorecard: ScorecardEditor }) {
       <Button
         type="button"
         className="whitespace-nowrap"
-        disabled={scorecard.isSaving || scorecard.isAssessing || !scorecard.saved.data}
+        disabled={isBlocked || scorecard.isBusy || !scorecard.saved.data}
         loading={scorecard.savingReviewed}
+        title={isBlocked ? "Confirm every AI draft before you submit" : undefined}
+        aria-describedby={isBlocked ? SUBMIT_BLOCKED_ID : undefined}
         onClick={() => scorecard.save(true)}
       >
         Mark reviewed & submit

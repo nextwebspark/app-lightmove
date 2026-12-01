@@ -3,11 +3,15 @@ package app.lightmove.api.candidate.service;
 import app.lightmove.api.candidate.constant.AiRunScope;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.constant.ScorecardStatus;
+import app.lightmove.api.candidate.dto.AssessmentAiDecisionResponse;
 import app.lightmove.api.candidate.dto.CandidateScorecardResponse;
+import app.lightmove.api.candidate.dto.ConfirmAiDraftRequest;
 import app.lightmove.api.candidate.dto.CriterionScoreRequest;
 import app.lightmove.api.candidate.dto.SaveScorecardRequest;
+import app.lightmove.api.candidate.model.AiDraftDecision;
 import app.lightmove.api.candidate.model.AiScorecardDraft;
 import app.lightmove.api.candidate.model.Candidate;
+import app.lightmove.api.candidate.model.CandidateAssessmentAiDecision;
 import app.lightmove.api.candidate.model.CandidateScorecard;
 import app.lightmove.api.candidate.model.CriterionScore;
 import app.lightmove.api.candidate.model.ProjectScorecards;
@@ -64,9 +68,11 @@ public class CandidateScorecardService {
     private final PersonEmployerResolver employers;
     private final PositionService positions;
     private final UserRepository users;
+    private final EvidenceSourceNaming sourceNames;
     private final PersonActivityRecorder activity;
     private final AuditService audit;
     private final ProjectStreamPublisher stream;
+    private final AssessmentAiDecisions aiDecisions;
 
     @Transactional(readOnly = true)
     public CandidateScorecardResponse read(UUID workspaceId, UUID projectId, UUID candidateId) {
@@ -74,13 +80,13 @@ public class CandidateScorecardService {
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
         CandidateScorecard scorecard = scorecards.findByCandidateIdAndWorkspaceId(candidate.getId(), workspaceId)
                 .orElse(null);
-        return respond(scorecard, briefOf(workspaceId, projectId));
+        return respond(workspaceId, scorecard, briefOf(workspaceId, projectId));
     }
 
     /**
      * Every assessment of the position tallied against its brief, best first and cut at {@code cap}: the Ranking
-     * chapter's read. One holding no score against a competency the brief has today ranks nobody, so it is left out
-     * and counted as unassessed.
+     * chapter's read. An AI draft nobody has confirmed is tallied as unscored, so it never shapes the order (#1469); one
+     * left holding no score against a competency the brief has today ranks nobody, and is counted as unassessed.
      */
     @Transactional(readOnly = true)
     public ProjectScorecards rankingInputsOf(UUID workspaceId, UUID projectId, int cap) {
@@ -88,10 +94,10 @@ public class CandidateScorecardService {
         ScoringBrief brief = briefOf(workspaceId, projectId);
         record Tallied(CandidateScorecard scorecard, ScorecardTally tally) {}
         List<Tallied> assessed = scorecards.findByProjectIdAndWorkspaceId(projectId, workspaceId).stream()
-                .map(scorecard -> new Tallied(scorecard,
-                        ScorecardScoring.tally(brief.criteria(), brief.technicalShare(), scorecard.getScores())))
+                .map(scorecard -> new Tallied(scorecard, ScorecardScoring.tally(brief.criteria(),
+                        brief.technicalShare(), scorecard.scoresOutsideAiDraft())))
                 .filter(tallied -> tallied.tally().scoredCount() > 0)
-                .sorted(Comparator.comparingDouble((Tallied tallied) -> tallied.tally().overall()).reversed()
+                .sorted(Comparator.comparingInt((Tallied tallied) -> tallied.tally().overall()).reversed()
                         .thenComparing(tallied -> tallied.scorecard().getCandidateId()))
                 .toList();
         List<Tallied> kept = assessed.stream().limit(cap).toList();
@@ -117,11 +123,19 @@ public class CandidateScorecardService {
                     return new ScorecardStanding(RankedPerson.of(row, logoOf.get(row.getId())),
                             scorecard.getStatus(), scorecard.getUpdatedAt(), scorecard.getReviewedAt(),
                             scorecard.getReviewedBy() == null ? null : nameOf.get(scorecard.getReviewedBy()),
-                            tallied.tally());
+                            tallied.tally(), unconfirmedOf(scorecard, brief));
                 })
                 .toList();
         return new ProjectScorecards(brief.criteria(), brief.technicalShare(), standings, assessed.size(),
                 candidates.countByProjectId(projectId));
+    }
+
+    private static int unconfirmedOf(CandidateScorecard scorecard, ScoringBrief brief) {
+        return (int) brief.criteria().stream()
+                .map(ScorecardCriterion::matchKey)
+                .distinct()
+                .filter(scorecard.getAiDrafted()::contains)
+                .count();
     }
 
     @Transactional
@@ -141,9 +155,12 @@ public class CandidateScorecardService {
             scorecard = CandidateScorecard.startFor(candidate, workspaceId);
         }
         List<CriterionScore> held = scorecard.getScores();
-        scorecard.record(merged(held, request.scores(), brief.criteria()), request.report().toReport(),
-                request.markReviewed(), userId, Instant.now());
+        Instant now = Instant.now();
+        List<AiDraftDecision> decided = scorecard.record(merged(held, request.scores(), brief.criteria()),
+                request.report().toReport(), request.markReviewed(), userId, now);
         CandidateScorecard saved = saveOrRefuseStale(scorecard);
+        aiDecisions.record(saved, decided, userId, now);
+        stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
 
         if (request.markReviewed()) {
             activity.record(candidate, userId, PersonActivityKind.ASSESSMENT_REVIEWED);
@@ -155,7 +172,7 @@ public class CandidateScorecardService {
                 .detail("scoredCount", String.valueOf(tally.scoredCount()))
                 .detail("wasReviewed", String.valueOf(wasReviewed))
                 .record();
-        return respond(saved, brief);
+        return respond(workspaceId, saved, brief);
     }
 
     /**
@@ -172,12 +189,67 @@ public class CandidateScorecardService {
         ScoringBrief brief = briefOf(workspaceId, projectId);
         CandidateScorecard scorecard = scorecards.findByCandidateIdAndWorkspaceId(candidate.getId(), workspaceId)
                 .orElseGet(() -> CandidateScorecard.startFor(candidate, workspaceId));
-        scorecard.applyAiDraft(alignedToBrief(draft.scores(), brief.criteria()), draft.report(), Instant.now());
+        scorecard.applyAiDraft(alignedToBrief(draft.scores(), brief.criteria()), draft.report(), draft.answeredBy(),
+                Instant.now());
         CandidateScorecard saved = scorecards.saveAndFlush(scorecard);
         activity.record(candidate, requestedBy, PersonActivityKind.AI_ASSESSED,
                 PersonActivityDetails.of("scope", AiRunScope.ASSESSMENT));
         stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
-        return respond(saved, brief);
+        return respond(workspaceId, saved, brief);
+    }
+
+    /**
+     * Confirm: one AI draft adopted as it stands, and its decision logged in the same transaction. Announced, as a save
+     * is, so a colleague's open drawer rereads it before their next confirm rather than meeting a stale refusal.
+     */
+    @Transactional
+    public CandidateScorecardResponse confirm(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
+                                              ConfirmAiDraftRequest request, HttpServletRequest httpRequest) {
+        projects.requireInWorkspace(projectId, workspaceId);
+        Candidate candidate = candidates.requireInProject(candidateId, projectId);
+        CandidateScorecard scorecard = scorecards.findByCandidateIdAndWorkspaceId(candidate.getId(), workspaceId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.ASSESSMENT_DRAFT_ALREADY_DECIDED));
+        if (!Objects.equals(scorecard.getVersion(), request.version())) {
+            throw ApiException.of(ErrorCode.CANDIDATE_ASSESSMENT_STALE);
+        }
+        AiDraftDecision kept = scorecard.confirm(request.key(), userId);
+        CandidateScorecard saved = saveOrRefuseStale(scorecard);
+        aiDecisions.record(saved, List.of(kept), userId, Instant.now());
+        stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
+        audit.projectEvent(ProjectEventType.CANDIDATE_ASSESSMENT_SAVED, userId, workspaceId, projectId, httpRequest)
+                .detail("candidateId", candidate.getId().toString())
+                .detail("confirmed", "1")
+                .record();
+        return respond(workspaceId, saved, briefOf(workspaceId, projectId));
+    }
+
+    /** The assessment's AI decisions log, newest first, each colleague named as they stand today. */
+    @Transactional(readOnly = true)
+    public List<AssessmentAiDecisionResponse> aiDecisionsOf(UUID workspaceId, UUID projectId, UUID candidateId) {
+        projects.requireInWorkspace(projectId, workspaceId);
+        Candidate candidate = candidates.requireInProject(candidateId, projectId);
+        CandidateScorecard scorecard = scorecards.findByCandidateIdAndWorkspaceId(candidate.getId(), workspaceId)
+                .orElse(null);
+        if (scorecard == null) {
+            return List.of();
+        }
+        List<CandidateAssessmentAiDecision> rows = aiDecisions.of(scorecard);
+        Map<UUID, String> nameOf = namesOf(rows.stream()
+                .map(CandidateAssessmentAiDecision::getDecidedBy)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
+        Map<String, CriterionScore> spelledAs = AssessmentAiDecisionResponse.spellingsOf(
+                briefOf(workspaceId, projectId).criteria(), scorecard.getScores());
+        return rows.stream().map(row -> AssessmentAiDecisionResponse.of(row, spelledAs, nameOf)).toList();
+    }
+
+    /**
+     * Whether a person decided on an AI draft on any assessment of the position — the report's AI-assisted line, read
+     * by a client seat too. It answers that one fact and nothing of any assessment; the caller has scoped the position.
+     */
+    @Transactional(readOnly = true)
+    public boolean isAiAssisted(UUID workspaceId, UUID projectId) {
+        return aiDecisions.anyOnProject(workspaceId, projectId);
     }
 
     /** Whether Assess with AI has anything left to draft — false once every score and section is a consultant's. */
@@ -200,8 +272,7 @@ public class CandidateScorecardService {
         for (CriterionScore score : drafted) {
             ScorecardCriterion criterion = briefByKey.get(score.matchKey());
             if (criterion != null) {
-                aligned.putIfAbsent(criterion.matchKey(), new CriterionScore(criterion.panel(), criterion.name(),
-                        criterion.weight(), score.score(), score.evidence()));
+                aligned.putIfAbsent(criterion.matchKey(), score.against(criterion));
             }
         }
         return new ArrayList<>(aligned.values());
@@ -268,12 +339,13 @@ public class CandidateScorecardService {
         return new ScoringBrief(criteria, brief.technicalShare());
     }
 
-    private CandidateScorecardResponse respond(CandidateScorecard scorecard, ScoringBrief brief) {
+    private CandidateScorecardResponse respond(UUID workspaceId, CandidateScorecard scorecard, ScoringBrief brief) {
         List<CriterionScore> held = scorecard == null ? List.of() : scorecard.getScores();
         ScorecardTally tally = ScorecardScoring.tally(brief.criteria(), brief.technicalShare(), held);
         return CandidateScorecardResponse.of(scorecard, tally,
                 scorecard == null ? null : nameOf(scorecard.getUpdatedBy()),
-                scorecard == null ? null : nameOf(scorecard.getReviewedBy()));
+                scorecard == null ? null : nameOf(scorecard.getReviewedBy()),
+                sourceNames.namesOf(workspaceId, scorecard));
     }
 
     private Map<UUID, String> namesOf(Set<UUID> userIds) {

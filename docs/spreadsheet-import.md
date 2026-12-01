@@ -54,7 +54,7 @@ wide file would otherwise leave a mandate with a grid nobody can read across.
 
 `ColumnMappingProposer` injects the `ChatClient` bean from `core/llm`, loads
 `classpath:prompts/import-column-mapping-system.st`, sets it per call, and binds a structured answer —
-the same four lines of wiring `CandidateShortlistService` uses, with a different prompt. Nothing about
+the same wiring every model call uses, with its own prompt. Nothing about
 the model, its temperature, its credentials or its advisors is restated; those stay in
 `application.yml` and `ChatClientConfig`.
 
@@ -112,8 +112,8 @@ column. Behind that:
   api-key configuration loudly rather than quietly building the wrong client — and it is gated on
   `spring.ai.model.chat`, because an ungated bean would resolve ADC in every `@SpringBootTest`, which
   is the failure PR #148 hit with the embedding connection.
-- **Temperature 0 on this call**, set per call rather than on the shared bean, whose other caller is
-  the shortlist prompt. Mapping has one right answer; variance buys only answers that will not bind.
+- **Temperature 0 on this call**, set per call rather than on the shared bean, which every other
+  prompt shares. Mapping has one right answer; variance buys only answers that will not bind.
 - **An answer that does not fit the shape gets one corrected try**, through Spring AI's own
   `StructuredOutputValidationAdvisor`: it validates the reply against a JSON schema and re-prompts with
   the validation error attached. Two things it needed to be usable here. Its default of **three**
@@ -132,15 +132,15 @@ The catch-and-degrade above is the substitute, and it is deliberate rather than 
 
 **None of that policy lives here.** It is `core/llm`'s `LlmCallPolicy`, applied from a `PromptGuardSpec`,
 because none of it is a property of the mapping prompt. The two callers had opposite halves of it: the
-import had a guard and a validator, while the shortlist prompt had neither and takes a job brief and a
+import had a guard and a validator, while the shortlist prompt (removed in #1470) had neither and took a job brief and a
 candidate profile as *free text* — a far larger injection surface than a spreadsheet header. Now both
 go through the same line, and a call that answers in prose simply supplies no schema.
 
 The one thing that cannot be shared is what a block answers *with*: the guard replies in place of the
 model, so the answer has to bind to whatever that call expects back. `PromptGuardSpec` therefore
 requires a structured prompt to name its own, and refuses any blocked answer that does not carry
-`BlockedAnswer.MARKER` — without which a canned refusal is passed off as the model's verdict, which on the
-shortlist prompt would be an assessment nobody made.
+`BlockedAnswer.MARKER` — without which a canned refusal is passed off as the model's verdict, which on a
+prompt weighing a person would be an assessment nobody made.
 
 ### Prompt injection
 
@@ -194,6 +194,17 @@ free text by an import either: `RowValues` folds however the file spelled one on
 drawer offers, and answers null for anything else. A cell nobody can read is not somebody stating a
 fact — filing "prefer not to say" as *other*, or "negotiable" as *3 months*, would put a figure in a
 consultant's report that nobody ever stated.
+
+**Background goes through its own door (#1468).** Local national, Nationality and Gender cells are written by
+`PersonBackgroundService.recordFromImport`, never the profile save, over what is held: a blank cell keeps the stored
+value. Nationality is citizenship, read as an ISO code, a country's name or a demonym ("Egyptian" → `EG`,
+`Nationalities`); Local national as its five labels, a Gulf demonym ("Omani" → Other GCC national) or a plain "no";
+Gender as Female, Male or Other and their short forms. Any of the three that names nothing is left out and listed in
+the summary's `rowWarnings` ("cells left out"); the row is still filed. The sheet's background is one write after its
+rows, one read for every executive rather than two per row, in sheet order.
+**A Nationality cell never sets Local national**, even "Emirati" or "Saudi Arabia": local-national status is recorded
+by hand going forward, from its own column or the Background section. V264's one-off conversion of nationalities
+already held is the exception, and its own decision (`docs/gdpr/ai-controls-922.md`).
 
 The notice period folds only exact equivalents — ninety days is three months, six weeks is nothing on
 offer — and `NoticePeriod.ofPair` owns that arithmetic so the importer and the position extractor
@@ -288,7 +299,7 @@ default — a product decision, against the market's habit (HubSpot, Gem and Ash
 a separate step), so the safeguards around it carry the weight.
 
 **No AI follows.** Research is filed with `CandidateService.applyResearchWithoutAi`: an import's box consents to
-LinkedIn research, so the background inference a plugin capture starts (gender, nationality, seniority) is not run for
+LinkedIn research, so the background inference a plugin capture starts (years of experience, seniority) is not run for
 imported people; it stays a press of Suggest with AI.
 
 **What it does.** After the commit, every person whose row carried a LinkedIn profile and every non-market company

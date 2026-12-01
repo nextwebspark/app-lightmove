@@ -51,6 +51,7 @@ function candidate(
       scoredCount: scores.filter((score) => score !== null).length,
       criteriaCount: 3,
       retiredCount: 0,
+      unconfirmedCount: 0,
       scores: [TREASURY, REPORTING, LEADERSHIP].map((criterion, index) => ({
         key: criterion.key,
         score: scores[index],
@@ -130,6 +131,23 @@ describe("RankingSection", () => {
     const rows = within(screen.getByRole("table", { name: "Candidate ranking" })).getAllByRole("row").slice(1);
     expect(rows[1]).toHaveTextContent(/Omar Haddad\s*Draft\s*1 unscored/);
     expect(rows[0]).not.toHaveTextContent(/Draft|unscored/);
+  });
+
+  it("says how many of the unscored are AI drafts nobody has confirmed", async () => {
+    const omar = candidate("omar", "Omar Haddad", [5, null, null], "draft");
+    vi.mocked(reportApi.getRanking).mockResolvedValue({
+      ...RANKING,
+      candidates: [
+        candidate("marcus", "Marcus Chen", [10, 10, 7]),
+        { ...omar, assessment: { ...omar.assessment, unconfirmedCount: 1 } },
+      ],
+    });
+
+    renderSection();
+    await screen.findByText("Marcus leads under these priorities");
+
+    const rows = within(screen.getByRole("table", { name: "Candidate ranking" })).getAllByRole("row").slice(1);
+    expect(rows[1]).toHaveTextContent(/Omar Haddad\s*Draft\s*2 unscored \(1 AI draft\)/);
   });
 
   it("sorts by any column and searches the candidates, then goes back to the ranking order", async () => {

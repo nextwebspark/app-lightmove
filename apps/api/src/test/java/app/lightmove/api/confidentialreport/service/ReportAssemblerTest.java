@@ -19,6 +19,7 @@ import app.lightmove.api.confidentialreport.model.ReportStudy;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -84,12 +85,13 @@ class ReportAssemblerTest {
     }
 
     private static CandidateScorecardResponse scorecard(Integer score) {
-        ScorecardCriterionResponse criterion = new ScorecardCriterionResponse("technical", "Treasury", null, 35,
-                35.0, 21.0, score, score == null ? 0 : score / 10.0 * 21, null, false);
-        return new CandidateScorecardResponse("reviewed", 1L, score == null ? 0 : 42.0, score == null ? 0 : 1, 1,
-                List.of(new ScorecardPanelResponse("technical", 60, score == null ? 0 : 42.0, null,
+        ScorecardCriterionResponse criterion = new ScorecardCriterionResponse("treasury", "technical", "Treasury",
+                null, 35, 35, 21, score, score == null ? 0 : Math.round(score / 10f * 21), null, false, List.of(),
+                false);
+        return new CandidateScorecardResponse("reviewed", 1L, score == null ? 0 : 42, score == null ? 0 : 1, 1,
+                List.of(new ScorecardPanelResponse("technical", 60, score == null ? 0 : 42, null,
                         score == null ? 0 : 1, List.of(criterion))),
-                List.of(), new ScorecardReportDto(null, null, null, null, null), List.of(), null, null, null, null,
-                null);
+                List.of(), new ScorecardReportDto(null, null, null, null, null), List.of(), Map.of(), null, null,
+                null, null, null);
     }
 }

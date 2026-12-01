@@ -2,6 +2,8 @@
 
 Moved verbatim from CLAUDE.md (2026-11-11) so it loads only when read. Grep this file for a feature, class or V-number before touching it.
 
+Migrating a firm's data in from another platform (research, gaps, phase tracker): `docs/data-migration.md`.
+
 ## Product and features
 
 Multi-tenant SaaS for executive search and talent mapping.
@@ -213,17 +215,46 @@ screen, though `CandidateResponse` still carries the package; the workspace draw
 holds (Assessment and Outreach). **Assessment** (V135) is the
 consultant's own scorecard against the brief's competencies: 0–10 or unscored (an open question, never a zero) per
 competency, out of 100 by each panel's `technical_share` (`ScorecardScoring`, mirrored live by
-`lib/scorecardScoring.ts`), plus evidence and a five-section report, saved from the footer as a draft or **Mark
+`lib/scorecardScoring.ts`) in whole points — a panel's share apportioned over its criteria so the maxima add up to it,
+each row's points rounded and a panel the sum of its rows, as the Ranking chapter shows them (#1469) — plus evidence and a five-section report, saved from the footer as a draft or **Mark
 reviewed & submit**. A score snapshots its criterion and is matched on panel + name, so one the brief drops is kept,
 uncounted. A stale save is `CANDIDATE_ASSESSMENT_STALE`; it is staff-only (`WORK_EXECUTE`, never on `CandidateResponse`).
 **Assess with AI** (V136, `POST …/candidates/{id}/assessment/ai`, answered while the consultant waits) drafts it:
 `CandidateScorecardDrafter` sends the `CandidateDossier`, the person's notes and documents (below) and the brief's
 `AssessmentBrief` seam (role, criteria, competencies with ids — never compensation or the internal context) and gets
-back, per competency, evidence naming its source then a 0–10 score against an anchored rubric — a note, a reference
-or a CV can state a behaviour; read from the career alone a score is held to 3–7 and marked "Inferred from …", and
-null only with nothing on file — and the five sections; the weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, or one still in
-`ai_drafted` (an untouched earlier draft, sparkled in the tab) — never a consultant's; an edit takes a value out of
-`ai_drafted`, and **Mark reviewed & submit** adopts every AI value. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
+back, per competency, evidence naming its source, the ids of the material it rests on and a 0–10 score against an
+anchored rubric, and the five sections with theirs. Every block the model reads is led by an id — `P` the profile,
+`N1…` the notes, `T1…` the calls, `D1…` the documents — and `MaterialText.sources` resolves each to an
+`EvidenceSource` (kind, the note's, meeting's or document's id, and when the note was written, the call held or the
+file uploaded), stored on the score (`CriterionScore.sources`) or the section (`ScorecardReport.evidence`) and drawn as
+the tab's **Sources** chips. A chip's words are never stored: `EvidenceSourceNaming` resolves them on every read, in
+one batch per kind, as the note's author ("Note · Yara Haddad") and the document ("CV · …") stand today — a deleted
+note or document reads "Note" or "Document", and a renamed or erased colleague's old name is nowhere in the row. **Behaviour is evidenced, never inferred** (counsel decision C5, #1469):
+`BehaviouralEvidenceRule` drops an id the material did not hold, then a behavioural competency or the working style or
+motivation section left without a note or a call behind it holds nothing and is marked `insufficientEvidence` — with
+neither on file, the behavioural competencies are not even asked. A technical score may rest on any source (read from
+the career alone it stays 3–7 and says "Inferred from …"); a technical score or another section citing nothing, or a
+technical score the model itself marks insufficient, is no draft. The weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, an
+insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier draft) — never a value a person
+confirmed, changed or scored, nor one whose AI draft a person cleared (`ai_declined`, V265: a cleared key stays out of
+every later draft and is no gap for "nothing left to draft", though a person may still score or write it); a mark never
+enters `ai_drafted`, there being no AI value to confirm.
+**Every AI score is confirmed by a person** (counsel C5, #1469 part 2): each criterion and section still in `ai_drafted`
+wears **AI draft** and its own **Confirm** (`POST …/assessment/confirm`, `{version, key}`, `WORK_EXECUTE`), which adopts
+it as drafted with its sources; an edit takes a value out of `ai_drafted` as changed, emptying it as cleared, and drops
+its sources (they are the server's: a save naming any is refused, and a value saved as it was keeps them).
+**Mark reviewed & submit** adopts nothing: it is refused while any draft is left (`ASSESSMENT_UNCONFIRMED_SCORES`), and
+the footer says how many and offers Next to confirm. Every decision — kept, changed, cleared, and a criterion the AI
+found no evidence for that a person scored — is a row of `app_lm_candidate_assessment_ai_decision` (V265,
+`AssessmentAiDecisions`), written in the transaction that adopted it with the AI's score, text and sources and the
+prompt version that drafted it (`ai_draft_origins` on the scorecard, kept per key from `askAttributed`); kept or changed
+is counted against that version (`PromptOutcomes`, so the console shows the assessment draft's kept share). The tab
+badges each item Confirmed / Edited / Cleared / Scored by whom and when from those rows, and draws the **AI decisions**
+log under both views (`GET …/assessment/ai-decisions`, newest first, `decidedByName` named at read time) — staff-only.
+The one thing a client seat learns of any of it is `ReportResponse.aiAssisted`, the report's and its dashboards'
+footer line "AI-assisted" once a person has decided on an AI draft on the position. Words applied to Motivation from a
+call are the researcher's, who chose them in Suggest changes; an AI draft the section held is logged as changed. An
+interview plan counts no unconfirmed AI score as evidence. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
 position's own `WORK_EXECUTE` routes (`…/candidates/{id}/positions|notes|timeline`, `PersonCrmController`).
 **A position's timeline is that position's alone** (`PersonTimelineService.positionTimelineOf`): its own lines and the
 person-level kinds (`PERSON_LEVEL_KINDS`: profile, contacts, tags, owner, do not contact, documents) wherever they were
@@ -562,18 +593,30 @@ step rail, the chapter kept in the URL (`?chapter=`), and its mockup is the `rep
 the code has: the old app names (`panel`, `amber`, `sky`, …) are gone from both apps, and an unset
 theme opens dark. It states only what the rows carry: a candidate's
 status but no pipeline outcome, and a package in another currency is counted rather than converted.
-**Gender (V56) is recorded on a candidate, or proposed and flagged — never silently inferred** — the
-chapter divides by the executives who have one on file, not by the headcount, so a mandate nobody has
-recorded reads as unmeasured rather than as a pool of one gender. **The AI on an executive** is ungrounded
-Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher` and
-the nationality classifier, asked side by side by `BackgroundProposer`) and the assessment draft (above).
-**What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds four
-switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Infer gender, Infer nationality,
-Draft assessments with AI, AI-enrich on capture. A gender or nationality switched off is never listed to the model
-nor kept from its answer (`BackgroundNeeds`), the classifier is not asked and its reading answers 204, Assess with AI
-is `AI_ASSESSMENT_DISABLED`, and the worker below runs nothing; turning gender or nationality off clears the AI's
-unconfirmed values and every reading across the workspace in the same write (`InferredBackgroundEraser`, implemented
-in `candidate`). Workspaces founded since V216 start with all four off; see `docs/gdpr/ai-controls-922.md`.
+**Background — local-national status, citizenship and gender (V56, V264) — is the team's record, never a guess
+(#1468)**, read and saved only on its own staff-only door (`GET`/`PUT …/candidates/{id}/background`, `WORK_EXECUTE`,
+`PersonBackgroundService`, optimistic on the person's `version`) and never on `CandidateResponse`, the profile save,
+a grid column or a tile a client sees; the Candidates drawer, staff-only, reads it on `PersonRecordResponse`. The
+Diversity chapter counts it through `PersonBackgroundService.confirmedOf` only, aggregate-only: localisation KPIs and
+the feasibility checker from local-national status (Not confirmed counted on neither side), the nationality mix as
+citizenship by country, gender by level divided by the executives who have one on file. A client seat reads it
+beside every name and level, so one rule, `SmallGroups.tooSmallToShow` (any cell of 1 or 2, Not confirmed a cell
+too), holds for the report and the dashboard alike: a level, the executives at no level or a citizenship that fails
+it folds into "Other / fewer than 3" with the others that fail, and a fold that still fails is held back — a bare
+headcount, counted in no total (`DemographicGroups`). Every total adds up shown cells only, so no subtraction gives a
+held-back group back. A talent hub's GCC and female shares count only levels shown alone, need every level's cell
+inside the hub to pass, and are null otherwise; what the shown hubs leave must pass per level too, or the smallest
+shown hub is held back with it. Pay by local-national status is two server-side medians, sent only once both sides
+hold five disclosures and to staff only: a client reads every disclosure by name, and a median of an odd count is one
+of those packages. A named disclosure carries no background. **The AI on an executive** is ungrounded
+Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher`) and
+the assessment draft (above). **No AI infers a nationality, an origin or a gender (#1468, counsel C1/C2):** the
+nationality classifier is gone, the background call proposes neither, and V263 (repeated at the head of V264) cleared
+every value the AI had left.
+**What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds two
+switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Draft assessments with AI and
+AI-enrich on capture. Off, Assess with AI is `AI_ASSESSMENT_DISABLED` and the worker below runs nothing. Workspaces
+founded since V216 start with both off; see `docs/gdpr/ai-controls-922.md`.
 **Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), a
 lawful basis per person (null follows the workspace's default), Mark as notified, and Send privacy notice from the
 drawer or the selection bar (`PersonPrivacyService`), sent by Uncava in the firm's name with its reply-to. The notice
@@ -589,26 +632,16 @@ lands or Find executives files someone — asking nothing when nothing is missin
 workspace's AI-enrich on capture is off (`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays the platform's kill-switch above it)
 — and the drawer runs each on its own, synchronously:
 **Suggest with AI** in the Background section's header (`POST …/candidates/{id}/background/ai`, offered while
-gender, years or seniority is empty, or nationality is with no reading yet) and **Assess with AI**. Each press is
+years or seniority is empty) and **Assess with AI**. Each press is
 its own `LlmBudget` meter and one `AI_ENRICH` fair-use unit, recorded only once its answer is on file; a model that
 answers nothing usable — an empty draft included — is `AI_UNAVAILABLE`, charging nothing, Assess with AI with every
 score and section already a consultant's is `CANDIDATE_ASSESSMENT_NOTHING_OPEN` before anything is spent, and a
 prompt the injection guard stops is `VALIDATION_FAILED` naming the words on file (`AiRefusals`), never "try again".
 The old panel-level assessment and its header button are gone (V79's `ai_assessment` and V80's
 `ai_enrich_failed_at` frozen, unmapped). The background call (`CandidateAiEnricher`) always proposes its
-most probable value — never "unknown" — for whichever of gender, years of experience and seniority
-level are still empty — a value already on the row always stands, and each filled one is flagged in
-`ai_inferred_fields` (V78, an "AI" badge) until a researcher changes it. **Nationality is the deliberate exception: it may be "Unknown"**,
-because a wrong one costs more than a blank. It is `CandidateNationalityClassifier`'s, asked only while
-the field is empty, against an evidence rubric (`candidate-nationality-system.st`: residence, a GCC
-employer and a regional business school are not evidence; a GCC nationality needs positive evidence;
-name alone is low confidence; conflicting signals are Unknown), with the career sent oldest first. Its
-reading — category, confidence, evidence for and against, rule — is kept whole (V83
-`ai_nationality_reading`); only a `high` one fills the field and flags it, a `medium` or `low` one is
-a suggestion the drawer's Background section offers to accept in one click, and Unknown leaves the
-field null and the drawer says the AI could not tell. `NationalityEval` (`@Tag("eval")`, excluded from
-`./mvnw test`) scores both prompts against a golden set that never enters the repository — real
-profiles, exported by `ops/eval/export-golden.sh` — and appends counts to `docs/eval/nationality-eval.md`. **Every
+most probable value — never "unknown" — for whichever of years of experience and seniority level are still
+empty — a value already on the row always stands, and each filled one is flagged in `ai_inferred_fields` (V78, an
+"AI" badge) until a researcher changes it. Nationality and gender are only ever a person's entry. **Every
 AI run on an executive reads the person's notes and documents too** (`CandidateMaterialService` →
 `CandidateMaterialReader`): every note that position reads, newest first, and the text of the latest file of each
 document (a PDF, DOCX, DOC or TXT; an image or a scan without a text layer is left out), each held to a length,
@@ -620,13 +653,12 @@ indirect evidence, and a transcript the prompt guard stops is dropped and the as
 fields or custom fields**: the profile is the `CandidateDossier` allowlist, and `core/text`'s `ContactRedaction` —
 the one copy of the email and phone patterns, which `PositionDocumentRedactor` uses too — takes every address
 and number out of the About, the notes, the transcripts and
-the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person and the nationality reading reasons about their origin, so both are
-staff-only — `GET …/candidates/{id}/assessment` and `…/nationality-reading`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
-client seat reads; a filled seniority, like gender, is a mapping fact and is. **Nationality is counted
-in eleven groups** — the Gulf six by name, and everyone else as Western expat (all of Europe, the east
-included), South Asian, Asian (East and South-East), Arab expat, non-GCC, or Other expat (any country
-no other group claims): the drawer offers exactly those eleven and stores the label, while a spreadsheet's "Egyptian" is folded into its group by `report` at read
-time and never rewritten. **A notice period is one of five** — None, 1, 2, 3 or 6 months — on both halves
+the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person, so it is
+staff-only — `GET …/candidates/{id}/assessment`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
+client seat reads; a filled seniority is a mapping fact and is. **Nationality is citizenship**, an ISO 3166-1
+alpha-2 code picked from the served country catalog (V264 retired the eleven origin groups); a spreadsheet's
+"Egyptian" is read as `EG` (`Nationalities`, `data/nationality-demonyms.json`) and an unreadable cell is left out
+and listed. **A notice period is one of five** — None, 1, 2, 3 or 6 months — on both halves
 of a mandate: the brief keeps the months as its own `noticeValue`/`noticeUnit` pair and an executive keeps
 the option's label, neither column narrowed to them, so a brief already stating ninety days and a row
 imported as "negotiable" stay offered as recorded rather than being cleared. An import that cannot fold a
@@ -654,7 +686,10 @@ and quality is what is on file (a contact, a verified one, a base salary). A fif
 (the `reports` page's `chRank`), is staff-only too — `GET /projects/{id}/report/ranking`, `WORK_EXECUTE`, read
 through `CandidateScorecardService.rankingInputsOf`: every executive with a score against a current competency, draft
 or reviewed, at the brief's own weighting (the drawer's totals, an unscored competency earning nothing), the rest counted
-as not assessed, capped by `lightmove.report.max-ranked`. Beside it the position keeps **one shared scenario** (V204,
+as not assessed, capped by `lightmove.report.max-ranked`. An AI draft nobody has confirmed is no score here (#1469): it
+is sent unscored and counted in `unconfirmedCount`, the row's flag reading "2 unscored (1 AI draft)", so the drawer's
+total and the ranking's differ until a person confirms it, and an executive whose only scores are AI drafts is not
+assessed. Beside it the position keeps **one shared scenario** (V204,
 `RankingService`, `PUT …/report/ranking/scenario`): a technical share and competency weights the team tries out, with
 a rationale, version-locked (`RANKING_SCENARIO_STALE`), refused once the brief's competencies move under it
 (`RANKING_BRIEF_CHANGED`), and cleared by saving the brief's own weighting. It never writes the brief, and v1 draws no
@@ -792,7 +827,9 @@ unless the eval gate below passed), which is also how a rollback is made, and re
 `AiModelCatalog.unusableBecause` refuses today (retired since it was saved, say) is `PROMPT_MODEL_UNAVAILABLE`, so a
 rollback cannot quietly hand a prompt to the configured model. Saving never changes what serves. Every act is audited
 (`PROMPT_VERSION_SAVED`, `PROMPT_TRIED`, `PROMPT_PUT_LIVE`, `PROMPT_ROLLED_BACK`) with the prompt id, version, model
-and note, never the text. The assistant and the shortlist prompt have no Try it. A list row flags
+and note, never the text. The assistant has no Try it. A prompt the build no longer ships (`candidate-nationality`,
+#1468; `recruiter-shortlist`, the AI shortlist verdict removed in #1470) keeps its append-only versions and counts,
+but with no `PlatformPrompt` it is left off the list and its pages answer 404. A list row flags
 `shippedChanged` (a release shipped a newer text than the live edit) and `modelUnavailable` (the live version's model
 is retired, no longer listed or unable to answer the prompt, `AiModelCatalog.unusableBecause`, so the configured
 model answers it).
@@ -810,8 +847,8 @@ added and retired but never edited, so a run can name what it scored. The commit
 `resources/eval/` are recorded at boot (`EvalDatasetSeed`, a case once by its key); more arrive by a JSONL import that
 previews, names every row at fault by its line, and commits all or nothing. A prompt can take cases and be run only
 if it has an `EvalSubject` (`core/llm`, beside its caller like its `PromptTrial`), which checks a case's shape and
-asks the model with it through the feature's own code; nationality and seniority have one. The scoring the offline
-`@Tag("eval")` suites use is the same main code (`GoldenRowScorer`, `LooseTextMatch`). `docs/eval/README.md` has the
+asks the model with it through the feature's own code; seniority has one. The scoring the offline
+`@Tag("eval")` suites use is the same main code (`LooseTextMatch`). `docs/eval/README.md` has the
 splits, case authoring, runs and why real data stays offline.
 The **assessment draft** has its subject, checks and pack (#1326, `enrichment/candidate`): a case is a fictional
 profile with dated notes, call transcripts, documents and a brief, and `CandidateScorecardEvalSubject` hands it to
@@ -955,6 +992,15 @@ drawn whether or not the deployment offers the people controls), which the email
 `/settings/data?object={id}` through `useAddressedPanel`; one objection per workspace, changeable until the date, then
 `SUBPROCESSOR_NOTICE_CLOSED`. The console lists each notice with counts and reads one notice's objections workspace by
 workspace — its one tenant read (`docs/platform-console.md`).
+
+**Migrations** (`migration`, V266; `docs/migration-console.md`, `docs/data-migration.md` Phase 2). A super admin starts
+a firm's migration from **Platform → Migrations** (`features/platform/migrations`, `/platform/migrations`): the firm's
+workspace, the source system and a label. It makes the migration's own service account and founds a sandbox beside
+the firm's workspace that nobody is a member of (`SandboxWorkspaces`). The firm's export is uploaded in 8 MiB parts
+behind a fresh code, checked where it is stored (`MigrationCheckWorker`, `StoredBundleChannel`, `BundleValidator`)
+and staged under the firm's workspace (`app_lm_migration_staged_record`). The page shows what the bundle holds and
+its problems by place, never a value. Mapping, the dry run, the firm's review and go-live follow in Phase 2's later
+parts.
 
 
 **Back navigation** is one rule across the SPA. Opening something — a drawer, a side panel, a record, another view — is a
@@ -1512,21 +1558,32 @@ time away never shows) until the `MEMBER_REMOVED` line that ended it; a failed s
 nowhere. Uncava staff's rows read as "Uncava", never a name
 or an address. Its index `(workspace_id, id DESC)` is `harden.sql`'s in production (V165 skips it there).
 
-`publicapi` is **the public API** (epic #690, `docs/public-api.md`): read-only JSON for an ATS, a BI tool or a
+`publicapi` is **the public API** (epic #690, `docs/public-api.md`): JSON for an ATS, a BI tool or a
 script, under `/api/v1/public/**` and nowhere else, documented as OpenAPI 3.1 at `/api/v1/public/openapi.json`
 with Swagger UI at `/api/v1/public/docs`. Its credential is an **API key** (V114 `app_lm_api_key`), made in
 **Settings → API keys**: personal (`uncava_pat_`, any staff member's own) or workspace (`uncava_svc_`,
 `WORKSPACE_MANAGE` only), with scopes and an expiry, stored as a SHA-256 hash and shown once. Keys ride their own
 security chain (an opaque-token resource server, `ApiKeyIntrospector`) and open no other route, as a session's
 token opens none of these. Every call re-reads the key and its owner: a personal key reads only positions its
-owner holds `WORK_VIEW` on (`PublicApiAuthorizer`, `@RequirePublicScope`, `@RequirePublicProjectRead`) and dies
+owner holds `WORK_VIEW` on (`ReadCapabilities` behind `CapabilityGate`, as every write is) and dies
 with their staff access; a workspace key reads its whole workspace. Each route reads through the service the
 screens use and narrows to public DTOs: `contacts` and `compensation` only with their own scopes, a model's
 unconfirmed guess sent as null, and no note, AI assessment, `added_by` or custom field ever. Every read is
 audited (`PUBLIC_API_READ`), budgets are per key and per IP, spent before the database
 (`lightmove.public-api.*`, per instance), and `PUBLIC_API_ENABLED=false` answers 404 for all of it. The
 contract is held by `docs/public-api/openapi.json`, which `PublicApiContractTest` regenerates and diffs, so a
-change to what integrations see is reviewed in its PR. `pairing` is the one place a stage's companies are
+change to what integrations see is reviewed in its PR. **Writes** (V250, `docs/architecture/api-mcp-write-access-plan.md`)
+are `@Capability` methods in `publicapi/capability`, each calling the service the screens call, shared by the public
+routes (`PublicWritesController`) and the MCP write tools (`McpWriteTools`) alike, and each behind `CapabilityGate`
+(`core/capability`): the deployment's switch for that door, the key's write scope (`candidates:write`,
+`companies:write`, a write bringing its read; a workspace key writes as its own service account, V251, and
+`Uncava-On-Behalf-Of` narrows it to a member), the workspace admin's own switch for keys and for
+AI apps (`PUT /workspace/external-writes`, both off by default), then the owner's live `ProjectAction`. Each call is a
+`CAPABILITY_CALL` audit line; an executive answers an `ETag` of its version, a removal needs `If-Match`, and an add
+(`POST …/candidates`, `uncava_add_candidate`) runs once per `Idempotency-Key` (V253, `PublicIdempotency`). The
+assistant is a third door onto the same capabilities: its model proposes (`ChangeProposalTools`, V252) and the
+person confirms each change, which then runs as them.
+`docs/public-api/capabilities.json` is the catalog's reviewed snapshot. `pairing` is the one place a stage's companies are
 paired with their executives — the talent map, the export and the public universe read all go through
 `StagePairingService`.
 

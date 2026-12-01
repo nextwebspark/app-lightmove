@@ -72,7 +72,7 @@ class CandidateAiEnrichWorkerTest {
     void aWorkspaceWithTheSwitchOffRunsNothing() {
         CandidateService candidates = mock(CandidateService.class);
         WorkspaceAiControlsReader workspaces = mock(WorkspaceAiControlsReader.class);
-        when(workspaces.aiControlsOf(any(UUID.class))).thenReturn(new WorkspaceAiControls(true, true, true, false));
+        when(workspaces.aiControlsOf(any(UUID.class))).thenReturn(new WorkspaceAiControls(true, false));
 
         workerOver(candidates, workspaces).enrich(requestFor(UUID.randomUUID()));
 
@@ -91,7 +91,7 @@ class CandidateAiEnrichWorkerTest {
         when(settings.aiEnrichOnCapture()).thenReturn(true);
         LightMoveProperties properties = mock(LightMoveProperties.class);
         when(properties.enrichment()).thenReturn(settings);
-        return new CandidateAiEnrichWorker(mock(BackgroundProposer.class), candidates,
+        return new CandidateAiEnrichWorker(mock(CandidateAiEnricher.class), candidates,
                 mock(CandidateMaterialReader.class), mock(AiDraftWriter.class), mock(LlmBudgetGuard.class),
                 mock(AuditService.class), properties, workspaces);
     }

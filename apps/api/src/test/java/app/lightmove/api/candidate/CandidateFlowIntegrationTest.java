@@ -119,7 +119,7 @@ class CandidateFlowIntegrationTest extends FlowTestSupport {
                                 {"fullName":"Yasmin El-Sayed","title":"VP Finance","seniority":"N-1",
                                  "status":"engaged","email":"yasmin@example.com","phone":"+971 50 000 0000",
                                  "linkedinUrl":"linkedin.com/in/yasmin","locationCountry":"UAE",
-                                 "locationCity":"Dubai","nationality":"Egyptian","yearsExperience":18,
+                                 "locationCity":"Dubai","yearsExperience":18,
                                  "summary":"Regional FMCG finance leadership.","note":"Met at a conference.",
                                  "compensation":{"currency":"aed","baseSalary":420000,"bonus":80000,
                                                  "allowances":40000,"longTermIncentive":0,
@@ -137,7 +137,7 @@ class CandidateFlowIntegrationTest extends FlowTestSupport {
 
         assertThat(read.get("id").asText()).isEqualTo(candidateId);
         assertThat(read.get("yearsExperience").asInt()).isEqualTo(18);
-        assertThat(read.get("nationality").asText()).isEqualTo("Egyptian");
+        assertThat(read.has("nationality")).as("background has its own staff-only door").isFalse();
         // The currency is stored as the code it is, whatever case it arrived in.
         assertThat(read.at("/compensation/currency").asText()).isEqualTo("AED");
         assertThat(read.at("/compensation/noticePeriod").asText()).isEqualTo("3 months");

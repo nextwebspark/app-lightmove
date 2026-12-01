@@ -74,8 +74,7 @@ class PersonSubjectAccessIntegrationTest extends FlowTestSupport {
         upload(personId, "%PDF-1.7\nsecond".getBytes(StandardCharsets.US_ASCII));
         seedOutreachRecordingAndTask(cfo, personId, candidateId);
         db.update("""
-                update app_lm_person set ai_inferred_fields = '[]', gender = 'FEMALE',
-                    ai_nationality_reading = '{"category":"Unknown","confidence":"low"}'
+                update app_lm_person set ai_inferred_fields = '[]', seniority_level = 'N_MINUS_1'
                 where id = ?::uuid""", personId);
         db.update("""
                 insert into app_lm_person_activity (workspace_id, person_id, project_id, actor_user_id, kind, details)
@@ -134,7 +133,7 @@ class PersonSubjectAccessIntegrationTest extends FlowTestSupport {
                 .contains("OBJECTION_RECORDED");
         assertThat(person.get("aiLogic").valueStream().map(use -> use.get("use").asText()))
                 .as("a confirmed AI value is still explained by its run's timeline line")
-                .contains("NATIONALITY", "BACKGROUND", "ASSESSMENT_DRAFT", "CALL_CHANGES");
+                .contains("BACKGROUND", "ASSESSMENT_DRAFT", "CALL_CHANGES");
         assertThat(person.at("/aiLogic/0/logic").asText()).isNotBlank();
         assertThat(person.at("/aboutThisData/automatedDecisions").asText()).contains("No decision about you");
         assertThat(person.at("/aboutThisData/recipients").toString()).contains("Chief Financial Officer Unit")

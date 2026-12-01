@@ -40,7 +40,8 @@ for that data in a form they can take elsewhere (Art. 20). Part of epic #917.
   position's own columns.
 
 Rows are read whole (`RowSnapshotReader`, `SELECT *`), so a column a later migration adds is exported without
-anyone listing it. Each contributor names the few columns it **withholds**, all of them machinery rather than
+anyone listing it. V264's `local_national` leaves this way in the `person` section, beside `nationality` (an
+ISO code since V264) and `gender`. Each contributor names the few columns it **withholds**, all of them machinery rather than
 information about the person:
 - row versions and `workspace_id`;
 - storage keys and lookup keys derived from a value already exported (`value_key`, `name_key`, `title_key`);
@@ -89,8 +90,9 @@ its logic text, or listed as leaving nothing on a person.
 | `app_lm_project_candidate` | Included | `positions`, with V91's frozen copy |
 | `app_lm_candidate_contact` | Included | `earlierContacts` (V91's frozen copy) |
 | `app_lm_candidate_photo` | Included | `earlierPhotos`, and the file |
-| `app_lm_candidate_scorecard` | Included | `scorecards` |
+| `app_lm_candidate_scorecard` | Included | `scorecards`, each AI-drafted score and section with the sources it rests on — kind, the note's, call's or document's id, date; never a colleague's name — and whether it lacked evidence (#1469) |
 | `app_lm_confidential_report` | Included | `confidentialReports`: each position's latest draft, every value with its source and the passages it rests on; the AI uses the model was ever asked for (`ai_read_cv`, `ai_wrote_evaluation`, `ai_wrote_template_parts`), drafted or failed, kept after a new draft; the documents its PDF carries (`attachments`: ids and file names as they were at Create); the created report is in `documents` |
+| `app_lm_candidate_assessment_ai_decision` | Included | `assessmentAiDecisions` (V265): each AI-drafted score and section a colleague confirmed, changed or cleared — what the AI drafted and the sources it cited, what was kept, the prompt version, when; a criterion a colleague scored where the AI found too little evidence. The texts are the person's evidence; who decided is a colleague's id, never a name (#1469) |
 | `app_lm_person_privacy_link` | Included | `privacyNotices`: each notice (#923), each outreach email's stop link (#924), each consent request and link to change an answer (#1267) — its purpose, when it was sent, by whom, until when, when it was last opened or used, and whether the provider refused it; never the link's hash |
 | `app_lm_person_consent` | Included | `consents`: each purpose they were asked about (#1267) — where it stands, when asked and by whom, their answer and how it was given, until when, and the sentence they answered |
 | `app_lm_person_consent_event` | Included | `consentHistory`: every request, answer, answer recorded by a colleague and expiry, with the sentence shown each time |
@@ -104,6 +106,7 @@ its logic text, or listed as leaving nothing on a person.
 | `app_lm_meeting_live_line` | Excluded | the lines streamed during a call, deleted when it ends; the transcript is in `recordings` |
 | `app_lm_meeting_copilot_viewer` | Excluded | which colleagues watched the live copilot: staff ids only |
 | `app_lm_note_mention` | Excluded | which colleagues a note mentioned: staff ids only; the note itself is in `notes` |
+| `app_lm_migration_record` | Excluded | which source system ids a migration loaded: ids and dates only; the records themselves are exported from their own tables |
 | `app_lm_notification` | Excluded | colleagues' bell: it repeats the person's name and points at rows already exported |
 | `app_lm_credit_hold` | Excluded | the billing ledger's hold for a contact lookup: the person's id and a price, no data about them |
 | `app_lm_credit_entry` | Excluded | the billing ledger, append-only: the person's id and a price, no data about them |

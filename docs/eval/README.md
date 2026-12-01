@@ -10,7 +10,6 @@ here and share one scoring code:
 
 | Report | Suite | Reads |
 |---|---|---|
-| `nationality-eval.md` | `NationalityEval` | `eval/nationality-synthetic.jsonl`, or a private set |
 | `position-extraction-eval.md` | `PositionExtractionEval` | a private folder of documents |
 | `assistant-eval.md` | `AssistantEval` | `eval/assistant-cases.json` |
 | `interview-copilot-eval.md` | `InterviewCopilotEval` | fixtures in the suite |
@@ -20,15 +19,15 @@ here and share one scoring code:
 Run one with Application Default Credentials:
 
 ```bash
-cd apps/api && ./mvnw test -Dgroups=eval -DexcludedGroups= -Dtest=NationalityEval
+cd apps/api && ./mvnw test -Dgroups=eval -DexcludedGroups= -Dtest=AssistantEval
 ```
 
 ## Where the code is
 
 The scoring is main code, so a suite and the console cannot drift apart:
 
-- `GoldenRowScorer`, `GoldenRow`, `GoldenRowPrediction`, `GoldenRows` (`enrichment/candidate`): the nationality and
-  seniority golden set, its arithmetic and its report.
+- `GoldenProfile` (`enrichment/candidate`): the profile a seniority case carries, the shape
+  `eval/golden-row.schema.json` documents; `eval/seniority-synthetic.jsonl` is the shipped set.
 - `LooseTextMatch` (`core/text`): whether a proposed line says what a labelled one does.
 - `EvalSubject` (`core/llm`): one per prompt that can be run, beside its caller. It checks a case's shape and asks the
   model with a case's input **through the feature's own code**, so the user message, the redaction, the injection
@@ -39,7 +38,7 @@ The scoring is main code, so a suite and the console cannot drift apart:
 - `prompteval`: datasets, cases, the import and the seed; runs, their scoring and the check at put live; the judge,
   its rubrics and the labelling that decides whether a rubric counts.
 
-Subjects today: `candidate-nationality`, `candidate-ai-enrich` (seniority), `candidate-scorecard-draft` (the
+Subjects today: `candidate-ai-enrich` (seniority), `candidate-scorecard-draft` (the
 assessment draft, `assessment-draft-eval.md`), `outreach-opener`, which has no checks and is scored by the judge
 alone, and the confidential report's two (`docs/confidential-reports.md`): `confidential-report-cv-facts` (eight
 invented CVs: every snippet and achievement word for word, a snippet twelve characters or more, every employer read,
@@ -144,17 +143,16 @@ role sits above every workspace and inside none, so an eval never reads a tenant
   before it is imported**. Fictional people and companies only.
 - A production failure becomes a case by being **recreated by hand** as a synthetic one, from counts and finish
   reasons. No content is stored to copy from.
-- Real golden sets stay offline: `ops/eval/export-golden.sh` writes one to a private path (`eval-data/` is
-  gitignored), an authorised engineer runs the suite on it, and the report holds counts only.
-  `TextPseudonymiser` hides only what it is told about, so career text stays identifying and cannot be treated as
-  anonymous.
+- Real data stays offline: a private set lives outside the repository (`eval-data/` is gitignored), an authorised
+  engineer runs a suite on it, and the report holds counts only. `TextPseudonymiser` hides only what it is told about,
+  so career text stays identifying and cannot be treated as anonymous.
 
 ## Writing cases for import
 
 A file is JSONL: one case a line. Blank lines and lines starting `//` are skipped. At most 500 cases and 5 MB.
 
 ```json
-{"key":"NAT-013","name":"Schooling abroad, career at home","tag":"schooling","split":"DEV","source":"SYNTHETIC","input":{"profile":{"fullName":"…"}},"expected":{"nationality":"Unknown"}}
+{"key":"SEN-013","name":"Subsidiary chief executive","tag":"group-structure","split":"DEV","source":"SYNTHETIC","input":{"profile":{"fullName":"…"}},"expected":{"seniority":"N-1"}}
 ```
 
 | Field | Rule |
@@ -173,8 +171,8 @@ new cases, all or nothing.
 
 Per prompt:
 
-- `candidate-nationality`: `input.profile` is the golden row's profile (`eval/golden-row.schema.json`), nothing
-  else; `expected.nationality` is a nationality group or `Unknown`.
-- `candidate-ai-enrich`: the same `input.profile`; `expected.seniority` is `Board`, `C-Suite`, `N-1`, `N-2` or `N-3`.
+- `candidate-ai-enrich`: `input.profile` is the golden row's profile (`eval/golden-row.schema.json`), nothing else;
+  `expected.seniority` is `Board`, `C-Suite`, `N-1`, `N-2` or `N-3`. The nationality eval went with its classifier
+  (#1468).
 - `candidate-scorecard-draft`: a profile, notes, transcripts, documents and a brief, with a band for every
   competency. See `assessment-draft-eval.md`.

@@ -469,8 +469,8 @@ class PositionExtractionEval {
         PositionExtractionSettings settings = new PositionExtractionSettings(true, 40_000, 60, false, true);
         return new LightMoveProperties(null, null, null, null,
                 new PositionSettings(null, settings, null),
-                new LlmSettings(new LlmRateLimitSettings(true, 10, 20, 10), 20_000, 1, List.of()),
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                new LlmSettings(new LlmRateLimitSettings(true, 20, 10), 20_000, 1, List.of()),
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     private static ChatModel vertexModel() {

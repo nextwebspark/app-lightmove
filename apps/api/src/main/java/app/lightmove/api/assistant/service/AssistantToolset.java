@@ -1,9 +1,11 @@
 package app.lightmove.api.assistant.service;
 
 import app.lightmove.api.assistant.tool.CandidateTools;
+import app.lightmove.api.assistant.tool.ChangeProposalTools;
 import app.lightmove.api.assistant.tool.CompanyDetailTools;
 import app.lightmove.api.assistant.tool.CompanyDiscoveryTools;
 import app.lightmove.api.assistant.tool.CompanySearchTools;
+import app.lightmove.api.assistant.tool.HandoffTools;
 import app.lightmove.api.assistant.tool.MandateTools;
 import app.lightmove.api.assistant.tool.NamedCompanyTools;
 import app.lightmove.api.assistant.tool.ProposalTools;
@@ -11,6 +13,7 @@ import app.lightmove.api.assistant.tool.SectorTools;
 import app.lightmove.api.assistant.tool.TurnRecorder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.springaicommunity.agent.tools.ToolCallListeners;
 import org.springframework.ai.support.ToolCallbacks;
@@ -44,11 +47,16 @@ public class AssistantToolset {
                             CompanySearchTools searchTools, NamedCompanyTools namedCompanyTools,
                             CompanyDiscoveryTools discoveryTools, SectorTools sectorTools,
                             ProposalTools proposalTools, CandidateTools candidateTools,
-                            CompanyDetailTools detailTools) {
+                            CompanyDetailTools detailTools, Optional<ChangeProposalTools> changeTools,
+                            Optional<HandoffTools> handoffTools) {
         this.skills = skills;
         this.json = json;
-        this.assistantTools = List.of(ToolCallbacks.from(mandateTools, searchTools, namedCompanyTools,
-                discoveryTools, sectorTools, proposalTools, candidateTools, detailTools));
+        List<Object> beans = new ArrayList<>(List.of(mandateTools, searchTools, namedCompanyTools, discoveryTools,
+                sectorTools, proposalTools, candidateTools, detailTools));
+        // Only while lightmove.assistant.writes-enabled is on: a change nobody can confirm is never offered.
+        changeTools.ifPresent(beans::add);
+        handoffTools.ifPresent(beans::add);
+        this.assistantTools = List.of(ToolCallbacks.from(beans.toArray()));
     }
 
     /** The {@code Skill} tool and the question tool are per ask: both write to that ask's recorder. */

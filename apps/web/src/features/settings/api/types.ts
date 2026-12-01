@@ -70,6 +70,17 @@ export type ApiKeyScope =
   | "candidates.contacts:read"
   | "candidates.compensation:read"
   | "candidates.demographics:read"
+  | "tasks:read"
+  | "documents:read"
+  | "notes:read"
+  | "people:read"
+  | "projects:write"
+  | "companies:write"
+  | "candidates:write"
+  | "tasks:write"
+  | "documents:write"
+  | "notes:write"
+  | "people:write"
   | "mcp:use";
 
 /** Never the secret: `tokenHint` is its first and last characters, which cannot be used. */

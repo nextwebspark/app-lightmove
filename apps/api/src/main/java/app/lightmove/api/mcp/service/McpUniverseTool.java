@@ -3,8 +3,8 @@ package app.lightmove.api.mcp.service;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.apikey.ApiKeyScope;
-import app.lightmove.api.core.security.apikey.PublicApiAuthorizer;
-import app.lightmove.api.core.security.apikey.PublicReader;
+import app.lightmove.api.publicapi.capability.ReadCapabilities;
+import app.lightmove.api.core.capability.CapabilityCaller;
 import app.lightmove.api.mcp.constant.McpResponseFormat;
 import app.lightmove.api.mcp.dto.McpCandidateRow;
 import app.lightmove.api.mcp.dto.McpCompanyRow;
@@ -13,7 +13,6 @@ import app.lightmove.api.mcp.dto.McpUniverseCompany;
 import app.lightmove.api.mcp.model.McpToolRefusal;
 import app.lightmove.api.mcp.model.McpToolScopes;
 import app.lightmove.api.publicapi.dto.PublicUniverse;
-import app.lightmove.api.publicapi.service.PublicReadService;
 import io.modelcontextprotocol.common.McpTransportContext;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,8 +30,7 @@ public class McpUniverseTool {
     static final String GET = "uncava_get_universe";
 
     private final McpToolCalls calls;
-    private final PublicReadService reads;
-    private final PublicApiAuthorizer authorizer;
+    private final ReadCapabilities capabilities;
     private final McpPaging paging;
 
     @McpTool(name = GET, generateOutputSchema = true, title = "Read a stage with its executives",
@@ -54,15 +52,14 @@ public class McpUniverseTool {
                     required = false) String response_format) {
         return calls.call(context, GET, positionId, caller -> {
             McpResponseFormat format = McpResponseFormat.parse(response_format);
-            authorizer.requireProjectRead(caller.reader(), positionId);
-            return universeOf(readWhole(caller.reader(), positionId, stage), format.isDetailed());
+            return universeOf(readWhole(McpToolCalls.capabilityCallerOf(context), positionId, stage), format.isDetailed());
         }, McpUniverse::rowCount);
     }
 
     /** Refused past the export caps, as on the public API, but pointing at the tools rather than the routes. */
-    private PublicUniverse readWhole(PublicReader reader, UUID positionId, String stage) {
+    private PublicUniverse readWhole(CapabilityCaller caller, UUID positionId, String stage) {
         try {
-            return reads.universe(reader, positionId, stage);
+            return capabilities.universe(caller, positionId, stage);
         } catch (ApiException refused) {
             if (refused.getCode() == ErrorCode.PUBLIC_API_UNIVERSE_TOO_LARGE) {
                 throw new McpToolRefusal("This stage is too large to read in one call. Page through it with "

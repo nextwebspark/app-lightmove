@@ -142,12 +142,18 @@ export function SectionEditor<S extends ProfileFormSection>({
   onDone,
   onCancel,
   footer,
+  seed,
+  alsoSave,
   children,
 }: {
   section: S;
   candidate: Candidate;
   /** Sends the stored profile with this patch over it, and resolves with what the server now holds. */
   save: (patch: Partial<SaveCandidatePayload>) => Promise<Candidate>;
+  /** Form values the profile does not carry — the staff-only background, read on its own route. */
+  seed?: Partial<CandidateForm>;
+  /** A write of the section's own that is not the profile's, made first; its refusal stops the profile save. */
+  alsoSave?: (parsed: SectionValues<S>) => Promise<unknown>;
   doneMessage: string;
   onDone: (saved: Candidate) => void;
   onCancel: () => void;
@@ -161,12 +167,14 @@ export function SectionEditor<S extends ProfileFormSection>({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const form = useForm<CandidateForm, unknown, SectionValues<S>>({
     resolver: sectionResolver(section),
-    defaultValues: formOf(candidate),
+    defaultValues: { ...formOf(candidate), ...seed },
   });
 
   const saving = useMutation({
-    mutationFn: (parsed: SectionValues<S>) =>
-      save(patchOf(section, parsed, candidate.triageCompanyId !== null)),
+    mutationFn: async (parsed: SectionValues<S>) => {
+      if (alsoSave) await alsoSave(parsed);
+      return save(patchOf(section, parsed, candidate.triageCompanyId !== null));
+    },
     onSuccess: (saved) => {
       toast(doneMessage);
       onDone(saved);

@@ -11,7 +11,6 @@ import type {
   AiControls,
   CalendarSync,
   HiringPersona,
-  InferredBackground,
   Invitation,
   Member,
   WorkspaceDetail,
@@ -22,7 +21,6 @@ import type {
 export const WORKSPACE_KEY = ["workspace"] as const;
 export const MEMBERS_KEY = ["members"] as const;
 export const INVITATIONS_KEY = ["invitations"] as const;
-export const INFERRED_BACKGROUND_KEY = ["workspace", "inferredBackground"] as const;
 export const PENDING_INVITATIONS_COUNT_KEY = ["invitations", "pendingCount"] as const;
 
 export function workspace(): Promise<WorkspaceDetail> {
@@ -53,17 +51,12 @@ export function changeCalendarSync(calendarSync: CalendarSync): Promise<Workspac
   return request<WorkspaceDetail>("/workspace/calendar-sync", { method: "PUT", body: { calendarSync } });
 }
 
-/** Turning gender or nationality off clears the AI's unconfirmed values for every person, in the same write. */
 export function changeAiControls(controls: AiControls): Promise<WorkspaceDetail> {
   return request<WorkspaceDetail>("/workspace/ai-controls", { method: "PUT", body: controls });
 }
 
 export function changeRecentlyApproached(days: number): Promise<WorkspaceDetail> {
   return request<WorkspaceDetail>("/workspace/recently-approached", { method: "PUT", body: { days } });
-}
-
-export function inferredBackground(): Promise<InferredBackground> {
-  return request<InferredBackground>("/workspace/ai-controls/inferred-background");
 }
 
 /** A null is "not chosen": the country's zone, the standard formats. */

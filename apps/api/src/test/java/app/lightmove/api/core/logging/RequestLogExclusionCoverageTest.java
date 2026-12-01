@@ -21,9 +21,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
-import org.springframework.core.type.filter.AnnotationTypeFilter;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestParam;
 
 /**
@@ -47,7 +44,7 @@ class RequestLogExclusionCoverageTest {
      * use, redeemed within seconds and useless without the client's secret or PKCE verifier.
      */
     private static final Set<String> SAFE_TO_LOG = Set.of(
-            "activity", "added", "category", "challenge", "client_id", "code", "company", "contact", "country",
+            "action", "activity", "added", "category", "challenge", "client_id", "code", "company", "contact", "country",
             "cursor", "direction", "doNotContact", "error", "executiveStatuses", "experience", "filter", "format",
             "group", "linkedin", "outcome", "owner", "pipelineStage", "position", "redirect_uri", "scope", "seniority",
             "sort", "source", "stage", "state", "status", "tag", "tagMatch", "title", "triageStatus", "tz", "view",
@@ -95,12 +92,9 @@ class RequestLogExclusionCoverageTest {
     }
 
     private static Set<String> textQueryParameters() throws ClassNotFoundException, IOException {
-        ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
-        scanner.addIncludeFilter(new AnnotationTypeFilter(Controller.class));
         Set<String> names = new TreeSet<>();
-        for (var definition : scanner.findCandidateComponents("app.lightmove.api")) {
-            Class<?> controller = Class.forName(definition.getBeanClassName());
-            for (Method method : controller.getMethods()) {
+        for (Class<?> controller : ControllerClasses.all()) {
+            for (Method method : ControllerClasses.handlersOf(controller).keySet()) {
                 for (Parameter parameter : method.getParameters()) {
                     if (!parameter.isAnnotationPresent(RequestParam.class)) {
                         continue;

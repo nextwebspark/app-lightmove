@@ -17,41 +17,32 @@ import org.jspecify.annotations.Nullable;
 @RequiredArgsConstructor
 public enum AiUse {
 
-    NATIONALITY("candidate-nationality-system.st", "Nationality reading",
-            "A language model reads your LinkedIn profile (career, education and languages, oldest first) with the"
-                    + " notes and documents the team holds on you, contact details taken out, and places your"
-                    + " nationality in one of eleven groups: the six Gulf states by name, Western expat, South Asian,"
-                    + " Asian, Arab expat (non-GCC) and Other expat; or it answers Unknown. Where you live or work, a"
-                    + " Gulf employer, a regional business school, a photo, appearance, religion or any inferred"
-                    + " ethnicity are never counted as evidence. A Gulf nationality needs positive evidence, a name"
-                    + " alone gives low confidence at most, and conflicting signals give Unknown. The model answers"
-                    + " with a confidence and the evidence for and against, kept whole on your record. Only a"
-                    + " high-confidence reading fills the field, marked as the AI's until a consultant changes it; a"
-                    + " medium or low one is only a suggestion a consultant may accept. It runs only while the"
-                    + " workspace holding your record has nationality inference switched on; switching it off clears"
-                    + " every reading and every value the AI filled that no consultant had confirmed."),
-
-    BACKGROUND("candidate-ai-enrich-system.st", "Background proposals: gender, years of experience, seniority",
+    BACKGROUND("candidate-ai-enrich-system.st", "Background proposals: years of experience, seniority",
             "When one of these is missing from your record, a language model reads your LinkedIn profile with the"
                     + " team's notes and documents on you, contact details taken out, and proposes its most probable"
-                    + " value: gender from your first name and any pronouns in the profile; years of experience from"
-                    + " your earliest dated role or your graduation year; and the level of your current role (Board,"
-                    + " C-Suite, N-1, N-2 or N-3) from your title, the size of your employer and your career. A value"
-                    + " already on your record is never replaced, and each proposal is marked as the AI's until a"
-                    + " consultant confirms or changes it. Gender is proposed only while the workspace holding your"
-                    + " record has gender inference switched on; switching it off clears every gender the AI filled"
-                    + " that no consultant had confirmed."),
+                    + " value: years of experience from your earliest dated role or your graduation year; and the level"
+                    + " of your current role (Board, C-Suite, N-1, N-2 or N-3) from your title, the size of your"
+                    + " employer and your career. A value already on your record is never replaced, and each proposal"
+                    + " is marked as the AI's until a consultant confirms or changes it. A language model never"
+                    + " proposes your nationality or your gender."),
 
     ASSESSMENT_DRAFT("candidate-scorecard-draft-system.st", "Assessment draft",
             "When a consultant asks for it, a language model drafts the consultant's assessment of you against one"
                     + " position's brief: for each competency the brief scores, the evidence it found and a score from"
                     + " 0 to 10 against a fixed scale, and a written report. It reads your profile, the team's notes,"
                     + " the documents on file and the transcripts of calls the team recorded with you, contact details"
-                    + " taken out; it is never given your compensation. A score read from your career alone is held"
-                    + " between 3 and 7 and marked as inferred. The weighting and the total are calculated by the"
-                    + " software, not by the model. Every drafted value stays marked as the AI's until a consultant"
-                    + " edits it or reviews and submits the assessment. It can be asked for only while the workspace"
-                    + " holding your record has AI-drafted assessments switched on."),
+                    + " taken out; it is never given your compensation. Technical competencies may be scored from any"
+                    + " of these; a technical score read from your career alone is held between 3 and 7 and marked as"
+                    + " inferred. Behavioural competencies, your working style and your motivation are drafted only"
+                    + " from the team's notes and recorded calls, never from your career history, profile or CV;"
+                    + " without a note or a call that speaks to one, it is left unscored and marked as insufficient"
+                    + " evidence. Each drafted score and section lists the notes, calls, documents or profile it rests"
+                    + " on. The weighting and the total are calculated by the software, not by the model, in whole"
+                    + " points. Each drafted score and section stays marked as the AI's draft until a consultant"
+                    + " confirms it, changes it or clears it, one at a time; nothing is submitted until every draft has"
+                    + " been confirmed by a person. What the AI drafted and what the consultant decided are kept side by"
+                    + " side, seen only by the team. It can be asked for only while the workspace holding your record"
+                    + " has AI-drafted assessments switched on."),
 
     MEETING_SUMMARY("meeting-summary-system.st", "Call notes from the Notetaker",
             "When a consultant records a call with you through the Notetaker, a language model reads the transcript"

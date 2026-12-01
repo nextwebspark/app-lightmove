@@ -27,8 +27,6 @@ class AiLogicCatalogTest {
     private static final Map<String, String> LEAVE_NOTHING_ON_A_PERSON = Map.ofEntries(
             Map.entry("assistant-core.st", "the research assistant's chats are the consultant's, kept per user"
                     + " (app_lm_assistant_turn), never on a person's record"),
-            Map.entry("recruiter-shortlist-system.st", "the /llm/shortlist smoke test: stateless, reads no workspace"
-                    + " data and stores nothing"),
             Map.entry("executive-sourcing-words-system.st", "turns a brief into title words; no person in or out"),
             Map.entry("eval-judge-system.st", "compares two answers to a synthetic eval case in the platform console;"
                     + " reads no workspace's data and stores nothing about a person"),

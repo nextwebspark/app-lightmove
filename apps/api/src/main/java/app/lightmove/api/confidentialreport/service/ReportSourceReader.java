@@ -1,5 +1,7 @@
 package app.lightmove.api.confidentialreport.service;
 
+import app.lightmove.api.candidate.model.PersonDemographics;
+import app.lightmove.api.candidate.service.PersonBackgroundService;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.model.AttachableDocument;
 import app.lightmove.api.candidate.model.CandidateMaterial;
@@ -57,6 +59,7 @@ class ReportSourceReader {
     private static final Pattern LINE_BREAK = Pattern.compile("\\R");
 
     private final CandidateService candidates;
+    private final PersonBackgroundService backgrounds;
     private final CandidateScorecardService scorecards;
     private final CandidateMaterialService material;
     private final PersonDocumentService documents;
@@ -75,7 +78,10 @@ class ReportSourceReader {
         ReportPosition position = new ReportPosition(project.positionTitle(),
                 ReportWording.clientLabel(firms.brandOf(report.workspaceId()).mode()), project.clientName());
         CandidateMaterial onFile = material.materialOf(report.projectId(), report.candidateId());
-        return new ReportSources(candidate, position, cvOf(report),
+        String citizenship = backgrounds.confirmedOf(report.workspaceId(), report.projectId(),
+                        List.of(report.candidateId()))
+                .getOrDefault(report.candidateId(), PersonDemographics.NONE).nationality();
+        return new ReportSources(candidate, citizenship, position, cvOf(report),
                 scorecards.read(report.workspaceId(), report.projectId(), report.candidateId()),
                 callSuggestions.of(report.workspaceId(), report.projectId(), report.personId()),
                 transcriptsOf(material.transcriptsOf(report.projectId(), report.candidateId())),

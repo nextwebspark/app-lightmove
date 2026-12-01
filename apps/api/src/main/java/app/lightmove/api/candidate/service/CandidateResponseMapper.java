@@ -80,8 +80,6 @@ class CandidateResponseMapper {
                 person.getLinkedinUrl(),
                 person.getLocationCountry(),
                 person.getLocationCity(),
-                person.getNationality(),
-                person.getGender() == null ? null : person.getGender().value(),
                 person.getYearsExperience(),
                 person.getAiInferredFields(),
                 person.getSummary(),

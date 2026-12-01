@@ -4,7 +4,6 @@ import static app.lightmove.api.core.text.service.SuppliedText.blankToNull;
 import static app.lightmove.api.core.text.service.SuppliedText.browsableUrlOrNull;
 
 import app.lightmove.api.common.constant.Seniority;
-import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.common.location.service.Countries;
 import java.util.List;
 
@@ -16,7 +15,7 @@ public record CandidateDetails(String fullName, String title, Seniority seniorit
                                String employerName, List<ContactEntry> emails,
                                List<ContactEntry> phones,
                                String linkedinUrl, String locationCountry, String locationCity,
-                               String nationality, Gender gender, Integer yearsExperience,
+                               Integer yearsExperience,
                                String summary, String note,
                                CandidateCompensation compensation, MoveExpectations expectations,
                                CandidateProfile profile, String sourceUrl) {
@@ -30,9 +29,6 @@ public record CandidateDetails(String fullName, String title, Seniority seniorit
         linkedinUrl = browsableUrlOrNull(linkedinUrl);
         locationCountry = Countries.nameOf(blankToNull(locationCountry));
         locationCity = Countries.cityOf(blankToNull(locationCity));
-        // Not a country: a nationality is a demonym ("Egyptian"), which the catalog cannot resolve
-        // and the field's own hint insists is a different fact from where somebody lives.
-        nationality = blankToNull(nationality);
         summary = blankToNull(summary);
         note = blankToNull(note);
         compensation = compensation == null ? CandidateCompensation.unknown() : compensation;
@@ -44,7 +40,7 @@ public record CandidateDetails(String fullName, String title, Seniority seniorit
     /** The same details, with the employer the mandate's own company row already knows it by. */
     public CandidateDetails employedAt(String resolvedEmployerName) {
         return new CandidateDetails(fullName, title, seniority, resolvedEmployerName, emails,
-                phones, linkedinUrl, locationCountry, locationCity, nationality, gender,
+                phones, linkedinUrl, locationCountry, locationCity,
                 yearsExperience, summary, note, compensation, expectations, profile, sourceUrl);
     }
 

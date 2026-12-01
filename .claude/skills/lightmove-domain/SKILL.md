@@ -254,7 +254,7 @@ holds too: a session's access token is not a key and opens no public route. That
 point — an integration's key sits in a BI tool's config or a script's environment, far from the browser memory
 the session token lives in, and a leaked key must not be a way into the app's own writes.
 
-**Read-only, and never more than its owner could open today.** No public route writes. A personal key's reach is
+**Never more than its owner could do today.** A personal key's reach is
 its scopes ∩ its owner's live permissions: the introspector refuses a key whose owner is no longer staff with
 `API_KEY_MANAGE`, and `PublicApiAuthorizer` asks `ProjectAccess` for `WORK_VIEW` on every position read — both
 re-read the database every call, as the guard beans do, so a removed seat or membership lands on the next
@@ -266,8 +266,30 @@ keys in the same transaction, so a later rejoin does not revive them.
 key holding `candidates.contacts:read` or `candidates.compensation:read`; without them they are null, never
 omitted, so a client cannot mistake one for the other. A seniority, nationality, gender or years of experience a
 model proposed and no researcher confirmed is sent as null: outside the product there is no badge to mark it.
-Notes, the AI assessment, the nationality reading, `added_by` and custom fields never leave. Every read is an
+Notes, the AI assessment, `added_by` and custom fields never leave. Every read is an
 audit line (`PUBLIC_API_READ`) naming the key — data leaving through a key is an export.
+
+**Every public read and write is a capability** (reads since increment 9: `ReadCapabilities`, the same gate, the
+surface's own audit line for a read's success). **A write needs three parties to agree** (V250, `docs/architecture/api-mcp-write-access-plan.md`).
+Every write the public API or MCP offers is a `@Capability` method (`publicapi/capability`) calling the service the
+screens call, and `CapabilityGate` (`core/capability`) stands in front of each one: the deployment's switch for that
+door (`PUBLIC_API_WRITES_ENABLED`, `MCP_WRITES_ENABLED`; off, a 404 and no tool listed), the key's write scope, the
+workspace admin's switch for that door (`app_lm_workspace.public_api_writes_allowed` / `mcp_writes_allowed`, both off
+by default, and apart, since an AI app is a different risk from a script), then the owner's live `ProjectAction` — the
+action the SPA's route asks, re-read every call. The order is deliberate: a caller the switch or scope refuses learns
+nothing about the position, and a removal's `If-Match` is read only past the gate. A write brings its read, so a key
+never changes what it cannot read back. A **workspace key writes as its own service account** (V251): an `app_lm_user` row of
+kind `SERVICE`, named after the key, with no password, an address under `.invalid` and no membership — so every
+`created_by` and activity line has someone to name, and nothing signs in as it or reaches a roster, a seat count or a
+picker (a password reset skips it). It works every position of its workspace and runs none of them: the gate grants it
+`WORK_VIEW`/`WORK_EXECUTE` alone. `Uncava-On-Behalf-Of` narrows it to an active staff member's own reach and puts the
+change in their name; it never widens, and a personal key may not send it. An **OAuth grant holds no write** still (the consent screen offers reads only, so the step-up filter never sends a client to ask for a
+scope no consent grants — the tool guard answers in a result instead). The **assistant is a third door** onto the same capabilities (`CallerVia.ASSISTANT`, V252): its model only
+*proposes* (`ChangeProposalTools` stores a `ProposedChange` on the turn, its target found in the authorised mandate),
+and the turn's own person confirms, once, each change then running as them through the gate — so the model never
+holds a change it can make by itself, and the workspace's switches for keys and AI apps do not apply. MCP offers **no removal**: a destructive tool
+waits for a confirmation the user gives the server, never one the model can give itself. `CapabilityCatalog` refuses
+the start on a capability the gate could not check, and `docs/public-api/capabilities.json` is its reviewed snapshot.
 
 **A key is stored as its hash and shown once.** `uncava_pat_` / `uncava_svc_` plus random bytes and a check
 suffix; only SHA-256 is persisted, and the SPA holds the secret in component state while its dialog is open —

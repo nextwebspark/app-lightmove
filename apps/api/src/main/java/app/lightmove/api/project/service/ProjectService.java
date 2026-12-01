@@ -33,6 +33,7 @@ import app.lightmove.api.project.model.PendingRepresentativeAttachment;
 import app.lightmove.api.project.model.PositionVisibility;
 import app.lightmove.api.project.model.Project;
 import app.lightmove.api.project.model.ProjectArchived;
+import app.lightmove.api.project.model.ProjectCreated;
 import app.lightmove.api.project.model.ProjectMember;
 import app.lightmove.api.project.model.ProjectTimeline;
 import app.lightmove.api.project.repository.ClientRepository;
@@ -203,6 +204,7 @@ public class ProjectService {
                 .detail("position", project.getPositionTitle())
                 .detail("type", project.getProjectType().name())
                 .record();
+        events.publishEvent(new ProjectCreated(workspaceId, project.getId(), project.getPositionTitle(), userId));
 
         return responseFor(workspaceId, project, ProjectAudience.STAFF);
     }

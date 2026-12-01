@@ -114,13 +114,12 @@ public abstract class FlowTestSupport {
     }
 
     /**
-     * Turns on all four of #922's AI switches, which a workspace founded since V216 starts with off — for a test about
+     * Turns on both of #922's AI switches, which a workspace founded since V216 starts with off — for a test about
      * what the AI does rather than whether the workspace lets it.
      */
     protected void switchOnPeopleAi(String workspaceId) {
         vendorCache.update("""
-                UPDATE app_lm_workspace SET ai_infer_gender = true, ai_infer_nationality = true,
-                       ai_draft_assessments = true, ai_enrich_automatically = true
+                UPDATE app_lm_workspace SET ai_draft_assessments = true, ai_enrich_automatically = true
                 WHERE id = ?::uuid
                 """, workspaceId);
     }

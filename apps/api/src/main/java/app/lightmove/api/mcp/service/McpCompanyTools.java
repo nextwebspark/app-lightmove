@@ -1,6 +1,7 @@
 package app.lightmove.api.mcp.service;
 
 import app.lightmove.api.core.security.apikey.ApiKeyScope;
+import app.lightmove.api.publicapi.capability.ReadCapabilities;
 import app.lightmove.api.core.security.apikey.PublicApiAuthorizer;
 import app.lightmove.api.mcp.constant.McpResponseFormat;
 import app.lightmove.api.mcp.dto.McpCandidateRow;
@@ -9,7 +10,6 @@ import app.lightmove.api.mcp.dto.McpCompanyPage;
 import app.lightmove.api.mcp.dto.McpCompanyRow;
 import app.lightmove.api.mcp.model.McpRowsPage;
 import app.lightmove.api.mcp.model.McpToolScopes;
-import app.lightmove.api.publicapi.service.PublicReadService;
 import io.modelcontextprotocol.common.McpTransportContext;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class McpCompanyTools {
     static final String GET = "uncava_get_company";
 
     private final McpToolCalls calls;
-    private final PublicReadService reads;
+    private final ReadCapabilities capabilities;
     private final PublicApiAuthorizer authorizer;
     private final McpPaging paging;
 
@@ -50,9 +50,8 @@ public class McpCompanyTools {
                     + "every field", required = false) String response_format) {
         return calls.call(context, LIST, positionId, caller -> {
             McpResponseFormat format = McpResponseFormat.parse(response_format);
-            authorizer.requireProjectRead(caller.reader(), positionId);
             McpRowsPage<McpCompanyRow> page = paging.page(cursor, limit,
-                    (number, size) -> reads.companies(caller.reader(), positionId, stage, number, size),
+                    (number, size) -> capabilities.companies(McpToolCalls.capabilityCallerOf(context), positionId, stage, number, size),
                     company -> McpCompanyRow.of(company, format.isDetailed()));
             return new McpCompanyPage(page.rows(), page.totalCount(), page.nextCursor(), page.notice());
         }, page -> page.companies().size());
@@ -82,12 +81,12 @@ public class McpCompanyTools {
             authorizer.requireProjectRead(caller.reader(), positionId);
             String notFound = "No company " + companyId + " is on this position. Find it with uncava_list_companies.";
             McpCompanyRow company = McpCompanyRow.of(McpToolCalls.foundOr(
-                    () -> reads.companyOf(caller.reader(), positionId, companyId), notFound), format.isDetailed());
+                    () -> capabilities.company(McpToolCalls.capabilityCallerOf(context), positionId, companyId, 0, 1).company(), notFound), format.isDetailed());
             if (!caller.holds(ApiKeyScope.CANDIDATES_READ)) {
                 return new McpCompanyDetail(company, null, null, null, null);
             }
             McpRowsPage<McpCandidateRow> page = paging.page(cursor, limit,
-                    (number, size) -> reads.candidates(caller.reader(), positionId, null, companyId, null, null,
+                    (number, size) -> capabilities.candidates(McpToolCalls.capabilityCallerOf(context), positionId, null, companyId, null, null,
                             number, size),
                     candidate -> McpCandidateRow.of(candidate, format.isDetailed()));
             return new McpCompanyDetail(company, page.rows(), page.totalCount(), page.nextCursor(), page.notice());

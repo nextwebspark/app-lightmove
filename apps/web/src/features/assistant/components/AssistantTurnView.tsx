@@ -1,11 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../../components/ui/Toast";
-import { messageFor } from "../../../lib/errorCodes";
+import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { useProjectRowsChanged } from "../../../lib/projectRows";
 import type { TriageCompanyStatus } from "../../triage/api/types";
 import * as assistantApi from "../api/assistantApi";
-import type { AssistantTurn, ProposalOutcome } from "../api/types";
+import type { AssistantTurn, ChangesOutcome, ConfirmedChange, ProposalOutcome } from "../api/types";
 import { AssistantAnswer } from "./AssistantAnswer";
+import { AssistantChangesCard } from "./AssistantChangesCard";
+import { AssistantHandoffCard } from "./AssistantHandoffCard";
 import { AssistantProposalCard, outcomeLine } from "./AssistantProposalCard";
 import { AssistantQuestionCard } from "./AssistantQuestionCard";
 import { AssistantSteps } from "./AssistantSteps";
@@ -38,6 +40,24 @@ export function AssistantTurnView({
       toast(outcomeLine({ status, added: result.added, skipped: result.skipped }));
     },
   });
+
+  const confirming = useMutation({
+    mutationFn: (changes: ConfirmedChange[]) => assistantApi.confirmChanges(turn.id, changes),
+    onSuccess: async (result) => {
+      await rowsChanged(projectId);
+      void queryClient.invalidateQueries({ queryKey: assistantApi.ASSISTANT_THREAD_KEY(turn.threadId) });
+      const made = result.results.filter((one) => one.applied).length;
+      toast(made === 0 ? "No change could be made" : `${made} ${made === 1 ? "change" : "changes"} made`);
+    },
+    // Confirmed already, from another tab: the stored outcome is the answer, so read it rather than show an error.
+    onError: (error) => {
+      if (codeOf(error) === "ASSISTANT_CHANGES_ALREADY_CONFIRMED") {
+        void queryClient.invalidateQueries({ queryKey: assistantApi.ASSISTANT_THREAD_KEY(turn.threadId) });
+      }
+    },
+  });
+  // As with the proposal: the stored outcome wins, and until the thread refetches this panel's own answer stands in.
+  const changesOutcome: ChangesOutcome | null = turn.changesApplied ?? confirming.data ?? null;
 
   // The stored outcome wins; until the thread refetches, this panel's own accept stands in for it.
   const outcome: ProposalOutcome | null =
@@ -72,6 +92,29 @@ export function AssistantTurnView({
             onAccept={(ids, status) => filing.mutate({ ids, status })}
           />
         </div>
+      )}
+
+      {turn.proposedChanges && turn.proposedChanges.length > 0 && (
+        <div className="mt-3">
+          <AssistantChangesCard
+            changes={turn.proposedChanges}
+            outcome={changesOutcome}
+            confirming={confirming.isPending}
+            onConfirm={(changes) => confirming.mutate(changes)}
+          />
+        </div>
+      )}
+
+      {turn.handoffs?.map((handoff) => (
+        <div key={handoff.url} className="mt-3">
+          <AssistantHandoffCard handoff={handoff} />
+        </div>
+      ))}
+
+      {confirming.isError && codeOf(confirming.error) !== "ASSISTANT_CHANGES_ALREADY_CONFIRMED" && (
+        <p role="alert" className="mt-2 font-sans text-meta text-u-offlimits">
+          {messageFor(confirming.error)}
+        </p>
       )}
 
       {filing.isError && (

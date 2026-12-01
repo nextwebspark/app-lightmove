@@ -12,14 +12,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum LlmBudget {
 
-    /** The demo shortlist endpoint's own meter. */
-    SHORTLIST("shortlist", LlmRateLimitSettings::shortlistRequestsPerMinute),
-
     /** The demo embedding endpoint's own meter. */
     EMBED("embed", LlmRateLimitSettings::embedRequestsPerMinute),
 
-    /** The import's column-mapping call — its own meter, so a large import cannot eat the shortlist a
-     *  consultant is about to run. */
+    /** The import's column-mapping call — its own meter, so a large import cannot eat another call's budget. */
     IMPORT_COLUMN_MAPPING("import-column-mapping", LlmRateLimitSettings::defaultRequestsPerMinute),
 
     /** Step one's "Read from document" — position details extraction. */

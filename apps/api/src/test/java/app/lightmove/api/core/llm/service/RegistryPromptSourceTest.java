@@ -3,6 +3,7 @@ package app.lightmove.api.core.llm.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import app.lightmove.api.TestProsePrompt;
 import app.lightmove.api.core.config.AiSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.config.PromptRegistrySettings;
@@ -29,7 +30,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 class RegistryPromptSourceTest {
 
-    private static final String PROMPT = "recruiter-shortlist";
+    private static final String PROMPT = TestProsePrompt.PROMPT_ID;
     private static final String SHIPPED = new BundledPrompts().bodyOf(PROMPT);
     private static final Clock IN_2026 = Clock.fixed(Instant.parse("2026-11-21T10:00:00Z"), ZoneOffset.UTC);
 
@@ -230,6 +231,6 @@ class RegistryPromptSourceTest {
         return new LightMoveProperties(null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null,
-                new AiSettings(new PromptRegistrySettings(enabled)), null);
+                new AiSettings(new PromptRegistrySettings(enabled)), null, null);
     }
 }

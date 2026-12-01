@@ -40,13 +40,13 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
 
     private static final String DATASETS = "/api/v1/platform/evals/datasets";
     private static final String RUNS = "/api/v1/platform/evals/runs";
-    private static final String NATIONALITY = "candidate-nationality";
-    private static final String NATIONALITY_PROMPT = "/api/v1/platform/prompts/" + NATIONALITY;
+    private static final String ENRICHMENT = "candidate-ai-enrich";
+    private static final String ENRICHMENT_PROMPT = "/api/v1/platform/prompts/" + ENRICHMENT;
     private static final String PROFILE = """
             {"fullName":"Greta Lindqvist","title":"Chief Risk Officer","companyName":"Saltmarsh Bank",\
             "locationCity":"Manama","locationCountry":"Bahrain","languages":["Swedish","English"]}""";
-    private static final String WESTERN = answering("Western expat");
-    private static final String EMIRATI = answering("Emirati");
+    private static final String C_SUITE = answering("C-Suite");
+    private static final String N_3 = answering("N-3");
     private static final int TOKENS_PER_CALL = StubChatModel.PROMPT_TOKENS + StubChatModel.COMPLETION_TOKENS;
 
     @Autowired StubChatModel model;
@@ -62,7 +62,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
                 UPDATE app_lm_eval_run SET status = 'FAILED', failure = 'STOPPED_UNEXPECTEDLY', finished_at = now()
                 WHERE status IN ('QUEUED', 'RUNNING')
                 """);
-        db.update("DELETE FROM app_lm_platform_prompt_label WHERE prompt_id = ?", NATIONALITY);
+        db.update("DELETE FROM app_lm_platform_prompt_label WHERE prompt_id = ?", ENRICHMENT);
         sync.sync(bundled.all());
         registry.reload();
         model.reset();
@@ -74,7 +74,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
         int candidate = saveVersion(admin, "MARK-SAME");
-        model.answerWith(WESTERN);
+        model.answerWith(C_SUITE);
 
         JsonNode estimate = expect(200, postJson(admin, RUNS + "/estimate", runOf(dataset, "HOLDOUT", candidate)));
         assertThat(estimate.get("cases").asInt()).isEqualTo(2);
@@ -96,18 +96,18 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
                 .isEqualTo(4L * TOKENS_PER_CALL);
         assertThat(run.get("startedBy").asString()).isEqualTo("Alok Kumar");
         assertThat(finished.get("countsAtPutLive").asBoolean()).isTrue();
-        JsonNode group = checkNamed(finished, "nationality-group");
+        JsonNode group = checkNamed(finished, "seniority-level");
         assertThat(group.get("candidate").asDouble()).isEqualTo(50.0);
         assertThat(group.get("baseline").asDouble()).isEqualTo(50.0);
         assertThat(group.get("worseBeyondTolerance").asBoolean()).isFalse();
 
         List<Map<String, Object>> stored = db.queryForList("""
-                SELECT side, answer ->> 'category' AS category, verdicts ->> 'nationality-group' AS verdict
+                SELECT side, answer ->> 'seniority' AS level, verdicts ->> 'seniority-level' AS verdict
                 FROM app_lm_eval_result WHERE run_id = ?::uuid ORDER BY side
                 """, run.get("id").asString());
         assertThat(stored).extracting(row -> row.get("side"))
                 .containsExactly("BASELINE", "BASELINE", "CANDIDATE", "CANDIDATE");
-        assertThat(stored).allSatisfy(row -> assertThat(row.get("category")).isEqualTo("Western expat"));
+        assertThat(stored).allSatisfy(row -> assertThat(row.get("level")).isEqualTo("C-Suite"));
         assertThat(stored).extracting(row -> row.get("verdict")).containsOnly("PASSED", "FAILED");
 
         assertThat(promptsAboutTheCase()).hasSize(4);
@@ -129,7 +129,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
         int candidate = saveVersion(admin, "MARK-BROKEN");
-        model.answerWith(WESTERN);
+        model.answerWith(C_SUITE);
         model.answerWhenSystemContains("MARK-BROKEN", "not an answer at all");
 
         JsonNode finished = awaitEnded(admin,
@@ -150,7 +150,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
         int candidate = saveVersion(admin, "MARK-CANCELLED");
-        model.answerWith(WESTERN);
+        model.answerWith(C_SUITE);
         String body = runOf(dataset, "HOLDOUT", candidate);
         AtomicReference<MvcResult> secondStart = new AtomicReference<>();
         AtomicReference<String> firstRun = new AtomicReference<>();
@@ -187,7 +187,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
         int candidate = saveVersion(admin, "MARK-DOWN");
-        model.answerWith(WESTERN);
+        model.answerWith(C_SUITE);
         model.failWhenSystemContains("MARK-DOWN", new IllegalStateException("the model is down"));
 
         JsonNode ended = awaitEnded(admin, expect(201, postJson(admin, RUNS, runOf(dataset, "HOLDOUT", candidate))));
@@ -204,8 +204,8 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
         int candidate = saveVersion(admin, "MARK-RESUMED");
-        int live = getJson(admin, NATIONALITY_PROMPT).get("prompt").get("liveVersion").asInt();
-        model.answerWith(WESTERN);
+        int live = getJson(admin, ENRICHMENT_PROMPT).get("prompt").get("liveVersion").asInt();
+        model.answerWith(C_SUITE);
         UUID run = db.queryForObject("""
                 INSERT INTO app_lm_eval_run
                     (prompt_id, dataset_id, split, case_ids, candidate_version, baseline_version, repeats, status,
@@ -217,13 +217,13 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
                 FROM app_lm_eval_case c WHERE c.dataset_id = ? AND c.split = 'HOLDOUT'
                 GROUP BY c.dataset_id
                 RETURNING id
-                """, UUID.class, NATIONALITY, candidate, live, dataset);
+                """, UUID.class, ENRICHMENT, candidate, live, dataset);
         db.update("""
                 INSERT INTO app_lm_eval_result (run_id, case_id, side, repeat, answer, verdicts)
                 SELECT r.id, r.case_ids[1], 'BASELINE', 0, ?::jsonb,
-                       '{"nationality-group":"PASSED","no-gcc-false-positive":"PASSED"}'::jsonb
+                       '{"seniority-level":"PASSED","seniority-within-one":"PASSED"}'::jsonb
                 FROM app_lm_eval_run r WHERE r.id = ?
-                """, WESTERN, run);
+                """, C_SUITE, run);
 
         worker.wake();
         JsonNode ended = awaitEnded(admin, getJson(admin, RUNS + "/" + run));
@@ -241,7 +241,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
         int candidate = saveVersion(admin, "MARK-TAKEN");
-        model.answerWith(WESTERN);
+        model.answerWith(C_SUITE);
         AtomicBoolean takenOver = new AtomicBoolean();
         model.whileNextPromptIsAnswered(() -> takenOver.set(db.update(
                 "UPDATE app_lm_eval_run SET claim_token = gen_random_uuid() WHERE status = 'RUNNING'") == 1));
@@ -271,7 +271,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
         int candidate = saveVersion(admin, "MARK-GIVEN-UP");
-        int live = getJson(admin, NATIONALITY_PROMPT).get("prompt").get("liveVersion").asInt();
+        int live = getJson(admin, ENRICHMENT_PROMPT).get("prompt").get("liveVersion").asInt();
         UUID run = db.queryForObject("""
                 INSERT INTO app_lm_eval_run
                     (prompt_id, dataset_id, split, case_ids, candidate_version, baseline_version, repeats, status,
@@ -283,7 +283,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
                 FROM app_lm_eval_case c WHERE c.dataset_id = ? AND c.split = 'HOLDOUT'
                 GROUP BY c.dataset_id
                 RETURNING id
-                """, UUID.class, NATIONALITY, candidate, live, "owner@" + domain, dataset);
+                """, UUID.class, ENRICHMENT, candidate, live, "owner@" + domain, dataset);
 
         worker.wake();
         JsonNode ended = awaitEnded(admin, getJson(admin, RUNS + "/" + run));
@@ -300,16 +300,16 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
     void theRunGatesPutLive() throws Exception {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
-        int shipped = getJson(admin, NATIONALITY_PROMPT).get("prompt").get("liveVersion").asInt();
+        int shipped = getJson(admin, ENRICHMENT_PROMPT).get("prompt").get("liveVersion").asInt();
         int good = saveVersion(admin, "MARK-GOOD");
         int bad = saveVersion(admin, "MARK-BAD");
-        model.answerWith(WESTERN);
-        model.answerWhenSystemContains("MARK-GOOD", WESTERN);
-        model.answerWhenSystemContains("MARK-BAD", EMIRATI);
+        model.answerWith(C_SUITE);
+        model.answerWhenSystemContains("MARK-GOOD", C_SUITE);
+        model.answerWhenSystemContains("MARK-BAD", N_3);
 
         assertThat(gateOf(admin, good).get("state").asString()).isEqualTo("NONE");
         JsonNode unexplained = refused(400, "VALIDATION_FAILED",
-                putJson(admin, NATIONALITY_PROMPT + "/production", "{\"version\":" + good + "}"));
+                putJson(admin, ENRICHMENT_PROMPT + "/production", "{\"version\":" + good + "}"));
         assertThat(unexplained.get("fieldErrors").has("reason")).isTrue();
 
         awaitEnded(admin, expect(201, postJson(admin, RUNS, runOf(dataset, "DEV", good))));
@@ -325,16 +325,16 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(gate.get("checksWorse").asInt()).isZero();
         assertThat(gate.get("failedChecks")).isEmpty();
 
-        expect(200, putJson(admin, NATIONALITY_PROMPT + "/production", "{\"version\":" + good + "}"));
+        expect(200, putJson(admin, ENRICHMENT_PROMPT + "/production", "{\"version\":" + good + "}"));
         assertThat(db.queryForObject("""
                 SELECT reason FROM app_lm_platform_prompt_label_move WHERE prompt_id = ? ORDER BY id DESC LIMIT 1
-                """, String.class, NATIONALITY)).isNull();
+                """, String.class, ENRICHMENT)).isNull();
         assertThat(auditMentions("\"gate\": \"PASSED\"")).isEqualTo(1);
 
         JsonNode failed = awaitEnded(admin, expect(201, postJson(admin, RUNS, runOf(dataset, "HOLDOUT", bad))));
         assertThat(failed.get("run").get("verdict").asString()).isEqualTo("FAIL");
         assertThat(failed.get("baseline").get("version").asInt()).isEqualTo(good);
-        assertThat(checkNamed(failed, "no-gcc-false-positive").get("worseBeyondTolerance").asBoolean()).isTrue();
+        assertThat(checkNamed(failed, "seniority-within-one").get("worseBeyondTolerance").asBoolean()).isTrue();
         JsonNode changed = getJson(admin, RUNS + "/" + failed.get("run").get("id").asString() + "/cases")
                 .get("changed");
         assertThat(changed).hasSize(2);
@@ -345,15 +345,15 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(failedGate.get("regressedCases").asInt()).isEqualTo(2);
 
         refused(400, "VALIDATION_FAILED",
-                putJson(admin, NATIONALITY_PROMPT + "/production", "{\"version\":" + bad + ",\"reason\":\"  \"}"));
+                putJson(admin, ENRICHMENT_PROMPT + "/production", "{\"version\":" + bad + ",\"reason\":\"  \"}"));
         assertThat(audited("EVAL_GATE_OVERRIDDEN")).isZero();
-        expect(200, putJson(admin, NATIONALITY_PROMPT + "/production",
+        expect(200, putJson(admin, ENRICHMENT_PROMPT + "/production",
                 "{\"version\":" + bad + ",\"reason\":\"Needed for the Gulf positions\"}"));
         assertThat(audited("EVAL_GATE_OVERRIDDEN")).isEqualTo(1);
 
         refused(400, "VALIDATION_FAILED",
-                putJson(admin, NATIONALITY_PROMPT + "/production", "{\"version\":" + shipped + "}"));
-        expect(200, putJson(admin, NATIONALITY_PROMPT + "/production",
+                putJson(admin, ENRICHMENT_PROMPT + "/production", "{\"version\":" + shipped + "}"));
+        expect(200, putJson(admin, ENRICHMENT_PROMPT + "/production",
                 "{\"version\":" + shipped + ",\"reason\":\"Back to the shipped text\"}"));
     }
 
@@ -363,7 +363,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
         int candidate = saveVersion(admin, "MARK-UNREVIEWED");
-        model.answerWith(WESTERN);
+        model.answerWith(C_SUITE);
         JsonNode passed = awaitEnded(admin,
                 expect(201, postJson(admin, RUNS, runOf(dataset, "HOLDOUT", candidate))));
         assertThat(gateOf(admin, candidate).get("state").asString()).isEqualTo("PASSED");
@@ -375,7 +375,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(getJson(admin, RUNS + "/" + passed.get("run").get("id").asString())
                 .get("countsAtPutLive").asBoolean()).isFalse();
         refused(400, "VALIDATION_FAILED",
-                putJson(admin, NATIONALITY_PROMPT + "/production", "{\"version\":" + candidate + "}"));
+                putJson(admin, ENRICHMENT_PROMPT + "/production", "{\"version\":" + candidate + "}"));
 
         JsonNode assessment = expect(200, postJson(admin, RUNS + "/estimate",
                 runOf(datasetNamed(admin, "Assessment draft: pack v1"), "HOLDOUT", newAssessmentVersion(admin))));
@@ -391,7 +391,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
     void aRunThatCannotGoIsRefused() throws Exception {
         String admin = superAdmin();
         UUID dataset = datasetOfTwoHoldoutCases(admin);
-        int live = getJson(admin, NATIONALITY_PROMPT).get("prompt").get("liveVersion").asInt();
+        int live = getJson(admin, ENRICHMENT_PROMPT).get("prompt").get("liveVersion").asInt();
         int candidate = saveVersion(admin, "MARK-REFUSED");
 
         JsonNode sameVersion = refused(400, "VALIDATION_FAILED", postJson(admin, RUNS, """
@@ -409,7 +409,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         UUID large = newDataset();
         List<String> rows = new ArrayList<>();
         for (int index = 0; index < 101; index++) {
-            rows.add(row("L-" + index, "DEV", "Unknown"));
+            rows.add(row("L-" + index, "DEV", "N-1"));
         }
         expect(200, uploadCases(admin, DATASETS + "/" + large + "/cases/import/commit", rows));
         JsonNode estimate = expect(200, postJson(admin, RUNS + "/estimate", runOf(large, "DEV", candidate)));
@@ -439,12 +439,12 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         }
     }
 
-    /** Two held-back cases, one labelled Western expat and one Unknown, and one dev case. */
+    /** Two held-back cases, one labelled C-Suite and one N-1, and one dev case. */
     private UUID datasetOfTwoHoldoutCases(String admin) throws Exception {
         UUID dataset = newDataset();
         expect(200, uploadCases(admin, DATASETS + "/" + dataset + "/cases/import/commit", List.of(
-                row("H-1", "HOLDOUT", "Western expat"), row("H-2", "HOLDOUT", "Unknown"),
-                row("D-1", "DEV", "Western expat"))));
+                row("H-1", "HOLDOUT", "C-Suite"), row("H-2", "HOLDOUT", "N-1"),
+                row("D-1", "DEV", "C-Suite"))));
         return dataset;
     }
 
@@ -454,7 +454,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
                 INSERT INTO app_lm_eval_dataset (prompt_id, name, created_by)
                 SELECT ?, ?, id FROM app_lm_user WHERE email = ?
                 RETURNING id
-                """, UUID.class, NATIONALITY, "Test set " + UUID.randomUUID(), "owner@" + domain);
+                """, UUID.class, ENRICHMENT, "Test set " + UUID.randomUUID(), "owner@" + domain);
     }
 
     private UUID datasetNamed(String admin, String name) throws Exception {
@@ -469,8 +469,8 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
     /** The shipped text with a marker the stub model answers by, so each version can be told what to say. */
     private int saveVersion(String admin, String marker) throws Exception {
         String body = json.writeValueAsString(Map.of(
-                "body", bundled.bodyOf(NATIONALITY) + "\n" + marker, "changeNote", "For the test: " + marker));
-        return expect(201, postJson(admin, NATIONALITY_PROMPT + "/versions", body))
+                "body", bundled.bodyOf(ENRICHMENT) + "\n" + marker, "changeNote", "For the test: " + marker));
+        return expect(201, postJson(admin, ENRICHMENT_PROMPT + "/versions", body))
                 .get("versions").get(0).get("version").asInt();
     }
 
@@ -483,7 +483,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
     }
 
     private JsonNode gateOf(String admin, int version) throws Exception {
-        for (JsonNode summary : getJson(admin, NATIONALITY_PROMPT).get("versions")) {
+        for (JsonNode summary : getJson(admin, ENRICHMENT_PROMPT).get("versions")) {
             if (summary.get("version").asInt() == version) {
                 return summary.get("gate");
             }
@@ -491,7 +491,7 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
         throw new AssertionError("No version " + version + " on the prompt's page");
     }
 
-    /** What the model was sent as the nationality reading sends it: the profile under its own headings. */
+    /** What the model was sent as the background proposal sends it: the profile under its own headings. */
     private List<Prompt> promptsAboutTheCase() {
         return model.prompts().stream()
                 .filter(prompt -> prompt.getUserMessage().getText().contains("Name: Greta Lindqvist"))
@@ -528,17 +528,15 @@ class EvalRunIntegrationTest extends PositionTemplateFlowSupport {
                 .formatted(dataset, split, candidateVersion);
     }
 
-    private static String answering(String category) {
+    private static String answering(String level) {
         return """
-                {"category":"%s","confidence":"high","evidence_for":["Stated in the summary"],\
-                "evidence_against":[],"rule_applied":"none"}""".formatted(category);
+                {"yearsExperience":null,"seniority":"%s"}""".formatted(level);
     }
 
-    private static String row(String key, String split, String nationality) {
+    private static String row(String key, String split, String level) {
         return """
                 {"key":"%s","name":"A test case","tag":"test","split":"%s","source":"SYNTHETIC",\
-                "input":{"profile":%s},"expected":{"nationality":"%s"}}""".formatted(key, split, PROFILE,
-                nationality);
+                "input":{"profile":%s},"expected":{"seniority":"%s"}}""".formatted(key, split, PROFILE, level);
     }
 
     private MvcResult uploadCases(String token, String url, List<String> rows) throws Exception {

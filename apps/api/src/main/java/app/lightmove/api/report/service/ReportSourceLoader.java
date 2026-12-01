@@ -1,8 +1,11 @@
 package app.lightmove.api.report.service;
 
+import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.CandidatesResponse;
+import app.lightmove.api.candidate.model.PersonDemographics;
 import app.lightmove.api.candidate.service.CandidatePipelineCatalog;
 import app.lightmove.api.candidate.service.CandidateService;
+import app.lightmove.api.candidate.service.PersonBackgroundService;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.config.ReportSettings;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
@@ -36,15 +39,18 @@ class ReportSourceLoader {
     private final ProjectRepository projects;
     private final TriageCompanyReadService triage;
     private final CandidateService candidates;
+    private final PersonBackgroundService backgrounds;
     private final CandidatePipelineCatalog pipeline;
     private final PositionService positions;
     private final ReportSettings caps;
 
     ReportSourceLoader(ProjectRepository projects, TriageCompanyReadService triage, CandidateService candidates,
-                       CandidatePipelineCatalog pipeline, PositionService positions, LightMoveProperties properties) {
+                       PersonBackgroundService backgrounds, CandidatePipelineCatalog pipeline,
+                       PositionService positions, LightMoveProperties properties) {
         this.projects = projects;
         this.triage = triage;
         this.candidates = candidates;
+        this.backgrounds = backgrounds;
         this.pipeline = pipeline;
         this.positions = positions;
         this.caps = properties.report();
@@ -73,7 +79,9 @@ class ReportSourceLoader {
         CandidatesResponse people = candidates.listAllOfProject(workspaceId, projectId, caps.maxCandidates(),
                 audience);
         int interestedFrom = pipeline.progressAnchors(workspaceId).interestedFrom();
-        List<ExecutiveRow> executives = pair(people, universe, interestedFrom);
+        Map<UUID, PersonDemographics> demographics = backgrounds.confirmedOf(workspaceId, projectId,
+                people.candidates().stream().map(CandidateResponse::id).toList());
+        List<ExecutiveRow> executives = pair(people, universe, interestedFrom, demographics);
 
         return new ReportSources(project, universe, inUniverse.totalCount() + shortlisted.totalCount() - listedTwice,
                 executives, people.totalCount(), positions.compensationOf(workspaceId, projectId));
@@ -90,11 +98,12 @@ class ReportSourceLoader {
     }
 
     private static List<ExecutiveRow> pair(CandidatesResponse people, List<TriageCompanyResponse> universe,
-                                           int interestedFrom) {
+                                           int interestedFrom, Map<UUID, PersonDemographics> demographics) {
         Map<UUID, TriageCompanyResponse> companyById = universe.stream()
                 .collect(Collectors.toMap(TriageCompanyResponse::id, Function.identity()));
         return people.candidates().stream()
-                .map(person -> new ExecutiveRow(person, companyById.get(person.triageCompanyId()), interestedFrom))
+                .map(person -> new ExecutiveRow(person, companyById.get(person.triageCompanyId()), interestedFrom,
+                        demographics.get(person.id())))
                 .toList();
     }
 }

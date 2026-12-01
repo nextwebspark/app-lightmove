@@ -263,7 +263,8 @@ interface RequestOptions {
   /**
    * Serialised as JSON, unless it is a `FormData` or `URLSearchParams` — a file upload or a form is sent
    * as-is, and the browser writes its `Content-Type` itself. Setting that header by hand omits the boundary the
-   * body was built with, and the server then reads the whole part as one unparseable blob.
+   * body was built with, and the server then reads the whole part as one unparseable blob. A `Blob` (a slice of a
+   * file, as a migration's upload sends) goes as its raw bytes.
    */
   body?: unknown;
   /** Set for endpoints that must not attempt a refresh — login and signup have no session yet. */
@@ -281,10 +282,14 @@ async function sendWithAuth(path: string, options: RequestOptions): Promise<Resp
   const { method = "GET", body, anonymous = false, withCsrf = false, signal } = options;
 
   const dispatch = (token: string | null, csrf: string | null): Promise<Response> => {
-    const isRaw = body instanceof FormData || body instanceof URLSearchParams;
+    const isBytes = body instanceof Blob;
+    const isRaw = body instanceof FormData || body instanceof URLSearchParams || isBytes;
     const headers: Record<string, string> = {};
     if (body !== undefined && !isRaw) {
       headers["Content-Type"] = "application/json";
+    }
+    if (isBytes) {
+      headers["Content-Type"] = "application/octet-stream";
     }
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
@@ -299,7 +304,7 @@ async function sendWithAuth(path: string, options: RequestOptions): Promise<Resp
       // Always: the refresh cookie must ride along on the auth routes, and sending it elsewhere is
       // harmless because the cookie is path-scoped and the browser will not attach it anyway.
       credentials: "include",
-      body: body === undefined ? undefined : isRaw ? body : JSON.stringify(body),
+      body: body === undefined ? undefined : isRaw ? (body as BodyInit) : JSON.stringify(body),
       signal,
     });
   };
