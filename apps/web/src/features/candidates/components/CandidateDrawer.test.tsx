@@ -2046,7 +2046,11 @@ describe("CandidateDrawer", () => {
 
     it("keeps the buttons, disabled with the reason, while the workspace's lookup is off", async () => {
       vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: false, locked: true });
-      renderDrawer({ candidate: { ...yasmin, linkedinUrl: "https://linkedin.com/in/yasmin" }, company: null });
+      renderDrawer({
+        candidate: { ...yasmin, contacts: { ...yasmin.contacts, emails: [] },
+          linkedinUrl: "https://linkedin.com/in/yasmin" },
+        company: null,
+      });
 
       expect(await screen.findByRole("heading", { name: "Yasmin El-Sayed" })).toBeInTheDocument();
       await openContactDetails();
