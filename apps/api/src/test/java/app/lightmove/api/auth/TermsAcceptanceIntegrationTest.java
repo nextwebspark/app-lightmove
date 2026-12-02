@@ -38,6 +38,25 @@ class TermsAcceptanceIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("a deployment that names no agreement asks no admin for one, and accepts none (#1332)")
+    void noAgreementIsAskedWithoutOne() throws Exception {
+        String address = "dina@" + domain;
+        String workspaceId = createWorkspace(verifiedUser("Dina Saad", address), "Unasked Firm");
+        String admin = login(address);
+        assertThat(fixtures.queryForObject("SELECT dpa_version FROM app_lm_workspace WHERE id = ?::uuid",
+                String.class, workspaceId)).isNull();
+
+        assertThat(me(admin).get("dpaUpdate").isNull()).isTrue();
+        MvcResult refused = mvc.perform(post("/api/v1/workspace/dpa-acceptance")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":"2026-11-01"}"""))
+                .andReturn();
+        assertThat(codeOf(refused)).isEqualTo("DPA_VERSION_OUTDATED");
+    }
+
+    @Test
     @DisplayName("terms changed since the last tick ask again; only the current version clears it, and it is audited")
     void changedTermsAreAcceptedAgain() throws Exception {
         String address = "omar@" + domain;

@@ -59,5 +59,11 @@ public record UserResponse(
         boolean termsUpdateRequired,
 
         /** The version in force, which the re-acceptance sheet sends back so a tick names what was read. */
-        String termsVersion
+        String termsVersion,
+
+        /**
+         * The agreement the session's workspace still owes, for a caller holding {@code WORKSPACE_MANAGE} there (#1332);
+         * null for everyone else, and while the deployment names no agreement.
+         */
+        DpaUpdateResponse dpaUpdate
 ) {}

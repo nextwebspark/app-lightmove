@@ -8,6 +8,8 @@ public enum WorkspaceEventType implements AuditEventType {
 
     WORKSPACE_CREATED,
     WORKSPACE_UPDATED,
+    /** An admin accepted a version of the data processing agreement the workspace had not (#1332). */
+    WORKSPACE_DPA_ACCEPTED,
     WORKSPACE_DELETED,
     /** Everything a deleted workspace held is gone, past its grace period; the certificate names counts, no one. */
     WORKSPACE_PURGED,

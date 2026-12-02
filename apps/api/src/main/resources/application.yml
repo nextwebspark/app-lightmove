@@ -896,7 +896,7 @@ lightmove:
       judge-model: ${PLATFORM_EVAL_JUDGE_MODEL:gemini-3.8-flash}
 
   # The data processing agreement a founder accepts for the firm when creating a workspace (#928). Both blank until
-  # counsel publishes one: nothing is asked. Set together; a new version asks only workspaces created after it.
+  # counsel publishes one: nothing is asked. Set together; a new version asks every workspace's admins again (#1332).
   legal:
     dpa-version: ${LEGAL_DPA_VERSION:}
     dpa-url: ${LEGAL_DPA_URL:}

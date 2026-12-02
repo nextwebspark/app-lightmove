@@ -73,6 +73,17 @@ what to show. Signup's Back (`PATCH /onboarding/workspace`) never asks again.
 The three columns are a contract record: the purge's tombstone keeps them, and an erased founder leaves the time and
 version with a null `dpa_accepted_by`.
 
+**A workspace that has not accepted the current version asks its admins (#1332, B18).** That is one founded before the
+agreement existed, or under an older version. `/me` carries `dpaUpdate` (`{version, url}`) only for a caller holding
+`WORKSPACE_MANAGE` in the session's workspace (never a member or a client representative, who keep working, and never a
+migration's sandbox, which holds the firm's data under the firm's own agreement). `DpaUpdateSheet`
+(`Login.dc.html` `screen=updated-dpa`, mounted after the terms sheet, which comes first) covers the app until the admin
+ticks or signs out. `POST /workspace/dpa-acceptance {version}` (`WORKSPACE_MANAGE`) refuses a version that is no longer
+current (`DPA_VERSION_OUTDATED`, as is any version while none is named), rewrites the three columns and audits
+`WORKSPACE_DPA_ACCEPTED` with `dpaVersion`; a workspace that already holds the version records nothing. The columns keep
+the latest acceptance only: the earlier ones are the audit trail's. Large customers who want a countersigned copy sign
+it outside the product (B18).
+
 ## Personal data
 
 `app_lm_pending_registration` holds a provider subject, an address, a name and a picture link for ten minutes; a new
@@ -83,6 +94,4 @@ account export already carries `termsAcceptedAt` and `privacyPolicyVersion` (`Ex
 ## Left out ⚖️
 
 - **The version bump** — with the counsel-reviewed terms and website (above).
-- **The DPA for workspaces that already exist** — nothing asks a founder after the fact; counsel to decide whether a
-  sheet like the terms one is wanted, or a countersigned DPA outside the product.
 - **Marketing opt-in** — Uncava sends no marketing email, so there is nothing to opt into yet.
