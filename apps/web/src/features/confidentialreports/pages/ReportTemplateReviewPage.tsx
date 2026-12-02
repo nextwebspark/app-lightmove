@@ -9,14 +9,22 @@ import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { saveBlob } from "../../../lib/saveBlob";
 import * as reportSettingsApi from "../api/reportSettingsApi";
 import * as reportTemplatesApi from "../api/reportTemplatesApi";
-import type { ReportTemplate, ReportTemplateChange, TemplatePart, TemplatePartChange } from "../api/types";
+import type {
+  ReportTemplate,
+  ReportTemplateChange,
+  TemplateLeftoverDecision,
+  TemplatePart,
+  TemplatePartChange,
+} from "../api/types";
 import { AttachmentCategoryTicks } from "../components/AttachmentCategoryTicks";
 import { ReportTemplatesBackLink } from "../components/ReportTemplatesBackLink";
 import { TemplateChoiceBlock } from "../components/TemplateChoiceBlock";
+import { TemplateLeftoversBlock } from "../components/TemplateLeftoversBlock";
 import { TemplateRefusalNotice, TemplateSummaryLines } from "../components/TemplateNotices";
 import { indentOf, PART_COLUMNS, TemplatePartRow } from "../components/TemplatePartRow";
 import { TemplatePill, TemplateStatusPill } from "../components/TemplatePills";
 import { TemplateRatingBlock } from "../components/TemplateRatingBlock";
+import { TemplateRepeatBlock } from "../components/TemplateRepeatBlock";
 import {
   isBeingRead,
   publishBlockedBy,
@@ -113,8 +121,18 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
   });
   const saveRating = useMutation({
     ...changing,
-    mutationFn: ({ bands, examples }: { bands: number[]; examples: boolean }) =>
-      reportTemplatesApi.changeTemplateRating(template.id, versionNow(), bands, examples),
+    mutationFn: ({ levels, bands, examples }: { levels: string[]; bands: number[]; examples: boolean }) =>
+      reportTemplatesApi.changeTemplateRating(template.id, versionNow(), levels, bands, examples),
+  });
+  const changeRepeat = useMutation({
+    ...changing,
+    mutationFn: ({ repeatId, keepExamples }: { repeatId: string; keepExamples: boolean }) =>
+      reportTemplatesApi.changeTemplateRepeat(template.id, repeatId, versionNow(), keepExamples),
+  });
+  const decideLeftovers = useMutation({
+    ...changing,
+    mutationFn: ({ paragraphs, decision }: { paragraphs: string[]; decision: TemplateLeftoverDecision }) =>
+      reportTemplatesApi.decideTemplateLeftovers(template.id, versionNow(), paragraphs, decision),
   });
   const publish = useMutation({
     ...changing,
@@ -187,6 +205,8 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
     confirmPart.isPending ||
     keepChoice.isPending ||
     saveRating.isPending ||
+    changeRepeat.isPending ||
+    decideLeftovers.isPending ||
     publish.isPending ||
     readAgain.isPending ||
     replace.isPending;
@@ -311,6 +331,17 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
                       </TemplatePill>
                     ))}
                   </div>
+                  {section.repeats
+                    .filter((repeat) => repeat.flagged || repeat.examples > 0 || !repeat.filled)
+                    .map((repeat) => (
+                      <div key={repeat.id} className="mt-3">
+                        <TemplateRepeatBlock
+                          repeat={repeat}
+                          pending={pending}
+                          onChange={(keepExamples) => changeRepeat.mutate({ repeatId: repeat.id, keepExamples })}
+                        />
+                      </div>
+                    ))}
                   {section.parts.length > 0 && (
                     <>
                       <div
@@ -354,14 +385,26 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
                   ))}
                 </section>
               ))}
+              {template.leftovers.length > 0 && (
+                <TemplateLeftoversBlock
+                  leftovers={template.leftovers}
+                  pending={pending}
+                  onDecide={(paragraphs, decision) => decideLeftovers.mutate({ paragraphs, decision })}
+                />
+              )}
               {template.rating && (
                 <section aria-label="Rating scale" className="rounded-u-card border border-u-border bg-u-raised p-4">
                   <div className="mb-3 type-heading text-u-text">Competency ratings</div>
                   <TemplateRatingBlock
-                    key={JSON.stringify([template.rating.bands, template.rating.examples, template.rating.flagged])}
+                    key={JSON.stringify([
+                      template.rating.levels,
+                      template.rating.bands,
+                      template.rating.examples,
+                      template.rating.flagged,
+                    ])}
                     rating={template.rating}
                     pending={pending}
-                    onSave={(bands, examples) => saveRating.mutate({ bands, examples })}
+                    onSave={(levels, bands, examples) => saveRating.mutate({ levels, bands, examples })}
                   />
                 </section>
               )}

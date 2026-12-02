@@ -8,8 +8,13 @@ import { aUser, aWorkspace } from "../../../test/fixtures/user";
 import type { WorkspaceMode } from "../../auth/api/types";
 import * as reportSettingsApi from "../api/reportSettingsApi";
 import * as reportTemplatesApi from "../api/reportTemplatesApi";
-import type { ReportSettings, ReportTemplate } from "../api/types";
-import { aReportTemplate, aTemplatePart } from "../test/templateFixtures";
+import type { ReportSettings, ReportTemplate, TemplateRepeat } from "../api/types";
+import {
+  aReportTemplate,
+  aTemplateLeftover,
+  aTemplatePart,
+  aTemplateRepeat,
+} from "../test/templateFixtures";
 import { ReportTemplateReviewPage } from "./ReportTemplateReviewPage";
 
 const session = vi.hoisted(() => ({ mode: "COMPANY" as WorkspaceMode }));
@@ -28,6 +33,8 @@ vi.mock("../api/reportTemplatesApi", async (importOriginal) => ({
   publishReportTemplate: vi.fn(),
   readTemplateAgain: vi.fn(),
   changeTemplateRating: vi.fn(),
+  changeTemplateRepeat: vi.fn(),
+  decideTemplateLeftovers: vi.fn(),
 }));
 
 const SETTINGS: ReportSettings = {
@@ -179,6 +186,132 @@ describe("ReportTemplateReviewPage", () => {
       await screen.findByText("Board shortlist profile is ready: researchers can pick it on the Assessment tab"),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Make default" })).toBeInTheDocument();
+  });
+
+  it("lists the template's own lines no part fills, and Publish waits until each is kept or removed", async () => {
+    vi.mocked(reportTemplatesApi.decideTemplateLeftovers).mockResolvedValue(aReportTemplate({ version: 5 }));
+    renderPage(
+      aReportTemplate({
+        unconfirmed: 4,
+        leftovers: [
+          aTemplateLeftover(),
+          aTemplateLeftover({ paragraph: "d.p16", text: "[phone removed]", reason: "contact" }),
+        ],
+      }),
+    );
+
+    const sentence = await screen.findByTestId("leftover-d.p17");
+    expect(
+      screen.getByText("Confirm the 2 flagged parts and keep or remove the 2 lines left from the template to publish"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2 lines left as the template has them, to keep or remove")).toBeInTheDocument();
+    expect(within(screen.getByTestId("leftover-d.p16")).getByText(/held an email or phone/)).toBeInTheDocument();
+
+    await userEvent.click(within(sentence).getByRole("button", { name: "Remove" }));
+    await waitFor(() =>
+      expect(reportTemplatesApi.decideTemplateLeftovers).toHaveBeenCalledWith("t1", 4, ["d.p17"], "remove"),
+    );
+  });
+
+  it("removes every undecided line at once", async () => {
+    vi.mocked(reportTemplatesApi.decideTemplateLeftovers).mockResolvedValue(aReportTemplate({ version: 5 }));
+    renderPage(
+      aReportTemplate({
+        leftovers: [
+          aTemplateLeftover(),
+          aTemplateLeftover({ paragraph: "d.p16", text: "[phone removed]", reason: "contact" }),
+          aTemplateLeftover({ paragraph: "d.p9", text: "University: xxx", decision: "keep" }),
+        ],
+      }),
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: "Remove all 2" }));
+
+    await waitFor(() =>
+      expect(reportTemplatesApi.decideTemplateLeftovers).toHaveBeenCalledWith("t1", 4, ["d.p17", "d.p16"], "remove"),
+    );
+  });
+
+  it("takes a repeat's further examples out unless kept, and confirms a block the reading was unsure of", async () => {
+    const withRepeat = (version: number, repeat: Partial<TemplateRepeat>) => {
+      const template = aReportTemplate({ version });
+      template.sections[1].repeats = [aTemplateRepeat({ examples: 2, ...repeat })];
+      return template;
+    };
+    vi.mocked(reportTemplatesApi.changeTemplateRepeat).mockResolvedValue(withRepeat(5, { confirmed: true }));
+    renderPage(withRepeat(4, { flagged: true }));
+
+    const repeat = await screen.findByTestId("repeat-repeat-1");
+    expect(within(repeat).getByText("2 more example blocks follow the first, taken out of each report.")).toBeInTheDocument();
+
+    await userEvent.click(within(repeat).getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(reportTemplatesApi.changeTemplateRepeat).toHaveBeenCalledWith("t1", "repeat-1", 4, false),
+    );
+    expect(await within(repeat).findByText("✓ Confirmed")).toBeInTheDocument();
+    await userEvent.click(within(repeat).getByRole("radio", { name: "Keep them in each report" }));
+    await waitFor(() =>
+      expect(reportTemplatesApi.changeTemplateRepeat).toHaveBeenLastCalledWith("t1", "repeat-1", 5, true),
+    );
+  });
+
+  it("says a repeat nothing inside fills prints the template's example", async () => {
+    const template = aReportTemplate();
+    template.sections[1].repeats = [aTemplateRepeat({ filled: false, flagged: true })];
+    renderPage(template);
+
+    expect(
+      await screen.findByText(/Nothing inside is filled yet, so each item prints the template's example/),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves a part the reading could not place out of the report, or keeps its words", async () => {
+    vi.mocked(reportTemplatesApi.changeTemplatePart).mockResolvedValue(aReportTemplate({ version: 5 }));
+    const template = aReportTemplate();
+    template.sections[2].parts[1] = aTemplatePart({
+      id: "part-6",
+      asks: "a shape on page 4",
+      kind: "unsupported",
+      field: null,
+      fieldLabel: null,
+      flagged: true,
+    });
+    renderPage(template);
+
+    const unplaced = await screen.findByTestId("part-part-6");
+    expect(within(unplaced).getByRole("button", { name: "Keep as written" })).toBeInTheDocument();
+    await userEvent.click(within(unplaced).getByRole("button", { name: "Leave out" }));
+
+    await waitFor(() =>
+      expect(reportTemplatesApi.changeTemplatePart).toHaveBeenCalledWith("t1", "part-6", {
+        version: 4,
+        kind: "removed",
+        field: null,
+        label: null,
+        instruction: null,
+        ifEmpty: "hide",
+      }),
+    );
+  });
+
+  it("names the rating's levels with the bands", async () => {
+    vi.mocked(reportTemplatesApi.changeTemplateRating).mockResolvedValue(aReportTemplate({ version: 5 }));
+    renderPage(aReportTemplate());
+
+    const first = await screen.findByRole("textbox", { name: "Level 1 name" });
+    await userEvent.clear(first);
+    await userEvent.type(first, "Basic");
+    await userEvent.click(screen.getByRole("button", { name: "Save scale" }));
+
+    await waitFor(() =>
+      expect(reportTemplatesApi.changeTemplateRating).toHaveBeenCalledWith(
+        "t1",
+        4,
+        ["Basic", "", "", "", "High"],
+        [2, 4, 6, 8],
+        true,
+      ),
+    );
   });
 
   it("holds score bands out of order before anything is sent", async () => {

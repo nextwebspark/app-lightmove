@@ -3,14 +3,15 @@ import { Button, Input } from "../../../components/ui";
 import { useRadioGroupKeys } from "../../../components/ui/useRadioGroupKeys";
 import { cn } from "../../../lib/cn";
 import type { TemplateRating } from "../api/types";
-import { bandsAreValid, equalBandsOf, ratingLineOf } from "../lib/reportTemplates";
+import { bandsAreValid, equalBandsOf, levelsAreValid, LONGEST_LEVEL, ratingLineOf } from "../lib/reportTemplates";
 import { TemplatePill } from "./TemplatePills";
 
 type RowsMode = "examples" | "fixed";
 
 /**
- * The template's rating scale, read once at upload: the score out of 10 each level starts at, and whether its rows
- * are examples replaced by the position's competencies or a framework kept as it is. The AI never sets a rating.
+ * The template's rating scale, read once at upload: each level's name, the score out of 10 it starts at, and whether
+ * its rows are examples replaced by the position's competencies or a framework kept as it is. The AI never sets a
+ * rating.
  */
 export function TemplateRatingBlock({
   rating,
@@ -19,13 +20,19 @@ export function TemplateRatingBlock({
 }: {
   rating: TemplateRating;
   pending: boolean;
-  onSave: (bands: number[], examples: boolean) => void;
+  onSave: (levels: string[], bands: number[], examples: boolean) => void;
 }) {
+  const [levelDrafts, setLevelDrafts] = useState<string[]>(rating.levels);
   const [bandDrafts, setBandDrafts] = useState<string[]>(rating.bands.map(String));
   const [mode, setMode] = useState<RowsMode>(rating.examples ? "examples" : "fixed");
   const bands = bandDrafts.map((draft) => Number(draft.replace(",", ".")));
+  const levelNames = levelDrafts.map((draft) => draft.trim());
   const valid = bandDrafts.every((draft) => draft.trim() !== "") && bandsAreValid(bands);
-  const changed = bands.some((band, index) => band !== rating.bands[index]) || (mode === "examples") !== rating.examples;
+  const namesValid = levelsAreValid(levelNames, rating.style);
+  const changed =
+    bands.some((band, index) => band !== rating.bands[index]) ||
+    levelNames.some((name, index) => name !== rating.levels[index]) ||
+    (mode === "examples") !== rating.examples;
   const modeKeys = useRadioGroupKeys<RowsMode>(["examples", "fixed"], mode, setMode);
   const levels = rating.levels.length;
 
@@ -39,7 +46,7 @@ export function TemplateRatingBlock({
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="type-heading text-u-text">Template scale</span>
         <span className="text-body text-u-text2">
-          {rating.levels[0] || "1"} <span className="text-u-text3">· · ·</span> {rating.levels[levels - 1] || levels}
+          {levelNames[0] || "1"} <span className="text-u-text3">· · ·</span> {levelNames[levels - 1] || levels}
         </span>
         <span className="text-note text-u-text3">{ratingLineOf(rating)}</span>
       </div>
@@ -49,14 +56,24 @@ export function TemplateRatingBlock({
           <span role="columnheader">Level</span>
           <span role="columnheader">Score out of 10</span>
         </div>
-        {rating.levels.map((name, index) => {
+        {rating.levels.map((_, index) => {
           const from = index === 0 ? "0" : (bandDrafts[index - 1] ?? "");
           const last = index === levels - 1;
           return (
             <div key={index} role="row" className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3">
-              <span role="cell" className="text-body text-u-text">
+              <span role="cell" className="flex items-center gap-2 text-body text-u-text">
                 {index + 1}
-                {name && <span className="ms-2 text-note text-u-text3">{name}</span>}
+                <Input
+                  aria-label={`Level ${index + 1} name`}
+                  value={levelDrafts[index] ?? ""}
+                  maxLength={LONGEST_LEVEL}
+                  invalid={!namesValid}
+                  placeholder="Name it"
+                  onChange={(event) =>
+                    setLevelDrafts((drafts) => drafts.map((draft, at) => (at === index ? event.target.value : draft)))
+                  }
+                  className="min-w-0 flex-1 px-1.5 py-1 text-note"
+                />
               </span>
               <span role="cell" className="flex items-center gap-1.5 font-mono text-note text-u-text2">
                 {from} –
@@ -83,6 +100,11 @@ export function TemplateRatingBlock({
         {!valid && (
           <span role="alert" className="text-u-offlimits">
             Each band must end above the one before it, and below 10.
+          </span>
+        )}
+        {!namesValid && (
+          <span role="alert" className="text-u-offlimits">
+            {rating.style === "word" ? "Name each level: a report writes its name." : "Name the levels, as the template's legend does."}
           </span>
         )}
         <span>A score on a boundary takes the higher level. Equal bands by default.</span>
@@ -129,7 +151,7 @@ export function TemplateRatingBlock({
           <>
             <TemplatePill tone="inferred">AI unsure · confirm scale</TemplatePill>
             <span className="min-w-0 flex-1 text-note text-u-text2">
-              Check the levels and bands, and whether these rows are examples.
+              Check the levels' names and bands, and whether these rows are examples.
             </span>
           </>
         )}
@@ -140,8 +162,8 @@ export function TemplateRatingBlock({
           <Button
             size="xs"
             variant={rating.flagged ? "secondary" : "primary"}
-            disabled={pending || !valid}
-            onClick={() => onSave(bands, mode === "examples")}
+            disabled={pending || !valid || !namesValid}
+            onClick={() => onSave(levelNames, bands, mode === "examples")}
             className="ms-auto"
           >
             {rating.flagged ? "Confirm" : "Save scale"}

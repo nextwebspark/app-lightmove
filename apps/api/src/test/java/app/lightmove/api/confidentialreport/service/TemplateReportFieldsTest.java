@@ -31,6 +31,17 @@ class TemplateReportFieldsTest {
                 .forEach(field -> assertThat(valueOf(probe, field)).as(field.value()).isPresent());
     }
 
+    @Test
+    void anEmployerCarriesItsLatestTitleAndTheCandidateWhenTheyAreFree() {
+        TemplateFields probe = TemplateReportFields.probe(new TemplateMapping("en", List.of(), List.of(), List.of(),
+                List.of(), null, false, false), Map.of());
+
+        assertThat(valueOf(probe, ReportTemplateField.EMPLOYER_TITLE)).isEqualTo(valueOf(probe,
+                ReportTemplateField.ROLE_TITLE));
+        assertThat(valueOf(probe, ReportTemplateField.CANDIDATE_AVAILABLE_FROM).map(Object::toString).orElseThrow())
+                .contains("January 2027");
+    }
+
     /** A field inside repeats is read in the first item of each, as a tag inside them is drawn. */
     private static Optional<TemplateValue> valueOf(TemplateFields probe, ReportTemplateField field) {
         Deque<ReportTemplateField> chain = new ArrayDeque<>();

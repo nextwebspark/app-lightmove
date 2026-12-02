@@ -407,15 +407,24 @@ waits for one, and keeps the tag the file gave it whatever its label is changed 
 **Reading** (`ReportTemplateWorker`, `confidential-report-template-map`, `LlmBudget.REPORT_TEMPLATE` spent at upload,
 replace and read again). `DocxOutline` names every paragraph (`d.p12` in the body, `h1.p2`, `f1.p1`) and table row
 (`d.t2.r3`), the same on every read of the same file; a text box once, from Word's own copy, its older copy edited in
-step. The model sees one line per paragraph (style, list, picture, text box, row and cell, text cut at 240 characters,
-contacts removed; over 60,000 characters is `tooLarge`) and the fields below, and answers the template's sections,
-its parts, its repeats, its places offering two layouts ("… or …") and its rating. `TemplateMapChecks` holds the
+step. The model sees one line per paragraph (style, list, picture, text box, row and cell of the row's cells, text cut
+at 240 characters, contacts removed; over 60,000 characters is `tooLarge`) and the fields below, and answers the
+template's sections, its parts (the firm's own consultant block and every sample word in a fixed sentence included),
+its repeats (the first example unit only, and `examplesTo`, the end of the further examples after it), its places
+offering two layouts ("… or …") and its rating, its level names read from the legend. `TemplateMapChecks` holds the
 answer to the template: ids it names exist, words it replaces are in their paragraph, fields fit the part (a value, a
 list, prose, a picture), a field of a repeat sits inside one, repeats are runs of one table or one part that nest
 rather than cross, choices' options do not overlap, a rating's cells are in its rows, a second replace in a paragraph
 does not take words the first already took, a picture part has a picture to replace, and a bar a picture in each row
 it is drawn in (else it is written as the level's name, flagged). A narrative filled from a list is a list. A repeat
-the reading was unsure of flags each part inside it. A part whose words, label, instruction, the rest of its line or
+the reading was unsure of flags each part inside it. Repeats are checked outer first. A repeat over table rows whose
+trailing rows hold nothing filled, each shaped as a row of the item before them (lines, bullets and styles per cell), is
+cut to that item and the rest become its examples; the reading's own examples must start right after the item, run in
+one table or part, and hold nothing filled, no other repeat's edge, no rating and no layout choice. A repeat cut, or
+whose examples were refused, or with nothing filled inside it, is flagged. A role's title or dates in an employer block
+with no roles repeat becomes the employer's latest title or years; any other field outside its repeat is dropped to
+"not understood". A part the reading could not place is always flagged, and a rating whose levels have no names.
+`TemplateMapReader` logs how many parts, repeats, choices, ratings and examples it dropped, never their text. A part whose words, label, instruction, the rest of its line or
 the label cells beside it ask age, birth, marital status, nationality or gender is only ever its sensitive field,
 never written by the AI; one asking religion, health, disability or ethnicity is kept as the template has it, flagged.
 Each is matched as a whole word ("Agency" is not age). What does not hold is dropped, or kept and flagged.
@@ -424,7 +433,7 @@ Each is matched as a whole word ("Agency" is not age). What does not hold is dro
 title, email and phone; the candidate's name, current title and employer, location, contact, email, phone, languages,
 notice, availability, mobility and photograph; sensitive nationality, age, marital status and gender; the package's
 currency, current total, base, bonus, allowances and long-term incentive, expected total, base and note; career
-(each employer's name and years, each role's title, dates, remit and achievements); education and training (name,
+(each employer's name, years and latest title, each role's title, dates, remit and achievements); education and training (name,
 when, detail); the evaluation's summary, what they bring, working style and motivation; competencies (name, weight,
 score); and `custom`, a part the template asks for that no field holds, written by the AI to its instruction (below).
 
@@ -432,12 +441,21 @@ score); and `custom`, a part the template asks for that no field holds, written 
 on the review page tags it again from the start. Values first (in a paragraph's place of the words it replaces, or of
 the whole paragraph); then the sections around them from the innermost out — a part hidden when empty wraps its table
 row where it is the row's only value, else its paragraph; then each repeat; then the rating's row; last the removals
-(a layout not kept, example bullets after a list, the rating's example rows). A replace never lands inside a tag
+(a layout not kept, example bullets after a list, the rating's example rows, a repeat's further examples unless the
+admin keeps them, a part left out and its dropped lines, and leftover text the admin removed; an edge of a repeat or the
+rating is emptied, never removed). A replace never lands inside a tag
 already written. The copy is drawn twice before it is kept: empty, and on the fictional candidate with every section
 filled (`TemplateReportFields.probe`), so a tag inside a repeat is drawn too. Where a reading's sections cannot be
 drawn, the repeats and rating are dropped and every part they held flagged rather than the reading lost; an admin's
 change that cannot be drawn is refused (`VALIDATION_FAILED`) instead. "Not disclosed" for an empty sensitive value is
 the report's to write (below), not a tag's.
+
+**Leftovers** (`TemplateLeftovers`, found again every time the copy is tagged). A paragraph no part fills and nothing
+removes whose remaining words read like the template's example — three or more x's, a run of zeros (`00/0000`,
+`000.000,00`), "Lorem ipsum", "Company Name", "Name of Candidate", "Job title", "School name", "Firma" and the like — or
+that holds an email or phone, is listed with its words (contacts taken out) and its reason (`placeholder`, `contact`).
+Each counts as unconfirmed until an admin keeps it (every report prints it) or removes it (taken out of the tagged
+copy); the word stays with its paragraph through every re-tag and a reading again. A file tagged by hand has none.
 
 **Rating** (`TemplateRating`): the rows, the cell naming each competency, how a level is drawn (`bar` a picture,
 `columnMark` a mark under a level's column, `word`, `symbols`), the levels lowest first, and bands: the score out of
@@ -446,13 +464,15 @@ higher level). Example rows become one row repeated per competency; a fixed fram
 `rows` are what the rows name, whichever they are.
 
 **Review** (`ReportTemplateReview`, against the version the page read, else `REPORT_TEMPLATE_STALE`): what fills a part
-(kind, field, a custom part's label and instruction, what an empty value does); a part confirmed as read; the layout
-kept; the rating's bands and whether its rows are examples. A change that moves a tag tags the file again outside the
+(kind, field, a custom part's label and instruction, what an empty value does; `removed` leaves it out of every
+report); a part confirmed as read (for one not understood, kept as written); the layout kept; a repeat confirmed, its
+further examples kept or taken out; leftover lines kept or removed; the rating's level names, bands and whether its rows
+are examples. A change that moves a tag tags the file again outside the
 row's lock and is kept only where nobody changed it meanwhile. A file tagged by hand keeps its tags: change them in
 Word and replace the file (`REPORT_TEMPLATE_TAGGED_BY_HAND`). A custom part is refused where it would write any of the
 sensitive things above. While a file is read, a change, publish, preview or tagged download is
-`REPORT_TEMPLATE_BEING_READ`; publish then waits until nothing is flagged (`REPORT_TEMPLATE_NOT_READY`, also a preview
-of a reading that failed). Read again with a hint keeps the parts already confirmed where the new reading puts a part at
+`REPORT_TEMPLATE_BEING_READ`; publish then waits until no part, repeat, choice or rating is flagged and every leftover
+is decided (`REPORT_TEMPLATE_NOT_READY`, also a preview of a reading that failed). Read again with a hint keeps the parts already confirmed where the new reading puts a part at
 the same place, and the tagged copy it replaces is deleted. A new file or a reading again makes the template a draft;
 if it was the default, new reports go back to Standard until it is published and made the default again
 (`REPORT_TEMPLATE_NOT_PUBLISHED` for a draft). A file's first reading names its language; an admin may change it, and
@@ -465,12 +485,14 @@ reading again keeps theirs.
 | `GET` | the uploaded templates: status, default, where reading is, parts filled and to confirm |
 | `POST` (multipart `file`, `name?`) | upload; 201 with the template, read at once where tagged, else queued |
 | `PUT /default` | `{templateId}` a published template, or null for Standard |
-| `GET /{id}` | the review page's template: sections with parts, repeats and choices; the rating; every field |
+| `GET /{id}` | the review page's template: sections with parts, repeats and choices; the rating; leftovers; every field |
 | `PATCH /{id}` | `{name?, language?, defaultAttachments?}` |
 | `PUT /{id}/file` | a new file, a new version, read again; the template is a draft again. Earlier versions stay with the template until it is deleted |
 | `POST /{id}/read-again` | `{version, hint?}` |
 | `PUT /{id}/parts/{partId}` · `POST …/confirm` | what fills a part · confirmed as read |
-| `PUT /{id}/choices/{choiceId}` · `PUT /{id}/rating` | the layout kept · the bands and examples |
+| `PUT /{id}/choices/{choiceId}` · `PUT /{id}/rating` | the layout kept · `{version, levels?, bands, examples}` |
+| `PUT /{id}/repeats/{repeatId}` | `{version, keepExamples}`: confirmed, its further examples kept or taken out |
+| `PUT /{id}/leftovers` | `{version, paragraphs, decision: keep\|remove}` |
 | `POST /{id}/publish` | ready for researchers |
 | `GET /{id}/tagged` | the tagged copy, to change in Word and upload back |
 | `POST /{id}/preview?format=pdf\|docx` | the tagged copy on the fictional Alex Morgan; a PDF spends the conversion budget |
@@ -492,9 +514,12 @@ reading again keeps theirs.
 - **Field review** (`ReportTemplateReviewPage`, `/settings/report-templates/:id`): the summary and any font the PDF
   matches rather than draws; the report's language and the documents attached by default; each section's parts
   (`TemplatePartRow`) with what the template asks, what fills it (a field, "AI writes it" with its instruction, or "Kept
-  as it is") and what an empty value does, grouped under the repeats they sit in; each layout choice; the rating scale
-  (`TemplateRatingBlock`: bands checked as they are typed, the rows as examples or a framework, kept on Save scale or
-  Confirm). Every other change is kept the moment it is made, one after another, each against the version the last
+  as it is", or "Left out of the report") and what an empty value does, grouped under the repeats they sit in; a repeat
+  that is flagged, has further examples or holds nothing filled (`TemplateRepeatBlock`: take the examples out or keep
+  them, Confirm); each layout choice; "Left as the template has it" (`TemplateLeftoversBlock`: each line Keep or
+  Remove, Remove all); the rating scale (`TemplateRatingBlock`: level names and bands checked as they are typed, the rows
+  as examples or a framework, kept on Save scale or Confirm). A part not understood offers Keep as written or Leave
+  out. Every other change is kept the moment it is made, one after another, each against the version the last
   one left, and no control is disabled while one is sent, so focus stays where it was. The picker offers only what
   can fill the part: a picture only a picture (`picture`), a repeat's own fields only inside it (`within`, the repeats
   the part sits in, outermost first), and "AI writes it" never for a picture. A flagged part, choice or scale has its
@@ -630,12 +655,18 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
 - `DocxOutlineTest`, `DocxSanitiserTest`: stable ids, both text-box copies, a replace clear of tags; comments, tracked
   changes, bound data, properties, thumbnails, fetching fields, ids per part, macros and ActiveX, image metadata, fonts.
 - `TemplateMapChecksTest`: what holds, an unsure repeat, the sensitive guard over the row and the instruction, whole
-  words, overlapping replaces, a list narrative, a picture part with no picture, a bar with none.
+  words, overlapping replaces, a list narrative, a picture part with no picture, a bar with none; a repeat over several
+  examples cut to one, the reading's examples held, an empty repeat flagged, a field outside its repeat remapped or
+  dropped, a part not understood never sure, nameless levels flagged (`SampledReportTemplate`).
+- `TemplateLeftoversTest`: placeholders and contacts found with contacts out of their text, a sentence with every
+  sample filled, a decision kept by paragraph, none for a file tagged by hand.
 - `TemplateTaggerTest`, `TemplateOutlineTextTest`, `ConvertedFontsTest`: the tagged copy drawn on a candidate and on the
-  probe, custom tags, a file's own tag kept; contacts out of what the model sees; the converter's fonts.
+  probe, custom tags, a file's own tag kept, a repeat's further examples gone (rows and paragraphs), a part left out
+  and removed leftovers gone; contacts out of what the model sees; the converter's fonts.
 - `ReportTemplatesPage.test.tsx`, `ReportTemplateReviewPage.test.tsx`, `reportTemplates.test.ts`: the list and its
   actions, an upload followed to its fields and a refusal, a part's field and instruction kept at once, a confirm,
-  Publish held and then done, bands out of order held, reading again with a hint, a failed reading.
+  Publish held and then done, bands out of order held, reading again with a hint, a failed reading; leftover lines kept,
+  removed and removed all; a repeat's examples kept and confirmed; a part left out; level names saved.
 - `ConfidentialReportIntegrationTest`, uploaded template: started in a published one, a part written at the top and
   one per role, one not asked dropped, no contact in the prompt, an edit kept as `you`, both in the created document,
   `ai_wrote_template_parts` set; a draft template refused at start, a deleted one at Create; a part relabelled after

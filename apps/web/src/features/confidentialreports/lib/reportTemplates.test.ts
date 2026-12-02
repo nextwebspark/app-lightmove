@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { aReportTemplate, aTemplatePart, aTemplateSummary } from "../test/templateFixtures";
+import {
+  aReportTemplate,
+  aTemplateLeftover,
+  aTemplatePart,
+  aTemplateRepeat,
+  aTemplateSummary,
+} from "../test/templateFixtures";
 import {
   AI_WRITES,
   bandsAreValid,
@@ -9,7 +15,10 @@ import {
   fieldGroupsFor,
   filledWithOf,
   KEPT_AS_IS,
+  LEFT_OUT,
+  levelsAreValid,
   publishBlockedBy,
+  repeatLineOf,
   statusLineOf,
 } from "./reportTemplates";
 
@@ -83,5 +92,42 @@ describe("reportTemplates", () => {
       "Wait for the reading to finish to publish",
     );
     expect(publishBlockedBy(aReportTemplate({ unconfirmed: 0 }))).toBeNull();
+    expect(publishBlockedBy(aReportTemplate({ unconfirmed: 1, leftovers: [aTemplateLeftover()] }))).toBe(
+      "Keep or remove the 1 line left from the template to publish",
+    );
+    expect(
+      publishBlockedBy(
+        aReportTemplate({ unconfirmed: 1, leftovers: [aTemplateLeftover(), aTemplateLeftover({ decision: "keep" })] }),
+      ),
+    ).toBe("Keep or remove the 1 line left from the template to publish");
+  });
+
+  it("leaves a part out of the report with nothing to fill it", () => {
+    const part = aTemplatePart({ kind: "unsupported", field: null });
+
+    expect(changeFor(aReportTemplate(), part, LEFT_OUT)).toEqual({
+      version: 4,
+      kind: "removed",
+      field: null,
+      label: null,
+      instruction: null,
+      ifEmpty: "hide",
+    });
+    expect(filledWithOf(aTemplatePart({ kind: "removed", field: null }))).toBe(LEFT_OUT);
+  });
+
+  it("says what becomes of a repeat's further examples, and of a block nothing fills", () => {
+    expect(repeatLineOf(aTemplateRepeat())).toBeNull();
+    expect(repeatLineOf(aTemplateRepeat({ examples: 1, keepExamples: true }))).toBe(
+      "1 more example block follows the first, and each report keeps it.",
+    );
+    expect(repeatLineOf(aTemplateRepeat({ filled: false, examples: 2 }))).toMatch(/^Nothing inside is filled yet/);
+  });
+
+  it("asks for named levels, every one where a report writes the name", () => {
+    expect(levelsAreValid(["Low", "", "High"], "columnMark")).toBe(true);
+    expect(levelsAreValid(["", "", ""], "bar")).toBe(false);
+    expect(levelsAreValid(["Low", "", "High"], "word")).toBe(false);
+    expect(levelsAreValid(["Low", "x".repeat(61)], "bar")).toBe(false);
   });
 });

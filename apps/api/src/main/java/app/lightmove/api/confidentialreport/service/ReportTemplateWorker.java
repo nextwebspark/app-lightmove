@@ -140,18 +140,21 @@ public class ReportTemplateWorker {
         });
     }
 
-    /** The admin's confirmed parts, where the new reading has a part at the same place. */
+    /**
+     * The admin's confirmed parts, where the new reading has a part at the same place, and their word on the template's
+     * leftover text, which the tagging matches to the paragraphs still left.
+     */
     private static TemplateMapping withConfirmed(TemplateMapping read, TemplateMapping earlier) {
         Map<String, TemplatePart> confirmed = earlier.parts().stream().filter(TemplatePart::confirmed)
                 .collect(Collectors.toMap(ReportTemplateWorker::placeOf, Function.identity(), (first, later) -> first));
         if (confirmed.isEmpty()) {
-            return read;
+            return read.withLeftovers(earlier.leftovers());
         }
         List<TemplatePart> parts = read.parts().stream()
                 .map(part -> Optional.ofNullable(confirmed.get(placeOf(part)))
                         .map(kept -> kept.renumbered(part.id())).orElse(part))
                 .toList();
-        return read.withParts(ignored -> TemplateMapChecks.withoutFilledDrops(parts));
+        return read.withParts(ignored -> TemplateMapChecks.withoutFilledDrops(parts)).withLeftovers(earlier.leftovers());
     }
 
     private static String placeOf(TemplatePart part) {

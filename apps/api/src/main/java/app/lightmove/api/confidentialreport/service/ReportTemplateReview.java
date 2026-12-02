@@ -4,20 +4,26 @@ import static app.lightmove.api.core.text.service.SuppliedText.blankToNull;
 
 import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
+import app.lightmove.api.confidentialreport.constant.RatingStyle;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
+import app.lightmove.api.confidentialreport.constant.TemplateLeftoverDecision;
 import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
 import app.lightmove.api.confidentialreport.dto.ReportTemplateResponse;
 import app.lightmove.api.confidentialreport.dto.TemplateChoiceChangeRequest;
+import app.lightmove.api.confidentialreport.dto.TemplateLeftoversChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplatePartChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplateRatingChangeRequest;
+import app.lightmove.api.confidentialreport.dto.TemplateRepeatChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplateVersionRequest;
 import app.lightmove.api.confidentialreport.model.ReportTemplate;
 import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
 import app.lightmove.api.confidentialreport.model.TaggedTemplate;
 import app.lightmove.api.confidentialreport.model.TemplateChoice;
+import app.lightmove.api.confidentialreport.model.TemplateLeftover;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
 import app.lightmove.api.confidentialreport.model.TemplateRating;
+import app.lightmove.api.confidentialreport.model.TemplateRepeat;
 import app.lightmove.api.confidentialreport.repository.ReportTemplateRepository;
 import app.lightmove.api.confidentialreport.repository.ReportTemplateVersionRepository;
 import app.lightmove.api.core.docx.model.OutlineParagraph;
@@ -27,8 +33,10 @@ import app.lightmove.api.core.error.model.ApiException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -41,6 +49,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 @RequiredArgsConstructor
 public class ReportTemplateReview {
+
+    private static final int LONGEST_LEVEL = 60;
 
     private final ReportTemplateRepository templates;
     private final ReportTemplateVersionRepository versions;
@@ -56,11 +66,11 @@ public class ReportTemplateReview {
         TemplatePart part = partOf(mapping, partId);
         TemplatePartKind kind = ApiValueEnum.require(TemplatePartKind.class, request.kind(), "kind of part");
         TemplateIfEmpty ifEmpty = ApiValueEnum.require(TemplateIfEmpty.class, request.ifEmpty(), "empty value");
-        ReportTemplateField field = blankToNull(request.field()) == null ? null
+        ReportTemplateField field = !kind.fills() || blankToNull(request.field()) == null ? null
                 : ReportTemplateField.ofKey(request.field().strip()).orElseThrow(() ->
                         ApiException.withField(ErrorCode.VALIDATION_FAILED, "field", "Pick one of the fields shown"));
-        String label = blankToNull(request.label());
-        String instruction = blankToNull(request.instruction());
+        String label = kind.fills() ? blankToNull(request.label()) : null;
+        String instruction = kind.fills() ? blankToNull(request.instruction()) : null;
         if (mapping.taggedByHand() && (kind != part.kind() || field != part.field())) {
             throw ApiException.of(ErrorCode.REPORT_TEMPLATE_TAGGED_BY_HAND);
         }
@@ -106,7 +116,45 @@ public class ReportTemplateReview {
                 ? files.read(read.getOriginalStorageKey()) : null);
     }
 
-    /** Each band must end above the one before it and below 10: a score on a boundary takes the higher level. */
+    /** Keeps a repeated block as read, with the template's further examples in it or taken out. */
+    public ReportTemplateResponse changeRepeat(UUID workspaceId, UUID templateId, String repeatId,
+                                               TemplateRepeatChangeRequest request) {
+        ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
+        TemplateMapping mapping = read.getMapping();
+        TemplateRepeat repeat = mapping.repeats().stream().filter(each -> each.id().equals(repeatId)).findFirst()
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        TemplateRepeat changed = repeat.confirmedKeeping(request.keepExamples());
+        List<TemplateRepeat> repeats = mapping.repeats().stream()
+                .map(each -> each.id().equals(repeatId) ? changed : each)
+                .toList();
+        return kept(read, mapping.withRepeats(repeats), changed.removesExamples() != repeat.removesExamples()
+                ? files.read(read.getOriginalStorageKey()) : null);
+    }
+
+    /** Keeps or removes the template's leftover text, paragraph by paragraph. */
+    public ReportTemplateResponse decideLeftovers(UUID workspaceId, UUID templateId,
+                                                  TemplateLeftoversChangeRequest request) {
+        ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
+        TemplateMapping mapping = read.getMapping();
+        TemplateLeftoverDecision decision = ApiValueEnum.require(TemplateLeftoverDecision.class, request.decision(),
+                "decision");
+        Set<String> paragraphs = Set.copyOf(request.paragraphs());
+        if (!mapping.leftovers().stream().map(TemplateLeftover::paragraph).collect(Collectors.toSet())
+                .containsAll(paragraphs)) {
+            throw ApiException.of(ErrorCode.NOT_FOUND);
+        }
+        boolean retag = mapping.leftovers().stream().anyMatch(leftover -> paragraphs.contains(leftover.paragraph())
+                && leftover.removed() != (decision == TemplateLeftoverDecision.REMOVE));
+        List<TemplateLeftover> leftovers = mapping.leftovers().stream()
+                .map(leftover -> paragraphs.contains(leftover.paragraph()) ? leftover.decided(decision) : leftover)
+                .toList();
+        return kept(read, mapping.withLeftovers(leftovers), retag ? files.read(read.getOriginalStorageKey()) : null);
+    }
+
+    /**
+     * Level names lowest first, one per column where a mark shows the level. Each band must end above the one before
+     * it and below 10: a score on a boundary takes the higher level.
+     */
     public ReportTemplateResponse changeRating(UUID workspaceId, UUID templateId,
                                                TemplateRatingChangeRequest request) {
         ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
@@ -114,8 +162,22 @@ public class ReportTemplateReview {
         if (rating == null) {
             throw ApiException.of(ErrorCode.NOT_FOUND);
         }
+        List<String> levels = request.levels() == null ? rating.levels()
+                : request.levels().stream().map(level -> level == null ? "" : level.strip()).toList();
+        boolean named = levels.stream().noneMatch(String::isEmpty);
+        if (request.levels() != null && (levels.stream().allMatch(String::isEmpty)
+                || (rating.style() == RatingStyle.WORD && !named)
+                || levels.stream().anyMatch(level -> level.length() > LONGEST_LEVEL))) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "levels",
+                    rating.style() == RatingStyle.WORD ? "Name each level, in up to " + LONGEST_LEVEL + " characters"
+                            : "Name the levels, each in up to " + LONGEST_LEVEL + " characters");
+        }
+        if (rating.style() == RatingStyle.COLUMN_MARK && levels.size() != rating.levelCells().size()) {
+            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "levels",
+                    "Give one level for each column the template marks");
+        }
         List<BigDecimal> bands = request.bands();
-        boolean ordered = bands.size() == rating.levels().size() - 1;
+        boolean ordered = bands.size() == levels.size() - 1;
         for (int band = 0; ordered && band < bands.size(); band++) {
             BigDecimal from = bands.get(band);
             ordered = from != null && from.signum() > 0 && from.compareTo(BigDecimal.TEN) < 0
@@ -125,7 +187,7 @@ public class ReportTemplateReview {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "bands",
                     "Each band must end above the one before it, and below 10");
         }
-        TemplateMapping next = read.getMapping().withRating(rating.confirmedWith(List.copyOf(bands),
+        TemplateMapping next = read.getMapping().withRating(rating.confirmedWith(levels, List.copyOf(bands),
                 request.examples()));
         return kept(read, next, request.examples() != rating.examples()
                 ? files.read(read.getOriginalStorageKey()) : null);

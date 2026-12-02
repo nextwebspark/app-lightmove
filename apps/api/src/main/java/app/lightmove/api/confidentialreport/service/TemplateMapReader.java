@@ -74,7 +74,11 @@ public class TemplateMapReader {
                 .anyMatch(part -> part != null && BlockedAnswer.matches(part.paragraph()))) {
             throw new TemplateReadFailedException(TemplateReadFailure.NOTHING_FOUND, "the reading found nothing");
         }
-        TemplateMapping mapping = new TemplateMapChecks(outline).checked(answer);
+        TemplateMapChecks checks = new TemplateMapChecks(outline);
+        TemplateMapping mapping = checks.checked(answer);
+        if (!checks.dropped().isEmpty()) {
+            log.info("A template reading lost what did not hold, by kind: {}", checks.dropped());
+        }
         if (mapping.filled() == 0) {
             throw new TemplateReadFailedException(TemplateReadFailure.NOTHING_FOUND, "no part it could fill");
         }
@@ -116,10 +120,11 @@ public class TemplateMapReader {
         }
     }
 
-    private TaggedTemplate drawn(byte[] original, TemplateMapping mapping) {
+    private TaggedTemplate drawn(byte[] original, TemplateMapping read) {
+        DocxOutline outline = DocxOutline.of(DocxPackage.read(original));
+        TemplateMapping mapping = read.withLeftovers(TemplateLeftovers.of(outline, read));
         byte[] tagged = TemplateTagger.tag(original, mapping);
-        Map<String, String> customTags = TemplateTagger.customTags(mapping,
-                TemplateRanges.of(DocxOutline.of(DocxPackage.read(original))));
+        Map<String, String> customTags = TemplateTagger.customTags(mapping, TemplateRanges.of(outline));
         renderer.render(tagged, TemplateFields.builder().build(), DocxProperties.NONE);
         renderer.render(tagged, TemplateReportFields.probe(mapping, customTags), DocxProperties.NONE);
         return new TaggedTemplate(mapping, tagged);

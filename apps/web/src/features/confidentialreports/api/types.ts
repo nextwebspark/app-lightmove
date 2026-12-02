@@ -200,7 +200,7 @@ export interface ConfidentialReportDraftPayload {
 export type ReportTemplateStatus = "draft" | "ready";
 export type TemplateReadStatus = "queued" | "reading" | "read" | "failed";
 export type TemplateReadFailure = "unreadable" | "tooLarge" | "aiUnavailable" | "nothingFound" | "stoppedUnexpectedly";
-export type TemplatePartKind = "value" | "list" | "narrative" | "image" | "static" | "unsupported";
+export type TemplatePartKind = "value" | "list" | "narrative" | "image" | "static" | "unsupported" | "removed";
 export type TemplateIfEmpty = "hide" | "notDisclosed" | "blank";
 export type TemplateRatingStyle = "bar" | "columnMark" | "word" | "symbols";
 export type TemplateFieldShape = "text" | "prose" | "list" | "repeat" | "image";
@@ -247,6 +247,26 @@ export interface TemplateRepeat {
   field: string;
   fieldLabel: string;
   rows: boolean;
+  /** The template's further example blocks after the first, taken out of each report unless `keepExamples`. */
+  examples: number;
+  keepExamples: boolean;
+  /** Some part inside it is filled; where none is, each item prints the template's example. */
+  filled: boolean;
+  flagged: boolean;
+  confirmed: boolean;
+}
+
+export type TemplateLeftoverReason = "placeholder" | "contact";
+export type TemplateLeftoverDecision = "keep" | "remove";
+
+/** A line no part fills that reads like the template's own example; Publish waits until each is kept or removed. */
+export interface TemplateLeftover {
+  paragraph: string;
+  section: string;
+  /** Its words, any email or phone taken out. */
+  text: string;
+  reason: TemplateLeftoverReason;
+  decision: TemplateLeftoverDecision | null;
 }
 
 export interface TemplateChoice {
@@ -306,6 +326,7 @@ export interface ReportTemplate {
   unconfirmed: number;
   sections: TemplateSection[];
   rating: TemplateRating | null;
+  leftovers: TemplateLeftover[];
   fields: TemplateField[];
   updatedAt: string;
 }

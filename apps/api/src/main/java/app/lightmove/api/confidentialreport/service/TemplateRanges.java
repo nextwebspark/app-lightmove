@@ -71,6 +71,21 @@ final class TemplateRanges {
         return outline.paragraphs().stream().filter(id -> contains(from, to, id)).toList();
     }
 
+    /** What comes right after {@code id}: the next row of its table, or the next paragraph of its part. */
+    Optional<String> after(String id) {
+        Matcher row = ROW.matcher(id);
+        if (row.matches()) {
+            String next = row.group(1) + ".r" + (Integer.parseInt(row.group(2)) + 1);
+            return outline.rowStarts().containsKey(next) ? Optional.of(next) : Optional.empty();
+        }
+        int position = positionOf(id);
+        if (position < 0 || position + 1 >= outline.paragraphs().size()) {
+            return Optional.empty();
+        }
+        String next = outline.paragraphs().get(position + 1);
+        return partOf(next).equals(partOf(id)) ? Optional.of(next) : Optional.empty();
+    }
+
     /** The rows {@code from}–{@code to} name, in order. */
     List<String> rowsBetween(String from, String to) {
         Optional<int[]> rows = rowsOf(from, to);

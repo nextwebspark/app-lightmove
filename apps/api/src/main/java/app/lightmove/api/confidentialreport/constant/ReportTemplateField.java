@@ -56,6 +56,7 @@ public enum ReportTemplateField implements ApiValueEnum {
     CAREER("career.employers", "Career, each employer", TemplateFieldShape.REPEAT),
     EMPLOYER_NAME("career.employers.name", "Employer", TemplateFieldShape.TEXT, CAREER),
     EMPLOYER_SPAN("career.employers.span", "Years at the employer", TemplateFieldShape.TEXT, CAREER),
+    EMPLOYER_TITLE("career.employers.latestTitle", "Latest title at the employer", TemplateFieldShape.TEXT, CAREER),
     ROLES("career.employers.roles", "Roles at the employer", TemplateFieldShape.REPEAT, CAREER),
     ROLE_TITLE("career.employers.roles.title", "Role title", TemplateFieldShape.TEXT, ROLES),
     ROLE_DATES("career.employers.roles.dates", "Role dates", TemplateFieldShape.TEXT, ROLES),

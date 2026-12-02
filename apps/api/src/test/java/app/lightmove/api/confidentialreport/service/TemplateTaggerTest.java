@@ -1,13 +1,17 @@
 package app.lightmove.api.confidentialreport.service;
 
 import static app.lightmove.api.confidentialreport.service.FictionalTemplateReading.READING;
+import static app.lightmove.api.confidentialreport.service.FictionalTemplateReading.part;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
+import app.lightmove.api.confidentialreport.constant.TemplateLeftoverDecision;
 import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
+import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelAnswer;
+import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelRepeat;
 import app.lightmove.api.core.docx.model.DocxProperties;
 import app.lightmove.api.core.docx.model.OutlineParagraph;
 import app.lightmove.api.core.docx.model.TemplateFields;
@@ -87,5 +91,63 @@ class TemplateTaggerTest {
                 true, false);
         assertThat(TemplateTagger.customTags(byHand, TemplateRanges.of(outline)).values())
                 .containsExactly("custom.reasonForChange");
+    }
+
+    @Test
+    @DisplayName("the template's further examples of a block are in no report, rows and paragraphs alike")
+    void furtherExamplesAreTakenOut() {
+        byte[] sampled = SampledReportTemplate.docx();
+        TemplateMapping read = new TemplateMapChecks(DocxOutline.of(DocxPackage.read(sampled))).checked(
+                new ModelAnswer("en", List.of(), List.of(
+                        part("d.p2", null, "value", "career.employers.span", "Dates", true),
+                        part("d.p3", null, "value", "career.employers.name", "Company", true),
+                        part("d.p9", "xxx", "value", "education.schools.name", "University", true),
+                        part("d.p10", "xxx", "value", "education.schools.detail", "Degree", true)),
+                        List.of(new ModelRepeat("career.employers", "d.t1.r1", "d.t1.r3", null, true),
+                                new ModelRepeat("education.schools", "d.p9", "d.p10", "d.p12", true)),
+                        List.of(), null));
+        TemplateFields candidate = TemplateFields.builder()
+                .fields("career", TemplateFields.builder().items("employers", List.of(
+                        TemplateFields.builder().text("name", "Harbourline").text("span", "2018 – Present").build(),
+                        TemplateFields.builder().text("name", "Cedarway").text("span", "2012 – 2018").build()))
+                        .build())
+                .fields("education", TemplateFields.builder().items("schools", List.of(
+                        TemplateFields.builder().text("name", "Imperial College").text("detail", "MSc Finance")
+                                .build())).build())
+                .build();
+
+        List<String> text = textOf(new DocxTemplateRenderer(Clock.systemUTC())
+                .render(TemplateTagger.tag(sampled, read), candidate, DocxProperties.NONE).content());
+
+        assertThat(text).contains("Harbourline", "Cedarway", "University: Imperial College", "Degree: MSc Finance")
+                .doesNotContain("Company Name", "2015 – 2018", "2010 – 2015", "University: xxx", "Degree: xxx");
+        assertThat(text).filteredOn(line -> line.startsWith("University:")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("a part the admin leaves out and leftover text they remove are in no report; what they keep stays")
+    void whatTheAdminLeavesOutIsGone() {
+        byte[] sampled = SampledReportTemplate.docx();
+        DocxOutline sampledOutline = DocxOutline.of(DocxPackage.read(sampled));
+        TemplatePart consultant = new TemplatePart("part-1", "d.p14", null, TemplatePartKind.REMOVED, null, null,
+                null, TemplateIfEmpty.BLANK, "Consultant", false, List.of("d.p15"), null, false, true);
+        TemplateMapping leftOut = new TemplateMapping("en", List.of(), List.of(consultant), List.of(), List.of(),
+                null, false, false);
+        TemplateMapping decided = leftOut.withLeftovers(TemplateLeftovers.of(sampledOutline, leftOut).stream()
+                .map(leftover -> leftover.decided(leftover.paragraph().equals("d.p9") ? TemplateLeftoverDecision.KEEP
+                        : TemplateLeftoverDecision.REMOVE))
+                .toList());
+
+        List<String> text = textOf(new DocxTemplateRenderer(Clock.systemUTC())
+                .render(TemplateTagger.tag(sampled, decided), TemplateFields.builder().build(), DocxProperties.NONE)
+                .content());
+
+        assertThat(text).contains("CAREER", "University: xxx", "Prepared for the client.")
+                .doesNotContain("Jane Doe", "jane.doe@firm.example", "+44 20 7946 0000", "Company Name",
+                        "Degree: xxx", "A summary of Name of Candidate for Company Name.");
+    }
+
+    private static List<String> textOf(byte[] docx) {
+        return DocxOutline.of(DocxPackage.read(docx)).paragraphs().stream().map(OutlineParagraph::text).toList();
     }
 }

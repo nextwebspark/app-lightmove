@@ -4,6 +4,7 @@ import type {
   ReportTemplate,
   ReportTemplateChange,
   ReportTemplateSummary,
+  TemplateLeftoverDecision,
   TemplatePartChange,
 } from "./types";
 
@@ -75,8 +76,36 @@ export function changeTemplateChoice(templateId: string, choiceId: string, versi
   });
 }
 
-export function changeTemplateRating(templateId: string, version: number, bands: number[], examples: boolean) {
-  return request<ReportTemplate>(`${urlOf(templateId)}/rating`, { method: "PUT", body: { version, bands, examples } });
+export function changeTemplateRating(
+  templateId: string,
+  version: number,
+  levels: string[],
+  bands: number[],
+  examples: boolean,
+) {
+  return request<ReportTemplate>(`${urlOf(templateId)}/rating`, {
+    method: "PUT",
+    body: { version, levels, bands, examples },
+  });
+}
+
+export function changeTemplateRepeat(templateId: string, repeatId: string, version: number, keepExamples: boolean) {
+  return request<ReportTemplate>(`${urlOf(templateId)}/repeats/${encodeURIComponent(repeatId)}`, {
+    method: "PUT",
+    body: { version, keepExamples },
+  });
+}
+
+export function decideTemplateLeftovers(
+  templateId: string,
+  version: number,
+  paragraphs: string[],
+  decision: TemplateLeftoverDecision,
+) {
+  return request<ReportTemplate>(`${urlOf(templateId)}/leftovers`, {
+    method: "PUT",
+    body: { version, paragraphs, decision },
+  });
 }
 
 export function publishReportTemplate(templateId: string, version: number): Promise<ReportTemplate> {

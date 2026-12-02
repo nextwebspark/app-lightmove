@@ -20,19 +20,24 @@ import app.lightmove.api.core.docx.model.OutlineParagraph;
 import app.lightmove.api.core.docx.model.OutlineRow;
 import app.lightmove.api.core.docx.service.DocxOutline;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
  * The model's reading of a template held to the template: what does not hold is dropped, or kept and flagged for the
- * admin. A part asking for a person's age, family, nationality or gender is only ever filled from its field.
+ * admin. A part asking for a person's age, family, nationality or gender is only ever filled from its field. A repeat
+ * is one item's block; the template's further examples of it are named so they can go.
  */
 final class TemplateMapChecks {
 
@@ -54,9 +59,14 @@ final class TemplateMapChecks {
             "(?iU)\\b(religion|religious|faith|health|medical|disability|disabilities|disabled|ethnicity|ethnic|race"
                     + "|wyznanie)\\b");
     private static final int LONGEST_ROW_LABEL = 80;
+    /** A role's field where the template repeats employers with no roles inside: the employer's own. */
+    private static final Map<ReportTemplateField, ReportTemplateField> EMPLOYER_LEVEL = Map.of(
+            ReportTemplateField.ROLE_TITLE, ReportTemplateField.EMPLOYER_TITLE,
+            ReportTemplateField.ROLE_DATES, ReportTemplateField.EMPLOYER_SPAN);
 
     private final DocxOutline outline;
     private final TemplateRanges ranges;
+    private final Map<String, Integer> dropped = new LinkedHashMap<>();
 
     TemplateMapChecks(DocxOutline outline) {
         this.outline = outline;
@@ -68,10 +78,20 @@ final class TemplateMapChecks {
         List<TemplateChoice> choices = choicesOf(answer.choices());
         TemplateRating rating = ratingOf(answer.rating());
         List<TemplatePart> parts = partsOf(answer.parts(), repeats);
+        List<TemplateRepeat> held = heldTo(repeats, parts, choices, rating);
         String language = Optional.ofNullable(blankToNull(answer.language())).map(code -> code.toLowerCase(Locale.ROOT))
                 .filter(code -> LANGUAGE.matcher(code).matches()).orElse("en");
-        return new TemplateMapping(language, sectionsOf(answer.sections()), parts, repeats, choices, rating, false,
-                false);
+        return new TemplateMapping(language, sectionsOf(answer.sections()), withoutExamples(parts, held), held,
+                choices, rating, false, false);
+    }
+
+    /** What the model gave that did not hold and was dropped, by kind: counted for the log, never its text. */
+    Map<String, Integer> dropped() {
+        return Map.copyOf(dropped);
+    }
+
+    private void drop(String what) {
+        dropped.merge(what, 1, Integer::sum);
     }
 
     private List<TemplateSection> sectionsOf(List<ModelSection> sections) {
@@ -86,11 +106,16 @@ final class TemplateMapChecks {
 
     private List<TemplateRepeat> repeatsOf(List<ModelRepeat> answered) {
         List<TemplateRepeat> repeats = new ArrayList<>();
-        for (ModelRepeat repeat : withoutNulls(answered)) {
-            ReportTemplateField field = fieldOf(repeat.field()).filter(found -> found.shape() == TemplateFieldShape.REPEAT)
-                    .orElse(null);
+        List<ModelRepeat> outerFirst = withoutNulls(answered).stream()
+                .sorted(Comparator.comparingInt(repeat -> fieldOf(repeat.field()).map(TemplateMapChecks::depthOf)
+                        .orElse(0)))
+                .toList();
+        for (ModelRepeat repeat : outerFirst) {
+            ReportTemplateField field = fieldOf(repeat.field())
+                    .filter(found -> found.shape() == TemplateFieldShape.REPEAT).orElse(null);
             if (field == null || repeat.from() == null || repeat.to() == null
                     || !ranges.isRun(repeat.from(), repeat.to())) {
+                drop("repeats");
                 continue;
             }
             boolean placed = field.repeat() == null || repeats.stream()
@@ -100,12 +125,134 @@ final class TemplateMapChecks {
                     repeat.to()) && !ranges.within(repeat.from(), repeat.to(), other.from(), other.to())
                     && !ranges.within(other.from(), other.to(), repeat.from(), repeat.to()));
             if (!placed || crosses || repeats.stream().anyMatch(other -> other.field() == field)) {
+                drop("repeats");
                 continue;
             }
-            repeats.add(new TemplateRepeat("repeat-" + (repeats.size() + 1), field, repeat.from(), repeat.to(),
-                    Boolean.TRUE.equals(repeat.sure())));
+            boolean sure = Boolean.TRUE.equals(repeat.sure());
+            String examplesFrom = null;
+            String examplesTo = null;
+            if (blankToNull(repeat.examplesTo()) != null) {
+                examplesFrom = ranges.after(repeat.to()).orElse(null);
+                examplesTo = repeat.examplesTo().strip();
+                if (examplesFrom == null || !ranges.isRun(examplesFrom, examplesTo)
+                        || repeat.from().contains(".r") != examplesTo.contains(".r")) {
+                    drop("examples");
+                    examplesFrom = null;
+                    examplesTo = null;
+                    sure = false;
+                }
+            }
+            repeats.add(new TemplateRepeat("repeat-" + (repeats.size() + 1), field, repeat.from(), repeat.to(), sure,
+                    examplesFrom, examplesTo, false, false));
         }
         return repeats;
+    }
+
+    private static int depthOf(ReportTemplateField field) {
+        int depth = 0;
+        for (ReportTemplateField parent = field.repeat(); parent != null; parent = parent.repeat()) {
+            depth++;
+        }
+        return depth;
+    }
+
+    /**
+     * Each repeat held to the parts read: rows after the last one anything fills, each shaped as a row of the item
+     * before them, are further examples (the reading took several examples for one item); examples holding anything
+     * filled, another repeat, the rating or a layout choice are not; a repeat nothing inside fills waits for the admin.
+     */
+    private List<TemplateRepeat> heldTo(List<TemplateRepeat> repeats, List<TemplatePart> parts,
+                                        List<TemplateChoice> choices, @Nullable TemplateRating rating) {
+        List<TemplateRepeat> held = new ArrayList<>();
+        for (TemplateRepeat repeat : repeats) {
+            TemplateRepeat checked = oneItem(repeat, parts, repeats);
+            if (checked.hasExamples() && !examplesClear(checked, parts, repeats, choices, rating)) {
+                drop("examples");
+                checked = checked.withUnit(checked.to(), null, null).flagged();
+            }
+            TemplateRepeat item = checked;
+            boolean filled = parts.stream().filter(TemplatePart::fills)
+                    .anyMatch(part -> ranges.contains(item.from(), item.to(), part.paragraph()));
+            held.add(filled ? checked : checked.flagged());
+        }
+        return held;
+    }
+
+    private TemplateRepeat oneItem(TemplateRepeat repeat, List<TemplatePart> parts, List<TemplateRepeat> repeats) {
+        if (!repeat.overRows()) {
+            return repeat;
+        }
+        List<String> rows = ranges.rowsBetween(repeat.from(), repeat.to());
+        int lastUsed = -1;
+        for (int at = 0; at < rows.size(); at++) {
+            if (used(rows.get(at), repeat, parts, repeats)) {
+                lastUsed = at;
+            }
+        }
+        if (lastUsed < 0 || lastUsed == rows.size() - 1) {
+            return repeat;
+        }
+        List<String> item = rows.subList(0, lastUsed + 1);
+        List<String> rest = rows.subList(lastUsed + 1, rows.size());
+        if (rest.size() % item.size() != 0) {
+            return repeat;
+        }
+        for (int at = 0; at < rest.size(); at++) {
+            if (!shapeOf(rest.get(at)).equals(shapeOf(item.get(at % item.size())))) {
+                return repeat;
+            }
+        }
+        return repeat.withUnit(item.getLast(), rest.getFirst(),
+                repeat.hasExamples() ? repeat.examplesTo() : rows.getLast()).flagged();
+    }
+
+    private boolean used(String row, TemplateRepeat repeat, List<TemplatePart> parts, List<TemplateRepeat> repeats) {
+        List<String> paragraphs = outline.paragraphsOfRow(row);
+        return parts.stream().filter(TemplatePart::fills).anyMatch(part -> paragraphs.contains(part.paragraph()))
+                || repeats.stream().filter(other -> other != repeat)
+                .filter(inner -> ranges.within(inner.from(), inner.to(), repeat.from(), repeat.to()))
+                .anyMatch(inner -> paragraphs.stream()
+                        .anyMatch(paragraph -> ranges.contains(inner.from(), inner.to(), paragraph)));
+    }
+
+    /** Each cell of a row as its lines are drawn: written or blank, bullet or not, and their style. */
+    private List<String> shapeOf(String row) {
+        Map<Integer, String> cells = new TreeMap<>();
+        outline.paragraphsOfRow(row).stream().map(outline::paragraph).flatMap(Optional::stream)
+                .forEach(paragraph -> cells.merge(paragraph.cell(), (paragraph.text().isBlank() ? "_" : "t")
+                        + (paragraph.listItem() ? "•" : "") + Objects.toString(paragraph.style(), "") + ";",
+                        String::concat));
+        return List.copyOf(cells.values());
+    }
+
+    private boolean examplesClear(TemplateRepeat repeat, List<TemplatePart> parts, List<TemplateRepeat> repeats,
+                                  List<TemplateChoice> choices, @Nullable TemplateRating rating) {
+        Set<String> examples = new HashSet<>(ranges.paragraphsOf(repeat.examplesFrom(), repeat.examplesTo()));
+        boolean filled = parts.stream().filter(TemplatePart::fills).anyMatch(part -> examples.contains(part.paragraph()));
+        boolean repeated = repeats.stream().filter(other -> other.field() != repeat.field())
+                .anyMatch(other -> {
+                    List<String> theirs = ranges.paragraphsOf(other.from(), other.to());
+                    boolean around = ranges.within(repeat.from(), repeat.to(), other.from(), other.to());
+                    boolean edge = ranges.paragraphsOf(other.from(), other.from()).stream().anyMatch(examples::contains)
+                            || ranges.paragraphsOf(other.to(), other.to()).stream().anyMatch(examples::contains);
+                    return edge || (around ? !theirs.containsAll(examples)
+                            : theirs.stream().anyMatch(examples::contains));
+                });
+        boolean rated = rating != null
+                && ranges.paragraphsOf(rating.from(), rating.to()).stream().anyMatch(examples::contains);
+        boolean offered = choices.stream().flatMap(choice -> choice.options().stream())
+                .anyMatch(option -> ranges.paragraphsOf(option.from(), option.to()).stream()
+                        .anyMatch(examples::contains));
+        return !examples.isEmpty() && !filled && !repeated && !rated && !offered;
+    }
+
+    /** A part in examples that go goes with them. */
+    private List<TemplatePart> withoutExamples(List<TemplatePart> parts, List<TemplateRepeat> repeats) {
+        return parts.stream()
+                .filter(part -> repeats.stream().filter(TemplateRepeat::removesExamples)
+                        .noneMatch(repeat -> ranges.contains(repeat.examplesFrom(), repeat.examplesTo(),
+                                part.paragraph())))
+                .toList();
     }
 
     private List<TemplateChoice> choicesOf(List<ModelChoice> answered) {
@@ -127,6 +274,7 @@ final class TemplateMapChecks {
                 seen.add(option);
             }
             if (options.size() < 2 || !apart) {
+                drop("choices");
                 continue;
             }
             taken.addAll(options);
@@ -139,8 +287,12 @@ final class TemplateMapChecks {
     }
 
     private @Nullable TemplateRating ratingOf(@Nullable ModelRating rating) {
-        if (rating == null || rating.from() == null || rating.to() == null || !rating.from().contains(".r")
+        if (rating == null) {
+            return null;
+        }
+        if (rating.from() == null || rating.to() == null || !rating.from().contains(".r")
                 || !ranges.isRun(rating.from(), rating.to())) {
+            drop("rating");
             return null;
         }
         int cells = outline.rows().stream().filter(row -> row.id().equals(rating.from())).mapToInt(OutlineRow::cells)
@@ -151,11 +303,13 @@ final class TemplateMapChecks {
         int nameCell = rating.nameCell() == null ? 1 : rating.nameCell();
         if (style == null || nameCell < 1 || nameCell > cells || levelCells.isEmpty()
                 || levelCells.contains(nameCell)) {
+            drop("rating");
             return null;
         }
         int levelCount = style == RatingStyle.COLUMN_MARK ? levelCells.size()
                 : Math.max(withoutNulls(rating.levels()).size(), 2);
         if (levelCount < 2 || levelCount > MOST_LEVELS) {
+            drop("rating");
             return null;
         }
         List<String> levels = new ArrayList<>();
@@ -164,7 +318,8 @@ final class TemplateMapChecks {
             levels.add(blankToNull(named) == null ? "" : cut(named, LONGEST_SECTION));
         }
         boolean examples = !Boolean.FALSE.equals(rating.examples());
-        boolean sure = Boolean.TRUE.equals(rating.sure());
+        boolean sure = Boolean.TRUE.equals(rating.sure()) && levels.stream().anyMatch(level -> !level.isEmpty())
+                && !headedInside(rating.from(), rating.to(), cells);
         if (style == RatingStyle.BAR && !barsDrawn(rating.from(), rating.to(), levelCells.getFirst(), examples)) {
             style = RatingStyle.WORD;
             sure = false;
@@ -178,6 +333,12 @@ final class TemplateMapChecks {
         return new TemplateRating(rating.from(), rating.to(), nameCell, style == RatingStyle.COLUMN_MARK ? levelCells
                 : List.of(levelCells.getFirst()), style, mark, levels, TemplateRating.equalBands(levelCount),
                 examples, rowNames, sure, false);
+    }
+
+    /** A row of fewer cells among the competencies: a group's heading, which example rows would take with them. */
+    private boolean headedInside(String from, String to, int cells) {
+        List<String> rows = ranges.rowsBetween(from, to);
+        return outline.rows().stream().filter(row -> rows.contains(row.id())).anyMatch(row -> row.cells() < cells);
     }
 
     /** A bar is the template's own picture, resized: each row it is drawn in must hold one in the level's cell. */
@@ -199,7 +360,11 @@ final class TemplateMapChecks {
                     : outline.paragraph(part.paragraph()).orElse(null);
             TemplatePartKind kind = part.kind() == null ? null
                     : ApiValueEnum.fromValue(TemplatePartKind.class, part.kind());
+            if (kind == TemplatePartKind.REMOVED) {
+                kind = TemplatePartKind.UNSUPPORTED;
+            }
             if (paragraph == null || kind == null || wholeParagraphs.contains(paragraph.id())) {
+                drop("parts");
                 continue;
             }
             String replace = blankToNull(part.replace());
@@ -210,12 +375,14 @@ final class TemplateMapChecks {
             }
             if (replace == null ? replaced.stream().anyMatch(key -> key.startsWith(paragraph.id() + "|"))
                     : !replaced.add(paragraph.id() + "|" + replace)) {
+                drop("parts");
                 continue;
             }
             if (replace != null) {
                 String left = unreplaced.getOrDefault(paragraph.id(), paragraph.text());
                 int at = left.indexOf(replace);
                 if (at < 0) {
+                    drop("parts");
                     continue;
                 }
                 unreplaced.put(paragraph.id(), left.substring(0, at) + "\0".repeat(replace.length())
@@ -252,6 +419,11 @@ final class TemplateMapChecks {
                 label = null;
             }
             boolean fills = kind.fills();
+            if (fills && field != null && fits(kind, field) && !placed(field, paragraph.id(), repeats)) {
+                ReportTemplateField employers = EMPLOYER_LEVEL.get(field);
+                field = employers != null && placed(employers, paragraph.id(), repeats) ? employers : null;
+                sure = false;
+            }
             if (fills && (field == null || !fits(kind, field) || !placed(field, paragraph.id(), repeats)
                     || (field == ReportTemplateField.CUSTOM && (label == null || instruction == null)))) {
                 sure = false;
@@ -263,7 +435,7 @@ final class TemplateMapChecks {
             if (!kind.fills()) {
                 field = null;
             }
-            if (inUnsureRepeat(paragraph.id(), repeats)) {
+            if (inUnsureRepeat(paragraph.id(), repeats) || kind == TemplatePartKind.UNSUPPORTED) {
                 sure = false;
             }
             TemplateIfEmpty ifEmpty = part.ifEmpty() == null ? null
@@ -348,7 +520,7 @@ final class TemplateMapChecks {
             case NARRATIVE -> field.shape() == TemplateFieldShape.PROSE || field.shape() == TemplateFieldShape.TEXT;
             case LIST -> field.shape() == TemplateFieldShape.LIST;
             case IMAGE -> field.shape() == TemplateFieldShape.IMAGE;
-            case STATIC, UNSUPPORTED -> false;
+            case STATIC, UNSUPPORTED, REMOVED -> false;
         };
     }
 
@@ -386,7 +558,7 @@ final class TemplateMapChecks {
     record ModelPart(String paragraph, String replace, String kind, String field, String label, String instruction,
                      String asks, Boolean guidance, String ifEmpty, List<String> drops, Boolean sure) {}
 
-    record ModelRepeat(String field, String from, String to, Boolean sure) {}
+    record ModelRepeat(String field, String from, String to, String examplesTo, Boolean sure) {}
 
     record ModelChoice(List<ModelOption> options, Integer keep, Boolean sure) {}
 
