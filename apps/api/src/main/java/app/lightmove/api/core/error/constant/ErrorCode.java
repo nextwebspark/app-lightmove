@@ -44,6 +44,8 @@ public enum ErrorCode {
 
     /** The deployment names a data processing agreement, and the founder did not accept it. Nothing was created. */
     DPA_ACCEPTANCE_REQUIRED(HttpStatus.BAD_REQUEST, "Accept the Data Processing Agreement to create the workspace"),
+    /** The sheet showed a version of the agreement that is no longer current (#1332): read the new one. */
+    DPA_VERSION_OUTDATED(HttpStatus.CONFLICT, "The Data Processing Agreement has changed. Read the current version"),
 
     TOKEN_INVALID(HttpStatus.BAD_REQUEST, "This link is not valid"),
     TOKEN_EXPIRED(HttpStatus.BAD_REQUEST, "This link has expired"),

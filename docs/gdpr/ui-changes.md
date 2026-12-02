@@ -210,6 +210,7 @@ None of it is behind the flag.
 | `/signup/terms` | **One more step**: a first Google or LinkedIn sign-in now asks for the tick before the account exists; "This sign-up has expired" after ten minutes | #1331 |
 | `/signup/workspace` | DPA tick when founding a workspace (configured deployments only) | #1331 |
 | Every signed-in screen | **"We've updated our terms"** sheet when the stored version is outdated, until ticked or signed out (booking and privacy pages excepted). No version bump has shipped yet, so nobody sees it today. | #1331 |
+| Every signed-in screen, admins only | **"Accept the Data Processing Agreement"** sheet while the workspace has not accepted the current version (founded before it, or on an older one), until ticked or signed out; after the terms sheet. Members and clients see nothing. Dormant until the DPA is published | #1332 |
 | `/login` | "Your account was deleted." notice after account deletion | #1190 |
 
 ## 6. Public pages (no session)

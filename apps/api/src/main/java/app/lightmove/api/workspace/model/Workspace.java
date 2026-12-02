@@ -175,14 +175,18 @@ public class Workspace extends BaseEntity {
     @Column(name = "purged_at", insertable = false, updatable = false)
     private Instant purgedAt;
 
-    /** The data processing agreement the founder accepted for the firm (#928); null where none was asked. */
-    @Column(name = "dpa_accepted_at", updatable = false)
+    /**
+     * The data processing agreement accepted for the firm (#928): by the founder, or by an admin once a version the
+     * workspace never accepted is published (#1332, B18). Null where none was ever asked; earlier versions are in the
+     * audit trail.
+     */
+    @Column(name = "dpa_accepted_at")
     private Instant dpaAcceptedAt;
 
-    @Column(name = "dpa_version", updatable = false, length = 32)
+    @Column(name = "dpa_version", length = 32)
     private String dpaVersion;
 
-    @Column(name = "dpa_accepted_by", updatable = false)
+    @Column(name = "dpa_accepted_by")
     private UUID dpaAcceptedBy;
 
     public static Workspace create(String name, String slug, String emailDomain, UUID createdBy,
@@ -217,7 +221,12 @@ public class Workspace extends BaseEntity {
         return sandboxFor != null;
     }
 
-    /** Only as the workspace is founded: a new version of the agreement asks the workspaces created after it. */
+    /** A migration's sandbox holds the firm's own data under the firm's agreement, so it is never asked itself. */
+    public boolean owesDpaAcceptance(String currentVersion) {
+        return currentVersion != null && !isSandbox() && !currentVersion.equals(dpaVersion);
+    }
+
+    /** At founding, or an admin accepting a version the workspace has not (#1332); always through an audited path. */
     public void recordDpaAcceptance(String version, UUID acceptedBy, Instant acceptedAt) {
         this.dpaVersion = Objects.requireNonNull(version, "version");
         this.dpaAcceptedBy = acceptedBy;

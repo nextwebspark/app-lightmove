@@ -57,6 +57,12 @@ export interface WorkspaceCompany {
   logoUrl: string | null;
 }
 
+/** The Data Processing Agreement an admin is asked to accept for the session's workspace (#1332). */
+export interface DpaUpdate {
+  version: string;
+  url: string;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -111,6 +117,11 @@ export interface User {
   termsUpdateRequired: boolean;
   /** The version in force, sent back with the tick so it names what was read. */
   termsVersion: string;
+  /**
+   * The Data Processing Agreement the session's workspace has not accepted (#1332), for a caller who may accept it for
+   * the firm; null for everyone else and while Uncava names none.
+   */
+  dpaUpdate?: DpaUpdate | null;
 
   /**
    * Empty for everyone but LightMove staff. Shows the Platform settings group and nothing more — the

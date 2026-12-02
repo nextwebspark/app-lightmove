@@ -26,6 +26,7 @@ export type ApiErrorCode =
   | "REGISTRATION_EXPIRED"
   | "TERMS_VERSION_OUTDATED"
   | "DPA_ACCEPTANCE_REQUIRED"
+  | "DPA_VERSION_OUTDATED"
   | "REFRESH_TOKEN_INVALID"
   | "REFRESH_TOKEN_REUSED"
   | "CURRENT_PASSWORD_INVALID"
@@ -334,6 +335,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   REGISTRATION_EXPIRED: "This sign-up has expired. Sign in again to start over.",
   TERMS_VERSION_OUTDATED: "Our terms changed again while this was open. Reload the page to read them.",
   DPA_ACCEPTANCE_REQUIRED: DPA_REQUIRED_MESSAGE,
+  DPA_VERSION_OUTDATED: "The Data Processing Agreement has changed. Reload the page to read the current version.",
   EMAIL_NOT_VERIFIED: "Verify your email address to continue.",
   ACCOUNT_SUSPENDED: "This account has been suspended.",
   EMAIL_NOT_WORK_ADDRESS: "Use your work email — the domain identifies your organization.",
