@@ -637,8 +637,9 @@ objects (do not contact plus suppression) or asks the admins for a copy or a del
 anyone held over a month and never told. **Every outreach email** (#924, V220) ends with a privacy footer naming the
 firm, where the details came from and a link to stop emails, minted per email and also its one-click
 `List-Unsubscribe` target (Gmail, Nylas; not Microsoft Graph); taking it sets do not contact, suppresses, and stops
-every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. See
-`docs/gdpr/privacy-notices-923.md`.
+every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. Every privacy
+email and the `/privacy/:token` page say how AI is used and that a person decides (#1481, `AiDisclosure.SENTENCE`,
+draft wording for counsel). See `docs/gdpr/privacy-notices-923.md`.
 **Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270):** a workspace in consent mode asks per
 purpose (keep on file, for a position, share with a client for one position, market updates) and the person answers on
 the privacy page; staff can also record an answer given elsewhere, with its channel, evidence and the notice version

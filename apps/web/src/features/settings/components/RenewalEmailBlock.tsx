@@ -164,8 +164,8 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
                   </p>
                 ))}
               <p className="mt-2.5 border-t border-dashed border-u-border pt-2 font-mono text-meta text-u-text3">
-                Always added: the Choose your answer button, your privacy notice and their rights, and the footer naming{" "}
-                {firmName}.
+                Always added: the Choose your answer button, how we use AI, your privacy notice and their rights, and the
+                footer naming {firmName}.
               </p>
             </div>
           </div>
