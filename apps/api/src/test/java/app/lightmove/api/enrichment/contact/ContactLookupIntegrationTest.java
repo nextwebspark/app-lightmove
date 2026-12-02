@@ -53,6 +53,7 @@ class ContactLookupIntegrationTest extends FlowTestSupport {
     @Autowired private CandidateService candidates;
 
     private String adminToken;
+    private String workspaceId;
 
     @BeforeEach
     void resetTheProvider() {
@@ -370,6 +371,108 @@ class ContactLookupIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("a workspace in a jurisdiction held off is refused before anything is asked, and cannot switch it on")
+    void aHeldJurisdictionIsRefusedBeforeTheProvider() throws Exception {
+        String projectId = mandate("Held Jurisdiction Firm");
+        String candidateId = executive(projectId, "Sample Person", "sample-profile");
+        fixture.update("""
+                INSERT INTO app_lm_workspace_candidate_privacy (workspace_id, jurisdiction) VALUES (?::uuid, 'UAE_DIFC')
+                ON CONFLICT (workspace_id) DO UPDATE SET jurisdiction = 'UAE_DIFC'""", workspaceId);
+        finder.answerEmailsWith(EMAILS);
+
+        JsonNode config = body(mvc.perform(get("/api/v1/contact-lookup/config")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(config.get("offered").asBoolean()).isTrue();
+        assertThat(config.get("enabled").asBoolean()).isFalse();
+        assertThat(config.get("locked").asBoolean()).isTrue();
+
+        String creditEntries = "select count(*) from app_lm_credit_entry where workspace_id = ?::uuid";
+        Integer entriesBefore = fixture.queryForObject(creditEntries, Integer.class, workspaceId);
+        assertThat(codeOf(mvc.perform(post(lookupUrl(projectId, candidateId, "email"))
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isConflict())
+                .andReturn()))
+                .isEqualTo("CONTACT_LOOKUP_TURNED_OFF");
+        assertThat(finder.askedUrls()).isEmpty();
+        assertThat(fixture.queryForObject(creditEntries, Integer.class, workspaceId)).isEqualTo(entriesBefore);
+
+        assertThat(codeOf(mvc.perform(put("/api/v1/workspace/contact-lookup")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"enabled":true}"""))
+                .andExpect(status().isConflict())
+                .andReturn()))
+                .isEqualTo("CONTACT_LOOKUP_LOCKED");
+
+        fixture.update("UPDATE app_lm_workspace_candidate_privacy SET jurisdiction = 'EU' WHERE workspace_id = ?::uuid",
+                workspaceId);
+        assertThat(lookup(projectId, candidateId, "email", status().isOk()).get("outcome").asText())
+                .isEqualTo("found");
+    }
+
+    @Test
+    @DisplayName("an admin's switch turns lookup off, an answer already bought included, and audits the change")
+    void theAdminsSwitchTurnsLookupOff() throws Exception {
+        String projectId = mandate("Switched Off Firm");
+        String candidateId = executive(projectId, "Sample Person", "sample-profile");
+        finder.answerEmailsWith(EMAILS);
+        lookup(projectId, candidateId, "email", status().isOk());
+
+        JsonNode off = switchLookup(false);
+        assertThat(off.get("enabled").asBoolean()).isFalse();
+        assertThat(off.get("locked").asBoolean()).isFalse();
+        assertThat(codeOf(mvc.perform(post(lookupUrl(projectId, candidateId, "email"))
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isConflict())
+                .andReturn()))
+                .isEqualTo("CONTACT_LOOKUP_TURNED_OFF");
+        assertThat(fixture.queryForObject("""
+                select count(*) from app_lm_audit_event
+                where workspace_id = ?::uuid and event_type = 'WORKSPACE_UPDATED'
+                  and metadata->>'section' = 'contactLookup' and metadata->>'contactLookup' = 'off'""",
+                Integer.class, workspaceId)).isOne();
+
+        switchLookup(false);
+        assertThat(fixture.queryForObject("""
+                select count(*) from app_lm_audit_event
+                where workspace_id = ?::uuid and metadata->>'section' = 'contactLookup'""",
+                Integer.class, workspaceId)).isOne();
+
+        assertThat(switchLookup(true).get("enabled").asBoolean()).isTrue();
+        assertThat(lookup(projectId, candidateId, "email", status().isOk()).get("outcome").asText())
+                .isEqualTo("held");
+        assertThat(finder.askedUrls()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("only an admin may change the switch")
+    void onlyAnAdminMayChangeTheSwitch() throws Exception {
+        mandate("Member Switch Firm");
+        String member = "member@" + domain;
+        inviteAndAccept(adminToken, "Mia Member", member, "MEMBER");
+
+        mvc.perform(put("/api/v1/workspace/contact-lookup")
+                        .header("Authorization", "Bearer " + login(member))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"enabled":false}"""))
+                .andExpect(status().isForbidden());
+    }
+
+    private JsonNode switchLookup(boolean enabled) throws Exception {
+        return body(mvc.perform(put("/api/v1/workspace/contact-lookup")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"enabled":%s}""".formatted(enabled)))
+                .andExpect(status().isOk())
+                .andReturn());
+    }
+
+    @Test
     @DisplayName("a client representative may read the mandate and may not spend its credits")
     void aClientRepresentativeMayNotSpend() throws Exception {
         String alok = "alok@" + domain;
@@ -457,7 +560,7 @@ class ContactLookupIntegrationTest extends FlowTestSupport {
 
     private String mandate(String firmName) throws Exception {
         String alok = "alok@" + domain;
-        createWorkspace(verifiedUser("Alok Kumar", alok), firmName);
+        workspaceId = createWorkspace(verifiedUser("Alok Kumar", alok), firmName);
         adminToken = login(alok);
 
         String clientId = body(mvc.perform(post("/api/v1/clients")

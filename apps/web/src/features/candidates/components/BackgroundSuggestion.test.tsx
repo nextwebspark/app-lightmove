@@ -128,7 +128,7 @@ describe("Background AI", () => {
     vi.clearAllMocks();
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     vi.mocked(candidatesApi.getCandidate).mockResolvedValue(yasmin);
-    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ enabled: false });
+    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: false, enabled: false, locked: false });
   });
 
   it("offers Suggest with AI while background is missing, and hands back what it filled", async () => {
