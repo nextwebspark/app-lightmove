@@ -53,7 +53,8 @@ class TermsAcceptanceIntegrationTest extends FlowTestSupport {
                         .content("""
                                 {"version":"2026-11-01"}"""))
                 .andReturn();
-        assertThat(codeOf(refused)).isEqualTo("DPA_VERSION_OUTDATED");
+        assertThat(refused.getResponse().getStatus()).isEqualTo(404);
+        assertThat(codeOf(refused)).isEqualTo("NOT_FOUND");
     }
 
     @Test

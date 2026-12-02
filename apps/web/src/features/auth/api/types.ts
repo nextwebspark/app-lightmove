@@ -47,11 +47,6 @@ export interface WorkspaceSummary {
   company: WorkspaceCompany | null;
 }
 
-export interface DpaUpdate {
-  version: string;
-  url: string;
-}
-
 export interface WorkspaceCompany {
   apolloAccountId: string;
   industry: string | null;
@@ -60,6 +55,12 @@ export interface WorkspaceCompany {
   website: string | null;
   linkedinUrl: string | null;
   logoUrl: string | null;
+}
+
+/** The Data Processing Agreement an admin is asked to accept for the session's workspace (#1332). */
+export interface DpaUpdate {
+  version: string;
+  url: string;
 }
 
 export interface User {

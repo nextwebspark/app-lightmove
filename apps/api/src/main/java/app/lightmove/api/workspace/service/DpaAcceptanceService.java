@@ -28,11 +28,14 @@ public class DpaAcceptanceService {
     private final AuditService audit;
     private final Clock clock;
 
-    /** A version that is not current was read on a sheet opened before a deploy, or none is asked at all. */
     @Transactional
     public void accept(UUID userId, UUID workspaceId, String version, HttpServletRequest request) {
         LegalSettings legal = properties.legal();
-        if (!legal.asksForDpa() || !legal.dpaVersion().equals(version)) {
+        if (!legal.asksForDpa()) {
+            throw new ApiException(ErrorCode.NOT_FOUND, "No data processing agreement is named on this deployment");
+        }
+        // Read on a sheet opened before a deploy published a newer version: they must read that one.
+        if (!legal.dpaVersion().equals(version)) {
             throw new ApiException(ErrorCode.DPA_VERSION_OUTDATED,
                     "Accepted version " + version + " is not " + legal.dpaVersion());
         }
