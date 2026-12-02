@@ -144,9 +144,10 @@ Stop emails from us". With the firm's details not yet set it reads "We hold …"
 ## How AI is used (#1481, C4)
 
 DIFC Regulation 10 asks that a notice say AI processes the person's data, and why. One sentence,
-`common/constant/AiDisclosure.SENTENCE`, says it in every privacy email (the notice's own paragraph, and the close every
-consent request, share request, renewal and confirmation shares) and under **How we use AI** on `/privacy/:token`; the
-SPA's previews read the same words from `privacy/lib/aiDisclosure.ts`. It claims only what the C5 controls make true:
+`common/constant/AiDisclosure.SENTENCE`, says it in every privacy email (a paragraph of its own before the button in the
+notice, the consent request, the share request, the renewal and the confirmation) and under **How we use AI** on
+`/privacy/:token`; the SPA's previews read the same words from `privacy/lib/aiDisclosure.ts`, which
+`aiDisclosure.test.ts` holds to the server's. It claims only what the C5 controls make true:
 AI drafts, a person reviews everything it drafts, and no decision is made by AI alone (`dpia.md`, UAE addendum).
 `ConsentWording.VERSION` moved to `2026-12-02`, so answers given from now record the new wording. The outreach footer
 stays one sentence and links the notice, which carries the line. **Draft wording: counsel reviews it** (C4).

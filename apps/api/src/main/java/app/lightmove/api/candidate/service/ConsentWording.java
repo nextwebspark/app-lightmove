@@ -14,7 +14,6 @@ import java.util.Locale;
  */
 public final class ConsentWording {
 
-    /** 2026-12-02: every consent email and the page say how AI is used (#1481). */
     public static final String VERSION = "2026-12-02";
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)

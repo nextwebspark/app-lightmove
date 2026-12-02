@@ -138,9 +138,8 @@ class EmailTemplatesTest {
             assertThat(message.senderIdentity()).isEqualTo(EmailSenderIdentity.PRIVACY);
             assertThat(message.senderName()).isEqualTo(firm);
             assertThat(message.replyTo()).isEqualTo(replyTo);
-            // #1481 (C4): each one says how AI is used, the renewal's fixed frame included.
             assertThat(message.textBody()).contains(AiDisclosure.SENTENCE);
-            assertThat(message.htmlBody()).contains("no decision about you is made by AI alone");
+            assertThat(message.htmlBody()).contains(AiDisclosure.SENTENCE);
         });
     }
 

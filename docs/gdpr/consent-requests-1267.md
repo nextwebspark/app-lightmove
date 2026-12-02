@@ -253,7 +253,7 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
 - **The frame stays Uncava's:** the firm named as responsible (sender and footer), the Choose your answer button, the
   notice and rights line ("This link works until …. Our privacy notice …. Questions go to …"), and How Uncava handles
   your details. None of it is stored with the words, so no edit can remove it. Every paragraph is escaped like any value.
-  The frame also says how AI is used (#1481): `AiDisclosure.SENTENCE` opens the close every consent email shares.
+  The frame also says how AI is used (#1481): `AiDisclosure.SENTENCE`, a paragraph of its own before the button.
 - `GET`, `PUT` and `DELETE /api/v1/workspace/privacy-email-templates/consent_renewal`; the table is
   `app_lm_workspace_privacy_email_template` (V270), one row per workspace and kind, no row being Uncava's words. Each
   edit and reset is audited `WORKSPACE_UPDATED`, `section=privacyEmailTemplate`, by what changed, never the words.
