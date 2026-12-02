@@ -167,8 +167,9 @@ them; a change is made in both.
 - **Self-declared.** The jurisdiction is the firm's own: an admin who picks another leaves consent mode, audited.
   Enforcing one rule on every firm in the UAE would need a jurisdiction an admin cannot change, which item 4 has not
   asked for.
-- What reads it next: the warnings (#1476), the ContactOut switch (#1480), and a block-on-grey rule should counsel
-  answer B14 that way.
+- What reads it: the warnings (#1476), the contact lookup switch (#1480: a jurisdiction on
+  `contact-lookup-blocked-jurisdictions`, the UAE's three by default, holds Find email and Find phone off whatever the
+  admin's switch says; `features.md`), and a block-on-grey rule should counsel answer B14 that way.
 
 ## Phase 4: the consent record (#1474)
 
