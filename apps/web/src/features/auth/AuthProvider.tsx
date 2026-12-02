@@ -55,6 +55,8 @@ interface AuthContextValue {
   completeProviderSignup: (termsAccepted: boolean) => Promise<User | MfaChallenge>;
   /** The re-acceptance sheet's tick: the version it showed, which must still be current. */
   acceptTerms: (version: string) => Promise<User>;
+  /** The DPA sheet's tick (#1332): the version it showed, accepted for the session's workspace. */
+  acceptDpa: (version: string) => Promise<User>;
   /** Redeems a verification link and adopts the session it returns — proving the mailbox is the sign-in. */
   verifyEmail: (token: string) => Promise<User | MfaChallenge>;
   /**
@@ -289,6 +291,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return accepted;
   }, []);
 
+  const acceptDpa = useCallback(async (version: string) => {
+    const accepted = await authApi.acceptDpa(version);
+    setUser(accepted);
+    return accepted;
+  }, []);
+
   const verifyEmail = useCallback(
     async (token: string) => adoptAnswer(await authApi.verifyEmail(token)),
     [adoptAnswer],
@@ -399,6 +407,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       acceptInviteSignup,
       completeProviderSignup,
       acceptTerms,
+      acceptDpa,
       verifyEmail,
       resetPassword,
       signOut,
@@ -419,6 +428,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       acceptInviteSignup,
       completeProviderSignup,
       acceptTerms,
+      acceptDpa,
       verifyEmail,
       resetPassword,
       signOut,

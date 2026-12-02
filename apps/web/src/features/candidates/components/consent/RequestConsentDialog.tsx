@@ -23,6 +23,7 @@ import { DAY_MS, recentAnswerOrAskOf } from "../../lib/consentRecency";
 import { useDataProtection } from "../../lib/useDataProtection";
 import { UNCAVA_NOTICE_LABEL } from "../../../privacy/lib/privacyPageCopy";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
+import { AI_DISCLOSURE } from "../../../privacy/lib/aiDisclosure";
 
 /** One person from the drawer, or the Candidates selection. */
 export type ConsentRequestTarget =
@@ -343,6 +344,7 @@ export function RequestConsentDialog({
             </>
           )}
           <p className="mt-1.5 text-note text-u-text2">{preview.closing}</p>
+          <p className="mt-1.5 text-note text-u-text2">{AI_DISCLOSURE}</p>
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <span className="rounded-u-chip bg-u-accent-solid px-2.5 py-1.5 text-note font-semibold text-white">
               Choose your answers

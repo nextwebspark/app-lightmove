@@ -157,11 +157,13 @@ public class AuditLogPhrasing {
             case "availability" -> "Changed working hours or the daily email limit";
             case "pipeline" -> "Changed the pipeline stages";
             case "retention" -> "Changed how long candidates are kept";
+            case "contactLookup" -> "on".equals(line.text("to")) ? "Turned contact lookup on" : "Turned contact lookup off";
             default -> "Updated the workspace's details";
         });
         on(WorkspaceEventType.SUBPROCESSOR_OBJECTION_RECORDED, line -> line.is("action", "changed")
                 ? "Changed the workspace's objection to a sub-processor change"
                 : "Objected to a sub-processor change");
+        on(WorkspaceEventType.WORKSPACE_DPA_ACCEPTED, line -> "Accepted the Data Processing Agreement");
         on(WorkspaceEventType.WORKSPACE_DELETED, line -> "Deleted the workspace");
         on(WorkspaceEventType.WORKSPACE_RESTORED, line -> "Restored the workspace");
         on(WorkspaceEventType.WORKSPACE_PURGED, line -> "Permanently deleted everything the workspace held");

@@ -859,6 +859,9 @@ lightmove:
     privacy-notices-per-day: ${DATA_PROTECTION_PRIVACY_NOTICES_PER_DAY:500}
     # The jurisdictions (#1479) whose workspaces must ask for consent: the UAE's three until counsel answers B13.
     consent-mode-jurisdictions: ${DATA_PROTECTION_CONSENT_MODE_JURISDICTIONS:uae,uae_difc,uae_adgm}
+    # The jurisdictions (#1480) whose workspaces may not look up a private email or phone, whatever their admin's
+    # switch says: the UAE's three until the provider's written storage approval and warranty are in. Empty frees them.
+    contact-lookup-blocked-jurisdictions: ${DATA_PROTECTION_CONTACT_LOOKUP_BLOCKED_JURISDICTIONS:uae,uae_difc,uae_adgm}
     # The daily consent scan (#1267), UTC. Spelled out here: @Scheduled reads it from the environment.
     consent-scan: ${DATA_PROTECTION_CONSENT_SCAN:0 20 3 * * *}
 
@@ -896,7 +899,7 @@ lightmove:
       judge-model: ${PLATFORM_EVAL_JUDGE_MODEL:gemini-3.8-flash}
 
   # The data processing agreement a founder accepts for the firm when creating a workspace (#928). Both blank until
-  # counsel publishes one: nothing is asked. Set together; a new version asks only workspaces created after it.
+  # counsel publishes one: nothing is asked. Set together; a new version asks every workspace's admins again (#1332).
   legal:
     dpa-version: ${LEGAL_DPA_VERSION:}
     dpa-url: ${LEGAL_DPA_URL:}

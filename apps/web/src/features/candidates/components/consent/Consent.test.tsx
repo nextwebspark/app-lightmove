@@ -206,6 +206,7 @@ describe("Ask for consent", () => {
     ).toBeInTheDocument();
     expect(preview.getByText("keep your details on file for future roles, for 24 months")).toBeInTheDocument();
     expect(preview.getByText("send you career and market updates")).toBeInTheDocument();
+    expect(preview.getByText(/no decision about you is made by AI alone/)).toBeInTheDocument();
     expect(
       preview.getByText(
         "Each is a separate choice, and you can say no to any of them. If you don't answer, nothing changes.",

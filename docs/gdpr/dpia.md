@@ -126,6 +126,7 @@ The C5 controls, by the change that built each:
 | A log of the draft against what the person submitted | #1576 |
 | An AI-assisted label on what the AI drafted | #1576 |
 | No AI shortlist or decline verdict | #1573 |
+| Every privacy email and the privacy page say how AI is used and that a person decides (draft wording) | #1481 |
 
 Left for counsel ⚖️ (C4): whether Regulation 10's high-risk status applies, a recognised certification scheme, and
 an Autonomous Systems Officer.

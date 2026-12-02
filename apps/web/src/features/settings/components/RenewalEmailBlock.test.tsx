@@ -51,7 +51,7 @@ describe("RenewalEmailBlock", () => {
     await user.click(screen.getByRole("button", { name: "Edit wording" }));
     const preview = screen.getByRole("region", { name: "Renewal preview" });
     expect(within(preview).getByText("Your consent to keep your details ends on 14 Oct 2026")).toBeInTheDocument();
-    expect(within(preview).getByText(/Always added: the Choose your answer button/)).toBeInTheDocument();
+    expect(within(preview).getByText(/Always added: the Choose your answer button, how we use AI/)).toBeInTheDocument();
 
     const message = screen.getByLabelText(/^Message/);
     await user.type(message, " Ask {{{{consultant}}");
