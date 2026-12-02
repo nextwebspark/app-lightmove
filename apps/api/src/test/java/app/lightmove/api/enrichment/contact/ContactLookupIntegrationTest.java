@@ -394,7 +394,7 @@ class ContactLookupIntegrationTest extends FlowTestSupport {
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isConflict())
                 .andReturn()))
-                .isEqualTo("CONTACT_LOOKUP_TURNED_OFF");
+                .isEqualTo("CONTACT_LOOKUP_LOCKED");
         assertThat(finder.askedUrls()).isEmpty();
         assertThat(fixture.queryForObject(creditEntries, Integer.class, workspaceId)).isEqualTo(entriesBefore);
 

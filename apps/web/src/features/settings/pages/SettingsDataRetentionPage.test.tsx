@@ -147,7 +147,7 @@ describe("SettingsDataRetentionPage", () => {
       expect(await within(region).findByRole("switch", { name: "Find email and phone" })).not.toBeChecked();
     });
 
-    it("holds the switch off, and says why, for a UAE workspace", async () => {
+    it("holds the switch off, and says why, for a jurisdiction the deployment holds off", async () => {
       vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: false, locked: true });
       renderPage();
 
@@ -155,7 +155,7 @@ describe("SettingsDataRetentionPage", () => {
       const toggle = within(region).getByRole("switch", { name: "Find email and phone" });
       expect(toggle).not.toBeChecked();
       expect(toggle).toBeDisabled();
-      expect(within(region).getByText(/Off for UAE workspaces/)).toBeInTheDocument();
+      expect(within(region).getByText(/Off for workspaces in your firm's jurisdiction/)).toBeInTheDocument();
     });
   });
 

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CONTACT_LOOKUP_CONFIG_KEY, getContactLookupConfig, type ContactLookupConfig } from "../api/contactLookupApi";
 
-export const LOOKUP_LOCKED_REASON = "Contact lookup is off for UAE workspaces for now";
+export const LOOKUP_LOCKED_REASON = "Contact lookup is off for workspaces in your firm's jurisdiction for now";
 export const LOOKUP_TURNED_OFF_REASON =
   "Contact lookup is turned off for this workspace. An admin can turn it on in Settings → Data & retention.";
 
@@ -21,6 +21,7 @@ export function useContactLookupConfig(enabled = true) {
     queryKey: CONTACT_LOOKUP_CONFIG_KEY,
     queryFn: ({ signal }) => getContactLookupConfig(signal),
     enabled,
+    staleTime: 60_000,
   });
-  return { offered: config.data?.offered === true, offReason: lookupOffReasonOf(config.data) };
+  return { config: config.data, offered: config.data?.offered === true, offReason: lookupOffReasonOf(config.data) };
 }

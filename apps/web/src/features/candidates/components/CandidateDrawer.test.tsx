@@ -2056,7 +2056,7 @@ describe("CandidateDrawer", () => {
       await openContactDetails();
       const find = await screen.findByRole("button", { name: /Find email/i });
       expect(find).toBeDisabled();
-      expect(find.closest("[title]")).toHaveAttribute("title", "Contact lookup is off for UAE workspaces for now");
+      expect(find.closest("[title]")).toHaveAttribute("title", "Contact lookup is off for workspaces in your firm's jurisdiction for now");
       expect(contactLookupApi.findEmail).not.toHaveBeenCalled();
     });
 

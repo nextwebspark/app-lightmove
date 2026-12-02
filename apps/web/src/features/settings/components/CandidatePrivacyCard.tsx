@@ -19,6 +19,7 @@ import { LAWFUL_BASES } from "../../candidates/lib/candidatePrivacy";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import { NoticeVersionsBlock } from "./NoticeVersionsBlock";
 import { RenewalEmailBlock } from "./RenewalEmailBlock";
+import { CONTACT_LOOKUP_CONFIG_KEY } from "../../contactlookup/api/contactLookupApi";
 
 type Errors = Partial<Record<"privacyContactEmail" | "noticeUrl" | "renewalDaysBefore", string>>;
 
@@ -111,6 +112,8 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     mutationFn: () => candidatePrivacyApi.putCandidatePrivacy({ ...draft, privacyMode: mode }),
     onSuccess: (next) => {
       queryClient.setQueryData(candidatePrivacyApi.CANDIDATE_PRIVACY_KEY, next);
+      // The jurisdiction also decides whether contact lookup is held off (#1480).
+      void queryClient.invalidateQueries({ queryKey: CONTACT_LOOKUP_CONFIG_KEY });
       setDraft(draftOf(next));
       toast("Candidate privacy saved");
     },

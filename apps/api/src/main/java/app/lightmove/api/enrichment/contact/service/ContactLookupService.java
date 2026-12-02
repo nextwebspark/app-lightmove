@@ -116,8 +116,10 @@ public class ContactLookupService {
             throw ApiException.of(ErrorCode.CONTACT_LOOKUP_UNAVAILABLE);
         }
         // #1480: before the rate limit, the credit hold, the vendor and the replay of an earlier answer alike.
-        if (!settings.allowsLookup(press.workspaceId())) {
-            throw ApiException.of(ErrorCode.CONTACT_LOOKUP_TURNED_OFF);
+        switch (settings.standingOf(press.workspaceId())) {
+            case LOCKED -> throw ApiException.of(ErrorCode.CONTACT_LOOKUP_LOCKED);
+            case TURNED_OFF -> throw ApiException.of(ErrorCode.CONTACT_LOOKUP_TURNED_OFF);
+            case ALLOWED -> { }
         }
         CandidateContactState state =
                 candidates.contactStateOf(press.workspaceId(), press.projectId(), press.candidateId());

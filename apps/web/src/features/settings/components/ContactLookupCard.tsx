@@ -1,23 +1,21 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Toggle, useToast } from "../../../components/ui";
 import { messageFor } from "../../../lib/errorCodes";
 import * as contactLookupApi from "../../contactlookup/api/contactLookupApi";
+import { useContactLookupConfig } from "../../contactlookup/lib/useContactLookupConfig";
 
 const LABEL = "Find email and phone";
 
 /**
  * Settings → Data & retention's Contact lookup (#1480): the admin's switch for the paid private email and phone
- * lookup. Drawn only where the deployment offers lookup at all. A UAE workspace has it held off by Uncava, so the switch
- * reads off and cannot be turned on.
+ * lookup. Drawn only where the deployment offers lookup at all. A jurisdiction the deployment holds off (the UAE's three
+ * by default) reads off and cannot be turned on.
  */
 export function ContactLookupCard() {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const config = useQuery({
-    queryKey: contactLookupApi.CONTACT_LOOKUP_CONFIG_KEY,
-    queryFn: ({ signal }) => contactLookupApi.getContactLookupConfig(signal),
-  });
+  const { config } = useContactLookupConfig();
   const change = useMutation({
     mutationFn: (enabled: boolean) => contactLookupApi.updateContactLookup(enabled),
     onSuccess: (saved) => {
@@ -27,8 +25,8 @@ export function ContactLookupCard() {
     onError: (error) => toast.error(messageFor(error)),
   });
 
-  if (!config.data?.offered) return null;
-  const { enabled, locked } = config.data;
+  if (!config?.offered) return null;
+  const { enabled, locked } = config;
 
   return (
     <section aria-label="Contact lookup" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
@@ -57,8 +55,8 @@ export function ContactLookupCard() {
         <div className="mt-3.5 flex gap-2.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-2.5 font-mono text-meta text-u-text2">
           <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
           <span>
-            Off for UAE workspaces until the data provider confirms in writing how it collected these details. Uncava
-            turns it back on once that is settled.
+            Off for workspaces in your firm&apos;s jurisdiction until the data provider confirms in writing how it
+            collected these details. Uncava turns it back on once that is settled.
           </span>
         </div>
       ) : (

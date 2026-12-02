@@ -344,8 +344,9 @@ so `provider: off` leaves the buttons working, and an unconfigured deployment si
 retention → Contact lookup, an admin's), and a jurisdiction on `lightmove.data-protection.contact-lookup-blocked-jurisdictions`
 (the UAE's three by default, B13/B17) holds it off whatever the switch says: the provider cannot say where each private
 email or phone came from, so the UAE waits on its written storage approval and lawful-collection warranty, after which
-the list is emptied. `ContactLookupSettingsService` answers both, and `ContactLookupService` refuses a press with
-`CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
+the list is emptied. The jurisdiction is the firm's own declaration, so an admin who changes it (audited) moves the lock
+with it, as with consent mode. `ContactLookupSettingsService` answers both, and `ContactLookupService` refuses a press
+with `CONTACT_LOOKUP_LOCKED` or `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
 nothing is asked or charged. The rule holds whether or not the people controls are on. The drawer keeps Find email and
 Find phone, disabled with the reason; contacts already found stay, and people search on the same provider is untouched.
 The public API, MCP and the assistant never run a lookup (their `find_contact` link lands on the drawer).

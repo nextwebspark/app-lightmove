@@ -470,7 +470,8 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   CONTACT_LOOKUP_UNAVAILABLE: "Contact lookup isn't switched on for your workspace. Contact Uncava support to turn it on.",
   CONTACT_LOOKUP_TURNED_OFF:
     "Contact lookup is turned off for this workspace. An admin can turn it on in Settings → Data & retention.",
-  CONTACT_LOOKUP_LOCKED: "Contact lookup is off for UAE workspaces for now. Uncava turns it back on once that is settled.",
+  CONTACT_LOOKUP_LOCKED:
+    "Contact lookup is off for workspaces in your firm's jurisdiction for now. Uncava turns it back on once that is settled.",
   // Distinct from a failure on purpose: nothing was written, so the same button works once the
   // account is topped up.
   CONTACT_LOOKUP_NO_CREDITS: "Your workspace has used this period's contact lookup credits. Ask an admin to top them up.",

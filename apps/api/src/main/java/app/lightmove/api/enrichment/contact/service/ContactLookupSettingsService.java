@@ -6,6 +6,7 @@ import app.lightmove.api.core.audit.constant.WorkspaceEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
+import app.lightmove.api.enrichment.contact.constant.ContactLookupStanding;
 import app.lightmove.api.enrichment.contact.dto.ContactLookupConfigResponse;
 import app.lightmove.api.workspace.model.Workspace;
 import app.lightmove.api.workspace.repository.WorkspaceRepository;
@@ -36,8 +37,12 @@ public class ContactLookupSettingsService {
     }
 
     @Transactional(readOnly = true)
-    public boolean allowsLookup(UUID workspaceId) {
-        return require(workspaceId).isContactLookupEnabled() && !isLocked(workspaceId);
+    public ContactLookupStanding standingOf(UUID workspaceId) {
+        if (isLocked(workspaceId)) {
+            return ContactLookupStanding.LOCKED;
+        }
+        return require(workspaceId).isContactLookupEnabled() ? ContactLookupStanding.ALLOWED
+                : ContactLookupStanding.TURNED_OFF;
     }
 
     /** Off is always allowed; on is refused while the jurisdiction holds lookup off. A no-op records nothing. */
@@ -61,8 +66,13 @@ public class ContactLookupSettingsService {
         return responseOf(workspace, locked);
     }
 
+    /**
+     * The jurisdiction is the firm's own declaration (#1479), so an admin who changes it moves this lock with it, as
+     * with consent mode; the change is audited. Binding every UAE firm regardless needs a jurisdiction admins cannot
+     * change, which is the open item 4 of epic #1467.
+     */
     private boolean isLocked(UUID workspaceId) {
-        return jurisdictions.blocksContactLookup(privacySettings.settingsOf(workspaceId).jurisdiction());
+        return jurisdictions.blocksContactLookup(privacySettings.jurisdictionOf(workspaceId));
     }
 
     private Workspace require(UUID workspaceId) {
