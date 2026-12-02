@@ -55,7 +55,7 @@ public class ContactLookupSettingsService {
             audit.event(WorkspaceEventType.WORKSPACE_UPDATED)
                     .actor(actorId).workspace(workspaceId).from(httpRequest)
                     .detail("section", "contactLookup")
-                    .detail("contactLookup", enabled ? "on" : "off")
+                    .detail("to", enabled ? "on" : "off")
                     .record();
         }
         return responseOf(workspace, locked);

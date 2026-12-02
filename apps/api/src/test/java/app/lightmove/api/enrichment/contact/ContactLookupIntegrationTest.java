@@ -432,7 +432,7 @@ class ContactLookupIntegrationTest extends FlowTestSupport {
         assertThat(fixture.queryForObject("""
                 select count(*) from app_lm_audit_event
                 where workspace_id = ?::uuid and event_type = 'WORKSPACE_UPDATED'
-                  and metadata->>'section' = 'contactLookup' and metadata->>'contactLookup' = 'off'""",
+                  and metadata->>'section' = 'contactLookup' and metadata->>'to' = 'off'""",
                 Integer.class, workspaceId)).isOne();
 
         switchLookup(false);
