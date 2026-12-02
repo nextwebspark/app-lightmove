@@ -972,3 +972,7 @@ V269 dates every consent for a position (#1475) that was given before its positi
 V270 is a firm's own wording for a privacy email (#1477): `app_lm_workspace_privacy_email_template` (workspace, `kind`
 `CONSENT_RENEWAL`, subject ≤ 200, body ≤ 4,000, who last edited it), unique per workspace and kind, under forced RLS.
 No row is Uncava's default wording; the frame around the words is never stored.
+
+V271 is the admin's contact lookup switch (#1480): `app_lm_workspace.contact_lookup_enabled`, `NOT NULL DEFAULT true`
+for every workspace. A jurisdiction on `lightmove.data-protection.contact-lookup-blocked-jurisdictions` reads as off
+whatever it says, applied when it is read, so the column never records the deployment's rule.

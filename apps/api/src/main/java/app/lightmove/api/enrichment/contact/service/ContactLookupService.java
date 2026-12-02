@@ -22,7 +22,6 @@ import app.lightmove.api.core.ratelimit.service.RateLimiter;
 import app.lightmove.api.core.resilience.model.VendorException;
 import app.lightmove.api.core.text.service.LinkedInUrls;
 import app.lightmove.api.enrichment.contact.constant.ContactLookupOutcome;
-import app.lightmove.api.enrichment.contact.dto.ContactLookupConfigResponse;
 import app.lightmove.api.enrichment.contact.dto.ContactLookupResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
@@ -43,24 +42,23 @@ import org.springframework.stereotype.Service;
 public class ContactLookupService {
 
     private final ContactFinder finder;
+    private final ContactLookupSettingsService settings;
     private final CandidateService candidates;
     private final RateLimiter limiter;
     private final AuditService audit;
     private final CreditLedger ledger;
     private final ContactOutSettings config;
 
-    public ContactLookupService(ContactFinder finder, CandidateService candidates, RateLimiter limiter,
-                                AuditService audit, CreditLedger ledger, LightMoveProperties properties) {
+    public ContactLookupService(ContactFinder finder, ContactLookupSettingsService settings,
+                                CandidateService candidates, RateLimiter limiter, AuditService audit,
+                                CreditLedger ledger, LightMoveProperties properties) {
         this.finder = finder;
+        this.settings = settings;
         this.candidates = candidates;
         this.limiter = limiter;
         this.audit = audit;
         this.ledger = ledger;
         this.config = properties.enrichment().contactout();
-    }
-
-    public ContactLookupConfigResponse config() {
-        return new ContactLookupConfigResponse(finder.isOffered());
     }
 
     public ContactLookupResponse findEmail(UUID userId, UUID workspaceId, UUID projectId,
@@ -116,6 +114,12 @@ public class ContactLookupService {
     private CandidateContactState begin(Press press) {
         if (!finder.isOffered()) {
             throw ApiException.of(ErrorCode.CONTACT_LOOKUP_UNAVAILABLE);
+        }
+        // #1480: before the rate limit, the credit hold, the vendor and the replay of an earlier answer alike.
+        switch (settings.standingOf(press.workspaceId())) {
+            case LOCKED -> throw ApiException.of(ErrorCode.CONTACT_LOOKUP_LOCKED);
+            case TURNED_OFF -> throw ApiException.of(ErrorCode.CONTACT_LOOKUP_TURNED_OFF);
+            case ALLOWED -> { }
         }
         CandidateContactState state =
                 candidates.contactStateOf(press.workspaceId(), press.projectId(), press.candidateId());

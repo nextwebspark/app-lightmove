@@ -143,6 +143,10 @@ public class Workspace extends BaseEntity {
     @Column(name = "mcp_writes_allowed", nullable = false)
     private boolean mcpWritesAllowed;
 
+    /** Whether Find email and Find phone may run (V271); a jurisdiction held off reads off whatever this says. */
+    @Column(name = "contact_lookup_enabled", nullable = false)
+    private boolean contactLookupEnabled = true;
+
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
@@ -255,6 +259,11 @@ public class Workspace extends BaseEntity {
     public void changeExternalWrites(boolean publicApi, boolean mcp) {
         this.publicApiWritesAllowed = publicApi;
         this.mcpWritesAllowed = mcp;
+    }
+
+    /** The one write of the contact lookup switch, so every change passes the audited path that calls it. */
+    public void changeContactLookup(boolean enabled) {
+        this.contactLookupEnabled = enabled;
     }
 
     /** The one write of the AI switches, so every change passes the audited path that calls it. */

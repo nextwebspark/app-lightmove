@@ -80,6 +80,15 @@ public class CandidatePrivacySettingsService {
                 .getFirst();
     }
 
+    /** Where the firm is regulated (#1479), alone: null until chosen. */
+    @Transactional(readOnly = true)
+    public PrivacyJurisdiction jurisdictionOf(UUID workspaceId) {
+        return jdbc.query("SELECT jurisdiction FROM app_lm_workspace_candidate_privacy WHERE workspace_id = :workspaceId",
+                        new MapSqlParameterSource("workspaceId", workspaceId),
+                        (row, index) -> row.getString("jurisdiction"))
+                .stream().filter(Objects::nonNull).map(PrivacyJurisdiction::valueOf).findFirst().orElse(null);
+    }
+
     @Transactional(readOnly = true)
     public CandidatePrivacySettingsResponse responseOf(UUID workspaceId) {
         return toResponse(settingsOf(workspaceId));

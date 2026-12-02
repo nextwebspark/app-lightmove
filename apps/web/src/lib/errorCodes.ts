@@ -174,6 +174,8 @@ export type ApiErrorCode =
   | "CUSTOM_COLUMN_LIMIT_REACHED"
   | "POSITION_DOCUMENT_UNREADABLE"
   | "CONTACT_LOOKUP_UNAVAILABLE"
+  | "CONTACT_LOOKUP_TURNED_OFF"
+  | "CONTACT_LOOKUP_LOCKED"
   | "CONTACT_LOOKUP_NO_CREDITS"
   | "CONTACT_LOOKUP_FAILED"
   | "CONTACT_LOOKUP_NO_PROFILE"
@@ -468,6 +470,10 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   TRIAGE_COMPANY_NOT_EDITABLE:
     "This company came from the market export, so its details are not yours to edit.",
   CONTACT_LOOKUP_UNAVAILABLE: "Contact lookup isn't switched on for your workspace. Contact Uncava support to turn it on.",
+  CONTACT_LOOKUP_TURNED_OFF:
+    "Contact lookup is turned off for this workspace. An admin can turn it on in Settings → Data & retention.",
+  CONTACT_LOOKUP_LOCKED:
+    "Contact lookup is off for workspaces in your firm's jurisdiction for now. Uncava turns it back on once that is settled.",
   // Distinct from a failure on purpose: nothing was written, so the same button works once the
   // account is topped up.
   CONTACT_LOOKUP_NO_CREDITS: "Your workspace has used this period's contact lookup credits. Ask an admin to top them up.",

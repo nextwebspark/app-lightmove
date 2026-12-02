@@ -341,6 +341,16 @@ captured keeps their LinkedIn URL editable, since people change their address (`
 a second person's profile). `lightmove.enrichment.contactout` sits **beside**
 `…enrichment.provider` and is never selected by it: contact lookup is its own account with its own bill,
 so `provider: off` leaves the buttons working, and an unconfigured deployment simply does not offer them.
+**A workspace may switch lookup off** (#1480, V271 `app_lm_workspace.contact_lookup_enabled`, Settings → Data &
+retention → Contact lookup, an admin's), and a jurisdiction on `lightmove.data-protection.contact-lookup-blocked-jurisdictions`
+(the UAE's three by default, B13/B17) holds it off whatever the switch says: the provider cannot say where each private
+email or phone came from, so the UAE waits on its written storage approval and lawful-collection warranty, after which
+the list is emptied. The jurisdiction is the firm's own declaration, so an admin who changes it (audited) moves the lock
+with it, as with consent mode. `ContactLookupSettingsService` answers both, and `ContactLookupService` refuses a press
+with `CONTACT_LOOKUP_LOCKED` or `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
+nothing is asked or charged. The rule holds whether or not the people controls are on. The drawer keeps Find email and
+Find phone, disabled with the reason; contacts already found stay, and people search on the same provider is untouched.
+The public API, MCP and the assistant never run a lookup (their `find_contact` link lands on the drawer).
 The **spreadsheet import** is that fourth door and carries both halves at once: a CSV or Excel file
 whose rows are people at companies, mapped column-by-column onto our fields, then confirmed by a
 person before anything is written. **The model is asked only where a header is in doubt** — a sheet
@@ -628,8 +638,9 @@ objects (do not contact plus suppression) or asks the admins for a copy or a del
 anyone held over a month and never told. **Every outreach email** (#924, V220) ends with a privacy footer naming the
 firm, where the details came from and a link to stop emails, minted per email and also its one-click
 `List-Unsubscribe` target (Gmail, Nylas; not Microsoft Graph); taking it sets do not contact, suppresses, and stops
-every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. See
-`docs/gdpr/privacy-notices-923.md`.
+every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. Every privacy
+email and the `/privacy/:token` page say how AI is used and that a person decides (#1481, `AiDisclosure.SENTENCE`,
+draft wording for counsel). See `docs/gdpr/privacy-notices-923.md`.
 **Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270):** a workspace in consent mode asks per
 purpose (keep on file, for a position, share with a client for one position, market updates) and the person answers on
 the privacy page; staff can also record an answer given elsewhere, with its channel, evidence and the notice version

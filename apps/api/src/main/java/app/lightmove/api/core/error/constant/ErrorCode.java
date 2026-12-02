@@ -304,6 +304,12 @@ public enum ErrorCode {
     CONTACT_LOOKUP_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE,
             "Contact lookup is not available on this deployment"),
 
+    /** The workspace's admin turned lookup off, or its jurisdiction holds it off (#1480). Nothing was asked or charged. */
+    CONTACT_LOOKUP_TURNED_OFF(HttpStatus.CONFLICT, "Contact lookup is turned off for this workspace"),
+
+    /** A jurisdiction that holds lookup off (#1480, B13/B17): the admin's switch cannot turn it on. */
+    CONTACT_LOOKUP_LOCKED(HttpStatus.CONFLICT, "Contact lookup is off for workspaces in your jurisdiction for now"),
+
     /** Not SERVICE_UNAVAILABLE, which reads as "try again shortly": a monthly quota will not refill shortly. */
     CONTACT_LOOKUP_NO_CREDITS(HttpStatus.CONFLICT,
             "Contact lookup has no credits left this period"),
