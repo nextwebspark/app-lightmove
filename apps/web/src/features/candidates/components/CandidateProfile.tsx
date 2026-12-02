@@ -12,7 +12,7 @@ import { cn } from "../../../lib/cn";
 import { messageFor } from "../../../lib/errorCodes";
 import { formatInstantDate } from "../../../lib/format";
 import { toBrowsableUrl } from "../../../lib/url";
-import * as contactLookupApi from "../../contactlookup/api/contactLookupApi";
+import { useContactLookupConfig } from "../../contactlookup/lib/useContactLookupConfig";
 import { ContactDetailsDialog } from "../../contactlookup/components/ContactDetailsDialog";
 import { ContactsReadDialog } from "../../contactlookup/components/ContactsReadDialog";
 import { ContactChannels } from "../../contactlookup/components/ContactPanel";
@@ -180,15 +180,7 @@ export function CandidateProfile({
     queryFn: ({ signal }) => getConversation(projectId, candidate.id, signal),
     enabled: canWrite,
   });
-  /**
-   * Whether this deployment looks contacts up. A deployment fact, not a row one, so it is read once
-   * and kept — and a refused or failed read means no buttons rather than buttons that cannot work.
-   */
-  const lookupConfig = useQuery({
-    queryKey: contactLookupApi.CONTACT_LOOKUP_CONFIG_KEY,
-    queryFn: ({ signal }) => contactLookupApi.getContactLookupConfig(signal),
-    staleTime: Infinity,
-  });
+  const lookup = useContactLookupConfig();
   const body = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<EditableSection | null>(null);
   const offeredTabs = canWrite ? POSITION_STAFF_TABS : POSITION_CLIENT_TABS;
@@ -596,7 +588,8 @@ export function CandidateProfile({
         <ContactDetailsDialog
           projectId={projectId}
           candidate={candidate}
-          lookupOffered={lookupConfig.data?.enabled === true}
+          lookupOffered={lookup.offered}
+          lookupOffReason={lookup.offReason}
           onSaved={onSaved}
           onClose={() => setContactWindow(null)}
         />

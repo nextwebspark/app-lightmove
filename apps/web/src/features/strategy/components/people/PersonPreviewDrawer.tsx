@@ -22,7 +22,7 @@ import {
 import { CANDIDATE_SOURCE_STYLES } from "../../../candidates/lib/candidateVocabulary";
 import { careerSummary } from "../../../candidates/lib/careerTimeline";
 import { useProfileSections, type ProfileSection } from "../../../candidates/lib/useProfileSections";
-import * as contactLookupApi from "../../../contactlookup/api/contactLookupApi";
+import { useContactLookupConfig } from "../../../contactlookup/lib/useContactLookupConfig";
 import { ContactPanel } from "../../../contactlookup/components/ContactPanel";
 import type { TriageCompanyStatus } from "../../../triage/api/types";
 import { PERSON_FILING_STAGES } from "../../../triage/lib/triageStages";
@@ -240,12 +240,7 @@ function ContactSection({ projectId, person, fold }: { projectId: string; person
     queryFn: ({ signal }) => candidatesApi.getCandidate(projectId, candidateId ?? "", signal),
     enabled: candidateId !== null,
   });
-  const lookupConfig = useQuery({
-    queryKey: contactLookupApi.CONTACT_LOOKUP_CONFIG_KEY,
-    queryFn: ({ signal }) => contactLookupApi.getContactLookupConfig(signal),
-    staleTime: Infinity,
-    enabled: candidateId !== null,
-  });
+  const lookup = useContactLookupConfig(candidateId !== null);
 
   const availability = availabilityLine(person.details);
   if (candidateId === null && !availability) return null;
@@ -259,7 +254,8 @@ function ContactSection({ projectId, person, fold }: { projectId: string; person
         projectId={projectId}
         candidate={candidate.data}
         canWrite
-        lookupOffered={lookupConfig.data?.enabled === true}
+        lookupOffered={lookup.offered}
+        lookupOffReason={lookup.offReason}
         onSaved={(saved) => queryClient.setQueryData(candidatesApi.CANDIDATE_KEY(projectId, saved.id), saved)}
       />
     );

@@ -157,6 +157,7 @@ public class AuditLogPhrasing {
             case "availability" -> "Changed working hours or the daily email limit";
             case "pipeline" -> "Changed the pipeline stages";
             case "retention" -> "Changed how long candidates are kept";
+            case "contactLookup" -> "on".equals(line.text("to")) ? "Turned contact lookup on" : "Turned contact lookup off";
             default -> "Updated the workspace's details";
         });
         on(WorkspaceEventType.SUBPROCESSOR_OBJECTION_RECORDED, line -> line.is("action", "changed")
