@@ -253,7 +253,7 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
 - **The frame stays Uncava's:** the firm named as responsible (sender and footer), the Choose your answer button, the
   notice and rights line ("This link works until …. Our privacy notice …. Questions go to …"), and How Uncava handles
   your details. None of it is stored with the words, so no edit can remove it. Every paragraph is escaped like any value.
-  The AI-processing line #1481 adds will sit in that frame.
+  The frame also says how AI is used (#1481): `AiDisclosure.SENTENCE` opens the close every consent email shares.
 - `GET`, `PUT` and `DELETE /api/v1/workspace/privacy-email-templates/consent_renewal`; the table is
   `app_lm_workspace_privacy_email_template` (V270), one row per workspace and kind, no row being Uncava's words. Each
   edit and reset is audited `WORKSPACE_UPDATED`, `section=privacyEmailTemplate`, by what changed, never the words.
@@ -269,5 +269,4 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
 - The Ask dialog does not pre-tick the share purpose, as the mockup does: sharing is a separate act for one position.
 - Marketing consent is recorded only; nothing sends marketing.
 - Phase 4 (epic #1467): warn-only stands until counsel answers B7; the doors not yet warned (Add executive, the
-  spreadsheet import summary, the extension) are #1588. The renewal email's AI-processing line waits on #1481, which
-  fills the place the frame reserves for it; #1477 stays open for it.
+  spreadsheet import summary, the extension) are #1588.

@@ -150,6 +150,7 @@ describe("the drawer's privacy record", () => {
         "Meridian Search Partners FZ-LLC holds some of your professional details, such as your name, career history and work contact details, which came from your public professional profile. We hold them to consider you for senior roles, on the basis of our legitimate interest in finding people for senior roles.",
       ),
     ).toBeInTheDocument();
+    expect(within(preview).getByText(/no decision about you is made by AI alone/)).toBeInTheDocument();
     expect(screen.getByText(/at noor@example.com/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Send notice" }));
 

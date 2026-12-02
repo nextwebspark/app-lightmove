@@ -257,7 +257,9 @@ Reached from a privacy notice email, a consent request email, or the outreach fo
 Not screens in the app, but what candidates and users see from these features: the privacy notice (#1328), the
 outreach footer and one-click unsubscribe on every outreach email (#1330), the consent request and confirmation
 (#1341), the share request (#1343), the workspace export ready email and the deletion certificate (#1188), and, to
-each workspace admin, the notice of a new sub-processor at least 30 days ahead with its Object link (#1491).
+each workspace admin, the notice of a new sub-processor at least 30 days ahead with its Object link (#1491). Every
+privacy email, the renewal's fixed frame included, says how AI is used (#1481), and so does **How we use AI** on the
+privacy page.
 
 ## 10. GDPR work with no visible change
 

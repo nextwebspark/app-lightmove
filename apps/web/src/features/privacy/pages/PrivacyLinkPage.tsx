@@ -9,6 +9,7 @@ import { codeOf, messageFor } from "../../../lib/errorCodes";
 import * as privacyPageApi from "../api/privacyPageApi";
 import type { PrivacyPage } from "../api/privacyPageApi";
 import { ConsentRequest, ManageConsents } from "../components/ConsentAnswers";
+import { AI_DISCLOSURE } from "../lib/aiDisclosure";
 import {
   basisSentence,
   categoryLabel,
@@ -211,6 +212,9 @@ function Notice({ token, page }: { token: string; page: PrivacyPage }) {
           <p className="mt-1.5 text-note text-u-text2">{basisSentence(page.lawfulBasis)}</p>
         </div>
       </div>
+
+      <h2 className="type-label mt-4 text-u-text3">How we use AI</h2>
+      <p className="mt-1.5 text-note text-u-text2">{AI_DISCLOSURE}</p>
 
       <p className="mt-4 text-note text-u-text2">
         {page.privacyContactEmail && (

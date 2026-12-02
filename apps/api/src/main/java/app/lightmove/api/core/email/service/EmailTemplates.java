@@ -3,6 +3,7 @@ package app.lightmove.api.core.email.service;
 import static app.lightmove.api.core.email.render.EmailPhrase.plain;
 import static app.lightmove.api.core.email.render.EmailPhrase.strong;
 
+import app.lightmove.api.common.constant.AiDisclosure;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
@@ -412,6 +413,7 @@ public class EmailTemplates {
                                 + "roles, on the basis of %s.",
                         strong(firm), plain(sourcePhrase), plain(basisPhrase)),
                 EmailParagraph.of("You can object, ask for a copy of what we hold, or ask us to delete it at any time."),
+                EmailParagraph.of("%s", plain(AiDisclosure.SENTENCE)),
                 new EmailAction("See what we hold and your choices", pageLink),
                 EmailNote.of("Our full privacy notice is at %s. Questions go to %s, or reply to this email.",
                         plain(noticeUrl), plain(replyTo))), firm, replyTo);
@@ -505,9 +507,11 @@ public class EmailTemplates {
         return EmailParagraph.of("Dear %s,", plain(firstName(recipientName)));
     }
 
+    /** Every consent email's close, the renewal's frame among them: the AI line (#1481), the notice, the contact. */
     private static EmailNote consentCloseOf(String validity, String noticeUrl, String replyTo) {
-        return EmailNote.of((validity.isEmpty() ? "" : validity + " ") + "Our privacy notice at %s explains how we use "
-                + "your details. Questions go to %s, or reply to this email.", plain(noticeUrl), plain(replyTo));
+        return EmailNote.of((validity.isEmpty() ? "" : validity + " ") + "%s Our privacy notice at %s explains how we "
+                + "use your details. Questions go to %s, or reply to this email.", plain(AiDisclosure.SENTENCE),
+                plain(noticeUrl), plain(replyTo));
     }
 
     /**
