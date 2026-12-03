@@ -55,7 +55,8 @@ sections in one paragraph or row, a closer that matches no opener, and an opener
 those characters.
 
 **What Word would refuse is repaired:** a table left with no row is removed; a cell, text box or header left with no
-paragraph, or a cell ending on a table, gains an empty one. Each copy of a repeated row or paragraph loses Word's
+paragraph, or a cell ending on a table, gains an empty one. A row whose every cell its sections emptied goes, so a
+one-cell row hidden when empty prints no empty bordered box. Each copy of a repeated row or paragraph loses Word's
 paragraph ids and its bookmarks, and every drawing is given its own `docPr` id.
 
 **Properties.** `docProps/core.xml` gets the report's title, subject and author, and the creation time; keywords,
@@ -410,18 +411,25 @@ replace and read again). `DocxOutline` names every paragraph (`d.p12` in the bod
 step. The model sees one line per paragraph (style, list, picture, text box, row and cell of the row's cells, text cut
 at 240 characters, contacts removed; over 60,000 characters is `tooLarge`) and the fields below, and answers the
 template's sections, its parts (the firm's own consultant block and every sample word in a fixed sentence included),
-its repeats (the first example unit only, and `examplesTo`, the end of the further examples after it), its places
+its repeats (the first example unit only, its own `parts` — every value inside that unit — and `examplesTo`, the end
+of the further examples after it, a paragraph id in a table taken to its row; a repeat given as paragraphs of
+different rows of one table is taken to those rows), its places
 offering two layouts ("… or …") and its rating, its level names read from the legend. `TemplateMapChecks` holds the
 answer to the template: ids it names exist, words it replaces are in their paragraph, fields fit the part (a value, a
 list, prose, a picture), a field of a repeat sits inside one, repeats are runs of one table or one part that nest
 rather than cross, choices' options do not overlap, a rating's cells are in its rows, a second replace in a paragraph
 does not take words the first already took, a picture part has a picture to replace, and a bar a picture in each row
-it is drawn in (else it is written as the level's name, flagged). A narrative filled from a list is a list. A repeat
+it is drawn in (else it is written as the level's name, flagged). A repeat's own parts are checked with the rest, in
+the template's order. A narrative filled from a list is a list; a list filled from a one-line field (languages) is a
+value, and a list written to an instruction is prose. A repeat
 the reading was unsure of flags each part inside it. Repeats are checked outer first. A repeat over table rows whose
 trailing rows hold nothing filled, each shaped as a row of the item before them (lines, bullets and styles per cell), is
 cut to that item and the rest become its examples; the reading's own examples must start right after the item, run in
 one table or part, and hold nothing filled, no other repeat's edge, no rating and no layout choice. A repeat cut, or
-whose examples were refused, or with nothing filled inside it, is flagged. A role's title or dates in an employer block
+whose examples were refused, or with nothing filled inside it, is flagged; so is one starting on a heading row (fewer
+cells than its widest row, nothing used in it), started after it instead. Prose or a value put over a section's
+heading (replacing the whole paragraph) goes on the empty line right under it, or stays and is flagged where there is
+none. A role's title or dates in an employer block
 with no roles repeat becomes the employer's latest title or years; any other field outside its repeat is dropped to
 "not understood". A part the reading could not place is always flagged, and a rating whose levels have no names.
 `TemplateMapReader` logs how many parts, repeats, choices, ratings and examples it dropped, never their text. A part whose words, label, instruction, the rest of its line or
@@ -439,11 +447,15 @@ score); and `custom`, a part the template asks for that no field holds, written 
 
 **Tagging** (`TemplateTagger`): the tagged copy is a function of the file as uploaded and the reading, so every change
 on the review page tags it again from the start. Values first (in a paragraph's place of the words it replaces, or of
-the whole paragraph); then the sections around them from the innermost out — a part hidden when empty wraps its table
-row where it is the row's only value, else its paragraph; then each repeat; then the rating's row; last the removals
-(a layout not kept, example bullets after a list, the rating's example rows, a repeat's further examples unless the
-admin keeps them, a part left out and its dropped lines, and leftover text the admin removed; an edge of a repeat or the
-rating is emptied, never removed). A replace never lands inside a tag
+the whole paragraph, with any symbol, tab or break between those words; a highlighter on the example it replaced, the
+template's mark for what to fill, is taken off); a repeat's edge rows (or lines outside a table) that the removals below
+empty are trimmed off it first, so no blank row prints per item; then the sections around them from the innermost out —
+a part hidden when empty wraps its table row where it is the row's only value, else its paragraph; then each repeat;
+then the rating's row; last the removals (a layout not kept and the "or" between its options — up to three lines outside
+any table, a layout's own text — example bullets after a list, the rating's example rows, a repeat's further examples
+unless the admin keeps them, a part left out and its dropped lines, and leftover text the admin removed; an edge of a
+repeat, of the rating or of a row a part hidden when empty wraps is emptied, never removed, or the tag in it would go
+too; a table row whose every line is removed, blank ones aside, goes with them). A replace never lands inside a tag
 already written. The copy is drawn twice before it is kept: empty, and on the fictional candidate with every section
 filled (`TemplateReportFields.probe`), so a tag inside a repeat is drawn too. Where a reading's sections cannot be
 drawn, the repeats and rating are dropped and every part they held flagged rather than the reading lost; an admin's
@@ -452,8 +464,13 @@ the report's to write (below), not a tag's.
 
 **Leftovers** (`TemplateLeftovers`, found again every time the copy is tagged). A paragraph no part fills and nothing
 removes whose remaining words read like the template's example — three or more x's, a run of zeros (`00/0000`,
-`000.000,00`), "Lorem ipsum", "Company Name", "Name of Candidate", "Job title", "School name", "Firma" and the like — or
-that holds an email or phone, is listed with its words (contacts taken out) and its reason (`placeholder`, `contact`).
+`000.000,00`), a sample date (`xx.xx.2026`, `dd.mm.yyyy`), "Lorem ipsum", "Company Name", "Name of Candidate", "Job
+title", "School name", "Firma" and the like — or that holds an email or phone, is listed with its words (contacts
+taken out) and its reason (`placeholder`, `contact`). So is a bullet no part fills inside a repeat: it would print once
+per item.
+So is one naming an example the reading replaced elsewhere — the sample firm, consultant, candidate, client, position
+or employer, matched on letters and digits alone, so a footer's "Alac Partners" or a web address built from it is
+caught (`placeholder`).
 Each counts as unconfirmed until an admin keeps it (every report prints it) or removes it (taken out of the tagged
 copy); the word stays with its paragraph through every re-tag and a reading again. A file tagged by hand has none.
 
@@ -466,7 +483,9 @@ higher level). Example rows become one row repeated per competency; a fixed fram
 **Review** (`ReportTemplateReview`, against the version the page read, else `REPORT_TEMPLATE_STALE`): what fills a part
 (kind, field, a custom part's label and instruction, what an empty value does; `removed` leaves it out of every
 report); a part confirmed as read (for one not understood, kept as written); the layout kept; a repeat confirmed, its
-further examples kept or taken out; leftover lines kept or removed; the rating's level names, bands and whether its rows
+further examples kept or taken out — never one with nothing filled inside, which would print the template's example
+once per item (`VALIDATION_FAILED`: read the template again with a hint), and a change that takes a repeat's last
+filled part flags it again; leftover lines kept or removed; the rating's level names, bands and whether its rows
 are examples. A change that moves a tag tags the file again outside the
 row's lock and is kept only where nobody changed it meanwhile. A file tagged by hand keeps its tags: change them in
 Word and replace the file (`REPORT_TEMPLATE_TAGGED_BY_HAND`). A custom part is refused where it would write any of the
@@ -516,7 +535,7 @@ reading again keeps theirs.
   (`TemplatePartRow`) with what the template asks, what fills it (a field, "AI writes it" with its instruction, or "Kept
   as it is", or "Left out of the report") and what an empty value does, grouped under the repeats they sit in; a repeat
   that is flagged, has further examples or holds nothing filled (`TemplateRepeatBlock`: take the examples out or keep
-  them, Confirm); each layout choice; "Left as the template has it" (`TemplateLeftoversBlock`: each line Keep or
+  them, Confirm; one with nothing filled only says to read the template again); each layout choice; "Left as the template has it" (`TemplateLeftoversBlock`: each line Keep or
   Remove, Remove all); the rating scale (`TemplateRatingBlock`: level names and bands checked as they are typed, the rows
   as examples or a framework, kept on Save scale or Confirm). A part not understood offers Keep as written or Leave
   out. Every other change is kept the moment it is made, one after another, each against the version the last
@@ -621,7 +640,8 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
 
 ## Tests
 
-- `DocxTemplateRendererTest` and `DocxPackageTest`: the tag rules above, repairs, pictures, properties, zip bounds.
+- `DocxTemplateRendererTest` and `DocxPackageTest`: the tag rules above, repairs (a row its sections emptied gone),
+  pictures, properties, zip bounds.
 - `StandardReportRendererTest`: a full report fills every section with nothing unresolved; a thin record drops what it
   has nothing for; the accent, the credit line, each logo kind, the starting point.
 - `ReportSettingsIntegrationTest`: admin versus member versus client seat, the logo's storage lifecycle, refusals,
@@ -652,17 +672,22 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
   with no name; a draft unchanged a month expires, with its row where none was created, alone where one was; one
   being made is left however old, a failed one expires, and `updated_at` alone moves nothing.
 - `ReportAttachmentList` through `ConfidentialReportCard.test.tsx`, and `reportAttachments.test.ts`.
-- `DocxOutlineTest`, `DocxSanitiserTest`: stable ids, both text-box copies, a replace clear of tags; comments, tracked
+- `DocxOutlineTest`, `DocxSanitiserTest`: stable ids, both text-box copies, a replace clear of tags, a tag's highlighter
+  taken off, a symbol between the words replaced gone with them; comments, tracked
   changes, bound data, properties, thumbnails, fetching fields, ids per part, macros and ActiveX, image metadata, fonts.
 - `TemplateMapChecksTest`: what holds, an unsure repeat, the sensitive guard over the row and the instruction, whole
   words, overlapping replaces, a list narrative, a picture part with no picture, a bar with none; a repeat over several
-  examples cut to one, the reading's examples held, an empty repeat flagged, a field outside its repeat remapped or
-  dropped, a part not understood never sure, nameless levels flagged (`SampledReportTemplate`).
-- `TemplateLeftoversTest`: placeholders and contacts found with contacts out of their text, a sentence with every
-  sample filled, a decision kept by paragraph, none for a file tagged by hand.
+  examples cut to one, the reading's examples held, an empty repeat flagged, a repeat's own parts filling it and
+  examples named by a paragraph taken to its row, a repeat held to whole rows and started after a heading row, a
+  one-line list a value and an instructed list prose, prose over a heading moved under it or flagged, a field outside
+  its repeat remapped or dropped, a part not understood never sure, nameless levels flagged (`SampledReportTemplate`).
+- `TemplateLeftoversTest`: placeholders, a sample date and contacts found with contacts out of their text, a bullet no
+  part fills inside a repeat, a sentence with every sample filled, a sample name left in a footer, a decision kept by paragraph, none for a file tagged by hand.
 - `TemplateTaggerTest`, `TemplateOutlineTextTest`, `ConvertedFontsTest`: the tagged copy drawn on a candidate and on the
-  probe, custom tags, a file's own tag kept, a repeat's further examples gone (rows and paragraphs), a part left out
-  and removed leftovers gone; contacts out of what the model sees; the converter's fonts.
+  probe, custom tags, a file's own tag kept, a repeat's further examples gone (rows and paragraphs), a row hidden when
+  empty that ends on a dropped bullet drawn filled and empty, a row whose lines all go gone and the "or" between
+  layouts with the layout not kept, a repeat's emptied last row trimmed off it, a part left out and removed leftovers gone; contacts out of what the model sees;
+  the converter's fonts.
 - `ReportTemplatesPage.test.tsx`, `ReportTemplateReviewPage.test.tsx`, `reportTemplates.test.ts`: the list and its
   actions, an upload followed to its fields and a refusal, a part's field and instruction kept at once, a confirm,
   Publish held and then done, bands out of order held, reading again with a hint, a failed reading; leftover lines kept,

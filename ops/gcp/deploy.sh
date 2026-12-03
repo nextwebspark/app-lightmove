@@ -240,7 +240,7 @@ gcloud run deploy "$SERVICE" \
     --image "$IMAGE" \
     --region "$REGION" \
     --service-account "$RUNTIME_SA" \
-    --allow-unauthenticated \
+    --no-invoker-iam-check \
     --max-instances 3 \
     --cpu 1 --memory 1Gi --cpu-boost \
     --concurrency 200 \

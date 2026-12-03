@@ -199,7 +199,7 @@ export function countOfLines(count: number): string {
 /** What a repeat says of the template's further examples, and of a block nothing inside fills. */
 export function repeatLineOf(repeat: TemplateRepeat): string | null {
   if (!repeat.filled) {
-    return "Nothing inside is filled yet, so each item prints the template's example. Pick what fills its parts, or confirm to keep it.";
+    return "Nothing inside is filled yet, so each item would print the template's example. Read the template again and say what the AI missed.";
   }
   if (repeat.examples === 0) return null;
   const blocks = repeat.examples === 1 ? "1 more example block follows" : `${repeat.examples} more example blocks follow`;

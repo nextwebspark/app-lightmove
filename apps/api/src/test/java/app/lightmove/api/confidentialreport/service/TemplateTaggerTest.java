@@ -8,8 +8,11 @@ import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.constant.TemplateLeftoverDecision;
 import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
+import app.lightmove.api.confidentialreport.model.TemplateChoice;
+import app.lightmove.api.confidentialreport.model.TemplateChoiceOption;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
+import app.lightmove.api.confidentialreport.model.TemplateRepeat;
 import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelAnswer;
 import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelRepeat;
 import app.lightmove.api.core.docx.model.DocxProperties;
@@ -122,6 +125,72 @@ class TemplateTaggerTest {
         assertThat(text).contains("Harbourline", "Cedarway", "University: Imperial College", "Degree: MSc Finance")
                 .doesNotContain("Company Name", "2015 – 2018", "2010 – 2015", "University: xxx", "Degree: xxx");
         assertThat(text).filteredOn(line -> line.startsWith("University:")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("a row hidden when its only value is empty draws, filled or not, when it ends on an example bullet")
+    void aHiddenRowEndingOnADroppedBulletStillDraws() {
+        byte[] sampled = SampledReportTemplate.docx();
+        TemplatePart achievements = new TemplatePart("part-1", "d.p26", null, TemplatePartKind.NARRATIVE,
+                ReportTemplateField.EVALUATION_SUMMARY, null, null, TemplateIfEmpty.HIDE, "Key Achievements", true,
+                List.of("d.p27"), null, true, false);
+        byte[] tagged = TemplateTagger.tag(sampled, new TemplateMapping("en", List.of(), List.of(achievements),
+                List.of(), List.of(), null, false, false));
+        DocxTemplateRenderer renderer = new DocxTemplateRenderer(Clock.systemUTC());
+
+        List<String> filled = textOf(renderer.render(tagged, TemplateFields.builder()
+                .fields("evaluation", TemplateFields.builder().text("summary", "Raised the bond").build()).build(),
+                DocxProperties.NONE).content());
+        List<String> empty = textOf(renderer.render(tagged, TemplateFields.builder().build(), DocxProperties.NONE)
+                .content());
+
+        assertThat(filled).contains("Key Achievements:", "Raised the bond").doesNotContain("Xxx;", "Xxx.");
+        assertThat(empty).doesNotContain("Key Achievements:", "Xxx;", "Xxx.");
+    }
+
+    @Test
+    @DisplayName("a row whose lines all go goes with them; the \"or\" between layouts goes with the one not kept")
+    void nothingIsLeftOfWhatGoes() {
+        byte[] sampled = SampledReportTemplate.docx();
+        TemplatePart hobby = new TemplatePart("part-1", "d.p34", "xxx", TemplatePartKind.VALUE,
+                ReportTemplateField.CUSTOM, "Hobby", "The candidate's hobbies, in a few words.", TemplateIfEmpty.BLANK,
+                "Hobby", true, List.of("d.p35"), null, true, false);
+        TemplateChoice courses = new TemplateChoice("choice-1", List.of(new TemplateChoiceOption("One line",
+                "d.p31", "d.p31"), new TemplateChoiceOption("A list", "d.p33", "d.p33")), 0, true, false);
+
+        byte[] tagged = TemplateTagger.tag(sampled, new TemplateMapping("en", List.of(), List.of(hobby), List.of(),
+                List.of(courses), null, false, false));
+
+        assertThat(textOf(tagged)).contains("Course: xxx").doesNotContain("or", "Course list: xxx");
+        assertThat(DocxOutline.of(DocxPackage.read(tagged)).rows()).filteredOn(row -> row.table().equals("d.t4"))
+                .hasSize(1);
+    }
+
+    @Test
+    @DisplayName("a repeat's last row that the removals empty is trimmed off it, so no blank row prints per item")
+    void aRepeatEndingOnRemovedLinesIsTrimmed() {
+        byte[] sampled = SampledReportTemplate.docx();
+        TemplatePart span = new TemplatePart("part-1", "d.p2", null, TemplatePartKind.VALUE,
+                ReportTemplateField.EMPLOYER_SPAN, null, null, TemplateIfEmpty.BLANK, "Dates", false, List.of(), null,
+                true, false);
+        TemplatePart name = new TemplatePart("part-2", "d.p3", null, TemplatePartKind.VALUE,
+                ReportTemplateField.EMPLOYER_NAME, null, null, TemplateIfEmpty.BLANK, "Company", false,
+                List.of("d.p4", "d.p5"), null, true, false);
+        TemplateMapping read = new TemplateMapping("en", List.of(), List.of(span, name), List.of(new TemplateRepeat(
+                "repeat-1", ReportTemplateField.CAREER, "d.t1.r1", "d.t1.r2", true)), List.of(), null, false, false);
+        TemplateFields candidate = TemplateFields.builder()
+                .fields("career", TemplateFields.builder().items("employers", List.of(
+                        TemplateFields.builder().text("name", "Harbourline").text("span", "2018 – Present").build(),
+                        TemplateFields.builder().text("name", "Cedarway").text("span", "2012 – 2018").build()))
+                        .build())
+                .build();
+
+        byte[] drawn = new DocxTemplateRenderer(Clock.systemUTC())
+                .render(TemplateTagger.tag(sampled, read), candidate, DocxProperties.NONE).content();
+
+        assertThat(textOf(drawn)).contains("Harbourline", "Cedarway").doesNotContain("2015 – 2018");
+        assertThat(DocxOutline.of(DocxPackage.read(drawn)).rows()).filteredOn(row -> row.table().equals("d.t1"))
+                .hasSize(3);
     }
 
     @Test

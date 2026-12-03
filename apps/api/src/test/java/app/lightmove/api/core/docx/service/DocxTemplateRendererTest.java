@@ -112,6 +112,20 @@ class DocxTemplateRendererTest {
     }
 
     @Test
+    @DisplayName("a row whose every cell its sections emptied goes, so no empty bordered row prints")
+    void aRowItsSectionsEmptiedGoes() {
+        byte[] template = TestDocx.withBody(table(row(p("{{#hobby}}{{hobby}}{{/hobby}}")), row(p("kept"))));
+
+        byte[] none = render(template, TemplateFields.builder().build());
+        byte[] one = render(template, TemplateFields.builder().text("hobby", "Sailing").build());
+
+        assertThat(TestDocx.part(none, DocxPackage.DOCUMENT).getElementsByTagNameNS(DocxXml.W, "tr").getLength())
+                .isEqualTo(1);
+        assertThat(paragraphs(none)).containsExactly("kept");
+        assertThat(paragraphs(one)).containsExactly("Sailing", "kept");
+    }
+
+    @Test
     @DisplayName("a cell whose paragraphs a section removed keeps one, as Word requires")
     void aCellNeverEndsEmpty() {
         byte[] template = TestDocx.withBody(table(row(p("Remit"), p("{{#remit}}{{remit}}{{/remit}}"))));

@@ -10,6 +10,7 @@ import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
 import app.lightmove.api.confidentialreport.model.TemplateLeftover;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
+import app.lightmove.api.confidentialreport.model.TemplateRepeat;
 import app.lightmove.api.core.docx.service.DocxOutline;
 import app.lightmove.api.core.docx.service.DocxPackage;
 import java.util.List;
@@ -22,13 +23,14 @@ class TemplateLeftoversTest {
     private final DocxOutline outline = DocxOutline.of(DocxPackage.read(SampledReportTemplate.docx()));
 
     @Test
-    @DisplayName("a placeholder or a contact no part fills is found, and the contact is never kept in its text")
+    @DisplayName("a placeholder, a sample date or a contact no part fills is found, the contact never kept in its text")
     void placeholdersAndContactsAreFound() {
         List<TemplateLeftover> found = TemplateLeftovers.of(outline, mappingOf(whole("d.p14",
                 ReportTemplateField.CONSULTANT_NAME)));
 
         assertThat(found).extracting(TemplateLeftover::paragraph).containsExactly("d.p3", "d.p5", "d.p7", "d.p9",
-                "d.p10", "d.p11", "d.p12", "d.p15", "d.p16", "d.p17");
+                "d.p10", "d.p11", "d.p12", "d.p15", "d.p16", "d.p17", "d.p22", "d.p24", "d.p26", "d.p27", "d.p30",
+                "d.p31", "d.p33", "d.p34", "d.p35");
         assertThat(found).filteredOn(leftover -> leftover.reason() == TemplateLeftoverReason.CONTACT)
                 .extracting(TemplateLeftover::paragraph).containsExactly("d.p15", "d.p16");
         assertThat(found).extracting(TemplateLeftover::text).noneMatch(text -> text.contains("jane.doe"))
@@ -46,6 +48,31 @@ class TemplateLeftoversTest {
                 .contains("d.p17");
         assertThat(TemplateLeftovers.of(outline, mappingOf(candidate, client)))
                 .extracting(TemplateLeftover::paragraph).doesNotContain("d.p17");
+    }
+
+    @Test
+    @DisplayName("a sample name the reading replaced in one place is left over wherever else it stands, a footer too")
+    void aSampleNameLeftElsewhereIsFound() {
+        TemplatePart consultant = new TemplatePart("part-1", "d.p14", "Jane Doe", TemplatePartKind.VALUE,
+                ReportTemplateField.CONSULTANT_NAME, null, null, TemplateIfEmpty.BLANK, "Consultant", false, List.of(),
+                null, true, false);
+
+        assertThat(TemplateLeftovers.of(outline, mappingOf(consultant))).extracting(TemplateLeftover::paragraph)
+                .contains("d.p19").doesNotContain("d.p14", "d.p18");
+        assertThat(TemplateLeftovers.of(outline, mappingOf(whole("d.p14", ReportTemplateField.CONSULTANT_NAME))))
+                .extracting(TemplateLeftover::paragraph).doesNotContain("d.p19");
+    }
+
+    @Test
+    @DisplayName("a bullet no part fills inside a repeated block is an example printed per item; outside one it is not")
+    void anUnfilledBulletInARepeatIsFound() {
+        TemplatePart years = whole("d.p36", ReportTemplateField.EMPLOYER_SPAN);
+        TemplateMapping repeated = new TemplateMapping("en", List.of(), List.of(years), List.of(new TemplateRepeat(
+                "repeat-1", ReportTemplateField.CAREER, "d.p36", "d.p37", true)), List.of(), null, false, false);
+
+        assertThat(TemplateLeftovers.of(outline, repeated)).extracting(TemplateLeftover::paragraph).contains("d.p37");
+        assertThat(TemplateLeftovers.of(outline, mappingOf(years))).extracting(TemplateLeftover::paragraph)
+                .doesNotContain("d.p37");
     }
 
     @Test

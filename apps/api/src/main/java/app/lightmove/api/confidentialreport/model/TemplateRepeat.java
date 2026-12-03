@@ -36,6 +36,10 @@ public record TemplateRepeat(String id, ReportTemplateField field, String from, 
         return sure || confirmed;
     }
 
+    public TemplateRepeat startingAt(String newFrom) {
+        return new TemplateRepeat(id, field, newFrom, to, sure, examplesFrom, examplesTo, keepExamples, confirmed);
+    }
+
     public TemplateRepeat withUnit(String newTo, @Nullable String newExamplesFrom, @Nullable String newExamplesTo) {
         return new TemplateRepeat(id, field, from, newTo, sure, newExamplesFrom, newExamplesTo, keepExamples,
                 confirmed);

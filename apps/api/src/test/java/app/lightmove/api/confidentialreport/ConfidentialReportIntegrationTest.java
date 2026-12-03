@@ -69,18 +69,18 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
             {"language":"en","sections":[{"title":"CANDIDATE REPORT","from":"d.p1"}],
              "parts":[
               {"paragraph":"d.p3","kind":"value","field":"candidate.name","asks":"Name","sure":true},
-              {"paragraph":"d.p13","kind":"value","field":"career.employers.span","asks":"Dates","sure":true},
-              {"paragraph":"d.p14","kind":"value","field":"career.employers.name","asks":"Company","sure":true},
-              {"paragraph":"d.p16","kind":"value","field":"career.employers.roles.title","asks":"Job title",
-               "sure":true},
               {"paragraph":"d.p15","kind":"narrative","field":"custom","label":"Reason for leaving",
                "instruction":"Why they left this role, in one line.","asks":"Reason for leaving","ifEmpty":"blank",
                "sure":true},
               {"paragraph":"d.p23","replace":"xxx","kind":"narrative","field":"custom","label":"Hobbies",
                "instruction":"The candidate's interests, in a few words.","asks":"Hobbies","ifEmpty":"blank",
                "sure":true}],
-             "repeats":[{"field":"career.employers","from":"d.t2.r1","to":"d.t2.r4","sure":true},
-                        {"field":"career.employers.roles","from":"d.t2.r2","to":"d.t2.r3","sure":true}]}""";
+             "repeats":[{"field":"career.employers","from":"d.t2.r1","to":"d.t2.r4","sure":true,"parts":[
+               {"paragraph":"d.p13","kind":"value","field":"career.employers.span","asks":"Dates","sure":true},
+               {"paragraph":"d.p14","kind":"value","field":"career.employers.name","asks":"Company","sure":true}]},
+                        {"field":"career.employers.roles","from":"d.t2.r2","to":"d.t2.r3","sure":true,"parts":[
+               {"paragraph":"d.p16","kind":"value","field":"career.employers.roles.title","asks":"Job title",
+                "sure":true}]}]}""";
     private static final String CV = """
             MARGOT ELLERY
             margot.ellery@mail.example · +971 50 123 4567

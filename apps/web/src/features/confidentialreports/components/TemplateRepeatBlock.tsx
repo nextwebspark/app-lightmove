@@ -9,7 +9,8 @@ type ExamplesMode = "remove" | "keep";
 
 /**
  * A block the template repeats once per item: whether the further examples it shows after the first stay in each
- * report, and a word from the admin where the reading was unsure of it or nothing inside it is filled.
+ * report, and a word from the admin where the reading was unsure of it. One with nothing filled inside cannot be
+ * confirmed: only reading the template again fills it.
  */
 export function TemplateRepeatBlock({
   repeat,
@@ -37,7 +38,7 @@ export function TemplateRepeatBlock({
     >
       <div className="text-body text-u-text">↻ {repeat.fieldLabel}</div>
       {line && <p className="mt-1 text-note text-u-text2">{line}</p>}
-      {repeat.examples > 0 && (
+      {repeat.filled && repeat.examples > 0 && (
         <div
           role="radiogroup"
           aria-label={`The examples after the first in ${repeat.fieldLabel}`}
@@ -48,7 +49,7 @@ export function TemplateRepeatBlock({
           <ExamplesOption mode="keep" chosen={mode} disabled={pending} onPick={pick} title="Keep them in each report" />
         </div>
       )}
-      {repeat.flagged && (
+      {repeat.flagged && repeat.filled && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <TemplatePill tone="inferred">AI unsure · confirm</TemplatePill>
           <span className="min-w-0 flex-1 text-note text-u-text2">

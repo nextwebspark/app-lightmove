@@ -131,6 +131,18 @@ public final class DocxOutline {
         return -1;
     }
 
+    /** Takes the highlighter off the runs holding a tag: a template marks what is to be filled, a report never. */
+    public void unhighlightTags(String paragraphId) {
+        for (Element paragraph : copiesOf(paragraphId)) {
+            ownTexts(paragraph).stream()
+                    .filter(text -> text.getTextContent().contains("{{") || text.getTextContent().contains("}}"))
+                    .map(text -> (Element) text.getParentNode())
+                    .flatMap(run -> DocxXml.children(run, DocxXml.W, "rPr").stream())
+                    .flatMap(properties -> DocxXml.children(properties, DocxXml.W, "highlight").stream())
+                    .forEach(highlight -> highlight.getParentNode().removeChild(highlight));
+        }
+    }
+
     public void prepend(String paragraphId, String text) {
         for (Element paragraph : copiesOf(paragraphId)) {
             List<Element> texts = ownTexts(paragraph);
@@ -171,6 +183,12 @@ public final class DocxOutline {
             }
         }
         throw new IllegalArgumentException(toParagraph + " comes before " + fromParagraph);
+    }
+
+    /** Whether a row's cells hold a table of their own. */
+    public boolean nestsTables(String rowId) {
+        Element row = rowById.get(rowId);
+        return row != null && !DocxXml.descendants(row, DocxXml.W, "tbl").isEmpty();
     }
 
     public void removeRow(String rowId) {

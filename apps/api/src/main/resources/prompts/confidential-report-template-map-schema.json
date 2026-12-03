@@ -43,9 +43,29 @@
           "from": { "type": ["string", "null"] },
           "to": { "type": ["string", "null"] },
           "examplesTo": { "type": ["string", "null"] },
-          "sure": { "type": ["boolean", "null"] }
+          "sure": { "type": ["boolean", "null"] },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "paragraph": { "type": ["string", "null"] },
+                "replace": { "type": ["string", "null"] },
+                "kind": { "type": "string", "enum": ["value", "list", "narrative", "image", "static", "unsupported"] },
+                "field": { "type": ["string", "null"] },
+                "label": { "type": ["string", "null"] },
+                "instruction": { "type": ["string", "null"] },
+                "asks": { "type": ["string", "null"] },
+                "guidance": { "type": ["boolean", "null"] },
+                "ifEmpty": { "type": ["string", "null"] },
+                "drops": { "type": "array", "items": { "type": "string" } },
+                "sure": { "type": ["boolean", "null"] }
+              },
+              "required": ["paragraph", "kind", "field"]
+            }
+          }
         },
-        "required": ["field", "from", "to"]
+        "required": ["field", "from", "to", "parts"]
       }
     },
     "choices": {

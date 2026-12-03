@@ -81,7 +81,7 @@ public class ReportTemplateReview {
         boolean sensitive = field != null && field.sensitive();
         TemplatePart changed = part.filledWith(kind, field, sensitive ? null : label, sensitive ? null : instruction,
                 ifEmpty);
-        TemplateMapping next = mapping.withParts(parts -> replaced(parts, changed));
+        TemplateMapping next = withEmptyRepeatsFlagged(mapping.withParts(parts -> replaced(parts, changed)), outline);
         boolean retag = !mapping.taggedByHand() && (kind != part.kind() || field != part.field()
                 || ifEmpty != part.ifEmpty() || (field == ReportTemplateField.CUSTOM
                 && !Objects.equals(label, part.label())));
@@ -123,12 +123,31 @@ public class ReportTemplateReview {
         TemplateMapping mapping = read.getMapping();
         TemplateRepeat repeat = mapping.repeats().stream().filter(each -> each.id().equals(repeatId)).findFirst()
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        byte[] original = files.read(read.getOriginalStorageKey());
+        if (!filledInside(repeat, mapping, TemplateRanges.of(ReportTemplateFiles.outlineOf(original)))) {
+            throw ApiException.userFacing(ErrorCode.VALIDATION_FAILED,
+                    "Nothing inside this block is filled, so each item would print the template's example. Read the "
+                            + "template again and say what the AI missed");
+        }
         TemplateRepeat changed = repeat.confirmedKeeping(request.keepExamples());
         List<TemplateRepeat> repeats = mapping.repeats().stream()
                 .map(each -> each.id().equals(repeatId) ? changed : each)
                 .toList();
         return kept(read, mapping.withRepeats(repeats), changed.removesExamples() != repeat.removesExamples()
-                ? files.read(read.getOriginalStorageKey()) : null);
+                ? original : null);
+    }
+
+    /** A repeat whose last filled part a change took waits for the admin again, as the reading left it. */
+    private static TemplateMapping withEmptyRepeatsFlagged(TemplateMapping mapping, DocxOutline outline) {
+        TemplateRanges ranges = TemplateRanges.of(outline);
+        return mapping.withRepeats(mapping.repeats().stream()
+                .map(repeat -> filledInside(repeat, mapping, ranges) ? repeat : repeat.flagged())
+                .toList());
+    }
+
+    private static boolean filledInside(TemplateRepeat repeat, TemplateMapping mapping, TemplateRanges ranges) {
+        return mapping.parts().stream().filter(TemplatePart::fills)
+                .anyMatch(part -> ranges.contains(repeat.from(), repeat.to(), part.paragraph()));
     }
 
     /** Keeps or removes the template's leftover text, paragraph by paragraph. */
