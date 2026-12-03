@@ -186,12 +186,12 @@ jobs:
         if: vars.PDF_CONVERTER_ENABLED == 'true'
         env:
           VERSION: ${{ inputs.ref }}
-          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+          AR_PROJECT: ${{ vars.AR_PROJECT || vars.GCP_PROJECT }}
           GCP_RUNTIME_SA: ${{ vars.GCP_RUNTIME_SA }}
           CONVERTER_SA: ${{ vars.GCP_PDF_CONVERTER_SA || format('pdf-converter@{0}.iam.gserviceaccount.com', vars.GCP_PROJECT) }}
         run: |
           SHA="$(git rev-parse HEAD)"
-          BASE="${REGION}-docker.pkg.dev/${GCP_PROJECT}/${AR_REPO}/${PDF_CONVERTER_SERVICE}"
+          BASE="${REGION}-docker.pkg.dev/${AR_PROJECT}/${AR_REPO}/${PDF_CONVERTER_SERVICE}"
           docker build -t "${BASE}:${VERSION}" -t "${BASE}:${SHA}" ops/pdf-converter
           docker push "${BASE}:${VERSION}"
           docker push "${BASE}:${SHA}"
@@ -698,12 +698,15 @@ jobs:
           #
           # DATA_PROTECTION_ENABLED offers the suppression list, erasure, restriction and the retention review (#917).
           # Turn it on with SUPPRESSION_LIST_ENABLED: without the keyset, an erasure that suppresses is refused.
+          #
+          # --no-invoker-iam-check, not --allow-unauthenticated: the uncava.com org's domain-restricted sharing
+          # refuses an allUsers binding, and gcloud only warns, so the service deployed and answered every caller 403.
           gcloud run deploy "$SERVICE" \
             --image "$IMAGE" \
             --region "$REGION" \
             --update-labels "release=${VERSION//./-}" \
             --service-account "${GCP_RUNTIME_SA}" \
-            --allow-unauthenticated \
+            --no-invoker-iam-check \
             --max-instances 3 \
             --cpu 1 --memory 1Gi --cpu-boost \
             --concurrency 200 \
