@@ -14,7 +14,7 @@ on:
       target:
         description: legacy or eu — which stack the release is deployed to.
         required: false
-        default: legacy
+        default: eu
         type: string
 
   workflow_dispatch:
@@ -26,7 +26,7 @@ on:
       target:
         description: Which stack to deploy to. eu reads its settings from the `eu` environment's variables.
         required: false
-        default: legacy
+        default: eu
         type: choice
         options:
           - legacy
