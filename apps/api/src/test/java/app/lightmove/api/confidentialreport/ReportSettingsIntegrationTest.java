@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.RequestBuilder;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Standard's branding (V271): read by any staff member, changed by an admin alone, its print logo kept in the bucket
+ * Standard's branding (V272): read by any staff member, changed by an admin alone, its print logo kept in the bucket
  * and its old file deleted when replaced, and previewed on a fictional candidate as Word or PDF.
  */
 @IntegrationTest

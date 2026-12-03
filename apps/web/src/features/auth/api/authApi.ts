@@ -95,6 +95,11 @@ export function acceptTerms(version: string): Promise<User> {
   return request<User>("/auth/me/terms-acceptance", { method: "POST", body: { version } });
 }
 
+/** The DPA sheet's tick (#1332): an admin accepts the version it showed for the workspace. */
+export function acceptDpa(version: string): Promise<User> {
+  return request<User>("/workspace/dpa-acceptance", { method: "POST", body: { version } });
+}
+
 export async function logout(): Promise<void> {
   await request<void>("/auth/logout", { method: "POST", withCsrf: true });
   setAccessToken(null);

@@ -62,6 +62,9 @@ describe("PrivacyLinkPage", () => {
     expect(within(held).getByText("LinkedIn profile")).toBeInTheDocument();
     expect(screen.getByText("Your public professional profile.")).toBeInTheDocument();
     expect(screen.getAllByText(/Meridian Search Partners FZ-LLC/).length).toBeGreaterThan(0);
+    // #1481 (C4): how AI is used, and that a person decides.
+    expect(screen.getByRole("heading", { name: "How we use AI" })).toBeInTheDocument();
+    expect(screen.getByText(/no decision about you is made by AI alone/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Don't contact me again/ }));
     expect(screen.getByRole("heading", { name: "Stop all contact from us?" })).toBeInTheDocument();

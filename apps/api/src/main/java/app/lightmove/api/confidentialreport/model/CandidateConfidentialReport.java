@@ -21,7 +21,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
-/** The latest confidential report on one person for one position (V272); the worker claims it in SQL. */
+/** The latest confidential report on one person for one position (V273); the worker claims it in SQL. */
 @Entity
 @Table(name = "app_lm_confidential_report")
 @Getter

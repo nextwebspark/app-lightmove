@@ -18,7 +18,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
-/** A workspace's own report template (V275): its name, whether it is published, and its current file. */
+/** A workspace's own report template (V276): its name, whether it is published, and its current file. */
 @Entity
 @Table(name = "app_lm_report_template")
 @Getter

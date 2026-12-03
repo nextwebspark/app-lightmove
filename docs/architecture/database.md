@@ -657,14 +657,14 @@ answer workspace ids (the console's read and the retry pass's walk), `app_lm_cou
 counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
 `SUPER_ADMIN`.
 
-V276 lets a confidential report be written in an uploaded template (docs/confidential-reports.md, "Reports in an
+V277 lets a confidential report be written in an uploaded template (docs/confidential-reports.md, "Reports in an
 uploaded template"): `app_lm_confidential_report.template` allows `UPLOADED`, `template_version_id` pins the version
 it started in (SET NULL, so a deleted template leaves the draft and Create refuses), indexed where set, and
 `ai_wrote_template_parts` (default false) is the subject access export's third AI use.
 
-V275 is the uploaded report templates (docs/confidential-reports.md, "Uploaded templates"):
+V276 is the uploaded report templates (docs/confidential-reports.md, "Uploaded templates"):
 `app_lm_report_template` (workspace, name ≤ 120, `status` DRAFT · READY, `language`, `default_attachments` jsonb as
-V273's, `current_version_id` (SET NULL), `created_by` (SET NULL)) and `app_lm_report_template_version` (workspace,
+V274's, `current_version_id` (SET NULL), `created_by` (SET NULL)) and `app_lm_report_template_version` (workspace,
 template (cascade), `version_no` unique per template, file name, size, sha256, `original_storage_key` (the cleaned
 upload), `tagged_storage_key`, `tagged_by_hand`, `read_status` QUEUED · READING · READ · FAILED with `read_failure`,
 `hint`, `outline` jsonb (paragraph order), `mapping` jsonb (`TemplateMapping`), `font_warnings`, `requested_by`, and the
@@ -672,13 +672,13 @@ worker's claim columns; READ requires a tagged copy and a mapping, CHECK). Force
 `ws/{workspace}/report-templates/`. `app_lm_report_settings.default_template_id` (SET NULL) is the template new reports
 start in. `app_lm_workspaces_with_report_templates_due(stale_before)` is the reading worker's walk.
 
-V274 lets a created confidential report hold no draft (`app_lm_confidential_report_draft_chk` now allows `CREATED`
+V275 lets a created confidential report hold no draft (`app_lm_confidential_report_draft_chk` now allows `CREATED`
 with a null `draft`), adds `draft_changed_at` (backfilled from `updated_at`, then set by every write the application
 makes, never by a foreign key a deletion clears) and indexes `(workspace_id, draft_changed_at)` where `REVIEW` or
 `FAILED`: a draft unchanged for 30 days expires (`ConfidentialReportDraftExpiry`), going with its row where none was
 ever created, alone where one was.
 
-V273 adds the documents a confidential report's PDF carries after its last page (docs/confidential-reports.md,
+V274 adds the documents a confidential report's PDF carries after its last page (docs/confidential-reports.md,
 "Attachments"): `app_lm_report_settings.default_attachments` (jsonb array of `PersonDocumentCategory` names, default
 `["CV"]`, CHECK: an array within CV · COVER_LETTER · REFERENCE · CERTIFICATE · ASSESSMENT · OTHER), the categories a new
 draft ticks; and `app_lm_confidential_report.attachments` (jsonb array, default `[]`, CHECK), the versions pinned at
@@ -686,7 +686,7 @@ Create as `{documentId, versionId, fileName}`, kept through a new draft until th
 version deleted since is read as gone, and its file name still names it. The draft's own choice is
 `draft.attachments`, document ids in order.
 
-V272 is `app_lm_confidential_report` (docs/confidential-reports.md): the latest confidential report on one person for
+V273 is `app_lm_confidential_report` (docs/confidential-reports.md): the latest confidential report on one person for
 one position (unique `project_id, person_id`; `workspace_id`, `project_id`, `person_id`, `candidate_id` cascade). `template`
 (`STANDARD`), `cv_version_id` (the CV the draft read, `SET NULL`), `status` (`QUEUED` · `RUNNING` · `REVIEW` · `CREATED` ·
 `FAILED`) with `failure` (`CV_UNREADABLE` · `AI_UNAVAILABLE` · `PROCESSING_RESTRICTED` · `STOPPED_UNEXPECTEDLY`, only when
@@ -701,7 +701,7 @@ on `(workspace_id, created_at)` where queued or running for the claim. Forced RL
 `app_lm_workspaces_with_confidential_reports_due(stale_before)` is the worker's walk (`SECURITY DEFINER`, ids out).
 `app_lm_person_document.category` gains `CONFIDENTIAL_REPORT`.
 
-V271 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
+V272 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
 confidential report template. One row per workspace (`workspace_id` unique, cascade), written on the first save and
 absent before it, which reads as the defaults: `accent_colour` (`#RRGGBB`, upper case, CHECK; default `#1F2A37`),
 `show_credit_line` (default true), and a print logo as `print_logo_storage_key` (under `ws/{workspace}/report-settings/`),
@@ -1025,3 +1025,7 @@ V269 dates every consent for a position (#1475) that was given before its positi
 V270 is a firm's own wording for a privacy email (#1477): `app_lm_workspace_privacy_email_template` (workspace, `kind`
 `CONSENT_RENEWAL`, subject ≤ 200, body ≤ 4,000, who last edited it), unique per workspace and kind, under forced RLS.
 No row is Uncava's default wording; the frame around the words is never stored.
+
+V271 is the admin's contact lookup switch (#1480): `app_lm_workspace.contact_lookup_enabled`, `NOT NULL DEFAULT true`
+for every workspace. A jurisdiction on `lightmove.data-protection.contact-lookup-blocked-jurisdictions` reads as off
+whatever it says, applied when it is read, so the column never records the deployment's rule.

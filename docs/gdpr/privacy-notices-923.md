@@ -54,8 +54,8 @@ admin picks `CONSENT` or `CONTRACT`).
   or the workspace's daily cap reached (`lightmove.data-protection.privacy-notices-per-day`, 500).
 - **The email** goes through Uncava's own sender (Resend), shown as "{firm} via Uncava" from `EMAIL_PRIVACY_FROM` (#1493; blank, so `EMAIL_FROM`), with
   `reply_to` the firm's privacy contact. It names the firm as controller, where the details came from
-  (`PrivacyNoticeWording`, by the person's first door), the basis, the firm's notice link, and a button to the person's
-  page. It is sent after the transaction commits, off the request thread (`PrivacyNoticeMailer`, an `@Async`
+  (`PrivacyNoticeWording`, by the person's first door), the basis, how AI is used (#1481, below), the firm's notice
+  link, and a button to the person's page. It is sent after the transaction commits, off the request thread (`PrivacyNoticeMailer`, an `@Async`
   after-commit listener of `PrivacyNoticesQueued`), so a bulk send of 500 answers without waiting on the provider.
 - **The record:** a row in `app_lm_person_privacy_link` (the link's token stored as SHA-256 only, valid 30 days, who sent
   it), `privacy_notified_at` set with `PRIVACY_EMAIL`, a `PRIVACY_NOTICE_SENT` line and a `PERSON_PRIVACY_NOTICE_SENT`
@@ -140,6 +140,17 @@ Stop emails from us". With the firm's details not yet set it reads "We hold …"
   the team's own flag as before. All three doors' timeline lines are the person's, read under Contacts on every
   position.
 - Off with `DATA_PROTECTION_ENABLED`: no footer, no headers, no link minted.
+
+## How AI is used (#1481, C4)
+
+DIFC Regulation 10 asks that a notice say AI processes the person's data, and why. One sentence,
+`common/constant/AiDisclosure.SENTENCE`, says it in every privacy email (a paragraph of its own before the button in the
+notice, the consent request, the share request, the renewal and the confirmation) and under **How we use AI** on
+`/privacy/:token`; the SPA's previews read the same words from `privacy/lib/aiDisclosure.ts`, which
+`aiDisclosure.test.ts` holds to the server's. It claims only what the C5 controls make true:
+AI drafts, a person reviews everything it drafts, and no decision is made by AI alone (`dpia.md`, UAE addendum).
+`ConsentWording.VERSION` moved to `2026-12-02`, so answers given from now record the new wording. The outreach footer
+stays one sentence and links the notice, which carries the line. **Draft wording: counsel reviews it** (C4).
 
 ## Uncava's own notice to executives (#1490)
 

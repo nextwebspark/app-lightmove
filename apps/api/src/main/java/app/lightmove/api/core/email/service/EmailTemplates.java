@@ -3,6 +3,7 @@ package app.lightmove.api.core.email.service;
 import static app.lightmove.api.core.email.render.EmailPhrase.plain;
 import static app.lightmove.api.core.email.render.EmailPhrase.strong;
 
+import app.lightmove.api.common.constant.AiDisclosure;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
@@ -412,6 +413,7 @@ public class EmailTemplates {
                                 + "roles, on the basis of %s.",
                         strong(firm), plain(sourcePhrase), plain(basisPhrase)),
                 EmailParagraph.of("You can object, ask for a copy of what we hold, or ask us to delete it at any time."),
+                aiDisclosure(),
                 new EmailAction("See what we hold and your choices", pageLink),
                 EmailNote.of("Our full privacy notice is at %s. Questions go to %s, or reply to this email.",
                         plain(noticeUrl), plain(replyTo))), firm, replyTo);
@@ -432,6 +434,7 @@ public class EmailTemplates {
         asking.forEach(ask -> blocks.add(EmailParagraph.of("• %s", plain(ask))));
         blocks.add(EmailParagraph.of("Each is a separate choice, and you can say no to any of them. If you don't "
                 + "answer, nothing changes."));
+        blocks.add(aiDisclosure());
         blocks.add(new EmailAction("Choose your answers", pageLink));
         blocks.add(consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo));
         return renderer.renderPrivacyMail(recipient, "%s would like your permission".formatted(firm),
@@ -459,6 +462,7 @@ public class EmailTemplates {
                         EmailParagraph.of("We think your experience fits, and we'd like your permission to share your "
                                 + "profile with %s. It's your choice. If you don't answer, nothing changes.",
                                 plain(shareWith)),
+                        aiDisclosure(),
                         new EmailAction("Choose your answer", pageLink),
                         consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo))),
                 firm, replyTo);
@@ -473,6 +477,7 @@ public class EmailTemplates {
                 blocks.add(EmailParagraph.of("%s", plain(paragraph.strip().replaceAll("\\s*\\R\\s*", " "))));
             }
         }
+        blocks.add(aiDisclosure());
         blocks.add(new EmailAction("Choose your answer", pageLink));
         blocks.add(consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo));
         return renderer.renderPrivacyMail(recipient, subject, new EmailContent("Your permission", blocks), firm, replyTo);
@@ -490,6 +495,7 @@ public class EmailTemplates {
         blocks.add(EmailParagraph.of("Thank you. On %s %s recorded your answers:", plain(recordedOn), plain(firm)));
         answerLines.forEach(line -> blocks.add(EmailParagraph.of("• %s", plain(line))));
         blocks.add(EmailParagraph.of("You can change your mind at any time, and withdrawing is as easy as agreeing."));
+        blocks.add(aiDisclosure());
         if (manageLink != null) {
             blocks.add(new EmailAction("Manage your consents", manageLink));
             blocks.add(consentCloseOf("This link works until %s. Keep this email so you can use it."
@@ -503,6 +509,11 @@ public class EmailTemplates {
 
     private static EmailParagraph greetingOf(String recipientName) {
         return EmailParagraph.of("Dear %s,", plain(firstName(recipientName)));
+    }
+
+    /** C4 (#1481): a paragraph of its own in every privacy email, never the firm's to edit. */
+    private static EmailParagraph aiDisclosure() {
+        return EmailParagraph.of("%s", plain(AiDisclosure.SENTENCE));
     }
 
     private static EmailNote consentCloseOf(String validity, String noticeUrl, String replyTo) {
