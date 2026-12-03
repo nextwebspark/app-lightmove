@@ -6,6 +6,7 @@ import app.lightmove.api.confidentialreport.dto.ReportTemplateResponse;
 import app.lightmove.api.confidentialreport.dto.ReportTemplateSummaryResponse;
 import app.lightmove.api.confidentialreport.dto.TemplateChoiceResponse;
 import app.lightmove.api.confidentialreport.dto.TemplateFieldResponse;
+import app.lightmove.api.confidentialreport.dto.TemplateLeftoverResponse;
 import app.lightmove.api.confidentialreport.dto.TemplatePartResponse;
 import app.lightmove.api.confidentialreport.dto.TemplateRatingResponse;
 import app.lightmove.api.confidentialreport.dto.TemplateRepeatResponse;
@@ -61,7 +62,8 @@ final class ReportTemplateViews {
                 version.isTaggedByHand(), mapping != null && mapping.standardTags(), version.getFontWarnings(),
                 template.attachedByDefault().stream().map(ApiValueEnum::value).toList(),
                 mapping == null ? 0 : mapping.filled(), mapping == null ? 0 : mapping.unconfirmed(), sections,
-                mapping == null || mapping.rating() == null ? null : ratingOf(mapping.rating()), fields(),
+                mapping == null || mapping.rating() == null ? null : ratingOf(mapping.rating()),
+                mapping == null ? List.of() : leftoversOf(mapping, version.getOutline()), fields(),
                 version.getUpdatedAt());
     }
 
@@ -85,8 +87,7 @@ final class ReportTemplateViews {
         }
         for (TemplateRepeat repeat : mapping.repeats()) {
             groups.get(sectionOf(repeat.from(), mapping.sections(), outline)).repeats
-                    .add(new TemplateRepeatResponse(repeat.id(), repeat.field().value(), repeat.field().label(),
-                            repeat.overRows()));
+                    .add(repeatOf(repeat, mapping, ranges));
         }
         for (TemplateChoice choice : mapping.choices()) {
             groups.get(sectionOf(choice.options().getFirst().from(), mapping.sections(), outline)).choices
@@ -130,6 +131,30 @@ final class ReportTemplateViews {
                 field == null ? null : field.value(), field == null ? null : field.label(), part.label(),
                 part.instruction(), part.ifEmpty().value(), part.guidance(), field != null && field.sensitive(),
                 within, outline.pictures().contains(part.paragraph()), !part.settled(), part.confirmed());
+    }
+
+    private static TemplateRepeatResponse repeatOf(TemplateRepeat repeat, TemplateMapping mapping,
+                                                   TemplateRanges ranges) {
+        int examples = 0;
+        if (repeat.hasExamples()) {
+            int unit = repeat.overRows() ? ranges.rowsBetween(repeat.from(), repeat.to()).size()
+                    : ranges.paragraphsOf(repeat.from(), repeat.to()).size();
+            int all = repeat.overRows() ? ranges.rowsBetween(repeat.examplesFrom(), repeat.examplesTo()).size()
+                    : ranges.paragraphsOf(repeat.examplesFrom(), repeat.examplesTo()).size();
+            examples = Math.max(1, Math.round((float) all / Math.max(unit, 1)));
+        }
+        boolean filled = mapping.parts().stream().filter(TemplatePart::fills)
+                .anyMatch(part -> ranges.contains(repeat.from(), repeat.to(), part.paragraph()));
+        return new TemplateRepeatResponse(repeat.id(), repeat.field().value(), repeat.field().label(),
+                repeat.overRows(), examples, repeat.keepExamples(), filled, !repeat.settled(), repeat.confirmed());
+    }
+
+    private static List<TemplateLeftoverResponse> leftoversOf(TemplateMapping mapping, TemplateOutline outline) {
+        return mapping.leftovers().stream()
+                .map(leftover -> new TemplateLeftoverResponse(leftover.paragraph(),
+                        sectionOf(leftover.paragraph(), mapping.sections(), outline), leftover.text(),
+                        leftover.reason().value(), leftover.decision() == null ? null : leftover.decision().value()))
+                .toList();
     }
 
     private static TemplateRatingResponse ratingOf(TemplateRating rating) {

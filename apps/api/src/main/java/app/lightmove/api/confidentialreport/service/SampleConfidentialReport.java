@@ -35,7 +35,7 @@ final class SampleConfidentialReport {
                         new ReportFact("Languages", "English, Arabic"),
                         new ReportFact("Contact", "alex.morgan@example.com · +971 50 000 0000"),
                         new ReportFact("Notice period", "3 months"),
-                        new ReportFact("Availability", "From January 2027"),
+                        new ReportFact("Available from", "From January 2027"),
                         new ReportFact("Mobility", "Open to relocating within the region")),
                 new ReportPackage("AED", 1_450_000L, 580_000L, 560_000L, 1_010_000L, 1_700_000L, 4_000_000L,
                         "Figures as the candidate stated them to the consultant, before tax."),

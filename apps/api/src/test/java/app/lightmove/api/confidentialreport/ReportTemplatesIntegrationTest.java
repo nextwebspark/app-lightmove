@@ -92,7 +92,11 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
         JsonNode read = awaitRead(id);
 
         assertThat(read.get("readStatus").asText()).isEqualTo("read");
-        assertThat(read.get("unconfirmed").asLong()).isEqualTo(3);
+        assertThat(read.get("unconfirmed").asLong()).as("two parts, the rating and the example \"Job title\"")
+                .isEqualTo(4);
+        assertThat(read.at("/leftovers/0/text").asText()).isEqualTo("Job title");
+        assertThat(read.at("/leftovers/0/reason").asText()).isEqualTo("placeholder");
+        assertThat(read.at("/leftovers/0/decision").isNull()).isTrue();
         assertThat(read.at("/sections").valueStream().map(section -> section.get("title").asText()))
                 .contains("CANDIDATE REPORT", "CAREER", "MOTIVATION");
         assertThat(model.prompts().getFirst().getUserMessage().getText()).contains("d.p3").contains("candidate.name");
@@ -114,11 +118,22 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
                                 {"version":%d,"bands":[3,5,7,9],"examples":true}
                                 """.formatted(hobbies.get("version").asLong())))
                 .andExpect(status().isOk()).andReturn());
-        assertThat(rated.get("unconfirmed").asLong()).isZero();
+        assertThat(rated.get("unconfirmed").asLong()).as("the leftover waits").isEqualTo(1);
+        assertThat(codeOf(postTo(id, "/publish", versionBody(rated)).andExpect(status().isConflict()).andReturn()))
+                .isEqualTo("REPORT_TEMPLATE_NOT_READY");
+        JsonNode decided = body(mvc.perform(put(TEMPLATES + "/" + id + "/leftovers").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":%d,\"paragraphs\":[\"%s\"],\"decision\":\"remove\"}".formatted(
+                                rated.get("version").asLong(), rated.at("/leftovers/0/paragraph").asText())))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(decided.get("unconfirmed").asLong()).isZero();
+        assertThat(decided.at("/leftovers/0/decision").asText()).isEqualTo("remove");
         assertThat(documentXmlOf(TEMPLATES + "/" + id + "/tagged")).contains("{{custom.interests}}")
-                .contains("{{candidate.name}}").contains("{{#career.employers}}").doesNotContain("Firstname");
+                .contains("{{candidate.name}}").contains("{{#career.employers}}").doesNotContain("Firstname")
+                .doesNotContain("Job title");
 
-        JsonNode published = body(postTo(id, "/publish", versionBody(rated)).andExpect(status().isOk()).andReturn());
+        JsonNode published = body(postTo(id, "/publish", versionBody(decided)).andExpect(status().isOk())
+                .andReturn());
         assertThat(published.get("status").asText()).isEqualTo("ready");
         mvc.perform(put(TEMPLATES + "/default").header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"templateId\":\"" + id + "\"}"))
@@ -151,7 +166,12 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
                         .content("{\"version\":%d,\"bands\":[2,4,6,8],\"examples\":true}"
                                 .formatted(confirmed.get("version").asLong())))
                 .andExpect(status().isOk()).andReturn());
-        postTo(id, "/publish", versionBody(rated)).andExpect(status().isOk());
+        JsonNode kept = body(mvc.perform(put(TEMPLATES + "/" + id + "/leftovers").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":%d,\"paragraphs\":[\"%s\"],\"decision\":\"keep\"}".formatted(
+                                rated.get("version").asLong(), rated.at("/leftovers/0/paragraph").asText())))
+                .andExpect(status().isOk()).andReturn());
+        postTo(id, "/publish", versionBody(kept)).andExpect(status().isOk());
         mvc.perform(put(TEMPLATES + "/default").header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"templateId\":\"" + id + "\"}"))
                 .andExpect(status().isNoContent());
@@ -167,15 +187,17 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
         });
 
         JsonNode again = body(postTo(id, "/read-again", "{\"version\":%d,\"hint\":\"The table is the career\"}"
-                .formatted(rated.get("version").asLong())).andExpect(status().isOk()).andReturn());
+                .formatted(kept.get("version").asLong())).andExpect(status().isOk()).andReturn());
         assertThat(again.get("status").asText()).isEqualTo("draft");
         assertThat(list().get(0).get("isDefault").asBoolean()).isFalse();
         JsonNode reread = awaitRead(id);
 
         assertThat(whileRead.get()).isEqualTo("REPORT_TEMPLATE_BEING_READ");
         assertThat(model.prompts().getLast().getUserMessage().getText()).contains("The table is the career");
-        assertThat(reread.get("unconfirmed").asLong()).as("the rating is the reading's again; the parts are kept")
+        assertThat(reread.get("unconfirmed").asLong())
+                .as("the rating is the reading's again; the parts and the word on the leftover are kept")
                 .isEqualTo(1);
+        assertThat(reread.at("/leftovers/0/decision").asText()).isEqualTo("keep");
     }
 
     @Test
@@ -222,7 +244,7 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("each part says the repeats it sits in, and a field of a repeat outside it cannot be confirmed")
+    @DisplayName("each part says the repeats it sits in, and a field of a repeat outside it is never kept or given")
     void aPartKnowsWhereItSits() throws Exception {
         firm("Placing Firm");
         model.answerWhenSystemContains(MAP_PROMPT, READING.replace(
@@ -238,8 +260,54 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
         assertThat(partNamed(read, "Name").get("picture").asBoolean()).isFalse();
         JsonNode misplaced = partNamed(read, "Location");
         assertThat(misplaced.get("flagged").asBoolean()).isTrue();
-        assertThat(codeOf(postTo(read.get("id").asText(), "/parts/" + misplaced.get("id").asText() + "/confirm",
-                versionBody(read)).andExpect(status().isBadRequest()).andReturn())).isEqualTo("VALIDATION_FAILED");
+        assertThat(misplaced.get("kind").asText()).isEqualTo("unsupported");
+        assertThat(misplaced.get("field").isNull()).isTrue();
+        assertThat(codeOf(mvc.perform(put(TEMPLATES + "/" + read.get("id").asText() + "/parts/"
+                                + misplaced.get("id").asText()).header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":%d,"kind":"value","field":"career.employers.name","ifEmpty":"blank"}
+                                """.formatted(read.get("version").asLong())))
+                .andExpect(status().isBadRequest()).andReturn())).isEqualTo("VALIDATION_FAILED");
+    }
+
+    @Test
+    @DisplayName("an admin names the rating's levels, and keeps a repeated block as read")
+    void levelsAreNamedAndARepeatConfirmed() throws Exception {
+        firm("Naming Firm");
+        model.answerWhenSystemContains(MAP_PROMPT, READING.replace("\"to\":\"d.t2.r4\",\"sure\":true",
+                "\"to\":\"d.t2.r4\",\"sure\":false"));
+        String id = body(upload(fictionalTemplate(), null).andExpect(status().isCreated()).andReturn())
+                .get("id").asText();
+        JsonNode read = awaitRead(id);
+        JsonNode repeat = careerRepeatOf(read);
+        assertThat(repeat.get("flagged").asBoolean()).isTrue();
+
+        JsonNode kept = body(mvc.perform(put(TEMPLATES + "/" + id + "/repeats/" + repeat.get("id").asText())
+                        .header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":%d,\"keepExamples\":false}".formatted(read.get("version").asLong())))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(careerRepeatOf(kept).get("flagged").asBoolean()).isFalse();
+        assertThat(careerRepeatOf(kept).get("confirmed").asBoolean()).isTrue();
+
+        String rating = "{\"version\":%d,\"levels\":%s,\"bands\":[2,4,6,8],\"examples\":true}";
+        assertThat(codeOf(mvc.perform(put(TEMPLATES + "/" + id + "/rating").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(rating.formatted(kept.get("version").asLong(), "[\"\",\"\",\"\",\"\",\"\"]")))
+                .andExpect(status().isBadRequest()).andReturn())).isEqualTo("VALIDATION_FAILED");
+        assertThat(codeOf(mvc.perform(put(TEMPLATES + "/" + id + "/rating").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(rating.formatted(kept.get("version").asLong(), "[\"Low\",\"High\"]")))
+                .andExpect(status().isBadRequest()).andReturn())).as("one level a marked column")
+                .isEqualTo("VALIDATION_FAILED");
+        JsonNode named = body(mvc.perform(put(TEMPLATES + "/" + id + "/rating").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(rating.formatted(kept.get("version").asLong(),
+                                "[\"Basic\",\"Developing\",\"Proficient\",\"Strong\",\"Exceptional\"]")))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(named.at("/rating/levels").toString())
+                .isEqualTo("[\"Basic\",\"Developing\",\"Proficient\",\"Strong\",\"Exceptional\"]");
+        assertThat(named.at("/rating/flagged").asBoolean()).isFalse();
     }
 
     @Test
@@ -346,6 +414,17 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
             }
         }
         throw new AssertionError("no part asking " + asks);
+    }
+
+    private static JsonNode careerRepeatOf(JsonNode template) {
+        for (JsonNode section : template.get("sections")) {
+            for (JsonNode repeat : section.get("repeats")) {
+                if (repeat.get("field").asText().equals("career.employers")) {
+                    return repeat;
+                }
+            }
+        }
+        throw new AssertionError("no career repeat");
     }
 
     private static String partId(JsonNode template, String asks) {

@@ -30,6 +30,8 @@ final class TemplateOutlineText {
     static String of(List<OutlineParagraph> paragraphs, List<OutlineRow> rows) {
         Map<String, List<OutlineRow>> rowsByTable = rows.stream()
                 .collect(Collectors.groupingBy(OutlineRow::table, LinkedHashMap::new, Collectors.toList()));
+        Map<String, Integer> cellsOf = rows.stream()
+                .collect(Collectors.toMap(OutlineRow::id, OutlineRow::cells, (first, later) -> first));
         Set<String> named = new HashSet<>();
         StringBuilder text = new StringBuilder();
         for (OutlineParagraph paragraph : paragraphs) {
@@ -57,7 +59,8 @@ final class TemplateOutlineText {
                 about.add("text box");
             }
             if (paragraph.row() != null) {
-                about.add("row " + paragraph.row() + " cell " + paragraph.cell());
+                about.add("row " + paragraph.row() + " cell " + paragraph.cell() + " of "
+                        + cellsOf.getOrDefault(paragraph.row(), paragraph.cell()));
             }
             if (!about.isEmpty()) {
                 text.append(" [").append(String.join(", ", about)).append(']');

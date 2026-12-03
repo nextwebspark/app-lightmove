@@ -11,6 +11,7 @@ import {
   IF_EMPTY_OPTIONS,
   KEPT_AS_IS,
   kindLabelOf,
+  LEFT_OUT,
   needsInstruction,
 } from "../lib/reportTemplates";
 import { TemplatePill } from "./TemplatePills";
@@ -48,7 +49,8 @@ export function TemplatePartRow({
   const vocabulary = useWorkspaceVocabulary();
   const filledWith = filledWithOf(part);
   const kind = kindLabelOf(part);
-  const fills = filledWith !== KEPT_AS_IS;
+  const fills = filledWith !== KEPT_AS_IS && filledWith !== LEFT_OUT;
+  const unplaced = part.kind === "unsupported";
   const writtenByAi = filledWith === AI_WRITES;
   const groups = fieldGroupsFor(part, template.fields);
   const labelOf = (field: TemplateField) => (field.key === POSITION_CLIENT ? vocabulary.unit : field.label);
@@ -101,6 +103,7 @@ export function TemplatePartRow({
             ))}
             {!part.picture && <option value={AI_WRITES}>AI writes it</option>}
             <option value={KEPT_AS_IS}>Kept as it is</option>
+            <option value={LEFT_OUT}>Left out of the report</option>
           </Select>
           {kind && <TemplatePill tone={kind.tone}>{kind.label}</TemplatePill>}
         </div>
@@ -149,14 +152,24 @@ export function TemplatePartRow({
         <div className="flex flex-wrap items-center gap-2 md:col-span-3">
           <TemplatePill tone="inferred">AI unsure · confirm</TemplatePill>
           <span className="min-w-0 flex-1 text-note text-u-text2">
-            {part.kind === "unsupported"
-              ? "The reading could not place this part. Pick what fills it, or keep it as it is."
+            {unplaced
+              ? "The reading could not place this part. Pick what fills it, keep the template's words, or leave them out."
               : waitsForInstruction
                 ? "Say what the AI should write here, then confirm it."
                 : "Check what fills this part, then confirm it."}
           </span>
+          {unplaced && (
+            <Button
+              size="xs"
+              variant="secondary"
+              disabled={pending || template.taggedByHand}
+              onClick={() => onChange(changeFor(template, part, LEFT_OUT))}
+            >
+              Leave out
+            </Button>
+          )}
           <Button size="xs" variant="secondary" disabled={pending || waitsForInstruction} onClick={handleConfirm}>
-            Confirm
+            {unplaced ? "Keep as written" : "Confirm"}
           </Button>
         </div>
       )}

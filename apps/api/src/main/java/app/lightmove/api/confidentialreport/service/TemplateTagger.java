@@ -4,6 +4,7 @@ import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
 import app.lightmove.api.confidentialreport.model.TemplateChoice;
+import app.lightmove.api.confidentialreport.model.TemplateLeftover;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
 import app.lightmove.api.confidentialreport.model.TemplateRating;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,6 +24,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -40,7 +43,10 @@ final class TemplateTagger {
         DocxOutline outline = DocxOutline.of(docx);
         TemplateRanges ranges = TemplateRanges.of(outline);
         Map<String, String> custom = customTags(mapping, ranges);
-        Set<String> removed = removedParagraphs(mapping, ranges);
+        Set<String> notShown = layoutsAndExamplesGone(mapping, ranges);
+        List<String> leftOut = leftOut(mapping, notShown);
+        Set<String> removed = new HashSet<>(notShown);
+        removed.addAll(leftOut);
         List<TemplatePart> parts = mapping.parts().stream()
                 .filter(TemplatePart::fills)
                 .filter(part -> !removed.contains(part.paragraph()))
@@ -50,6 +56,11 @@ final class TemplateTagger {
             fill(outline, part, tagOf(part, mapping, ranges, custom));
             part.drops().stream().filter(boundaries::contains).forEach(drop -> outline.replace(drop, null, ""));
         }
+        leftOut.stream().filter(boundaries::contains).forEach(paragraph -> outline.replace(paragraph, null, ""));
+        mapping.parts().stream()
+                .filter(part -> part.kind() == TemplatePartKind.REMOVED && part.replace() != null)
+                .filter(part -> !removed.contains(part.paragraph()))
+                .forEach(part -> outline.replace(part.paragraph(), part.replace(), ""));
         for (TemplatePart part : parts) {
             if (hidesWhenEmpty(part)) {
                 wrap(outline, part, tagOf(part, mapping, ranges, custom), mapping, ranges);
@@ -73,6 +84,16 @@ final class TemplateTagger {
                 }
             }
         }
+        for (TemplateRepeat repeat : mapping.repeats()) {
+            if (repeat.removesExamples() && repeat.overRows()) {
+                ranges.rowsBetween(repeat.examplesFrom(), repeat.examplesTo()).forEach(outline::removeRow);
+            } else if (repeat.removesExamples()) {
+                ranges.paragraphsOf(repeat.examplesFrom(), repeat.examplesTo()).forEach(outline::removeParagraph);
+            }
+        }
+        Set<String> dropped = parts.stream().flatMap(part -> part.drops().stream()).collect(Collectors.toSet());
+        leftOut.stream().filter(paragraph -> !boundaries.contains(paragraph) && !dropped.contains(paragraph))
+                .forEach(outline::removeParagraph);
         outline.finish();
         return docx.write();
     }
@@ -257,7 +278,14 @@ final class TemplateTagger {
         return boundaries;
     }
 
+    /** What no report shows: the layouts not kept, the repeats' examples, and what the admin left out. */
     static Set<String> removedParagraphs(TemplateMapping mapping, TemplateRanges ranges) {
+        Set<String> removed = layoutsAndExamplesGone(mapping, ranges);
+        removed.addAll(leftOut(mapping, removed));
+        return removed;
+    }
+
+    private static Set<String> layoutsAndExamplesGone(TemplateMapping mapping, TemplateRanges ranges) {
         Set<String> removed = new HashSet<>();
         for (TemplateChoice choice : mapping.choices()) {
             for (int option = 0; option < choice.options().size(); option++) {
@@ -267,7 +295,29 @@ final class TemplateTagger {
                 }
             }
         }
+        mapping.repeats().stream().filter(TemplateRepeat::removesExamples)
+                .forEach(repeat -> removed.addAll(ranges.paragraphsOf(repeat.examplesFrom(), repeat.examplesTo())));
         return removed;
+    }
+
+    /**
+     * The paragraphs the admin left out that nothing else takes: a part left out whole and its drops, and text kept
+     * from the template that they removed.
+     */
+    private static List<String> leftOut(TemplateMapping mapping, Set<String> removedAlready) {
+        Set<String> leftOut = new LinkedHashSet<>();
+        for (TemplatePart part : mapping.parts()) {
+            if (part.kind() == TemplatePartKind.REMOVED) {
+                if (part.replace() == null) {
+                    leftOut.add(part.paragraph());
+                }
+                leftOut.addAll(part.drops());
+            }
+        }
+        mapping.leftovers().stream().filter(TemplateLeftover::removed).map(TemplateLeftover::paragraph)
+                .forEach(leftOut::add);
+        leftOut.removeAll(removedAlready);
+        return List.copyOf(leftOut);
     }
 
     /** "Reason for the change" → {@code reasonForTheChange}. */

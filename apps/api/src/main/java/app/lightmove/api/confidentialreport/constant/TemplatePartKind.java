@@ -24,12 +24,14 @@ public enum TemplatePartKind implements ApiValueEnum {
     /** Kept as the template has it: a label, a heading, a fixed sentence. */
     STATIC("static"),
     /** Something the reading could not place, kept as it is and named on the review page. */
-    UNSUPPORTED("unsupported");
+    UNSUPPORTED("unsupported"),
+    /** Left out of every report: an admin's word on a placeholder nothing fills. */
+    REMOVED("removed");
 
     private final String value;
 
     /** Filled with something, rather than kept as the template has it. */
     public boolean fills() {
-        return this != STATIC && this != UNSUPPORTED;
+        return this != STATIC && this != UNSUPPORTED && this != REMOVED;
     }
 }

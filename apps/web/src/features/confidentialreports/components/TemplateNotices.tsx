@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 import { cn } from "../../../lib/cn";
 import type { ReportTemplate } from "../api/types";
-import { countOfParts, notUnderstoodOf, type TemplateRefusal } from "../lib/reportTemplates";
+import {
+  countOfLines,
+  countOfParts,
+  notUnderstoodOf,
+  undecidedLeftoversOf,
+  type TemplateRefusal,
+} from "../lib/reportTemplates";
 
 const DOTS = {
   direct: "bg-u-direct",
@@ -19,7 +25,10 @@ function DotLine({ tone, children }: { tone: keyof typeof DOTS; children: ReactN
   );
 }
 
-/** What reading a template found: the parts it fills, any it did not understand, and those left to confirm. */
+/**
+ * What reading a template found: the parts it fills, any it did not understand, the template's own lines no part
+ * fills, and what is left to confirm.
+ */
 export function TemplateSummaryLines({
   template,
   showToConfirm,
@@ -30,6 +39,7 @@ export function TemplateSummaryLines({
   className?: string;
 }) {
   const notUnderstood = notUnderstoodOf(template);
+  const lines = undecidedLeftoversOf(template).length;
   return (
     <ul className={cn("flex flex-wrap gap-x-4 gap-y-1.5", className)}>
       {!template.standardTags && (
@@ -40,11 +50,16 @@ export function TemplateSummaryLines({
           {countOfParts(notUnderstood)} not understood, kept as the template has {notUnderstood === 1 ? "it" : "them"}
         </DotLine>
       )}
+      {lines > 0 && (
+        <DotLine tone="inferred">
+          {countOfLines(lines)} left as the template has {lines === 1 ? "it" : "them"}, to keep or remove
+        </DotLine>
+      )}
       {template.taggedByHand && !template.standardTags && (
         <DotLine tone="neutral">Its own tags are used as they are</DotLine>
       )}
-      {showToConfirm && template.unconfirmed > 0 && (
-        <DotLine tone="inferred">{countOfParts(template.unconfirmed)} to confirm before publishing</DotLine>
+      {showToConfirm && template.unconfirmed - lines > 0 && (
+        <DotLine tone="inferred">{countOfParts(template.unconfirmed - lines)} to confirm before publishing</DotLine>
       )}
     </ul>
   );

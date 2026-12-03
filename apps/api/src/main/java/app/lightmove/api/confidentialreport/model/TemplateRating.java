@@ -33,8 +33,8 @@ public record TemplateRating(String from, String to, int nameCell, List<Integer>
                 .toList();
     }
 
-    public TemplateRating confirmedWith(List<BigDecimal> newBands, boolean newExamples) {
-        return new TemplateRating(from, to, nameCell, levelCells, style, mark, levels, newBands, newExamples,
+    public TemplateRating confirmedWith(List<String> newLevels, List<BigDecimal> newBands, boolean newExamples) {
+        return new TemplateRating(from, to, nameCell, levelCells, style, mark, newLevels, newBands, newExamples,
                 rowNames, sure, true);
     }
 }

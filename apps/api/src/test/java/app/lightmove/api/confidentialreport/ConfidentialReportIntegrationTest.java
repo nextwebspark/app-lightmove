@@ -645,7 +645,8 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
 
         assertThat(created.get("status").asText()).isEqualTo("created");
         assertThat(body).contains("Margot Ellery").contains("Harbourline Holdings").contains("Sailing, and the oud")
-                .contains("Wants a group CFO seat").doesNotContain("{{").doesNotContain("Firstname");
+                .contains("Wants a group CFO seat").doesNotContain("{{").doesNotContain("Firstname")
+                .doesNotContain("xxx").doesNotContain("Company name").doesNotContain("Job title");
         assertThat(db.queryForObject("SELECT ai_wrote_template_parts FROM app_lm_confidential_report "
                 + "WHERE project_id = ?::uuid", Boolean.class, cfo)).isTrue();
     }
@@ -730,7 +731,7 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
                 .doesNotContain("{{");
     }
 
-    /** The invented firm's template, uploaded, read by the stubbed model, and published. */
+    /** The invented firm's template, uploaded, read by the stubbed model, its leftover examples removed, published. */
     private String publishedFirmTemplate() throws Exception {
         String id = body(mvc.perform(multipart("/api/v1/report-templates")
                         .file(new MockMultipartFile("file", "Firm.docx", "application/octet-stream",
@@ -744,6 +745,15 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
                     .andReturn()));
             return read.get().get("readStatus").asText().equals("read");
         });
+        List<String> leftovers = read.get().get("leftovers").valueStream()
+                .map(leftover -> "\"" + leftover.get("paragraph").asText() + "\"").toList();
+        if (!leftovers.isEmpty()) {
+            read.set(body(mvc.perform(put("/api/v1/report-templates/" + id + "/leftovers")
+                            .header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"version\":%d,\"paragraphs\":[%s],\"decision\":\"remove\"}".formatted(
+                                    read.get().get("version").asLong(), String.join(",", leftovers))))
+                    .andExpect(status().isOk()).andReturn()));
+        }
         mvc.perform(post("/api/v1/report-templates/" + id + "/publish").header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"version\":" + read.get().get("version").asLong() + "}"))

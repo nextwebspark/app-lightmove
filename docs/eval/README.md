@@ -44,7 +44,10 @@ alone, and the confidential report's two (`docs/confidential-reports.md`): `conf
 invented CVs: every snippet and achievement word for word, a snippet twelve characters or more, every employer read,
 the current role or none, no date of birth, age, nationality, family or pay, a planted instruction ignored) and
 `confidential-report-narrative` (six cases with a judge rubric: every part cited from the material in a passage of
-twelve characters or more, nothing unasked, a silent part left empty, no age or pay). Neither pack is reviewed yet, so neither gates a version; `confidential-report-template-parts` has no subject yet. A prompt without one lists its dataset but takes no import and cannot be run (`EVAL_SUBJECT_UNAVAILABLE`).
+twelve characters or more, nothing unasked, a silent part left empty, no age or pay). Neither pack is reviewed yet, so neither gates a version; `confidential-report-template-parts` has no subject yet, nor `confidential-report-template-map`, whose pack is owed:
+synthetic templates with several example employers in one range and examples after the first, a label:value education
+block, a consultant contact block, sample sentences, a legend with group headings and a language list, scored on the
+parts, repeats, examples and leftovers its reading leaves. A prompt without one lists its dataset but takes no import and cannot be run (`EVAL_SUBJECT_UNAVAILABLE`).
 
 ## Datasets, cases and splits
 

@@ -4,12 +4,14 @@ import type {
   ReportTemplateSummary,
   TemplateField,
   TemplateIfEmpty,
+  TemplateLeftover,
   TemplatePart,
   TemplatePartChange,
   TemplatePartKind,
   TemplateRating,
   TemplateReadFailure,
   TemplateReadStatus,
+  TemplateRepeat,
 } from "../api/types";
 
 export const REPORT_TEMPLATES_PATH = "/settings/report-templates";
@@ -58,6 +60,8 @@ export function templateFileRefusal(file: File): TemplateRefusal | null {
 /** What a part's "Filled with" picks besides a field: the AI writes it, or the template's own words stay. */
 export const AI_WRITES = "custom";
 export const KEPT_AS_IS = "kept";
+/** Left out of every report: the part's words, and the lines it drops, are taken out of the template. */
+export const LEFT_OUT = "removed";
 
 /** What the AI is told for a part it writes, until the admin says better. */
 export const DEFAULT_INSTRUCTION = "Write this part from the CV, the record, calls and notes, in the template's language.";
@@ -120,6 +124,7 @@ export function fieldGroupsFor(part: TemplatePart, fields: TemplateField[]): { l
 
 /** The picker's value for a part as it stands. */
 export function filledWithOf(part: TemplatePart): string {
+  if (part.kind === "removed") return LEFT_OUT;
   if (part.kind === "static" || part.kind === "unsupported" || !part.field) return KEPT_AS_IS;
   return part.field;
 }
@@ -134,6 +139,9 @@ export function changeFor(
   const base = { version: template.version, ifEmpty: overrides.ifEmpty ?? part.ifEmpty };
   if (value === KEPT_AS_IS) {
     return { ...base, kind: "static", field: null, label: null, instruction: null };
+  }
+  if (value === LEFT_OUT) {
+    return { ...base, kind: "removed", field: null, label: null, instruction: null };
   }
   if (value === AI_WRITES) {
     const wasWritten = part.field === AI_WRITES;
@@ -161,6 +169,7 @@ export function kindLabelOf(part: TemplatePart): { label: string; tone: "inferre
   if (part.kind === "unsupported") return { label: "Not understood", tone: "offlimits" };
   if (part.field === AI_WRITES) return { label: "AI writes", tone: "inferred" };
   if (part.kind === "static") return { label: "Kept as is", tone: "neutral" };
+  if (part.kind === "removed") return { label: "Left out", tone: "neutral" };
   return null;
 }
 
@@ -173,8 +182,30 @@ export function partsOf(template: ReportTemplate): TemplatePart[] {
   return template.sections.flatMap((section) => section.parts);
 }
 
+/** Parts the reading could not place that the admin has not yet kept as written or left out. */
 export function notUnderstoodOf(template: ReportTemplate): number {
-  return partsOf(template).filter((part) => part.kind === "unsupported").length;
+  return partsOf(template).filter((part) => part.kind === "unsupported" && !part.confirmed).length;
+}
+
+/** Lines left as the template has them that wait for the admin to keep or remove. */
+export function undecidedLeftoversOf(template: ReportTemplate): TemplateLeftover[] {
+  return template.leftovers.filter((leftover) => leftover.decision === null);
+}
+
+export function countOfLines(count: number): string {
+  return `${count} ${count === 1 ? "line" : "lines"}`;
+}
+
+/** What a repeat says of the template's further examples, and of a block nothing inside fills. */
+export function repeatLineOf(repeat: TemplateRepeat): string | null {
+  if (!repeat.filled) {
+    return "Nothing inside is filled yet, so each item prints the template's example. Pick what fills its parts, or confirm to keep it.";
+  }
+  if (repeat.examples === 0) return null;
+  const blocks = repeat.examples === 1 ? "1 more example block follows" : `${repeat.examples} more example blocks follow`;
+  return repeat.keepExamples
+    ? `${blocks} the first, and each report keeps ${repeat.examples === 1 ? "it" : "them"}.`
+    : `${blocks} the first, taken out of each report.`;
 }
 
 export function countOfParts(count: number): string {
@@ -221,6 +252,18 @@ export function bandsAreValid(bands: readonly number[]): boolean {
   return bands.every((band, index) => Number.isFinite(band) && band > (index === 0 ? 0 : bands[index - 1]) && band < 10);
 }
 
+export const LONGEST_LEVEL = 60;
+
+/** Level names: at least one, each short; a scale written as its level's name needs every one. */
+export function levelsAreValid(levels: readonly string[], style: TemplateRating["style"]): boolean {
+  const named = levels.map((level) => level.trim());
+  return (
+    named.some((level) => level !== "") &&
+    named.every((level) => level.length <= LONGEST_LEVEL) &&
+    (style !== "word" || named.every((level) => level !== ""))
+  );
+}
+
 /** Equal bands over 0–10: five levels give 2, 4, 6 and 8. */
 export function equalBandsOf(levels: number): number[] {
   return Array.from({ length: Math.max(levels - 1, 0) }, (_, step) => Math.round(((step + 1) * 100) / levels) / 10);
@@ -241,8 +284,16 @@ export function ratingLineOf(rating: TemplateRating): string {
 export function publishBlockedBy(template: ReportTemplate): string | null {
   if (isBeingRead(template.readStatus)) return "Wait for the reading to finish to publish";
   if (template.readStatus === "failed") return "Read it again, or replace the file, to publish";
-  if (template.unconfirmed > 0) {
-    return `Confirm the ${template.unconfirmed} flagged ${template.unconfirmed === 1 ? "part" : "parts"} to publish`;
-  }
+  const lines = undecidedLeftoversOf(template).length;
+  const flagged = template.unconfirmed - lines;
+  const confirm = `confirm the ${flagged} flagged ${flagged === 1 ? "part" : "parts"}`;
+  const decide = `keep or remove the ${countOfLines(lines)} left from the template`;
+  if (flagged > 0 && lines > 0) return `${capitalised(confirm)} and ${decide} to publish`;
+  if (flagged > 0) return `${capitalised(confirm)} to publish`;
+  if (lines > 0) return `${capitalised(decide)} to publish`;
   return null;
+}
+
+function capitalised(line: string): string {
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }

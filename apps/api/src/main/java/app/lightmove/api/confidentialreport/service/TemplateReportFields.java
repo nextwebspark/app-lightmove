@@ -101,7 +101,7 @@ final class TemplateReportFields {
         put(tree, CANDIDATE_LOCATION, factOf(report, "Location"));
         put(tree, CANDIDATE_LANGUAGES, factOf(report, "Languages"));
         put(tree, CANDIDATE_NOTICE_PERIOD, factOf(report, "Notice period"));
-        put(tree, CANDIDATE_AVAILABLE_FROM, factOf(report, "Availability"));
+        put(tree, CANDIDATE_AVAILABLE_FROM, factOf(report, "Available from"));
         put(tree, CANDIDATE_MOBILITY, factOf(report, "Mobility"));
         String contact = factOf(report, "Contact");
         put(tree, CANDIDATE_CONTACT, contact);
@@ -246,6 +246,8 @@ final class TemplateReportFields {
             return withCustom(employer.written(), TemplateFields.builder()
                     .text(ReportTemplateField.EMPLOYER_NAME.tag(), employer.name())
                     .text(ReportTemplateField.EMPLOYER_SPAN.tag(), employer.span())
+                    .text(ReportTemplateField.EMPLOYER_TITLE.tag(), employer.roles().stream().findFirst()
+                            .map(ReportRole::title).orElse(null))
                     .items(ReportTemplateField.ROLES.tag(), employer.roles().stream().map(this::role).toList()));
         }
 

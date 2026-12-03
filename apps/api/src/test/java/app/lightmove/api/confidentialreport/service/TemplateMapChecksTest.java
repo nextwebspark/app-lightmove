@@ -11,9 +11,11 @@ import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
+import app.lightmove.api.confidentialreport.model.TemplateRepeat;
 import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelAnswer;
 import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelPart;
 import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelRating;
+import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelRepeat;
 import app.lightmove.api.core.docx.service.DocxOutline;
 import app.lightmove.api.core.docx.service.DocxPackage;
 import java.util.List;
@@ -25,6 +27,8 @@ class TemplateMapChecksTest {
 
     private final DocxOutline outline = DocxOutline.of(DocxPackage.read(FictionalReportTemplate.docx()));
     private final TemplateMapChecks checks = new TemplateMapChecks(outline);
+    private final TemplateMapChecks sampled = new TemplateMapChecks(
+            DocxOutline.of(DocxPackage.read(SampledReportTemplate.docx())));
 
     @Test
     @DisplayName("the checks keep what is in the template and fits, and flag what the reading was unsure of")
@@ -54,7 +58,8 @@ class TemplateMapChecksTest {
         assertThat(partAt(mapping, "d.p14").settled()).isFalse();
         assertThat(partAt(mapping, "d.p16").settled()).isFalse();
         assertThat(partAt(mapping, "d.p3").settled()).isTrue();
-        assertThat(mapping.unconfirmed()).isEqualTo(3 + 4);
+        assertThat(mapping.repeats().getFirst().settled()).isFalse();
+        assertThat(mapping.unconfirmed()).isEqualTo(3 + 4 + 1);
     }
 
     @Test
@@ -127,6 +132,97 @@ class TemplateMapChecksTest {
 
         assertThat(mapping.rating().style()).isEqualTo(RatingStyle.WORD);
         assertThat(mapping.rating().sure()).isFalse();
+    }
+
+    @Test
+    @DisplayName("rows after the one an item fills, shaped like it, are the template's further examples, for the admin")
+    void aRepeatOverSeveralExamplesIsCutToOne() {
+        TemplateRepeat career = sampled.checked(sampledReading(
+                List.of(new ModelRepeat("career.employers", "d.t1.r1", "d.t1.r3", null, true)),
+                part("d.p2", null, "value", "career.employers.span", "Dates", true),
+                part("d.p3", null, "value", "career.employers.name", "Company", true))).repeats().getFirst();
+
+        assertThat(career.to()).isEqualTo("d.t1.r1");
+        assertThat(career.examplesFrom()).isEqualTo("d.t1.r2");
+        assertThat(career.examplesTo()).isEqualTo("d.t1.r3");
+        assertThat(career.removesExamples()).isTrue();
+        assertThat(career.settled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("examples the reading names right after a block are kept; out of place or filled, they are not")
+    void theReadingsExamplesAreHeldToTheTemplate() {
+        ModelPart school = part("d.p9", "xxx", "value", "education.schools.name", "University", true);
+        ModelPart degree = part("d.p10", "xxx", "value", "education.schools.detail", "Degree", true);
+        TemplateRepeat named = sampled.checked(sampledReading(
+                List.of(new ModelRepeat("education.schools", "d.p9", "d.p10", "d.p12", true)), school, degree))
+                .repeats().getFirst();
+        TemplateRepeat elsewhere = sampled.checked(sampledReading(
+                List.of(new ModelRepeat("education.schools", "d.p9", "d.p10", "d.t1.r3", true)), school, degree))
+                .repeats().getFirst();
+        TemplateRepeat filled = sampled.checked(sampledReading(
+                List.of(new ModelRepeat("career.employers", "d.t1.r1", "d.t1.r1", "d.t1.r3", true)),
+                part("d.p3", null, "value", "career.employers.name", "Company", true),
+                part("d.p5", null, "value", "candidate.currentEmployer", "Company", true))).repeats().getFirst();
+
+        assertThat(named.examplesFrom()).isEqualTo("d.p11");
+        assertThat(named.examplesTo()).isEqualTo("d.p12");
+        assertThat(named.settled()).isTrue();
+        assertThat(elsewhere.hasExamples()).isFalse();
+        assertThat(elsewhere.settled()).isFalse();
+        assertThat(filled.hasExamples()).isFalse();
+        assertThat(filled.settled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("a repeat nothing inside fills waits for the admin, and counts toward what Publish waits on")
+    void anEmptyRepeatIsFlagged() {
+        TemplateMapping mapping = sampled.checked(sampledReading(
+                List.of(new ModelRepeat("education.schools", "d.p9", "d.p10", null, true)),
+                part("d.p14", null, "value", "consultant.name", "Consultant", true)));
+
+        assertThat(mapping.repeats().getFirst().settled()).isFalse();
+        assertThat(mapping.unconfirmed()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("a role's field in an employer block with no roles is the employer's; any other misplaced field none")
+    void aFieldOutsideItsRepeatIsNeverKept() {
+        TemplateMapping mapping = sampled.checked(sampledReading(
+                List.of(new ModelRepeat("career.employers", "d.t1.r1", "d.t1.r1", null, true)),
+                part("d.p2", null, "value", "career.employers.roles.dates", "Dates", true),
+                part("d.p3", null, "value", "career.employers.roles.title", "Title", true),
+                part("d.p14", null, "value", "career.employers.name", "Consultant", true)));
+
+        assertThat(partAt(mapping, "d.p2").field()).isEqualTo(ReportTemplateField.EMPLOYER_SPAN);
+        assertThat(partAt(mapping, "d.p3").field()).isEqualTo(ReportTemplateField.EMPLOYER_TITLE);
+        assertThat(partAt(mapping, "d.p3").settled()).isFalse();
+        assertThat(partAt(mapping, "d.p14").kind()).isEqualTo(TemplatePartKind.UNSUPPORTED);
+        assertThat(partAt(mapping, "d.p14").field()).isNull();
+        assertThat(partAt(mapping, "d.p14").settled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("a part the reading could not place always waits for the admin, however sure the reading was")
+    void anUnsupportedPartIsNeverSure() {
+        TemplateMapping mapping = sampled.checked(onlyParts(
+                part("d.p14", null, "unsupported", null, "Consultant", true)));
+
+        assertThat(partAt(mapping, "d.p14").settled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("a rating whose levels have no names waits for the admin to name them")
+    void aRatingWithNamelessLevelsIsFlagged() {
+        ModelAnswer nameless = new ModelAnswer("en", List.of(), READING.parts(), List.of(), List.of(),
+                new ModelRating("d.t3.r2", "d.t3.r4", 1, List.of(2, 3, 4, 5, 6), "columnMark", "X",
+                        List.of("", "", "", "", ""), true, true));
+
+        assertThat(checks.checked(nameless).rating().sure()).isFalse();
+    }
+
+    private static ModelAnswer sampledReading(List<ModelRepeat> repeats, ModelPart... parts) {
+        return new ModelAnswer("en", List.of(), List.of(parts), repeats, List.of(), null);
     }
 
     private static TemplatePart partAt(TemplateMapping mapping, String paragraph) {

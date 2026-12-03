@@ -38,9 +38,9 @@ final class FictionalTemplateReading {
                 List.of(new ModelSection("CANDIDATE REPORT", "d.p1"), new ModelSection("CAREER", "d.p12"),
                         new ModelSection("MOTIVATION", "d.p21"), new ModelSection("COMPETENCIES", "d.p24")),
                 parts,
-                List.of(new ModelRepeat("career.employers", "d.t2.r1", "d.t2.r4", careerSure),
-                        new ModelRepeat("career.employers.roles", "d.t2.r2", "d.t2.r3", true),
-                        new ModelRepeat("education.schools", "d.t9.r1", "d.t9.r2", true)),
+                List.of(new ModelRepeat("career.employers", "d.t2.r1", "d.t2.r4", null, careerSure),
+                        new ModelRepeat("career.employers.roles", "d.t2.r2", "d.t2.r3", null, true),
+                        new ModelRepeat("education.schools", "d.t9.r1", "d.t9.r2", null, true)),
                 List.of(),
                 new ModelRating("d.t3.r2", "d.t3.r4", 1, List.of(2, 3, 4, 5, 6), "columnMark", "X",
                         List.of("Low", "", "", "", "High"), true, false));

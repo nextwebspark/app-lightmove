@@ -21,7 +21,7 @@
         "properties": {
           "paragraph": { "type": ["string", "null"] },
           "replace": { "type": ["string", "null"] },
-          "kind": { "type": ["string", "null"] },
+          "kind": { "type": "string", "enum": ["value", "list", "narrative", "image", "static", "unsupported"] },
           "field": { "type": ["string", "null"] },
           "label": { "type": ["string", "null"] },
           "instruction": { "type": ["string", "null"] },
@@ -42,6 +42,7 @@
           "field": { "type": ["string", "null"] },
           "from": { "type": ["string", "null"] },
           "to": { "type": ["string", "null"] },
+          "examplesTo": { "type": ["string", "null"] },
           "sure": { "type": ["boolean", "null"] }
         },
         "required": ["field", "from", "to"]

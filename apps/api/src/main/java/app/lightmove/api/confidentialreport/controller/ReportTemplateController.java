@@ -7,9 +7,11 @@ import app.lightmove.api.confidentialreport.dto.ReportTemplateChangeRequest;
 import app.lightmove.api.confidentialreport.dto.ReportTemplateResponse;
 import app.lightmove.api.confidentialreport.dto.ReportTemplateSummaryResponse;
 import app.lightmove.api.confidentialreport.dto.TemplateChoiceChangeRequest;
+import app.lightmove.api.confidentialreport.dto.TemplateLeftoversChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplatePartChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplateRatingChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplateReadAgainRequest;
+import app.lightmove.api.confidentialreport.dto.TemplateRepeatChangeRequest;
 import app.lightmove.api.confidentialreport.dto.TemplateVersionRequest;
 import app.lightmove.api.confidentialreport.model.ReportFile;
 import app.lightmove.api.confidentialreport.service.ReportPreviewService;
@@ -143,6 +145,22 @@ public class ReportTemplateController {
                                                @PathVariable UUID templateId, @PathVariable String choiceId,
                                                @Valid @RequestBody TemplateChoiceChangeRequest request) {
         return review.changeChoice(principal.requireWorkspaceId(), templateId, choiceId, request);
+    }
+
+    @PutMapping("/{templateId}/repeats/{repeatId}")
+    @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
+    public ReportTemplateResponse changeRepeat(@AuthenticationPrincipal AuthPrincipal principal,
+                                               @PathVariable UUID templateId, @PathVariable String repeatId,
+                                               @Valid @RequestBody TemplateRepeatChangeRequest request) {
+        return review.changeRepeat(principal.requireWorkspaceId(), templateId, repeatId, request);
+    }
+
+    @PutMapping("/{templateId}/leftovers")
+    @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
+    public ReportTemplateResponse decideLeftovers(@AuthenticationPrincipal AuthPrincipal principal,
+                                                  @PathVariable UUID templateId,
+                                                  @Valid @RequestBody TemplateLeftoversChangeRequest request) {
+        return review.decideLeftovers(principal.requireWorkspaceId(), templateId, request);
     }
 
     @PutMapping("/{templateId}/rating")
