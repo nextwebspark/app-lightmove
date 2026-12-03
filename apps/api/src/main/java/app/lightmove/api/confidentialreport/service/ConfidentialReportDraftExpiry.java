@@ -17,7 +17,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * A draft nobody has changed for {@code lightmove.retention.confidential-report-drafts-after} expires (V274). One never
+ * A draft nobody has changed for {@code lightmove.retention.confidential-report-drafts-after} expires (V275). One never
  * created goes with its row; one started over a created report goes alone, and the row is that report again, with no
  * draft, so a Keep or Create still open on it is refused as not ready. A draft being made is left to its worker.
  */

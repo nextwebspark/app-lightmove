@@ -2,6 +2,7 @@ package app.lightmove.api.core.email.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.lightmove.api.common.constant.AiDisclosure;
 import app.lightmove.api.core.config.AuthSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.security.TestAuthSettings;
@@ -137,6 +138,8 @@ class EmailTemplatesTest {
             assertThat(message.senderIdentity()).isEqualTo(EmailSenderIdentity.PRIVACY);
             assertThat(message.senderName()).isEqualTo(firm);
             assertThat(message.replyTo()).isEqualTo(replyTo);
+            assertThat(message.textBody()).contains(AiDisclosure.SENTENCE);
+            assertThat(message.htmlBody()).contains(AiDisclosure.SENTENCE);
         });
     }
 

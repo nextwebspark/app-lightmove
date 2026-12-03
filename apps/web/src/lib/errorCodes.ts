@@ -26,6 +26,7 @@ export type ApiErrorCode =
   | "REGISTRATION_EXPIRED"
   | "TERMS_VERSION_OUTDATED"
   | "DPA_ACCEPTANCE_REQUIRED"
+  | "DPA_VERSION_OUTDATED"
   | "REFRESH_TOKEN_INVALID"
   | "REFRESH_TOKEN_REUSED"
   | "CURRENT_PASSWORD_INVALID"
@@ -199,6 +200,8 @@ export type ApiErrorCode =
   | "CUSTOM_COLUMN_LIMIT_REACHED"
   | "POSITION_DOCUMENT_UNREADABLE"
   | "CONTACT_LOOKUP_UNAVAILABLE"
+  | "CONTACT_LOOKUP_TURNED_OFF"
+  | "CONTACT_LOOKUP_LOCKED"
   | "CONTACT_LOOKUP_NO_CREDITS"
   | "CONTACT_LOOKUP_FAILED"
   | "CONTACT_LOOKUP_NO_PROFILE"
@@ -358,6 +361,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   REGISTRATION_EXPIRED: "This sign-up has expired. Sign in again to start over.",
   TERMS_VERSION_OUTDATED: "Our terms changed again while this was open. Reload the page to read them.",
   DPA_ACCEPTANCE_REQUIRED: DPA_REQUIRED_MESSAGE,
+  DPA_VERSION_OUTDATED: "The Data Processing Agreement has changed. Reload the page to read the current version.",
   EMAIL_NOT_VERIFIED: "Verify your email address to continue.",
   ACCOUNT_SUSPENDED: "This account has been suspended.",
   EMAIL_NOT_WORK_ADDRESS: "Use your work email — the domain identifies your organization.",
@@ -529,6 +533,10 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   TRIAGE_COMPANY_NOT_EDITABLE:
     "This company came from the market export, so its details are not yours to edit.",
   CONTACT_LOOKUP_UNAVAILABLE: "Contact lookup isn't switched on for your workspace. Contact Uncava support to turn it on.",
+  CONTACT_LOOKUP_TURNED_OFF:
+    "Contact lookup is turned off for this workspace. An admin can turn it on in Settings → Data & retention.",
+  CONTACT_LOOKUP_LOCKED:
+    "Contact lookup is off for workspaces in your firm's jurisdiction for now. Uncava turns it back on once that is settled.",
   // Distinct from a failure on purpose: nothing was written, so the same button works once the
   // account is topped up.
   CONTACT_LOOKUP_NO_CREDITS: "Your workspace has used this period's contact lookup credits. Ask an admin to top them up.",

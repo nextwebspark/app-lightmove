@@ -10,6 +10,7 @@ import * as candidatePrivacyApi from "../../candidates/api/candidatePrivacyApi";
 import { AiOnPeopleCard } from "../components/AiOnPeopleCard";
 import { CandidatePrivacyCard } from "../components/CandidatePrivacyCard";
 import { CandidateRetentionCard } from "../components/CandidateRetentionCard";
+import { ContactLookupCard } from "../components/ContactLookupCard";
 import { DueForDeletionCard } from "../components/DueForDeletionCard";
 import { SubprocessorChangesCard } from "../components/SubprocessorChangesCard";
 import { SuppressionListCard } from "../components/SuppressionListCard";
@@ -43,6 +44,7 @@ export function SettingsDataRetentionPage() {
       ) : (
         <AiOnPeopleCard controls={workspace.data.aiControls} />
       )}
+      <ContactLookupCard />
       {dataProtection.offered ? <DataRetentionSettings /> : <SubprocessorChangesCard />}
     </>
   );

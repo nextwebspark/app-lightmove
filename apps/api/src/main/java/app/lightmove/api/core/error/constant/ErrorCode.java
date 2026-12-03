@@ -44,6 +44,8 @@ public enum ErrorCode {
 
     /** The deployment names a data processing agreement, and the founder did not accept it. Nothing was created. */
     DPA_ACCEPTANCE_REQUIRED(HttpStatus.BAD_REQUEST, "Accept the Data Processing Agreement to create the workspace"),
+    /** The sheet showed a version of the agreement that is no longer current (#1332): read the new one. */
+    DPA_VERSION_OUTDATED(HttpStatus.CONFLICT, "The Data Processing Agreement has changed. Read the current version"),
 
     TOKEN_INVALID(HttpStatus.BAD_REQUEST, "This link is not valid"),
     TOKEN_EXPIRED(HttpStatus.BAD_REQUEST, "This link has expired"),
@@ -301,6 +303,12 @@ public enum ErrorCode {
     /** No provider configured, or it refuses our key: both an operator's problem, so they read the same. */
     CONTACT_LOOKUP_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE,
             "Contact lookup is not available on this deployment"),
+
+    /** The workspace's admin turned lookup off, or its jurisdiction holds it off (#1480). Nothing was asked or charged. */
+    CONTACT_LOOKUP_TURNED_OFF(HttpStatus.CONFLICT, "Contact lookup is turned off for this workspace"),
+
+    /** A jurisdiction that holds lookup off (#1480, B13/B17): the admin's switch cannot turn it on. */
+    CONTACT_LOOKUP_LOCKED(HttpStatus.CONFLICT, "Contact lookup is off for workspaces in your jurisdiction for now"),
 
     /** Not SERVICE_UNAVAILABLE, which reads as "try again shortly": a monthly quota will not refill shortly. */
     CONTACT_LOOKUP_NO_CREDITS(HttpStatus.CONFLICT,
