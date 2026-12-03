@@ -5,6 +5,9 @@
 #   ./ops/gcp/schedule-warm-hours.sh              # create or update everything, idempotent
 #   ./ops/gcp/schedule-warm-hours.sh --dry-run    # print what it would do and stop
 #
+#   GCP_PROJECT=uncava-prod GCP_REGION=europe-west4 SCHEDULER_SA=uncava-scheduler \
+#     RUNTIME_SA=uncava-api@uncava-prod.iam.gserviceaccount.com ./ops/gcp/schedule-warm-hours.sh   # the EU stack
+#
 # The service scales to zero, so the first load after ~15 minutes of idle pays a JVM + Spring Boot boot
 # and the Cloud SQL connector's certificate mint before any request is answered. Testing happens in
 # Dubai hours, so a warm instance is only worth paying for then: two Cloud Scheduler jobs set the
@@ -32,9 +35,9 @@ TIME_ZONE="Asia/Dubai"
 WARM_UP_SCHEDULE="${WARM_UP_SCHEDULE:-45 6 * * *}"
 WIND_DOWN_SCHEDULE="${WIND_DOWN_SCHEDULE:-0 22 * * *}"
 
-SCHEDULER_SA="lightmove-scheduler"
+SCHEDULER_SA="${SCHEDULER_SA:-lightmove-scheduler}"
 SCHEDULER_SA_EMAIL="${SCHEDULER_SA}@${PROJECT}.iam.gserviceaccount.com"
-RUNTIME_SA_EMAIL="lightmove-api@${PROJECT}.iam.gserviceaccount.com"
+RUNTIME_SA_EMAIL="${RUNTIME_SA:-lightmove-api@${PROJECT}.iam.gserviceaccount.com}"
 TARGET_URI="https://run.googleapis.com/v2/projects/${PROJECT}/locations/${REGION}/services/${SERVICE}?updateMask=scaling.minInstanceCount"
 JOBS_API="https://cloudscheduler.googleapis.com/v1/projects/${PROJECT}/locations/${REGION}/jobs"
 
@@ -86,11 +89,11 @@ echo "  ✓ roles/run.developer on ${SERVICE} only"
 
 # Cloud Run validates the whole Service on any update, the runtime service account it names included, so
 # even a scaling-only PATCH is refused with a bare 403 without actAs on that account. Scoped to
-# lightmove-api alone: project-wide it would let this job run anything as any account in the project.
+# the runtime account alone: project-wide it would let this job run anything as any account in the project.
 gcloud iam service-accounts add-iam-policy-binding "$RUNTIME_SA_EMAIL" \
     --member="serviceAccount:${SCHEDULER_SA_EMAIL}" --role=roles/iam.serviceAccountUser \
     --project="$PROJECT" --quiet >/dev/null
-echo "  ✓ roles/iam.serviceAccountUser on lightmove-api only"
+echo "  ✓ roles/iam.serviceAccountUser on ${RUNTIME_SA_EMAIL} only"
 
 # ── Jobs ──────────────────────────────────────────────────────────────────────
 # Through the REST API rather than `gcloud scheduler jobs create http`, because gcloud's --http-method
