@@ -4,6 +4,7 @@ import app.lightmove.api.core.docx.model.TemplateTag;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.w3c.dom.Document;
@@ -17,6 +18,8 @@ import org.w3c.dom.Element;
 final class ParagraphText {
 
     private static final Pattern BRACES = Pattern.compile("\\{\\{([^{}]*)}}");
+
+    private static final Set<String> RUN_MARKS = Set.of("sym", "tab", "br", "cr");
 
     /**
      * Characters XML 1.0 cannot hold: a CV pasted from a PDF carries form feeds and vertical tabs, and one of them would
@@ -51,12 +54,22 @@ final class ParagraphText {
         return tags;
     }
 
-    /** Replaces {@code [start, end)} with {@code value}; its line breaks become Word line breaks. */
+    /**
+     * Replaces {@code [start, end)} with {@code value}; its line breaks become Word line breaks. A symbol, tab or break
+     * between the words replaced goes with them: a template's "000 PLN ⇒ 000 EUR" left its arrows after the value.
+     */
     void replace(int start, int end, String value) {
         String clean = NOT_XML.matcher(value.replace("\r\n", "\n").replace('\r', '\n').replace('\t', ' ')).replaceAll("");
         int position = 0;
         boolean written = false;
-        for (Element node : textNodes()) {
+        List<Element> marksWithin = new ArrayList<>();
+        for (Element node : ownContent()) {
+            if (!DocxXml.is(node, DocxXml.W, "t")) {
+                if (start < position && position < end) {
+                    marksWithin.add(node);
+                }
+                continue;
+            }
             String content = node.getTextContent();
             int from = Math.max(position, start);
             int to = Math.min(position + content.length(), end);
@@ -73,6 +86,7 @@ final class ParagraphText {
             }
             position += content.length();
         }
+        marksWithin.forEach(mark -> mark.getParentNode().removeChild(mark));
     }
 
     /** The paragraph's own {@code w:t}, in order: not those of a text box or a nested paragraph inside it. */
@@ -80,6 +94,19 @@ final class ParagraphText {
         List<Element> nodes = new ArrayList<>();
         for (Element node : DocxXml.descendants(paragraph, DocxXml.W, "t")) {
             if (DocxXml.ancestor(node, DocxXml.W, "p", null) == paragraph) {
+                nodes.add(node);
+            }
+        }
+        return nodes;
+    }
+
+    /** The paragraph's own {@code w:t} and run marks, in order. */
+    private List<Element> ownContent() {
+        List<Element> nodes = new ArrayList<>();
+        for (Element node : DocxXml.descendants(paragraph, DocxXml.W, "*")) {
+            boolean text = DocxXml.is(node, DocxXml.W, "t");
+            boolean mark = RUN_MARKS.contains(node.getLocalName()) && DocxXml.is(node.getParentNode(), DocxXml.W, "r");
+            if ((text || mark) && DocxXml.ancestor(node, DocxXml.W, "p", null) == paragraph) {
                 nodes.add(node);
             }
         }

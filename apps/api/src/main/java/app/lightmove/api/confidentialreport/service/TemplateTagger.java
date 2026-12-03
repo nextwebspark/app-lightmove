@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -34,24 +35,36 @@ import org.jspecify.annotations.Nullable;
 final class TemplateTagger {
 
     private static final Pattern NOT_A_WORD = Pattern.compile("[^\\p{L}\\p{N}]+");
+    private static final int MOST_BETWEEN_OPTIONS = 3;
 
     private TemplateTagger() {
     }
 
-    static byte[] tag(byte[] original, TemplateMapping mapping) {
+    static byte[] tag(byte[] original, TemplateMapping read) {
         DocxPackage docx = DocxPackage.read(original);
         DocxOutline outline = DocxOutline.of(docx);
         TemplateRanges ranges = TemplateRanges.of(outline);
-        Map<String, String> custom = customTags(mapping, ranges);
-        Set<String> notShown = layoutsAndExamplesGone(mapping, ranges);
-        List<String> leftOut = leftOut(mapping, notShown);
+        Map<String, String> custom = customTags(read, ranges);
+        Set<String> notShown = layoutsAndExamplesGone(read, ranges);
+        List<String> leftOut = leftOut(read, notShown);
         Set<String> removed = new HashSet<>(notShown);
         removed.addAll(leftOut);
-        List<TemplatePart> parts = mapping.parts().stream()
+        List<TemplatePart> parts = read.parts().stream()
                 .filter(TemplatePart::fills)
                 .filter(part -> !removed.contains(part.paragraph()))
                 .toList();
-        Set<String> boundaries = boundariesOf(mapping, ranges);
+        Set<String> dropped = parts.stream().flatMap(part -> part.drops().stream()).collect(Collectors.toSet());
+        Set<String> leaving = new LinkedHashSet<>();
+        dropped.stream().filter(drop -> !notShown.contains(drop)).forEach(leaving::add);
+        leftOut.stream().filter(paragraph -> !dropped.contains(paragraph)).forEach(leaving::add);
+        Set<String> held = new HashSet<>(notShown);
+        parts.forEach(part -> held.add(part.paragraph()));
+        if (read.rating() != null) {
+            held.addAll(ranges.paragraphsOf(read.rating().from(), read.rating().to()));
+        }
+        TemplateMapping mapping = read.withRepeats(read.repeats().stream()
+                .map(repeat -> trimmed(repeat, leaving, held, outline, ranges)).toList());
+        Set<String> boundaries = boundariesOf(mapping, ranges, outline);
         for (TemplatePart part : parts) {
             fill(outline, part, tagOf(part, mapping, ranges, custom));
             part.drops().stream().filter(boundaries::contains).forEach(drop -> outline.replace(drop, null, ""));
@@ -74,15 +87,13 @@ final class TemplateTagger {
         if (mapping.rating() != null) {
             rate(outline, ranges, mapping.rating());
         }
-        for (TemplatePart part : parts) {
-            part.drops().stream().filter(drop -> !boundaries.contains(drop)).forEach(outline::removeParagraph);
-        }
         for (TemplateChoice choice : mapping.choices()) {
             for (int option = 0; option < choice.options().size(); option++) {
                 if (option != choice.keep()) {
                     outline.removeBlocks(choice.options().get(option).from(), choice.options().get(option).to());
                 }
             }
+            betweenOptions(choice, ranges).forEach(outline::removeParagraph);
         }
         for (TemplateRepeat repeat : mapping.repeats()) {
             if (repeat.removesExamples() && repeat.overRows()) {
@@ -91,11 +102,71 @@ final class TemplateTagger {
                 ranges.paragraphsOf(repeat.examplesFrom(), repeat.examplesTo()).forEach(outline::removeParagraph);
             }
         }
-        Set<String> dropped = parts.stream().flatMap(part -> part.drops().stream()).collect(Collectors.toSet());
-        leftOut.stream().filter(paragraph -> !boundaries.contains(paragraph) && !dropped.contains(paragraph))
-                .forEach(outline::removeParagraph);
+        Set<String> going = new LinkedHashSet<>(leaving);
+        going.removeAll(boundaries);
+        held.addAll(boundaries);
+        removeWithEmptiedRows(outline, going, held);
         outline.finish();
         return docx.write();
+    }
+
+    /**
+     * Takes the paragraphs out, and a table row with them where they were all it held besides blank lines: what is
+     * left of it would print as an empty bordered row.
+     */
+    private static void removeWithEmptiedRows(DocxOutline outline, Set<String> going, Set<String> held) {
+        Set<String> emptied = going.stream()
+                .map(paragraph -> outline.paragraph(paragraph).map(OutlineParagraph::row).orElse(null))
+                .filter(Objects::nonNull).distinct()
+                .filter(row -> !outline.nestsTables(row) && allGo(outline.paragraphsOfRow(row), going, held, outline))
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        emptied.forEach(outline::removeRow);
+        going.stream().filter(paragraph -> outline.paragraph(paragraph).map(OutlineParagraph::row)
+                .filter(emptied::contains).isEmpty()).forEach(outline::removeParagraph);
+    }
+
+    /**
+     * A repeat less the rows (or lines outside a table) at its edges that the removals empty: its tags would keep them,
+     * blank, once per item.
+     */
+    private static TemplateRepeat trimmed(TemplateRepeat repeat, Set<String> leaving, Set<String> held,
+                                          DocxOutline outline, TemplateRanges ranges) {
+        List<String> units = repeat.overRows() ? ranges.rowsBetween(repeat.from(), repeat.to())
+                : ranges.paragraphsOf(repeat.from(), repeat.to());
+        Predicate<String> goes = unit -> repeat.overRows()
+                ? !outline.nestsTables(unit) && allGo(outline.paragraphsOfRow(unit), leaving, held, outline)
+                : outline.paragraph(unit).filter(paragraph -> paragraph.row() == null).isPresent()
+                        && allGo(List.of(unit), leaving, held, outline);
+        int first = 0;
+        int last = units.size() - 1;
+        while (first < last && goes.test(units.get(first))) {
+            first++;
+        }
+        while (last > first && goes.test(units.get(last))) {
+            last--;
+        }
+        return first == 0 && last == units.size() - 1 ? repeat : repeat.startingAt(units.get(first))
+                .withUnit(units.get(last), repeat.examplesFrom(), repeat.examplesTo());
+    }
+
+    /** Lines a removal takes, blank ones beside them aside, and none a value or a section is written into. */
+    private static boolean allGo(List<String> paragraphs, Set<String> going, Set<String> held, DocxOutline outline) {
+        return paragraphs.stream().anyMatch(going::contains) && paragraphs.stream()
+                .allMatch(id -> !held.contains(id) && (going.contains(id) || outline.paragraph(id)
+                        .filter(paragraph -> paragraph.text().isBlank() && !paragraph.picture()).isPresent()));
+    }
+
+    /** What stands between a choice's options, the "or" to whoever fills the template in by hand: it never prints. */
+    static List<String> betweenOptions(TemplateChoice choice, TemplateRanges ranges) {
+        List<String> between = new ArrayList<>();
+        for (int option = 1; option < choice.options().size(); option++) {
+            List<String> gap = ranges.looseBetween(choice.options().get(option - 1).to(),
+                    choice.options().get(option).from());
+            if (gap.size() <= MOST_BETWEEN_OPTIONS) {
+                between.addAll(gap);
+            }
+        }
+        return between;
     }
 
     /**
@@ -132,8 +203,10 @@ final class TemplateTagger {
         String paragraph = part.paragraph();
         if (part.kind() == TemplatePartKind.VALUE || part.kind() == TemplatePartKind.NARRATIVE) {
             outline.replace(paragraph, part.replace(), "{{" + tag + "}}");
+            outline.unhighlightTags(paragraph);
         } else if (part.kind() == TemplatePartKind.LIST) {
             outline.replace(paragraph, part.replace(), "{{#" + tag + "}}{{.}}{{/" + tag + "}}");
+            outline.unhighlightTags(paragraph);
         } else if (part.kind() == TemplatePartKind.IMAGE) {
             outline.append(paragraph, "{{@" + tag + "}}");
         }
@@ -150,23 +223,32 @@ final class TemplateTagger {
      */
     private static void wrap(DocxOutline outline, TemplatePart part, String tag, TemplateMapping mapping,
                              TemplateRanges ranges) {
-        OutlineParagraph paragraph = outline.paragraph(part.paragraph()).orElseThrow();
-        String row = paragraph.row();
-        boolean onlyValueOfRow = row != null && mapping.parts().stream()
-                .filter(TemplatePart::fills)
-                .filter(other -> outline.paragraph(other.paragraph()).map(OutlineParagraph::row)
-                        .filter(row::equals).isPresent())
-                .count() == 1;
-        boolean ratingRow = row != null && mapping.rating() != null
-                && ranges.rowsBetween(mapping.rating().from(), mapping.rating().to()).contains(row);
-        if (onlyValueOfRow && !ratingRow) {
-            List<String> inRow = outline.paragraphsOfRow(row);
+        Optional<String> row = wrappedRowOf(outline, part, mapping, ranges);
+        if (row.isPresent()) {
+            List<String> inRow = outline.paragraphsOfRow(row.get());
             outline.prepend(inRow.getFirst(), "{{#" + tag + "}}");
             outline.append(inRow.getLast(), "{{/" + tag + "}}");
         } else {
             outline.prepend(part.paragraph(), "{{#" + tag + "}}");
             outline.append(part.paragraph(), "{{/" + tag + "}}");
         }
+    }
+
+    /** The table row a part hidden when empty takes with it: one where it is the only value, outside the rating. */
+    private static Optional<String> wrappedRowOf(DocxOutline outline, TemplatePart part, TemplateMapping mapping,
+                                                 TemplateRanges ranges) {
+        String row = outline.paragraph(part.paragraph()).map(OutlineParagraph::row).orElse(null);
+        if (row == null) {
+            return Optional.empty();
+        }
+        boolean onlyValueOfRow = mapping.parts().stream()
+                .filter(TemplatePart::fills)
+                .filter(other -> outline.paragraph(other.paragraph()).map(OutlineParagraph::row)
+                        .filter(row::equals).isPresent())
+                .count() == 1;
+        boolean ratingRow = mapping.rating() != null
+                && ranges.rowsBetween(mapping.rating().from(), mapping.rating().to()).contains(row);
+        return onlyValueOfRow && !ratingRow ? Optional.of(row) : Optional.empty();
     }
 
     private static void around(DocxOutline outline, TemplateRanges ranges, String from, String to, String tag) {
@@ -260,11 +342,17 @@ final class TemplateTagger {
     }
 
     /**
-     * The first and last paragraphs of each repeat and of the rating's rows: they carry its tags, so a drop there loses
-     * its text and keeps its place.
+     * The paragraphs a section's tags are written into: the first and last of each repeat, of the rating's rows and of
+     * a row a part hidden when empty wraps. A drop there loses its text and keeps its place, or the tag would go too.
      */
-    private static Set<String> boundariesOf(TemplateMapping mapping, TemplateRanges ranges) {
+    private static Set<String> boundariesOf(TemplateMapping mapping, TemplateRanges ranges, DocxOutline outline) {
         Set<String> boundaries = new HashSet<>();
+        mapping.parts().stream().filter(TemplatePart::fills).filter(TemplateTagger::hidesWhenEmpty)
+                .forEach(part -> wrappedRowOf(outline, part, mapping, ranges).ifPresent(row -> {
+                    List<String> inRow = outline.paragraphsOfRow(row);
+                    boundaries.add(inRow.getFirst());
+                    boundaries.add(inRow.getLast());
+                }));
         mapping.repeats().forEach(repeat -> {
             List<String> run = ranges.paragraphsOf(repeat.from(), repeat.to());
             if (!run.isEmpty()) {
@@ -294,6 +382,7 @@ final class TemplateTagger {
                             choice.options().get(option).to()));
                 }
             }
+            removed.addAll(betweenOptions(choice, ranges));
         }
         mapping.repeats().stream().filter(TemplateRepeat::removesExamples)
                 .forEach(repeat -> removed.addAll(ranges.paragraphsOf(repeat.examplesFrom(), repeat.examplesTo())));

@@ -16,6 +16,7 @@ import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelAnswe
 import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelPart;
 import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelRating;
 import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelRepeat;
+import app.lightmove.api.confidentialreport.service.TemplateMapChecks.ModelSection;
 import app.lightmove.api.core.docx.service.DocxOutline;
 import app.lightmove.api.core.docx.service.DocxPackage;
 import java.util.List;
@@ -175,6 +176,62 @@ class TemplateMapChecksTest {
     }
 
     @Test
+    @DisplayName("the values a repeat lists among its own parts fill it; examples named by a paragraph take its row")
+    void aRepeatsOwnPartsFillIt() {
+        ModelRepeat career = new ModelRepeat("career.employers", "d.t1.r1", "d.t1.r1", "d.p7", true,
+                List.of(part("d.p3", "Company Name", "value", "career.employers.name", "Company", true),
+                        part("d.p2", null, "value", "career.employers.span", "Dates", true)));
+
+        TemplateMapping mapping = sampled.checked(sampledReading(List.of(career),
+                part("d.p14", null, "value", "consultant.name", "Consultant", true)));
+
+        assertThat(mapping.parts()).extracting(TemplatePart::paragraph).containsExactly("d.p2", "d.p3", "d.p14");
+        assertThat(partAt(mapping, "d.p3").field()).isEqualTo(ReportTemplateField.EMPLOYER_NAME);
+        TemplateRepeat read = mapping.repeats().getFirst();
+        assertThat(read.examplesTo()).isEqualTo("d.t1.r3");
+        assertThat(read.removesExamples()).isTrue();
+        assertThat(read.settled()).isTrue();
+    }
+
+    @Test
+    @DisplayName("a repeat named by paragraphs across a table's cells is its rows; a heading row at its start is not")
+    void aRepeatIsHeldToWholeRows() {
+        TemplateRepeat career = sampled.checked(sampledReading(
+                List.of(new ModelRepeat("career.employers", "d.p2", "d.p3", "d.p7", true,
+                        List.of(part("d.p3", "Company Name", "value", "career.employers.name", "Company", true))))))
+                .repeats().getFirst();
+        TemplateRepeat schools = sampled.checked(sampledReading(
+                List.of(new ModelRepeat("education.schools", "d.t2.r1", "d.t2.r2", "d.t2.r3", true,
+                        List.of(part("d.p21", null, "value", "education.schools.when", "Year", true),
+                                part("d.p22", "School Name", "value", "education.schools.name", "School", true))))))
+                .repeats().getFirst();
+
+        assertThat(career.from()).isEqualTo("d.t1.r1");
+        assertThat(career.to()).isEqualTo("d.t1.r1");
+        assertThat(career.examplesTo()).isEqualTo("d.t1.r3");
+        assertThat(career.settled()).isTrue();
+        assertThat(schools.from()).isEqualTo("d.t2.r2");
+        assertThat(schools.to()).isEqualTo("d.t2.r2");
+        assertThat(schools.examplesTo()).isEqualTo("d.t2.r3");
+        assertThat(schools.settled()).as("cut by the checks, for the admin").isFalse();
+    }
+
+    @Test
+    @DisplayName("a list filled from a one-line field is a value, and a list written to an instruction is prose")
+    void aListOfOneLineIsAValue() {
+        TemplateMapping mapping = checks.checked(onlyParts(
+                new ModelPart("d.p23", "xxx", "list", "candidate.languages", null, null, "Languages", true, null,
+                        List.of(), true),
+                new ModelPart("d.p22", null, "list", "custom", "Hobbies", "The candidate's hobbies, in a few words.",
+                        "Hobbies", true, null, List.of(), true)));
+
+        assertThat(partAt(mapping, "d.p23").kind()).isEqualTo(TemplatePartKind.VALUE);
+        assertThat(partAt(mapping, "d.p23").field()).isEqualTo(ReportTemplateField.CANDIDATE_LANGUAGES);
+        assertThat(partAt(mapping, "d.p22").kind()).isEqualTo(TemplatePartKind.NARRATIVE);
+        assertThat(partAt(mapping, "d.p22").field()).isEqualTo(ReportTemplateField.CUSTOM);
+    }
+
+    @Test
     @DisplayName("a repeat nothing inside fills waits for the admin, and counts toward what Publish waits on")
     void anEmptyRepeatIsFlagged() {
         TemplateMapping mapping = sampled.checked(sampledReading(
@@ -200,6 +257,22 @@ class TemplateMapChecksTest {
         assertThat(partAt(mapping, "d.p14").kind()).isEqualTo(TemplatePartKind.UNSUPPORTED);
         assertThat(partAt(mapping, "d.p14").field()).isNull();
         assertThat(partAt(mapping, "d.p14").settled()).isFalse();
+    }
+
+    @Test
+    @DisplayName("prose the reading put over a section's heading goes on the empty line under it, else waits")
+    void proseOverAHeadingGoesUnderIt() {
+        TemplateMapping under = sampled.checked(new ModelAnswer("en", List.of(new ModelSection("ASSESSMENT", "d.p28")),
+                List.of(new ModelPart("d.p28", null, "narrative", "evaluation.summary", null, null, "Assessment", true,
+                        "blank", List.of(), true)), List.of(), List.of(), null));
+        TemplateMapping crowded = sampled.checked(new ModelAnswer("en", List.of(new ModelSection("CONTACT", "d.p13")),
+                List.of(new ModelPart("d.p13", null, "narrative", "evaluation.summary", null, null, "Contact", true,
+                        "blank", List.of(), true)), List.of(), List.of(), null));
+
+        assertThat(under.parts().getFirst().paragraph()).isEqualTo("d.p29");
+        assertThat(under.parts().getFirst().settled()).isTrue();
+        assertThat(crowded.parts().getFirst().paragraph()).isEqualTo("d.p13");
+        assertThat(crowded.parts().getFirst().settled()).isFalse();
     }
 
     @Test

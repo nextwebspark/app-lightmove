@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.awaitility.Awaitility;
@@ -57,13 +58,13 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
               {"paragraph":"d.p7","kind":"value","field":"candidate.location","asks":"Location","sure":true},
               {"paragraph":"d.p11","kind":"value","field":"package.current.total","asks":"Current package",
                "sure":false},
-              {"paragraph":"d.p13","kind":"value","field":"career.employers.span","asks":"Dates","sure":true},
-              {"paragraph":"d.p14","kind":"value","field":"career.employers.name","asks":"Company","sure":true},
               {"paragraph":"d.p22","kind":"narrative","field":"evaluation.motivation","asks":"Motivation",
                "guidance":true,"sure":true},
               {"paragraph":"d.p23","replace":"xxx","kind":"narrative","field":"custom","label":"Hobbies",
                "instruction":"The candidate's hobbies, in a few words.","asks":"Hobbies","sure":false}],
-             "repeats":[{"field":"career.employers","from":"d.t2.r1","to":"d.t2.r4","sure":true}],
+             "repeats":[{"field":"career.employers","from":"d.t2.r1","to":"d.t2.r4","sure":true,"parts":[
+              {"paragraph":"d.p13","kind":"value","field":"career.employers.span","asks":"Dates","sure":true},
+              {"paragraph":"d.p14","kind":"value","field":"career.employers.name","asks":"Company","sure":true}]}],
              "rating":{"from":"d.t3.r2","to":"d.t3.r4","nameCell":1,"levelCells":[2,3,4,5,6],"style":"columnMark",
                        "mark":"X","levels":["Low","","","","High"],"examples":true,"sure":false}}""";
 
@@ -92,8 +93,9 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
         JsonNode read = awaitRead(id);
 
         assertThat(read.get("readStatus").asText()).isEqualTo("read");
-        assertThat(read.get("unconfirmed").asLong()).as("two parts, the rating and the example \"Job title\"")
-                .isEqualTo(4);
+        assertThat(read.get("unconfirmed").asLong())
+                .as("two parts, the rating, the example \"Job title\" and the employer's two example bullets")
+                .isEqualTo(6);
         assertThat(read.at("/leftovers/0/text").asText()).isEqualTo("Job title");
         assertThat(read.at("/leftovers/0/reason").asText()).isEqualTo("placeholder");
         assertThat(read.at("/leftovers/0/decision").isNull()).isTrue();
@@ -118,19 +120,19 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
                                 {"version":%d,"bands":[3,5,7,9],"examples":true}
                                 """.formatted(hobbies.get("version").asLong())))
                 .andExpect(status().isOk()).andReturn());
-        assertThat(rated.get("unconfirmed").asLong()).as("the leftover waits").isEqualTo(1);
+        assertThat(rated.get("unconfirmed").asLong()).as("the leftovers wait").isEqualTo(3);
         assertThat(codeOf(postTo(id, "/publish", versionBody(rated)).andExpect(status().isConflict()).andReturn()))
                 .isEqualTo("REPORT_TEMPLATE_NOT_READY");
         JsonNode decided = body(mvc.perform(put(TEMPLATES + "/" + id + "/leftovers").header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"version\":%d,\"paragraphs\":[\"%s\"],\"decision\":\"remove\"}".formatted(
-                                rated.get("version").asLong(), rated.at("/leftovers/0/paragraph").asText())))
+                        .content("{\"version\":%d,\"paragraphs\":%s,\"decision\":\"remove\"}".formatted(
+                                rated.get("version").asLong(), leftoverParagraphs(rated))))
                 .andExpect(status().isOk()).andReturn());
         assertThat(decided.get("unconfirmed").asLong()).isZero();
         assertThat(decided.at("/leftovers/0/decision").asText()).isEqualTo("remove");
         assertThat(documentXmlOf(TEMPLATES + "/" + id + "/tagged")).contains("{{custom.interests}}")
                 .contains("{{candidate.name}}").contains("{{#career.employers}}").doesNotContain("Firstname")
-                .doesNotContain("Job title");
+                .doesNotContain("Job title").doesNotContain("Achievement one");
 
         JsonNode published = body(postTo(id, "/publish", versionBody(decided)).andExpect(status().isOk())
                 .andReturn());
@@ -168,8 +170,8 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isOk()).andReturn());
         JsonNode kept = body(mvc.perform(put(TEMPLATES + "/" + id + "/leftovers").header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"version\":%d,\"paragraphs\":[\"%s\"],\"decision\":\"keep\"}".formatted(
-                                rated.get("version").asLong(), rated.at("/leftovers/0/paragraph").asText())))
+                        .content("{\"version\":%d,\"paragraphs\":%s,\"decision\":\"keep\"}".formatted(
+                                rated.get("version").asLong(), leftoverParagraphs(rated))))
                 .andExpect(status().isOk()).andReturn());
         postTo(id, "/publish", versionBody(kept)).andExpect(status().isOk());
         mvc.perform(put(TEMPLATES + "/default").header("Authorization", bearer())
@@ -403,6 +405,12 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
     private JsonNode list() throws Exception {
         return body(mvc.perform(get(TEMPLATES).header("Authorization", bearer())).andExpect(status().isOk())
                 .andReturn());
+    }
+
+    private static String leftoverParagraphs(JsonNode template) {
+        return template.get("leftovers").valueStream()
+                .map(leftover -> "\"" + leftover.get("paragraph").asText() + "\"")
+                .collect(Collectors.joining(",", "[", "]"));
     }
 
     private static JsonNode partNamed(JsonNode template, String asks) {

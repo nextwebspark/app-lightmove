@@ -255,14 +255,17 @@ describe("ReportTemplateReviewPage", () => {
     );
   });
 
-  it("says a repeat nothing inside fills prints the template's example", async () => {
+  it("sends a repeat nothing inside fills back to a new reading, with no Confirm to keep the example", async () => {
     const template = aReportTemplate();
-    template.sections[1].repeats = [aTemplateRepeat({ filled: false, flagged: true })];
+    template.sections[1].repeats = [aTemplateRepeat({ filled: false, flagged: true, examples: 2 })];
     renderPage(template);
 
+    const repeat = await screen.findByTestId("repeat-repeat-1");
     expect(
-      await screen.findByText(/Nothing inside is filled yet, so each item prints the template's example/),
+      within(repeat).getByText(/Nothing inside is filled yet, so each item would print the template's example/),
     ).toBeInTheDocument();
+    expect(within(repeat).queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument();
+    expect(within(repeat).queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("leaves a part the reading could not place out of the report, or keeps its words", async () => {

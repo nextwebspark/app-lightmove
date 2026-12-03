@@ -86,6 +86,17 @@ final class TemplateRanges {
         return partOf(next).equals(partOf(id)) ? Optional.of(next) : Optional.empty();
     }
 
+    /** The paragraphs of one part strictly between two, outside any table: empty where a table row is among them. */
+    List<String> looseBetween(String after, String before) {
+        int first = positionOf(after);
+        int last = positionOf(before);
+        if (first < 0 || last <= first + 1 || !partOf(after).equals(partOf(before))) {
+            return List.of();
+        }
+        List<String> between = outline.paragraphs().subList(first + 1, last);
+        return between.stream().anyMatch(outline.rowOf()::containsKey) ? List.of() : List.copyOf(between);
+    }
+
     /** The rows {@code from}–{@code to} name, in order. */
     List<String> rowsBetween(String from, String to) {
         Optional<int[]> rows = rowsOf(from, to);

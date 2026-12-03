@@ -54,8 +54,12 @@ final class TemplatePartRenderer {
     private void renderUnit(Element unit, TemplateScope scope, boolean rows) {
         if (rows) {
             if (DocxXml.is(unit, DocxXml.W, "tr")) {
-                for (Element cell : DocxXml.children(unit, DocxXml.W, "tc")) {
+                List<Element> cells = DocxXml.children(unit, DocxXml.W, "tc");
+                for (Element cell : cells) {
                     renderContainer(cell, scope, false);
+                }
+                if (!cells.isEmpty() && cells.stream().allMatch(TemplatePartRenderer::emptied)) {
+                    unit.getParentNode().removeChild(unit);
                 }
             } else if (DocxXml.is(unit, DocxXml.W, "sdt")) {
                 contentOf(unit).ifPresent(content -> renderContainer(content, scope, true));
@@ -243,6 +247,12 @@ final class TemplatePartRenderer {
                 .filter(drawing -> DocxXml.ancestor(drawing, DocxXml.W, "p", null) == paragraph)
                 .filter(drawing -> !DocxXml.descendants(drawing, DocxXml.A, "blip").isEmpty())
                 .toList();
+    }
+
+    /** A cell its sections left nothing in: every cell starts with a paragraph, as Word requires. */
+    private static boolean emptied(Element cell) {
+        return DocxXml.children(cell).stream().noneMatch(child -> DocxXml.is(child, DocxXml.W, "p")
+                || DocxXml.is(child, DocxXml.W, "tbl") || DocxXml.is(child, DocxXml.W, "sdt"));
     }
 
     private static boolean holdsObjects(Element paragraph) {
