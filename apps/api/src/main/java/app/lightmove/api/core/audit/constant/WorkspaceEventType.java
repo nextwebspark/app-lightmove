@@ -8,6 +8,8 @@ public enum WorkspaceEventType implements AuditEventType {
 
     WORKSPACE_CREATED,
     WORKSPACE_UPDATED,
+    /** An admin accepted a version of the data processing agreement the workspace had not (#1332). */
+    WORKSPACE_DPA_ACCEPTED,
     WORKSPACE_DELETED,
     /** Everything a deleted workspace held is gone, past its grace period; the certificate names counts, no one. */
     WORKSPACE_PURGED,
@@ -32,6 +34,13 @@ public enum WorkspaceEventType implements AuditEventType {
     POSITION_TEMPLATE_HIDDEN,
     POSITION_TEMPLATE_SHOWN,
     POSITION_TEMPLATES_IMPORTED,
+
+    /** Standard's branding: {@code kind} says which — the colours and credit line, or the print logo set or removed. */
+    REPORT_BRANDING_UPDATED,
+    /** An uploaded report template: {@code kind} says which — uploaded, file replaced, published, deleted. */
+    REPORT_TEMPLATE_CHANGED,
+    /** The template new confidential reports start in; {@code templateId} absent is Standard. */
+    REPORT_TEMPLATE_DEFAULT_SET,
 
     MAILBOX_CONNECTED,
     MAILBOX_DISCONNECTED,

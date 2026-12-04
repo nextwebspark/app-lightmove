@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.candidate.constant.PersonDocumentCategory;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidateMaterial;
 import app.lightmove.api.candidate.model.DocumentOnFile;
@@ -74,6 +75,7 @@ public class CandidateMaterialService {
         return documentFiles.open(file);
     }
 
+    /** Never a confidential report: the model helped write it, and reading it back it would cite itself. */
     private CandidateMaterial materialOf(Person person, UUID projectId) {
         List<NoteOnFile> written = notes
                 .findReadableNewestFirst(person.getWorkspaceId(), person.getId(), NoteViewpoint.position(projectId))
@@ -87,6 +89,7 @@ public class CandidateMaterialService {
         List<DocumentOnFile> filed = documents.findByWorkspaceIdAndPersonId(person.getWorkspaceId(), person.getId())
                 .stream()
                 .filter(document -> latest.containsKey(document.getId()))
+                .filter(document -> document.getCategory() != PersonDocumentCategory.CONFIDENTIAL_REPORT)
                 .map(document -> {
                     PersonDocumentVersion version = latest.get(document.getId());
                     return new DocumentOnFile(document.getId(), document.getTitle(), document.getCategory(),

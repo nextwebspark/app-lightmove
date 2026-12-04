@@ -163,6 +163,24 @@ public class TenantResolvers {
                 Timestamp.from(staleBefore));
     }
 
+    /** A confidential report's draft waiting its turn, or claimed and not beaten on since {@code staleBefore} (V273). */
+    public List<UUID> workspacesWithConfidentialReportsDue(Instant staleBefore) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_confidential_reports_due(?)",
+                Timestamp.from(staleBefore));
+    }
+
+    /** A report template's file waiting to be read, or one whose reader stopped beating (V276): its worker's walk. */
+    public List<UUID> workspacesWithReportTemplatesDue(Instant staleBefore) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_report_templates_due(?)",
+                Timestamp.from(staleBefore));
+    }
+
+    /** A confidential report's draft in review or failed, unchanged since {@code cutoff} (V278): the expiry's walk. */
+    public List<UUID> workspacesWithConfidentialReportDraftsExpired(Instant cutoff) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_confidential_report_drafts_expired(?)",
+                Timestamp.from(cutoff));
+    }
+
     /** A finished import-enrichment row past its keep-for (V225): the retention purge's walk. */
     public List<UUID> workspacesWithImportEnrichmentExpired(Instant finishedBefore) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_import_enrichment_expired(?)",

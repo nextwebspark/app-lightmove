@@ -14,7 +14,7 @@ import java.util.Locale;
  */
 public final class ConsentWording {
 
-    public static final String VERSION = "2026-11-16";
+    public static final String VERSION = "2026-12-02";
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
             .withZone(ZoneOffset.UTC);

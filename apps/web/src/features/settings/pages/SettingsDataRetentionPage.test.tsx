@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
 import * as dataProtectionApi from "../../candidates/api/dataProtectionApi";
+import * as contactLookupApi from "../../contactlookup/api/contactLookupApi";
 import type { WorkspaceDetail } from "../../workspace/api/types";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
 import * as dataRetentionApi from "../api/dataRetentionApi";
@@ -16,6 +17,11 @@ import { SettingsDataRetentionPage } from "./SettingsDataRetentionPage";
 vi.mock("../../candidates/api/dataProtectionApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../candidates/api/dataProtectionApi")>()),
   getDataProtectionConfig: vi.fn(),
+}));
+vi.mock("../../contactlookup/api/contactLookupApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../contactlookup/api/contactLookupApi")>()),
+  getContactLookupConfig: vi.fn(),
+  updateContactLookup: vi.fn(),
 }));
 vi.mock("../../workspace/api/workspaceApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../workspace/api/workspaceApi")>()),
@@ -106,6 +112,7 @@ describe("SettingsDataRetentionPage", () => {
     vi.mocked(dataRetentionApi.getLatestWorkspaceExport).mockResolvedValue(null);
     vi.mocked(workspaceApi.workspace).mockResolvedValue(WORKSPACE);
     vi.mocked(subprocessorNoticesApi.getSubprocessorChanges).mockResolvedValue([]);
+    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: false, enabled: false, locked: false });
   });
 
   it("draws only AI on people where the deployment holds the people controls back", async () => {
@@ -117,6 +124,39 @@ describe("SettingsDataRetentionPage", () => {
     expect(dataRetentionApi.getCandidateRetention).not.toHaveBeenCalled();
     expect(dataRetentionApi.getSuppressions).not.toHaveBeenCalled();
     expect(await screen.findByRole("region", { name: "Sub-processor changes" })).toBeInTheDocument();
+  });
+
+  describe("contact lookup", () => {
+    it("draws nothing where the deployment offers no lookup", async () => {
+      renderPage();
+
+      expect(await screen.findByRole("region", { name: "AI on people" })).toBeInTheDocument();
+      await waitFor(() => expect(contactLookupApi.getContactLookupConfig).toHaveBeenCalled());
+      expect(screen.queryByRole("region", { name: "Contact lookup" })).not.toBeInTheDocument();
+    });
+
+    it("turns lookup off at once", async () => {
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true, locked: false });
+      vi.mocked(contactLookupApi.updateContactLookup).mockResolvedValue({ offered: true, enabled: false, locked: false });
+      renderPage();
+
+      const region = await screen.findByRole("region", { name: "Contact lookup" });
+      await userEvent.click(within(region).getByRole("switch", { name: "Find email and phone" }));
+
+      await waitFor(() => expect(contactLookupApi.updateContactLookup).toHaveBeenCalledWith(false));
+      expect(await within(region).findByRole("switch", { name: "Find email and phone" })).not.toBeChecked();
+    });
+
+    it("holds the switch off, and says why, for a jurisdiction the deployment holds off", async () => {
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: false, locked: true });
+      renderPage();
+
+      const region = await screen.findByRole("region", { name: "Contact lookup" });
+      const toggle = within(region).getByRole("switch", { name: "Find email and phone" });
+      expect(toggle).not.toBeChecked();
+      expect(toggle).toBeDisabled();
+      expect(within(region).getByText(/Off for workspaces in your firm's jurisdiction/)).toBeInTheDocument();
+    });
   });
 
   describe("AI on people", () => {

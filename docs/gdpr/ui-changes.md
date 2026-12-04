@@ -90,6 +90,7 @@ changes.
 | Card | What it does | Flag | PR |
 |---|---|---|---|
 | **AI on people** | Two switches: Draft assessments with AI, AI-enrich on capture, and the line "Uncava never guesses a person's nationality or gender." Infer gender and Infer nationality, and the confirmation that cleared them, were removed in #1468. New workspaces start with both off. | No | #1300, #1468 |
+| **Contact lookup** | One switch, *Find email and phone*, shown where the deployment offers lookup. Off: the drawer keeps Find email and Find phone, disabled with the reason; contacts already found stay. A UAE workspace reads it off, cannot turn it on, and is told why (until the provider's written approval). | No | #1480 |
 | **Candidate privacy** | Firm's legal name, privacy contact email, privacy notice link, default lawful basis. Mode: *Notices* or *Notices and consent requests* (locked until the firm's details are saved). In consent mode: the three purposes (keep on file for future roles, share with a client for a specific role, career and market updates), *Valid for*, and *Ask again N days before consent ends* (0–90). A download of the **consent register** CSV for the whole workspace, audited. **Jurisdiction** select: a UAE jurisdiction locks Mode to consent requests (#1479). **Privacy notice versions**: the version in force, how many people were last told under an older one, Publish a new version (#1474). **Renewal email**: Edit wording, subject and message with the offered variables, a live preview inside Uncava's fixed frame, Reset to Uncava's wording (#1477). | Yes | #1328, #1341, #1343, #1583, #1584, #1587 |
 | **Candidate retention** | "Keep candidates untouched for" N months. Under it, only while that rule runs: anyone never contacted and with no consent is deleted automatically N months (the server's period, 6 by default) after they were added, unless kept, whatever is chosen (#1490). In consent mode the card shows the consent clocks instead: no consent 6 months from last touch, consent asked 3 months, for a position until it closes + 12 months, keep on file its own period (#1475). | Yes | #1186, #1490, #1585 |
 | **Due for deletion** | Table of candidates past the period (Candidate, Last activity, Positions, Owner), select some or all, **Keep** (another period from today) or **Delete selected**. Empty state "Nobody is due for deletion". Nothing is deleted on its own. | Yes | #1186 |
@@ -209,6 +210,7 @@ None of it is behind the flag.
 | `/signup/terms` | **One more step**: a first Google or LinkedIn sign-in now asks for the tick before the account exists; "This sign-up has expired" after ten minutes | #1331 |
 | `/signup/workspace` | DPA tick when founding a workspace (configured deployments only) | #1331 |
 | Every signed-in screen | **"We've updated our terms"** sheet when the stored version is outdated, until ticked or signed out (booking and privacy pages excepted). No version bump has shipped yet, so nobody sees it today. | #1331 |
+| Every signed-in screen, admins only | **"Accept the Data Processing Agreement"** sheet while the workspace has not accepted the current version (founded before it, or on an older one), until ticked or signed out; after the terms sheet. Members and clients see nothing. Dormant until the DPA is published | #1332 |
 | `/login` | "Your account was deleted." notice after account deletion | #1190 |
 
 ## 6. Public pages (no session)
@@ -257,7 +259,9 @@ Reached from a privacy notice email, a consent request email, or the outreach fo
 Not screens in the app, but what candidates and users see from these features: the privacy notice (#1328), the
 outreach footer and one-click unsubscribe on every outreach email (#1330), the consent request and confirmation
 (#1341), the share request (#1343), the workspace export ready email and the deletion certificate (#1188), and, to
-each workspace admin, the notice of a new sub-processor at least 30 days ahead with its Object link (#1491).
+each workspace admin, the notice of a new sub-processor at least 30 days ahead with its Object link (#1491). Every
+privacy email, the renewal's fixed frame included, says how AI is used (#1481), and so does **How we use AI** on the
+privacy page.
 
 ## 10. GDPR work with no visible change
 

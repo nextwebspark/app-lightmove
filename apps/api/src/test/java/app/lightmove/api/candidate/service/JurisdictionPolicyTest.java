@@ -34,9 +34,28 @@ class JurisdictionPolicyTest {
                 .hasMessageContaining("dubai");
     }
 
+    @Test
+    @DisplayName("contact lookup is held off for the jurisdictions on its own list; empty frees every workspace")
+    void readsTheContactLookupList() {
+        JurisdictionPolicy held = policyOf(List.of(), List.of("uae", "uae_adgm"));
+        assertThat(held.blocksContactLookup(PrivacyJurisdiction.UAE)).isTrue();
+        assertThat(held.blocksContactLookup(PrivacyJurisdiction.UAE_ADGM)).isTrue();
+        assertThat(held.blocksContactLookup(PrivacyJurisdiction.EU)).isFalse();
+        assertThat(held.blocksContactLookup(null)).isFalse();
+
+        assertThat(policyOf(List.of(), List.of("")).blocksContactLookup(PrivacyJurisdiction.UAE)).isFalse();
+        assertThatThrownBy(() -> policyOf(List.of(), List.of("abu dhabi"))).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("contact-lookup-blocked-jurisdictions");
+    }
+
     private static JurisdictionPolicy policyOf(List<String> tokens) {
+        return policyOf(tokens, List.of());
+    }
+
+    private static JurisdictionPolicy policyOf(List<String> consentTokens, List<String> contactLookupTokens) {
         LightMoveProperties properties = mock(LightMoveProperties.class);
-        when(properties.dataProtection()).thenReturn(new DataProtectionSettings(true, 500, tokens));
+        when(properties.dataProtection())
+                .thenReturn(new DataProtectionSettings(true, 500, consentTokens, contactLookupTokens));
         return new JurisdictionPolicy(properties);
     }
 }

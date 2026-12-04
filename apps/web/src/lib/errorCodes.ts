@@ -26,6 +26,7 @@ export type ApiErrorCode =
   | "REGISTRATION_EXPIRED"
   | "TERMS_VERSION_OUTDATED"
   | "DPA_ACCEPTANCE_REQUIRED"
+  | "DPA_VERSION_OUTDATED"
   | "REFRESH_TOKEN_INVALID"
   | "REFRESH_TOKEN_REUSED"
   | "CURRENT_PASSWORD_INVALID"
@@ -89,6 +90,32 @@ export type ApiErrorCode =
   | "DOCUMENT_PDF_UNAVAILABLE"
   | "DOCUMENT_PDF_NOT_CONVERTIBLE"
   | "DOCUMENT_PDF_FORMAT_UNSUPPORTED"
+  | "REPORT_LOGO_UNREADABLE"
+  | "REPORT_LOGO_TOO_LARGE"
+  | "REPORT_TEMPLATE_NOT_WORD"
+  | "REPORT_TEMPLATE_TOO_LARGE"
+  | "REPORT_TEMPLATE_HAS_MACROS"
+  | "REPORT_TEMPLATE_UNREADABLE"
+  | "REPORT_TEMPLATE_TAGS_UNKNOWN"
+  | "REPORT_TEMPLATE_TAGS_BROKEN"
+  | "REPORT_TEMPLATE_NOT_READY"
+  | "REPORT_TEMPLATE_BEING_READ"
+  | "REPORT_TEMPLATE_TAGGED_BY_HAND"
+  | "REPORT_TEMPLATE_NOT_PUBLISHED"
+  | "REPORT_TEMPLATE_LIMIT"
+  | "REPORT_TEMPLATE_STALE"
+  | "CONFIDENTIAL_REPORT_IN_PROGRESS"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_GONE"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_CHANGED"
+  | "CONFIDENTIAL_REPORT_NOT_READY"
+  | "CONFIDENTIAL_REPORT_NOT_SETTLED"
+  | "CONFIDENTIAL_REPORT_STALE"
+  | "CONFIDENTIAL_REPORT_ALREADY_CREATED"
+  | "CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED"
+  | "CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG"
+  | "CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE"
+  | "CONFIDENTIAL_REPORT_PDF_TOO_LARGE"
   | "EMAIL_IMAGE_UNREADABLE"
   | "EMAIL_IMAGE_TOO_LARGE"
   | "EMAIL_SIGNATURE_NOT_FOUND"
@@ -173,6 +200,8 @@ export type ApiErrorCode =
   | "CUSTOM_COLUMN_LIMIT_REACHED"
   | "POSITION_DOCUMENT_UNREADABLE"
   | "CONTACT_LOOKUP_UNAVAILABLE"
+  | "CONTACT_LOOKUP_TURNED_OFF"
+  | "CONTACT_LOOKUP_LOCKED"
   | "CONTACT_LOOKUP_NO_CREDITS"
   | "CONTACT_LOOKUP_FAILED"
   | "CONTACT_LOOKUP_NO_PROFILE"
@@ -332,6 +361,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   REGISTRATION_EXPIRED: "This sign-up has expired. Sign in again to start over.",
   TERMS_VERSION_OUTDATED: "Our terms changed again while this was open. Reload the page to read them.",
   DPA_ACCEPTANCE_REQUIRED: DPA_REQUIRED_MESSAGE,
+  DPA_VERSION_OUTDATED: "The Data Processing Agreement has changed. Reload the page to read the current version.",
   EMAIL_NOT_VERIFIED: "Verify your email address to continue.",
   ACCOUNT_SUSPENDED: "This account has been suspended.",
   EMAIL_NOT_WORK_ADDRESS: "Use your work email — the domain identifies your organization.",
@@ -384,6 +414,45 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   DOCUMENT_PDF_NOT_CONVERTIBLE:
     "This file couldn't be turned into a PDF. It may be password-protected or damaged. Download the original instead.",
   DOCUMENT_PDF_FORMAT_UNSUPPORTED: "Only Word, ODT and RTF documents can be downloaded as a PDF.",
+  REPORT_LOGO_UNREADABLE: "That logo couldn't be read. Upload a PNG or JPEG.",
+  REPORT_LOGO_TOO_LARGE: "That logo is over 2 MB. Save a smaller copy and upload it again.",
+  REPORT_TEMPLATE_NOT_WORD:
+    "A PDF can't be filled in. Open the template in Word and save it as a Word Document (.docx), or ask whoever made it for the Word file.",
+  REPORT_TEMPLATE_TOO_LARGE:
+    "That template is over 10 MB. Most of its size is its pictures: in Word, compress them (File › Compress Pictures) and upload the file again.",
+  REPORT_TEMPLATE_HAS_MACROS:
+    "Uncava doesn't take Word files with macros. In Word, save a copy as a Word Document (.docx) and upload that.",
+  REPORT_TEMPLATE_UNREADABLE: "That Word file couldn't be opened. Save it again in Word and upload the copy.",
+  REPORT_TEMPLATE_TAGS_UNKNOWN:
+    "Some of the template's tags aren't ones Uncava fills. Fix them in Word and upload it again.",
+  REPORT_TEMPLATE_TAGS_BROKEN:
+    "The template's tags don't pair up. Check each {{#…}} has its {{/…}}, then upload it again.",
+  REPORT_TEMPLATE_NOT_READY: "This template isn't ready yet. Confirm what's flagged, or read it again.",
+  REPORT_TEMPLATE_BEING_READ: "This template is still being read. Try again when it's done.",
+  REPORT_TEMPLATE_TAGGED_BY_HAND:
+    "This template carries its own tags. Change them in Word and replace the file.",
+  REPORT_TEMPLATE_NOT_PUBLISHED: "Publish this template before making it the default.",
+  REPORT_TEMPLATE_LIMIT: "Your workspace has reached the limit for report templates. Delete one to upload another.",
+  REPORT_TEMPLATE_STALE: "This template changed since you opened it. Reload it to see the latest.",
+  CONFIDENTIAL_REPORT_IN_PROGRESS: "A draft of this report is still being made. It will be ready in a moment.",
+  CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE: "That template isn't published yet. Pick another, or Standard.",
+  CONFIDENTIAL_REPORT_TEMPLATE_GONE:
+    "The template this draft was written for has been deleted. Start a new draft in another template.",
+  CONFIDENTIAL_REPORT_TEMPLATE_CHANGED:
+    "The template changed since this draft was written. Its parts are updated: check them and create again.",
+  CONFIDENTIAL_REPORT_NOT_READY: "This report's draft isn't here: it expired, or a new one is being made.",
+  CONFIDENTIAL_REPORT_NOT_SETTLED:
+    "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report.",
+  CONFIDENTIAL_REPORT_STALE: "This draft changed since you opened it. Reload it to see the latest.",
+  CONFIDENTIAL_REPORT_ALREADY_CREATED: "This report has been created and is in Documents.",
+  CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED:
+    "An attached PDF is password-protected, so it can't be added to the report's PDF. Untick it, or upload a copy without the password.",
+  CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG:
+    "An attached document runs over 60 pages, more than the report's PDF can carry. Untick it, or upload a shorter copy.",
+  CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE:
+    "An attached document couldn't be read, so it can't be added to the report's PDF. Untick it, or upload it again.",
+  CONFIDENTIAL_REPORT_PDF_TOO_LARGE:
+    "With these attachments the report's PDF would be too large. Untick some and try again.",
   EMAIL_IMAGE_UNREADABLE: "That picture could not be read. Use a JPEG or PNG.",
   EMAIL_IMAGE_TOO_LARGE: "That picture is too large. Use one under 5 MB.",
   EMAIL_SIGNATURE_NOT_FOUND: "That signature no longer exists. Pick another, or send without one.",
@@ -466,6 +535,10 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   TRIAGE_COMPANY_NOT_EDITABLE:
     "This company came from the market export, so its details are not yours to edit.",
   CONTACT_LOOKUP_UNAVAILABLE: "Contact lookup isn't switched on for your workspace. Contact Uncava support to turn it on.",
+  CONTACT_LOOKUP_TURNED_OFF:
+    "Contact lookup is turned off for this workspace. An admin can turn it on in Settings → Data & retention.",
+  CONTACT_LOOKUP_LOCKED:
+    "Contact lookup is off for workspaces in your firm's jurisdiction for now. Uncava turns it back on once that is settled.",
   // Distinct from a failure on purpose: nothing was written, so the same button works once the
   // account is topped up.
   CONTACT_LOOKUP_NO_CREDITS: "Your workspace has used this period's contact lookup credits. Ask an admin to top them up.",

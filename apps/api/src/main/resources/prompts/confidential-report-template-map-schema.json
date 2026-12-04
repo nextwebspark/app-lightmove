@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "language": { "type": ["string", "null"] },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": { "type": ["string", "null"] },
+          "from": { "type": ["string", "null"] }
+        },
+        "required": ["title", "from"]
+      }
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "paragraph": { "type": ["string", "null"] },
+          "replace": { "type": ["string", "null"] },
+          "kind": { "type": "string", "enum": ["value", "list", "narrative", "image", "static", "unsupported"] },
+          "field": { "type": ["string", "null"] },
+          "label": { "type": ["string", "null"] },
+          "instruction": { "type": ["string", "null"] },
+          "asks": { "type": ["string", "null"] },
+          "guidance": { "type": ["boolean", "null"] },
+          "ifEmpty": { "type": ["string", "null"] },
+          "drops": { "type": "array", "items": { "type": "string" } },
+          "sure": { "type": ["boolean", "null"] }
+        },
+        "required": ["paragraph", "kind", "field"]
+      }
+    },
+    "repeats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": { "type": ["string", "null"] },
+          "from": { "type": ["string", "null"] },
+          "to": { "type": ["string", "null"] },
+          "examplesTo": { "type": ["string", "null"] },
+          "sure": { "type": ["boolean", "null"] },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "paragraph": { "type": ["string", "null"] },
+                "replace": { "type": ["string", "null"] },
+                "kind": { "type": "string", "enum": ["value", "list", "narrative", "image", "static", "unsupported"] },
+                "field": { "type": ["string", "null"] },
+                "label": { "type": ["string", "null"] },
+                "instruction": { "type": ["string", "null"] },
+                "asks": { "type": ["string", "null"] },
+                "guidance": { "type": ["boolean", "null"] },
+                "ifEmpty": { "type": ["string", "null"] },
+                "drops": { "type": "array", "items": { "type": "string" } },
+                "sure": { "type": ["boolean", "null"] }
+              },
+              "required": ["paragraph", "kind", "field"]
+            }
+          }
+        },
+        "required": ["field", "from", "to", "parts"]
+      }
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": { "type": ["string", "null"] },
+                "from": { "type": ["string", "null"] },
+                "to": { "type": ["string", "null"] }
+              },
+              "required": ["from", "to"]
+            }
+          },
+          "keep": { "type": ["integer", "null"] },
+          "sure": { "type": ["boolean", "null"] }
+        },
+        "required": ["options"]
+      }
+    },
+    "rating": {
+      "type": ["object", "null"],
+      "properties": {
+        "from": { "type": ["string", "null"] },
+        "to": { "type": ["string", "null"] },
+        "nameCell": { "type": ["integer", "null"] },
+        "levelCells": { "type": "array", "items": { "type": "integer" } },
+        "style": { "type": ["string", "null"] },
+        "mark": { "type": ["string", "null"] },
+        "levels": { "type": "array", "items": { "type": "string" } },
+        "examples": { "type": ["boolean", "null"] },
+        "sure": { "type": ["boolean", "null"] }
+      }
+    }
+  },
+  "required": ["parts"]
+}

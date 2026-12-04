@@ -167,8 +167,9 @@ them; a change is made in both.
 - **Self-declared.** The jurisdiction is the firm's own: an admin who picks another leaves consent mode, audited.
   Enforcing one rule on every firm in the UAE would need a jurisdiction an admin cannot change, which item 4 has not
   asked for.
-- What reads it next: the warnings (#1476), the ContactOut switch (#1480), and a block-on-grey rule should counsel
-  answer B14 that way.
+- What reads it: the warnings (#1476), the contact lookup switch (#1480: a jurisdiction on
+  `contact-lookup-blocked-jurisdictions`, the UAE's three by default, holds Find email and Find phone off whatever the
+  admin's switch says; `features.md`), and a block-on-grey rule should counsel answer B14 that way.
 
 ## Phase 4: the consent record (#1474)
 
@@ -253,7 +254,7 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
 - **The frame stays Uncava's:** the firm named as responsible (sender and footer), the Choose your answer button, the
   notice and rights line ("This link works until …. Our privacy notice …. Questions go to …"), and How Uncava handles
   your details. None of it is stored with the words, so no edit can remove it. Every paragraph is escaped like any value.
-  The AI-processing line #1481 adds will sit in that frame.
+  The frame also says how AI is used (#1481): `AiDisclosure.SENTENCE`, a paragraph of its own before the button.
 - `GET`, `PUT` and `DELETE /api/v1/workspace/privacy-email-templates/consent_renewal`; the table is
   `app_lm_workspace_privacy_email_template` (V270), one row per workspace and kind, no row being Uncava's words. Each
   edit and reset is audited `WORKSPACE_UPDATED`, `section=privacyEmailTemplate`, by what changed, never the words.
@@ -269,5 +270,4 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
 - The Ask dialog does not pre-tick the share purpose, as the mockup does: sharing is a separate act for one position.
 - Marketing consent is recorded only; nothing sends marketing.
 - Phase 4 (epic #1467): warn-only stands until counsel answers B7; the doors not yet warned (Add executive, the
-  spreadsheet import summary, the extension) are #1588. The renewal email's AI-processing line waits on #1481, which
-  fills the place the frame reserves for it; #1477 stays open for it.
+  spreadsheet import summary, the extension) are #1588.

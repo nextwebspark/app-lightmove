@@ -372,5 +372,6 @@ never on `app_lm_workspace.mode`. A workspace founded from a company in the Unit
 consent mode (B13); its default lawful basis stays its own. Whether every UAE workspace shares one rule or each chooses
 its own regime is `lightmove.data-protection.consent-mode-jurisdictions`, applied whenever the settings are read; neither
 the mode nor any screen branches on a country. The jurisdiction is the firm's own declaration: an admin who picks
-another one leaves consent mode, and the change is audited.
+another one leaves consent mode, and the change is audited. The same jurisdiction holds contact lookup off where
+`lightmove.data-protection.contact-lookup-blocked-jurisdictions` lists it (#1480, the UAE's three by default).
 The details are in `gdpr/consent-requests-1267.md`.

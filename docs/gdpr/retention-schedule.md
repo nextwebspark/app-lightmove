@@ -16,7 +16,9 @@ release. Backups and point-in-time recovery keep a deleted row until they age ou
 until counsel signs the periods off: only a deployment with `RETENTION_ENABLED=true` (`lightmove.retention.enabled`,
 the `RETENTION_ENABLED` variable in `deploy.yml`) makes it at all. A tenant
 table is swept only in the workspaces `app_lm_resolve_workspaces_with_retention_due` (V199) names, each inside its own
-`WorkspaceScope`. `PersonErasureService` (#918) is how a person goes: by an admin from Candidates, or by an admin
+`WorkspaceScope`. `ConfidentialReportDraftExpiry` runs on the same interval whatever `RETENTION_ENABLED` says: a
+draft is a working copy of a report, never the report, so it goes after `confidential-report-drafts-after` (30 days
+⚖️) unchanged. `PersonErasureService` (#918) is how a person goes: by an admin from Candidates, or by an admin
 reviewing candidate retention (#921 part 2) — a workspace's period (Settings → Data & retention, V200
 `app_lm_workspace_retention`, `lightmove.retention.candidate-months` where it has not chosen, 24 ⚖️) lists whoever is
 untouched that long and on no live position. One rule deletes without a review (#1490, decisions B2 and E1):
@@ -134,6 +136,9 @@ contacted (#1490), and only where both `RETENTION_ENABLED` and `DATA_PROTECTION_
 | `app_lm_candidate_contact` | frozen V54 copy of contacts | none: frozen for #606 | with the mapping | erasure, #606 cleanup | cascade |
 | `app_lm_candidate_photo` | frozen photo copy | none: frozen for #606 | with the mapping | erasure, #606 cleanup | cascade |
 | `app_lm_candidate_scorecard` | assessment of the executive | the consultant's scorecard | with the mapping | erasure, unmapping | cascade |
+| `app_lm_confidential_report` | person on a position, the draft's values (contact, nationality, career, evaluation) and their sources, who asked, the file names of the documents its PDF carries | the confidential report's draft and job; the created report is a person document | with the person and the mapping; a draft until it is created or discarded, or 30 days unchanged | erasure, unmapping, discard, `ConfidentialReportDraftExpiry` (`confidential-report-drafts-after`, 30d ⚖️) | cascade, or deleted on discard; an expired draft goes with its row, or alone where the report was created |
+| `app_lm_report_template` | who uploaded it, its name | a firm's own confidential report template (no person) | until an admin deletes it, or with the workspace | deletion, workspace purge | deleted |
+| `app_lm_report_template_version` | who asked for it to be read, the file's name; the cleaned file and its tagged copy in the bucket (an earlier candidate's details cleaned out of its properties, comments, tracked changes, thumbnail and variables) | a template's file as read and tagged; a file replaced stays as an earlier version, unread by any route | with its template: earlier versions are not deleted when a file is replaced | deletion, workspace purge | cascade, its files deleted after |
 | `app_lm_candidate_assessment_ai_decision` | what the AI drafted on the assessment against what the team kept: scores, evidence text, sources cited, who decided (an id) | the AI decisions log, staff-only (#1469, counsel C5) | with the scorecard | erasure, unmapping | cascade |
 | `app_lm_ranking_scenario` | who saved it, the team's rationale | the position's ranking scenario (no person) | with the position | position or workspace deleted | cascade |
 | `app_lm_dashboard` | who made it, its name | a member's custom dashboard (the charts chosen; no figures, no person) | with its owner and its position or workspace | owner's account, position or workspace deleted | cascade |
