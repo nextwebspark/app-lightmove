@@ -3,7 +3,8 @@ import type { PersonDocument, PersonDocumentCategory } from "../api/types";
 export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
 
 /** The picker's filter only; the server reads the bytes and decides. */
-export const DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.odt,.rtf,.txt,.png,.jpg,.jpeg";
+export const CV_ACCEPT = ".pdf,.doc,.docx,.odt,.rtf,.txt";
+export const DOCUMENT_ACCEPT = `${CV_ACCEPT},.png,.jpg,.jpeg`;
 
 export const DOCUMENT_CATEGORIES: {
   value: PersonDocumentCategory;

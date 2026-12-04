@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { LinesSkeleton } from "../../../components/ui";
@@ -6,8 +6,9 @@ import { CheckBox } from "../../../components/ui/FilterCheckRow";
 import { ApiRequestError } from "../../../lib/apiClient";
 import { cn } from "../../../lib/cn";
 import { messageFor } from "../../../lib/errorCodes";
-import { DOCUMENTS_KEY, listDocuments, uploadDocument, type DocumentScope } from "../../candidates/api/documentsApi";
+import { uploadDocument, type DocumentScope } from "../../candidates/api/documentsApi";
 import { categoryOf, DOCUMENT_ACCEPT, guessCategory } from "../../candidates/lib/documents";
+import { usePersonDocuments } from "../../candidates/lib/usePersonDocuments";
 import { attachLineOf, attachmentRowsOf, howAttachedOf, MOST_ATTACHMENTS, moved } from "../lib/reportAttachments";
 
 /**
@@ -27,29 +28,27 @@ export function ReportAttachmentList({
   refusedDocumentId: string | null;
   onChange: (ticked: string[]) => void;
 }) {
-  const queryClient = useQueryClient();
-  const documents = useQuery({
-    queryKey: DOCUMENTS_KEY(scope),
-    queryFn: ({ signal }) => listDocuments(scope, signal),
-  });
+  const { documents, refresh } = usePersonDocuments(scope);
   const fileInput = useRef<HTMLInputElement>(null);
   const [dragged, setDragged] = useState<number | null>(null);
 
   const rows = attachmentRowsOf(documents.data ?? [], ticked);
   const shown = rows.filter((row) => row.ticked).map((row) => row.document.id);
+  /** Ticked but not in the list yet: an upload whose refetch has not landed keeps its place. */
+  const pending = ticked.filter((id) => !shown.includes(id));
   const full = shown.length >= MOST_ATTACHMENTS;
 
   const tick = (id: string) => {
-    if (!shown.includes(id) && !full) onChange([...shown, id]);
+    if (!ticked.includes(id) && !full) onChange([...ticked, id]);
   };
-  const toggle = (id: string) => (shown.includes(id) ? onChange(shown.filter((each) => each !== id)) : tick(id));
-  const move = (from: number, to: number) => onChange(moved(shown, from, to));
+  const toggle = (id: string) => (ticked.includes(id) ? onChange(ticked.filter((each) => each !== id)) : tick(id));
+  const move = (from: number, to: number) => onChange([...moved(shown, from, to), ...pending]);
 
   const upload = useMutation({
     mutationFn: (file: File) =>
       uploadDocument(scope, file, { category: guessCategory(file.name), asNewDocument: false }),
     onSuccess: (uploaded) => {
-      void queryClient.invalidateQueries({ queryKey: DOCUMENTS_KEY(scope) });
+      refresh();
       tick(uploaded.document.id);
     },
     onError: (failure) => {

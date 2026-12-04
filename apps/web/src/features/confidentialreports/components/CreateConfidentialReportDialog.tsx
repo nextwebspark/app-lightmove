@@ -2,11 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, FormError, Modal, Select } from "../../../components/ui";
+import { useRadioGroupKeys } from "../../../components/ui/useRadioGroupKeys";
 import { cn } from "../../../lib/cn";
 import { formatInstantDate } from "../../../lib/format";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
-import { DOCUMENTS_KEY, listDocuments, uploadDocument } from "../../candidates/api/documentsApi";
+import { uploadDocument } from "../../candidates/api/documentsApi";
 import type { PersonDocument } from "../../candidates/api/types";
+import { CV_ACCEPT } from "../../candidates/lib/documents";
+import { usePersonDocuments } from "../../candidates/lib/usePersonDocuments";
 import { listReportTemplates, REPORT_TEMPLATES_KEY } from "../api/reportTemplatesApi";
 import {
   initialTemplateOf,
@@ -48,11 +51,7 @@ export function CreateConfidentialReportDialog({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const documents = useQuery({
-    queryKey: DOCUMENTS_KEY(actions.scope),
-    queryFn: ({ signal }) => listDocuments(actions.scope, signal),
-    enabled: open,
-  });
+  const { documents, refresh } = usePersonDocuments(actions.scope, open);
   const templates = useQuery({
     queryKey: REPORT_TEMPLATES_KEY,
     queryFn: ({ signal }) => listReportTemplates(signal),
@@ -62,6 +61,11 @@ export function CreateConfidentialReportDialog({
   const [pickedTemplate, setPickedTemplate] = useState<TemplateKey | null>(null);
   const stillReady = templateOptions.some((option) => option.ready && option.key === pickedTemplate);
   const template = stillReady && pickedTemplate ? pickedTemplate : initialTemplateOf(templateOptions, templateChoice);
+  const templateKeys = useRadioGroupKeys(
+    templateOptions.filter((option) => option.ready).map((option) => option.key),
+    template,
+    setPickedTemplate,
+  );
   const options = cvOptionsOf(documents.data ?? []);
   const [chosen, setChosen] = useState<string | null>(null);
   const cvVersionId = chosen ?? defaultCvOf(options, documents.data ?? [], preferredCvVersionId);
@@ -71,7 +75,7 @@ export function CreateConfidentialReportDialog({
     mutationFn: (file: File) => uploadDocument(actions.scope, file, { category: "cv", asNewDocument: false }),
     onSuccess: (uploaded) => {
       setChosen(uploaded.document.versions[0]?.id ?? null);
-      void queryClient.invalidateQueries({ queryKey: DOCUMENTS_KEY(actions.scope) });
+      refresh();
     },
   });
 
@@ -131,23 +135,22 @@ export function CreateConfidentialReportDialog({
         <span id="cr-template-label" className="mb-1.5 block font-mono type-micro-label text-u-text3">
           Template
         </span>
-        <div role="radiogroup" aria-labelledby="cr-template-label" className="grid gap-1.5">
+        <div
+          role="radiogroup"
+          aria-labelledby="cr-template-label"
+          ref={templateKeys.ref}
+          onKeyDown={templateKeys.onKeyDown}
+          className="grid gap-1.5"
+        >
           {templateOptions.map((option) => {
             const on = option.key === template;
-            return (
-              <button
-                key={option.key}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                aria-disabled={!option.ready}
-                onClick={() => option.ready && setPickedTemplate(option.key)}
-                className={cn(
-                  "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-start",
-                  on ? "border-u-accent bg-u-accent-tint" : "border-u-border bg-u-surface",
-                  !option.ready && "cursor-not-allowed opacity-60",
-                )}
-              >
+            const className = cn(
+              "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2.5 text-start",
+              on ? "border-u-accent bg-u-accent-tint" : "border-u-border bg-u-surface",
+              !option.ready && "cursor-not-allowed opacity-60",
+            );
+            const body = (
+              <>
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -166,7 +169,24 @@ export function CreateConfidentialReportDialog({
                   </span>
                   <span className="mt-0.5 block font-mono text-meta text-u-text3">{option.meta}</span>
                 </span>
+              </>
+            );
+            return option.ready ? (
+              <button
+                key={option.key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                tabIndex={on ? 0 : -1}
+                onClick={() => setPickedTemplate(option.key)}
+                className={className}
+              >
+                {body}
               </button>
+            ) : (
+              <div key={option.key} role="radio" aria-checked={false} aria-disabled="true" className={className}>
+                {body}
+              </div>
             );
           })}
         </div>
@@ -211,7 +231,7 @@ export function CreateConfidentialReportDialog({
                 type="file"
                 hidden
                 aria-label="CV file"
-                accept=".pdf,.doc,.docx,.odt,.rtf,.txt"
+                accept={CV_ACCEPT}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) upload.mutate(file);

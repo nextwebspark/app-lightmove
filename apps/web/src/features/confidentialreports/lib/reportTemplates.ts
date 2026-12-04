@@ -1,4 +1,4 @@
-import type { ApiErrorCode } from "../../../lib/errorCodes";
+import { messageForCode, type ApiErrorCode } from "../../../lib/errorCodes";
 import type {
   ReportTemplate,
   ReportTemplateSummary,
@@ -37,18 +37,19 @@ export interface TemplateRefusal {
 
 const TOO_LARGE: TemplateRefusal = {
   title: "This file is over 10 MB",
-  line: "Most of a template's size is its pictures. In Word, compress them (File › Compress Pictures) and upload the file again.",
+  line: messageForCode("REPORT_TEMPLATE_TOO_LARGE"),
 };
 
+/** The dialog's own title over the one line every surface shows for the code. */
 export const TEMPLATE_REFUSALS: Partial<Record<ApiErrorCode, TemplateRefusal>> = {
   REPORT_TEMPLATE_TOO_LARGE: TOO_LARGE,
   REPORT_TEMPLATE_NOT_WORD: {
     title: "Upload the Word version of this template",
-    line: "A PDF can't be filled in. Open the template in Word and save it as a Word Document (.docx), or ask whoever made it for the Word file.",
+    line: messageForCode("REPORT_TEMPLATE_NOT_WORD"),
   },
   REPORT_TEMPLATE_HAS_MACROS: {
     title: "This file contains macros",
-    line: "Uncava doesn't take Word files with macros. In Word, save a copy as a Word Document (.docx) and upload that.",
+    line: messageForCode("REPORT_TEMPLATE_HAS_MACROS"),
   },
 };
 
@@ -178,7 +179,7 @@ export function needsInstruction(part: TemplatePart): boolean {
   return part.field === AI_WRITES && !part.instruction?.trim();
 }
 
-export function partsOf(template: ReportTemplate): TemplatePart[] {
+function partsOf(template: ReportTemplate): TemplatePart[] {
   return template.sections.flatMap((section) => section.parts);
 }
 

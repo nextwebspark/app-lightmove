@@ -85,7 +85,7 @@ export function valueOf(field: DraftField, edit: FieldEdit | undefined): string 
 }
 
 /** The sources disagree and the researcher has neither picked one nor begun writing their own: the choices show. */
-export function isUnsettled(field: DraftField, edit: FieldEdit | undefined): boolean {
+function isUnsettled(field: DraftField, edit: FieldEdit | undefined): boolean {
   return !field.settled && edit === undefined;
 }
 

@@ -4,16 +4,19 @@ import { SourceChip } from "./SourceChip";
 
 /** The values two sources disagree on, as radio cards; a pick settles the value and the input takes their place. */
 export function DisputedValueChoices({
+  id,
   field,
   label,
   onPick,
 }: {
+  /** The row label's `htmlFor`, so it names something while the choices stand in for the input. */
+  id: string;
   field: DraftField;
   label: string;
   onPick: (index: number) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={`${label}: the sources disagree`} className="grid gap-1.5">
+    <div id={id} role="radiogroup" aria-label={`${label}: the sources disagree`} className="grid gap-1.5">
       <span className="text-meta text-u-text3">The sources disagree. Pick the one the report should say:</span>
       {field.alternatives.map((choice, index) => (
         <button

@@ -44,7 +44,7 @@ export function SettingsLayout() {
 
   return (
     <AppShell
-      breadcrumb={<SettingsBreadcrumb section={section?.label ?? "Settings"} />}
+      breadcrumb={<SettingsBreadcrumb section={section?.title ?? section?.label ?? "Settings"} />}
       navGroups={groups}
       navBackLink={{ to: "/", label: "Back to workspace", icon: ICONS.back }}
       mobileTabs={workspaceTabs(isPureClient(user?.workspace?.roles ?? []))}

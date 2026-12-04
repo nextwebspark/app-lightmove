@@ -244,7 +244,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
               <button
                 type="button"
                 onClick={() => setAccentDraft(saved.defaultAccentColour)}
-                className="ml-auto text-note font-medium text-u-accent hover:underline"
+                className="ms-auto text-note font-medium text-u-accent hover:underline"
               >
                 Use the default
               </button>
@@ -361,7 +361,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
               type="button"
               disabled={preview.isPending || !accent}
               onClick={() => preview.mutate()}
-              className="ml-auto text-note font-medium text-u-accent hover:underline disabled:opacity-60"
+              className="ms-auto text-note font-medium text-u-accent hover:underline disabled:opacity-60"
             >
               {preview.isPending ? "Making the preview…" : "Download full preview"}
             </button>

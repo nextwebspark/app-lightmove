@@ -416,10 +416,12 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   DOCUMENT_PDF_FORMAT_UNSUPPORTED: "Only Word, ODT and RTF documents can be downloaded as a PDF.",
   REPORT_LOGO_UNREADABLE: "That logo couldn't be read. Upload a PNG or JPEG.",
   REPORT_LOGO_TOO_LARGE: "That logo is over 2 MB. Save a smaller copy and upload it again.",
-  REPORT_TEMPLATE_NOT_WORD: "Upload the Word version of this template (.docx).",
-  REPORT_TEMPLATE_TOO_LARGE: "That template is over 10 MB. Save a smaller copy and upload it again.",
+  REPORT_TEMPLATE_NOT_WORD:
+    "A PDF can't be filled in. Open the template in Word and save it as a Word Document (.docx), or ask whoever made it for the Word file.",
+  REPORT_TEMPLATE_TOO_LARGE:
+    "That template is over 10 MB. Most of its size is its pictures: in Word, compress them (File › Compress Pictures) and upload the file again.",
   REPORT_TEMPLATE_HAS_MACROS:
-    "That template holds macros. Save it as a plain Word document (.docx) and upload it again.",
+    "Uncava doesn't take Word files with macros. In Word, save a copy as a Word Document (.docx) and upload that.",
   REPORT_TEMPLATE_UNREADABLE: "That Word file couldn't be opened. Save it again in Word and upload the copy.",
   REPORT_TEMPLATE_TAGS_UNKNOWN:
     "Some of the template's tags aren't ones Uncava fills. Fix them in Word and upload it again.",
