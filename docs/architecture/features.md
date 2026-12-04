@@ -627,7 +627,7 @@ every value the AI had left.
 **What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds two
 switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Draft assessments with AI and
 AI-enrich on capture. Off, Assess with AI is `AI_ASSESSMENT_DISABLED` and the worker below runs nothing. Workspaces
-founded since V216 start with both off; see `docs/gdpr/ai-controls-922.md`.
+founded since V279 start with both on; see `docs/gdpr/ai-controls-922.md`.
 `CandidateAiEnrichWorker` runs the background alone, unprompted and audited like a press, once a capture's research
 lands or Find executives files someone — asking nothing when nothing is missing, and nothing at all while the
 workspace's AI-enrich on capture is off (`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays the platform's kill-switch above it)

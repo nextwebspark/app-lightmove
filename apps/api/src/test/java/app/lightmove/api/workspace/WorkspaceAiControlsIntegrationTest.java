@@ -25,15 +25,15 @@ class WorkspaceAiControlsIntegrationTest extends FlowTestSupport {
     @Autowired @FixtureJdbc JdbcTemplate jdbc;
 
     @Test
-    @DisplayName("a workspace founded since V216 starts with both AI switches off, and no inference switch exists")
-    void aNewWorkspaceStartsWithEverySwitchOff() throws Exception {
+    @DisplayName("a new workspace starts with both AI switches on, and no inference switch exists")
+    void aNewWorkspaceStartsWithEverySwitchOn() throws Exception {
         String alok = "alok@" + domain;
         createWorkspace(verifiedUser("Alok Kumar", alok), "Careful Firm");
 
         mvc.perform(get("/api/v1/workspace").header("Authorization", "Bearer " + login(alok)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.aiControls.draftAssessments").value(false))
-                .andExpect(jsonPath("$.aiControls.enrichAutomatically").value(false))
+                .andExpect(jsonPath("$.aiControls.draftAssessments").value(true))
+                .andExpect(jsonPath("$.aiControls.enrichAutomatically").value(true))
                 .andExpect(jsonPath("$.aiControls.inferGender").doesNotExist())
                 .andExpect(jsonPath("$.aiControls.inferNationality").doesNotExist());
     }
