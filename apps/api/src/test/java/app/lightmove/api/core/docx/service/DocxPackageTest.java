@@ -32,12 +32,32 @@ class DocxPackageTest {
     }
 
     @Test
-    @DisplayName("too many parts, or parts unpacking past 64 MB, are refused before they are all read")
+    @DisplayName("too many parts, a part past 16 MB, or all past 64 MB, are refused before they are all read")
     void zipBombsAreStopped() throws IOException {
         assertThatThrownBy(() -> DocxPackage.read(zip(DocxPackage.MAX_ENTRIES + 1, 1)))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("parts");
-        assertThatThrownBy(() -> DocxPackage.read(zip(1, (int) DocxPackage.MAX_INFLATED_BYTES + 1)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("unpacks past");
+        assertThatThrownBy(() -> DocxPackage.read(zip(1, (int) DocxPackage.MAX_PART_BYTES + 1)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("a part of a Word file");
+        int justUnderAPart = (int) DocxPackage.MAX_PART_BYTES - 1;
+        assertThatThrownBy(() -> DocxPackage.read(zip((int) (DocxPackage.MAX_INFLATED_BYTES / justUnderAPart) + 1,
+                justUnderAPart)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("a Word file unpacks past");
+    }
+
+    @Test
+    @DisplayName("two parts whose names differ only in case are refused: Word would read one, the cleaning the other")
+    void aPartNamedTwiceIsRefused() throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(out)) {
+            for (String name : new String[] {"word/document.xml", "Word/Document.xml"}) {
+                zip.putNextEntry(new ZipEntry(name));
+                zip.write(new byte[] {1});
+                zip.closeEntry();
+            }
+        }
+
+        assertThatThrownBy(() -> DocxPackage.read(out.toByteArray()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("two parts named");
     }
 
     private static byte[] zip(int entries, int bytesEach) throws IOException {

@@ -70,7 +70,7 @@ public final class DocxOutline {
         return paragraphs.stream().filter(paragraph -> paragraph.id().equals(id)).findFirst();
     }
 
-    public boolean hasRow(String id) {
+    boolean hasRow(String id) {
         return rowById.containsKey(id);
     }
 
@@ -168,10 +168,14 @@ public final class DocxOutline {
      * paragraphs and tables, so a layout removed takes its tables with it.
      */
     public void removeBlocks(String fromParagraph, String toParagraph) {
-        Element root = roots.get(fromParagraph.substring(0, fromParagraph.indexOf('.')));
+        int part = fromParagraph.indexOf('.');
+        Element root = part < 0 ? null : roots.get(fromParagraph.substring(0, part));
+        if (root == null) {
+            throw new IllegalArgumentException("no paragraph " + fromParagraph);
+        }
         Element first = blockOf(copiesOf(fromParagraph).getFirst(), root);
         Element last = blockOf(copiesOf(toParagraph).getFirst(), root);
-        if (root == null || first == null || last == null) {
+        if (first == null || last == null) {
             throw new IllegalArgumentException("no run " + fromParagraph + " to " + toParagraph);
         }
         List<Element> doomed = new ArrayList<>();

@@ -117,6 +117,79 @@ class DocxSanitiserTest {
     }
 
     @Test
+    void aFieldWhoseBeginInstructionAndSeparatorShareOneRunIsStillRead() {
+        String oneRun = "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/><w:instrText xml:space=\"preserve\">"
+                + " INCLUDEPICTURE \"http://169.254.169.254/latest\" \\d </w:instrText>"
+                + "<w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>Shown</w:t></w:r>"
+                + "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>"
+                + "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/><w:instrText> DATABASE \\d \"c:\\\\x.mdb\" "
+                + "</w:instrText><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:t>Kept</w:t></w:r></w:p>";
+        DocxPackage docx = DocxPackage.read(TestDocx.withBody(oneRun));
+
+        DocxSanitiser.clean(docx, CLOCK);
+
+        assertThat(text(docx, DocxPackage.DOCUMENT)).doesNotContain("INCLUDEPICTURE").doesNotContain("169.254")
+                .doesNotContain("DATABASE").doesNotContain("fldChar");
+        assertThat(TestDocx.paragraphs(docx.write())).containsExactly("Shown", "Kept");
+    }
+
+    @Test
+    void aPartIsCleanedHoweverItsNameIsCased() {
+        DocxPackage docx = DocxPackage.read(TestDocx.withBody(p("Text")));
+        docx.put("Word/header1.xml", ("<w:hdr xmlns:w=\"" + DocxXml.W + "\"><w:p><w:fldSimple"
+                + " w:instr=\" INCLUDETEXT &quot;http://tracker.example/h&quot; \"><w:r><w:t>Head</w:t></w:r>"
+                + "</w:fldSimple></w:p></w:hdr>").getBytes(StandardCharsets.UTF_8));
+        docx.put("WORD/Comments.xml", "<w:comments/>".getBytes(StandardCharsets.UTF_8));
+        docx.put("CustomXML/item1.xml", "<x>Jane Doe</x>".getBytes(StandardCharsets.UTF_8));
+
+        DocxSanitiser.clean(docx, CLOCK);
+
+        assertThat(text(docx, "Word/header1.xml")).doesNotContain("tracker.example").contains("Head");
+        assertThat(docx.partNames()).doesNotContain("WORD/Comments.xml", "CustomXML/item1.xml");
+    }
+
+    @Test
+    void anEmbeddedObjectGoesWithItsRelationshipAndTheElementNamingIt() {
+        String object = "<w:p><w:r><w:object><o:OLEObject xmlns:o=\"urn:schemas-microsoft-com:office:office\""
+                + " r:id=\"rIdOle\" ProgID=\"Package\"/></w:object></w:r><w:r><w:t>Text</w:t></w:r></w:p>";
+        DocxPackage docx = DocxPackage.read(TestDocx.withBody(object));
+        docx.put("word/_rels/document.xml.rels", relationships("<Relationship Id=\"rIdOle\" Type=\"http://schemas."
+                + "openxmlformats.org/officeDocument/2006/relationships/oleObject\" Target=\"stuff/oleObject1.bin\"/>"
+                + "<Relationship Id=\"rIdPkg\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/"
+                + "relationships/package\" Target=\"stuff/run.docm\"/>"));
+        docx.put("word/stuff/oleObject1.bin", new byte[] {1});
+        docx.put("word/stuff/run.docm", new byte[] {2});
+        docx.put("elsewhere/orphan.bin", new byte[] {3});
+        docx.put(DocxPackage.CONTENT_TYPES, text(docx, DocxPackage.CONTENT_TYPES).replace("</Types>",
+                "<Override PartName=\"/elsewhere/orphan.bin\" ContentType=\"application/"
+                        + "vnd.openxmlformats-officedocument.oleObject\"/></Types>").getBytes(StandardCharsets.UTF_8));
+
+        DocxSanitiser.clean(docx, CLOCK);
+
+        assertThat(docx.partNames()).doesNotContain("word/stuff/oleObject1.bin", "word/stuff/run.docm",
+                "elsewhere/orphan.bin");
+        assertThat(text(docx, "word/_rels/document.xml.rels")).doesNotContain("oleObject")
+                .doesNotContain("relationships/package");
+        assertThat(text(docx, DocxPackage.DOCUMENT)).doesNotContain("OLEObject").contains("Text");
+        assertThat(text(docx, DocxPackage.CONTENT_TYPES)).doesNotContain("orphan.bin");
+    }
+
+    @Test
+    void refusesAnActiveXControlMovedOutOfItsFolder() {
+        DocxPackage moved = DocxPackage.read(TestDocx.withBody(p("Text")));
+        moved.put("word/_rels/document.xml.rels", relationships("<Relationship Id=\"rId9\" Type='http://schemas."
+                + "openxmlformats.org/officeDocument/2006/relationships/control' Target=\"ctl/x.xml\"/>"));
+        moved.put("word/ctl/x.xml", "<ax:ocx xmlns:ax=\"urn:x\"/>".getBytes(StandardCharsets.UTF_8));
+        DocxPackage declared = DocxPackage.read(TestDocx.withBody(p("Text")));
+        declared.put(DocxPackage.CONTENT_TYPES, text(declared, DocxPackage.CONTENT_TYPES).replace("</Types>",
+                "<Default Extension=\"ctl\" ContentType=\"application/vnd.ms-office.activeX+xml\"/></Types>")
+                .getBytes(StandardCharsets.UTF_8));
+
+        assertThat(DocxSanitiser.holdsMacros(moved)).isTrue();
+        assertThat(DocxSanitiser.holdsMacros(declared)).isTrue();
+    }
+
+    @Test
     void refusesMacrosByTheirPartOrContentType() {
         DocxPackage withProject = DocxPackage.read(TestDocx.withBody(p("Text")));
         withProject.put("word/vbaProject.bin", new byte[] {1});

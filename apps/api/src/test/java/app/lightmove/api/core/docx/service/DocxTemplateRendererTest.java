@@ -12,11 +12,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import app.lightmove.api.core.docx.model.DocxProperties;
 import app.lightmove.api.core.docx.model.DocxRendering;
 import app.lightmove.api.core.docx.model.TemplateFields;
+import app.lightmove.api.core.docx.model.TemplateFieldsBuilder;
 import app.lightmove.api.core.docx.model.TemplateSyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -297,6 +299,25 @@ class DocxTemplateRendererTest {
         assertThatThrownBy(() -> renderer.render(TestDocx.withBody(p("{{#a}}x{{/a}} {{#b}}y{{/b}}")), values,
                 PROPERTIES))
                 .isInstanceOf(TemplateSyntaxException.class).hasMessageContaining("shares its paragraph");
+    }
+
+    @Test
+    @DisplayName("a section opened again inside itself, or sections nested to copy without end, are refused")
+    void sectionsThatMultiplyWithoutEndAreRefused() {
+        TemplateFields item = TemplateFields.builder().build();
+        TemplateFieldsBuilder lists = TemplateFields.builder();
+        for (String name : List.of("a", "b", "c", "d", "e")) {
+            lists.items(name, Collections.nCopies(30, item));
+        }
+        TemplateFields values = lists.build();
+
+        assertThatThrownBy(() -> renderer.render(TestDocx.withBody(p("{{#a}}") + p("{{#a}}") + p("x") + p("{{/a}}")
+                + p("{{/a}}")), values, PROPERTIES))
+                .isInstanceOf(TemplateSyntaxException.class).hasMessageContaining("opens again inside its own section");
+        assertThatThrownBy(() -> renderer.render(TestDocx.withBody(p("{{#a}}") + p("{{#b}}") + p("{{#c}}")
+                + p("{{#d}}") + p("{{#e}}") + p("x") + p("{{/e}}") + p("{{/d}}") + p("{{/c}}") + p("{{/b}}")
+                + p("{{/a}}")), values, PROPERTIES))
+                .isInstanceOf(TemplateSyntaxException.class).hasMessageContaining("copy more than");
     }
 
     @Test

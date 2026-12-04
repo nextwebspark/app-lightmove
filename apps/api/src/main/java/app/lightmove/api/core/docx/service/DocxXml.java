@@ -23,8 +23,9 @@ import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
 /**
- * The XML of a Word package, read with no DTD, no external entity and no XInclude — a template is a file someone
- * uploaded — and written back as it was read. Also the few DOM walks the renderer needs, all by namespace.
+ * The XML of a Word package, read with no DTD, no external entity, no XInclude and no deeper nesting than
+ * {@link #MAX_ELEMENT_DEPTH} — a template is a file someone uploaded, and every walk of it recurses — and written back
+ * as it was read. Also the few DOM walks the renderer needs, all by namespace.
  */
 public final class DocxXml {
 
@@ -38,6 +39,9 @@ public final class DocxXml {
     public static final String CONTENT_TYPES = "http://schemas.openxmlformats.org/package/2006/content-types";
     public static final String XML_NS = XMLConstants.XML_NS_URI;
 
+    static final int MAX_ELEMENT_DEPTH = 300;
+
+    private static final String MAX_DEPTH_PROPERTY = "http://www.oracle.com/xml/jaxp/properties/maxElementDepth";
     private static final DocumentBuilderFactory PARSERS = parsers();
     private static final TransformerFactory WRITERS = writers();
 
@@ -118,7 +122,7 @@ public final class DocxXml {
     }
 
     private static DocumentBuilderFactory parsers() {
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newDefaultInstance();
         try {
             factory.setNamespaceAware(true);
             factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
@@ -128,6 +132,7 @@ public final class DocxXml {
             factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
             factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
             factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            factory.setAttribute(MAX_DEPTH_PROPERTY, Integer.toString(MAX_ELEMENT_DEPTH));
             factory.setXIncludeAware(false);
             factory.setExpandEntityReferences(false);
         } catch (ParserConfigurationException failure) {

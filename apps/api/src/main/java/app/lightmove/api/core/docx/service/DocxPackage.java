@@ -4,8 +4,10 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -18,7 +20,9 @@ import org.w3c.dom.Element;
 
 /**
  * A Word file as its parts, in the order it held them, read within {@code DocxFormatReader}'s bounds: a template may be
- * a stranger's, so its entries are counted and inflated one by one and a zip bomb stops mid-way.
+ * a stranger's, so its entries are counted and inflated one by one and a zip bomb stops mid-way. No one part may unpack
+ * past {@link #MAX_PART_BYTES}, every part is parsed whole into memory, and no two parts may share a name however it is
+ * cased, as Word reads names: two copies of one part would let the file show one and be cleaned as the other.
  */
 public final class DocxPackage {
 
@@ -29,6 +33,7 @@ public final class DocxPackage {
 
     static final int MAX_ENTRIES = 1_000;
     static final long MAX_INFLATED_BYTES = 64L * 1024 * 1024;
+    static final long MAX_PART_BYTES = 16L * 1024 * 1024;
 
     private static final Pattern TEMPLATED_PART = Pattern.compile("word/(document|header\\d*|footer\\d*)\\.xml");
 
@@ -40,6 +45,7 @@ public final class DocxPackage {
 
     public static DocxPackage read(byte[] docx) {
         Map<String, byte[]> parts = new LinkedHashMap<>();
+        Set<String> names = new HashSet<>();
         long inflated = 0;
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(docx))) {
             byte[] buffer = new byte[8192];
@@ -50,11 +56,18 @@ public final class DocxPackage {
                 if (entry.isDirectory()) {
                     continue;
                 }
+                if (!names.add(entry.getName().toLowerCase(Locale.ROOT))) {
+                    throw new IllegalArgumentException("a Word file holds two parts named " + entry.getName());
+                }
                 ByteArrayOutputStream part = new ByteArrayOutputStream();
                 for (int read = zip.read(buffer); read >= 0; read = zip.read(buffer)) {
                     inflated += read;
                     if (inflated > MAX_INFLATED_BYTES) {
                         throw new IllegalArgumentException("a Word file unpacks past " + MAX_INFLATED_BYTES + " bytes");
+                    }
+                    if (part.size() + read > MAX_PART_BYTES) {
+                        throw new IllegalArgumentException("a part of a Word file unpacks past " + MAX_PART_BYTES
+                                + " bytes");
                     }
                     part.write(buffer, 0, read);
                 }
