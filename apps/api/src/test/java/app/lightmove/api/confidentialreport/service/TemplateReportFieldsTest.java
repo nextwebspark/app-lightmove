@@ -42,6 +42,16 @@ class TemplateReportFieldsTest {
                 .contains("January 2027");
     }
 
+    @Test
+    void aContactLineIsToldApartByShapeSoAPhoneOnlyContactIsNeverTheEmail() {
+        assertThat(TemplateReportFields.emailIn("+44 7700 900123")).isNull();
+        assertThat(TemplateReportFields.phoneIn("+44 7700 900123")).isEqualTo("+44 7700 900123");
+        assertThat(TemplateReportFields.emailIn("+44 7700 900123 · alex@example.com")).isEqualTo("alex@example.com");
+        assertThat(TemplateReportFields.phoneIn("alex@example.com · +44 7700 900123")).isEqualTo("+44 7700 900123");
+        assertThat(TemplateReportFields.phoneIn("alex@example.com")).isNull();
+        assertThat(TemplateReportFields.emailIn(null)).isNull();
+    }
+
     /** A field inside repeats is read in the first item of each, as a tag inside them is drawn. */
     private static Optional<TemplateValue> valueOf(TemplateFields probe, ReportTemplateField field) {
         Deque<ReportTemplateField> chain = new ArrayDeque<>();

@@ -114,4 +114,41 @@ class ReportNarrativeWriterTest {
         assertThat(model.prompts()).singleElement()
                 .satisfies(prompt -> assertThat(prompt.getUserMessage().getText()).doesNotContain("Guest"));
     }
+
+    @Test
+    @DisplayName("a call's heading, a speaker's name or a note's date is ours, so quoting one grounds nothing")
+    void ourOwnWordsAroundTheMaterialGroundNothing() {
+        model.answerWith("""
+                {"summary":{"text":"Invented.","sources":[{"from":"Call","quote":"Call of 14 Sep 2026"}]},
+                 "workingStyle":{"text":"Invented too.",
+                                 "sources":[{"from":"Call","quote":"Unnamed speaker (your team)"}]},
+                 "motivation":{"text":"Wants finance to shape strategy.",
+                               "sources":[{"from":"Note of 2 Oct 2026","quote":"finance shapes the strategy"}]}}
+                """);
+
+        ReportNarrative written = writer.write(FictionalReportCandidate.POSITION,
+                EnumSet.of(NarrativePart.SUMMARY, NarrativePart.WORKING_STYLE, NarrativePart.MOTIVATION), "",
+                "Call of 14 Sep 2026\n12:40 Unnamed speaker (your team): And why now?",
+                "- 2 Oct 2026: Wants a seat where finance shapes the strategy.");
+
+        assertThat(written.parts()).containsOnlyKeys(NarrativePart.MOTIVATION);
+    }
+
+    @Test
+    @DisplayName("a grounded part stating a person's family, nationality or pay is not kept")
+    void aPartStatingWhatIsNeverWrittenIsNotKept() {
+        model.answerWith("""
+                {"summary":{"text":"Married with two children, she is a Polish national.",
+                            "sources":[{"from":"CV","quote":"Group Finance Director, 2019 – Present"}]},
+                 "motivation":{"text":"Her base salary is €280k and she wants more.",
+                               "sources":[{"from":"CV","quote":"Group Finance Director, 2019 – Present"}]},
+                 "workingStyle":{"text":"She grew revenue from €20m to €80m with a lean team.",
+                                 "sources":[{"from":"CV","quote":"Group Finance Director, 2019 – Present"}]}}
+                """);
+
+        ReportNarrative written = writer.write(FictionalReportCandidate.POSITION, EnumSet.allOf(NarrativePart.class),
+                FictionalReportCandidate.CV, "", "");
+
+        assertThat(written.parts()).containsOnlyKeys(NarrativePart.WORKING_STYLE);
+    }
 }

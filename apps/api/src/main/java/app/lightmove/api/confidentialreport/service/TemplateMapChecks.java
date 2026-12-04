@@ -37,8 +37,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The model's reading of a template held to the template: what does not hold is dropped, or kept and flagged for the
- * admin. A part asking for a person's age, family, nationality or gender is only ever filled from its field. A repeat
- * is one item's block; the template's further examples of it are named so they can go.
+ * admin. A part asking for a person's age, family, nationality or gender is only ever filled from its field
+ * ({@link SensitiveAsks}). A repeat is one item's block; the template's further examples of it are named so they can
+ * go.
  */
 final class TemplateMapChecks {
 
@@ -48,18 +49,6 @@ final class TemplateMapChecks {
     static final int LONGEST_SECTION = 60;
     private static final int MOST_LEVELS = 10;
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}");
-    private static final List<Map.Entry<Pattern, ReportTemplateField>> SENSITIVE_ASKS = List.of(
-            Map.entry(Pattern.compile("(?iU)\\b(born|birth|birthday|age|aged|ages|year of birth|date of birth|wiek"
-                    + "|urodz\\w*)\\b"), ReportTemplateField.CANDIDATE_AGE),
-            Map.entry(Pattern.compile("(?iU)\\b(marital|married|spouse|partner's|children|family status|stan cywilny)"
-                    + "\\b"), ReportTemplateField.CANDIDATE_MARITAL_STATUS),
-            Map.entry(Pattern.compile("(?iU)\\b(nationality|nationalities|citizenship|narodowo\\w*|obywatel\\w*)\\b"),
-                    ReportTemplateField.CANDIDATE_NATIONALITY),
-            Map.entry(Pattern.compile("(?iU)\\b(gender|sex|płeć)\\b"), ReportTemplateField.CANDIDATE_GENDER));
-    private static final Pattern NEVER_FILLED = Pattern.compile(
-            "(?iU)\\b(religion|religious|faith|health|medical|disability|disabilities|disabled|ethnicity|ethnic|race"
-                    + "|wyznanie)\\b");
-    private static final int LONGEST_ROW_LABEL = 80;
     /** A role's field where the template repeats employers with no roles inside: the employer's own. */
     private static final Map<ReportTemplateField, ReportTemplateField> EMPLOYER_LEVEL = Map.of(
             ReportTemplateField.ROLE_TITLE, ReportTemplateField.EMPLOYER_TITLE,
@@ -475,14 +464,14 @@ final class TemplateMapChecks {
                     .orElse(null);
             String instruction = Optional.ofNullable(blankToNull(part.instruction()))
                     .map(text -> cut(text, LONGEST_INSTRUCTION)).orElse(null);
-            String around = contextOf(paragraph, replace, asks, label, instruction);
-            Optional<ReportTemplateField> sensitive = sensitiveAsked(around);
+            String around = SensitiveAsks.contextOf(outline, paragraph, replace, asks, label, instruction);
+            Optional<ReportTemplateField> sensitive = SensitiveAsks.asked(around);
             if (sensitive.isPresent() && field != sensitive.get()) {
                 field = sensitive.get();
                 kind = TemplatePartKind.VALUE;
                 sure = false;
             }
-            if (NEVER_FILLED.matcher(around).find()) {
+            if (SensitiveAsks.asksWhatIsNeverFilled(around)) {
                 field = null;
                 kind = TemplatePartKind.UNSUPPORTED;
                 sure = false;
@@ -569,39 +558,6 @@ final class TemplateMapChecks {
                 .toList();
     }
 
-    /**
-     * A custom part written to what it asks: refused where a person's age, family, nationality or gender, or their
-     * religion, health or ethnicity, is what the template, the label or the instruction asks for.
-     */
-    boolean asksWhatIsNeverWritten(TemplatePart part, String label, String instruction) {
-        String around = outline.paragraph(part.paragraph())
-                .map(paragraph -> contextOf(paragraph, part.replace(), part.asks(), label, instruction))
-                .orElse(part.asks() + " " + label + " " + instruction);
-        return sensitiveAsked(around).isPresent() || NEVER_FILLED.matcher(around).find();
-    }
-
-    /**
-     * What a part is asked for: its own words, the label and instruction it is given, the rest of its line where it
-     * fills a blank in one, and the short label cells beside it in its table row.
-     */
-    private String contextOf(OutlineParagraph paragraph, @Nullable String replace, String asks, @Nullable String label,
-                             @Nullable String instruction) {
-        StringBuilder around = new StringBuilder(asks);
-        around.append(' ').append(label == null ? "" : label).append(' ').append(instruction == null ? "" : instruction);
-        if (replace != null) {
-            around.append(' ').append(paragraph.text().replace(replace, " "));
-        }
-        if (paragraph.row() != null) {
-            outline.paragraphsOfRow(paragraph.row()).stream()
-                    .filter(id -> !id.equals(paragraph.id()))
-                    .map(outline::paragraph).flatMap(Optional::stream)
-                    .map(OutlineParagraph::text)
-                    .filter(text -> text.length() <= LONGEST_ROW_LABEL)
-                    .forEach(text -> around.append(' ').append(text));
-        }
-        return around.toString();
-    }
-
     private boolean inUnsureRepeat(String paragraph, List<TemplateRepeat> repeats) {
         return repeats.stream().anyMatch(repeat -> !repeat.sure()
                 && ranges.contains(repeat.from(), repeat.to(), paragraph));
@@ -628,13 +584,6 @@ final class TemplateMapChecks {
             case IMAGE -> field.shape() == TemplateFieldShape.IMAGE;
             case STATIC, UNSUPPORTED, REMOVED -> false;
         };
-    }
-
-    static Optional<ReportTemplateField> sensitiveAsked(String asked) {
-        return SENSITIVE_ASKS.stream()
-                .filter(entry -> entry.getKey().matcher(asked).find())
-                .map(Map.Entry::getValue)
-                .findFirst();
     }
 
     private static Optional<ReportTemplateField> fieldOf(String key) {

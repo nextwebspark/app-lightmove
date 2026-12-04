@@ -307,7 +307,7 @@ public class ReportTemplateReview {
                     "Give the part a label and say what the AI should write");
         }
         if (field == ReportTemplateField.CUSTOM
-                && new TemplateMapChecks(outline).asksWhatIsNeverWritten(part, label, instruction)) {
+                && SensitiveAsks.asksWhatIsNeverWritten(outline, part, label, instruction)) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "field",
                     "A person's age, family, nationality, gender, religion, health or ethnicity is never written by "
                             + "the AI: pick its field, or keep the part as it is");

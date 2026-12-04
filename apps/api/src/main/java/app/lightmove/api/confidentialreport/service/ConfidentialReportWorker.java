@@ -214,8 +214,11 @@ public class ConfidentialReportWorker {
                 .map(ReportTemplate::getLanguage).orElse("en");
         asked.templateParts = true;
         try {
-            Map<String, WrittenPart> answers = asked(() -> templateParts.write(positionLine(read), language, jobs,
-                    read.hasCv() ? read.cv().text() : careerOnRecord(read), read.transcripts(), read.notes()));
+            Map<String, WrittenPart> answers = asked(() -> read.hasCv()
+                    ? templateParts.write(positionLine(read), language, jobs, read.cv().text(), read.transcripts(),
+                            read.notes())
+                    : templateParts.writeWithoutCv(positionLine(read), language, jobs, careerOnRecord(read),
+                            read.transcripts(), read.notes()));
             return TemplateWrittenParts.written(placed, answers);
         } catch (DraftFailedException unreachable) {
             if (unreachable.failure() != ReportFailure.AI_UNAVAILABLE) {
