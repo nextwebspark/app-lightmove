@@ -778,9 +778,7 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
     private void firm(String name, boolean ai) throws Exception {
         String address = "alok@" + domain;
         workspaceId = createWorkspace(verifiedUser("Alok Kumar", address), name);
-        if (ai) {
-            db.update("UPDATE app_lm_workspace SET ai_draft_assessments = true WHERE id = ?::uuid", workspaceId);
-        }
+        db.update("UPDATE app_lm_workspace SET ai_draft_assessments = ? WHERE id = ?::uuid", ai, workspaceId);
         admin = login(address);
     }
 

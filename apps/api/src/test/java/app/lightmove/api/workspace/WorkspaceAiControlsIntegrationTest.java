@@ -39,22 +39,22 @@ class WorkspaceAiControlsIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("an admin turns a switch on, the change is on the record, and the same choice records nothing")
+    @DisplayName("an admin turns a switch off, the change is on the record, and the same choice records nothing")
     void anAdminChangesTheSwitchesOnTheRecord() throws Exception {
         String alok = "alok@" + domain;
         String workspaceId = createWorkspace(verifiedUser("Alok Kumar", alok), "Switching Firm");
         String admin = login(alok);
 
-        changeAiControls(admin, true, true)
+        changeAiControls(admin, false, false)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.aiControls.draftAssessments").value(true))
-                .andExpect(jsonPath("$.aiControls.enrichAutomatically").value(true));
-        changeAiControls(admin, true, true).andExpect(status().isOk());
+                .andExpect(jsonPath("$.aiControls.draftAssessments").value(false))
+                .andExpect(jsonPath("$.aiControls.enrichAutomatically").value(false));
+        changeAiControls(admin, false, false).andExpect(status().isOk());
 
         assertThat(changesRecordedIn(workspaceId)).hasSize(1);
         Map<String, Object> change = changesRecordedIn(workspaceId).getFirst();
-        assertThat(change.get("draftAssessments")).isEqualTo("on");
-        assertThat(change.get("enrichAutomatically")).isEqualTo("on");
+        assertThat(change.get("draftAssessments")).isEqualTo("off");
+        assertThat(change.get("enrichAutomatically")).isEqualTo("off");
     }
 
     @Test
@@ -95,11 +95,11 @@ class WorkspaceAiControlsIntegrationTest extends FlowTestSupport {
         String client = clientRepresentative(admin, "Rana Client", "rana@client-" + domain);
         String member = login("sara@" + domain);
 
-        changeAiControls(member, true, true).andExpect(status().isForbidden());
-        changeAiControls(client, true, true).andExpect(status().isForbidden());
+        changeAiControls(member, false, false).andExpect(status().isForbidden());
+        changeAiControls(client, false, false).andExpect(status().isForbidden());
         mvc.perform(get("/api/v1/workspace").header("Authorization", "Bearer " + member))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.aiControls.draftAssessments").value(false));
+                .andExpect(jsonPath("$.aiControls.draftAssessments").value(true));
     }
 
     private ResultActions changeAiControls(String bearerToken, boolean draftAssessments, boolean enrichAutomatically)
