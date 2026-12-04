@@ -21,6 +21,7 @@ import app.lightmove.api.confidentialreport.model.ReportPackage;
 import app.lightmove.api.confidentialreport.model.ReportPosition;
 import app.lightmove.api.confidentialreport.model.ReportRole;
 import app.lightmove.api.confidentialreport.model.ReportStudy;
+import app.lightmove.api.core.storage.model.EncodedImage;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -52,7 +53,7 @@ final class ReportAssembler {
 
     static ConfidentialReport assemble(LocalDate date, ReportDraft draft, ReportPosition livePosition,
                                        ReportConsultant creator, CandidateCompensationDto pay,
-                                       CandidateScorecardResponse scorecard) {
+                                       CandidateScorecardResponse scorecard, @Nullable EncodedImage photo) {
         ReportPosition position = new ReportPosition(
                 draft.valueOf(DraftFieldKey.POSITION_TITLE).orElse(livePosition.title()),
                 livePosition.clientLabel(),
@@ -61,7 +62,7 @@ final class ReportAssembler {
                 draft.valueOf(DraftFieldKey.CANDIDATE_NAME).orElseThrow(),
                 detailsOf(draft), packageOf(pay), careerOf(draft.career()), studiesOf(draft.education()),
                 studiesOf(draft.training()), evaluationOf(draft), competenciesOf(scorecard),
-                writtenOf(draft.written(), null));
+                writtenOf(draft.written(), null), photo);
     }
 
     private static List<ReportFact> detailsOf(ReportDraft draft) {

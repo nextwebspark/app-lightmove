@@ -11,6 +11,8 @@
 <w:style w:type="table" w:styleId="ReportLayout"><w:name w:val="Report layout"/><w:basedOn w:val="TableNormal"/><w:tblPr><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 
 <w:style w:type="paragraph" w:styleId="CoverLabel"><w:name w:val="Cover label"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="4200"/></w:pPr><w:rPr><w:b/><w:caps/><w:color w:val="1F2A37"/><w:spacing w:val="43"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="CoverPhoto"><w:name w:val="Cover photo"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="2040"/></w:pPr></w:style>
+<w:style w:type="paragraph" w:styleId="CoverLabelUnderPhoto"><w:name w:val="Cover label under photo"/><w:basedOn w:val="CoverLabel"/><w:pPr><w:spacing w:before="360"/></w:pPr></w:style>
 <w:style w:type="paragraph" w:styleId="CoverName"><w:name w:val="Cover name"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="270" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:b/><w:color w:val="1A1D21"/><w:spacing w:val="-7"/><w:sz w:val="69"/><w:szCs w:val="69"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="CoverRole"><w:name w:val="Cover role"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="210" w:after="510"/></w:pPr><w:rPr><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="RuleCell"><w:name w:val="Rule cell"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:line="20" w:lineRule="exact"/></w:pPr><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:style>

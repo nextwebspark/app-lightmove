@@ -40,6 +40,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -84,12 +85,16 @@ public class PersonRecordService {
     /** The person's stored photo, for the Candidates page; a stranger's id and no photo are the same 404. */
     @Transactional(readOnly = true)
     public StoredPhoto photoOf(UUID workspaceId, UUID personId) {
+        return storedPhotoOf(workspaceId, personId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+    }
+
+    /** The person's stored photo, empty for no photo and for a person of another workspace alike. */
+    @Transactional(readOnly = true)
+    public Optional<StoredPhoto> storedPhotoOf(UUID workspaceId, UUID personId) {
         if (!people.existsByIdAndWorkspaceId(personId, workspaceId)) {
-            throw ApiException.of(ErrorCode.NOT_FOUND);
+            return Optional.empty();
         }
-        return photos.findByPersonId(personId)
-                .map(photo -> new StoredPhoto(photo.getContent(), photo.getContentType()))
-                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        return photos.findByPersonId(personId).map(photo -> new StoredPhoto(photo.getContent(), photo.getContentType()));
     }
 
     @Transactional(readOnly = true)

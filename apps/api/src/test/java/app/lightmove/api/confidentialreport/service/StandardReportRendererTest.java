@@ -80,6 +80,25 @@ class StandardReportRendererTest {
     }
 
     @Test
+    @DisplayName("the cover shows the candidate's photo above the label when one is on file, and none without")
+    void theCoverShowsThePhotoOnlyWhenThereIsOne() {
+        ConfidentialReport withoutPhoto = new ConfidentialReport(FULL.date(), FULL.position(), FULL.consultant(),
+                FULL.candidateName(), FULL.details(), FULL.pay(), FULL.career(), FULL.education(), FULL.training(),
+                FULL.evaluation(), FULL.competencies(), FULL.written(), null);
+        ReportBranding branding = branding(ReportLogo.NONE, ReportAccent.DEFAULT, true);
+
+        DocxPackage withPhoto = DocxPackage.read(renderer.render(FULL, branding));
+        DocxPackage without = DocxPackage.read(renderer.render(withoutPhoto, branding));
+
+        assertThat(pictureNames(withPhoto)).contains("Photo");
+        assertThat(pictureNames(without)).doesNotContain("Photo");
+        assertThat(bodyParagraphs(withPhoto)).containsOnlyOnce("Confidential report");
+        assertThat(bodyParagraphs(without)).containsOnlyOnce("Confidential report");
+        assertThat(bodyParagraphs(withPhoto).indexOf("Confidential report"))
+                .isLessThan(bodyParagraphs(withPhoto).indexOf("Alex Morgan"));
+    }
+
+    @Test
     @DisplayName("the accent colour replaces the default everywhere the template draws it")
     void theAccentIsApplied() {
         byte[] branded = template.branded("#0F5C63");
@@ -154,6 +173,22 @@ class StandardReportRendererTest {
             }
         }
         return text.toString();
+    }
+
+    private static List<String> pictureNames(DocxPackage parts) {
+        return DocxXml.descendants(parts.xml(DocxPackage.DOCUMENT).orElseThrow().getDocumentElement(), DocxXml.WP,
+                "docPr").stream().map(picture -> picture.getAttribute("name")).toList();
+    }
+
+    private static List<String> bodyParagraphs(DocxPackage parts) {
+        List<String> paragraphs = new ArrayList<>();
+        for (Element paragraph : DocxXml.descendants(parts.xml(DocxPackage.DOCUMENT).orElseThrow()
+                .getDocumentElement(), DocxXml.W, "p")) {
+            StringBuilder line = new StringBuilder();
+            DocxXml.descendants(paragraph, DocxXml.W, "t").forEach(run -> line.append(run.getTextContent()));
+            paragraphs.add(line.toString());
+        }
+        return paragraphs;
     }
 
     private static List<String> headerLines(byte[] document) {

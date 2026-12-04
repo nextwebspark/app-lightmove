@@ -46,6 +46,9 @@ public final class EmailImageEncoder {
     static final int PRINT_LOGO_MAX_WIDTH_PX = 2400;
     static final int PRINT_LOGO_MAX_HEIGHT_PX = 1200;
 
+    /** A confidential report's candidate photo is drawn an inch and a quarter square; kept sharp for print. */
+    static final int REPORT_PHOTO_EDGE_PX = 600;
+
     /** Past this a picture is refused before its pixels are read. */
     static final long MAX_PIXELS = 40_000_000L;
     private static final float JPEG_QUALITY = 0.88f;
@@ -69,6 +72,18 @@ public final class EmailImageEncoder {
             }
             return new EncodedImage(png(cut(scaled(square, target, target, BufferedImage.TYPE_INT_ARGB), shape)),
                     "image/png", target, target);
+        });
+    }
+
+    /** A square, centred crop as JPEG on white, for a confidential report's cover: never enlarged. */
+    public static Optional<EncodedImage> reportPhoto(byte[] content) {
+        return decode(content, REPORT_PHOTO_EDGE_PX).map(source -> {
+            int edge = Math.min(source.getWidth(), source.getHeight());
+            BufferedImage square = source.getSubimage((source.getWidth() - edge) / 2, (source.getHeight() - edge) / 2,
+                    edge, edge);
+            int target = Math.min(REPORT_PHOTO_EDGE_PX, edge);
+            BufferedImage scaled = scaled(square, target, target, BufferedImage.TYPE_INT_RGB);
+            return new EncodedImage(jpeg(scaled), "image/jpeg", target, target);
         });
     }
 

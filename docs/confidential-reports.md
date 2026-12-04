@@ -73,8 +73,9 @@ It is kept as its XML parts under `apps/api/src/main/resources/confidentialrepor
 diff. Edit the XML there directly; `StandardReportTemplate` zips the parts in memory. Calibri throughout (Carlito, its
 metric twin, in the converter's PDF), A4, with a different first page:
 
-- **Cover.** The first page's header has the logo and "Confidential". The body has "Confidential report", the
-  candidate's name, "Candidate for {position}" and a short accent rule. The first page's footer has the business unit
+- **Cover.** The first page's header has the logo and "Confidential". The body has the candidate's photo where the
+  record holds one (`candidate.photo`, an inch and a quarter square, the label moving down beside it so the name stays
+  where it is), "Confidential report", the candidate's name, "Candidate for {position}" and a short accent rule. The first page's footer has the business unit
   or client, the date, who prepared it, and a notice.
 - **Body pages.** A running header and a footer with "{candidate} · {position} · Confidential" and the page count.
 - **Sections, in order:** Candidate details, Package (current and expected), Career summary, Education and training,
@@ -143,7 +144,7 @@ client) for reads:
 | `PUT /api/v1/report-settings/print-logo` | manage | multipart `file`, ≤ 2 MB |
 | `DELETE /api/v1/report-settings/print-logo` | manage | back to the workspace logo |
 | `GET /api/v1/report-settings/print-logo` | staff | the logo's bytes, `no-store` |
-| `POST /api/v1/report-settings/preview?format=pdf\|docx` | manage | Standard on the fictional Alex Morgan (`SampleConfidentialReport`), prepared by the caller, in the branding on screen, saved or not |
+| `POST /api/v1/report-settings/preview?format=pdf\|docx` | manage | Standard on the fictional Alex Morgan (`SampleConfidentialReport`, a drawn grey silhouette for a photo), prepared by the caller, in the branding on screen, saved or not |
 | `GET /api/v1/report-templates/standard/starting-point` | manage | the tagged Word file |
 
 **Previews.** A PDF preview spends `RateLimitGuard.checkDocumentPdfConversion`'s budget before anything is rendered,
@@ -230,6 +231,7 @@ the draft is written and only if the model was asked.
 | Contact | a personal email and a personal phone from the record, the primary first; never a work one, nor one of no known kind (`ContactKind.fromValue`, any case) |
 | Summary, what they bring, working style, motivation | the Assessment tab's report; for motivation, then a call; then `confidential-report-narrative` |
 | Package, competency scores | read live at Create from the record and the Assessment tab, never kept in the draft |
+| Photo | the person's stored photo (`PersonRecordService.storedPhotoOf`), read live at Create and preview, cropped square and written again as a 600 px JPEG (`EmailImageEncoder.reportPhoto`); none, or one that is not a JPEG or PNG, leaves the cover without it. Never kept in the draft and never sent to a model. An uploaded template's Photograph is filled the same way |
 
 A call's value is the newest suggestion with text for it (`CallEvidence`): one with none is passed over, so it neither
 blanks a value nor hides an older call that has one. `concerns` from the Assessment's report is never used.

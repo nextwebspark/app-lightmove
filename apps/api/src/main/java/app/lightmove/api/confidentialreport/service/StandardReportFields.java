@@ -55,7 +55,7 @@ final class StandardReportFields {
                         .text("clientName", report.position().clientName())
                         .build())
                 .fields("consultant", consultantOf(report.consultant(), branding.firmName()))
-                .fields("candidate", TemplateFields.builder().text("name", report.candidateName()).build())
+                .fields("candidate", candidateOf(report))
                 .fields("details", detailsOf(report.details()))
                 .fields("package", packageOf(report.pay()))
                 .fields("career", careerOf(report.career()))
@@ -211,6 +211,14 @@ final class StandardReportFields {
                 .image("bar", CompetencyBarPainter.paint(competency.score() == null ? BigDecimal.ZERO : competency.score(),
                         accentColour))
                 .build();
+    }
+
+    private static TemplateFields candidateOf(ConfidentialReport report) {
+        TemplateFieldsBuilder candidate = TemplateFields.builder().text("name", report.candidateName());
+        if (report.photo() != null) {
+            candidate.image("photo", imageOf(report.photo()));
+        }
+        return candidate.build();
     }
 
     private static TemplateImage imageOf(EncodedImage picture) {

@@ -95,6 +95,10 @@ final class TemplateReportFields {
         put(tree, ReportTemplateField.CONSULTANT_EMAIL, report.consultant().email());
         put(tree, ReportTemplateField.CONSULTANT_PHONE, report.consultant().phone());
         put(tree, ReportTemplateField.CANDIDATE_NAME, report.candidateName());
+        if (report.photo() != null) {
+            put(tree, ReportTemplateField.CANDIDATE_PHOTO, new TemplateImage(report.photo().content(),
+                    report.photo().contentType(), report.photo().width(), report.photo().height()));
+        }
         Optional<ReportEmployer> current = report.career().stream().findFirst();
         put(tree, ReportTemplateField.CANDIDATE_CURRENT_EMPLOYER, current.map(ReportEmployer::name).orElse(null));
         put(tree, ReportTemplateField.CANDIDATE_CURRENT_TITLE, current.flatMap(employer -> employer.roles().stream()
