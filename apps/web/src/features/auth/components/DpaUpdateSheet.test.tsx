@@ -45,7 +45,7 @@ describe("DpaUpdateSheet", () => {
     vi.mocked(restoreSession).mockResolvedValue("access-token");
   });
 
-  it("covers the app until the admin ticks, and sends the version it showed", async () => {
+  it("covers the app and holds Accept until the admin ticks, and sends the version it showed", async () => {
     vi.mocked(authApi.me).mockResolvedValue(aUser({ dpaUpdate: DPA }));
     vi.mocked(authApi.acceptDpa).mockResolvedValue(aUser({ dpaUpdate: null }));
     const user = userEvent.setup();
@@ -53,9 +53,7 @@ describe("DpaUpdateSheet", () => {
 
     expect(await screen.findByRole("dialog", { name: "Accept the Data Processing Agreement" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Read the Data Processing Agreement/ })).toHaveAttribute("href", DPA.url);
-    await user.click(screen.getByRole("button", { name: "Accept and continue" }));
-    expect(await screen.findByText("Tick the box to accept the Data Processing Agreement.")).toBeInTheDocument();
-    expect(authApi.acceptDpa).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Accept and continue" })).toBeDisabled();
 
     await user.click(screen.getByRole("checkbox", { name: /I accept the Data Processing Agreement/ }));
     await user.click(screen.getByRole("button", { name: "Accept and continue" }));
