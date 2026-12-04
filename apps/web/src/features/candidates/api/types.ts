@@ -909,6 +909,7 @@ export type PersonDocumentCategory =
   | "reference"
   | "certificate"
   | "assessment"
+  | "confidential_report"
   | "other"
   | "consent_evidence";
 

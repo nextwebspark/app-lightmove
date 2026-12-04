@@ -46,7 +46,10 @@ public record RetentionSettings(
         @DefaultValue("500") int neverContactedPerRun,
 
         /** Spelled out in yml: {@code @Scheduled} reads it. */
-        @DefaultValue("0 40 2 * * *") String neverContactedScan
+        @DefaultValue("0 40 2 * * *") String neverContactedScan,
+
+        /** A confidential report's draft nobody has changed this long expires, whether or not RETENTION_ENABLED. */
+        @DefaultValue("30d") Duration confidentialReportDraftsAfter
 ) {
 
     public RetentionSettings {
@@ -57,6 +60,11 @@ public record RetentionSettings(
         if (neverContactedMonths != null && neverContactedMonths < 1) {
             throw new IllegalArgumentException("lightmove.retention.never-contacted-months must be at least 1, "
                     + "or blank for never");
+        }
+        if (confidentialReportDraftsAfter == null || confidentialReportDraftsAfter.isNegative()
+                || confidentialReportDraftsAfter.isZero()) {
+            throw new IllegalArgumentException("lightmove.retention.confidential-report-drafts-after must be positive, "
+                    + "but was " + confidentialReportDraftsAfter);
         }
     }
 

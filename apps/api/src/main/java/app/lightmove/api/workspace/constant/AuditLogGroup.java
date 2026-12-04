@@ -50,6 +50,7 @@ public enum AuditLogGroup implements ApiValueEnum {
             WorkspaceEventType.POSITION_TEMPLATE_UPDATED, WorkspaceEventType.POSITION_TEMPLATE_RESET,
             WorkspaceEventType.POSITION_TEMPLATE_DELETED, WorkspaceEventType.POSITION_TEMPLATE_HIDDEN,
             WorkspaceEventType.POSITION_TEMPLATE_SHOWN, WorkspaceEventType.POSITION_TEMPLATES_IMPORTED,
+            WorkspaceEventType.REPORT_BRANDING_UPDATED,
             ProjectEventType.CANDIDATE_TAG_CREATED, ProjectEventType.CANDIDATE_TAG_UPDATED,
             ProjectEventType.PERSON_SUPPRESSION_ADDED, ProjectEventType.PERSON_SUPPRESSION_REMOVED,
             ProjectEventType.PERSON_RETENTION_KEPT,

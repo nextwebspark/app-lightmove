@@ -1081,7 +1081,19 @@ export function CandidateProfile({
             />
           </div>
           <div {...panelProps("assessment")}>
-            {assessmentOpened && <AssessmentTab projectId={projectId} editor={scorecard} />}
+            {assessmentOpened && (
+              <AssessmentTab
+                projectId={projectId}
+                editor={scorecard}
+                report={{
+                  candidateId: candidate.id,
+                  candidateName: candidate.fullName,
+                  positionTitle: outlet?.project.positionTitle ?? "this position",
+                  compensation: candidate.compensation,
+                  onOpenDocuments: () => chooseTab("documents"),
+                }}
+              />
+            )}
           </div>
           <div {...panelProps("activity")} className="pb-4">
             <ActivityTimeline

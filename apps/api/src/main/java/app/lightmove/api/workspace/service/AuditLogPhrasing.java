@@ -175,6 +175,19 @@ public class AuditLogPhrasing {
         on(WorkspaceEventType.POSITION_TEMPLATE_HIDDEN, line -> "Hid a role template");
         on(WorkspaceEventType.POSITION_TEMPLATE_SHOWN, line -> "Showed a role template again");
         on(WorkspaceEventType.POSITION_TEMPLATES_IMPORTED, line -> "Imported role templates");
+        on(WorkspaceEventType.REPORT_BRANDING_UPDATED, line -> switch (String.valueOf(line.text("kind"))) {
+            case "logoSet" -> "Uploaded a print logo for confidential reports";
+            case "logoRemoved" -> "Removed the print logo of confidential reports";
+            default -> "Changed the branding of confidential reports";
+        });
+        on(WorkspaceEventType.REPORT_TEMPLATE_CHANGED, line -> switch (String.valueOf(line.text("kind"))) {
+            case "uploaded" -> "Uploaded a confidential report template";
+            case "replaced" -> "Replaced a confidential report template's file";
+            case "published" -> "Published a confidential report template";
+            case "deleted" -> "Deleted a confidential report template";
+            default -> "Changed a confidential report template";
+        });
+        on(WorkspaceEventType.REPORT_TEMPLATE_DEFAULT_SET, line -> "Chose the template new confidential reports start in");
         on(ProjectEventType.CANDIDATE_TAG_CREATED, line -> "Added a candidate tag");
         on(ProjectEventType.CANDIDATE_TAG_UPDATED, line -> "Changed a candidate tag");
         on(ProjectEventType.PERSON_SUPPRESSION_ADDED, line -> "Added someone to the suppression list");
@@ -293,6 +306,10 @@ public class AuditLogPhrasing {
     private void elsewhere() {
         on(ProjectEventType.TRIAGE_BULK_ADDED, line -> "Added companies in bulk");
         on(ProjectEventType.CANDIDATE_AI_ENRICH_REQUESTED, line -> "Asked AI to suggest a candidate's background");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_REQUESTED, line -> "Started a confidential report's draft");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_CREATED, line -> "Created a confidential report");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_PREVIEWED, line -> "Previewed a confidential report's draft as a PDF");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_DISCARDED, line -> "Discarded a confidential report's draft");
         on(ProjectEventType.CANDIDATE_CONTACT_LOOKED_UP, line -> "Looked up a candidate's contact details");
         on(ProjectEventType.EXECUTIVE_SOURCING_REQUESTED, line -> "Ran Find executives");
         on(ProjectEventType.EXECUTIVE_SOURCING_COMPLETED, line -> "Find executives finished");

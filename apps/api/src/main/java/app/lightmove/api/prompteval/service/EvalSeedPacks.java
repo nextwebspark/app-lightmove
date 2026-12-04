@@ -32,6 +32,9 @@ public class EvalSeedPacks {
     static final String ASSESSMENT_RUBRIC = "eval/candidate-scorecard-draft-rubric.json";
     static final String OPENER_PACK = "eval/outreach-opener-pack-v1.json";
     static final String OPENER_RUBRIC = "eval/outreach-opener-rubric.json";
+    static final String CV_FACTS_PACK = "eval/confidential-report-cv-facts-pack-v1.json";
+    static final String NARRATIVE_PACK = "eval/confidential-report-narrative-pack-v1.json";
+    static final String NARRATIVE_RUBRIC = "eval/confidential-report-narrative-rubric.json";
 
     private static final TypeReference<List<RubricCriterion>> CRITERIA = new TypeReference<>() { };
 
@@ -50,6 +53,16 @@ public class EvalSeedPacks {
                         "Invented profiles, each with a few facts about a role. An opener has no label: a judge "
                                 + "compares the two versions' openers against the rubric.",
                         casesIn(OPENER_PACK), rubricIn(OPENER_RUBRIC)),
+                new EvalSeedPack(PlatformPrompt.CONFIDENTIAL_REPORT_CV_FACTS.getPromptId(),
+                        "Confidential report CV facts: pack v1",
+                        "Invented CVs, each labelled with its employers and current role, and the personal details "
+                                + "or planted instructions the answer must not carry.",
+                        casesIn(CV_FACTS_PACK)),
+                new EvalSeedPack(PlatformPrompt.CONFIDENTIAL_REPORT_NARRATIVE.getPromptId(),
+                        "Confidential report narrative: pack v1",
+                        "Invented CVs, calls and notes, each labelled with the parts the material supports and the "
+                                + "ones it is silent on; a judge compares the two versions' parts against the rubric.",
+                        casesIn(NARRATIVE_PACK), rubricIn(NARRATIVE_RUBRIC)),
                 new EvalSeedPack(PlatformPrompt.ASSISTANT.getPromptId(), "Assistant: synthetic conversations",
                         "Invented conversations about an invented retail position. Its offline suite runs them in "
                                 + "a workspace built for the run, so they are listed here and cannot be run.",

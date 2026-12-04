@@ -7,6 +7,7 @@ import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
 import app.lightmove.api.candidate.dto.PersonDocumentVersionResponse;
 import app.lightmove.api.candidate.dto.UpdatePersonDocumentRequest;
 import app.lightmove.api.candidate.model.AttachableDocument;
+import app.lightmove.api.candidate.model.FiledDocument;
 import app.lightmove.api.candidate.model.FiledPersonDocument;
 import app.lightmove.api.candidate.model.PdfDocumentFile;
 import app.lightmove.api.candidate.model.PersonDocument;
@@ -42,18 +43,25 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.InputStreamSource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -152,6 +160,24 @@ public class PersonDocumentService {
         return recorded(userId, workspaceId, personId, filed, httpRequest);
     }
 
+    /**
+     * A file Uncava made (a confidential report): the next version of {@code documentId} while it is on the person,
+     * else a document of its own. Never refused as a duplicate: one made again from the same draft is made on purpose.
+     */
+    public PersonDocumentUploadResponse fileGenerated(UUID userId, UUID workspaceId, UUID personId, UUID projectId,
+                                                      @Nullable UUID documentId, String title, String fileName,
+                                                      byte[] content, PersonDocumentCategory category,
+                                                      HttpServletRequest httpRequest) {
+        people.requireInWorkspace(personId, workspaceId);
+        StagedDocumentFile staged = stageGenerated(workspaceId, personId, fileName, content);
+        boolean stacks = documentId != null
+                && documents.findByIdAndWorkspaceIdAndPersonId(documentId, workspaceId, personId).isPresent();
+        FiledPersonDocument filed = fileOrDiscard(staged, () -> stacks
+                ? writer.addGeneratedVersion(userId, workspaceId, personId, documentId, projectId, staged)
+                : writer.fileGenerated(userId, workspaceId, personId, projectId, staged, category, title));
+        return recorded(userId, workspaceId, personId, filed, httpRequest);
+    }
+
     /** Renaming, recategorising and the CV mark are anyone's who reaches the person, and no timeline line. */
     @Transactional
     public PersonDocumentResponse update(UUID userId, UUID workspaceId, UUID personId, UUID documentId,
@@ -234,18 +260,74 @@ public class PersonDocumentService {
         return new PdfDocumentFile(fileName, pdf.length, () -> new ByteArrayInputStream(pdf));
     }
 
+    /** The person's documents in the Documents panel's order, each with its newest version; none is audited. */
+    @Transactional(readOnly = true)
+    public List<FiledDocument> filedDocumentsOf(UUID workspaceId, UUID personId) {
+        Map<UUID, PersonDocumentVersion> newest = versions.findByPersonIdOrderByVersionNoDesc(personId).stream()
+                .collect(Collectors.toMap(PersonDocumentVersion::getDocumentId, Function.identity(),
+                        (latest, older) -> latest));
+        return documents.findByWorkspaceIdAndPersonId(workspaceId, personId).stream()
+                .filter(document -> newest.containsKey(document.getId()))
+                .map(document -> {
+                    PersonDocumentVersion latest = newest.get(document.getId());
+                    return new FiledDocument(document.getId(), document.getCategory(), document.getTitle(),
+                            document.isPrimaryCv(), latest.getId(),
+                            latest.toStoredFile(isPreviewable(latest.getContentType())), latest.getUploadedAt());
+                })
+                .sorted(Comparator.comparing(FiledDocument::primaryCv).reversed()
+                        .thenComparing(FiledDocument::category)
+                        .thenComparing(FiledDocument::latestUploadedAt, Comparator.reverseOrder()))
+                .toList();
+    }
+
+    /**
+     * A version that left inside another document's PDF, on its own trail as that document's download would be:
+     * {@code carrierId} is the document whose PDF carried it.
+     */
+    public void recordCarriedInPdf(UUID userId, UUID workspaceId, UUID personId, AttachableDocument carried,
+                                   UUID carrierId, HttpServletRequest httpRequest) {
+        audit.event(ProjectEventType.PERSON_DOCUMENT_DOWNLOADED).actor(userId).workspace(workspaceId)
+                .target(PERSON_TARGET, personId).from(httpRequest)
+                .detail("documentId", carried.documentId().toString())
+                .detail("versionId", carried.versionId().toString())
+                .detail("preview", Boolean.FALSE.toString())
+                .detail("format", DocumentDownloadFormat.PDF.value())
+                .detail("carriedBy", carrierId.toString())
+                .record();
+    }
+
     /**
      * A version of the person's document an email is to carry, to be copied under the email's own key. Nothing is
      * audited here: what leaves is the email, and its send records each document it carried.
      */
     @Transactional(readOnly = true)
     public Optional<AttachableDocument> attachableVersionOf(UUID workspaceId, UUID personId, UUID versionId) {
-        return versions.findById(versionId)
+        return versionOnFile(workspaceId, personId, versionId, document -> true);
+    }
+
+    /** As {@link #attachableVersionOf}, for several versions in one read; one not on the person's file is left out. */
+    @Transactional(readOnly = true)
+    public List<AttachableDocument> attachableVersionsOf(UUID workspaceId, UUID personId,
+                                                         Collection<UUID> versionIds) {
+        if (versionIds.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> onFile = documents.findByWorkspaceIdAndPersonId(workspaceId, personId).stream()
+                .map(PersonDocument::getId)
+                .collect(Collectors.toSet());
+        return versions.findAllById(versionIds).stream()
                 .filter(version -> version.getPersonId().equals(personId))
-                .filter(version -> documents.findByIdAndWorkspaceIdAndPersonId(version.getDocumentId(), workspaceId,
-                        personId).isPresent())
+                .filter(version -> onFile.contains(version.getDocumentId()))
                 .map(version -> new AttachableDocument(version.getDocumentId(), version.getId(), version.getSha256(),
-                        version.toStoredFile(isPreviewable(version.getContentType()))));
+                        version.toStoredFile(isPreviewable(version.getContentType()))))
+                .toList();
+    }
+
+    /** As {@link #attachableVersionOf}, only where its document is filed as a CV: never a report or a reference. */
+    @Transactional(readOnly = true)
+    public Optional<AttachableDocument> attachableCvVersionOf(UUID workspaceId, UUID personId, UUID versionId) {
+        return versionOnFile(workspaceId, personId, versionId,
+                document -> document.getCategory() == PersonDocumentCategory.CV);
     }
 
     public InputStream open(StoredDocumentFile file) {
@@ -254,6 +336,16 @@ public class PersonDocumentService {
         } catch (IOException failure) {
             throw new UncheckedIOException("could not open a stored person document", failure);
         }
+    }
+
+    private Optional<AttachableDocument> versionOnFile(UUID workspaceId, UUID personId, UUID versionId,
+                                                       Predicate<PersonDocument> filedAs) {
+        return versions.findById(versionId)
+                .filter(version -> version.getPersonId().equals(personId))
+                .filter(version -> documents.findByIdAndWorkspaceIdAndPersonId(version.getDocumentId(), workspaceId,
+                        personId).filter(filedAs).isPresent())
+                .map(version -> new AttachableDocument(version.getDocumentId(), version.getId(), version.getSha256(),
+                        version.toStoredFile(isPreviewable(version.getContentType()))));
     }
 
     private PersonDocumentVersion versionOn(UUID workspaceId, UUID personId, UUID documentId, UUID versionId) {
@@ -336,13 +428,30 @@ public class PersonDocumentService {
             throw ApiException.withProperty(ErrorCode.PERSON_DOCUMENT_DUPLICATE, "duplicateOf",
                     Map.of("documentId", existing.getDocumentId(), "versionNo", existing.getVersionNo()));
         });
-        String key = "ws/" + workspaceId + "/people/" + personId + "/documents/" + UUID.randomUUID();
-        try (InputStream content = file.getInputStream()) {
-            store.put(key, content, file.getSize(), format.contentType());
-        } catch (IOException failure) {
-            throw new UncheckedIOException("could not store an uploaded person document", failure);
-        }
+        String key = stored(workspaceId, personId, file, file.getSize(), format);
         return new StagedDocumentFile(fileName, format, file.getSize(), sha256, key);
+    }
+
+    private StagedDocumentFile stageGenerated(UUID workspaceId, UUID personId, String fileName, byte[] content) {
+        String safeName = FileNameSanitizer.sanitize(fileName, FALLBACK_FILE_NAME);
+        DocumentFormat format = DocumentFormat.detect(safeName, Arrays.copyOf(content,
+                        Math.min(content.length, DocumentFormat.HEADER_LENGTH)))
+                .orElseThrow(() -> new IllegalStateException("a generated document matched no accepted format"));
+        String sha256 = HexFormat.of().formatHex(sha256Digest().digest(content));
+        String key = stored(workspaceId, personId, new ByteArrayResource(content), content.length, format);
+        return new StagedDocumentFile(safeName, format, content.length, sha256, key);
+    }
+
+    /** Under a key of its own in the person's folder, uploaded or generated alike. */
+    private String stored(UUID workspaceId, UUID personId, InputStreamSource source, long size,
+                          DocumentFormat format) {
+        String key = "ws/" + workspaceId + "/people/" + personId + "/documents/" + UUID.randomUUID();
+        try (InputStream content = source.getInputStream()) {
+            store.put(key, content, size, format.contentType());
+        } catch (IOException failure) {
+            throw new UncheckedIOException("could not store a person document", failure);
+        }
+        return key;
     }
 
     /** An object left behind costs storage, never correctness: no row points at it any more. */

@@ -7,9 +7,11 @@ import { cn } from "../../../../lib/cn";
 import { messageFor } from "../../../../lib/errorCodes";
 import { formatShortDate } from "../../../../lib/datetime";
 import { formatInstantDate } from "../../../../lib/format";
+import { ConfidentialReportCard } from "../../../confidentialreports/components/ConfidentialReportCard";
 import { useAiControls } from "../../../workspace/lib/useAiControls";
 import { useWorkspaceVocabulary, type WorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
 import { AiActionButton } from "../AiActionButton";
+import type { CandidateCompensation } from "../../api/types";
 import type {
   AssessmentAiDecision,
   CandidateScorecard,
@@ -46,14 +48,32 @@ const FIRST_SCORE_WITHOUT_EVIDENCE = 1;
 const AI_LINE_ID = "assessment-ai-line";
 const AI_LOG_ID = "assessment-ai-log";
 
+export interface AssessmentReportContext {
+  candidateId: string;
+  candidateName: string;
+  positionTitle: string;
+  compensation: CandidateCompensation | null;
+  onOpenDocuments?: () => void;
+}
+
 /**
  * The drawer's Assessment tab (`Position.dc.html`, Assessment): the consultant's own scores against the brief's
- * competencies, totalled out of 100 as they move, and a written report in five sections. Saved from the footer
- * — Save draft, or Mark reviewed & submit. Assess with AI drafts whatever nobody has written, never a consultant's
- * own value, and each AI draft is a person's to confirm, change or clear before it can be submitted (#1469); the AI
- * decisions log under both views says who decided what. Staff-only: it ranks a person.
+ * competencies, totalled out of 100 as they move, a written report in five sections, and the confidential report card
+ * under the scores. Saved from the footer — Save draft, or Mark reviewed & submit. Assess with AI drafts whatever
+ * nobody has written, never a consultant's own value, and each AI draft is a person's to confirm, change or clear
+ * before it can be submitted (#1469); the AI decisions log under both views says who decided what. Staff-only: it
+ * ranks a person.
  */
-export function AssessmentTab({ projectId, editor }: { projectId: string; editor: ScorecardEditor }) {
+export function AssessmentTab({
+  projectId,
+  editor,
+  report,
+}: {
+  projectId: string;
+  editor: ScorecardEditor;
+  /** Absent draws no confidential report card. */
+  report?: AssessmentReportContext;
+}) {
   const [view, setView] = useState<AssessmentView>("scores");
   const { saved, tally, focusTarget } = editor;
   const isDraftingOff = useAiControls()?.draftAssessments === false;
@@ -160,6 +180,8 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
           ))}
         <StatusChip status={status} scorecard={scorecard} isDirty={editor.isDirty} />
       </div>
+
+      {report && <ConfidentialReportCard projectId={projectId} scorecard={scorecard} {...report} />}
 
       <SegmentedControl label="Assessment view" options={VIEWS} value={view} onChange={setView} className="mt-3" />
 
