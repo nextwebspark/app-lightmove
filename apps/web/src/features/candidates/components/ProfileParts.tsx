@@ -109,16 +109,16 @@ export function PersonHeaderLayout({
           {processLine !== undefined && (
             <div className={cn("mt-2.5 flex h-7 min-w-0 items-center gap-2", processLineClassName)}>{processLine}</div>
           )}
-          <div className={contactsClassName}>
-            <HeaderContacts
-              contacts={contacts}
-              onEditContacts={onEditContacts}
-              onShowContacts={onShowContacts}
-              onWriteEmail={onWriteEmail}
-              emailNote={emailNote}
-              phoneActions={phoneActions}
-            />
-          </div>
+        </div>
+        <div className={contactsClassName}>
+          <HeaderContacts
+            contacts={contacts}
+            onEditContacts={onEditContacts}
+            onShowContacts={onShowContacts}
+            onWriteEmail={onWriteEmail}
+            emailNote={emailNote}
+            phoneActions={phoneActions}
+          />
         </div>
         {children}
       </div>
