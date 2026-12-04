@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Confidential report test bed, for the LOCAL stack only: `npm run dev:db:seed-confidential-report`.
 #
-# Needs `npm run dev` running this branch (V276 applied) on :8080 with its container. Founds a workspace,
+# Needs `npm run dev` running (V279 or later applied) on :8080 with its container. Founds a workspace,
 # "Report Test Firm", with an admin and a seated researcher, one position (Chief Financial Officer) with a scorecard,
 # and three fictional candidates chosen so each branch of the report is hit:
-#   Margot Ellery  — everything: CV, reference, scores, report text, notes, a recorded call, citizenship, package
+#   Margot Ellery  — everything: photo, CV, reference, scores, report text, notes, a recorded call, citizenship, package
 #   Selma Rahal    — the record and a recorded call disagree on location and notice (pick-one), no motivation written
 #   Tariq Nasser   — name and title only (sections drop out, "Needs input", no CV)
-# then uploads the Word templates in TEMPLATES (colon-separated; default docs/confidencial-report/*.docx) so the AI reads them.
+# then uploads the Word templates in TEMPLATES (colon-separated; default ops/dev/report-templates/*.docx) so the AI reads them.
 # Publishing and confirming those templates is left to you (or to whoever tests the admin screens).
 #
 # Re-runnable only as a new set: the emails are fixed, so a second run stops. SEED_TAG=2 makes another set.
@@ -28,8 +28,8 @@ sql() { docker exec -i "$PG_CONTAINER" psql -U postgres -d lightmove -qtA -v ON_
 
 docker ps --format '{{.Names}}' | grep -qx "$PG_CONTAINER" || { say "$PG_CONTAINER is not running — run \`npm run dev\` first"; exit 1; }
 curl -s -c "$JAR" -b "$JAR" "$API/auth/csrf" >/dev/null || { say "no API on $API — run \`npm run dev\` first"; exit 1; }
-[ "$(sql -c "select count(*) from flyway_schema_history where version = '276'")" = "1" ] \
-  || { say "V276 is not applied — restart \`npm run dev\` on feature/confidential-report"; exit 1; }
+[ "$(sql -c "select count(*) from flyway_schema_history where version = '279'")" = "1" ] \
+  || { say "V279 is not applied — restart \`npm run dev\` on main"; exit 1; }
 XSRF=$(awk '/XSRF-TOKEN/{print $7}' "$JAR")
 
 call() {
@@ -51,8 +51,8 @@ upload() { # upload METHOD PATH TOKEN curl -F args...
 }
 field() { python3 -I -c 'import json,sys; v=json.load(sys.stdin); [v:=v[k] for k in sys.argv[1].split(".")]; print(v)' "$1"; }
 
-ADMIN="report-admin${TAG}@nextwebspark.com"
-RESEARCHER="report-researcher${TAG}@nextwebspark.com"
+ADMIN="report-admin${TAG}@example.com"
+RESEARCHER="report-researcher${TAG}@example.com"
 
 [ "$(sql -c "select count(*) from app_lm_user where email = '$ADMIN'")" = "0" ] \
   || { say "$ADMIN already exists — this seed was run; use SEED_TAG=2 (or \`npm run dev:db:reset\`) for another set"; exit 1; }
@@ -116,6 +116,7 @@ def pdf(path, lines):
     open(path, "wb").write(out)
 
 png(work + "/logo.png", 900, 240)
+png(work + "/photo.png", 800, 1000)
 
 docx(work + "/cv_margot.docx", [
     ("Title", "Margot Ellery"),
@@ -231,6 +232,9 @@ call PUT "$CANDIDATES/$MARGOT/background" "$AT" "{\"localNational\":\"not_local_
 
 say "documents and notes"
 upload POST "$CANDIDATES/$MARGOT/documents" "$AT" -F "file=@$WORK/cv_margot.docx" -F category=cv >/dev/null
+sql -c "insert into app_lm_person_photo (person_id, content, content_type)
+        select person_id, decode('$(base64 < "$WORK/photo.png" | tr -d '\n')', 'base64'), 'image/png'
+        from app_lm_project_candidate where id = '$MARGOT'" >/dev/null
 upload POST "$CANDIDATES/$MARGOT/documents" "$AT" -F "file=@$WORK/reference_margot.pdf;type=application/pdf" -F category=reference >/dev/null
 upload POST "$CANDIDATES/$SELMA/documents" "$AT" -F "file=@$WORK/cv_selma.docx" -F category=cv >/dev/null
 upload POST "$CANDIDATES/$SELMA/documents" "$AT" -F "file=@$WORK/reference_selma.pdf;type=application/pdf" -F category=reference >/dev/null
@@ -313,7 +317,7 @@ say "templates"
 TEMPLATE_IDS=()
 TEMPLATE_LINES=()
 shopt -s nullglob
-if [ -n "${TEMPLATES:-}" ]; then IFS=: read -r -a FILES <<<"$TEMPLATES"; else FILES=("$ROOT"/docs/confidencial-report/*.docx); fi
+if [ -n "${TEMPLATES:-}" ]; then IFS=: read -r -a FILES <<<"$TEMPLATES"; else FILES=("$ROOT"/ops/dev/report-templates/*.docx); fi
 for file in "${FILES[@]+"${FILES[@]}"}"; do
   name=$(basename "$file" .docx)
   id=$(upload POST /report-templates "$AT" -F "file=@$file" -F "name=$name" | field id)
@@ -333,11 +337,11 @@ Report Test Firm$TAG is ready — password for both: $PASSWORD
   $ADMIN        admin, the consultant on the report (Managing Partner, +971 4 555 0100)
   $RESEARCHER   researcher seated on the position (cannot manage templates)
 Position: Chief Financial Officer   http://localhost:5173/projects/$PROJECT
-  Margot Ellery  — full record, CV + reference, scored, report text, call. Assessment tab → Create confidential report
+  Margot Ellery  — full record, photo, CV + reference, scored, report text, call. Assessment tab → Create confidential report
   Selma Rahal    — record says Dubai / 3 months, her call says Abu Dhabi / 1 month: both unsettled, pick one;
                    motivation comes from the call (nothing written in the Assessment)
   Tariq Nasser   — name and title only: Needs input, no CV
 Templates (Settings → Confidential report templates):
-$(printf '%s\n' "${TEMPLATE_LINES[@]:-  none — put .docx files in docs/confidencial-report/ or set TEMPLATES}")
+$(printf '%s\n' "${TEMPLATE_LINES[@]:-  none — put .docx files in ops/dev/report-templates/ (gitignored) or set TEMPLATES}")
 Review fields, confirm what is flagged, Publish, Make default — then create a report in each.
 DONE

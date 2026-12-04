@@ -84,9 +84,7 @@ final class TemplateReportFields {
         put(tree, ReportTemplateField.REPORT_DATE, DAY.format(report.date()));
         put(tree, ReportTemplateField.FIRM_NAME, branding.firmName());
         if (branding.logo().image() != null) {
-            put(tree, ReportTemplateField.FIRM_LOGO, new TemplateImage(branding.logo().image().content(),
-                    branding.logo().image().contentType(), branding.logo().image().width(),
-                    branding.logo().image().height()));
+            put(tree, ReportTemplateField.FIRM_LOGO, ReportImages.templateImageOf(branding.logo().image()));
         }
         put(tree, ReportTemplateField.POSITION_TITLE, report.position().title());
         put(tree, ReportTemplateField.POSITION_CLIENT, report.position().clientName());
@@ -96,8 +94,7 @@ final class TemplateReportFields {
         put(tree, ReportTemplateField.CONSULTANT_PHONE, report.consultant().phone());
         put(tree, ReportTemplateField.CANDIDATE_NAME, report.candidateName());
         if (report.photo() != null) {
-            put(tree, ReportTemplateField.CANDIDATE_PHOTO, new TemplateImage(report.photo().content(),
-                    report.photo().contentType(), report.photo().width(), report.photo().height()));
+            put(tree, ReportTemplateField.CANDIDATE_PHOTO, ReportImages.templateImageOf(report.photo()));
         }
         Optional<ReportEmployer> current = report.career().stream().findFirst();
         put(tree, ReportTemplateField.CANDIDATE_CURRENT_EMPLOYER, current.map(ReportEmployer::name).orElse(null));

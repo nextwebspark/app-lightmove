@@ -189,6 +189,15 @@ class EmailImageEncoderTest {
         assertThat(EmailImageEncoder.reportPhoto(picture(20, 20, "gif"))).isEmpty();
     }
 
+    @Test
+    @DisplayName("a wide picture still gives a report photo at print size, from the pixels its square holds")
+    void wideReportPhotoKeepsPrintSize() throws Exception {
+        EncodedImage wide = EmailImageEncoder.reportPhoto(picture(4800, 1200, "png")).orElseThrow();
+
+        assertThat(wide.width()).isEqualTo(600);
+        assertThat(wide.height()).isEqualTo(600);
+    }
+
     private static byte[] chunk(String type, byte[] data) {
         byte[] typeBytes = type.getBytes(StandardCharsets.ISO_8859_1);
         java.util.zip.CRC32 crc = new java.util.zip.CRC32();

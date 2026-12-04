@@ -13,6 +13,7 @@ import app.lightmove.api.confidentialreport.model.ReportPosition;
 import app.lightmove.api.confidentialreport.model.ReportRole;
 import app.lightmove.api.confidentialreport.model.ReportStudy;
 import app.lightmove.api.core.storage.model.EncodedImage;
+import app.lightmove.api.core.storage.service.EmailImageEncoder;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -33,7 +34,6 @@ import javax.imageio.ImageIO;
  */
 final class SampleConfidentialReport {
 
-    private static final int SILHOUETTE_EDGE_PX = 600;
     private static final EncodedImage SILHOUETTE = silhouette();
 
     private SampleConfidentialReport() {
@@ -99,24 +99,28 @@ final class SampleConfidentialReport {
 
     /** Drawn rather than shipped, since Alex Morgan has no face: grey, where the candidate's photo goes. */
     private static EncodedImage silhouette() {
-        BufferedImage picture = new BufferedImage(SILHOUETTE_EDGE_PX, SILHOUETTE_EDGE_PX, BufferedImage.TYPE_INT_RGB);
+        int edge = EmailImageEncoder.REPORT_PHOTO_EDGE_PX;
+        BufferedImage picture = new BufferedImage(edge, edge, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = picture.createGraphics();
         try {
             graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             graphics.setColor(new Color(0xE5E7EB));
-            graphics.fillRect(0, 0, SILHOUETTE_EDGE_PX, SILHOUETTE_EDGE_PX);
+            graphics.fillRect(0, 0, edge, edge);
             graphics.setColor(new Color(0x9CA3AF));
-            graphics.fill(new Ellipse2D.Double(195, 110, 210, 230));
-            graphics.fill(new Ellipse2D.Double(90, 370, 420, 420));
+            graphics.fill(new Ellipse2D.Double(edge * 0.325, edge * 0.183, edge * 0.35, edge * 0.383));
+            graphics.fill(new Ellipse2D.Double(edge * 0.15, edge * 0.617, edge * 0.7, edge * 0.7));
         } finally {
             graphics.dispose();
         }
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
         try {
-            ImageIO.write(picture, "jpeg", out);
+            if (!ImageIO.write(picture, "png", png)) {
+                throw new IllegalStateException("No PNG writer for the sample silhouette");
+            }
         } catch (IOException impossible) {
-            throw new UncheckedIOException("Writing a JPEG to memory failed", impossible);
+            throw new UncheckedIOException("Writing a PNG to memory failed", impossible);
         }
-        return new EncodedImage(out.toByteArray(), "image/jpeg", SILHOUETTE_EDGE_PX, SILHOUETTE_EDGE_PX);
+        return EmailImageEncoder.reportPhoto(png.toByteArray())
+                .orElseThrow(() -> new IllegalStateException("The sample silhouette did not encode"));
     }
 }

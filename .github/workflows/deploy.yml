@@ -404,9 +404,9 @@ jobs:
           SCHEDULING_ENABLED: ${{ vars.SCHEDULING_ENABLED }}
           PDF_CONVERTER_URL: ${{ steps.pdf_converter.outputs.url }}
           # The DPA every workspace's admins accept (#928, #1332): asked only once LEGAL_DPA_VERSION is set, and a new
-          # version asks them all again.
+          # version asks them all again. The version never goes out without the link to the document it names.
           LEGAL_DPA_VERSION: ${{ vars.LEGAL_DPA_VERSION }}
-          LEGAL_DPA_URL: ${{ vars.LEGAL_DPA_URL || 'https://uncava.com/dpa' }}
+          LEGAL_DPA_URL: ${{ vars.LEGAL_DPA_URL }}
         run: |
           RESIDENCY_ENV="|DB_NAME=${DATABASE}|CLOUD_SQL_INSTANCE=${CLOUD_SQL_INSTANCE}"
           [ -z "$DB_APP_USER" ] || RESIDENCY_ENV="${RESIDENCY_ENV}|DB_USER=${DB_APP_USER}"
@@ -679,6 +679,10 @@ jobs:
 
           LEGAL_ENV=""
           if [ -n "${LEGAL_DPA_VERSION}" ]; then
+            if [ -z "${LEGAL_DPA_URL}" ]; then
+              echo "::error::LEGAL_DPA_VERSION is set but LEGAL_DPA_URL is not: set the repo variable to the DPA it names."
+              exit 1
+            fi
             LEGAL_ENV="|LEGAL_DPA_VERSION=${LEGAL_DPA_VERSION}|LEGAL_DPA_URL=${LEGAL_DPA_URL}"
           fi
 

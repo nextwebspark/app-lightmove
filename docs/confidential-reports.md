@@ -75,8 +75,8 @@ metric twin, in the converter's PDF), A4, with a different first page:
 
 - **Cover.** The first page's header has the logo and "Confidential". The body has the candidate's photo where the
   record holds one (`candidate.photo`, an inch and a quarter square, the label moving down beside it so the name stays
-  where it is), "Confidential report", the candidate's name, "Candidate for {position}" and a short accent rule. The first page's footer has the business unit
-  or client, the date, who prepared it, and a notice.
+  where it is), "Confidential report", the candidate's name, "Candidate for {position}" and a short accent rule. The
+  first page's footer has the business unit or client, the date, who prepared it, and a notice.
 - **Body pages.** A running header and a footer with "{candidate} · {position} · Confidential" and the page count.
 - **Sections, in order:** Candidate details, Package (current and expected), Career summary, Education and training,
   Evaluation, Competency assessment, then the consultant's contact and the credit line. Section numbers are a Word

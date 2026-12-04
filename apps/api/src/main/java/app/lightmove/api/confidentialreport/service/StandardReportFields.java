@@ -14,7 +14,6 @@ import app.lightmove.api.confidentialreport.model.ReportRole;
 import app.lightmove.api.confidentialreport.model.ReportStudy;
 import app.lightmove.api.core.docx.model.TemplateFields;
 import app.lightmove.api.core.docx.model.TemplateFieldsBuilder;
-import app.lightmove.api.core.docx.model.TemplateImage;
 import app.lightmove.api.core.storage.model.EncodedImage;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -76,8 +75,8 @@ final class StandardReportFields {
         TemplateFieldsBuilder firm = TemplateFields.builder().text("name", branding.firmName());
         EncodedImage picture = branding.logo().image();
         return switch (branding.logo().kind()) {
-            case PRINT -> firm.image("printLogo", imageOf(picture)).build();
-            case WORKSPACE -> firm.image("squareLogo", imageOf(picture)).build();
+            case PRINT -> firm.image("printLogo", ReportImages.templateImageOf(picture)).build();
+            case WORKSPACE -> firm.image("squareLogo", ReportImages.templateImageOf(picture)).build();
             case NONE -> firm.flag("wordmark", true).build();
         };
     }
@@ -216,13 +215,9 @@ final class StandardReportFields {
     private static TemplateFields candidateOf(ConfidentialReport report) {
         TemplateFieldsBuilder candidate = TemplateFields.builder().text("name", report.candidateName());
         if (report.photo() != null) {
-            candidate.image("photo", imageOf(report.photo()));
+            candidate.image("photo", ReportImages.templateImageOf(report.photo()));
         }
         return candidate.build();
-    }
-
-    private static TemplateImage imageOf(EncodedImage picture) {
-        return new TemplateImage(picture.content(), picture.contentType(), picture.width(), picture.height());
     }
 
     private static String figure(long amount) {
