@@ -45,7 +45,7 @@ version, the time and who (`dpa_version`, `dpa_accepted_at`, `dpa_accepted_by`, 
 | P5. Outreach | executives | sequences, emails both ways, attachments, meetings booked |
 | P6. Notetaker | executives and consultants on the call | recordings' transcripts, call notes, suggested changes, live copilot lines |
 | P7. Client access | client representatives | name, email, the mandates they read |
-| P8. Reports and exports | executives | the position report (including diversity counts), CSV and workspace exports |
+| P8. Reports and exports | executives | the position report (including diversity counts), CSV and workspace exports; the confidential report the firm sends its client, with the person's photo on the cover where the record holds one, filed in Documents |
 | P9. Public API and MCP | executives | read-only, by scope, to recipients the firm chooses |
 
 **Sub-processors:** [subprocessors.md](subprocessors.md). **Transfers:** to the US for all of the above ([tia.md](tia.md)).

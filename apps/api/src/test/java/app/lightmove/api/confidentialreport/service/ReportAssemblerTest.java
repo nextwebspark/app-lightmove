@@ -38,7 +38,7 @@ class ReportAssemblerTest {
         ReportDraft draft = ReportDraftBuilder.build(sources, CvFacts.NONE, ReportNarrative.NONE);
 
         ConfidentialReport report = ReportAssembler.assemble(LocalDate.of(2026, 10, 4), draft, POSITION, CREATOR,
-                sources.candidate().compensation(), scorecard(7));
+                sources.candidate().compensation(), scorecard(7), null);
 
         assertThat(report.pay().baseSalary()).isEqualTo(1_450_000L);
         assertThat(report.pay().expectedTotalPackage()).isEqualTo(4_000_000L);
@@ -62,7 +62,7 @@ class ReportAssemblerTest {
         ReportDraft draft = ReportDraftBuilder.build(sources, CvFacts.NONE, ReportNarrative.NONE);
 
         assertThat(ReportAssembler.assemble(LocalDate.of(2026, 10, 4), draft, POSITION, CREATOR, null,
-                scorecard(null)).competencies()).isNull();
+                scorecard(null), null).competencies()).isNull();
     }
 
     @Test

@@ -102,7 +102,8 @@ counts. V263 did the same clear once, for every workspace, and the code is gone.
 
 - Every workspace that existed before V216 keeps both switches **on**, so the release changed nothing for existing
   customers.
-- Every workspace founded since starts with both **off**.
+- A workspace founded from V216 until V279 started with both **off**, and keeps what it has.
+- Every workspace founded since V279 starts with both **on**; an admin turns either off in Settings.
 - The switches are **not** behind `DATA_PROTECTION_ENABLED`. They only reduce processing and depend on none of that
   flag's go-live steps. Data & retention is therefore reachable whatever the flag says; the retention, suppression and
   export cards still show only while it is on.

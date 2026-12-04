@@ -19,10 +19,10 @@ import org.junit.jupiter.api.Test;
 class TemplateReportFieldsTest {
 
     private static final List<ReportTemplateField> LEFT_EMPTY = List.of(ReportTemplateField.FIRM_LOGO,
-            ReportTemplateField.CANDIDATE_PHOTO, ReportTemplateField.CUSTOM);
+            ReportTemplateField.CUSTOM);
 
     @Test
-    void everyFieldButTheSensitiveOnesAndThePicturesHasAValue() {
+    void everyFieldButTheSensitiveOnesTheLogoAndCustomHasAValue() {
         TemplateFields probe = TemplateReportFields.probe(new TemplateMapping("en", List.of(), List.of(), List.of(),
                 List.of(), null, false, false), Map.of());
 

@@ -1035,3 +1035,6 @@ V278 tidies the confidential report tables before they reach main: their unique 
 when it is written in an uploaded template (`app_lm_confidential_report_template_version_chk`); and
 `app_lm_workspaces_with_confidential_report_drafts_expired(cutoff)` (`SECURITY DEFINER`, ids out) is the draft expiry's
 walk, any draft in review or failed and unchanged since the cutoff, wider than its delete and revert.
+
+V279 turns V216's defaults back to `true` for `ai_draft_assessments` and `ai_enrich_automatically`: a workspace founded
+from here on starts with both on; existing workspaces keep what they have.

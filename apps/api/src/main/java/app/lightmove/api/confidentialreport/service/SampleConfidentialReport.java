@@ -12,15 +12,29 @@ import app.lightmove.api.confidentialreport.model.ReportPackage;
 import app.lightmove.api.confidentialreport.model.ReportPosition;
 import app.lightmove.api.confidentialreport.model.ReportRole;
 import app.lightmove.api.confidentialreport.model.ReportStudy;
+import app.lightmove.api.core.storage.model.EncodedImage;
+import app.lightmove.api.core.storage.service.EmailImageEncoder;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import javax.imageio.ImageIO;
 
 /**
  * A report on a fictional candidate, every part filled, which settings preview a template's branding with. Alex
  * Morgan and every employer and school here are made up; the consultant is whoever looks at the preview.
  */
 final class SampleConfidentialReport {
+
+    private static final EncodedImage SILHOUETTE = silhouette();
 
     private SampleConfidentialReport() {
     }
@@ -79,6 +93,34 @@ final class SampleConfidentialReport {
                                         new ReportCompetency("Strategic leadership", 30, BigDecimal.valueOf(8)),
                                         new ReportCompetency("Stakeholder influence", 25, BigDecimal.valueOf(6)),
                                         new ReportCompetency("Change management", 25, BigDecimal.valueOf(7)),
-                                        new ReportCompetency("Resilience under ambiguity", 20, BigDecimal.valueOf(7)))))));
+                                        new ReportCompetency("Resilience under ambiguity", 20, BigDecimal.valueOf(7)))))),
+                Map.of(), SILHOUETTE);
+    }
+
+    /** Drawn rather than shipped, since Alex Morgan has no face: grey, where the candidate's photo goes. */
+    private static EncodedImage silhouette() {
+        int edge = EmailImageEncoder.REPORT_PHOTO_EDGE_PX;
+        BufferedImage picture = new BufferedImage(edge, edge, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = picture.createGraphics();
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics.setColor(new Color(0xE5E7EB));
+            graphics.fillRect(0, 0, edge, edge);
+            graphics.setColor(new Color(0x9CA3AF));
+            graphics.fill(new Ellipse2D.Double(edge * 0.325, edge * 0.183, edge * 0.35, edge * 0.383));
+            graphics.fill(new Ellipse2D.Double(edge * 0.15, edge * 0.617, edge * 0.7, edge * 0.7));
+        } finally {
+            graphics.dispose();
+        }
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        try {
+            if (!ImageIO.write(picture, "png", png)) {
+                throw new IllegalStateException("No PNG writer for the sample silhouette");
+            }
+        } catch (IOException impossible) {
+            throw new UncheckedIOException("Writing a PNG to memory failed", impossible);
+        }
+        return EmailImageEncoder.reportPhoto(png.toByteArray())
+                .orElseThrow(() -> new IllegalStateException("The sample silhouette did not encode"));
     }
 }

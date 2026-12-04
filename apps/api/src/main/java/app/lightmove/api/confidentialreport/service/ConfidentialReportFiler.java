@@ -5,6 +5,7 @@ import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
 import app.lightmove.api.candidate.service.CandidateScorecardService;
 import app.lightmove.api.candidate.service.PersonDocumentService;
+import app.lightmove.api.candidate.service.PersonRecordService;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateKind;
 import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
@@ -22,6 +23,8 @@ import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
 import app.lightmove.api.core.security.repository.UserRepository;
+import app.lightmove.api.core.storage.model.EncodedImage;
+import app.lightmove.api.core.storage.service.EmailImageEncoder;
 import app.lightmove.api.project.dto.ProjectResponse;
 import app.lightmove.api.project.service.ProjectService;
 import app.lightmove.api.workspace.service.FirmService;
@@ -31,6 +34,7 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /**
@@ -50,6 +54,7 @@ class ConfidentialReportFiler {
     private static final int LONGEST_FILE_STEM = 200;
 
     private final CandidateScorecardService scorecards;
+    private final PersonRecordService records;
     private final PersonDocumentService documents;
     private final ProjectService projects;
     private final FirmService firms;
@@ -81,7 +86,14 @@ class ConfidentialReportFiler {
         UUID projectId = report.getProjectId();
         return ReportAssembler.assemble(LocalDate.now(clock), draft, positionOf(workspaceId, projectId),
                 consultantOf(userId), candidate.compensation(), scorecards.read(workspaceId, projectId,
-                        candidate.id()));
+                        candidate.id()), photoOf(workspaceId, report.getPersonId()));
+    }
+
+    /** The photo on the person's record now, as print draws it; one this JDK cannot read is left out. */
+    private @Nullable EncodedImage photoOf(UUID workspaceId, UUID personId) {
+        return records.storedPhotoOf(workspaceId, personId)
+                .flatMap(photo -> EmailImageEncoder.reportPhoto(photo.content()))
+                .orElse(null);
     }
 
     /**

@@ -56,3 +56,6 @@ eval-data/
 
 # Uploaded documents under npm run dev (lightmove.storage.provider: filesystem)
 .data/
+
+# Firms' real Word templates for ops/dev/seed-confidential-report.sh: they carry real contact details.
+ops/dev/report-templates/

@@ -46,6 +46,9 @@ public final class EmailImageEncoder {
     static final int PRINT_LOGO_MAX_WIDTH_PX = 2400;
     static final int PRINT_LOGO_MAX_HEIGHT_PX = 1200;
 
+    /** A confidential report's candidate photo is drawn an inch and a quarter square; kept sharp for print. */
+    public static final int REPORT_PHOTO_EDGE_PX = 600;
+
     /** Past this a picture is refused before its pixels are read. */
     static final long MAX_PIXELS = 40_000_000L;
     private static final float JPEG_QUALITY = 0.88f;
@@ -58,18 +61,34 @@ public final class EmailImageEncoder {
      * the shape in the pixels so every mail client draws it.
      */
     public static Optional<EncodedImage> photo(byte[] content, PictureShape shape) {
-        return decode(content, PHOTO_EDGE_PX).map(source -> {
-            int edge = Math.min(source.getWidth(), source.getHeight());
-            BufferedImage square = source.getSubimage((source.getWidth() - edge) / 2, (source.getHeight() - edge) / 2,
-                    edge, edge);
-            int target = Math.min(PHOTO_EDGE_PX, edge);
-            if (shape == PictureShape.SQUARE) {
-                BufferedImage scaled = scaled(square, target, target, BufferedImage.TYPE_INT_RGB);
-                return new EncodedImage(jpeg(scaled), "image/jpeg", target, target);
-            }
+        if (shape == PictureShape.SQUARE) {
+            return squareJpeg(content, PHOTO_EDGE_PX);
+        }
+        return decodeForSquare(content, PHOTO_EDGE_PX).map(source -> {
+            BufferedImage square = centredSquare(source);
+            int target = Math.min(PHOTO_EDGE_PX, square.getWidth());
             return new EncodedImage(png(cut(scaled(square, target, target, BufferedImage.TYPE_INT_ARGB), shape)),
                     "image/png", target, target);
         });
+    }
+
+    /** A square, centred crop as JPEG on white, for a confidential report's cover: never enlarged. */
+    public static Optional<EncodedImage> reportPhoto(byte[] content) {
+        return squareJpeg(content, REPORT_PHOTO_EDGE_PX);
+    }
+
+    private static Optional<EncodedImage> squareJpeg(byte[] content, int edgePx) {
+        return decodeForSquare(content, edgePx).map(source -> {
+            BufferedImage square = centredSquare(source);
+            int target = Math.min(edgePx, square.getWidth());
+            BufferedImage scaled = scaled(square, target, target, BufferedImage.TYPE_INT_RGB);
+            return new EncodedImage(jpeg(scaled), "image/jpeg", target, target);
+        });
+    }
+
+    private static BufferedImage centredSquare(BufferedImage source) {
+        int edge = Math.min(source.getWidth(), source.getHeight());
+        return source.getSubimage((source.getWidth() - edge) / 2, (source.getHeight() - edge) / 2, edge, edge);
     }
 
     /**
@@ -80,9 +99,7 @@ public final class EmailImageEncoder {
         return decode(content, SIGNATURE_PICTURE_MAX_WIDTH_PX).map(source -> {
             BufferedImage picture = source;
             if (shape == PictureShape.CIRCLE) {
-                int edge = Math.min(source.getWidth(), source.getHeight());
-                picture = source.getSubimage((source.getWidth() - edge) / 2, (source.getHeight() - edge) / 2, edge,
-                        edge);
+                picture = centredSquare(source);
             }
             BufferedImage argb = scaled(picture, picture.getWidth(), picture.getHeight(), BufferedImage.TYPE_INT_ARGB);
             BufferedImage cut = cut(argb, shape);
@@ -159,6 +176,18 @@ public final class EmailImageEncoder {
      * it is drawn at whatever the picture declares.
      */
     private static Optional<BufferedImage> decode(byte[] content, int largestTargetEdge) {
+        return decode(content, largestTargetEdge, false);
+    }
+
+    /**
+     * Subsampled by the shorter edge, which a centred square keeps: by the longer one, a wide picture would come out
+     * smaller than the square it had pixels for.
+     */
+    private static Optional<BufferedImage> decodeForSquare(byte[] content, int squareEdge) {
+        return decode(content, squareEdge, true);
+    }
+
+    private static Optional<BufferedImage> decode(byte[] content, int targetEdge, boolean byShorterEdge) {
         if (content == null || content.length == 0) {
             return Optional.empty();
         }
@@ -183,7 +212,8 @@ public final class EmailImageEncoder {
                     return Optional.empty();
                 }
                 ImageReadParam param = reader.getDefaultReadParam();
-                int subsampling = Math.max(1, Math.max(width, height) / (2 * largestTargetEdge));
+                int measured = byShorterEdge ? Math.min(width, height) : Math.max(width, height);
+                int subsampling = Math.max(1, measured / (2 * targetEdge));
                 param.setSourceSubsampling(subsampling, subsampling, 0, 0);
                 return Optional.ofNullable(reader.read(0, param));
             } finally {
