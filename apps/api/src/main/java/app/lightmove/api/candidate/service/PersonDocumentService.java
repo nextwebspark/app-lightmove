@@ -44,12 +44,14 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -58,6 +60,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.InputStreamSource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -301,6 +305,24 @@ public class PersonDocumentService {
         return versionOnFile(workspaceId, personId, versionId, document -> true);
     }
 
+    /** As {@link #attachableVersionOf}, for several versions in one read; one not on the person's file is left out. */
+    @Transactional(readOnly = true)
+    public List<AttachableDocument> attachableVersionsOf(UUID workspaceId, UUID personId,
+                                                         Collection<UUID> versionIds) {
+        if (versionIds.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> onFile = documents.findByWorkspaceIdAndPersonId(workspaceId, personId).stream()
+                .map(PersonDocument::getId)
+                .collect(Collectors.toSet());
+        return versions.findAllById(versionIds).stream()
+                .filter(version -> version.getPersonId().equals(personId))
+                .filter(version -> onFile.contains(version.getDocumentId()))
+                .map(version -> new AttachableDocument(version.getDocumentId(), version.getId(), version.getSha256(),
+                        version.toStoredFile(isPreviewable(version.getContentType()))))
+                .toList();
+    }
+
     /** As {@link #attachableVersionOf}, only where its document is filed as a CV: never a report or a reference. */
     @Transactional(readOnly = true)
     public Optional<AttachableDocument> attachableCvVersionOf(UUID workspaceId, UUID personId, UUID versionId) {
@@ -406,12 +428,7 @@ public class PersonDocumentService {
             throw ApiException.withProperty(ErrorCode.PERSON_DOCUMENT_DUPLICATE, "duplicateOf",
                     Map.of("documentId", existing.getDocumentId(), "versionNo", existing.getVersionNo()));
         });
-        String key = "ws/" + workspaceId + "/people/" + personId + "/documents/" + UUID.randomUUID();
-        try (InputStream content = file.getInputStream()) {
-            store.put(key, content, file.getSize(), format.contentType());
-        } catch (IOException failure) {
-            throw new UncheckedIOException("could not store an uploaded person document", failure);
-        }
+        String key = stored(workspaceId, personId, file, file.getSize(), format);
         return new StagedDocumentFile(fileName, format, file.getSize(), sha256, key);
     }
 
@@ -421,13 +438,20 @@ public class PersonDocumentService {
                         Math.min(content.length, DocumentFormat.HEADER_LENGTH)))
                 .orElseThrow(() -> new IllegalStateException("a generated document matched no accepted format"));
         String sha256 = HexFormat.of().formatHex(sha256Digest().digest(content));
-        String key = "ws/" + workspaceId + "/people/" + personId + "/documents/" + UUID.randomUUID();
-        try {
-            store.put(key, new ByteArrayInputStream(content), content.length, format.contentType());
-        } catch (IOException failure) {
-            throw new UncheckedIOException("could not store a generated person document", failure);
-        }
+        String key = stored(workspaceId, personId, new ByteArrayResource(content), content.length, format);
         return new StagedDocumentFile(safeName, format, content.length, sha256, key);
+    }
+
+    /** Under a key of its own in the person's folder, uploaded or generated alike. */
+    private String stored(UUID workspaceId, UUID personId, InputStreamSource source, long size,
+                          DocumentFormat format) {
+        String key = "ws/" + workspaceId + "/people/" + personId + "/documents/" + UUID.randomUUID();
+        try (InputStream content = source.getInputStream()) {
+            store.put(key, content, size, format.contentType());
+        } catch (IOException failure) {
+            throw new UncheckedIOException("could not store a person document", failure);
+        }
+        return key;
     }
 
     /** An object left behind costs storage, never correctness: no row points at it any more. */

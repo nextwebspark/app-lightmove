@@ -144,6 +144,19 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
         assertThat(documentXmlOf(TEMPLATES + "/" + id + "/preview?format=docx", HttpMethod.POST))
                 .contains("Alex Morgan").contains("Harbourline Holdings").doesNotContain("{{");
 
+        JsonNode datesStatic = changeToStatic(id, partId(published, "Dates"), published);
+        assertThat(datesStatic.get("status").asText()).as("the career still fills its company").isEqualTo("ready");
+        JsonNode emptied = changeToStatic(id, partId(datesStatic, "Company"), datesStatic);
+        assertThat(emptied.get("unconfirmed").asLong()).as("the emptied career waits").isPositive();
+        assertThat(emptied.get("status").asText()).isEqualTo("draft");
+        assertThat(list().get(0).get("isDefault").asBoolean()).isFalse();
+        assertThat(db.queryForObject("SELECT count(*) FROM app_lm_audit_event WHERE event_type = "
+                + "'REPORT_TEMPLATE_CHANGED' AND metadata->>'kind' = 'part-changed' AND metadata->>'templateId' = ?",
+                Long.class, id)).isEqualTo(3);
+        assertThat(db.queryForObject("SELECT count(*) FROM app_lm_audit_event WHERE event_type = "
+                + "'REPORT_TEMPLATE_CHANGED' AND metadata->>'unpublished' = 'true' AND metadata->>'templateId' = ?",
+                Long.class, id)).isEqualTo(1);
+
         mvc.perform(delete(TEMPLATES + "/" + id).header("Authorization", bearer())).andExpect(status().isNoContent());
         assertThat(list()).isEmpty();
         assertThat(db.queryForObject("SELECT default_template_id FROM app_lm_report_settings WHERE workspace_id = "
@@ -444,6 +457,14 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
             }
         }
         throw new AssertionError("no part asking " + asks);
+    }
+
+    private JsonNode changeToStatic(String id, String partId, JsonNode template) throws Exception {
+        return body(mvc.perform(put(TEMPLATES + "/" + id + "/parts/" + partId).header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\":%d,\"kind\":\"static\",\"ifEmpty\":\"blank\"}"
+                                .formatted(template.get("version").asLong())))
+                .andExpect(status().isOk()).andReturn());
     }
 
     private static String versionBody(JsonNode template) {

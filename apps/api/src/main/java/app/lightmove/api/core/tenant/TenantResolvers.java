@@ -175,6 +175,12 @@ public class TenantResolvers {
                 Timestamp.from(staleBefore));
     }
 
+    /** A confidential report's draft in review or failed, unchanged since {@code cutoff} (V278): the expiry's walk. */
+    public List<UUID> workspacesWithConfidentialReportDraftsExpired(Instant cutoff) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_confidential_report_drafts_expired(?)",
+                Timestamp.from(cutoff));
+    }
+
     /** A finished import-enrichment row past its keep-for (V225): the retention purge's walk. */
     public List<UUID> workspacesWithImportEnrichmentExpired(Instant finishedBefore) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_import_enrichment_expired(?)",

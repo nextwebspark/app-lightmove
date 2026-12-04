@@ -113,6 +113,16 @@ class ConfidentialReportServiceTest {
         assertThat(keptByColleague.getPersonDocumentId()).isEqualTo(DOCUMENT);
     }
 
+    @Test
+    @DisplayName("a draft a colleague discarded while the document was filed leaves the document, not a 404")
+    void aDraftDiscardedMeanwhileLeavesTheDocument() {
+        when(reports.findLockedByIdAndWorkspaceId(any(), eq(WORKSPACE))).thenReturn(Optional.empty());
+
+        ConfidentialReportResponse answered = create();
+
+        assertThat(answered.status()).isEqualTo(ConfidentialReportResponse.NONE);
+    }
+
     private ConfidentialReportResponse create() {
         return service.create(USER, WORKSPACE, PROJECT, candidate.id(),
                 new ConfidentialReportDraftRequest(0L, null, null, null, null, null), null);

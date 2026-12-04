@@ -101,8 +101,9 @@ public class ReportTemplateController {
     @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
     public ReportTemplateResponse change(@AuthenticationPrincipal AuthPrincipal principal,
                                          @PathVariable UUID templateId,
-                                         @Valid @RequestBody ReportTemplateChangeRequest request) {
-        return templates.change(principal.requireWorkspaceId(), templateId, request);
+                                         @Valid @RequestBody ReportTemplateChangeRequest request,
+                                         HttpServletRequest httpRequest) {
+        return templates.change(principal.userId(), principal.requireWorkspaceId(), templateId, request, httpRequest);
     }
 
     @PutMapping(path = "/{templateId}/file", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -127,48 +128,60 @@ public class ReportTemplateController {
     @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
     public ReportTemplateResponse changePart(@AuthenticationPrincipal AuthPrincipal principal,
                                              @PathVariable UUID templateId, @PathVariable String partId,
-                                             @Valid @RequestBody TemplatePartChangeRequest request) {
-        return review.changePart(principal.requireWorkspaceId(), templateId, partId, request);
+                                             @Valid @RequestBody TemplatePartChangeRequest request,
+                                             HttpServletRequest httpRequest) {
+        return review.changePart(principal.userId(), principal.requireWorkspaceId(), templateId, partId, request,
+                httpRequest);
     }
 
     @PostMapping("/{templateId}/parts/{partId}/confirm")
     @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
     public ReportTemplateResponse confirmPart(@AuthenticationPrincipal AuthPrincipal principal,
                                               @PathVariable UUID templateId, @PathVariable String partId,
-                                              @Valid @RequestBody TemplateVersionRequest request) {
-        return review.confirmPart(principal.requireWorkspaceId(), templateId, partId, request);
+                                              @Valid @RequestBody TemplateVersionRequest request,
+                                              HttpServletRequest httpRequest) {
+        return review.confirmPart(principal.userId(), principal.requireWorkspaceId(), templateId, partId, request,
+                httpRequest);
     }
 
     @PutMapping("/{templateId}/choices/{choiceId}")
     @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
     public ReportTemplateResponse changeChoice(@AuthenticationPrincipal AuthPrincipal principal,
                                                @PathVariable UUID templateId, @PathVariable String choiceId,
-                                               @Valid @RequestBody TemplateChoiceChangeRequest request) {
-        return review.changeChoice(principal.requireWorkspaceId(), templateId, choiceId, request);
+                                               @Valid @RequestBody TemplateChoiceChangeRequest request,
+                                               HttpServletRequest httpRequest) {
+        return review.changeChoice(principal.userId(), principal.requireWorkspaceId(), templateId, choiceId, request,
+                httpRequest);
     }
 
     @PutMapping("/{templateId}/repeats/{repeatId}")
     @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
     public ReportTemplateResponse changeRepeat(@AuthenticationPrincipal AuthPrincipal principal,
                                                @PathVariable UUID templateId, @PathVariable String repeatId,
-                                               @Valid @RequestBody TemplateRepeatChangeRequest request) {
-        return review.changeRepeat(principal.requireWorkspaceId(), templateId, repeatId, request);
+                                               @Valid @RequestBody TemplateRepeatChangeRequest request,
+                                               HttpServletRequest httpRequest) {
+        return review.changeRepeat(principal.userId(), principal.requireWorkspaceId(), templateId, repeatId, request,
+                httpRequest);
     }
 
     @PutMapping("/{templateId}/leftovers")
     @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
     public ReportTemplateResponse decideLeftovers(@AuthenticationPrincipal AuthPrincipal principal,
                                                   @PathVariable UUID templateId,
-                                                  @Valid @RequestBody TemplateLeftoversChangeRequest request) {
-        return review.decideLeftovers(principal.requireWorkspaceId(), templateId, request);
+                                                  @Valid @RequestBody TemplateLeftoversChangeRequest request,
+                                                  HttpServletRequest httpRequest) {
+        return review.decideLeftovers(principal.userId(), principal.requireWorkspaceId(), templateId, request,
+                httpRequest);
     }
 
     @PutMapping("/{templateId}/rating")
     @RequireWorkspacePermission(WorkspaceAction.REPORT_TEMPLATE_MANAGE)
     public ReportTemplateResponse changeRating(@AuthenticationPrincipal AuthPrincipal principal,
                                                @PathVariable UUID templateId,
-                                               @Valid @RequestBody TemplateRatingChangeRequest request) {
-        return review.changeRating(principal.requireWorkspaceId(), templateId, request);
+                                               @Valid @RequestBody TemplateRatingChangeRequest request,
+                                               HttpServletRequest httpRequest) {
+        return review.changeRating(principal.userId(), principal.requireWorkspaceId(), templateId, request,
+                httpRequest);
     }
 
     @PostMapping("/{templateId}/publish")

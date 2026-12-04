@@ -24,8 +24,11 @@ Assessment tab, it is filed in their Documents, and it downloads as Word or PDF.
 
 `DocxTemplateRenderer.render(template, TemplateFields, DocxProperties)` fills a `.docx`'s tags and rewrites its
 properties. It works on the package's own XML (`DocxPackage`, read within `DocxFormatReader`'s bounds: 1,000 parts,
-64 MB unpacked; parsed with no DTD, external entity or XInclude), so styles, numbering, shapes and fields such as page
-numbers come through untouched. poi-tl was rejected in the spike: it cannot repeat a block spanning several table rows.
+64 MB unpacked, and no one part past 16 MB or named twice however it is cased; parsed with no DTD, external entity or
+XInclude, and no deeper than 300 elements), so styles, numbering, shapes and fields such as page numbers come through
+untouched. A section opened again inside its own section is refused, and one part copies at most 200,000 elements
+however its sections nest: a stranger's template cannot multiply itself without end. poi-tl was rejected in the
+spike: it cannot repeat a block spanning several table rows.
 
 **Tags.** Mustache's, in the text of the body, headers, footers and text boxes (both copies of a text box: Word's
 `mc:Choice` and its `mc:Fallback`):
@@ -185,7 +188,7 @@ person document it was filed as.
 
 **Expiry** (`ConfidentialReportDraftExpiry`, V275). A draft in review, or a failed one, that nobody has changed for
 30 days (`lightmove.retention.confidential-report-drafts-after`, whatever `RETENTION_ENABLED` says) expires, hourly
-(`lightmove.retention.sweep-interval`) over every live workspace. "Changed" is the draft's own clock
+(`lightmove.retention.sweep-interval`) over the workspaces V278's resolver names. "Changed" is the draft's own clock
 (`draft_changed_at`, every write the application makes to the row), not `updated_at`, which a deleted CV version,
 document or account also moves. One never created goes with its row, as a discard would. One started over a created
 report goes alone: the row is that report again, `created` with no draft, so Edit and re-create waits for a new
@@ -196,13 +199,14 @@ expired note on Edit and re-create is in the mockup yet: both are copy of ours, 
 
 Starting is refused while a draft is being made (`CONFIDENTIAL_REPORT_IN_PROGRESS`), before any AI budget is spent:
 start, keep, Create and discard each take the row's lock first, so two presses at once are answered one after the
-other, and two first starts racing to the insert lose on `app_lm_confidential_report_person_uq`, which
+other, and two first starts racing to the insert lose on `app_lm_confidential_report_person_uk`, which
 `GlobalExceptionHandler` answers the same. Whether AI is on is decided once, at start, where the budget is spent
 (`ai_allowed`); the worker asks the model only where it was on then and still is. Starting again over a created report
 replaces its draft and keeps its document, so the next Create stacks a version. A created report is never discarded
 (`CONFIDENTIAL_REPORT_ALREADY_CREATED`), nor is a draft started over one: the document is on file and the row is what
 links the next version to it. Nor is a draft being made (`CONFIDENTIAL_REPORT_IN_PROGRESS`), which would leave the
-worker running for a report that is gone.
+worker running for a report that is gone. A draft discarded while Create files its document leaves that document in
+Documents, Create answers `none`, and the next Create starts a document of its own.
 
 **The worker.** `ClaimedJobDrainer` (now in `core/concurrent`), woken after the asking transaction commits and on a
 tick (`lightmove.confidential-report.worker-tick`, 30 s). It walks only the workspaces V273's resolver names, claims in
@@ -235,7 +239,8 @@ it).
 
 **The model's two reads.** Both run only while the workspace has AI-drafted assessments on (`draftAssessments`), at
 start and when the worker reads; both read contacts redacted (`ContactRedaction`) on the whole text before it is cut
-to its share, so a cut never leaves part of an address, and compensation never reaches either. Only a version of one
+to its share, so a cut never leaves part of an address, and the package on file never reaches either (a call or a
+note may still mention pay, so what is written is screened, below). Only a version of one
 of the person's CVs is read (`PersonDocumentService.attachableCvVersionOf`): another document is `VALIDATION_FAILED`
 on `cvVersionId` at start, and a version since recategorised reads as none.
 
@@ -247,7 +252,11 @@ on `cvVersionId` at start, and a version since recategorised reads as none.
   the record's career lines, under a line saying no CV was chosen that is the prompt's and never quotable), this
   position's call transcripts (12,000 in all, newest first; a call too long for what is left keeps its start and its
   end, timed as the transcript sheet times it, `CallTranscriptText`) and the notes (6,000). Each part cites one to
-  three passages, and code keeps a part only where one grounds it. A guard refusal is asked again without the
+  three passages, and code keeps a part only where one grounds it. A passage counts only in the career, the words
+  said and the notes' own text, never in what the reader wrote around them, a call's heading, a speaker's name or a
+  note's date (`QuotableMaterial`). A part stating an age, family, nationality, gender, religion, health or ethnicity,
+  or a sentence naming pay with a sum or a share in it, is not kept, whatever it cites (`SensitiveAsks`; kept narrow,
+  so a healthcare career or a revenue figure is still written). A guard refusal is asked again without the
   transcripts; refused again, nothing is written.
 
 Both prompts have an eval subject and a synthetic pack in the platform console (`docs/eval/README.md`):
@@ -336,8 +345,11 @@ it (`PersonDocumentService.pdfOf`, its rate limit and audit), then each pinned v
 page, a Word file as the converter lays it out, an image fitted on an A4 page of its own orientation, never enlarged.
 Each has a bookmark to its first page — "Confidential report", "Curriculum vitae", "Reference – {title}" — and the PDF
 opens on them. An attachment's bookmark drops a leading repeat of its kind from the title, so
-"Reference_Al_Rostamani_Group" reads "Reference – Al Rostamani Group". What an attachment would run when opened (its
-open action, document actions, scripts and embedded files) and its own bookmarks are left behind. Everything is held in
+"Reference_Al_Rostamani_Group" reads "Reference – Al Rostamani Group". What an attachment would run when opened or
+clicked (its open action, document actions, scripts, embedded files, its form, attached-file annotations and every
+annotation's action but a link's address or page) and its own bookmarks are left behind; a form field still shows its
+value. Each Word, ODT or RTF attachment spends the PDF conversion budget once, before binding, as its own download
+would. Everything is held in
 memory (on Cloud Run a temporary file is memory too), two binds at a time per instance, the output at most 64 MB. A
 version deleted since is left out, and the report's `attachments[].onFile` says so. Each attachment that leaves is
 `PERSON_DOCUMENT_DOWNLOADED` on its own document, `format` pdf, with `carriedBy` the report's document. A restricted
@@ -382,11 +394,14 @@ uses it. Reports in it are the next section's.
 
 **Upload** (`ReportTemplateFiles`, `DocxSanitiser`): a `.docx` by its bytes and name (a PDF is
 `REPORT_TEMPLATE_NOT_WORD`), at most 10 MB (`REPORT_TEMPLATE_TOO_LARGE`), within `DocxPackage`'s bounds
-(`REPORT_TEMPLATE_UNREADABLE`), with no macros or ActiveX controls (`REPORT_TEMPLATE_HAS_MACROS`; refused, never
-cleaned). It is then cleaned and kept that way:
+(`REPORT_TEMPLATE_UNREADABLE`), with no macros or ActiveX controls, found by part, content type or relationship
+wherever they are kept (`REPORT_TEMPLATE_HAS_MACROS`; refused, never cleaned). It is then cleaned and kept that way,
+every XML part wherever it lives and however its name is cased:
 
 - what reaches out: external relationships (hyperlinks stay), an attached template, and fields that fetch or run on
-  update (`INCLUDEPICTURE`, `INCLUDETEXT`, `LINK`, `DDE`…), which keep the text they last showed;
+  update (`INCLUDEPICTURE`, `INCLUDETEXT`, `LINK`, `DDE`, `DATABASE`…), read piece by piece however a run packs them,
+  which keep the text they last showed;
+- what runs elsewhere: embedded OLE objects and packages, with their relationships and the elements naming them;
 - what carries an earlier document: comments and the people who made them, tracked changes (insertions kept, deletions
   dropped), content controls bound to custom XML (unwrapped, the XML removed), document variables, custom properties,
   the page-one thumbnail, an imported chunk, its authors, company and hyperlink list, and its pictures' EXIF, XMP and
@@ -435,7 +450,8 @@ with no roles repeat becomes the employer's latest title or years; any other fie
 `TemplateMapReader` logs how many parts, repeats, choices, ratings and examples it dropped, never their text. A part whose words, label, instruction, the rest of its line or
 the label cells beside it ask age, birth, marital status, nationality or gender is only ever its sensitive field,
 never written by the AI; one asking religion, health, disability or ethnicity is kept as the template has it, flagged.
-Each is matched as a whole word ("Agency" is not age). What does not hold is dropped, or kept and flagged.
+Each is matched as a whole word ("Agency" is not age, "Partner's comments" is not family, a family business is not
+one), in English, Polish, German, French, Spanish, Italian and Arabic (`SensitiveAsks`). What does not hold is dropped, or kept and flagged.
 
 **Fields** (`ReportTemplateField`): report date; firm name and logo; position and client; the consultant's name,
 title, email and phone; the candidate's name, current title and employer, location, contact, email, phone, languages,
@@ -517,7 +533,10 @@ reading again keeps theirs.
 | `POST /{id}/preview?format=pdf\|docx` | the tagged copy on the fictional Alex Morgan; a PDF spends the conversion budget |
 | `DELETE /{id}` | reports created in it stay in Documents; a default goes back to Standard |
 
-**Audit.** `REPORT_TEMPLATE_CHANGED` (`kind` uploaded, replaced, published, deleted) and `REPORT_TEMPLATE_DEFAULT_SET`.
+**Audit.** `REPORT_TEMPLATE_CHANGED` (`kind` uploaded, replaced, published, deleted, details-changed, and the review
+page's part-changed, part-confirmed, choice-changed, repeat-changed, leftovers-decided, rating-changed, each with
+`unpublished`) and `REPORT_TEMPLATE_DEFAULT_SET`. A review change that leaves something to confirm in a published
+template sends it back to draft, and a default back to Standard, as a reading again does.
 
 **Screens** (step 4.1b; `SettingsReportTemplates*.dc.html`):
 
@@ -578,9 +597,10 @@ call (the rest of the draft is kept), they all wait for the researcher. Sixty at
 **Writing them** (`TemplatePartsWriter`, `confidential-report-template-parts`, in the worker after the two reads, on
 the same switch, budget and fair use): the position, the template's language, one line a part (its id, label,
 instruction and, for a repeat's part, the employer, role, school or course it is for), and the same material as the
-narrative — the CV (or the record's career lines), this position's transcripts and notes, contacts out. Sixty parts at
-most. Each answer cites one to three passages and is kept only where one is in the material word for word
-(`VerbatimText`, at least twelve characters); an id that was not asked is dropped. A guard refusal is asked again
+narrative — the CV (or the record's career lines under the same never-quotable line), this position's transcripts and
+notes, contacts out. Sixty parts at most. Each answer cites one to three passages and is kept only where one is in the
+quotable material word for word (`QuotableMaterial`, `VerbatimText`, at least twelve characters), and only where it
+states nothing `SensitiveAsks` holds back; an id that was not asked is dropped. A guard refusal is asked again
 without the transcripts. Never written: a sensitive field (age, nationality, marital status, gender), which is not a
 `custom` part.
 
@@ -641,7 +661,7 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
 ## Tests
 
 - `DocxTemplateRendererTest` and `DocxPackageTest`: the tag rules above, repairs (a row its sections emptied gone),
-  pictures, properties, zip bounds.
+  pictures, properties, zip bounds (a part past 16 MB, a name held twice), a section re-entered or copying without end.
 - `StandardReportRendererTest`: a full report fills every section with nothing unresolved; a thin record drops what it
   has nothing for; the accent, the credit line, each logo kind, the starting point.
 - `ReportSettingsIntegrationTest`: admin versus member versus client seat, the logo's storage lifecycle, refusals,
@@ -654,9 +674,11 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
 - `ReportDraftBuilderTest`: each kind's order of sources, disagreements left to pick, the contact only ever a
   personal one, a call with no text passed over, the evaluation's order, AI off, an
   out-of-date CV, a long career held to the panel's limits.
-- `CvFactsReaderTest`, `ReportNarrativeWriterTest`: what is not word for word is dropped, an invented title or
-  language, a trivial snippet or quote; with no CV only the record's lines are quotable; a guard refusal; an
-  unreachable model. `VerbatimTextTest`: the folding and the shortest passage.
+- `CvFactsReaderTest`, `ReportNarrativeWriterTest`, `TemplatePartsWriterTest`: what is not word for word is dropped,
+  an invented title or language, a trivial snippet or quote, a quote of our own heading or speaker label; with no CV
+  only the record's lines are quotable; a part stating what is never written; a guard refusal; an unreachable model.
+  `SensitiveAsksTest`: the asks in each language, the statements and pay sentences held back, and the near misses
+  that are not (a healthcare career, a family business, revenue figures, "Partner's comments"). `VerbatimTextTest`: the folding and the shortest passage.
 - `ReportSourceReaderTest`: one call over the whole budget keeps its start and its end; contacts out before a cut.
 - `CareerLinesTest` (every role written reads back the same), `ReportDraftEditsTest`, `ReportAssemblerTest`.
 - `ReportPdfBinderTest`: the pages in order with a bookmark to each, a landscape image's page, what an attachment
@@ -674,7 +696,9 @@ Rows in `docs/gdpr/retention-schedule.md` and `subject-access-export.md`; the DP
 - `ReportAttachmentList` through `ConfidentialReportCard.test.tsx`, and `reportAttachments.test.ts`.
 - `DocxOutlineTest`, `DocxSanitiserTest`: stable ids, both text-box copies, a replace clear of tags, a tag's highlighter
   taken off, a symbol between the words replaced gone with them; comments, tracked
-  changes, bound data, properties, thumbnails, fetching fields, ids per part, macros and ActiveX, image metadata, fonts.
+  changes, bound data, properties, thumbnails, fetching fields (one run holding a whole field too), ids per part, a part
+  named in another case, OLE objects and packages, macros and ActiveX wherever they are kept, image metadata, fonts.
+- `DocxXmlTest`: a part nested past 300 elements is refused as unreadable.
 - `TemplateMapChecksTest`: what holds, an unsure repeat, the sensitive guard over the row and the instruction, whole
   words, overlapping replaces, a list narrative, a picture part with no picture, a bar with none; a repeat over several
   examples cut to one, the reading's examples held, an empty repeat flagged, a repeat's own parts filling it and

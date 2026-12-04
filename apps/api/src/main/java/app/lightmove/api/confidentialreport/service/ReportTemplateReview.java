@@ -30,8 +30,10 @@ import app.lightmove.api.core.docx.model.OutlineParagraph;
 import app.lightmove.api.core.docx.service.DocxOutline;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -59,8 +61,8 @@ public class ReportTemplateReview {
     private final TemplateMapReader reader;
     private final TransactionTemplate transactions;
 
-    public ReportTemplateResponse changePart(UUID workspaceId, UUID templateId, String partId,
-                                             TemplatePartChangeRequest request) {
+    public ReportTemplateResponse changePart(UUID userId, UUID workspaceId, UUID templateId, String partId,
+                                             TemplatePartChangeRequest request, HttpServletRequest httpRequest) {
         ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
         TemplateMapping mapping = read.getMapping();
         TemplatePart part = partOf(mapping, partId);
@@ -85,11 +87,12 @@ public class ReportTemplateReview {
         boolean retag = !mapping.taggedByHand() && (kind != part.kind() || field != part.field()
                 || ifEmpty != part.ifEmpty() || (field == ReportTemplateField.CUSTOM
                 && !Objects.equals(label, part.label())));
-        return kept(read, next, retag ? original : null);
+        return kept(read, next, retag ? original : null,
+                new Change(userId, "part-changed", httpRequest).detail("partId", partId));
     }
 
-    public ReportTemplateResponse confirmPart(UUID workspaceId, UUID templateId, String partId,
-                                              TemplateVersionRequest request) {
+    public ReportTemplateResponse confirmPart(UUID userId, UUID workspaceId, UUID templateId, String partId,
+                                              TemplateVersionRequest request, HttpServletRequest httpRequest) {
         ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
         TemplatePart part = partOf(read.getMapping(), partId);
         if (part.kind().fills()) {
@@ -97,11 +100,12 @@ public class ReportTemplateReview {
             refuseWhatCannotFill(part.kind(), part.field(), part.label(), part.instruction(), part, outline);
             refuseOutsideItsRepeat(part.field(), part, read.getMapping(), outline);
         }
-        return kept(read, read.getMapping().withParts(parts -> replaced(parts, part.confirmedAsIs())), null);
+        return kept(read, read.getMapping().withParts(parts -> replaced(parts, part.confirmedAsIs())), null,
+                new Change(userId, "part-confirmed", httpRequest).detail("partId", partId));
     }
 
-    public ReportTemplateResponse changeChoice(UUID workspaceId, UUID templateId, String choiceId,
-                                               TemplateChoiceChangeRequest request) {
+    public ReportTemplateResponse changeChoice(UUID userId, UUID workspaceId, UUID templateId, String choiceId,
+                                               TemplateChoiceChangeRequest request, HttpServletRequest httpRequest) {
         ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
         TemplateMapping mapping = read.getMapping();
         TemplateChoice choice = mapping.choices().stream().filter(each -> each.id().equals(choiceId)).findFirst()
@@ -113,12 +117,13 @@ public class ReportTemplateReview {
                 .map(each -> each.id().equals(choiceId) ? each.keeping(request.keep()) : each)
                 .toList();
         return kept(read, mapping.withChoices(choices), request.keep() != choice.keep()
-                ? files.read(read.getOriginalStorageKey()) : null);
+                ? files.read(read.getOriginalStorageKey()) : null,
+                new Change(userId, "choice-changed", httpRequest).detail("choiceId", choiceId));
     }
 
     /** Keeps a repeated block as read, with the template's further examples in it or taken out. */
-    public ReportTemplateResponse changeRepeat(UUID workspaceId, UUID templateId, String repeatId,
-                                               TemplateRepeatChangeRequest request) {
+    public ReportTemplateResponse changeRepeat(UUID userId, UUID workspaceId, UUID templateId, String repeatId,
+                                               TemplateRepeatChangeRequest request, HttpServletRequest httpRequest) {
         ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
         TemplateMapping mapping = read.getMapping();
         TemplateRepeat repeat = mapping.repeats().stream().filter(each -> each.id().equals(repeatId)).findFirst()
@@ -134,7 +139,7 @@ public class ReportTemplateReview {
                 .map(each -> each.id().equals(repeatId) ? changed : each)
                 .toList();
         return kept(read, mapping.withRepeats(repeats), changed.removesExamples() != repeat.removesExamples()
-                ? original : null);
+                ? original : null, new Change(userId, "repeat-changed", httpRequest).detail("repeatId", repeatId));
     }
 
     /** A repeat whose last filled part a change took waits for the admin again, as the reading left it. */
@@ -151,8 +156,9 @@ public class ReportTemplateReview {
     }
 
     /** Keeps or removes the template's leftover text, paragraph by paragraph. */
-    public ReportTemplateResponse decideLeftovers(UUID workspaceId, UUID templateId,
-                                                  TemplateLeftoversChangeRequest request) {
+    public ReportTemplateResponse decideLeftovers(UUID userId, UUID workspaceId, UUID templateId,
+                                                  TemplateLeftoversChangeRequest request,
+                                                  HttpServletRequest httpRequest) {
         ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
         TemplateMapping mapping = read.getMapping();
         TemplateLeftoverDecision decision = ApiValueEnum.require(TemplateLeftoverDecision.class, request.decision(),
@@ -167,15 +173,16 @@ public class ReportTemplateReview {
         List<TemplateLeftover> leftovers = mapping.leftovers().stream()
                 .map(leftover -> paragraphs.contains(leftover.paragraph()) ? leftover.decided(decision) : leftover)
                 .toList();
-        return kept(read, mapping.withLeftovers(leftovers), retag ? files.read(read.getOriginalStorageKey()) : null);
+        return kept(read, mapping.withLeftovers(leftovers), retag ? files.read(read.getOriginalStorageKey()) : null,
+                new Change(userId, "leftovers-decided", httpRequest).detail("decision", decision.value()));
     }
 
     /**
      * Level names lowest first, one per column where a mark shows the level. Each band must end above the one before
      * it and below 10: a score on a boundary takes the higher level.
      */
-    public ReportTemplateResponse changeRating(UUID workspaceId, UUID templateId,
-                                               TemplateRatingChangeRequest request) {
+    public ReportTemplateResponse changeRating(UUID userId, UUID workspaceId, UUID templateId,
+                                               TemplateRatingChangeRequest request, HttpServletRequest httpRequest) {
         ReportTemplateVersion read = readable(workspaceId, templateId, request.version());
         TemplateRating rating = read.getMapping().rating();
         if (rating == null) {
@@ -209,7 +216,7 @@ public class ReportTemplateReview {
         TemplateMapping next = read.getMapping().withRating(rating.confirmedWith(levels, List.copyOf(bands),
                 request.examples()));
         return kept(read, next, request.examples() != rating.examples()
-                ? files.read(read.getOriginalStorageKey()) : null);
+                ? files.read(read.getOriginalStorageKey()) : null, new Change(userId, "rating-changed", httpRequest));
     }
 
     private ReportTemplateVersion readable(UUID workspaceId, UUID templateId, long readVersion) {
@@ -229,9 +236,11 @@ public class ReportTemplateReview {
 
     /**
      * Tags {@code original} again where a tag moves (it is null where none does), writes the new copy, and keeps both
-     * under the row's lock only if the row is still the one read; the copy no row names any more is deleted after.
+     * under the row's lock only if the row is still the one read; the copy no row names any more is deleted after. A
+     * published template the change leaves something to confirm in goes back to draft, as a new reading would.
      */
-    private ReportTemplateResponse kept(ReportTemplateVersion read, TemplateMapping next, byte @Nullable [] original) {
+    private ReportTemplateResponse kept(ReportTemplateVersion read, TemplateMapping next, byte @Nullable [] original,
+                                        Change change) {
         String newKey = null;
         TemplateMapping mapping = next;
         if (original != null) {
@@ -242,7 +251,10 @@ public class ReportTemplateReview {
         String written = newKey;
         TemplateMapping changed = mapping;
         try {
+            boolean[] unpublished = {false};
             ReportTemplateResponse response = transactions.execute(status -> {
+                ReportTemplate template = templates.findLockedByIdAndWorkspaceId(read.getTemplateId(),
+                        read.getWorkspaceId()).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
                 ReportTemplateVersion version = versions.findLockedByIdAndWorkspaceId(read.getId(),
                                 read.getWorkspaceId())
                         .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
@@ -255,10 +267,14 @@ public class ReportTemplateReview {
                     version.retagged(changed, written);
                 }
                 versions.saveAndFlush(version);
-                ReportTemplate template = templates.findByIdAndWorkspaceId(version.getTemplateId(),
-                        version.getWorkspaceId()).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+                if (template.isReady() && changed.unconfirmed() > 0) {
+                    service.backToDraft(template, version);
+                    unpublished[0] = true;
+                }
                 return service.responseOf(template, version);
             });
+            service.recordChange(change.userId(), read.getWorkspaceId(), read.getTemplateId(), change.kind(),
+                    change.details(), unpublished[0], change.httpRequest());
             if (written != null && read.getTaggedStorageKey() != null
                     && !read.getTaggedStorageKey().equals(read.getOriginalStorageKey())) {
                 files.deleteQuietly(read.getTaggedStorageKey());
@@ -311,6 +327,18 @@ public class ReportTemplateReview {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "field",
                     "A person's age, family, nationality, gender, religion, health or ethnicity is never written by "
                             + "the AI: pick its field, or keep the part as it is");
+        }
+    }
+
+    /** Who changed the reading and how, for the audit trail. */
+    private record Change(UUID userId, String kind, HttpServletRequest httpRequest, Map<String, String> details) {
+
+        Change(UUID userId, String kind, HttpServletRequest httpRequest) {
+            this(userId, kind, httpRequest, Map.of());
+        }
+
+        Change detail(String key, String value) {
+            return new Change(userId, kind, httpRequest, Map.of(key, value));
         }
     }
 

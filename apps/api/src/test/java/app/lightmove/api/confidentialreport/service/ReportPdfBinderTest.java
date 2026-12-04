@@ -13,9 +13,16 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationFileAttachment;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
@@ -60,6 +67,27 @@ class ReportPdfBinderTest {
         try (PDDocument pdf = Loader.loadPDF(bound)) {
             assertThat(pdf.getNumberOfPages()).isEqualTo(4);
             assertThat(pdf.getDocumentCatalog().getOpenAction()).isNull();
+        }
+    }
+
+    @Test
+    void whatAnAttachmentWouldRunWhenClickedIsLeftBehindButALinksAddressStays() throws IOException {
+        byte[] bound = binder.bind(report, List.of(attachment("Reference", DocumentFormat.PDF,
+                TestPdfs.runningFromItsPage())));
+
+        try (PDDocument pdf = Loader.loadPDF(bound)) {
+            assertThat(pdf.getDocumentCatalog().getAcroForm()).isNull();
+            List<PDAnnotation> annotations = pdf.getPage(3).getAnnotations();
+            assertThat(annotations).noneMatch(PDAnnotationFileAttachment.class::isInstance).hasSize(3);
+            assertThat(annotations).allSatisfy(annotation -> {
+                assertThat(annotation.getCOSObject().containsKey(COSName.AA)).isFalse();
+                if (annotation.getCOSObject().getDictionaryObject(COSName.PARENT) instanceof COSDictionary parent) {
+                    assertThat(parent.containsKey(COSName.AA)).isFalse();
+                }
+            });
+            assertThat(annotations).filteredOn(PDAnnotationLink.class::isInstance)
+                    .extracting(link -> ((PDAnnotationLink) link).getAction())
+                    .filteredOn(Objects::nonNull).singleElement().isInstanceOf(PDActionURI.class);
         }
     }
 

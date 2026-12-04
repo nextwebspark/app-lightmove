@@ -15,7 +15,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -103,14 +102,27 @@ class ReportAttachments {
         if (pinned.isEmpty()) {
             return List.of();
         }
-        Map<UUID, FiledDocument> filed = documents.filedDocumentsOf(workspaceId, personId).stream()
+        return stillOnFile(workspaceId, personId, documents.filedDocumentsOf(workspaceId, personId), pinned);
+    }
+
+    /** As above, against the person's documents already read. */
+    List<CarriedDocument> stillOnFile(UUID workspaceId, UUID personId, List<FiledDocument> onFile,
+                                      List<ReportAttachment> pinned) {
+        if (pinned.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, FiledDocument> filed = onFile.stream()
                 .collect(Collectors.toMap(FiledDocument::documentId, Function.identity()));
+        Map<UUID, AttachableDocument> versions = documents.attachableVersionsOf(workspaceId, personId,
+                        pinned.stream().map(ReportAttachment::versionId).toList()).stream()
+                .collect(Collectors.toMap(AttachableDocument::versionId, Function.identity()));
         List<CarriedDocument> carried = new ArrayList<>();
         for (ReportAttachment attachment : pinned) {
             FiledDocument document = filed.get(attachment.documentId());
-            Optional<AttachableDocument> version = document == null ? Optional.empty()
-                    : documents.attachableVersionOf(workspaceId, personId, attachment.versionId());
-            version.ifPresent(found -> carried.add(new CarriedDocument(document, found)));
+            AttachableDocument version = versions.get(attachment.versionId());
+            if (document != null && version != null) {
+                carried.add(new CarriedDocument(document, version));
+            }
         }
         return carried;
     }

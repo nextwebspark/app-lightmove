@@ -145,7 +145,7 @@ public class ConfidentialReportService {
      * on before the document is filed, edited or not, so a second Create read at the same version is refused as stale
      * rather than filing a document of its own. An attachment that would not bind is refused before anything is
      * filed. A draft started while the document was being made stays, and the document is still the one the next
-     * Create adds to.
+     * Create adds to. A draft a colleague discarded meanwhile leaves the document filed and nothing to point at it.
      */
     public ConfidentialReportResponse create(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
                                              ConfidentialReportDraftRequest edits, HttpServletRequest httpRequest) {
@@ -176,22 +176,22 @@ public class ConfidentialReportService {
         List<ReportAttachment> carried = attachments.pin(workspaceId, candidate.personId(), draft.attachments());
         PersonDocumentUploadResponse filed = filer.file(userId, kept, candidate, httpRequest);
         UUID documentId = filed.document().id();
-        CandidateConfidentialReport current = transactions.execute(status -> {
-            CandidateConfidentialReport report = reports.findLockedByIdAndWorkspaceId(kept.getId(), workspaceId)
-                    .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
-            if (report.getVersion() == kept.getVersion() && !report.isInProgress()) {
-                report.created(draft, documentId, carried);
-            } else {
-                report.filedAs(documentId, carried);
-            }
-            return reports.saveAndFlush(report);
-        });
+        Optional<CandidateConfidentialReport> current = transactions.execute(status -> reports
+                .findLockedByIdAndWorkspaceId(kept.getId(), workspaceId)
+                .map(report -> {
+                    if (report.getVersion() == kept.getVersion() && !report.isInProgress()) {
+                        report.created(draft, documentId, carried);
+                    } else {
+                        report.filedAs(documentId, carried);
+                    }
+                    return reports.saveAndFlush(report);
+                }));
         audit.projectEvent(ProjectEventType.CONFIDENTIAL_REPORT_CREATED, userId, workspaceId, projectId, httpRequest)
                 .detail("candidateId", candidateId.toString())
                 .detail("documentId", documentId.toString())
                 .detail("attachments", Integer.toString(carried.size()))
                 .record();
-        return responseOf(current);
+        return current.map(this::responseOf).orElseGet(ConfidentialReportResponse::none);
     }
 
     /** A created report is a document on file and stays, however many drafts were started since. */
