@@ -114,6 +114,8 @@ class DocxOutlineTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> outline.replace("d.p9", null, "{{candidate.name}}"))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> outline.removeBlocks("p1", "d.p1")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> outline.removeBlocks("x9.p1", "d.p1")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

@@ -290,6 +290,22 @@ describe("ConfidentialReportCard", () => {
     expect(screen.getByRole("button", { name: "Review draft" })).toBeInTheDocument();
   });
 
+  it("stops asking for a drafting report once it can no longer be read", async () => {
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue({ ...NONE, status: "running" });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderCard(client);
+    await waitFor(() => expect(reportApi.getConfidentialReport).toHaveBeenCalledTimes(1));
+
+    vi.mocked(reportApi.getConfidentialReport).mockRejectedValue(failure("NOT_FOUND", 404));
+    await waitFor(() => expect(client.getQueryState(CONFIDENTIAL_REPORT_KEY("p1", "c1"))?.status).toBe("error"), {
+      timeout: 3000,
+    });
+    const asked = vi.mocked(reportApi.getConfidentialReport).mock.calls.length;
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+
+    expect(reportApi.getConfidentialReport).toHaveBeenCalledTimes(asked);
+  }, 10_000);
+
   it("holds Start and says so when the person's documents could not be read, rather than drafting without a CV", async () => {
     vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(NONE);
     vi.mocked(documentsApi.listDocuments).mockRejectedValue(failure("INTERNAL_ERROR", 500));
@@ -640,6 +656,32 @@ describe("ConfidentialReportCard", () => {
         version: 3,
         fields: [],
         attachments: ["cv-doc"],
+      }),
+    );
+  });
+
+  it("keeps an upload ticked when another is ticked before the documents are read again", async () => {
+    const drafted = aDraftedReport();
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(drafted);
+    vi.mocked(reportApi.keepConfidentialReportDraft).mockResolvedValue(drafted);
+    vi.mocked(documentsApi.uploadDocument).mockResolvedValue({
+      outcome: "created",
+      document: { ...REFERENCE, id: "fresh-doc" },
+    });
+    renderCard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Review draft" }));
+    await screen.findByRole("list", { name: "Documents to attach" });
+    await userEvent.upload(screen.getByLabelText("Document to attach"), new File(["%PDF"], "Reference.pdf"));
+    await waitFor(() => expect(documentsApi.uploadDocument).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("checkbox", { name: "Attach Margot_CV.pdf" }));
+    await userEvent.click(screen.getByRole("button", { name: "Keep as draft" }));
+
+    await waitFor(() =>
+      expect(reportApi.keepConfidentialReportDraft).toHaveBeenCalledWith("p1", "c1", {
+        version: 3,
+        fields: [],
+        attachments: ["fresh-doc", "cv-doc"],
       }),
     );
   });

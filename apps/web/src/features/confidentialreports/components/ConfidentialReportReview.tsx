@@ -294,6 +294,7 @@ export function ConfidentialReportReview({
       >
         {state === "unsettled" ? (
           <DisputedValueChoices
+            id={`cr-f-${key}`}
             field={field}
             label={labelOf(key)}
             onPick={(index) => edits.setField(key, { picked: index })}

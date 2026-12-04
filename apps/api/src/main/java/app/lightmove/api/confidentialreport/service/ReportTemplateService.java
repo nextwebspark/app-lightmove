@@ -154,7 +154,8 @@ public class ReportTemplateService {
     }
 
     @Transactional
-    public ReportTemplateResponse change(UUID workspaceId, UUID templateId, ReportTemplateChangeRequest request) {
+    public ReportTemplateResponse change(UUID userId, UUID workspaceId, UUID templateId,
+                                         ReportTemplateChangeRequest request, HttpServletRequest httpRequest) {
         ReportTemplate template = templates.findLockedByIdAndWorkspaceId(templateId, workspaceId)
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
         if (request.name() != null) {
@@ -171,6 +172,13 @@ public class ReportTemplateService {
             template.attachByDefault(ReportSettingsService.categoriesOf(request.defaultAttachments()));
         }
         templates.saveAndFlush(template);
+        audited(WorkspaceEventType.REPORT_TEMPLATE_CHANGED, userId, workspaceId, httpRequest)
+                .detail("kind", "details-changed")
+                .detail("templateId", templateId.toString())
+                .detail("renamed", Boolean.toString(request.name() != null))
+                .detail("language", Boolean.toString(request.language() != null))
+                .detail("defaultAttachments", Boolean.toString(request.defaultAttachments() != null))
+                .record();
         return responseOf(template, currentOf(template));
     }
 
@@ -202,7 +210,8 @@ public class ReportTemplateService {
     @Transactional
     public void makeDefault(UUID userId, UUID workspaceId, @Nullable UUID templateId,
                             HttpServletRequest httpRequest) {
-        if (templateId != null && !templateOf(workspaceId, templateId).isReady()) {
+        if (templateId != null && !templates.findLockedByIdAndWorkspaceId(templateId, workspaceId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND)).isReady()) {
             throw ApiException.of(ErrorCode.REPORT_TEMPLATE_NOT_PUBLISHED);
         }
         settings.startIn(workspaceId, templateId);
@@ -298,8 +307,20 @@ public class ReportTemplateService {
         return ReportTemplateViews.of(template, version, template.getId().equals(defaultId));
     }
 
+    /** A review page change to a template's reading, after it is kept. */
+    void recordChange(UUID userId, UUID workspaceId, UUID templateId, String kind, Map<String, String> details,
+                      boolean unpublished, HttpServletRequest httpRequest) {
+        AuditService.Builder event = audited(WorkspaceEventType.REPORT_TEMPLATE_CHANGED, userId, workspaceId,
+                httpRequest)
+                .detail("kind", kind)
+                .detail("templateId", templateId.toString())
+                .detail("unpublished", Boolean.toString(unpublished));
+        details.forEach(event::detail);
+        event.record();
+    }
+
     /** A new file or a new reading is a draft again; the default, if it was, goes back to Standard. */
-    private void backToDraft(ReportTemplate template, ReportTemplateVersion version) {
+    void backToDraft(ReportTemplate template, ReportTemplateVersion version) {
         template.currentVersion(version.getId());
         templates.saveAndFlush(template);
         if (template.getId().equals(settings.settingsOf(template.getWorkspaceId()).getDefaultTemplateId())) {

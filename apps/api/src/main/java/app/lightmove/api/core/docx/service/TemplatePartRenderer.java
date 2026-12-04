@@ -20,14 +20,20 @@ import org.w3c.dom.Element;
 /**
  * Fills one part — the body, a header or a footer — from a scope, each section over the smallest piece of the layout
  * holding both its tags ({@code docs/confidential-reports.md}). Values go in after the tags around them were found, so
- * text a value brings is never read as a tag.
+ * text a value brings is never read as a tag. A template may be a stranger's, and a section opened again inside itself
+ * repeats its whole list at every level, so that is refused, and a part copies no more than
+ * {@link #MOST_COPIED_ELEMENTS} elements however its sections nest.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class TemplatePartRenderer {
 
+    static final long MOST_COPIED_ELEMENTS = 200_000;
+
     private final String partName;
     private final DocxImages images;
     private final Set<String> unresolved;
+    private final Deque<String> openSections = new ArrayDeque<>();
+    private long copiedElements;
 
     void render(Element container, TemplateScope scope) {
         renderContainer(container, scope, false);
@@ -129,9 +135,33 @@ final class TemplatePartRenderer {
     }
 
     private void expand(Element container, List<Element> range, Block block, TemplateScope scope, boolean rows) {
+        TemplateTag opener = block.opener().placed().tag();
+        boolean repeats = opener.kind() != TemplateTagKind.INVERTED;
+        if (repeats && openSections.contains(opener.path())) {
+            throw syntax(opener + " opens again inside its own section");
+        }
+        if (repeats) {
+            openSections.push(opener.path());
+        }
+        try {
+            copy(container, range, block, scope, rows);
+        } finally {
+            if (repeats) {
+                openSections.pop();
+            }
+        }
+    }
+
+    private void copy(Element container, List<Element> range, Block block, TemplateScope scope, boolean rows) {
         List<Element> original = List.copyOf(range);
         Element anchor = original.getFirst();
+        long elementsEach = original.stream()
+                .mapToLong(unit -> 1L + unit.getElementsByTagName("*").getLength()).sum();
         for (TemplateScope itemScope : scopesOf(block.opener().placed().tag(), scope)) {
+            copiedElements += elementsEach;
+            if (copiedElements > MOST_COPIED_ELEMENTS) {
+                throw syntax("its sections copy more than " + MOST_COPIED_ELEMENTS + " elements");
+            }
             Element holder = (Element) container.cloneNode(false);
             for (Element unit : original) {
                 holder.appendChild(unit.cloneNode(true));

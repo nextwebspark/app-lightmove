@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DOCUMENTS_KEY, type DocumentScope } from "../../candidates/api/documentsApi";
+import type { DocumentScope } from "../../candidates/api/documentsApi";
+import { usePersonDocuments } from "../../candidates/lib/usePersonDocuments";
 import {
   CONFIDENTIAL_REPORT_KEY,
   createConfidentialReport,
@@ -31,11 +32,13 @@ export function useConfidentialReport(projectId: string, candidateId: string) {
   const queryClient = useQueryClient();
   const key = CONFIDENTIAL_REPORT_KEY(projectId, candidateId);
   const scope: DocumentScope = { kind: "position", projectId, candidateId };
+  const documents = usePersonDocuments(scope, false);
 
   const report = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => getConfidentialReport(projectId, candidateId, signal),
-    refetchInterval: (query) => (isDrafting(query.state.data?.status) ? DRAFTING_POLL_MS : false),
+    refetchInterval: (query) =>
+      query.state.status !== "error" && isDrafting(query.state.data?.status) ? DRAFTING_POLL_MS : false,
   });
 
   const settle = (answer: ConfidentialReport) => queryClient.setQueryData(key, answer);
@@ -54,7 +57,7 @@ export function useConfidentialReport(projectId: string, candidateId: string) {
     mutationFn: (payload: ConfidentialReportDraftPayload) => createConfidentialReport(projectId, candidateId, payload),
     onSuccess: (answer) => {
       settle(answer);
-      void queryClient.invalidateQueries({ queryKey: DOCUMENTS_KEY(scope) });
+      documents.refresh();
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: key }),
   });

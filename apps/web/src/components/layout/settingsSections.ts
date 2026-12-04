@@ -14,6 +14,8 @@ export type SettingsGroupLabel = "Your account" | "Workspace";
 export interface SettingsSection {
   to: string;
   label: string;
+  /** The breadcrumb's name, where the mockup shortens the rail's. */
+  title?: string;
   icon: string;
   group: SettingsGroupLabel;
   /** In Your account, but not a pure client's. */
@@ -72,7 +74,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { to: "/settings/webhooks", label: "Webhooks", icon: ICONS.webhook, group: "Workspace" },
   { to: "/settings/billing", label: "Billing", icon: ICONS.card, group: "Workspace", everyStaff: true, billing: true },
   { to: "/settings/templates", label: "Templates", icon: ICONS.file, group: "Workspace" },
-  { to: "/settings/report-templates", label: "Confidential reports", icon: ICONS.fileCheck, group: "Workspace" },
+  {
+    to: "/settings/report-templates",
+    label: "Confidential reports",
+    title: "Confidential report templates",
+    icon: ICONS.fileCheck,
+    group: "Workspace",
+  },
   { to: "/settings/data", label: "Data & retention", icon: ICONS.database, group: "Workspace" },
 ];
 

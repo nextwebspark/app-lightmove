@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
@@ -23,6 +24,8 @@ import javax.imageio.stream.ImageInputStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSDictionary;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.multipdf.PDFMergerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -34,6 +37,8 @@ import org.apache.pdfbox.pdmodel.PageMode;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationFileAttachment;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline;
 import org.apache.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem;
 import org.springframework.stereotype.Component;
@@ -41,7 +46,8 @@ import org.springframework.stereotype.Component;
 /**
  * A report's PDF with the person's documents after its last page, each one's own pages and a bookmark to its first: a
  * PDF as filed, a Word file as the converter lays it out, an image on a page of its own. What a PDF would run when
- * opened (its open action, scripts and embedded files) is left behind. Everything is held in memory, which on Cloud
+ * opened or clicked (its open action, scripts, form, embedded and attached files, its annotations' actions but a link's
+ * address or page) is left behind. Everything is held in memory, which on Cloud
  * Run is where a temporary file would be too, so a few are bound at a time.
  */
 @Slf4j
@@ -60,6 +66,7 @@ class ReportPdfBinder {
     private static final float IMAGE_MARGIN = 36f;
     private static final int BINDS_AT_ONCE = 2;
     private static final long WAIT_FOR_TURN_SECONDS = 10;
+    private static final Set<COSName> NAVIGATION = Set.of(COSName.getPDFName("URI"), COSName.getPDFName("GoTo"));
 
     private final PdfConverter converter;
     private final Semaphore binds = new Semaphore(BINDS_AT_ONCE, true);
@@ -81,11 +88,19 @@ class ReportPdfBinder {
         if (format != DocumentFormat.PDF) {
             return 0;
         }
+        awaitTurn();
         try (PDDocument pdf = opened(documentId, bytes)) {
             return pdf.getNumberOfPages();
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
+        } finally {
+            binds.release();
         }
+    }
+
+    /** A Word, ODT or RTF file: laid out by the converter when the PDF is made. */
+    static boolean isConverted(DocumentFormat format) {
+        return format != DocumentFormat.PDF && format != DocumentFormat.PNG && format != DocumentFormat.JPEG;
     }
 
     byte[] bind(byte[] reportPdf, List<PdfAttachment> attachments) {
@@ -224,11 +239,15 @@ class ReportPdfBinder {
         }
     }
 
-    /** Its pages are kept as they are; its own bookmarks would sit beside ours, so they go too. */
-    private static void leaveBehindWhatRuns(PDDocument part) {
+    /**
+     * Its pages are kept as they are; its own bookmarks would sit beside ours, so they go too. A form's fields still show
+     * their values, drawn by their own appearance, once the form and its scripts are gone.
+     */
+    private static void leaveBehindWhatRuns(PDDocument part) throws IOException {
         PDDocumentCatalog catalog = part.getDocumentCatalog();
         catalog.getCOSObject().removeItem(COSName.OPEN_ACTION);
         catalog.getCOSObject().removeItem(COSName.AA);
+        catalog.getCOSObject().removeItem(COSName.ACRO_FORM);
         catalog.setDocumentOutline(null);
         PDDocumentNameDictionary names = catalog.getNames();
         if (names != null) {
@@ -237,6 +256,29 @@ class ReportPdfBinder {
         }
         for (PDPage page : part.getPages()) {
             page.getCOSObject().removeItem(COSName.AA);
+            List<PDAnnotation> kept = new ArrayList<>();
+            for (PDAnnotation annotation : page.getAnnotations()) {
+                if (annotation instanceof PDAnnotationFileAttachment) {
+                    continue;
+                }
+                leaveBehindActions(annotation.getCOSObject());
+                kept.add(annotation);
+            }
+            page.setAnnotations(kept);
+        }
+    }
+
+    /** A widget's scripts may sit on the fields above it, so each parent loses its own too. */
+    private static void leaveBehindActions(COSDictionary annotation) {
+        COSDictionary next = annotation;
+        for (int depth = 0; next != null && depth < 32; depth++) {
+            next.removeItem(COSName.AA);
+            if (next.getDictionaryObject(COSName.A) instanceof COSDictionary action
+                    && !(NAVIGATION.contains(action.getCOSName(COSName.S)) && !action.containsKey(COSName.getPDFName("Next")))) {
+                next.removeItem(COSName.A);
+            }
+            COSBase parent = next.getDictionaryObject(COSName.PARENT);
+            next = parent instanceof COSDictionary dictionary ? dictionary : null;
         }
     }
 

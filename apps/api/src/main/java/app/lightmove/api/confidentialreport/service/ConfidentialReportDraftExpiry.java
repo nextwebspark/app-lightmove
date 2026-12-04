@@ -4,6 +4,7 @@ import app.lightmove.api.confidentialreport.constant.ReportStatus;
 import app.lightmove.api.confidentialreport.model.CandidateConfidentialReport;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.tenant.EveryWorkspace;
+import app.lightmove.api.core.tenant.TenantResolvers;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
@@ -27,13 +28,15 @@ public class ConfidentialReportDraftExpiry {
 
     private final NamedParameterJdbcTemplate jdbc;
     private final EveryWorkspace workspaces;
+    private final TenantResolvers resolvers;
     private final Clock clock;
     private final Duration expiresAfter;
 
-    public ConfidentialReportDraftExpiry(NamedParameterJdbcTemplate jdbc, EveryWorkspace workspaces, Clock clock,
-                                         LightMoveProperties properties) {
+    public ConfidentialReportDraftExpiry(NamedParameterJdbcTemplate jdbc, EveryWorkspace workspaces,
+                                         TenantResolvers resolvers, Clock clock, LightMoveProperties properties) {
         this.jdbc = jdbc;
         this.workspaces = workspaces;
+        this.resolvers = resolvers;
         this.clock = clock;
         this.expiresAfter = properties.retention().confidentialReportDraftsAfter();
     }
@@ -51,16 +54,18 @@ public class ConfidentialReportDraftExpiry {
     }
 
     public int expireAt(Instant now) {
-        int expired = workspaces.sum(workspaces.liveIds(), workspaceId -> expireIn(workspaceId, now));
+        Instant cutoff = now.minus(expiresAfter);
+        int expired = workspaces.sum(resolvers.workspacesWithConfidentialReportDraftsExpired(cutoff),
+                workspaceId -> expireIn(workspaceId, cutoff));
         if (expired > 0) {
-            log.info("Expired {} confidential report drafts unchanged since {}", expired, now.minus(expiresAfter));
+            log.info("Expired {} confidential report drafts unchanged since {}", expired, cutoff);
         }
         return expired;
     }
 
-    private int expireIn(UUID workspaceId, Instant now) {
+    private int expireIn(UUID workspaceId, Instant cutoff) {
         MapSqlParameterSource parameters = new MapSqlParameterSource("workspaceId", workspaceId)
-                .addValue("cutoff", Timestamp.from(now.minus(expiresAfter)));
+                .addValue("cutoff", Timestamp.from(cutoff));
         int deleted = jdbc.update("""
                 DELETE FROM app_lm_confidential_report
                  WHERE workspace_id = :workspaceId AND status IN ('REVIEW', 'FAILED')

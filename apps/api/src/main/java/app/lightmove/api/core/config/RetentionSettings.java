@@ -61,6 +61,11 @@ public record RetentionSettings(
             throw new IllegalArgumentException("lightmove.retention.never-contacted-months must be at least 1, "
                     + "or blank for never");
         }
+        if (confidentialReportDraftsAfter == null || confidentialReportDraftsAfter.isNegative()
+                || confidentialReportDraftsAfter.isZero()) {
+            throw new IllegalArgumentException("lightmove.retention.confidential-report-drafts-after must be positive, "
+                    + "but was " + confidentialReportDraftsAfter);
+        }
     }
 
     /** The periods a workspace may choose, and so the only ones a deployment may default to. */

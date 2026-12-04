@@ -38,6 +38,7 @@ import org.springframework.util.StringUtils;
 /**
  * A report as a PDF: a created one as the client receives it, the newest version then each attachment pinned at Create;
  * a draft's preview, the report alone with the panel's edits, saved nowhere. A restricted person's report never leaves.
+ * Each Word attachment the converter lays out spends the conversion budget as its own download would.
  */
 @Service
 @RequiredArgsConstructor
@@ -72,11 +73,15 @@ public class ConfidentialReportPdfService {
                 .filter(found -> found.getPersonDocumentId() != null)
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
         UUID documentId = report.getPersonDocumentId();
-        FiledDocument filed = documents.filedDocumentsOf(workspaceId, personId).stream()
+        List<FiledDocument> onFile = documents.filedDocumentsOf(workspaceId, personId);
+        FiledDocument filed = onFile.stream()
                 .filter(document -> document.documentId().equals(documentId))
                 .findFirst()
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
-        List<CarriedDocument> carried = attachments.stillOnFile(workspaceId, personId, report.getAttachments());
+        List<CarriedDocument> carried = attachments.stillOnFile(workspaceId, personId, onFile,
+                report.getAttachments());
+        carried.stream().filter(each -> ReportPdfBinder.isConverted(each.format()))
+                .forEach(each -> rateLimit.checkDocumentPdfConversion(userId, httpRequest));
         PdfDocumentFile reportPdf = documents.pdfOf(userId, workspaceId, personId, documentId,
                 filed.latestVersionId(), httpRequest);
         byte[] content = bytesOf(reportPdf);

@@ -1,6 +1,5 @@
 package app.lightmove.api.confidentialreport.service;
 
-import static app.lightmove.api.confidentialreport.service.NullSafe.orEmpty;
 import static app.lightmove.api.confidentialreport.service.NullSafe.withoutNulls;
 
 import app.lightmove.api.confidentialreport.model.DraftEvidence;
@@ -22,7 +21,8 @@ import org.springframework.util.StringUtils;
 
 /**
  * One model call writing the parts a firm's own template asks for, each to its instruction; code keeps a part only
- * where a passage it cites is in the material word for word, as the narrative's are.
+ * where a passage it cites is in the material word for word and it states nothing {@link SensitiveAsks} holds back, as
+ * the narrative's are.
  */
 @Slf4j
 @Service
@@ -54,6 +54,7 @@ public class TemplatePartsWriter {
 
     private static final String BLOCKED = "{\"parts\":[{\"id\":\"" + BlockedAnswer.MARKER + "\"}]}";
     private static final String NONE = "(none)";
+    private static final String NO_CV_CHOSEN = "No CV was chosen. The career on the record:\n";
 
     private final StructuredPrompt prompt;
 
@@ -67,16 +68,28 @@ public class TemplatePartsWriter {
      */
     Map<String, WrittenPart> write(String position, String language, List<TemplatePartJob> jobs, String cv,
                                    String transcripts, String notes) {
+        return written(position, language, jobs, cv, cv, transcripts, notes);
+    }
+
+    /** As {@link #write}, from the career the record holds; the line saying so is the prompt's, never a source. */
+    Map<String, WrittenPart> writeWithoutCv(String position, String language, List<TemplatePartJob> jobs,
+                                            String careerOnRecord, String transcripts, String notes) {
+        String shown = StringUtils.hasText(careerOnRecord) ? NO_CV_CHOSEN + careerOnRecord : careerOnRecord;
+        return written(position, language, jobs, shown, careerOnRecord, transcripts, notes);
+    }
+
+    private Map<String, WrittenPart> written(String position, String language, List<TemplatePartJob> jobs,
+                                             String career, String quotableCareer, String transcripts, String notes) {
         List<TemplatePartJob> asked = jobs.stream().limit(MOST_PARTS).toList();
         if (asked.isEmpty()) {
             return Map.of();
         }
-        ModelAnswer answered = ask(position, language, asked, cv, transcripts, notes);
+        ModelAnswer answered = ask(position, language, asked, career, transcripts, notes);
         if (answered != null && withoutNulls(answered.parts()).stream()
                 .anyMatch(part -> BlockedAnswer.matches(part.id()))) {
             if (StringUtils.hasText(transcripts)) {
                 log.info("The template parts were asked again without the call transcripts the guard stopped");
-                return write(position, language, asked, cv, "", notes);
+                return written(position, language, asked, career, quotableCareer, "", notes);
             }
             return Map.of();
         }
@@ -84,11 +97,15 @@ public class TemplatePartsWriter {
             return Map.of();
         }
         Set<String> wanted = asked.stream().map(TemplatePartJob::id).collect(Collectors.toSet());
-        VerbatimText material = new VerbatimText(String.join("\n", orEmpty(cv), orEmpty(transcripts),
-                orEmpty(notes)));
+        VerbatimText material = QuotableMaterial.of(quotableCareer, transcripts, notes);
         Map<String, WrittenPart> written = new LinkedHashMap<>();
+        int heldBack = 0;
         for (ModelPart part : withoutNulls(answered.parts())) {
             if (part.id() == null || !wanted.contains(part.id()) || !StringUtils.hasText(part.text())) {
+                continue;
+            }
+            if (SensitiveAsks.statesWhatIsNeverWritten(part.text())) {
+                heldBack++;
                 continue;
             }
             List<DraftEvidence> evidence = new ArrayList<>();
@@ -101,6 +118,10 @@ public class TemplatePartsWriter {
             if (!evidence.isEmpty()) {
                 written.putIfAbsent(part.id(), new WrittenPart(part.text().strip(), evidence));
             }
+        }
+        if (heldBack > 0) {
+            log.info("{} written template parts were not kept: they stated what is never written about a person",
+                    heldBack);
         }
         return written;
     }

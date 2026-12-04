@@ -1,6 +1,5 @@
 package app.lightmove.api.confidentialreport.service;
 
-import static app.lightmove.api.confidentialreport.service.NullSafe.orEmpty;
 import static app.lightmove.api.confidentialreport.service.NullSafe.withoutNulls;
 
 import app.lightmove.api.confidentialreport.constant.NarrativePart;
@@ -23,7 +22,8 @@ import org.springframework.util.StringUtils;
 
 /**
  * One model call writing the evaluation's parts nobody wrote; code keeps a part only where a passage it cites is in the
- * material word for word, so nothing ungrounded is drafted.
+ * material word for word, so nothing ungrounded is drafted, and only where it states nothing {@link SensitiveAsks}
+ * holds back.
  */
 @Slf4j
 @Service
@@ -91,8 +91,7 @@ public class ReportNarrativeWriter {
         if (answered == null) {
             return ReportNarrative.NONE;
         }
-        VerbatimText material = new VerbatimText(String.join("\n", orEmpty(career.quotable()), orEmpty(transcripts),
-                orEmpty(notes)));
+        VerbatimText material = QuotableMaterial.of(career.quotable(), transcripts, notes);
         Map<NarrativePart, WrittenPart> parts = new EnumMap<>(NarrativePart.class);
         grounded(answered.summary(), material).filter(part -> wanted.contains(NarrativePart.SUMMARY))
                 .ifPresent(part -> parts.put(NarrativePart.SUMMARY, part));
@@ -127,9 +126,13 @@ public class ReportNarrativeWriter {
         };
     }
 
-    /** The part with the passages found in the material; none found, the part is not kept. */
+    /** The part with the passages found in the material; none found, or a part saying what is never written, none. */
     private static Optional<WrittenPart> grounded(ModelPart part, VerbatimText material) {
         if (part == null || !StringUtils.hasText(part.text())) {
+            return Optional.empty();
+        }
+        if (SensitiveAsks.statesWhatIsNeverWritten(part.text())) {
+            log.info("A drafted evaluation part was not kept: it stated what is never written about a person");
             return Optional.empty();
         }
         List<DraftEvidence> evidence = new ArrayList<>();

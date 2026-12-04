@@ -95,9 +95,9 @@ class TemplateMapChecksTest {
         assertThat(partAt(mapping, "d.p22").field()).isEqualTo(ReportTemplateField.CUSTOM);
         assertThat(partAt(mapping, "d.p23").kind()).isEqualTo(TemplatePartKind.UNSUPPORTED);
         assertThat(partAt(mapping, "d.p23").settled()).isFalse();
-        assertThat(TemplateMapChecks.sensitiveAsked("Date of birth / nationality"))
+        assertThat(SensitiveAsks.asked("Date of birth / nationality"))
                 .contains(ReportTemplateField.CANDIDATE_AGE);
-        assertThat(TemplateMapChecks.sensitiveAsked("Agenda for the agency")).isEmpty();
+        assertThat(SensitiveAsks.asked("Agenda for the agency")).isEmpty();
     }
 
     @Test

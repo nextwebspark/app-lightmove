@@ -29,6 +29,7 @@ import app.lightmove.api.core.docx.model.TemplateImage;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -45,7 +46,7 @@ final class TemplateReportFields {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK);
     private static final String NOT_DISCLOSED = "Not disclosed";
-    private static final String CONTACT_JOIN = " · ";
+    private static final String CONTACT_SEPARATOR = "·";
     private static final ReportBranding PROBE_BRANDING = new ReportBranding("Firm", ReportLogo.NONE,
             ReportAccent.DEFAULT, false);
     private static final ReportConsultant PROBE_CONSULTANT = new ReportConsultant("Consultant", "Partner",
@@ -105,11 +106,8 @@ final class TemplateReportFields {
         put(tree, CANDIDATE_MOBILITY, factOf(report, "Mobility"));
         String contact = factOf(report, "Contact");
         put(tree, CANDIDATE_CONTACT, contact);
-        if (contact != null) {
-            String[] each = contact.split(CONTACT_JOIN, 2);
-            put(tree, ReportTemplateField.CANDIDATE_EMAIL, each[0]);
-            put(tree, ReportTemplateField.CANDIDATE_PHONE, each.length > 1 ? each[1] : null);
-        }
+        put(tree, ReportTemplateField.CANDIDATE_EMAIL, emailIn(contact));
+        put(tree, ReportTemplateField.CANDIDATE_PHONE, phoneIn(contact));
         put(tree, ReportTemplateField.CANDIDATE_NATIONALITY, asked == null ? factOf(report, "Nationality") : null);
         for (ReportTemplateField sensitive : ReportTemplateField.values()) {
             if (sensitive.sensitive() && saysNotDisclosed(mapping, sensitive) && !holds(tree, sensitive)) {
@@ -168,6 +166,24 @@ final class TemplateReportFields {
     }
 
     @SuppressWarnings("unchecked")
+    /**
+     * The email in a contact line, told from the phone by its shape: the line skips the one a person lacks, and a
+     * researcher may have typed it in either order, so its first piece can be a phone.
+     */
+    static @Nullable String emailIn(@Nullable String contact) {
+        return contactPieces(contact).stream().filter(piece -> piece.contains("@")).findFirst().orElse(null);
+    }
+
+    static @Nullable String phoneIn(@Nullable String contact) {
+        return contactPieces(contact).stream().filter(piece -> !piece.contains("@") && piece.matches(".*\\d.*"))
+                .findFirst().orElse(null);
+    }
+
+    private static List<String> contactPieces(@Nullable String contact) {
+        return contact == null ? List.of() : Arrays.stream(contact.split(CONTACT_SEPARATOR))
+                .map(String::strip).filter(piece -> !piece.isEmpty()).toList();
+    }
+
     private static boolean holds(Map<String, Object> tree, ReportTemplateField field) {
         String[] names = field.value().split("\\.");
         Object at = tree;

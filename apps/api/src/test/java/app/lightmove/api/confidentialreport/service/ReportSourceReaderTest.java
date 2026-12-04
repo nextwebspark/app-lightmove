@@ -60,6 +60,19 @@ class ReportSourceReaderTest {
     }
 
     @Test
+    @DisplayName("what may be quoted is the words said and the notes' text, never the headings, speakers or dates")
+    void onlyTheWordsSaidAndWrittenAreQuotable() {
+        TranscriptOnFile newest = call(NEWEST_CALL, List.of(
+                new SpokenLine(NEWEST_CALL.plusSeconds(252), "Yara Haddad", "Why now?", true),
+                new SpokenLine(NEWEST_CALL.plusSeconds(580), "", "I want a seat where finance shapes it.", false)));
+
+        assertThat(QuotableMaterial.spokenWordsOf(ReportSourceReader.transcriptsOf(List.of(newest))))
+                .isEqualTo("Why now?\nI want a seat where finance shapes it.");
+        assertThat(QuotableMaterial.noteTextOf(ReportSourceReader.notesOf(List.of(note("Calm under pressure.")))))
+                .isEqualTo("Calm under pressure.");
+    }
+
+    @Test
     @DisplayName("notes cut to their share leave no part of an address the cut landed in")
     void aCutNeverLeavesPartOfAContact() {
         List<NoteOnFile> notes = new ArrayList<>();
