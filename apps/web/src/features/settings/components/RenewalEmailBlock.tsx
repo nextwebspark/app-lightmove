@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button, Field, FormError, Input, TextArea, useToast } from "../../../components/ui";
+import { Modal } from "../../../components/ui/Modal";
 import { ApiRequestError } from "../../../lib/apiClient";
 import { formatInstantDate } from "../../../lib/datetime";
 import { messageFor } from "../../../lib/errorCodes";
@@ -87,113 +88,122 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
     setEditing(true);
   };
 
+  const wording = saved.custom
+    ? `Your own wording${saved.updatedByName ? ` · edited ${formatInstantDate(saved.updatedAt)} by ${saved.updatedByName}` : ""}`
+    : "Uncava's default wording";
+  const pending = save.isPending || reset.isPending;
+
   return (
     <div role="group" aria-label="Renewal email" className="mt-3 border-t border-u-border pt-3">
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="min-w-0 flex-1">
           <span className="block text-note font-medium text-u-text">Renewal email</span>
-          <span className="mt-0.5 block font-mono text-meta text-u-text3">
-            {saved.custom
-              ? `Your own wording${saved.updatedByName ? ` · edited ${formatInstantDate(saved.updatedAt)} by ${saved.updatedByName}` : ""}`
-              : "Uncava's default wording"}
-          </span>
+          <span className="mt-0.5 block font-mono text-meta text-u-text3">{wording}</span>
         </span>
-        {!editing && (
-          <Button variant="secondary" size="sm" onClick={startEditing}>
-            Edit wording
-          </Button>
-        )}
+        <Button variant="secondary" size="sm" onClick={startEditing}>
+          Edit wording
+        </Button>
       </div>
-      {editing && (
-        <div className="mt-3">
-          <FormError message={error} />
-          <div className="grid gap-3.5 md:grid-cols-2">
-            <div>
-              <Field label="Subject">
-                <Input
-                  value={subject}
-                  maxLength={200}
-                  onChange={(event) => setSubject(event.target.value)}
-                  onSelect={(event) =>
-                    setCaret({ field: "subject", at: event.currentTarget.selectionStart ?? subject.length })
-                  }
-                />
-              </Field>
-              <Field label="Message">
-                <TextArea
-                  rows={8}
-                  maxLength={4000}
-                  value={body}
-                  onChange={(event) => setBody(event.target.value)}
-                  onSelect={(event) => setCaret({ field: "body", at: event.currentTarget.selectionStart })}
-                />
-              </Field>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-mono text-meta text-u-text3">Insert</span>
-                {saved.variables.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => {
-                      const token = `{{${name}}}`;
-                      const write = caret.field === "subject" ? setSubject : setBody;
-                      write((current) => inserted(current, caret.at, token));
-                      setCaret({ field: caret.field, at: caret.at + token.length });
-                    }}
-                    className="rounded-full border border-u-border-strong px-2 py-0.5 font-mono text-meta text-u-text2 hover:text-u-text"
-                  >
-                    {`{{${name}}}`}
-                  </button>
-                ))}
-              </div>
-              {unknown.length > 0 && (
-                <p role="alert" className="mt-2 font-mono text-meta text-u-offlimits">
-                  Not a variable: {unknown.map((name) => `{{${name}}}`).join(", ")}. Use one of those offered.
-                </p>
-              )}
-            </div>
-            <div aria-label="Renewal preview" role="region" className="rounded-u-chip border border-u-border bg-u-surface px-3.5 py-3">
-              <div className="font-mono text-meta text-u-text3">From: {firmName} via Uncava</div>
-              <div className="mt-1 text-note font-semibold text-u-text">{filled(subject, values)}</div>
-              {filled(body, values)
-                .split(/\n\s*\n/)
-                .filter((paragraph) => paragraph.trim())
-                .map((paragraph, index) => (
-                  <p key={index} className="mt-2 text-note text-u-text2">
-                    {paragraph.trim()}
-                  </p>
-                ))}
-              <p className="mt-2.5 border-t border-dashed border-u-border pt-2 font-mono text-meta text-u-text3">
-                Always added: the Choose your answer button, how we use AI, your privacy notice and their rights, and the
-                footer naming {firmName}.
-              </p>
-            </div>
-          </div>
-          <div className="mt-3 flex flex-wrap justify-end gap-2">
+      <Modal
+        open={editing}
+        onClose={() => setEditing(false)}
+        dismissible={!pending}
+        title="Renewal email"
+        subtitle={wording}
+        closeButton
+        className="md:w-[880px]"
+        footer={
+          <div className="flex w-full flex-wrap items-center justify-end gap-2">
             <Button
               variant="ghost"
-              size="sm"
-              className="mr-auto"
-              disabled={!saved.custom}
+              className="me-auto"
+              disabled={!saved.custom || save.isPending}
               loading={reset.isPending}
               onClick={() => reset.mutate()}
             >
               Reset to Uncava&apos;s wording
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => setEditing(false)}>
+            <Button variant="secondary" disabled={pending} onClick={() => setEditing(false)}>
               Cancel
             </Button>
             <Button
-              size="sm"
               loading={save.isPending}
-              disabled={unknown.length > 0 || !subject.trim() || !body.trim()}
+              disabled={unknown.length > 0 || !subject.trim() || !body.trim() || reset.isPending}
               onClick={() => save.mutate()}
             >
               Save wording
             </Button>
           </div>
+        }
+      >
+        <FormError message={error} />
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <Field label="Subject">
+              <Input
+                value={subject}
+                maxLength={200}
+                onChange={(event) => setSubject(event.target.value)}
+                onSelect={(event) =>
+                  setCaret({ field: "subject", at: event.currentTarget.selectionStart ?? subject.length })
+                }
+              />
+            </Field>
+            <Field label="Message">
+              <TextArea
+                rows={14}
+                maxLength={4000}
+                value={body}
+                onChange={(event) => setBody(event.target.value)}
+                onSelect={(event) => setCaret({ field: "body", at: event.currentTarget.selectionStart })}
+              />
+            </Field>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-meta text-u-text3">Insert</span>
+              {saved.variables.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => {
+                    const token = `{{${name}}}`;
+                    const write = caret.field === "subject" ? setSubject : setBody;
+                    write((current) => inserted(current, caret.at, token));
+                    setCaret({ field: caret.field, at: caret.at + token.length });
+                  }}
+                  className="rounded-full border border-u-border-strong px-2 py-0.5 font-mono text-meta text-u-text2 hover:text-u-text"
+                >
+                  {`{{${name}}}`}
+                </button>
+              ))}
+            </div>
+            {unknown.length > 0 && (
+              <p role="alert" className="mt-2 font-mono text-meta text-u-offlimits">
+                Not a variable: {unknown.map((name) => `{{${name}}}`).join(", ")}. Use one of those offered.
+              </p>
+            )}
+          </div>
+          <div
+            aria-label="Renewal preview"
+            role="region"
+            className="rounded-u-card border border-u-border bg-u-raised px-3.5 py-3 md:sticky md:top-0 md:self-start"
+          >
+            <div className="font-mono text-meta text-u-text3">From: {firmName} via Uncava</div>
+            <div className="mt-1 text-note font-semibold text-u-text">{filled(subject, values)}</div>
+            {filled(body, values)
+              .split(/\n\s*\n/)
+              .filter((paragraph) => paragraph.trim())
+              .map((paragraph, index) => (
+                <p key={index} className="mt-2 text-note text-u-text2">
+                  {paragraph.trim()}
+                </p>
+              ))}
+            <p className="mt-2.5 border-t border-dashed border-u-border pt-2 font-mono text-meta text-u-text3">
+              Always added: the Choose your answer button, how we use AI, your privacy notice and their rights, and the
+              footer naming {firmName}.
+            </p>
+          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }
