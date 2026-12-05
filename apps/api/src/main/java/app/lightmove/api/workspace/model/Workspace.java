@@ -69,12 +69,12 @@ public class Workspace extends BaseEntity {
     @Column(name = "calendar_sync", nullable = false, length = 16)
     private CalendarSync calendarSync = CalendarSync.RECALL;
 
-    /** #922's switches (V216): off for a workspace founded since, on for the ones that existed before. */
+    /** #922's switches (V216): on for a new workspace (V279) until an admin turns one off. */
     @Column(name = "ai_draft_assessments", nullable = false)
-    private boolean aiDraftAssessments;
+    private boolean aiDraftAssessments = true;
 
     @Column(name = "ai_enrich_automatically", nullable = false)
-    private boolean aiEnrichAutomatically;
+    private boolean aiEnrichAutomatically = true;
 
     /** How far back a teammate's approach warns before outreach (V222); 0 turns the warning off. */
     @Column(name = "recently_approached_days", nullable = false)

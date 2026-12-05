@@ -217,8 +217,9 @@ holds (Assessment and Outreach). **Assessment** (V135) is the
 consultant's own scorecard against the brief's competencies: 0–10 or unscored (an open question, never a zero) per
 competency, out of 100 by each panel's `technical_share` (`ScorecardScoring`, mirrored live by
 `lib/scorecardScoring.ts`) in whole points — a panel's share apportioned over its criteria so the maxima add up to it,
-each row's points rounded and a panel the sum of its rows, as the Ranking chapter shows them (#1469) — plus evidence and a five-section report, saved from the footer as a draft or **Mark
-reviewed & submit**. A score snapshots its criterion and is matched on panel + name, so one the brief drops is kept,
+each row's points rounded and a panel the sum of its rows, as the Ranking chapter shows them (#1469) — plus evidence and a five-section report, saved from the footer as a draft or by **Submit
+assessment** (a confirm over the totals; once submitted and unchanged the footer names who reviewed it and offers no
+button, and a resubmit changing nothing writes nothing — no second activity line or audit event). A score snapshots its criterion and is matched on panel + name, so one the brief drops is kept,
 uncounted. A stale save is `CANDIDATE_ASSESSMENT_STALE`; it is staff-only (`WORK_EXECUTE`, never on `CandidateResponse`).
 **Assess with AI** (V136, `POST …/candidates/{id}/assessment/ai`, answered while the consultant waits) drafts it:
 `CandidateScorecardDrafter` sends the `CandidateDossier`, the person's notes and documents (below) and the brief's
@@ -240,17 +241,21 @@ insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier d
 confirmed, changed or scored, nor one whose AI draft a person cleared (`ai_declined`, V265: a cleared key stays out of
 every later draft and is no gap for "nothing left to draft", though a person may still score or write it); a mark never
 enters `ai_drafted`, there being no AI value to confirm.
-**Every AI score is confirmed by a person** (counsel C5, #1469 part 2): each criterion and section still in `ai_drafted`
-wears **AI draft** and its own **Confirm** (`POST …/assessment/confirm`, `{version, key}`, `WORK_EXECUTE`), which adopts
-it as drafted with its sources; an edit takes a value out of `ai_drafted` as changed, emptying it as cleared, and drops
-its sources (they are the server's: a save naming any is refused, and a value saved as it was keeps them).
-**Mark reviewed & submit** adopts nothing: it is refused while any draft is left (`ASSESSMENT_UNCONFIRMED_SCORES`), and
-the footer says how many and offers Next to confirm. Every decision — kept, changed, cleared, and a criterion the AI
+**Every AI score is decided by a person** (counsel C5, #1469 part 2): each criterion and section still in `ai_drafted`
+wears **AI draft**, and **Review AI drafts** (`AssessmentReviewDialog`, opened when Assess with AI answers, from the
+tab's banner and from the footer's one primary button while any is left) lists them all — Technical, Behavioural,
+Assessment report, No longer in the brief (Keep only) — each kept, changed or cleared (K / C / X), and writes them in
+one save: `SaveScorecardRequest.keep` names the drafts adopted as they stand with their sources, an edit takes a value
+out of `ai_drafted` as changed, emptying it as cleared, and drops its sources (they are the server's: a save naming any
+is refused, and a value saved as it was keeps them). Nothing is written until the dialog saves, and Save & submit is
+offered once every draft is decided. `POST …/assessment/confirm` (`{version, key}`) still adopts one draft for any other
+caller. A submit adopts nothing it does not name: it is refused while any draft is left
+(`ASSESSMENT_UNCONFIRMED_SCORES`). Every decision — kept, changed, cleared, and a criterion the AI
 found no evidence for that a person scored — is a row of `app_lm_candidate_assessment_ai_decision` (V265,
 `AssessmentAiDecisions`), written in the transaction that adopted it with the AI's score, text and sources and the
 prompt version that drafted it (`ai_draft_origins` on the scorecard, kept per key from `askAttributed`); kept or changed
 is counted against that version (`PromptOutcomes`, so the console shows the assessment draft's kept share). The tab
-badges each item Confirmed / Edited / Cleared / Scored by whom and when from those rows, and draws the **AI decisions**
+names each item Kept / Edited / Cleared / Scored by whom and when from those rows, inside the item, and draws the **AI decisions**
 log under both views (`GET …/assessment/ai-decisions`, newest first, `decidedByName` named at read time) — staff-only.
 The one thing a client seat learns of any of it is `ReportResponse.aiAssisted`, the report's and its dashboards'
 footer line "AI-assisted" once a person has decided on an AI draft on the position. Words applied to Motivation from a
@@ -292,6 +297,33 @@ Nothing converted is stored; the download is audited with `format=pdf`, and each
 `RateLimitGuard` budget. A converter that cannot answer is `DOCUMENT_PDF_UNAVAILABLE`, a file it refuses
 `DOCUMENT_PDF_NOT_CONVERTIBLE` (`docs/candidate-documents.md`, "PDF download"). The confidential report renders
 through the same seam.
+**Confidential reports** (`docs/confidential-reports.md`, `confidentialreport`; `core/docx`) are the document a firm
+sends its client on one candidate, laid out in a Word template. `core/docx`'s `DocxTemplateRenderer` fills a template's
+mustache tags (`{{path}}`, sections, `{{@picture}}`) on the package's own XML, a section spanning the smallest piece of
+the layout holding both its tags, and never reads a value as a tag. The built-in **Standard** template is kept as XML
+parts under `resources/confidentialreport/standard`, recoloured to the workspace's accent; Settings → Confidential
+report templates (`REPORT_TEMPLATE_MANAGE`, V272) brands it — accent, the "Prepared with Uncava" line, a print logo —
+and previews it on a fictional candidate. A report is created per candidate per position (V273): `POST …/confidential-report`
+queues a draft that `ConfidentialReportWorker` fills from the record, the chosen CV (`confidential-report-cv-facts`,
+every item checked word for word against the CV), the Assessment tab's report, calls nobody has applied and, for the
+parts nobody wrote, `confidential-report-narrative` (each part citing passages the code finds in the material);
+the researcher picks wherever the record and a call disagree, and Create renders Standard into the person's Documents
+(`CONFIDENTIAL_REPORT`, a version per re-create), with the package and scores read live. The Assessment tab's card
+draws each state, and its review panel shows every value with its source chip for the researcher to settle and create.
+The person's own documents can follow the report in its PDF, untouched (V274): ticked on the review panel (report
+settings name the categories ticked by default), pinned at Create, and bound after the report's last page by
+`GET …/confidential-report/pdf` (`ReportPdfBinder`, PDFBox), each with a bookmark; the DOCX is the report alone.
+The review's Preview PDF draws the draft with its unsaved edits (`POST …/preview`), and a draft unchanged for 30 days
+expires (V275, `ConfidentialReportDraftExpiry`). A firm's own Word template (V276) is uploaded, cleaned
+(`DocxSanitiser`), read once by `confidential-report-template-map` over `DocxOutline`'s numbered paragraphs, held to the
+file by `TemplateMapChecks` and tagged by `TemplateTagger`; an admin confirms what the reading was unsure of and
+publishes it on Settings → Confidential reports (`ReportTemplateReviewPage`, every change kept as it is made). A file
+carrying its own tags, Standard's starting point included, is read as it is. A report started in a published template
+pins its version (V277); the parts it asks the AI for are written by `confidential-report-template-parts` once at the
+top or per employer, role, school or course, each grounded word for word, and Create draws the tagged copy through
+`TemplateReportFields`. The create dialog picks the template (the default first, one not yet published held back),
+the review panel shows the parts under Written for this template and under each entry and role, and the created
+card offers Create from another template.
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads
@@ -600,7 +632,7 @@ every value the AI had left.
 **What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds two
 switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Draft assessments with AI and
 AI-enrich on capture. Off, Assess with AI is `AI_ASSESSMENT_DISABLED` and the worker below runs nothing. Workspaces
-founded since V216 start with both off; see `docs/gdpr/ai-controls-922.md`.
+founded since V279 start with both on; see `docs/gdpr/ai-controls-922.md`.
 `CandidateAiEnrichWorker` runs the background alone, unprompted and audited like a press, once a capture's research
 lands or Find executives files someone — asking nothing when nothing is missing, and nothing at all while the
 workspace's AI-enrich on capture is off (`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays the platform's kill-switch above it)
@@ -609,7 +641,11 @@ workspace's AI-enrich on capture is off (`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays 
 years or seniority is empty) and **Assess with AI**. Each press is
 its own `LlmBudget` meter and one `AI_ENRICH` fair-use unit, recorded only once its answer is on file; a model that
 answers nothing usable — an empty draft included — is `AI_UNAVAILABLE`, charging nothing, Assess with AI with every
-score and section already a consultant's is `CANDIDATE_ASSESSMENT_NOTHING_OPEN` before anything is spent, and a
+score and section already a consultant's is `CANDIDATE_ASSESSMENT_NOTHING_OPEN` before anything is spent — and, once
+the AI has read the executive, `CANDIDATE_ASSESSMENT_NOTHING_NEW` until a note this position reads, a document or a
+call's transcript is filed after `ai_drafted_at` (`CandidateMaterialService.lastFiledAt`; the scorecard's `aiDrafting`,
+`open` / `nothing_left` / `nothing_new`, is the same reading, so the button is disabled with the reason rather than
+pressed for nothing; an edited note counts, a criterion added to the brief alone does not) — and a
 prompt the injection guard stops is `VALIDATION_FAILED` naming the words on file (`AiRefusals`), never "try again".
 The old panel-level assessment and its header button are gone (V79's `ai_assessment` and V80's
 `ai_enrich_failed_at` frozen, unmapped). The background call (`CandidateAiEnricher`) always proposes its
@@ -811,7 +847,7 @@ failure there is a call cut off, stopped by the safety filter, or unbindable (on
 also would not bind is counted once); a guard refusal is the input's, not
 the prompt's, and is shown but not held against a version.
 Its API (#1317, `promptregistry`, under `/api/v1/platform/prompts` and `/ai-models`): `PROMPT_MANAGE` reads the list
-(`PlatformPrompt` names the fifteen), a prompt's versions and a version's text, saves a new version (text, model from
+(`PlatformPrompt` names the nineteen), a prompt's versions and a version's text, saves a new version (text, model from
 `AiModelCatalog`, settings inside that model's bounds, a change note; `PromptContract` keeps a prompt's `{variables}`)
 and runs **Try it** (`PromptTrial`, one bean beside each structured caller, a fictional input through the feature's own
 call path on the tried version's model and settings; `LlmBudget.PROMPT_TRIAL`). A save naming no model is on the

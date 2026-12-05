@@ -14,34 +14,45 @@ export function periodLabel(months: number | null): string {
 }
 
 export function retentionNote(months: number | null): string {
-  if (months === null) {
-    return "Retention is off: candidates are kept until someone deletes them. You can still delete anyone from Candidates.";
-  }
-  const period = `${months} months`;
-  return `Nobody is deleted without review. Whoever passes ${period} waits under Due for deletion until an admin deletes them or keeps them for another ${period}.`;
+  return months === null ? "Retention is off: candidates stay until someone deletes them." : "Nobody is deleted without your review.";
 }
+
+/** In consent mode each consent standing keeps its own clock (#1475), and the period goes unused. */
+export const CONSENT_CLOCKS_NOTE = "In consent mode each person's consent sets their clock, not this period.";
 
 /** The rule that deletes without review (#1490); an admin's Keep holds against it for good. */
 export function neverContactedNote(months: number): string {
   const period = months === 1 ? "1 month" : `${months} months`;
-  return `Separately, anyone never contacted and with no consent is deleted automatically ${period} after they were added — unless they're on a live position, restricted, or you chose Keep. This applies whatever you choose above.`;
+  return `Anyone never contacted and without consent is deleted ${period} after being added.`;
 }
 
 export function dueSubtitle(savedMonths: number | null): string {
   if (savedMonths === null) return "Retention is off, so nobody becomes due.";
-  const period = `${savedMonths} months`;
-  return `Untouched for ${period} and in no live position. Delete them, or keep them for another ${period}.`;
+  return `Untouched for ${savedMonths} months, in no live position. Keep them or delete them.`;
+}
+
+/** The Due for deletion row on the retention card, beside its count. */
+export function dueSummary(savedMonths: number | null, total: number): string {
+  if (savedMonths === null) return "Retention is off, so nobody becomes due.";
+  return total === 0 ? "Nobody is due." : `Untouched for ${savedMonths} months, in no live position.`;
 }
 
 export function dueEmptyBody(savedMonths: number | null): string {
-  if (savedMonths === null) {
-    return "Retention is off, so nobody becomes due. Choose a period above to start reviewing.";
-  }
-  return `Candidates untouched for ${savedMonths} months and in no live position appear here for you to review. Nothing is deleted until you say so.`;
+  return savedMonths === null ? "Retention is off. Choose a period to start reviewing." : "Nothing is deleted until you say so.";
+}
+
+export function suppressionSummary(count: number): string {
+  if (count === 0) return "No entries";
+  return count === 1 ? "1 entry" : `${count} entries`;
 }
 
 export function savedToast(months: number | null): string {
   return months === null ? "Retention turned off" : `Candidates are now kept for ${months} months untouched`;
+}
+
+/** The positions a due person was on, none of them live, or they would not be due. */
+export function positionsPhrase(count: number): string {
+  return count === 1 ? "1 position, none live" : `${count} positions, none live`;
 }
 
 export function peopleCount(count: number): string {

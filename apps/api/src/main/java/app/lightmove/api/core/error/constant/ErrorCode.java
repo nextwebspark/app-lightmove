@@ -362,6 +362,89 @@ public enum ErrorCode {
     DOCUMENT_PDF_FORMAT_UNSUPPORTED(HttpStatus.BAD_REQUEST,
             "Only Word, ODT and RTF documents can be downloaded as a PDF"),
 
+    /** A report logo that is not a PNG or JPEG this server can read, or claims a raster too large to decode. */
+    REPORT_LOGO_UNREADABLE(HttpStatus.BAD_REQUEST, "That logo could not be read. Use a PNG or JPEG"),
+
+    REPORT_LOGO_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "That logo is over 2 MB"),
+
+    /** A report template that is not a Word file: a PDF, or another format by its bytes. */
+    REPORT_TEMPLATE_NOT_WORD(HttpStatus.BAD_REQUEST, "Upload the Word version of this template (.docx)"),
+
+    REPORT_TEMPLATE_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "That template is over 10 MB"),
+
+    /** A macro-enabled file: the code is never kept, and the file without it is not what was uploaded. */
+    REPORT_TEMPLATE_HAS_MACROS(HttpStatus.BAD_REQUEST,
+            "That template holds macros. Save it as a plain Word document (.docx) and upload it again"),
+
+    /** A .docx whose package cannot be opened: damaged, or past the bounds a stranger's file is held to. */
+    REPORT_TEMPLATE_UNREADABLE(HttpStatus.BAD_REQUEST, "That Word file could not be opened"),
+
+    /** A file uploaded with tags in it, some of which Uncava does not fill; {@code tags} names them. */
+    REPORT_TEMPLATE_TAGS_UNKNOWN(HttpStatus.BAD_REQUEST, "Some of the template's tags are not ones Uncava fills"),
+
+    /** A file uploaded with tags in it that do not pair up. */
+    REPORT_TEMPLATE_TAGS_BROKEN(HttpStatus.BAD_REQUEST, "The template's tags do not pair up"),
+
+    /** Publish asked of a template with parts left to confirm, or a preview of one whose reading failed. */
+    REPORT_TEMPLATE_NOT_READY(HttpStatus.CONFLICT, "This template is not ready yet"),
+
+    /** A change, publish or preview asked of a template whose file is still being read. */
+    REPORT_TEMPLATE_BEING_READ(HttpStatus.CONFLICT, "This template is still being read"),
+
+    /** A reading asked of a file uploaded with its own tags: they change in Word, and the file is replaced. */
+    REPORT_TEMPLATE_TAGGED_BY_HAND(HttpStatus.CONFLICT,
+            "This template carries its own tags. Change them in Word and replace the file"),
+
+    /** A draft template made the default: new reports start only in a published one. */
+    REPORT_TEMPLATE_NOT_PUBLISHED(HttpStatus.CONFLICT, "Publish this template before making it the default"),
+
+    /** Past the uploaded templates a workspace keeps ({@code ReportTemplateService.MOST_TEMPLATES}). */
+    REPORT_TEMPLATE_LIMIT(HttpStatus.CONFLICT, "Your workspace has reached the limit for report templates"),
+
+    /** A change asked of a template whose file was replaced or read again since the page read it. */
+    REPORT_TEMPLATE_STALE(HttpStatus.CONFLICT, "This template changed since you opened it. Reload it to see why"),
+
+    CONFIDENTIAL_REPORT_IN_PROGRESS(HttpStatus.CONFLICT, "A draft of this report is still being made"),
+
+    /** Keep, Create or a pick asked of a report with no draft to review: still drafting, failed, or none at all. */
+    CONFIDENTIAL_REPORT_NOT_READY(HttpStatus.CONFLICT, "This report has no draft to review yet"),
+
+    /** A report started in a firm's template that is not published: a draft, being read, or one whose reading failed. */
+    CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE(HttpStatus.CONFLICT,
+            "That template is not published yet. Pick another, or Standard"),
+
+    /** Create asked of a draft whose template an admin changed since it was written: its parts are laid over it again. */
+    CONFIDENTIAL_REPORT_TEMPLATE_CHANGED(HttpStatus.CONFLICT,
+            "The template changed since this draft was written. Its parts are updated: check them and create again"),
+
+    /** Create asked of a draft whose template was deleted since it was started: start it again in another. */
+    CONFIDENTIAL_REPORT_TEMPLATE_GONE(HttpStatus.CONFLICT,
+            "The template this draft was written for has been deleted. Start a new draft in another template"),
+
+    CONFIDENTIAL_REPORT_NOT_SETTLED(HttpStatus.CONFLICT,
+            "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report"),
+
+    CONFIDENTIAL_REPORT_STALE(HttpStatus.CONFLICT, "This draft changed since you opened it. Reload it to see why"),
+
+    /** A created report is a document on file; its draft is edited and created again, never discarded. */
+    CONFIDENTIAL_REPORT_ALREADY_CREATED(HttpStatus.CONFLICT, "This report has been created and is in Documents"),
+
+    /** An attached PDF with a password: it cannot be appended untouched. {@code documentId} names which. */
+    CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED(HttpStatus.UNPROCESSABLE_CONTENT,
+            "An attached PDF is password-protected, so it can't be added to the report's PDF"),
+
+    /** An attachment over the pages one may add ({@code ReportPdfBinder}). {@code documentId} names which. */
+    CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT,
+            "An attached document has more pages than a report's PDF can carry"),
+
+    /** An attachment that could not be read as the PDF or image it was filed as. {@code documentId} names which. */
+    CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE(HttpStatus.UNPROCESSABLE_CONTENT,
+            "An attached document could not be read"),
+
+    /** The attachments together are more pages or bytes than one PDF carries. */
+    CONFIDENTIAL_REPORT_PDF_TOO_LARGE(HttpStatus.UNPROCESSABLE_CONTENT,
+            "With these attachments the report's PDF would be too large"),
+
     /** Tags are unique per workspace whatever their case. */
     CANDIDATE_TAG_EXISTS(HttpStatus.CONFLICT, "Your team already has that tag"),
 
@@ -422,9 +505,14 @@ public enum ErrorCode {
     CANDIDATE_ASSESSMENT_NOTHING_OPEN(HttpStatus.CONFLICT,
             "Every score and section is already your team's. There is nothing left for the AI to draft"),
 
+    /** What is open the AI has already read, and nothing has been filed since: a draft would say the same again. */
+    CANDIDATE_ASSESSMENT_NOTHING_NEW(HttpStatus.CONFLICT,
+            "Nothing has been filed since the AI last drafted this assessment. Add a note, log a call or upload a "
+                    + "document first"),
+
     /** Counsel C5 (#1469). */
     ASSESSMENT_UNCONFIRMED_SCORES(HttpStatus.CONFLICT,
-            "Confirm, change or clear every AI draft before you submit this assessment"),
+            "Keep, change or clear every AI draft before you submit this assessment"),
 
     /** A teammate decided on the draft first. */
     ASSESSMENT_DRAFT_ALREADY_DECIDED(HttpStatus.CONFLICT,

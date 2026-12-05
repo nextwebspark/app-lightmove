@@ -1159,7 +1159,7 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
 
     private String mandateWithAiOff(String firmName) throws Exception {
         String alok = "alok@" + domain;
-        createWorkspace(verifiedUser("Alok Kumar", alok), firmName);
+        switchOffPeopleAi(createWorkspace(verifiedUser("Alok Kumar", alok), firmName));
         adminToken = login(alok);
         return mandateInSameWorkspace("Head of Retail");
     }

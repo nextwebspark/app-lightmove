@@ -89,6 +89,36 @@ class PersonDocumentWriter {
         return new FiledPersonDocument(PersonDocumentUploadOutcome.CREATED, document);
     }
 
+    /** A document Uncava made, founding a document of its own whatever it is called; never refused as a copy. */
+    @Transactional
+    public FiledPersonDocument fileGenerated(UUID userId, UUID workspaceId, UUID personId, UUID projectId,
+                                             StagedDocumentFile file, PersonDocumentCategory category, String title) {
+        Person person = people.requireInWorkspace(personId, workspaceId);
+        if (documents.countByWorkspaceIdAndPersonId(workspaceId, personId) >= settings.maxDocumentsPerPerson()) {
+            throw new ApiException(ErrorCode.PERSON_DOCUMENT_LIMIT,
+                    "person " + personId + " already holds " + settings.maxDocumentsPerPerson() + " documents");
+        }
+        PersonDocument document = PersonDocument.filed(person, category, file.fileName(), projectId,
+                titleOf(projectId), userId);
+        document.rename(title);
+        documents.save(document);
+        versions.save(new PersonDocumentVersion(document, 1, file, userId));
+        activity.record(person, projectId, userId, PersonActivityKind.DOCUMENT_ADDED,
+                PersonActivityDetails.of("documentId", document.getId()).and("version", 1)
+                        .and("category", document.getCategory()));
+        return new FiledPersonDocument(PersonDocumentUploadOutcome.CREATED, document);
+    }
+
+    /** The next version of a document Uncava made before; never refused as a copy. */
+    @Transactional
+    public FiledPersonDocument addGeneratedVersion(UUID userId, UUID workspaceId, UUID personId, UUID documentId,
+                                                   UUID projectId, StagedDocumentFile file) {
+        Person person = people.requireInWorkspace(personId, workspaceId);
+        PersonDocument document = documents.requireOnPerson(documentId, workspaceId, personId);
+        appendVersion(person, document, projectId, file, userId);
+        return new FiledPersonDocument(PersonDocumentUploadOutcome.NEW_VERSION, document);
+    }
+
     /** "Upload new version" on a card: the file joins that document whatever it is called. */
     @Transactional
     public FiledPersonDocument addVersion(UUID userId, UUID workspaceId, UUID personId, UUID documentId,

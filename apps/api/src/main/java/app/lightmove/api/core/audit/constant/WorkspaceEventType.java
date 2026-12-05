@@ -35,6 +35,13 @@ public enum WorkspaceEventType implements AuditEventType {
     POSITION_TEMPLATE_SHOWN,
     POSITION_TEMPLATES_IMPORTED,
 
+    /** Standard's branding: {@code kind} says which — the colours and credit line, or the print logo set or removed. */
+    REPORT_BRANDING_UPDATED,
+    /** An uploaded report template: {@code kind} says which — uploaded, file replaced, published, deleted. */
+    REPORT_TEMPLATE_CHANGED,
+    /** The template new confidential reports start in; {@code templateId} absent is Standard. */
+    REPORT_TEMPLATE_DEFAULT_SET,
+
     MAILBOX_CONNECTED,
     MAILBOX_DISCONNECTED,
     /** Written until V148 made the time zone the profile's ({@code PROFILE_UPDATED} now); kept so older rows read. */

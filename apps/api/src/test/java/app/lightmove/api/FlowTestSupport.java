@@ -113,13 +113,18 @@ public abstract class FlowTestSupport {
         return body(result).at("/workspace/id").asText();
     }
 
-    /**
-     * Turns on both of #922's AI switches, which a workspace founded since V216 starts with off — for a test about
-     * what the AI does rather than whether the workspace lets it.
-     */
+    /** Turns on both of #922's AI switches — for a test about what the AI does, whatever the workspace's defaults. */
     protected void switchOnPeopleAi(String workspaceId) {
         vendorCache.update("""
                 UPDATE app_lm_workspace SET ai_draft_assessments = true, ai_enrich_automatically = true
+                WHERE id = ?::uuid
+                """, workspaceId);
+    }
+
+    /** Turns off both of #922's AI switches, as an admin would in Settings. */
+    protected void switchOffPeopleAi(String workspaceId) {
+        vendorCache.update("""
+                UPDATE app_lm_workspace SET ai_draft_assessments = false, ai_enrich_automatically = false
                 WHERE id = ?::uuid
                 """, workspaceId);
     }

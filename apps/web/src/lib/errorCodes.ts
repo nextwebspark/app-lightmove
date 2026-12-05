@@ -90,6 +90,32 @@ export type ApiErrorCode =
   | "DOCUMENT_PDF_UNAVAILABLE"
   | "DOCUMENT_PDF_NOT_CONVERTIBLE"
   | "DOCUMENT_PDF_FORMAT_UNSUPPORTED"
+  | "REPORT_LOGO_UNREADABLE"
+  | "REPORT_LOGO_TOO_LARGE"
+  | "REPORT_TEMPLATE_NOT_WORD"
+  | "REPORT_TEMPLATE_TOO_LARGE"
+  | "REPORT_TEMPLATE_HAS_MACROS"
+  | "REPORT_TEMPLATE_UNREADABLE"
+  | "REPORT_TEMPLATE_TAGS_UNKNOWN"
+  | "REPORT_TEMPLATE_TAGS_BROKEN"
+  | "REPORT_TEMPLATE_NOT_READY"
+  | "REPORT_TEMPLATE_BEING_READ"
+  | "REPORT_TEMPLATE_TAGGED_BY_HAND"
+  | "REPORT_TEMPLATE_NOT_PUBLISHED"
+  | "REPORT_TEMPLATE_LIMIT"
+  | "REPORT_TEMPLATE_STALE"
+  | "CONFIDENTIAL_REPORT_IN_PROGRESS"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_GONE"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_CHANGED"
+  | "CONFIDENTIAL_REPORT_NOT_READY"
+  | "CONFIDENTIAL_REPORT_NOT_SETTLED"
+  | "CONFIDENTIAL_REPORT_STALE"
+  | "CONFIDENTIAL_REPORT_ALREADY_CREATED"
+  | "CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED"
+  | "CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG"
+  | "CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE"
+  | "CONFIDENTIAL_REPORT_PDF_TOO_LARGE"
   | "EMAIL_IMAGE_UNREADABLE"
   | "EMAIL_IMAGE_TOO_LARGE"
   | "EMAIL_SIGNATURE_NOT_FOUND"
@@ -105,6 +131,7 @@ export type ApiErrorCode =
   | "PERSON_BACKGROUND_STALE"
   | "CANDIDATE_ASSESSMENT_NO_CRITERIA"
   | "CANDIDATE_ASSESSMENT_NOTHING_OPEN"
+  | "CANDIDATE_ASSESSMENT_NOTHING_NEW"
   | "ASSESSMENT_UNCONFIRMED_SCORES"
   | "ASSESSMENT_DRAFT_ALREADY_DECIDED"
   | "AI_ASSESSMENT_DISABLED"
@@ -388,6 +415,45 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   DOCUMENT_PDF_NOT_CONVERTIBLE:
     "This file couldn't be turned into a PDF. It may be password-protected or damaged. Download the original instead.",
   DOCUMENT_PDF_FORMAT_UNSUPPORTED: "Only Word, ODT and RTF documents can be downloaded as a PDF.",
+  REPORT_LOGO_UNREADABLE: "That logo couldn't be read. Upload a PNG or JPEG.",
+  REPORT_LOGO_TOO_LARGE: "That logo is over 2 MB. Save a smaller copy and upload it again.",
+  REPORT_TEMPLATE_NOT_WORD:
+    "A PDF can't be filled in. Open the template in Word and save it as a Word Document (.docx), or ask whoever made it for the Word file.",
+  REPORT_TEMPLATE_TOO_LARGE:
+    "That template is over 10 MB. Most of its size is its pictures: in Word, compress them (File › Compress Pictures) and upload the file again.",
+  REPORT_TEMPLATE_HAS_MACROS:
+    "Uncava doesn't take Word files with macros. In Word, save a copy as a Word Document (.docx) and upload that.",
+  REPORT_TEMPLATE_UNREADABLE: "That Word file couldn't be opened. Save it again in Word and upload the copy.",
+  REPORT_TEMPLATE_TAGS_UNKNOWN:
+    "Some of the template's tags aren't ones Uncava fills. Fix them in Word and upload it again.",
+  REPORT_TEMPLATE_TAGS_BROKEN:
+    "The template's tags don't pair up. Check each {{#…}} has its {{/…}}, then upload it again.",
+  REPORT_TEMPLATE_NOT_READY: "This template isn't ready yet. Confirm what's flagged, or read it again.",
+  REPORT_TEMPLATE_BEING_READ: "This template is still being read. Try again when it's done.",
+  REPORT_TEMPLATE_TAGGED_BY_HAND:
+    "This template carries its own tags. Change them in Word and replace the file.",
+  REPORT_TEMPLATE_NOT_PUBLISHED: "Publish this template before making it the default.",
+  REPORT_TEMPLATE_LIMIT: "Your workspace has reached the limit for report templates. Delete one to upload another.",
+  REPORT_TEMPLATE_STALE: "This template changed since you opened it. Reload it to see the latest.",
+  CONFIDENTIAL_REPORT_IN_PROGRESS: "A draft of this report is still being made. It will be ready in a moment.",
+  CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE: "That template isn't published yet. Pick another, or Standard.",
+  CONFIDENTIAL_REPORT_TEMPLATE_GONE:
+    "The template this draft was written for has been deleted. Start a new draft in another template.",
+  CONFIDENTIAL_REPORT_TEMPLATE_CHANGED:
+    "The template changed since this draft was written. Its parts are updated: check them and create again.",
+  CONFIDENTIAL_REPORT_NOT_READY: "This report's draft isn't here: it expired, or a new one is being made.",
+  CONFIDENTIAL_REPORT_NOT_SETTLED:
+    "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report.",
+  CONFIDENTIAL_REPORT_STALE: "This draft changed since you opened it. Reload it to see the latest.",
+  CONFIDENTIAL_REPORT_ALREADY_CREATED: "This report has been created and is in Documents.",
+  CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED:
+    "An attached PDF is password-protected, so it can't be added to the report's PDF. Untick it, or upload a copy without the password.",
+  CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG:
+    "An attached document runs over 60 pages, more than the report's PDF can carry. Untick it, or upload a shorter copy.",
+  CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE:
+    "An attached document couldn't be read, so it can't be added to the report's PDF. Untick it, or upload it again.",
+  CONFIDENTIAL_REPORT_PDF_TOO_LARGE:
+    "With these attachments the report's PDF would be too large. Untick some and try again.",
   EMAIL_IMAGE_UNREADABLE: "That picture could not be read. Use a JPEG or PNG.",
   EMAIL_IMAGE_TOO_LARGE: "That picture is too large. Use one under 5 MB.",
   EMAIL_SIGNATURE_NOT_FOUND: "That signature no longer exists. Pick another, or send without one.",
@@ -404,8 +470,8 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   CANDIDATE_TAG_EXISTS: "Your team already has that tag.",
   CANDIDATE_TAG_RETIRED: "That tag is retired. Restore it in Settings to use it again.",
   CANDIDATE_ASSESSMENT_STALE: "Someone saved this assessment after you opened it. Reload to keep your changes over theirs.",
-  ASSESSMENT_UNCONFIRMED_SCORES: "Confirm, change or clear every AI draft before you submit this assessment.",
-  ASSESSMENT_DRAFT_ALREADY_DECIDED: "That AI draft has already been confirmed, changed or cleared. Reload to see it.",
+  ASSESSMENT_UNCONFIRMED_SCORES: "Keep, change or clear every AI draft before you submit this assessment.",
+  ASSESSMENT_DRAFT_ALREADY_DECIDED: "Someone has already decided one of these AI drafts. Review the ones still waiting.",
   PERSON_BACKGROUND_STALE: "This profile changed after you opened it. Reload to see the changes.",
   RANKING_SCENARIO_STALE: "Someone saved this scenario after you opened it. Reload to keep your changes over theirs.",
   RANKING_BRIEF_CHANGED: "The brief's competencies changed since you opened this. Reload to see them.",
@@ -422,6 +488,8 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
     "The brief has no competencies to assess against yet. Add them in the position's Assessment Criteria step.",
   CANDIDATE_ASSESSMENT_NOTHING_OPEN:
     "Every score and section is already your team's. There is nothing left for the AI to draft.",
+  CANDIDATE_ASSESSMENT_NOTHING_NEW:
+    "Nothing has been filed since the AI last drafted this assessment. Add a note, log a call or upload a document first.",
   AI_ASSESSMENT_DISABLED: "This workspace has turned off AI-drafted assessments. An admin can turn them on in Settings.",
   AI_UNAVAILABLE: "The AI could not answer just now. Try again in a moment.",
   PIPELINE_STAGE_NOT_EMPTY: "This stage still has statuses. Retire them with the stage, or retire them first.",

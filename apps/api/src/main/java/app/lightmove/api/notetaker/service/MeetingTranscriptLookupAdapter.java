@@ -5,8 +5,10 @@ import app.lightmove.api.candidate.model.TranscriptOnFile;
 import app.lightmove.api.candidate.service.MeetingTranscriptLookup;
 import app.lightmove.api.notetaker.model.MeetingRecording;
 import app.lightmove.api.notetaker.repository.MeetingRecordingRepository;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +45,11 @@ class MeetingTranscriptLookupAdapter implements MeetingTranscriptLookup {
         }
         Set<String> team = teamNamesOf(workspaceId, kept);
         return kept.stream().map(recording -> transcriptOf(recording, team)).toList();
+    }
+
+    @Override
+    public Optional<Instant> lastTranscribedAt(UUID workspaceId, UUID projectId, UUID personId) {
+        return Optional.ofNullable(recordings.lastTranscribedAt(workspaceId, projectId, personId));
     }
 
     private Set<String> teamNamesOf(UUID workspaceId, List<MeetingRecording> recordings) {

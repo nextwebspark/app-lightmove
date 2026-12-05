@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button, ConsentCheckbox, FormError, Modal } from "../../../components/ui";
-import { DPA_REQUIRED_MESSAGE, messageFor } from "../../../lib/errorCodes";
+import { messageFor } from "../../../lib/errorCodes";
 import type { DpaUpdate } from "../api/types";
 import { useAuth } from "../AuthProvider";
 import { OUTSIDE_THE_APP } from "./TermsUpdateSheet";
@@ -36,15 +36,10 @@ function DpaUpdateDialog({ update, firm }: { update: DpaUpdate; firm: string }) 
   const { acceptDpa, signOut } = useAuth();
   const navigate = useNavigate();
   const [ticked, setTicked] = useState(false);
-  const [tickError, setTickError] = useState<string | undefined>();
   const [formError, setFormError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
 
   const handleAccept = async () => {
-    if (!ticked) {
-      setTickError(DPA_REQUIRED_MESSAGE);
-      return;
-    }
     setFormError(null);
     setAccepting(true);
     try {
@@ -69,7 +64,7 @@ function DpaUpdateDialog({ update, firm }: { update: DpaUpdate; firm: string }) 
       title="Accept the Data Processing Agreement"
       footer={
         <div className="flex w-full flex-col gap-3">
-          <Button type="button" loading={accepting} onClick={handleAccept} className="w-full">
+          <Button type="button" loading={accepting} disabled={!ticked} onClick={handleAccept} className="w-full">
             Accept and continue
           </Button>
           <button
@@ -85,8 +80,7 @@ function DpaUpdateDialog({ update, firm }: { update: DpaUpdate; firm: string }) 
     >
       <FormError message={formError} />
       <p className="text-body text-u-text2">
-        {firm} decides what happens to the candidate data it keeps here, and Uncava processes it on your behalf. As an
-        admin, accept the Data Processing Agreement for your organization to keep using this workspace.
+        As an admin, accept it for {firm} to keep using this workspace.
       </p>
       <a
         href={update.url}
@@ -99,11 +93,7 @@ function DpaUpdateDialog({ update, firm }: { update: DpaUpdate; firm: string }) 
       </a>
       <ConsentCheckbox
         checked={ticked}
-        onChange={(next) => {
-          setTicked(next);
-          setTickError(undefined);
-        }}
-        error={tickError}
+        onChange={setTicked}
         className="mb-0"
       >
         I accept the Data Processing Agreement on behalf of this organization.

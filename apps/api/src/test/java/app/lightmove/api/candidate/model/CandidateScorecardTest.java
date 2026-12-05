@@ -385,6 +385,62 @@ class CandidateScorecardTest {
         assertThat(scorecard.writeSection(ScorecardReportSection.MOTIVATION, "Mine.", CONSULTANT)).isEmpty();
     }
 
+    @Test
+    @DisplayName("one save keeps the drafts it names as they stand, decides the ones it changed, and may submit")
+    void aSaveKeepsTheDraftsItNames() {
+        CandidateScorecard scorecard = scorecard();
+        scorecard.applyAiDraft(List.of(capitalMarkets(6, "Led the IPO.").withSources(List.of(PROFILE)),
+                treasury(5, "Thin.")), report("AI summary.", null), VERSION_3, Instant.now());
+        String careerSummary = CandidateScorecard.draftKeyOf(ScorecardReportSection.CAREER_SUMMARY);
+
+        List<AiDraftDecision> decided = scorecard.record(List.of(capitalMarkets(6, "Led the IPO."), treasury(7, "Thin.")),
+                report("AI summary.", null), List.of(capitalMarkets(0, null).matchKey(), careerSummary), true,
+                CONSULTANT, Instant.now());
+
+        assertThat(decided).extracting(AiDraftDecision::key, AiDraftDecision::outcome)
+                .containsExactlyInAnyOrder(
+                        tuple(capitalMarkets(0, null).matchKey(), AiDraftOutcome.KEPT),
+                        tuple(treasury(0, null).matchKey(), AiDraftOutcome.CHANGED),
+                        tuple(careerSummary, AiDraftOutcome.KEPT));
+        assertThat(scorecard.getAiDrafted()).isEmpty();
+        assertThat(scorecard.getStatus()).isEqualTo(ScorecardStatus.REVIEWED);
+        assertThat(scorecard.getScores()).filteredOn(score -> score.name().equals("Capital markets")).singleElement()
+                .satisfies(score -> assertThat(score.sources()).as("a kept value keeps what it rests on")
+                        .containsExactly(PROFILE));
+    }
+
+    @Test
+    @DisplayName("keeping a value sent changed decides it as changed, and keeping one that holds no draft is refused")
+    void aKeepIsOnlyOfAnUntouchedDraft() {
+        CandidateScorecard scorecard = scorecard();
+        draft(scorecard, List.of(capitalMarkets(6, "Led the IPO.")), ScorecardReport.empty(), Instant.now());
+        List<String> keepCapitalMarkets = List.of(capitalMarkets(0, null).matchKey());
+
+        List<AiDraftDecision> decided = scorecard.record(List.of(capitalMarkets(4, "Led the IPO.")),
+                ScorecardReport.empty(), keepCapitalMarkets, false, CONSULTANT, Instant.now());
+
+        assertThat(decided).singleElement().extracting(AiDraftDecision::outcome).isEqualTo(AiDraftOutcome.CHANGED);
+        assertThatThrownBy(() -> scorecard.record(List.of(capitalMarkets(4, "Led the IPO.")), ScorecardReport.empty(),
+                keepCapitalMarkets, false, CONSULTANT, Instant.now()))
+                .extracting("code").isEqualTo(ErrorCode.ASSESSMENT_DRAFT_ALREADY_DECIDED);
+    }
+
+    @Test
+    @DisplayName("a save holds already only when it leaves every judgement and section as they are")
+    void aResubmitChangingNothingHoldsAlready() {
+        CandidateScorecard scorecard = scorecard();
+        scorecard.record(List.of(capitalMarkets(7, "Led the IPO.")), report("Summary.", null), true, CONSULTANT,
+                Instant.now());
+
+        assertThat(scorecard.holdsAlready(List.of(capitalMarkets(7, "Led the IPO."), treasury(null, null)),
+                report("Summary.", null))).isTrue();
+        assertThat(scorecard.holdsAlready(List.of(capitalMarkets(8, "Led the IPO.")), report("Summary.", null)))
+                .isFalse();
+        assertThat(scorecard.holdsAlready(List.of(capitalMarkets(7, "Led the IPO.")), report("Summary.", "New.")))
+                .isFalse();
+        assertThat(scorecard.holdsAlready(List.of(), report("Summary.", null))).isFalse();
+    }
+
     private static boolean draft(CandidateScorecard scorecard, List<CriterionScore> scores, ScorecardReport report,
                                  Instant at) {
         return scorecard.applyAiDraft(scores, report, null, at);

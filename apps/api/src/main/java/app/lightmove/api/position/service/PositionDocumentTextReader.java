@@ -36,6 +36,11 @@ public class PositionDocumentTextReader {
         return trimmed;
     }
 
+    /** The whole text, for a reader that must take contacts out before it holds the text to its share of a prompt. */
+    public String readWhole(byte[] content) {
+        return textOf(content);
+    }
+
     /** The text's first {@code maxCharacters}, for a reader that holds each file to its own share of a prompt. */
     public String readUpTo(byte[] content, int maxCharacters) {
         String trimmed = textOf(content);

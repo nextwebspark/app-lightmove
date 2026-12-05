@@ -25,6 +25,12 @@ public interface MeetingRecordingRepository extends JpaRepository<MeetingRecordi
     Optional<MeetingRecording> findByIdAndWorkspaceIdAndProjectIdAndPersonId(UUID id, UUID workspaceId,
                                                                              UUID projectId, UUID personId);
 
+    @Query("""
+            select max(r.updatedAt) from MeetingRecording r
+            where r.workspaceId = :workspaceId and r.projectId = :projectId and r.personId = :personId
+              and r.noteId is not null and r.transcript is not null""")
+    Instant lastTranscribedAt(UUID workspaceId, UUID projectId, UUID personId);
+
     Optional<MeetingRecording> findByRecallBotId(String recallBotId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

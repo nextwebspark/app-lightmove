@@ -31,7 +31,8 @@ workspace, so they are no longer switches. Since #1468:
 - The nationality classifier (`candidate-nationality`), its prompt, its eval and `GET …/nationality-reading` are gone.
 - `BackgroundField` has no `NATIONALITY` or `GENDER`, so nothing can flag either as the AI's. Nationality and gender
   are a person's own entry, typed or imported.
-- The Settings card says "Uncava never guesses a person's nationality or gender."
+- The AI on people card's Learn more opens `uncava.com/docs/ai/how-uncava-uses-ai`, which says "It never guesses
+  gender or nationality."
 
 V263 switched `ai_infer_gender` and `ai_infer_nationality` off everywhere, then cleared every gender and nationality
 still flagged in `ai_inferred_fields` (and its `ai_inferred_by` source) and every `ai_nationality_reading`, on the
@@ -70,14 +71,15 @@ no names, as `AuditDetailKeysTest` requires. A save naming a removed switch is r
 `CANDIDATE_AI_ENRICH_ON_CAPTURE` stays as the platform's kill-switch above the last one.
 
 Existing assessment drafts are not cleared when Draft assessments goes off. They are a consultant's work in progress,
-and every drafted value stays marked as the AI's until a person confirms, changes or clears it.
+and every drafted value stays marked as the AI's until a person keeps, changes or clears it.
 
-## Every AI score confirmed by a person (#1469, counsel C5)
+## Every AI score decided by a person (#1469, counsel C5)
 
-An AI-drafted score or report section is adopted one at a time: Confirm (`POST …/assessment/confirm`, `{version, key}`)
-keeps it as drafted, with its sources; a save that edits or empties it decides it as changed or cleared. Mark reviewed &
-submit is refused while any draft is left (`ASSESSMENT_UNCONFIRMED_SCORES`, 409), so no submit adopts the AI's values
-wholesale. An insufficient-evidence mark is never a draft, so it never blocks. A re-run of Assess with AI rewrites only
+An AI-drafted score or report section is adopted only by a person's decision on it: Review AI drafts lists each one with
+what it rests on and asks for Keep, Change or Clear, with no default and no keep-all. A kept draft is named in the save's
+`keep` and adopted as drafted, with its sources; a draft the save edits or empties is decided as changed or cleared.
+Submit is refused while any draft is left undecided (`ASSESSMENT_UNCONFIRMED_SCORES`, 409), so no submit adopts the AI's
+values wholesale. An insufficient-evidence mark is never a draft, so it never blocks. A re-run of Assess with AI rewrites only
 what is still the AI's draft, never a value a person confirmed, changed or scored — and never refills one a person
 cleared (`ai_declined`), which stays the person's to write.
 
@@ -102,7 +104,8 @@ counts. V263 did the same clear once, for every workspace, and the code is gone.
 
 - Every workspace that existed before V216 keeps both switches **on**, so the release changed nothing for existing
   customers.
-- Every workspace founded since starts with both **off**.
+- A workspace founded from V216 until V279 started with both **off**, and keeps what it has.
+- Every workspace founded since V279 starts with both **on**; an admin turns either off in Settings.
 - The switches are **not** behind `DATA_PROTECTION_ENABLED`. They only reduce processing and depend on none of that
   flag's go-live steps. Data & retention is therefore reachable whatever the flag says; the retention, suppression and
   export cards still show only while it is on.

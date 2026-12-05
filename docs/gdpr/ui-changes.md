@@ -63,9 +63,9 @@ Settings (avatar menu → Settings)
 └── Workspace → Data & retention (/settings/data)
     ├── AI on people                                                                 #922
     ├── Candidate privacy: jurisdiction · notice versions · renewal email (+ consent register download)   #923 #1267 #1479 #1474 #1477 #1583 #1584 #1587
-    ├── Candidate retention (the consent clocks, in consent mode)                    #921 #1475 #1585
-    ├── Due for deletion                                                             #921
-    ├── Suppression list                                                             #920
+    ├── Candidate retention, with a row each opening a drawer:                       #921 #1475 #1585
+    │   ├── Due for deletion (?list=due)                                             #921
+    │   └── Suppression list (?list=suppression)                                     #920
     ├── Sub-processor changes (Object…, also opened by the notice email's link)      #1491
     └── Export workspace data                                                        #926
 
@@ -87,19 +87,23 @@ Route `/settings/data`. Sidebar: Settings → **Workspace** group → **Data & r
 group is hidden from members and clients). With the flag off the page shows only the first card and Sub-processor
 changes.
 
+Every card is a title, one line, its controls, and a footer with **Learn more** (its section of
+`uncava.com/docs/privacy/data-and-retention-settings`, AI on people's of `uncava.com/docs/ai/how-uncava-uses-ai`) and,
+for a form, **Save changes**. The explanation of each setting lives on that public page, not on the card.
+
 | Card | What it does | Flag | PR |
 |---|---|---|---|
-| **AI on people** | Two switches: Draft assessments with AI, AI-enrich on capture, and the line "Uncava never guesses a person's nationality or gender." Infer gender and Infer nationality, and the confirmation that cleared them, were removed in #1468. New workspaces start with both off. | No | #1300, #1468 |
+| **AI on people** | Two switches: Draft assessments with AI, AI-enrich on capture. Infer gender and Infer nationality, and the confirmation that cleared them, were removed in #1468. New workspaces start with both on (V279). | No | #1300, #1468 |
 | **Contact lookup** | One switch, *Find email and phone*, shown where the deployment offers lookup. Off: the drawer keeps Find email and Find phone, disabled with the reason; contacts already found stay. A UAE workspace reads it off, cannot turn it on, and is told why (until the provider's written approval). | No | #1480 |
-| **Candidate privacy** | Firm's legal name, privacy contact email, privacy notice link, default lawful basis. Mode: *Notices* or *Notices and consent requests* (locked until the firm's details are saved). In consent mode: the three purposes (keep on file for future roles, share with a client for a specific role, career and market updates), *Valid for*, and *Ask again N days before consent ends* (0–90). A download of the **consent register** CSV for the whole workspace, audited. **Jurisdiction** select: a UAE jurisdiction locks Mode to consent requests (#1479). **Privacy notice versions**: the version in force, how many people were last told under an older one, Publish a new version (#1474). **Renewal email**: Edit wording, subject and message with the offered variables, a live preview inside Uncava's fixed frame, Reset to Uncava's wording (#1477). | Yes | #1328, #1341, #1343, #1583, #1584, #1587 |
-| **Candidate retention** | "Keep candidates untouched for" N months. Under it, only while that rule runs: anyone never contacted and with no consent is deleted automatically N months (the server's period, 6 by default) after they were added, unless kept, whatever is chosen (#1490). In consent mode the card shows the consent clocks instead: no consent 6 months from last touch, consent asked 3 months, for a position until it closes + 12 months, keep on file its own period (#1475). | Yes | #1186, #1490, #1585 |
-| **Due for deletion** | Table of candidates past the period (Candidate, Last activity, Positions, Owner), select some or all, **Keep** (another period from today) or **Delete selected**. Empty state "Nobody is due for deletion". Nothing is deleted on its own. | Yes | #1186 |
-| **Suppression list** | Who may never be added again. Add by LinkedIn profile and/or email (hashed on save) with a reason (*Added by an admin* or *Objected*); remove with a confirmation. | Yes | #1186 (list itself #1178) |
+| **Candidate privacy** | Firm's legal name, privacy contact email, privacy notice link, default lawful basis. Mode: *Notices* or *Notices and consent requests* (locked until the firm's details are saved). In consent mode: the three purposes (keep on file for future roles, share with a client for a specific role, career and market updates), *Valid for*, and *Ask again N days before consent ends* (0–90). A download of the **consent register** CSV for the whole workspace, audited. **Jurisdiction** select: a UAE jurisdiction locks Mode to consent requests (#1479). **Privacy notice versions**: the version in force, the rest behind History, how many people were last told under an older one, Publish a new version (#1474). **Renewal email**: Edit wording, subject and message with the offered variables, a live preview inside Uncava's fixed frame, Reset to Uncava's wording (#1477). | Yes | #1328, #1341, #1343, #1583, #1584, #1587 |
+| **Candidate retention** | "Keep candidates untouched for" N months. Under it, only while that rule runs: anyone never contacted and with no consent is deleted automatically N months (the server's period, 6 by default) after they were added, unless kept, whatever is chosen (#1490). In consent mode one line says each person's consent sets their clock instead; the clocks themselves are on the docs page (#1475). Two rows end the card: Due for deletion (its count, **Review**) and Suppression list (its count, **Manage**), each opening a drawer. | Yes | #1186, #1490, #1585 |
+| **Due for deletion** (drawer) | Candidates past the period, one compact row each (name, title · employer, last activity · positions · owner), select some or all, **Keep** (another period from today) or **Delete selected**. Empty state "Nobody is due for deletion". Nothing is deleted on its own. | Yes | #1186 |
+| **Suppression list** (drawer) | Who may never be added again. Add by LinkedIn profile and/or email (hashed on save) with a reason (*Added by an admin* or *Objected*); remove with a confirmation. | Yes | #1186 (list itself #1178) |
 | **Sub-processor changes** | Each new sub-processor Uncava announced (provider, what it receives, Takes effect / In effect since). **Object…** until it takes effect opens *Object to {provider}*: "Why do you object?" (required, 2,000 characters, counted), **Send objection**; once sent the row reads "You objected on {day} · Change". A change already in effect says it can no longer be objected to. The notice email's Object link opens `/settings/data?object={id}`. | No | #1491 |
 | **Export workspace data** | Start export → "Building your export…" → emailed when ready. | Yes | #1188 |
 
-Copy: the page subtitle switches between "What the AI may work out about the people you hold." (flag off) and the
-longer data-protection sentence (flag on).
+Copy: the page subtitle switches between "What the AI may do with the people you hold." (flag off) and "Privacy,
+retention and what the AI may do with the people you hold." (flag on).
 
 ## 2. Candidates page and the person drawer
 
