@@ -16,7 +16,7 @@ describe("dataRetention", () => {
   });
 
   it("phrases a period, never, and a last activity it does not know", () => {
-    expect(retentionNote(24)).toContain("keeps them for another 24 months");
+    expect(retentionNote(24)).toBe("Nobody is deleted without your review.");
     expect(retentionNote(null)).toContain("Retention is off");
     expect(lastActivityPhrase(null)).toBe("Added");
     expect(lastActivityPhrase("ASSESSMENT_REVIEWED")).toBe("Record updated");
