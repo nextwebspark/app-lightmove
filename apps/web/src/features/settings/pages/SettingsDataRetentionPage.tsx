@@ -11,16 +11,15 @@ import { AiOnPeopleCard } from "../components/AiOnPeopleCard";
 import { CandidatePrivacyCard } from "../components/CandidatePrivacyCard";
 import { CandidateRetentionCard } from "../components/CandidateRetentionCard";
 import { ContactLookupCard } from "../components/ContactLookupCard";
-import { DueForDeletionCard } from "../components/DueForDeletionCard";
 import { SubprocessorChangesCard } from "../components/SubprocessorChangesCard";
-import { SuppressionListCard } from "../components/SuppressionListCard";
 import { WorkspaceExportCard } from "../components/WorkspaceExportCard";
 
 /**
- * Settings → Data & retention (`Settings.dc.html`, `data`), an admin's: what the AI may do with the workspace's
- * people, and — where the deployment offers the people controls — how long candidates are kept, the people past it
- * waiting for review, the suppression list, and an export of the whole workspace. Retention never deletes on its own.
- * Sub-processor changes are the contract's, so they are drawn whatever the deployment offers.
+ * Settings → Data & retention (`SettingsDataRetention.dc.html`), an admin's: what the AI may do with the workspace's
+ * people, and — where the deployment offers the people controls — what candidates are told, how long they are kept
+ * (with who is due and the suppression list behind it), and an export of the whole workspace. Every card's
+ * explanation is on uncava.com/docs, behind its Learn more. Sub-processor changes are the contract's, so they are
+ * drawn whatever the deployment offers.
  */
 export function SettingsDataRetentionPage() {
   const dataProtection = useDataProtection();
@@ -33,19 +32,21 @@ export function SettingsDataRetentionPage() {
         title="Data & retention"
         subtitle={
           dataProtection.offered
-            ? "What the AI may work out, what candidates are told, how long they are kept, and who must never be added again."
-            : "What the AI may work out about the people you hold."
+            ? "Privacy, retention and what the AI may do with the people you hold."
+            : "What the AI may do with the people you hold."
         }
       />
-      {workspace.isError ? (
-        <p className="text-note text-u-text3">{messageFor(workspace.error)}</p>
-      ) : workspace.isPending ? (
-        <CardsSkeleton />
-      ) : (
-        <AiOnPeopleCard controls={workspace.data.aiControls} />
-      )}
-      <ContactLookupCard />
-      {dataProtection.offered ? <DataRetentionSettings /> : <SubprocessorChangesCard />}
+      <div className="flex flex-col gap-4">
+        {workspace.isError ? (
+          <p className="text-note text-u-text3">{messageFor(workspace.error)}</p>
+        ) : workspace.isPending ? (
+          <CardsSkeleton />
+        ) : (
+          <AiOnPeopleCard controls={workspace.data.aiControls} />
+        )}
+        <ContactLookupCard />
+        {dataProtection.offered ? <DataRetentionSettings /> : <SubprocessorChangesCard />}
+      </div>
     </>
   );
 }
@@ -75,12 +76,8 @@ function DataRetentionSettings() {
       ) : retention.isPending ? (
         <CardsSkeleton />
       ) : (
-        <>
-          <CandidateRetentionCard key={String(retention.data.months)} saved={retention.data} />
-          <DueForDeletionCard savedMonths={retention.data.months} />
-        </>
+        <CandidateRetentionCard key={String(retention.data.months)} saved={retention.data} />
       )}
-      <SuppressionListCard />
       <SubprocessorChangesCard />
       <WorkspaceExportCard workspaceName={user?.workspace?.name ?? "this workspace"} />
     </>

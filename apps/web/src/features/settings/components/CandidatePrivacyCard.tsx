@@ -5,6 +5,7 @@ import { Button, Field, Input, SegmentedControl, Select, Toggle, useToast } from
 import { ApiRequestError } from "../../../lib/apiClient";
 import { cn } from "../../../lib/cn";
 import { messageFor } from "../../../lib/errorCodes";
+import { dataRetentionDocsUrl } from "../../../lib/links";
 import * as candidatePrivacyApi from "../../candidates/api/candidatePrivacyApi";
 import * as shareConsentApi from "../../candidates/api/shareConsentApi";
 import type {
@@ -20,6 +21,7 @@ import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import { NoticeVersionsBlock } from "./NoticeVersionsBlock";
 import { RenewalEmailBlock } from "./RenewalEmailBlock";
 import { CONTACT_LOOKUP_CONFIG_KEY } from "../../contactlookup/api/contactLookupApi";
+import { SettingsCard } from "./SettingsCard";
 
 type Errors = Partial<Record<"privacyContactEmail" | "noticeUrl" | "renewalDaysBefore", string>>;
 
@@ -62,18 +64,11 @@ function draftOf(saved: CandidatePrivacySettings): CandidatePrivacySettingsChang
 }
 
 function modeHintOf(locked: boolean, required: boolean, mode: CandidatePrivacyMode): string {
-  if (required) return "Your jurisdiction asks for consent. The uses below are what candidates are asked to agree to.";
-  if (locked) return "Save your firm's name, privacy contact and notice link to choose a mode.";
+  if (required) return "Your jurisdiction requires consent requests.";
+  if (locked) return "Save your firm's details first.";
   return mode === "consent"
-    ? "Candidates are told you hold their details, and can be asked to agree to the uses below, one at a time."
-    : "Candidates are told you hold their details. Nobody is asked for consent.";
-}
-
-function renewalHintOf(days: number): string {
-  if (!Number.isInteger(days)) return "Enter 0 to 90 days. 0 never asks again.";
-  return days === 0
-    ? "Never asked again: consent simply ends on its date."
-    : `The candidate gets one email ${days} days before their consent ends. 0 never asks again.`;
+    ? "Candidates are told, and asked to agree to the uses below."
+    : "Candidates are told you hold their details.";
 }
 
 function errorsOf(draft: CandidatePrivacySettingsChange): Errors {
@@ -91,9 +86,9 @@ function errorsOf(draft: CandidatePrivacySettingsChange): Errors {
 }
 
 /**
- * Settings → Data & retention → Candidate privacy (#923, `Settings.dc.html`, `data`): the firm as controller of the
- * people it holds. Every privacy notice and outreach email names it; no notice can go until the first three are set.
- * Consent mode (#1267, `privacyMode`) adds the purposes a candidate can be asked about.
+ * Settings → Data & retention → Candidate privacy (#923, `SettingsDataRetention.dc.html`): the firm as controller of the
+ * people it holds. Every privacy notice and outreach email names it; no notice can go until the legal name, privacy
+ * contact and notice link are saved. Consent mode (#1267, `privacyMode`) adds the purposes a candidate can be asked about.
  */
 export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySettings }) {
   const queryClient = useQueryClient();
@@ -153,17 +148,17 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     {
       key: "keepOnFile",
       label: "Keep my details on file for future roles",
-      description: "While it's given, the candidate is kept past your retention period.",
+      description: "Kept past your retention period until the consent ends.",
     },
     {
       key: "shareWithClient",
       label: "Share my profile with a client for a specific role",
-      description: `Asked for one position at a time. The email says "a confidential client" unless you name the ${unitLower}.`,
+      description: `Asked per position. The ${unitLower} stays unnamed unless you name it.`,
     },
     {
       key: "marketing",
       label: "Career and market updates",
-      description: "Recorded only. Uncava sends no updates: it tells you who agreed to yours.",
+      description: "Recorded only. Uncava sends no updates.",
     },
   ] as const;
 
@@ -177,23 +172,26 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
   };
 
   return (
-    <section aria-label="Candidate privacy" className="rounded-u-card border border-u-border bg-u-raised p-5">
-      <div className="text-body font-semibold text-u-text">Candidate privacy</div>
-      <p className="mt-0.5 font-mono text-meta text-u-text3">
-        What the people you hold are told about who keeps their data, and why.
-      </p>
-      <div className="mt-3.5 max-w-[560px]">
-        <Field
-          label="Jurisdiction"
-          hint={
-            consentRequired
-              ? "Consent requests stay on in this jurisdiction, until counsel confirms otherwise."
-              : "Where your firm is regulated. A UAE jurisdiction requires consent requests."
-          }
-        >
+    <SettingsCard
+      title="Candidate privacy"
+      description="Who answers for the people you hold, and what they are told."
+      learnMoreHref={dataRetentionDocsUrl("candidate-privacy")}
+      footerAction={
+        <Button type="button" size="md" loading={save.isPending} disabled={unchanged} onClick={handleSave}>
+          Save changes
+        </Button>
+      }
+    >
+      {!saved.readyForNotices && (
+        <p className="mt-3.5 flex max-w-[680px] items-center gap-2 rounded-u-chip bg-u-signal-tint px-3 py-2 text-note font-medium text-u-signal">
+          <Icon d={ICONS.info} size={15} className="flex-none" />
+          Add your firm's legal name, privacy contact and notice link to send privacy notices.
+        </p>
+      )}
+      <div className="mt-3.5 grid max-w-[680px] gap-x-4 md:grid-cols-2">
+        <Field label="Jurisdiction">
           <Select
             density="compact"
-            className="w-auto"
             value={draft.jurisdiction ?? ""}
             onChange={(event) => handleJurisdiction(event.target.value as PrivacyJurisdiction)}
           >
@@ -209,51 +207,9 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             ))}
           </Select>
         </Field>
-        <Field label="Firm's legal name" hint="Named as the controller in every privacy notice and outreach email.">
-          <Input
-            value={draft.controllerName}
-            maxLength={200}
-            placeholder="Meridian Search Partners FZ-LLC"
-            onChange={(event) => set("controllerName", event.target.value)}
-          />
-        </Field>
-        <Field label="Privacy contact email" error={errors.privacyContactEmail} hint="Replies to a privacy notice go here.">
-          <Input
-            type="email"
-            value={draft.privacyContactEmail}
-            maxLength={320}
-            placeholder="privacy@yourfirm.com"
-            invalid={!!errors.privacyContactEmail}
-            onChange={(event) => set("privacyContactEmail", event.target.value)}
-          />
-        </Field>
-        <Field
-          label="Privacy notice link"
-          error={errors.noticeUrl}
-          hint={
-            saved.noticeVersion
-              ? `The link of version ${saved.noticeVersion}. To change it, publish a new version below.`
-              : "Your firm's own privacy notice. Every notice and outreach email links to it."
-          }
-        >
-          <Input
-            type="url"
-            value={draft.noticeUrl}
-            maxLength={2048}
-            readOnly={!!saved.noticeVersion}
-            placeholder="https://yourfirm.com/privacy"
-            invalid={!!errors.noticeUrl}
-            onChange={(event) => set("noticeUrl", event.target.value)}
-          />
-        </Field>
-        <NoticeVersionsBlock defaultUrl={saved.noticeUrl ?? ""} />
-        <Field
-          label="Default lawful basis"
-          hint="Recorded for every candidate unless someone records another basis on them."
-        >
+        <Field label="Default lawful basis">
           <Select
             density="compact"
-            className="w-auto"
             value={draft.defaultLawfulBasis}
             onChange={(event) => set("defaultLawfulBasis", event.target.value as LawfulBasis)}
           >
@@ -264,31 +220,64 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             ))}
           </Select>
         </Field>
-        <div className="mb-3.5">
-          <div className="mb-1.5 text-note font-medium text-u-text2">Mode</div>
-          <fieldset disabled={modeLocked} className={cn("m-0 border-0 p-0", modeLocked && "opacity-60")}>
-            <SegmentedControl
-              label="Mode"
-              variant="uncava"
-              options={MODES}
-              value={mode}
-              onChange={(next) => set("privacyMode", next)}
-            />
-          </fieldset>
-          <p
-            className={cn("mt-1.5 font-mono text-meta", modeLocked && !consentRequired ? "text-u-signal" : "text-u-text3")}
+        <Field label="Firm's legal name">
+          <Input
+            value={draft.controllerName}
+            maxLength={200}
+            placeholder="Meridian Search Partners FZ-LLC"
+            onChange={(event) => set("controllerName", event.target.value)}
+          />
+        </Field>
+        <Field label="Privacy contact email" error={errors.privacyContactEmail}>
+          <Input
+            type="email"
+            value={draft.privacyContactEmail}
+            maxLength={320}
+            placeholder="privacy@yourfirm.com"
+            invalid={!!errors.privacyContactEmail}
+            onChange={(event) => set("privacyContactEmail", event.target.value)}
+          />
+        </Field>
+        <div className="md:col-span-2">
+          <Field
+            label="Privacy notice link"
+            error={errors.noticeUrl}
+            hint={saved.noticeVersion ? "To change it, publish a new version." : undefined}
           >
-            {modeHintOf(modeLocked, consentRequired, mode)}
-          </p>
+            <Input
+              type="url"
+              value={draft.noticeUrl}
+              maxLength={2048}
+              readOnly={!!saved.noticeVersion}
+              placeholder="https://yourfirm.com/privacy"
+              invalid={!!errors.noticeUrl}
+              onChange={(event) => set("noticeUrl", event.target.value)}
+            />
+          </Field>
         </div>
       </div>
+      <div className="max-w-[680px]">
+        <NoticeVersionsBlock defaultUrl={saved.noticeUrl ?? ""} />
+      </div>
+      <div>
+        <div className="mb-1.5 text-note font-medium text-u-text2">Mode</div>
+        <fieldset disabled={modeLocked} className={cn("m-0 border-0 p-0", modeLocked && "opacity-60")}>
+          <SegmentedControl
+            label="Mode"
+            variant="uncava"
+            options={MODES}
+            value={mode}
+            onChange={(next) => set("privacyMode", next)}
+          />
+        </fieldset>
+        <p className={cn("mt-1.5 font-mono text-meta", modeLocked && !consentRequired ? "text-u-signal" : "text-u-text3")}>
+          {modeHintOf(modeLocked, consentRequired, mode)}
+        </p>
+      </div>
       {mode === "consent" && (
-        <div aria-label="Consent requests" role="group" className="mt-1 max-w-[620px] border-t border-u-border pt-4">
+        <div aria-label="Consent requests" role="group" className="mt-4 max-w-[680px] border-t border-u-border pt-4">
           <div className="text-note font-semibold text-u-text">Consent requests</div>
-          <p className="mt-0.5 font-mono text-meta text-u-text3">
-            Each is asked on its own, with nothing ticked. No answer changes nothing.
-          </p>
-          <div className="mt-3 divide-y divide-u-border">
+          <div className="mt-1 divide-y divide-u-border">
             {purposes.map((purpose) => (
               <div key={purpose.key} className="flex items-start justify-between gap-4 py-3">
                 <div className="min-w-0">
@@ -322,7 +311,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
               </div>
             ))}
           </div>
-          <div className="mt-1 border-t border-u-border pt-3">
+          <div className="border-t border-u-border pt-3">
             <label className="flex flex-wrap items-center gap-2 text-note font-medium text-u-text">
               Ask again
               <Input
@@ -338,50 +327,39 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
                   set("renewalDaysBefore", event.target.value.trim() === "" ? Number.NaN : Number(event.target.value))
                 }
               />
-              days before consent ends
+              <span className="font-normal text-u-text2">days before consent ends</span>
             </label>
             <p
               role={errors.renewalDaysBefore ? "alert" : undefined}
               className={cn("mt-1.5 font-mono text-meta", errors.renewalDaysBefore ? "text-u-offlimits" : "text-u-text3")}
             >
-              {errors.renewalDaysBefore ?? renewalHintOf(draft.renewalDaysBefore)}
+              {errors.renewalDaysBefore ?? "0 never asks again."}
             </p>
           </div>
           {saved.readyForNotices && (
             <RenewalEmailBlock firmName={saved.controllerName ?? ""} keepOnFileMonths={draft.keepOnFileMonths} />
           )}
           {saved.privacyMode === "consent" && (
-            <div className="mt-3.5 flex flex-wrap items-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2.5 border-t border-u-border pt-3">
+              <span className="min-w-0 flex-1">
+                <span className="block text-note font-medium text-u-text">Consent register</span>
+                <span className="mt-0.5 block font-mono text-meta text-u-text3">Every request and answer, as a CSV.</span>
+              </span>
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
+                aria-label="Download consent register"
                 loading={register.isPending}
                 onClick={() => register.mutate()}
               >
                 <Icon d={ICONS.download} size={13} />
-                Download consent register
+                Download
               </Button>
-              <span className="font-mono text-meta text-u-text3">Every request and answer, as a CSV.</span>
             </div>
           )}
         </div>
       )}
-      <div className="mt-3.5 flex gap-2.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-2.5 font-mono text-meta text-u-text2">
-        <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
-        <span>
-          {!saved.readyForNotices
-            ? "Fill in your firm's name, a privacy contact and your notice link before anyone can send a privacy notice."
-            : mode === "consent"
-              ? `Privacy notices and consent requests go from Uncava in ${saved.controllerName}'s name, and replies reach your privacy contact. Each answer is recorded on the candidate.`
-              : `Privacy notices go from Uncava in ${saved.controllerName}'s name, and replies reach your privacy contact.`}
-        </span>
-      </div>
-      <div className="mt-4 flex justify-end">
-        <Button type="button" size="md" loading={save.isPending} disabled={unchanged} onClick={handleSave}>
-          Save changes
-        </Button>
-      </div>
-    </section>
+    </SettingsCard>
   );
 }

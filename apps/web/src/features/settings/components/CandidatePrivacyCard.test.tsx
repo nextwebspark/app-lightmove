@@ -79,7 +79,7 @@ describe("CandidatePrivacyCard", () => {
     const user = userEvent.setup();
     renderCard(UNSET);
 
-    expect(screen.getByText(/before anyone can send a privacy notice/i)).toBeInTheDocument();
+    expect(screen.getByText(/to send privacy notices/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
 
     await user.type(screen.getByLabelText(/^Firm's legal name/), "Meridian Search Partners FZ-LLC");
@@ -133,9 +133,8 @@ describe("CandidatePrivacyCard", () => {
     const user = userEvent.setup();
     renderCard({ ...SAVED, privacyMode: "consent", readyForConsent: true });
 
-    expect(screen.getByText(/unless you name the client\./)).toBeInTheDocument();
+    expect(screen.getByText("Asked per position. The client stays unnamed unless you name it.")).toBeInTheDocument();
     await user.clear(screen.getByRole("spinbutton", { name: "Days before consent ends" }));
-    expect(screen.queryByText("Never asked again: consent simply ends on its date.")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByText("Enter 0 to 90 days")).toBeInTheDocument();
@@ -152,7 +151,7 @@ describe("CandidatePrivacyCard", () => {
     expect(screen.getByRole("radio", { name: "Notices" })).toBeDisabled();
     expect(screen.getByLabelText(/^Default lawful basis/)).toBeEnabled();
     expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
-    expect(screen.getByText(/Your jurisdiction asks for consent/)).toBeInTheDocument();
+    expect(screen.getByText("Your jurisdiction requires consent requests.")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Consent requests" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
@@ -204,10 +203,10 @@ describe("CandidatePrivacyCard", () => {
 
     expect(screen.getByLabelText(/^Default lawful basis/)).toBeEnabled();
     expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
-    expect(screen.getByText(/Nobody is asked for consent/)).toBeInTheDocument();
+    expect(screen.getByText("Candidates are told you hold their details.")).toBeInTheDocument();
   });
 
-  it("lists the notice versions and publishes a new one (#1474)", async () => {
+  it("shows the current notice version, the rest behind History, and publishes a new one (#1474)", async () => {
     vi.mocked(candidatePrivacyApi.getNoticeVersions).mockResolvedValueOnce({
       versions: [
         { version: "2026-09", noticeUrl: "https://meridian.example/privacy", publishedAt: "2026-09-10T09:00:00Z", publishedByName: "Leila Haddad", current: true },
@@ -222,7 +221,10 @@ describe("CandidatePrivacyCard", () => {
     const user = userEvent.setup();
     renderCard(SAVED);
 
-    expect(await screen.findByText(/14 people were last told under an older version/)).toBeInTheDocument();
+    expect(await screen.findByText(/14 people were told under an older version/)).toBeInTheDocument();
+    expect(screen.getByText("2026-09")).toBeInTheDocument();
+    expect(screen.queryByText("2026-03")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "History (2)" }));
     expect(screen.getByText("2026-03")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Publish a new version" }));
     await user.type(screen.getByLabelText(/^Version/), "2026-12");
@@ -234,9 +236,7 @@ describe("CandidatePrivacyCard", () => {
     renderCard(UNSET);
 
     expect(screen.getByRole("radio", { name: "Notices and consent requests" })).toBeDisabled();
-    expect(
-      screen.getByText("Save your firm's name, privacy contact and notice link to choose a mode."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Save your firm's details first.")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Consent requests" })).not.toBeInTheDocument();
   });
 
@@ -247,7 +247,7 @@ describe("CandidatePrivacyCard", () => {
 
     await user.click(screen.getByRole("radio", { name: "Notices and consent requests" }));
     const purposes = screen.getByRole("group", { name: "Consent requests" });
-    expect(purposes).toHaveTextContent("Each is asked on its own, with nothing ticked. No answer changes nothing.");
+    expect(purposes).toHaveTextContent("Kept past your retention period until the consent ends.");
     expect(screen.getByRole("switch", { name: "Keep my details on file for future roles" })).toBeChecked();
     expect(screen.getByRole("switch", { name: "Career and market updates" })).not.toBeChecked();
     await user.click(screen.getByRole("switch", { name: "Career and market updates" }));
@@ -255,7 +255,7 @@ describe("CandidatePrivacyCard", () => {
     const days = screen.getByRole("spinbutton", { name: "Days before consent ends" });
     await user.clear(days);
     await user.type(days, "0");
-    expect(screen.getByText("Never asked again: consent simply ends on its date.")).toBeInTheDocument();
+    expect(screen.getByText("0 never asks again.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>

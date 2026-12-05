@@ -31,7 +31,8 @@ workspace, so they are no longer switches. Since #1468:
 - The nationality classifier (`candidate-nationality`), its prompt, its eval and `GET …/nationality-reading` are gone.
 - `BackgroundField` has no `NATIONALITY` or `GENDER`, so nothing can flag either as the AI's. Nationality and gender
   are a person's own entry, typed or imported.
-- The Settings card says "Uncava never guesses a person's nationality or gender."
+- The AI on people card's Learn more opens `uncava.com/docs/ai/how-uncava-uses-ai`, which says "It never guesses
+  gender or nationality."
 
 V263 switched `ai_infer_gender` and `ai_infer_nationality` off everywhere, then cleared every gender and nationality
 still flagged in `ai_inferred_fields` (and its `ai_inferred_by` source) and every `ai_nationality_reading`, on the

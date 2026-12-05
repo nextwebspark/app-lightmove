@@ -127,7 +127,7 @@ A read-only `gcloud` check on 2026-11-10 found:
 
 - `bright-gcc` takes **no automated backups**, and **point-in-time recovery is off**.
 - The only backup is an on-demand one from 2026-10-01 (id `1790857353254`). On-demand backups never expire, so the
-  screens' "backups age out within 30 days" (`DueForDeletionCard`, `ErasePersonDialog`) is **not true today**.
+  screens' "backups age out within 30 days" (`DueForDeletionDrawer`, `ErasePersonDialog`) is **not true today**.
 - Encryption at rest is Google-managed on Cloud SQL and the documents bucket. There is no CMEK.
 - Cloud Logging's `_Default` bucket keeps entries 30 days. Cloud Run's request log records full URLs, so a search typed
   as an address (`?q=`, `?search=`) is kept there. (#1494 excludes those entries; `security-of-processing.md`, Logs.)
@@ -210,7 +210,7 @@ It is a business-continuity risk, not only a GDPR one.
 
 **Old on-demand backup not deleted.**
 
-- "Backups age out within 30 days" stays untrue. `ErasePersonDialog` and `DueForDeletionCard` tell admins this, and the
+- "Backups age out within 30 days" stays untrue. `ErasePersonDialog` and `DueForDeletionDrawer` tell admins this, and the
   workspace deletion certificate relies on it.
 - This holds even after backups are turned on: until this backup is deleted, the promise is not kept.
 

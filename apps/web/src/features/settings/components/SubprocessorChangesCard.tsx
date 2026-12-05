@@ -4,9 +4,11 @@ import { Button, Field, LinesSkeleton, Modal, TextArea, useToast } from "../../.
 import { cn } from "../../../lib/cn";
 import { formatDate, formatShortDate } from "../../../lib/datetime/format";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
+import { dataRetentionDocsUrl } from "../../../lib/links";
 import { useAddressedPanel } from "../../../lib/useAddressedPanel";
 import * as subprocessorNoticesApi from "../api/subprocessorNoticesApi";
 import type { SubprocessorChange } from "../api/subprocessorNoticesApi";
+import { SettingsCard } from "./SettingsCard";
 
 const CLOSED = "This change has already taken effect, so it can no longer be objected to.";
 
@@ -23,12 +25,11 @@ export function SubprocessorChangesCard() {
   const opened = changes.data?.find((change) => change.id === objecting.value);
 
   return (
-    <section aria-label="Sub-processor changes" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
-      <div className="text-body font-semibold text-u-text">Sub-processor changes</div>
-      <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">
-        Uncava tells you 30 days before a new sub-processor handles your workspace's data. You can object before it
-        takes effect.
-      </p>
+    <SettingsCard
+      title="Sub-processor changes"
+      description="New providers are announced 30 days ahead. Object before they take effect."
+      learnMoreHref={dataRetentionDocsUrl("sub-processor-changes")}
+    >
 
       {changes.isError ? (
         <p className="mt-3.5 text-note text-u-text3">{messageFor(changes.error)}</p>
@@ -52,7 +53,7 @@ export function SubprocessorChangesCard() {
       )}
 
       {opened && <ObjectToSubprocessorDialog key={opened.id} change={opened} onClose={objecting.close} />}
-    </section>
+    </SettingsCard>
   );
 }
 
