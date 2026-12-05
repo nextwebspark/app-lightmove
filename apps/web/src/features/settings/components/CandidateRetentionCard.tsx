@@ -1,20 +1,47 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Icon, ICONS } from "../../../components/layout/Icon";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { Button, Select, useToast } from "../../../components/ui";
 import { messageFor } from "../../../lib/errorCodes";
+import { dataRetentionDocsUrl } from "../../../lib/links";
+import { useAddressedPanel } from "../../../lib/useAddressedPanel";
 import * as dataRetentionApi from "../api/dataRetentionApi";
 import type { CandidateRetention } from "../api/dataRetentionApi";
-import { cn } from "../../../lib/cn";
-import { STANDING_CLASSES, STANDING_CLOCKS, STANDING_LABELS } from "../../candidates/lib/consentStanding";
-import { NEVER, neverContactedNote, periodLabel, retentionNote, savedToast } from "../lib/dataRetention";
+import {
+  CONSENT_CLOCKS_NOTE,
+  NEVER,
+  dueSummary,
+  neverContactedNote,
+  peopleCount,
+  periodLabel,
+  retentionNote,
+  savedToast,
+  suppressionSummary,
+} from "../lib/dataRetention";
+import { DueForDeletionDrawer } from "./DueForDeletionDrawer";
+import { SettingsCard } from "./SettingsCard";
+import { SuppressionListDrawer } from "./SuppressionListDrawer";
 
-/** How long a candidate nobody is working with stays before they wait for review (`Settings.dc.html`, `data`). */
+/** `?list=due` or `?list=suppression`: which of the card's two lists is open in its drawer. */
+export const RETENTION_LIST_PARAM = "list";
+
+/**
+ * How long a candidate nobody is working with stays, and the two lists that follow from it
+ * (`SettingsDataRetention.dc.html`): who is due for deletion, and who may never be added again, each in a drawer.
+ */
 export function CandidateRetentionCard({ saved }: { saved: CandidateRetention }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [choice, setChoice] = useState<number | null>(saved.months);
+  const list = useAddressedPanel(RETENTION_LIST_PARAM);
 
+  const due = useQuery({
+    queryKey: dataRetentionApi.RETENTION_DUE_KEY,
+    queryFn: ({ signal }) => dataRetentionApi.getRetentionDue(signal),
+  });
+  const suppressions = useQuery({
+    queryKey: dataRetentionApi.SUPPRESSIONS_KEY,
+    queryFn: ({ signal }) => dataRetentionApi.getSuppressions(signal),
+  });
   const save = useMutation({
     mutationFn: () => dataRetentionApi.putCandidateRetention(choice),
     onSuccess: (next) => {
@@ -25,10 +52,25 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
     onError: (error) => toast.error(messageFor(error)),
   });
 
+  const dueTotal = saved.months !== null ? (due.data?.total ?? 0) : 0;
+
   return (
-    <section aria-label="Candidate retention" className="rounded-u-card border border-u-border bg-u-raised p-5">
-      <div className="text-body font-semibold text-u-text">Candidate retention</div>
-      <p className="mt-0.5 font-mono text-meta text-u-text3">How long a candidate stays once nobody is working with them.</p>
+    <SettingsCard
+      title="Candidate retention"
+      description="How long a candidate stays once nobody is working with them."
+      learnMoreHref={dataRetentionDocsUrl("candidate-retention")}
+      footerAction={
+        <Button
+          type="button"
+          size="md"
+          loading={save.isPending}
+          disabled={choice === saved.months}
+          onClick={() => save.mutate()}
+        >
+          Save changes
+        </Button>
+      }
+    >
       <label className="mt-3.5 flex flex-wrap items-center gap-2.5 text-note text-u-text2">
         <span>Keep candidates untouched for</span>
         <Select
@@ -45,56 +87,71 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
           ))}
           <option value={NEVER}>{periodLabel(null)}</option>
         </Select>
-        <span>after their last activity, once they're in no live position.</span>
       </label>
-      {saved.consentClocks && (
-        <div
-          role="group"
-          aria-label="Consent clocks"
-          className="mt-3.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-1.5"
-        >
-          <p className="py-1.5 text-note font-medium text-u-text2">
-            In consent mode each candidate is listed for review by their consent:
-          </p>
-          <ul className="divide-y divide-u-border">
-            {STANDING_CLOCKS.map((clock) => (
-              <li key={clock.tone} className="flex flex-wrap items-center gap-3 py-2">
-                <span
-                  className={cn(
-                    "type-tag inline-flex min-w-[180px] flex-none items-center gap-1.5 rounded-full px-2 py-0.5",
-                    STANDING_CLASSES[clock.tone],
-                  )}
-                >
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-                  {STANDING_LABELS[clock.tone]}
-                </span>
-                <span className="min-w-0 flex-1 font-mono text-meta text-u-text2">{clock.line}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="py-1.5 font-mono text-meta text-u-text3">
-            The longest clock wins. The period above applies only while you send notices without asking for consent.
-          </p>
-        </div>
-      )}
+      <p className="mt-2 font-mono text-meta text-u-text3">
+        {saved.consentClocks ? CONSENT_CLOCKS_NOTE : retentionNote(choice)}
+      </p>
       {saved.neverContactedMonths !== null && (
-        <p className="mt-2 font-mono text-meta text-u-text3">{neverContactedNote(saved.neverContactedMonths)}</p>
+        <p className="mt-0.5 font-mono text-meta text-u-text3">{neverContactedNote(saved.neverContactedMonths)}</p>
       )}
-      <div className="mt-3.5 flex gap-2.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-2.5 font-mono text-meta text-u-text2">
-        <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
-        <span>{retentionNote(choice)}</span>
+
+      <div className="mt-3.5 divide-y divide-u-border rounded-u-chip border border-u-border bg-u-surface">
+        <ListRow
+          title="Due for deletion"
+          summary={due.isError ? messageFor(due.error) : due.isSuccess ? dueSummary(saved.months, dueTotal) : null}
+          count={dueTotal > 0 ? peopleCount(dueTotal) : null}
+          action={
+            saved.months !== null && (
+              <Button variant="secondary" size="sm" onClick={() => list.open("due")}>
+                Review
+              </Button>
+            )
+          }
+        />
+        <ListRow
+          title="Suppression list"
+          summary={
+            suppressions.isError
+              ? messageFor(suppressions.error)
+              : suppressions.isSuccess
+                ? suppressionSummary(suppressions.data.length)
+                : null
+          }
+          action={
+            <Button variant="secondary" size="sm" onClick={() => list.open("suppression")}>
+              Manage
+            </Button>
+          }
+        />
       </div>
-      <div className="mt-4 flex justify-end">
-        <Button
-          type="button"
-          size="md"
-          loading={save.isPending}
-          disabled={choice === saved.months}
-          onClick={() => save.mutate()}
-        >
-          Save changes
-        </Button>
+
+      {list.value === "due" && <DueForDeletionDrawer savedMonths={saved.months} onClose={list.close} />}
+      {list.value === "suppression" && <SuppressionListDrawer onClose={list.close} />}
+    </SettingsCard>
+  );
+}
+
+function ListRow({
+  title,
+  summary,
+  count,
+  action,
+}: {
+  title: string;
+  summary: string | null;
+  count?: string | null;
+  action: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-note font-medium text-u-text">{title}</div>
+        <div className="mt-0.5 min-h-4 font-mono text-meta text-u-text3">{summary}</div>
       </div>
-    </section>
+      {count && (
+        <span className="rounded-u-control bg-u-signal-tint px-1.5 py-px font-mono text-eyebrow text-u-signal">{count}</span>
+      )}
+      {action}
+    </div>
   );
 }

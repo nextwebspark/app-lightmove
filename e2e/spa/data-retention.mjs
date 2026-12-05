@@ -104,6 +104,8 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 1000
 const page = await context.newPage();
 const shot = (name) => page.screenshot({ path: join(SHOTS, `data-retention-${name}.png`), fullPage: true });
 const dueTable = () => page.getByRole("table", { name: "Due for deletion" });
+const retentionCard = () => page.getByRole("region", { name: "Candidate retention" });
+const closeDrawer = (name) => page.getByRole("dialog", { name }).getByRole("button", { name: "Close" }).click();
 const toast = (text) => page.getByText(text, { exact: false }).first();
 
 try {
@@ -115,19 +117,21 @@ try {
     await page.goto(`${WEB}/settings/general`);
     await page.getByRole("link", { name: "Data & retention" }).first().click();
     await page.waitForURL(/\/settings\/data$/);
-    await dueTable().waitFor({ timeout: 15000 });
+    await retentionCard().getByText("1 person").waitFor({ timeout: 15000 });
     check("DR1.1", "the period opens on the deployment's 24 months",
       "24", await page.getByRole("combobox", { name: "Retention period" }).inputValue());
+    await retentionCard().getByRole("button", { name: "Review" }).click();
+    await dueTable().waitFor({ timeout: 15000 });
     await shot("due");
   });
 
   await step("DR1.2", "only the untouched person on no live position, unrestricted, is due", async () => {
     const names = await dueTable().getByRole("row").allInnerTexts();
-    const listed = names.slice(1).map((row) => row.split("\n")[0]).join(",");
+    const listed = names.map((row) => row.split("\n")[0]).join(",");
     check("DR1.2", "Tariq alone; Wael is on a live position and Rami restricted", "Tariq Mahmoud", listed);
-    const row = names[1] ?? "";
+    const row = names[0] ?? "";
     check("DR1.2b", "the row says employer, one archived position and no owner",
-      true, row.includes("Emaar Industries") && row.includes("1 · none live") && row.includes("Nobody"));
+      true, row.includes("Emaar Industries") && row.includes("1 position, none live") && row.includes("No owner"));
   });
 
   await step("DR1.3", "Keep takes them off the list for another period", async () => {
@@ -162,17 +166,20 @@ try {
   });
 
   await step("DR1.5", "Never delete turns retention off", async () => {
+    await closeDrawer("Due for deletion");
     await page.getByRole("combobox", { name: "Retention period" }).selectOption("never");
-    await page.getByText("Retention is off: candidates are kept until someone deletes them").waitFor();
-    await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByText("Retention is off: candidates stay until someone deletes them.").waitFor();
+    await retentionCard().getByRole("button", { name: "Save changes" }).click();
     await toast("Retention turned off").waitFor({ timeout: 10000 });
-    await page.getByText("Retention is off, so nobody becomes due. Choose a period above to start reviewing.").waitFor();
+    await retentionCard().getByText("Retention is off, so nobody becomes due.").waitFor();
+    check("DR1.5b", "nothing left to review", 0, await retentionCard().getByRole("button", { name: "Review" }).count());
     check("DR1.5", "the choice is stored as never", "|", sql(
       `SELECT coalesce(candidate_retention_months::text, '') || '|' FROM app_lm_workspace_retention WHERE workspace_id = '${WORKSPACE}'`));
   });
 
   console.log("\n\x1b[1;36m== DR2  the suppression list\x1b[0m");
   await step("DR2.1", "an admin adds a profile, refused first for a company page", async () => {
+    await retentionCard().getByRole("button", { name: "Manage" }).click();
     await page.getByRole("button", { name: "Add to suppression list" }).click();
     const dialog = page.getByRole("dialog", { name: "Add to suppression list" });
     await dialog.getByPlaceholder("linkedin.com/in/…").fill("linkedin.com/company/acme");
@@ -207,7 +214,7 @@ try {
 
   await step("DR3.1", "the page fits a phone", async () => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.reload();
+    await page.goto(`${WEB}/settings/data`);
     await page.getByText("Candidate retention").first().waitFor();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check("DR3.1", "nothing pushes the page sideways", true, overflow <= 0);

@@ -11,14 +11,15 @@ const HTTPS_LINK = /^https:\/\/\S+\.\S+/i;
 const VERSION_MAX = 32;
 
 /**
- * Candidate privacy's Notice versions (#1474, `SettingsDataRetention.dc.html`): every version of the firm's notice it
- * published, how many people were last told under an older one, and Publish a new version. Every telling and every
- * consent answer records the version in force, so a version name is never reused.
+ * Candidate privacy's Notice versions (#1474, `SettingsDataRetention.dc.html`): the current version of the firm's
+ * notice, the rest behind History, how many people were last told under an older one, and Publish a new version. Every
+ * telling and every consent answer records the version in force, so a version name is never reused.
  */
 export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [publishing, setPublishing] = useState(false);
+  const [showingHistory, setShowingHistory] = useState(false);
   const [version, setVersion] = useState("");
   const [noticeUrl, setNoticeUrl] = useState(defaultUrl);
   const [error, setError] = useState<string | null>(null);
@@ -45,29 +46,44 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
 
   const invalid = !version.trim() || version.trim().length > VERSION_MAX || !HTTPS_LINK.test(noticeUrl.trim());
   const list = versions.data?.versions ?? [];
+  const current = list.find((entry) => entry.current) ?? null;
   const older = versions.data?.toldUnderOlder ?? 0;
 
   return (
-    <div className="mb-3.5" role="group" aria-label="Notice versions">
-      <div className="mb-1.5 text-note font-medium text-u-text2">Notice versions</div>
-      {versions.isError ? (
-        <p className="text-note text-u-text3">{messageFor(versions.error)}</p>
-      ) : versions.isSuccess && list.length === 0 ? (
-        <p className="text-note text-u-text3">
-          No version published yet. Tellings and consents are recorded without one until you publish the first.
-        </p>
-      ) : (
-        <ul className="divide-y divide-u-border rounded-u-chip border border-u-border bg-u-surface px-3">
+    <div className="mb-4" role="group" aria-label="Notice versions">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-note font-medium text-u-text2">Notice version</span>
+        {versions.isError ? (
+          <span className="text-note text-u-text3">{messageFor(versions.error)}</span>
+        ) : current ? (
+          <>
+            <VersionTag version={current.version} current />
+            <span className="font-mono text-meta text-u-text3">Current · published {formatInstantDate(current.publishedAt)}</span>
+            {list.length > 1 && (
+              <button
+                type="button"
+                aria-expanded={showingHistory}
+                onClick={() => setShowingHistory((shown) => !shown)}
+                className="text-meta font-medium text-u-accent hover:underline"
+              >
+                {showingHistory ? "Hide history" : `History (${list.length})`}
+              </button>
+            )}
+          </>
+        ) : versions.isSuccess ? (
+          <span className="font-mono text-meta text-u-text3">None published yet</span>
+        ) : null}
+        {!publishing && (
+          <Button variant="secondary" size="sm" className="ms-auto" onClick={() => setPublishing(true)}>
+            Publish a new version
+          </Button>
+        )}
+      </div>
+      {showingHistory && (
+        <ul className="mt-2 divide-y divide-u-border rounded-u-chip border border-u-border bg-u-surface px-3">
           {list.map((entry) => (
             <li key={entry.version} className="flex flex-wrap items-center gap-2 py-2">
-              <span
-                className={cn(
-                  "type-tag rounded px-1.5 py-0.5",
-                  entry.current ? "bg-u-direct-tint text-u-direct" : "bg-u-border text-u-text3",
-                )}
-              >
-                {entry.version}
-              </span>
+              <VersionTag version={entry.version} current={entry.current} />
               <span className="min-w-0 flex-1 font-mono text-meta text-u-text3">
                 {entry.current ? "Current" : "Replaced"} · published {formatInstantDate(entry.publishedAt)}
                 {entry.publishedByName ? ` by ${entry.publishedByName}` : ""}
@@ -78,38 +94,37 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       )}
       {older > 0 && (
         <p className="mt-1.5 font-mono text-meta text-u-text3">
-          {older === 1
-            ? "1 person was last told under an older version, or before the first."
-            : `${older} people were last told under an older version, or before the first.`}{" "}
-          Find them in Candidates → Show → On an older notice.
+          {older === 1 ? "1 person was" : `${older} people were`} told under an older version: Candidates → Show → On
+          an older notice.
         </p>
       )}
-      {publishing ? (
+      {publishing && (
         <div className="mt-2 rounded-u-chip border border-u-border bg-u-surface p-3">
           <FormError message={error} />
-          <Field label="Version" hint="A name you will recognise, up to 32 characters. It cannot be reused.">
-            <Input
-              value={version}
-              maxLength={VERSION_MAX}
-              placeholder="2026-12"
-              onChange={(event) => {
-                setVersion(event.target.value);
-                setError(null);
-              }}
-            />
-          </Field>
-          <Field label="Link to this version">
-            <Input
-              type="url"
-              value={noticeUrl}
-              maxLength={2048}
-              placeholder="https://yourfirm.com/privacy"
-              onChange={(event) => setNoticeUrl(event.target.value)}
-            />
-          </Field>
+          <div className="grid gap-x-3 md:grid-cols-2">
+            <Field label="Version">
+              <Input
+                value={version}
+                maxLength={VERSION_MAX}
+                placeholder="2026-12"
+                onChange={(event) => {
+                  setVersion(event.target.value);
+                  setError(null);
+                }}
+              />
+            </Field>
+            <Field label="Link to this version">
+              <Input
+                type="url"
+                value={noticeUrl}
+                maxLength={2048}
+                placeholder="https://yourfirm.com/privacy"
+                onChange={(event) => setNoticeUrl(event.target.value)}
+              />
+            </Field>
+          </div>
           <p className="mb-3 font-mono text-meta text-u-text3">
-            From now on every notice, outreach email and consent records this version. People told before keep the
-            version they saw.
+            A name can't be reused. People told before keep the version they saw.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" size="sm" onClick={() => setPublishing(false)}>
@@ -120,11 +135,20 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
             </Button>
           </div>
         </div>
-      ) : (
-        <Button variant="secondary" size="sm" className="mt-2" onClick={() => setPublishing(true)}>
-          Publish a new version
-        </Button>
       )}
     </div>
+  );
+}
+
+function VersionTag({ version, current }: { version: string; current: boolean }) {
+  return (
+    <span
+      className={cn(
+        "type-tag rounded px-1.5 py-0.5",
+        current ? "bg-u-direct-tint text-u-direct" : "bg-u-border text-u-text3",
+      )}
+    >
+      {version}
+    </span>
   );
 }
