@@ -1,8 +1,10 @@
 package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.model.TranscriptOnFile;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -17,4 +19,7 @@ public interface MeetingTranscriptLookup {
      */
     List<TranscriptOnFile> transcriptsOf(UUID workspaceId, UUID projectId, UUID personId,
                                          Collection<UUID> liveNoteIds);
+
+    /** When a transcript of one of the position's calls with the person last arrived or changed; empty with none. */
+    Optional<Instant> lastTranscribedAt(UUID workspaceId, UUID projectId, UUID personId);
 }

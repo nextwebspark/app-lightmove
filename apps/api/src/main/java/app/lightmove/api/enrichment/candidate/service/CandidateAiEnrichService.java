@@ -4,6 +4,7 @@ import app.lightmove.api.billing.usage.constant.UsageKind;
 import app.lightmove.api.billing.usage.model.MeteredUse;
 import app.lightmove.api.billing.usage.service.FairUseGuard;
 import app.lightmove.api.billing.usage.service.UsageRecorder;
+import app.lightmove.api.candidate.constant.AiDraftAvailability;
 import app.lightmove.api.candidate.constant.AiRunScope;
 import app.lightmove.api.candidate.constant.BackgroundField;
 import app.lightmove.api.candidate.dto.CandidateResponse;
@@ -83,8 +84,12 @@ public class CandidateAiEnrichService {
         if (brief.competencies().competencies().isEmpty()) {
             throw ApiException.of(ErrorCode.CANDIDATE_ASSESSMENT_NO_CRITERIA);
         }
-        if (!scorecards.hasOpenFor(workspaceId, projectId, candidateId)) {
+        AiDraftAvailability availability = scorecards.aiDraftAvailabilityOf(workspaceId, projectId, candidateId);
+        if (availability == AiDraftAvailability.NOTHING_LEFT) {
             throw ApiException.of(ErrorCode.CANDIDATE_ASSESSMENT_NOTHING_OPEN);
+        }
+        if (availability == AiDraftAvailability.NOTHING_NEW) {
+            throw ApiException.of(ErrorCode.CANDIDATE_ASSESSMENT_NOTHING_NEW);
         }
         llmBudget.require(LlmBudget.CANDIDATE_AI_ASSESSMENT, userId);
         fairUse.check(workspaceId, userId, UsageKind.AI_ENRICH, 1);

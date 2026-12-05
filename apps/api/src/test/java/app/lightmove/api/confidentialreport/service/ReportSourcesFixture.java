@@ -70,7 +70,7 @@ final class ReportSourcesFixture {
                 new CandidateContactsDto(emails, phones, null, null, null), UUID.randomUUID(), false, null, null,
                 false, null, null, false, null, null);
         CandidateScorecardResponse assessment = new CandidateScorecardResponse(assessmentStatus, 1L, 0, scored, 4,
-                List.of(), List.of(), assessed, List.of(), Map.of(), null, null, null, null, null);
+                List.of(), List.of(), assessed, List.of(), Map.of(), null, null, null, null, null, "open");
         return new ReportSources(candidate, citizenship, new ReportPosition("Chief Financial Officer", "Business unit",
                 "Group Finance"), cv, assessment, calls, "", "", aiAllowed);
     }

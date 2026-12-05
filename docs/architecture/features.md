@@ -217,8 +217,9 @@ holds (Assessment and Outreach). **Assessment** (V135) is the
 consultant's own scorecard against the brief's competencies: 0–10 or unscored (an open question, never a zero) per
 competency, out of 100 by each panel's `technical_share` (`ScorecardScoring`, mirrored live by
 `lib/scorecardScoring.ts`) in whole points — a panel's share apportioned over its criteria so the maxima add up to it,
-each row's points rounded and a panel the sum of its rows, as the Ranking chapter shows them (#1469) — plus evidence and a five-section report, saved from the footer as a draft or **Mark
-reviewed & submit**. A score snapshots its criterion and is matched on panel + name, so one the brief drops is kept,
+each row's points rounded and a panel the sum of its rows, as the Ranking chapter shows them (#1469) — plus evidence and a five-section report, saved from the footer as a draft or by **Submit
+assessment** (a confirm over the totals; once submitted and unchanged the footer names who reviewed it and offers no
+button, and a resubmit changing nothing writes nothing — no second activity line or audit event). A score snapshots its criterion and is matched on panel + name, so one the brief drops is kept,
 uncounted. A stale save is `CANDIDATE_ASSESSMENT_STALE`; it is staff-only (`WORK_EXECUTE`, never on `CandidateResponse`).
 **Assess with AI** (V136, `POST …/candidates/{id}/assessment/ai`, answered while the consultant waits) drafts it:
 `CandidateScorecardDrafter` sends the `CandidateDossier`, the person's notes and documents (below) and the brief's
@@ -240,17 +241,21 @@ insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier d
 confirmed, changed or scored, nor one whose AI draft a person cleared (`ai_declined`, V265: a cleared key stays out of
 every later draft and is no gap for "nothing left to draft", though a person may still score or write it); a mark never
 enters `ai_drafted`, there being no AI value to confirm.
-**Every AI score is confirmed by a person** (counsel C5, #1469 part 2): each criterion and section still in `ai_drafted`
-wears **AI draft** and its own **Confirm** (`POST …/assessment/confirm`, `{version, key}`, `WORK_EXECUTE`), which adopts
-it as drafted with its sources; an edit takes a value out of `ai_drafted` as changed, emptying it as cleared, and drops
-its sources (they are the server's: a save naming any is refused, and a value saved as it was keeps them).
-**Mark reviewed & submit** adopts nothing: it is refused while any draft is left (`ASSESSMENT_UNCONFIRMED_SCORES`), and
-the footer says how many and offers Next to confirm. Every decision — kept, changed, cleared, and a criterion the AI
+**Every AI score is decided by a person** (counsel C5, #1469 part 2): each criterion and section still in `ai_drafted`
+wears **AI draft**, and **Review AI drafts** (`AssessmentReviewDialog`, opened when Assess with AI answers, from the
+tab's banner and from the footer's one primary button while any is left) lists them all — Technical, Behavioural,
+Assessment report, No longer in the brief (Keep only) — each kept, changed or cleared (K / C / X), and writes them in
+one save: `SaveScorecardRequest.keep` names the drafts adopted as they stand with their sources, an edit takes a value
+out of `ai_drafted` as changed, emptying it as cleared, and drops its sources (they are the server's: a save naming any
+is refused, and a value saved as it was keeps them). Nothing is written until the dialog saves, and Save & submit is
+offered once every draft is decided. `POST …/assessment/confirm` (`{version, key}`) still adopts one draft for any other
+caller. A submit adopts nothing it does not name: it is refused while any draft is left
+(`ASSESSMENT_UNCONFIRMED_SCORES`). Every decision — kept, changed, cleared, and a criterion the AI
 found no evidence for that a person scored — is a row of `app_lm_candidate_assessment_ai_decision` (V265,
 `AssessmentAiDecisions`), written in the transaction that adopted it with the AI's score, text and sources and the
 prompt version that drafted it (`ai_draft_origins` on the scorecard, kept per key from `askAttributed`); kept or changed
 is counted against that version (`PromptOutcomes`, so the console shows the assessment draft's kept share). The tab
-badges each item Confirmed / Edited / Cleared / Scored by whom and when from those rows, and draws the **AI decisions**
+names each item Kept / Edited / Cleared / Scored by whom and when from those rows, inside the item, and draws the **AI decisions**
 log under both views (`GET …/assessment/ai-decisions`, newest first, `decidedByName` named at read time) — staff-only.
 The one thing a client seat learns of any of it is `ReportResponse.aiAssisted`, the report's and its dashboards'
 footer line "AI-assisted" once a person has decided on an AI draft on the position. Words applied to Motivation from a
@@ -636,7 +641,11 @@ workspace's AI-enrich on capture is off (`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays 
 years or seniority is empty) and **Assess with AI**. Each press is
 its own `LlmBudget` meter and one `AI_ENRICH` fair-use unit, recorded only once its answer is on file; a model that
 answers nothing usable — an empty draft included — is `AI_UNAVAILABLE`, charging nothing, Assess with AI with every
-score and section already a consultant's is `CANDIDATE_ASSESSMENT_NOTHING_OPEN` before anything is spent, and a
+score and section already a consultant's is `CANDIDATE_ASSESSMENT_NOTHING_OPEN` before anything is spent — and, once
+the AI has read the executive, `CANDIDATE_ASSESSMENT_NOTHING_NEW` until a note this position reads, a document or a
+call's transcript is filed after `ai_drafted_at` (`CandidateMaterialService.lastFiledAt`; the scorecard's `aiDrafting`,
+`open` / `nothing_left` / `nothing_new`, is the same reading, so the button is disabled with the reason rather than
+pressed for nothing; an edited note counts, a criterion added to the brief alone does not) — and a
 prompt the injection guard stops is `VALIDATION_FAILED` naming the words on file (`AiRefusals`), never "try again".
 The old panel-level assessment and its header button are gone (V79's `ai_assessment` and V80's
 `ai_enrich_failed_at` frozen, unmapped). The background call (`CandidateAiEnricher`) always proposes its
