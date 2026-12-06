@@ -1185,12 +1185,12 @@ export const settingsWording = defineWording(
       text: "Claude, ChatGPT and other AI apps that read Uncava over MCP. Each one asked you first, reads only what you ticked, and never changes anything.",
     },
     "settingsAiAppsPage.noAiAppsConnected": {
-      kind: "description",
+      kind: "empty-state",
       area: "Settings AI apps page",
       text: "No AI apps connected",
     },
     "settingsAiAppsPage.youHaventConnectedAnAi": {
-      kind: "description",
+      kind: "empty-state",
       area: "Settings AI apps page",
       text: "You haven't connected an AI app",
     },
@@ -1401,8 +1401,16 @@ export const settingsWording = defineWording(
       area: "Settings notifications page",
       text: "When outreach needs a person, Uncava files a task for whoever started the sequence.",
     },
-    "settingsProfilePage.profilePhotoSavedToast": { kind: "toast", area: "Settings profile page", text: "Profile photo saved" },
-    "settingsProfilePage.profilePhotoRemovedToast": { kind: "toast", area: "Settings profile page", text: "Profile photo removed" },
+    "settingsProfilePage.profilePhotoSavedToast": {
+      kind: "toast",
+      area: "Settings profile page",
+      text: "Profile photo saved",
+    },
+    "settingsProfilePage.profilePhotoRemovedToast": {
+      kind: "toast",
+      area: "Settings profile page",
+      text: "Profile photo removed",
+    },
     "settingsProfilePage.profileSavedToast": { kind: "toast", area: "Settings profile page", text: "Profile saved" },
     "settingsProfilePage.couldNotRemoveYourPhotoToast": {
       kind: "toast",

@@ -3616,14 +3616,14 @@
       "key": "settings.settingsAiAppsPage.noAiAppsConnected",
       "page": "Settings",
       "area": "Settings AI apps page",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No AI apps connected"
     },
     {
       "key": "settings.settingsAiAppsPage.youHaventConnectedAnAi",
       "page": "Settings",
       "area": "Settings AI apps page",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "You haven't connected an AI app"
     },
     {
