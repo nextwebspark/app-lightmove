@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The App shell screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const appShellWording = defineWording(
   "appShell",
   { page: "App shell" },

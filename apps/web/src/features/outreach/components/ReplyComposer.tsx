@@ -745,7 +745,7 @@ function SchedulePicker({
     : at.getTime() <= now.getTime()
       ? outreachWording.text("replyComposer.pickATimeStillAhead")
       : at.getTime() > horizon
-        ? outreachWording.text("replyComposer.pickATimeWithinThe")
+        ? outreachWording.text("replyComposer.pickATimeWithinSixtyDays")
         : null;
 
   return (

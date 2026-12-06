@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Connect an app screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const connectAppWording = defineWording(
   "connectApp",
   { page: "Connect an app" },

@@ -1,5 +1,9 @@
 package app.lightmove.api.confidentialreport.constant;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.SequencedMap;
+
 /**
  * Every label and line of a confidential report a super admin may reword in Platform → Wording, with the text this
  * release ships; {@code wording/report.catalogue.json} is written from it. A label {@code inStandardTemplate} is a
@@ -102,19 +106,28 @@ public enum ReportLabel {
         return maxLength;
     }
 
-    /** The label of a candidate's detail row. */
+    /** A candidate's detail rows, in the order a report lists them, each with its label. */
+    public static final SequencedMap<DraftFieldKey, ReportLabel> DETAIL_ROWS = detailRows();
+
     public static ReportLabel detailOf(DraftFieldKey field) {
-        return switch (field) {
-            case CURRENT_ROLE -> DETAIL_CURRENT_ROLE;
-            case LOCATION -> DETAIL_LOCATION;
-            case NATIONALITY -> DETAIL_NATIONALITY;
-            case LANGUAGES -> DETAIL_LANGUAGES;
-            case CONTACT -> DETAIL_CONTACT;
-            case NOTICE_PERIOD -> DETAIL_NOTICE_PERIOD;
-            case AVAILABLE_FROM -> DETAIL_AVAILABLE_FROM;
-            case MOBILITY -> DETAIL_MOBILITY;
-            default -> throw new IllegalArgumentException(field + " is not a candidate's detail row");
-        };
+        ReportLabel label = DETAIL_ROWS.get(field);
+        if (label == null) {
+            throw new IllegalArgumentException(field + " is not a candidate's detail row");
+        }
+        return label;
+    }
+
+    private static SequencedMap<DraftFieldKey, ReportLabel> detailRows() {
+        SequencedMap<DraftFieldKey, ReportLabel> rows = new LinkedHashMap<>();
+        rows.put(DraftFieldKey.CURRENT_ROLE, DETAIL_CURRENT_ROLE);
+        rows.put(DraftFieldKey.LOCATION, DETAIL_LOCATION);
+        rows.put(DraftFieldKey.NATIONALITY, DETAIL_NATIONALITY);
+        rows.put(DraftFieldKey.LANGUAGES, DETAIL_LANGUAGES);
+        rows.put(DraftFieldKey.CONTACT, DETAIL_CONTACT);
+        rows.put(DraftFieldKey.NOTICE_PERIOD, DETAIL_NOTICE_PERIOD);
+        rows.put(DraftFieldKey.AVAILABLE_FROM, DETAIL_AVAILABLE_FROM);
+        rows.put(DraftFieldKey.MOBILITY, DETAIL_MOBILITY);
+        return Collections.unmodifiableSequencedMap(rows);
     }
 
     /** A label drawn in a table cell or a heading is kept short: a long one would break every report's layout. */

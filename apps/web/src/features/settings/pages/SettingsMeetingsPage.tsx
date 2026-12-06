@@ -57,7 +57,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
   const capNumber = Number(cap);
   const capProblem =
     !Number.isInteger(capNumber) || capNumber < 1 || capNumber > saved.maxDailyEmailCap
-      ? settingsWording.text("settingsMeetingsPage.chooseALimitFromTo", { maxDailyEmailCap: saved.maxDailyEmailCap })
+      ? settingsWording.text("settingsMeetingsPage.chooseALimitFromOneTo", { maxDailyEmailCap: saved.maxDailyEmailCap })
       : null;
   const approachDaysNumber = Number(approachDays);
   const approachProblem =
@@ -65,7 +65,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
     !Number.isInteger(approachDaysNumber) ||
     approachDaysNumber < 0 ||
     approachDaysNumber > MAX_APPROACH_DAYS
-      ? settingsWording.text("settingsMeetingsPage.chooseFromToDays", { maxApproachDays: MAX_APPROACH_DAYS })
+      ? settingsWording.text("settingsMeetingsPage.chooseFromZeroToMaxDays", { maxApproachDays: MAX_APPROACH_DAYS })
       : null;
 
   const save = useMutation({

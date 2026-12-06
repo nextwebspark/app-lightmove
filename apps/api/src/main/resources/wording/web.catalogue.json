@@ -547,7 +547,7 @@
       "text": "Allowances not fully quantified — give every benefit a figure."
     },
     {
-      "key": "brief.steps.behaviouralWeightsTotalNot",
+      "key": "brief.steps.behaviouralWeightsTotalNotHundred",
       "page": "Position brief",
       "area": "Steps",
       "kind": "description",
@@ -582,7 +582,7 @@
       "text": "No location yet — name the city or the country."
     },
     {
-      "key": "brief.steps.technicalWeightsTotalNot",
+      "key": "brief.steps.technicalWeightsTotalNotHundred",
       "page": "Position brief",
       "area": "Steps",
       "kind": "description",
@@ -1023,7 +1023,7 @@
       "text": "Nothing is saved until you save."
     },
     {
-      "key": "candidates.assessmentReviewDialog.scoredWhileCitingSourcesA",
+      "key": "candidates.assessmentReviewDialog.scoredZeroWhileCitingSources",
       "page": "Candidates",
       "area": "Assessment review dialog",
       "kind": "description",
@@ -1128,7 +1128,7 @@
       "text": "Save or discard your changes before the AI drafts"
     },
     {
-      "key": "candidates.assessmentTab.scoresOutOfCriteriaScored",
+      "key": "candidates.assessmentTab.scoresOutOfTenCriteriaScored",
       "page": "Candidates",
       "area": "Assessment tab",
       "kind": "description",
@@ -4117,7 +4117,7 @@
       "text": "Only the chart types that fit this data can be picked."
     },
     {
-      "key": "dashboards.dashboardChart.fewerThanRecorded",
+      "key": "dashboards.dashboardChart.fewerThanThreeRecorded",
       "page": "Dashboards",
       "area": "Dashboard chart",
       "kind": "description",
@@ -6497,6 +6497,13 @@
       "text": "Some drafts were written against wording that has since changed. Open them, check them and save them again."
     },
     {
+      "key": "errors.WORDING_DRAFTS_CHANGE_NOTHING",
+      "page": "Errors",
+      "area": "WORDING_DRAFTS_CHANGE_NOTHING",
+      "kind": "error",
+      "text": "These drafts already say what serves now. Discard them, or change one first."
+    },
+    {
       "key": "errors.WORDING_FORBIDDEN_WORD",
       "page": "Errors",
       "area": "WORDING_FORBIDDEN_WORD",
@@ -6516,6 +6523,13 @@
       "area": "WORDING_PLACEHOLDERS_CHANGED",
       "kind": "error",
       "text": "Keep the words in braces exactly as written."
+    },
+    {
+      "key": "errors.WORDING_RELEASE_BREAKS_RULES",
+      "page": "Errors",
+      "area": "WORDING_RELEASE_BREAKS_RULES",
+      "kind": "error",
+      "text": "That release has wording the rules no longer allow. Publish a release that fixes it instead of putting it live."
     },
     {
       "key": "errors.WORKSPACE_EXPORT_RUNNING",
@@ -7271,7 +7285,7 @@
       "page": "Outreach",
       "area": "Composer attachments",
       "kind": "error",
-      "text": "These files come to {bytes}. Keep them to {bytes2} together."
+      "text": "These files come to {totalSize}. Keep them to {limit} together."
     },
     {
       "key": "outreach.conversationEventCard.scheduledEmailCancelledToast",
@@ -7330,7 +7344,7 @@
       "text": "Nothing to do."
     },
     {
-      "key": "outreach.conversationListPane.onlyTheFirstAreListed",
+      "key": "outreach.conversationListPane.onlyTheFirstFiveHundredAreListed",
       "page": "Outreach",
       "area": "Conversation list pane",
       "kind": "description",
@@ -8149,7 +8163,7 @@
       "text": "Pick a time still ahead"
     },
     {
-      "key": "outreach.replyComposer.pickATimeWithinThe",
+      "key": "outreach.replyComposer.pickATimeWithinSixtyDays",
       "page": "Outreach",
       "area": "Reply composer",
       "kind": "error",
@@ -8671,14 +8685,14 @@
       "page": "Platform",
       "area": "Wording",
       "kind": "dialog",
-      "text": "Every text goes back to how release {version} left it, for every workspace within seconds. Drafts are kept, and release {live} can be put live again."
+      "text": "Every text goes back to how release {version} left it: a page opened from now on at once, a tab already open within five minutes or when it is next shown. Drafts are kept, and release {live} can be put live again."
     },
     {
       "key": "platform.wording.moved",
       "page": "Platform",
       "area": "Wording",
       "kind": "toast",
-      "text": "Release {version} is live. Every workspace has it within seconds."
+      "text": "Release {version} is live. New pages show it now; open tabs pick it up within five minutes."
     },
     {
       "key": "platform.wording.noMatch",
@@ -8720,14 +8734,14 @@
       "page": "Platform",
       "area": "Wording",
       "kind": "dialog",
-      "text": "Every workspace has the new wording within seconds; a screen already open picks it up within five minutes. Release {version} can be put back at any time."
+      "text": "A page opened from now on shows the new wording; a tab already open picks it up within five minutes, or when it is next shown, and draws it on its next view. Emails and reports use it from the next one sent. Release {version} can be put back at any time."
     },
     {
       "key": "platform.wording.published",
       "page": "Platform",
       "area": "Wording",
       "kind": "toast",
-      "text": "Release {version} published. Every workspace has it within seconds."
+      "text": "Release {version} published. New pages show it now; open tabs pick it up within five minutes."
     },
     {
       "key": "platform.wording.readFailed",
@@ -9427,7 +9441,7 @@
       "page": "Reports",
       "area": "Market slice drawer",
       "kind": "description",
-      "text": "{sector} · {level} is in scope but has not produced an executive. Worth a targeted pass on {sector2} companies at this level before assuming the market is genuinely empty here."
+      "text": "{sector} · {level} is in scope but has not produced an executive. Worth a targeted pass on {sectorLower} companies at this level before assuming the market is genuinely empty here."
     },
     {
       "key": "reports.progressSection.everyCompanyAlreadyHasAnExecutive",
@@ -9892,7 +9906,7 @@
       "text": "Enter an email address"
     },
     {
-      "key": "settings.candidatePrivacyCard.enterToDays",
+      "key": "settings.candidatePrivacyCard.enterZeroToNinetyDays",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "error",
@@ -10487,7 +10501,7 @@
       "text": "Enter your directory's tenant ID"
     },
     {
-      "key": "settings.ownAppSchema.entraSecretsLastMonthsAt",
+      "key": "settings.ownAppSchema.entraSecretsLastTwentyFourMonths",
       "page": "Settings",
       "area": "Own app schema",
       "kind": "error",
@@ -10879,25 +10893,11 @@
       "text": "Recovery codes copied"
     },
     {
-      "key": "settings.renewalEmailBlock.alwaysAddedTheChooseYour",
-      "page": "Settings",
-      "area": "Renewal email block",
-      "kind": "description",
-      "text": "Always added: the Choose your answer button, how we use AI, your privacy notice and their rights, and the footer naming {firmName}."
-    },
-    {
       "key": "settings.renewalEmailBlock.backToUncavasWording",
       "page": "Settings",
       "area": "Renewal email block",
       "kind": "toast",
       "text": "Back to Uncava's wording"
-    },
-    {
-      "key": "settings.renewalEmailBlock.fromViaUncava",
-      "page": "Settings",
-      "area": "Renewal email block",
-      "kind": "description",
-      "text": "From: {firmName} via Uncava"
     },
     {
       "key": "settings.renewalEmailBlock.notAVariableUseOne",
@@ -11180,7 +11180,7 @@
       "text": "Availability saved"
     },
     {
-      "key": "settings.settingsAvailabilityPage.chooseALimitFromTo",
+      "key": "settings.settingsAvailabilityPage.chooseALimitFromOneTo",
       "page": "Settings",
       "area": "Settings availability page",
       "kind": "error",
@@ -11334,14 +11334,14 @@
       "text": "Booking links offer times inside these hours, in each consultant's own time zone. Calendars still decide who is free, and anyone using Outlook follows their Outlook working hours."
     },
     {
-      "key": "settings.settingsMeetingsPage.chooseALimitFromTo",
+      "key": "settings.settingsMeetingsPage.chooseALimitFromOneTo",
       "page": "Settings",
       "area": "Settings meetings page",
       "kind": "error",
       "text": "Choose a limit from 1 to {maxDailyEmailCap}."
     },
     {
-      "key": "settings.settingsMeetingsPage.chooseFromToDays",
+      "key": "settings.settingsMeetingsPage.chooseFromZeroToMaxDays",
       "page": "Settings",
       "area": "Settings meetings page",
       "kind": "error",
@@ -12143,7 +12143,7 @@
       "page": "Sign-in",
       "area": "Accept invite page",
       "kind": "description",
-      "text": "This invitation is for {email}, but you are signed in as {email2}. Sign out, then sign in as {email} — with Google or LinkedIn, choose that account."
+      "text": "This invitation is for {invitedEmail}, but you are signed in as {signedInEmail}. Sign out, then sign in as {invitedEmail} — with Google or LinkedIn, choose that account."
     },
     {
       "key": "signIn.acceptInvitePage.thisLinkIsMissingIts",
@@ -12153,7 +12153,7 @@
       "text": "This link is missing its token."
     },
     {
-      "key": "signIn.acceptInvitePage.useAtLeastCharactersWith",
+      "key": "signIn.acceptInvitePage.useAtLeastEightCharacters",
       "page": "Sign-in",
       "area": "Accept invite page",
       "kind": "help",
@@ -12258,7 +12258,7 @@
       "text": "Reset links work once and expire after 30 minutes. Request a fresh one — it only takes a moment."
     },
     {
-      "key": "signIn.resetPasswordPage.useAtLeastCharactersWith",
+      "key": "signIn.resetPasswordPage.useAtLeastEightCharacters",
       "page": "Sign-in",
       "area": "Reset password page",
       "kind": "description",
@@ -12272,14 +12272,14 @@
       "text": "You’ll be signed in as soon as it’s set."
     },
     {
-      "key": "signIn.signupPage.stepOfYourDetails",
+      "key": "signIn.signupPage.stepOneYourDetails",
       "page": "Sign-in",
       "area": "Signup page",
       "kind": "description",
       "text": "Step 1 of 3 · your details"
     },
     {
-      "key": "signIn.signupPage.useAtLeastCharactersWith",
+      "key": "signIn.signupPage.useAtLeastEightCharacters",
       "page": "Sign-in",
       "area": "Signup page",
       "kind": "help",
@@ -12300,7 +12300,7 @@
       "text": "Sent to {email} — it can take a minute. Check spam and promotions."
     },
     {
-      "key": "signIn.signupVerifyStepPage.stepOfCheckYourInbox",
+      "key": "signIn.signupVerifyStepPage.stepTwoCheckYourInbox",
       "page": "Sign-in",
       "area": "Signup verify step page",
       "kind": "description",
@@ -12342,7 +12342,7 @@
       "text": "Enter one of the recovery codes you saved. Each works once."
     },
     {
-      "key": "signIn.twoFactorChallengePage.enterTheDigitCodeFrom",
+      "key": "signIn.twoFactorChallengePage.enterTheSixDigitCode",
       "page": "Sign-in",
       "area": "Two factor challenge page",
       "kind": "description",
@@ -12409,7 +12409,7 @@
       "page": "Sign-in",
       "area": "Workspace move notice",
       "kind": "toast",
-      "text": "You no longer have access to {name} — you're now in {name2}."
+      "text": "You no longer have access to {leftWorkspace} — you're now in {currentWorkspace}."
     },
     {
       "key": "signIn.workspaceMoveNotice.youNoLongerHaveAccessToThatWorkspace",
@@ -12426,14 +12426,14 @@
       "text": "You're now in {name}."
     },
     {
-      "key": "signIn.workspaceStepPage.stepOfThisBecomesYour",
+      "key": "signIn.workspaceStepPage.stepThreeThisBecomesYour",
       "page": "Sign-in",
       "area": "Workspace step page",
       "kind": "description",
       "text": "Step 3 of 3 · this becomes your workspace"
     },
     {
-      "key": "signIn.workspaceStepPage.stepOfUpdateYourWorkspace",
+      "key": "signIn.workspaceStepPage.stepThreeUpdateYourWorkspace",
       "page": "Sign-in",
       "area": "Workspace step page",
       "kind": "description",
@@ -13224,7 +13224,7 @@
       "text": "No competencies yet."
     },
     {
-      "key": "templates.competencyPanel.weightedMustTotal",
+      "key": "templates.competencyPanel.weightedMustTotalHundred",
       "page": "Templates",
       "area": "Competency panel",
       "kind": "description",
@@ -13420,14 +13420,14 @@
       "text": "Saved — live for every workspace without its own copy"
     },
     {
-      "key": "templates.templateEditorPage.seedsStepSOrgChart",
+      "key": "templates.templateEditorPage.seedsStepThreesOrgChart",
       "page": "Templates",
       "area": "Template editor page",
       "kind": "description",
       "text": "Seeds step 3's org chart: the seat above the role, and the seats beneath it"
     },
     {
-      "key": "templates.templateEditorPage.stepOfTheBriefRole",
+      "key": "templates.templateEditorPage.stepOneOfTheBrief",
       "page": "Templates",
       "area": "Template editor page",
       "kind": "description",
@@ -13910,7 +13910,7 @@
       "text": "Sent again. It appears here within a minute."
     },
     {
-      "key": "webhooks.webhookDeliveriesDialog.theLastDays",
+      "key": "webhooks.webhookDeliveriesDialog.theLastThirtyDays",
       "page": "Webhooks",
       "area": "Webhook deliveries dialog",
       "kind": "description",

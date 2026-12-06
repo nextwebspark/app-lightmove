@@ -38,16 +38,16 @@ export const platformWording = defineWording(
     },
     publishBody: {
       kind: "dialog",
-      text: "Every workspace has the new wording within seconds; a screen already open picks it up within five minutes. Release {version} can be put back at any time.",
+      text: "A page opened from now on shows the new wording; a tab already open picks it up within five minutes, or when it is next shown, and draws it on its next view. Emails and reports use it from the next one sent. Release {version} can be put back at any time.",
     },
     moveBody: {
       kind: "dialog",
-      text: "Every text goes back to how release {version} left it, for every workspace within seconds. Drafts are kept, and release {live} can be put live again.",
+      text: "Every text goes back to how release {version} left it: a page opened from now on at once, a tab already open within five minutes or when it is next shown. Drafts are kept, and release {live} can be put live again.",
     },
     draftSaved: { kind: "toast", text: "Draft saved. Nobody else sees it until it is published." },
     draftDiscarded: { kind: "toast", text: "Draft discarded." },
-    published: { kind: "toast", text: "Release {version} published. Every workspace has it within seconds." },
-    moved: { kind: "toast", text: "Release {version} is live. Every workspace has it within seconds." },
+    published: { kind: "toast", text: "Release {version} published. New pages show it now; open tabs pick it up within five minutes." },
+    moved: { kind: "toast", text: "Release {version} is live. New pages show it now; open tabs pick it up within five minutes." },
     noReleaseChanges: { kind: "empty-state", text: "The shipped wording: nothing changed yet." },
     readFailed: { kind: "error", text: "Wording couldn't be read just now" },
     readFailedBody: {

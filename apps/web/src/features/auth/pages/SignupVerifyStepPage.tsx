@@ -116,7 +116,7 @@ export function SignupVerifyStepPage() {
 
         <h1 className="text-[19px] font-semibold leading-tight">Confirm your email</h1>
         <p className="mb-6 mt-1 font-mono text-xs text-u-text3">
-          {signInWording.text("signupVerifyStepPage.stepOfCheckYourInbox")}
+          {signInWording.text("signupVerifyStepPage.stepTwoCheckYourInbox")}
         </p>
 
         <p className="mb-2 text-sm text-u-text2">

@@ -1,4 +1,3 @@
-/** One text's change, from and to, as Compare versions draws a line diff. */
 export function ChangeLines({
   where,
   textKey,

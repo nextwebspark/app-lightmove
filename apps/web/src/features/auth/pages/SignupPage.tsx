@@ -97,7 +97,7 @@ export function SignupPage() {
     <AuthShell
       wide
       title="Create your account"
-      subtitle={signInWording.text("signupPage.stepOfYourDetails")}
+      subtitle={signInWording.text("signupPage.stepOneYourDetails")}
       above={<Stepper steps={SIGNUP_STEPS} current={1} />}
       accountPrompt={
         <>
@@ -154,7 +154,7 @@ export function SignupPage() {
         <Field
           label="Password"
           error={errors.password?.message}
-          hint={signInWording.text("signupPage.useAtLeastCharactersWith")}
+          hint={signInWording.text("signupPage.useAtLeastEightCharacters")}
         >
           <Input
             type="password"

@@ -182,7 +182,7 @@ function AcceptSignupForm({ token, invitation }: { token: string; invitation: In
         <Field
           label="Password"
           error={errors.password?.message}
-          hint={signInWording.text("acceptInvitePage.useAtLeastCharactersWith")}
+          hint={signInWording.text("acceptInvitePage.useAtLeastEightCharacters")}
         >
           <Input
             type="password"
@@ -364,8 +364,8 @@ function SignedInBody({
       <>
         <Notice>
           {signInWording.text("acceptInvitePage.thisInvitationIsForBut", {
-            email: invitation.email,
-            email2: user!.email,
+            invitedEmail: invitation.email,
+            signedInEmail: user!.email,
           })}
         </Notice>
 

@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Strategy screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const strategyWording = defineWording(
   "strategy",
   { page: "Strategy" },

@@ -4,7 +4,7 @@ import { subscribeWording, wordingRevision } from "./wordingStore";
 
 export type WordingTexts<E extends string> = Readonly<Record<E, (values?: WordingValues) => string>>;
 
-/** The listed texts of a module as they serve now, drawn again when a published edit arrives. */
+/** Unlike `module.text()`, draws again the moment a published edit arrives: for the Wording console itself. */
 export function useWording<E extends string, K extends E>(module: WordingModule<E>, entries: readonly K[]): WordingTexts<K> {
   const revision = useSyncExternalStore(subscribeWording, wordingRevision, wordingRevision);
   return useMemo(

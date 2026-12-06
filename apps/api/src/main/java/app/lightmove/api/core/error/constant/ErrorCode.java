@@ -144,8 +144,14 @@ public enum ErrorCode {
     /** A draft written against shipped text a release has since changed, or a text the release no longer has. */
     WORDING_DRAFT_OUTDATED(HttpStatus.CONFLICT, "Some drafts were written against wording that has since changed"),
 
+    /** Publishing drafts that each already say what serves now; carries their {@code keys}. */
+    WORDING_DRAFTS_CHANGE_NOTHING(HttpStatus.CONFLICT, "These drafts already say what serves now"),
+
     /** Putting live the wording release that already serves. */
     WORDING_ALREADY_LIVE(HttpStatus.CONFLICT, "That release is already live"),
+
+    /** Putting live a release with an edit today's rules refuse (a word or address since banned); carries its {@code keys}. */
+    WORDING_RELEASE_BREAKS_RULES(HttpStatus.CONFLICT, "That release has wording the rules no longer allow"),
 
     /** An objection to a sub-processor change on or after the day it took effect. */
     SUBPROCESSOR_NOTICE_CLOSED(HttpStatus.CONFLICT,

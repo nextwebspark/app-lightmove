@@ -7,6 +7,7 @@ import app.lightmove.api.core.wording.service.WordingCatalogue;
 import app.lightmove.api.core.wording.service.WordingPlaceholders;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -14,10 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * What an edit of a text must keep, so no reader is shown a broken sentence or something a vendor's name: the shipped
- * text's placeholders exactly, plain text with no links (an email carries these words, so a link here would be a
- * link we sent), and none of the never-on-screen words. Every message names only the catalogue's words, never the
- * edit's.
+ * What an edit must keep: the shipped placeholders, plain text, no link (an email would carry it as ours) and no
+ * never-on-screen word the shipped text lacks.
  */
 @Component
 @RequiredArgsConstructor
@@ -54,8 +53,10 @@ public class WordingTextRules {
         }
         requirePlaceholders(entry, edited);
         // A word the shipped text already carries is the release's to change, not a reason to freeze the text.
-        catalogue.neverOnScreenWordIn(edited)
-                .filter(word -> !catalogue.neverOnScreenWordIn(entry.shippedText()).map(word::equals).orElse(false))
+        List<String> shippedWords = catalogue.neverOnScreenWordsIn(entry.shippedText());
+        catalogue.neverOnScreenWordsIn(edited).stream()
+                .filter(word -> !shippedWords.contains(word))
+                .findFirst()
                 .ifPresent(word -> {
             throw ApiException.withField(ErrorCode.WORDING_FORBIDDEN_WORD, FIELD,
                     "“" + word + "” can't appear on screen. Say it in the product's own"

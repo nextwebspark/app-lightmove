@@ -28,8 +28,8 @@ export function WorkspaceStepPage() {
         <OrganisationForm
           editing={existing}
           subtitle={existing
-            ? signInWording.text("workspaceStepPage.stepOfUpdateYourWorkspace")
-            : signInWording.text("workspaceStepPage.stepOfThisBecomesYour")}
+            ? signInWording.text("workspaceStepPage.stepThreeUpdateYourWorkspace")
+            : signInWording.text("workspaceStepPage.stepThreeThisBecomesYour")}
           submit={existing ? authApi.updateWorkspace : authApi.createWorkspace}
           onDone={async () => {
             await reload();

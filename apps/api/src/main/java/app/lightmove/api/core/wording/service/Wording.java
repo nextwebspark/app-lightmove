@@ -6,12 +6,10 @@ import app.lightmove.api.core.wording.constant.WordingSurface;
 import app.lightmove.api.core.wording.model.LiveWording;
 import app.lightmove.api.core.wording.model.ServedWording;
 import app.lightmove.api.core.wording.model.WordingEntry;
-import app.lightmove.api.core.wording.model.WordingOverride;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -68,14 +66,6 @@ public class Wording implements PlatformConfigListener {
         return store.live();
     }
 
-    /** The edit of an entry that can serve: none when its placeholders no longer match the shipped text's. */
-    public static Optional<String> servingEditOf(WordingEntry entry, WordingOverride override) {
-        if (override == null || !WordingPlaceholders.of(override.text()).equals(entry.placeholders())) {
-            return Optional.empty();
-        }
-        return Optional.of(override.text());
-    }
-
     @Override
     public String scope() {
         return SCOPE;
@@ -92,7 +82,7 @@ public class Wording implements PlatformConfigListener {
             texts.put(surface, new TreeMap<>());
         }
         live.overrides().forEach((key, override) -> catalogue.entry(key)
-                .flatMap(entry -> servingEditOf(entry, override).map(text -> Map.entry(entry, text)))
+                .flatMap(entry -> entry.servingEdit(override).map(text -> Map.entry(entry, text)))
                 .ifPresent(edit -> texts.get(edit.getKey().surface()).put(key, edit.getValue())));
         Map<String, String> screens = texts.get(WordingSurface.SCREENS);
         String tag = "w" + live.version() + "-"

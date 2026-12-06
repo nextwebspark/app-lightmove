@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Outreach screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const outreachWording = defineWording(
   "outreach",
   { page: "Outreach" },
@@ -185,7 +184,7 @@ export const outreachWording = defineWording(
       area: "Conversation event card",
       text: "Scheduled email cancelled.",
     },
-    "conversationListPane.onlyTheFirstAreListed": {
+    "conversationListPane.onlyTheFirstFiveHundredAreListed": {
       kind: "description",
       area: "Conversation list pane",
       text: "Only the first 500 are listed. Search to narrow them.",
@@ -478,7 +477,7 @@ export const outreachWording = defineWording(
       area: "Reply composer",
       text: "Pick a time still ahead",
     },
-    "replyComposer.pickATimeWithinThe": {
+    "replyComposer.pickATimeWithinSixtyDays": {
       kind: "error",
       area: "Reply composer",
       text: "Pick a time within the next 60 days",
@@ -725,7 +724,7 @@ export const outreachWording = defineWording(
     "composerAttachments.theseFilesComeToKeep": {
       kind: "error",
       area: "Composer attachments",
-      text: "These files come to {bytes}. Keep them to {bytes2} together.",
+      text: "These files come to {totalSize}. Keep them to {limit} together.",
     },
     "conversationVocabulary.privateTeamNoteNotShared": {
       kind: "description",

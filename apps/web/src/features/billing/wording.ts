@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Billing screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const billingWording = defineWording(
   "billing",
   { page: "Billing" },

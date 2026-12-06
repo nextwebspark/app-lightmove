@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Contact lookup screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const contactLookupWording = defineWording(
   "contactLookup",
   { page: "Contact lookup" },

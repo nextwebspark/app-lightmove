@@ -32,6 +32,12 @@ public class PlatformWordingRepository {
     private static final TypeReference<List<WordingChange>> CHANGES = new TypeReference<>() {
     };
 
+    private static final String DRAFT_COLUMNS = """
+            SELECT d.key, d.text, d.shipped_sha256, d.note, d.updated_at, author.full_name AS updated_by
+            FROM app_lm_platform_wording_draft d
+            LEFT JOIN app_lm_user author ON author.id = d.updated_by
+            """;
+
     private final JdbcClient jdbc;
     private final ObjectMapper json;
 
@@ -39,12 +45,6 @@ public class PlatformWordingRepository {
     public void lock() {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('wording', 0))").query(row -> { });
     }
-
-    private static final String DRAFT_COLUMNS = """
-            SELECT d.key, d.text, d.shipped_sha256, d.note, d.updated_at, author.full_name AS updated_by
-            FROM app_lm_platform_wording_draft d
-            LEFT JOIN app_lm_user author ON author.id = d.updated_by
-            """;
 
     public List<WordingDraft> drafts() {
         return jdbc.sql(DRAFT_COLUMNS + "ORDER BY d.updated_at, d.key").query(PlatformWordingRepository::draftOf).list();
@@ -167,6 +167,14 @@ public class PlatformWordingRepository {
     }
 
     public List<WordingKeyChange> newestFirstChangesOf(String key) {
+        return changesOf(key, Integer.MAX_VALUE);
+    }
+
+    public Optional<WordingKeyChange> latestChangeOf(String key) {
+        return changesOf(key, 1).stream().findFirst();
+    }
+
+    private List<WordingKeyChange> changesOf(String key, int limit) {
         return jdbc.sql("""
                         SELECT r.version, c ->> 'from' AS from_text, c ->> 'to' AS to_text, r.note, r.published_at,
                                author.full_name AS published_by
@@ -175,14 +183,12 @@ public class PlatformWordingRepository {
                         LEFT JOIN app_lm_user author ON author.id = r.published_by
                         WHERE c ->> 'key' = :key
                         ORDER BY r.version DESC
+                        LIMIT :limit
                         """)
                 .param("key", key)
+                .param("limit", limit)
                 .query(PlatformWordingRepository::keyChangeOf)
                 .list();
-    }
-
-    public Optional<WordingKeyChange> latestChangeOf(String key) {
-        return newestFirstChangesOf(key).stream().findFirst();
     }
 
     public Map<String, WordingKeyChange> latestChangeByKey() {

@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Reports screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const reportsWording = defineWording(
   "reports",
   { page: "Reports" },
@@ -13,7 +12,7 @@ export const reportsWording = defineWording(
     "marketSliceDrawer.isInScopeButHas": {
       kind: "description",
       area: "Market slice drawer",
-      text: "{sector} · {level} is in scope but has not produced an executive. Worth a targeted pass on {sector2} companies at this level before assuming the market is genuinely empty here.",
+      text: "{sector} · {level} is in scope but has not produced an executive. Worth a targeted pass on {sectorLower} companies at this level before assuming the market is genuinely empty here.",
     },
     "rankingTable.tickOneMoreToCompare": {
       kind: "description",

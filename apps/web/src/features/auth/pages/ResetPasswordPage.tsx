@@ -131,7 +131,7 @@ export function ResetPasswordPage() {
               </Field>
 
               <p className="mb-3 font-mono text-[11px] text-u-text3">
-                {signInWording.text("resetPasswordPage.useAtLeastCharactersWith")}
+                {signInWording.text("resetPasswordPage.useAtLeastEightCharacters")}
               </p>
 
               <Button type="submit" loading={isSubmitting} className="mt-1 w-full">

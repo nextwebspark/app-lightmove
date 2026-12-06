@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Position brief screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const briefWording = defineWording(
   "brief",
   { page: "Position brief" },
@@ -50,12 +49,12 @@ export const briefWording = defineWording(
       area: "Steps",
       text: "Allowances not fully quantified — give every benefit a figure.",
     },
-    "steps.technicalWeightsTotalNot": {
+    "steps.technicalWeightsTotalNotHundred": {
       kind: "description",
       area: "Steps",
       text: "Technical weights total {technical}%, not 100%.",
     },
-    "steps.behaviouralWeightsTotalNot": {
+    "steps.behaviouralWeightsTotalNotHundred": {
       kind: "description",
       area: "Steps",
       text: "Behavioural weights total {behavioural}%, not 100%.",

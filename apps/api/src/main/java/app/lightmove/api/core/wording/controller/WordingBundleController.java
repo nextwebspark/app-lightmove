@@ -6,11 +6,9 @@ import app.lightmove.api.core.wording.model.ServedWording;
 import app.lightmove.api.core.wording.service.Wording;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,20 +24,16 @@ public class WordingBundleController {
 
     private final Wording wording;
 
+    /** Spring answers a matching {@code If-None-Match} with 304 from the entity's ETag (weak tags and lists included). */
     @GetMapping
-    public ResponseEntity<WordingBundleResponse> bundle(
-            @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
+    public ResponseEntity<WordingBundleResponse> bundle() {
         ServedWording served = wording.served();
         if (served.version() == 0) {
             // The release could not be read: an empty bundle would replace a browser's good copy with the shipped text.
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).cacheControl(CacheControl.noStore()).build();
         }
-        String tag = "\"" + served.screensTag() + "\"";
-        if (ifNoneMatch != null && ifNoneMatch.contains(tag)) {
-            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(tag).cacheControl(CacheControl.noCache()).build();
-        }
         return ResponseEntity.ok()
-                .eTag(tag)
+                .eTag(served.screensTag())
                 .cacheControl(CacheControl.noCache())
                 .body(new WordingBundleResponse(served.version(), served.texts().get(WordingSurface.SCREENS)));
     }

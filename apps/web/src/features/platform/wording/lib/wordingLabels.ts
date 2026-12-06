@@ -1,3 +1,4 @@
+import { fillPlaceholders, placeholdersOf } from "../../../../lib/wording/wording";
 import { vocabularyFor } from "../../../workspace/lib/vocabulary";
 import type { WordingEntry, WordingKind, WordingSurface } from "../api/types";
 
@@ -62,7 +63,7 @@ export function draftTextOf(entry: WordingEntry): string | null {
 
 /** Placeholders the shipped text has that the edit lost, and ones the edit added. */
 export function placeholderProblems(entry: WordingEntry, text: string): { missing: string[]; extra: string[] } {
-  const present = new Set([...text.matchAll(/\{([A-Za-z][A-Za-z0-9]*)\}/g)].map((match) => match[1]));
+  const present = new Set(placeholdersOf(text));
   return {
     missing: entry.placeholders.filter((name) => !present.has(name)),
     extra: [...present].filter((name) => !entry.placeholders.includes(name)),
@@ -108,6 +109,13 @@ const PLACEHOLDER_HINTS: Record<string, string> = {
   files: "Files, with unit",
   certificateId: "Certificate's number",
   sha256: "Certificate's fingerprint",
+  invitedEmail: "Invited address",
+  signedInEmail: "Signed-in address",
+  leftWorkspace: "Workspace left",
+  currentWorkspace: "Workspace now",
+  sectorLower: "Sector, lower case",
+  totalSize: "Files' total size",
+  limit: "The size limit",
   currency: "Pay's currency",
   share: "Group's share",
   candidateName: "Candidate's name",
@@ -175,7 +183,7 @@ export function previewsOf(text: string): { mode: string; text: string }[] {
     };
     return {
       mode: mode === "COMPANY" ? "Company workspace" : "Agency workspace",
-      text: text.replace(/\{([A-Za-z][A-Za-z0-9]*)\}/g, (whole, name: string) => values[name] ?? whole),
+      text: fillPlaceholders(text, values),
     };
   });
 }

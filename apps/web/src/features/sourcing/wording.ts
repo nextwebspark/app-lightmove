@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Sourcing screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const sourcingWording = defineWording(
   "sourcing",
   { page: "Sourcing" },

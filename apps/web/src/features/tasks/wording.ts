@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Tasks screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const tasksWording = defineWording(
   "tasks",
   { page: "Tasks" },

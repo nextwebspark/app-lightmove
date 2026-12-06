@@ -95,7 +95,7 @@ export function CompetencyPanel({
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-u-text2">
           {title}
         </span>
-        <span className="text-[12.5px] text-u-text3">{templatesWording.text("competencyPanel.weightedMustTotal")}</span>
+        <span className="text-[12.5px] text-u-text3">{templatesWording.text("competencyPanel.weightedMustTotalHundred")}</span>
         <span
           className={cn(
             "ms-auto rounded-md border px-2.5 py-[3px] font-mono text-xs font-bold",

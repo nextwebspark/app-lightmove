@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -28,9 +29,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * The two acts that change what every reader gets: publishing the drafts as the next release, and moving the live
- * label to another release. Each, its record and the reload are one transaction, so no instance reloads before it
- * commits; a publish re-checks every draft against this release's catalogue first.
+ * Publishing the drafts as the next release, and moving the live label: each with its record and the reload in one
+ * transaction, so no instance reloads before it commits.
  */
 @Service
 @RequiredArgsConstructor
@@ -61,14 +61,19 @@ public class WordingPublicationService {
             List<WordingChange> changes = new ArrayList<>();
             List<String> outdated = new ArrayList<>();
             for (WordingDraft draft : drafts) {
-                WordingEntry entry = catalogue.entry(draft.key()).orElseThrow();
+                // A text dropped by a release deployed since the discard above: it goes with the others.
+                Optional<WordingEntry> catalogued = catalogue.entry(draft.key());
+                if (catalogued.isEmpty()) {
+                    continue;
+                }
+                WordingEntry entry = catalogued.get();
                 String to = draft.text() == null ? entry.shippedText() : publishable(entry, draft);
                 if (to == null) {
                     outdated.add(entry.key());
                     continue;
                 }
                 WordingOverride before = overrides.get(entry.key());
-                String from = Wording.servingEditOf(entry, before).orElse(entry.shippedText());
+                String from = entry.servingEdit(before).orElse(entry.shippedText());
                 WordingOverride after = draft.text() == null ? null : new WordingOverride(to, entry.shippedSha256());
                 if (after == null) {
                     overrides.remove(entry.key());
@@ -83,7 +88,8 @@ public class WordingPublicationService {
                 throw ApiException.withProperty(ErrorCode.WORDING_DRAFT_OUTDATED, "keys", outdated);
             }
             if (changes.isEmpty()) {
-                throw ApiException.of(ErrorCode.WORDING_NOTHING_TO_PUBLISH);
+                throw ApiException.withProperty(ErrorCode.WORDING_DRAFTS_CHANGE_NOTHING, "keys",
+                        drafts.stream().map(WordingDraft::key).toList());
             }
             int version = repository.nextVersion();
             repository.insertRelease(version, overrides, changes, note, userId);
@@ -114,8 +120,11 @@ public class WordingPublicationService {
             if (live == version) {
                 throw ApiException.of(ErrorCode.WORDING_ALREADY_LIVE);
             }
-            if (repository.release(version).isEmpty()) {
-                throw new ApiException(ErrorCode.NOT_FOUND, "No wording release " + version);
+            WordingRelease target = repository.release(version)
+                    .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "No wording release " + version));
+            List<String> broken = editsTheRulesRefuse(target);
+            if (!broken.isEmpty()) {
+                throw ApiException.withProperty(ErrorCode.WORDING_RELEASE_BREAKS_RULES, "keys", broken);
             }
             repository.moveLive(live, version, userId, reason);
             reload.bump(Wording.SCOPE);
@@ -129,6 +138,21 @@ public class WordingPublicationService {
                 .from(httpRequest)
                 .record();
         return releaseResponse(version);
+    }
+
+    /** The serving edits of a release that today's rules would refuse, as a word or address banned since. */
+    private List<String> editsTheRulesRefuse(WordingRelease release) {
+        List<String> broken = new ArrayList<>();
+        release.overrides().forEach((key, override) -> catalogue.entry(key)
+                .filter(entry -> entry.servingEdit(override).isPresent())
+                .ifPresent(entry -> {
+                    try {
+                        rules.require(entry, override.text());
+                    } catch (ApiException refused) {
+                        broken.add(key);
+                    }
+                }));
+        return broken;
     }
 
     /**

@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Email signatures screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const signaturesWording = defineWording(
   "signatures",
   { page: "Email signatures" },

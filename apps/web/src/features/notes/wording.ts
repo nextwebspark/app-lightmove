@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Notes screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const notesWording = defineWording(
   "notes",
   { page: "Notes" },

@@ -27,12 +27,14 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   the next numbered release, with a note, under `WORDING_PUBLISH` and a fresh two-factor code. A release holds the full
   set of edited texts, so serving one is one read.
 - **One label, `live`, names the release that serves.** Publish moves it to the new release; Roll back moves it to an
-  earlier one (and Put live back to a later one), with a reason. Release 1 is the shipped wording.
+  earlier one (and Put live back to a later one), with a reason. Release 1 is the shipped wording. A release holding
+  an edit today's rules refuse (a word or address banned since it was published) is not put live.
 - **What an edit must keep** (`WordingTextRules`): exactly the shipped text's `{placeholders}` and no stray brace;
-  plain text, no `<`, `>`, invisible character or one a Word file cannot hold; no link, web or email address the shipped text does not already
-  carry (an email carries these words, so a link would be one we sent; any letters-dot-letters run counts, not a list
-  of domain endings); none of the never-on-screen words (`docs/glossary.md`) the shipped text does not already
-  carry; within the text's limit (its kind's, or the catalogue's).
+  plain text, no `<`, `>`, invisible character or one a Word file cannot hold; no link, web or email address the
+  shipped text does not already carry (an email carries these words, so a link would be one we sent; any
+  letters-dot-letters run counts, not a list of domain endings); none of the never-on-screen words
+  (`docs/glossary.md`) the shipped text does not already carry, each word checked on its own; within the text's
+  limit (its kind's, or the catalogue's).
 - **A shipped text that changes under an edit.** The edit still serves while its placeholders match the new shipped
   text's (Shipped text changed); when they no longer match, the shipped text serves (Edit set aside). A draft written
   against an older shipped text is outdated and must be saved again before it can be published; saving the live
@@ -54,6 +56,10 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   unchanged copy answers 304. With the release unreadable it answers 503, never an empty bundle, so a browser keeps
   the copy it holds. An email's or a report's text never reaches it: a catalogue entry of those kinds on the screens
   fails the boot.
+- **When a reader sees it.** A page opened after a publish shows the edit at once. A tab already open fetches it at
+  its next check (every five minutes while shown, and whenever it is shown again) and draws it on the next view it
+  renders: text already on screen is not swapped mid-view, so nothing half-typed is lost. An email or a report uses
+  it from the next one written. The console's own messages say exactly this.
 
 ## The screens' side (`apps/web/src/lib/wording`)
 

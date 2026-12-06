@@ -100,7 +100,7 @@ function checkExpiry(expiresOn: string, today: string, refuse: Refuse) {
   } else if (expiresOn < today) {
     refuse("secretExpiresOn", settingsWording.text("ownAppSchema.thatDateHasPassed"));
   } else if (expiresOn > isoMonthsAfter(today, LONGEST_MICROSOFT_SECRET_MONTHS)) {
-    refuse("secretExpiresOn", settingsWording.text("ownAppSchema.entraSecretsLastMonthsAt"));
+    refuse("secretExpiresOn", settingsWording.text("ownAppSchema.entraSecretsLastTwentyFourMonths"));
   }
 }
 

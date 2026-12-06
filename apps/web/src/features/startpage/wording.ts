@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Start page screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const startPageWording = defineWording(
   "startPage",
   { page: "Start page" },

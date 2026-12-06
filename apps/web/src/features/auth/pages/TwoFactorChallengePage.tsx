@@ -68,7 +68,7 @@ export function TwoFactorChallengePage() {
         <p className="mb-6 mt-1 font-mono text-note text-u-text3">
           {usingRecoveryCode
             ? signInWording.text("twoFactorChallengePage.enterOneOfTheRecovery")
-            : signInWording.text("twoFactorChallengePage.enterTheDigitCodeFrom")}
+            : signInWording.text("twoFactorChallengePage.enterTheSixDigitCode")}
         </p>
 
         <FormError message={formError} />
