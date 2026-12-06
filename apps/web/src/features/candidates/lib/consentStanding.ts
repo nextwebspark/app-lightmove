@@ -30,15 +30,6 @@ export function warnsOfNoConsent(tone: ConsentStandingTone | null | undefined): 
   return tone === "no_consent" || tone === "asked";
 }
 
-/** How long each standing holds someone, in the order the retention card lists them (E1). */
-export const STANDING_CLOCKS: readonly { tone: ConsentStandingTone; line: string }[] = [
-  { tone: "no_consent", line: "6 months after their last activity" },
-  { tone: "for_a_position", line: "While the position is open, then 12 months after it closes" },
-  { tone: "keep_on_file", line: "Until the consent ends" },
-  { tone: "asked", line: "3 months from the request, answered or not" },
-  { tone: "do_not_contact", line: "Never contacted again; their suppression entry stays until an admin removes it" },
-];
-
 /** The line beside the pill: when the retention review lists them, or why it does not yet. */
 export function standingLineOf(standing: ConsentStanding, day: (instant: string) => string): string {
   if (standing.tone === "do_not_contact") {

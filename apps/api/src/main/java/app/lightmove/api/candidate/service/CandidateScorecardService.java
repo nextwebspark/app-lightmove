@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.candidate.constant.AiDraftAvailability;
 import app.lightmove.api.candidate.constant.AiRunScope;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.constant.ScorecardStatus;
@@ -17,6 +18,7 @@ import app.lightmove.api.candidate.model.CriterionScore;
 import app.lightmove.api.candidate.model.ProjectScorecards;
 import app.lightmove.api.candidate.model.RankedPerson;
 import app.lightmove.api.candidate.model.ScorecardCriterion;
+import app.lightmove.api.candidate.model.ScorecardReport;
 import app.lightmove.api.candidate.model.ScorecardStanding;
 import app.lightmove.api.candidate.model.ScorecardTally;
 import app.lightmove.api.candidate.model.ScoringBrief;
@@ -73,6 +75,7 @@ public class CandidateScorecardService {
     private final AuditService audit;
     private final ProjectStreamPublisher stream;
     private final AssessmentAiDecisions aiDecisions;
+    private final CandidateMaterialService material;
 
     @Transactional(readOnly = true)
     public CandidateScorecardResponse read(UUID workspaceId, UUID projectId, UUID candidateId) {
@@ -80,7 +83,7 @@ public class CandidateScorecardService {
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
         CandidateScorecard scorecard = scorecards.findByCandidateIdAndWorkspaceId(candidate.getId(), workspaceId)
                 .orElse(null);
-        return respond(workspaceId, scorecard, briefOf(workspaceId, projectId));
+        return respond(workspaceId, projectId, candidateId, scorecard, briefOf(workspaceId, projectId));
     }
 
     /**
@@ -138,6 +141,11 @@ public class CandidateScorecardService {
                 .count();
     }
 
+    /**
+     * A draft, or a submit: the AI drafts it names in {@code keep} adopted as they stand, any it changed or emptied
+     * decided as such, all in one write. A reviewed assessment submitted again unchanged is answered as it is, with no
+     * second review on the timeline or in the audit.
+     */
     @Transactional
     public CandidateScorecardResponse save(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
                                            SaveScorecardRequest request, HttpServletRequest httpRequest) {
@@ -154,10 +162,15 @@ public class CandidateScorecardService {
         if (scorecard == null) {
             scorecard = CandidateScorecard.startFor(candidate, workspaceId);
         }
-        List<CriterionScore> held = scorecard.getScores();
+        List<CriterionScore> sentScores = merged(scorecard.getScores(), request.scores(), brief.criteria());
+        ScorecardReport sentReport = request.report().toReport();
+        if (wasReviewed && request.markReviewed() && request.keptDrafts().isEmpty()
+                && scorecard.holdsAlready(sentScores, sentReport)) {
+            return respond(workspaceId, projectId, candidateId, scorecard, brief);
+        }
         Instant now = Instant.now();
-        List<AiDraftDecision> decided = scorecard.record(merged(held, request.scores(), brief.criteria()),
-                request.report().toReport(), request.markReviewed(), userId, now);
+        List<AiDraftDecision> decided = scorecard.record(sentScores, sentReport, request.keptDrafts(),
+                request.markReviewed(), userId, now);
         CandidateScorecard saved = saveOrRefuseStale(scorecard);
         aiDecisions.record(saved, decided, userId, now);
         stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
@@ -172,7 +185,7 @@ public class CandidateScorecardService {
                 .detail("scoredCount", String.valueOf(tally.scoredCount()))
                 .detail("wasReviewed", String.valueOf(wasReviewed))
                 .record();
-        return respond(workspaceId, saved, brief);
+        return respond(workspaceId, projectId, candidateId, saved, brief);
     }
 
     /**
@@ -195,7 +208,7 @@ public class CandidateScorecardService {
         activity.record(candidate, requestedBy, PersonActivityKind.AI_ASSESSED,
                 PersonActivityDetails.of("scope", AiRunScope.ASSESSMENT));
         stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
-        return respond(workspaceId, saved, brief);
+        return respond(workspaceId, projectId, candidateId, saved, brief);
     }
 
     /**
@@ -220,7 +233,7 @@ public class CandidateScorecardService {
                 .detail("candidateId", candidate.getId().toString())
                 .detail("confirmed", "1")
                 .record();
-        return respond(workspaceId, saved, briefOf(workspaceId, projectId));
+        return respond(workspaceId, projectId, candidateId, saved, briefOf(workspaceId, projectId));
     }
 
     /** The assessment's AI decisions log, newest first, each colleague named as they stand today. */
@@ -252,17 +265,36 @@ public class CandidateScorecardService {
         return aiDecisions.anyOnProject(workspaceId, projectId);
     }
 
-    /** Whether Assess with AI has anything left to draft — false once every score and section is a consultant's. */
+    /** Whether Assess with AI would draft anything, as its button reads it and its endpoint is refused by it. */
     @Transactional(readOnly = true)
-    public boolean hasOpenFor(UUID workspaceId, UUID projectId, UUID candidateId) {
+    public AiDraftAvailability aiDraftAvailabilityOf(UUID workspaceId, UUID projectId, UUID candidateId) {
         projects.requireInWorkspace(projectId, workspaceId);
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
-        List<String> criterionKeys = briefOf(workspaceId, projectId).criteria().stream()
-                .map(ScorecardCriterion::matchKey)
-                .toList();
-        return scorecards.findByCandidateIdAndWorkspaceId(candidate.getId(), workspaceId)
-                .map(scorecard -> scorecard.hasOpenAmong(criterionKeys))
-                .orElse(true);
+        CandidateScorecard scorecard = scorecards.findByCandidateIdAndWorkspaceId(candidate.getId(), workspaceId)
+                .orElse(null);
+        return availabilityOf(projectId, candidateId, scorecard, briefOf(workspaceId, projectId));
+    }
+
+    /**
+     * Open while something is left to draft; once the AI has read the executive, only again when a note, a document or
+     * a call's transcript has been filed since — a second read of the same material would draft the same.
+     */
+    private AiDraftAvailability availabilityOf(UUID projectId, UUID candidateId, CandidateScorecard scorecard,
+                                               ScoringBrief brief) {
+        if (scorecard == null) {
+            return AiDraftAvailability.OPEN;
+        }
+        List<String> criterionKeys = brief.criteria().stream().map(ScorecardCriterion::matchKey).toList();
+        if (!scorecard.hasOpenAmong(criterionKeys)) {
+            return AiDraftAvailability.NOTHING_LEFT;
+        }
+        Instant lastRead = scorecard.getAiDraftedAt();
+        if (lastRead == null) {
+            return AiDraftAvailability.OPEN;
+        }
+        return material.lastFiledAt(projectId, candidateId).filter(filed -> filed.isAfter(lastRead)).isPresent()
+                ? AiDraftAvailability.OPEN
+                : AiDraftAvailability.NOTHING_NEW;
     }
 
     static List<CriterionScore> alignedToBrief(List<CriterionScore> drafted, List<ScorecardCriterion> brief) {
@@ -339,13 +371,15 @@ public class CandidateScorecardService {
         return new ScoringBrief(criteria, brief.technicalShare());
     }
 
-    private CandidateScorecardResponse respond(UUID workspaceId, CandidateScorecard scorecard, ScoringBrief brief) {
+    private CandidateScorecardResponse respond(UUID workspaceId, UUID projectId, UUID candidateId,
+                                               CandidateScorecard scorecard, ScoringBrief brief) {
         List<CriterionScore> held = scorecard == null ? List.of() : scorecard.getScores();
         ScorecardTally tally = ScorecardScoring.tally(brief.criteria(), brief.technicalShare(), held);
         return CandidateScorecardResponse.of(scorecard, tally,
                 scorecard == null ? null : nameOf(scorecard.getUpdatedBy()),
                 scorecard == null ? null : nameOf(scorecard.getReviewedBy()),
-                sourceNames.namesOf(workspaceId, scorecard));
+                sourceNames.namesOf(workspaceId, scorecard),
+                availabilityOf(projectId, candidateId, scorecard, brief));
     }
 
     private Map<UUID, String> namesOf(Set<UUID> userIds) {

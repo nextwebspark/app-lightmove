@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, useToast } from "../../../components/ui";
 import { ActionMenu, MenuItem, MenuSeparator } from "../../../components/ui/ActionMenu";
+import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { DrawerFooter } from "../../../components/ui/Drawer";
 import { CollapsibleSection } from "../../../components/ui/CollapsibleSection";
 import { DetailGrid, DetailPill, DetailTile } from "../../../components/ui/DetailList";
@@ -66,6 +67,8 @@ import { careerSummary } from "../lib/careerTimeline";
 import { compensationFoldSummary, scrollToFold } from "../lib/profileFolds";
 import { useBackgroundSuggestion } from "../lib/useBackgroundSuggestion";
 import { useScorecardEditor, type ScorecardEditor } from "../lib/useScorecardEditor";
+import type { LiveTally } from "../lib/scorecardScoring";
+import { PANEL_LOOK } from "./assessment/assessmentVocabulary";
 import { useChangeCandidateStatus } from "../lib/useChangeCandidateStatus";
 import { usePersonDocuments } from "../lib/usePersonDocuments";
 import { isContactNote } from "../lib/noteKinds";
@@ -125,7 +128,6 @@ import { candidatesWording } from "../wording";
 type EditableSection = Exclude<ProfileFormSection, "note"> | "columns";
 
 const TAB_ID_PREFIX = "executive-drawer";
-const SUBMIT_BLOCKED_ID = "assessment-submit-blocked";
 
 /**
  * One executive, read first and edited a section at a time; each save is still a full replace, so a section can only
@@ -1212,55 +1214,91 @@ export function CandidateProfile({
 }
 
 /**
- * The Assessment tab's own foot: the scorecard saved as a draft, or reviewed and submitted — never while an AI draft
- * is still unconfirmed (#1469), with how many are left and a way to the first.
+ * The Assessment tab's own foot, one primary action at a time: Review the AI drafts while any wait (#1469), then Submit
+ * assessment, asked once over the totals; once submitted and unchanged, who reviewed it and when, and no button.
  */
 function ScorecardFooterActions({ scorecard }: { scorecard: ScorecardEditor }) {
+  const [isConfirming, setConfirming] = useState(false);
+  const saved = scorecard.saved.data;
   const pending = scorecard.pendingDrafts.length;
-  const isBlocked = pending > 0;
+  if (!saved) return null;
+  if (scorecard.isSubmitted) {
+    return (
+      <span className="ms-auto flex min-w-0 items-center gap-1.5 text-note text-u-text2">
+        <Icon d={ICONS.check} size={13} className="flex-none text-u-direct" />
+        <span className="truncate">
+          <span className="font-semibold text-u-direct">Reviewed</span> · {saved.reviewedByName ?? "Someone"} ·{" "}
+          {formatInstantDate(saved.reviewedAt)}
+        </span>
+      </span>
+    );
+  }
+  const primaryPlace = cn(!scorecard.isDirty && "ms-auto");
   return (
     <>
-      {isBlocked && (
-        <div className="ms-auto flex min-w-0 flex-col items-end">
-          <span id={SUBMIT_BLOCKED_ID} className="text-note font-medium whitespace-nowrap text-u-text2">
-            {pending} AI {pending === 1 ? "draft" : "drafts"} still to confirm
-          </span>
-          <button
-            type="button"
-            onClick={scorecard.showNextToConfirm}
-            className="text-note font-semibold whitespace-nowrap text-u-accent hover:underline"
-          >
-            Next to confirm
-          </button>
-        </div>
-      )}
       {scorecard.isDirty && (
-        <Button type="button" variant="ghost" className={cn(!isBlocked && "ms-auto")} onClick={scorecard.discard}>
-          Discard
+        <>
+          <Button type="button" variant="ghost" className="ms-auto" disabled={scorecard.isBusy} onClick={scorecard.discard}>
+            Discard
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={scorecard.isBusy}
+            loading={scorecard.isSaving && !scorecard.savingReviewed}
+            onClick={() => scorecard.save(false)}
+          >
+            Save draft
+          </Button>
+        </>
+      )}
+      {pending > 0 ? (
+        <Button type="button" className={primaryPlace} disabled={scorecard.isBusy} onClick={scorecard.openReview}>
+          <Icon d={ICONS.sparkle} size={13} />
+          Review {pending} AI {pending === 1 ? "draft" : "drafts"}
+        </Button>
+      ) : (
+        <Button type="button" className={primaryPlace} disabled={scorecard.isBusy} onClick={() => setConfirming(true)}>
+          Submit assessment
         </Button>
       )}
-      <Button
-        type="button"
-        variant="secondary"
-        className={cn("whitespace-nowrap", !scorecard.isDirty && !isBlocked && "ms-auto")}
-        disabled={!scorecard.isDirty || scorecard.isBusy || !scorecard.saved.data}
-        loading={scorecard.isSaving && !scorecard.savingReviewed}
-        onClick={() => scorecard.save(false)}
+      <ConfirmDialog
+        open={isConfirming}
+        title="Submit assessment"
+        confirmLabel="Submit assessment"
+        tone="primary"
+        pending={scorecard.savingReviewed}
+        onConfirm={() => scorecard.save(true, () => setConfirming(false))}
+        onClose={() => setConfirming(false)}
       >
-        Save draft
-      </Button>
-      <Button
-        type="button"
-        className="whitespace-nowrap"
-        disabled={isBlocked || scorecard.isBusy || !scorecard.saved.data}
-        loading={scorecard.savingReviewed}
-        title={isBlocked ? "Confirm every AI draft before you submit" : undefined}
-        aria-describedby={isBlocked ? SUBMIT_BLOCKED_ID : undefined}
-        onClick={() => scorecard.save(true)}
-      >
-        Mark reviewed & submit
-      </Button>
+        <SubmitSummary tally={scorecard.tally} />
+        <p>Your team sees it as reviewed. Any later change makes it a draft again, to submit once more.</p>
+      </ConfirmDialog>
     </>
+  );
+}
+
+function SubmitSummary({ tally }: { tally: LiveTally | null }) {
+  if (!tally) return null;
+  const unscored = tally.criteriaCount - tally.scoredCount;
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-u-control bg-u-raised px-3 py-2.5">
+      <span>
+        <span className="text-lead font-semibold text-u-text">{tally.overall}</span>
+        <span className="text-note text-u-text3"> / 100 overall</span>
+      </span>
+      {tally.panels
+        .filter((panel) => panel.criteria.length > 0)
+        .map((panel) => (
+          <span key={panel.panel} className={cn("text-note", PANEL_LOOK[panel.panel].text)}>
+            {PANEL_LOOK[panel.panel].label} {panel.points}/{panel.share}
+          </span>
+        ))}
+      <span className="w-full text-meta text-u-text3">
+        {tally.scoredCount} of {tally.criteriaCount} criteria scored
+        {unscored > 0 && ` — ${unscored === 1 ? "the unscored one earns" : "an unscored one earns"} nothing`}
+      </span>
+    </div>
   );
 }
 

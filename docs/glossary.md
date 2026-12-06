@@ -23,7 +23,7 @@ changes. Copy no mockup draws — toasts, errors, banners, empty states — foll
 | **Nationality** | citizenship, by country — never where someone lives, and never an origin group | Western expat, South Asian, Arab expat |
 | **Other / fewer than 3** | the Diversity chapter's folded row: every group too small to show alone, so no individual is identifiable | Other, small groups |
 | **Held back so no one is identifiable** | a report figure the server does not send: a group with 1 or 2 of a kind, even folded, counted only as a headcount | suppressed, hidden, redacted |
-| **AI draft** | an assessment score or section the AI wrote that nobody has confirmed, changed or cleared yet; each is confirmed on its own, and Mark reviewed & submit waits until none is left (#1469) | AI-suggested, sparkle |
+| **AI draft** | an assessment score or section the AI wrote that nobody has kept, changed or cleared yet; each is decided in **Review AI drafts**, and Submit assessment waits until none is left (#1469) | AI-suggested, sparkle, Confirm |
 | **AI-assisted** | the report footer's line once the team has confirmed, changed or cleared an AI draft on the position; hovering or focusing it says how | AI-generated, made by AI |
 | **Universe** | the companies a position has taken from the market (In universe / Shortlisted / Declined) | triage |
 | **Out of process** | a status that takes whoever holds it out of the search — not interested, screened out, declined offer — whatever stage it sits under | terminal, dead |
@@ -66,7 +66,7 @@ changes. Copy no mockup draws — toasts, errors, banners, empty states — foll
 | **Privacy notice** | the email Uncava sends in the firm's name telling a candidate it holds their details, where they came from and how to object or ask for a copy, from the Candidates drawer or a selection | GDPR email, Art. 14 notice, data notice |
 | **Notified** / **Not notified** | whether a candidate was told the firm holds their details — by a privacy notice, their first outreach email, or a colleague marking it by hand; Not notified is also a Candidates Filter → Show choice for people held over a month and never told | informed, aware, Art. 14 status |
 | **Lawful basis** | why the firm may hold a candidate's details — Legitimate interest, Consent or Contract — the workspace default unless one is recorded on the person | legal basis, processing ground |
-| **Candidate privacy** | Settings → Data & retention's card naming the firm as controller: its legal name, privacy contact, notice link and default lawful basis | controller settings, GDPR settings |
+| **Candidate privacy** | Settings → Data & retention's card naming the firm as controller: its jurisdiction, legal name, privacy contact, notice link, default lawful basis and mode | controller settings, GDPR settings |
 | **Considered for** / **Consent for a position** | a person's consent to be held and considered for one position (#1474), recorded per position; it lasts while the position is open and 12 months after it closes | mandate consent, project consent |
 | **Notice version** | the name of one published version of the firm's privacy notice; every telling and every answer records the one in force | notice revision, policy version |
 | **Consent standing** | the one colour a candidate's consents add up to: No consent (grey), Consent asked (orange), Consent for a position (light green), Consent to keep on file (dark green), Do not contact (red); it says when the retention review lists them | consent status, RAG status |

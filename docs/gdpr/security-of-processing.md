@@ -22,7 +22,7 @@ workspace deletion certificate, the DPA (nextwebspark/uncava-website#29) and the
 
 1. A lost or corrupted database cannot be restored to anything newer than 1 October.
 2. "Copies in Uncava's backups are not restored and age out" (`ErasePersonDialog`) and "Uncava's backups age out within
-   30 days" (`DueForDeletionCard`) are not true while that on-demand backup exists: it holds every person erased since
+   30 days" (`DueForDeletionDrawer`) are not true while that on-demand backup exists: it holds every person erased since
    it was taken, for as long as it is kept.
 
 ## Backups and point-in-time recovery

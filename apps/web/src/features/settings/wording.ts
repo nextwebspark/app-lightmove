@@ -21,20 +21,10 @@ export const settingsWording = defineWording(
       text: "Your sessions could not be loaded. Reload the page to try again.",
     },
     "aiOnPeopleCard.aiOnPeopleSavedToast": { kind: "toast", area: "AI on people card", text: "AI on people saved" },
-    "aiOnPeopleCard.whatTheAiMayWork": {
+    "aiOnPeopleCard.whatTheAiMayDo": {
       kind: "description",
       area: "AI on people card",
-      text: "What the AI may work out about the people you hold.",
-    },
-    "aiOnPeopleCard.aConsultantReviewsEverySuggestion": {
-      kind: "description",
-      area: "AI on people card",
-      text: "A consultant reviews every suggestion and decides.",
-    },
-    "aiOnPeopleCard.uncavaNeverGuessesAPersons": {
-      kind: "description",
-      area: "AI on people card",
-      text: "Uncava never guesses a person's nationality or gender.",
+      text: "What the AI may do with the people you hold. A consultant reviews every suggestion.",
     },
     "auditLogPanel.exportedAsACsvRecordedToast": {
       kind: "toast",
@@ -71,40 +61,25 @@ export const settingsWording = defineWording(
       area: "Calendar sync card",
       text: "Recall isn't available for your workspace yet, so calendars are read directly whichever you choose.",
     },
-    "candidatePrivacyCard.yourJurisdictionAsksForConsent": {
+    "candidatePrivacyCard.yourJurisdictionRequiresConsentRequests": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Your jurisdiction asks for consent. The uses below are what candidates are asked to agree to.",
+      text: "Your jurisdiction requires consent requests.",
     },
-    "candidatePrivacyCard.saveYourFirmsNamePrivacy": {
+    "candidatePrivacyCard.saveYourFirmsDetailsFirst": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Save your firm's name, privacy contact and notice link to choose a mode.",
+      text: "Save your firm's details first.",
     },
     "candidatePrivacyCard.candidatesAreToldAndAsked": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Candidates are told you hold their details, and can be asked to agree to the uses below, one at a time.",
+      text: "Candidates are told, and asked to agree to the uses below.",
     },
-    "candidatePrivacyCard.candidatesAreToldNotAsked": {
+    "candidatePrivacyCard.candidatesAreToldYouHold": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Candidates are told you hold their details. Nobody is asked for consent.",
-    },
-    "candidatePrivacyCard.enterToDaysNeverAsks": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Enter 0 to 90 days. 0 never asks again.",
-    },
-    "candidatePrivacyCard.neverAskedAgainConsentSimply": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Never asked again: consent simply ends on its date.",
-    },
-    "candidatePrivacyCard.theCandidateGetsOneEmail": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "The candidate gets one email {days} days before their consent ends. 0 never asks again.",
+      text: "Candidates are told you hold their details.",
     },
     "candidatePrivacyCard.enterAnEmailAddress": {
       kind: "error",
@@ -131,100 +106,40 @@ export const settingsWording = defineWording(
       area: "Candidate privacy card",
       text: "Candidate privacy saved",
     },
-    "candidatePrivacyCard.whileItsGivenTheCandidate": {
+    "candidatePrivacyCard.keptPastYourRetentionPeriod": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "While it's given, the candidate is kept past your retention period.",
+      text: "Kept past your retention period until the consent ends.",
     },
-    "candidatePrivacyCard.askedForOnePositionAt": {
+    "candidatePrivacyCard.askedPerPositionTheStays": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Asked for one position at a time. The email says \"a confidential client\" unless you name the {unitLower}.",
+      text: "Asked per position. The {unitLower} stays unnamed unless you name it.",
     },
     "candidatePrivacyCard.recordedOnlyUncavaSendsNo": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Recorded only. Uncava sends no updates: it tells you who agreed to yours.",
+      text: "Recorded only. Uncava sends no updates.",
     },
-    "candidatePrivacyCard.whatThePeopleYouHold": {
+    "candidatePrivacyCard.whoAnswersForThePeople": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "What the people you hold are told about who keeps their data, and why.",
+      text: "Who answers for the people you hold, and what they are told.",
     },
-    "candidatePrivacyCard.consentRequestsStayOnIn": {
-      kind: "help",
-      area: "Candidate privacy card",
-      text: "Consent requests stay on in this jurisdiction, until counsel confirms otherwise.",
-    },
-    "candidatePrivacyCard.whereYourFirmIsRegulated": {
-      kind: "help",
-      area: "Candidate privacy card",
-      text: "Where your firm is regulated. A UAE jurisdiction requires consent requests.",
-    },
-    "candidatePrivacyCard.namedAsTheControllerIn": {
-      kind: "help",
-      area: "Candidate privacy card",
-      text: "Named as the controller in every privacy notice and outreach email.",
-    },
-    "candidatePrivacyCard.repliesToAPrivacyNotice": {
-      kind: "help",
-      area: "Candidate privacy card",
-      text: "Replies to a privacy notice go here.",
-    },
-    "candidatePrivacyCard.theLinkOfVersionTo": {
-      kind: "help",
-      area: "Candidate privacy card",
-      text: "The link of version {noticeVersion}. To change it, publish a new version below.",
-    },
-    "candidatePrivacyCard.yourFirmsOwnPrivacyNotice": {
-      kind: "help",
-      area: "Candidate privacy card",
-      text: "Your firm's own privacy notice. Every notice and outreach email links to it.",
-    },
-    "candidatePrivacyCard.recordedForEveryCandidateUnless": {
-      kind: "help",
-      area: "Candidate privacy card",
-      text: "Recorded for every candidate unless someone records another basis on them.",
-    },
-    "candidatePrivacyCard.eachIsAskedOnIts": {
+    "candidatePrivacyCard.addYourFirmsLegalName": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Each is asked on its own, with nothing ticked. No answer changes nothing.",
+      text: "Add your firm's legal name, privacy contact and notice link to send privacy notices.",
+    },
+    "candidatePrivacyCard.toChangeItPublishA": {
+      kind: "help",
+      area: "Candidate privacy card",
+      text: "To change it, publish a new version.",
     },
     "candidatePrivacyCard.everyRequestAndAnswerAs": {
       kind: "description",
       area: "Candidate privacy card",
       text: "Every request and answer, as a CSV.",
-    },
-    "candidatePrivacyCard.fillInYourFirmsName": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Fill in your firm's name, a privacy contact and your notice link before anyone can send a privacy notice.",
-    },
-    "candidatePrivacyCard.privacyNoticesAndConsentRequests": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Privacy notices and consent requests go from Uncava in {controllerName}'s name, and replies reach your privacy contact. Each answer is recorded on the candidate.",
-    },
-    "candidatePrivacyCard.privacyNoticesGoFromUncava": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Privacy notices go from Uncava in {controllerName}'s name, and replies reach your privacy contact.",
-    },
-    "candidateRetentionCard.howLongACandidateStays": {
-      kind: "description",
-      area: "Candidate retention card",
-      text: "How long a candidate stays once nobody is working with them.",
-    },
-    "candidateRetentionCard.inConsentModeEachCandidate": {
-      kind: "description",
-      area: "Candidate retention card",
-      text: "In consent mode each candidate is listed for review by their consent:",
-    },
-    "candidateRetentionCard.theLongestClockWinsThe": {
-      kind: "description",
-      area: "Candidate retention card",
-      text: "The longest clock wins. The period above applies only while you send notices without asking for consent.",
     },
     "changePasswordForm.couldNotReachUncavaCheck": {
       kind: "error",
@@ -246,20 +161,15 @@ export const settingsWording = defineWording(
       area: "Contact lookup card",
       text: "Whether your team may look up a person's private email and phone.",
     },
-    "contactLookupCard.letsAConsultantLookUp": {
+    "contactLookupCard.fromALinkedinProfileEach": {
       kind: "description",
       area: "Contact lookup card",
-      text: "Lets a consultant look up a person's private email and phone from their LinkedIn profile. Each lookup uses credits.",
+      text: "From a LinkedIn profile. Each lookup uses credits.",
     },
-    "contactLookupCard.offForWorkspacesInYour": {
+    "contactLookupCard.heldOffInYourJurisdiction": {
       kind: "description",
       area: "Contact lookup card",
-      text: "Off for workspaces in your firm's jurisdiction until the data provider confirms in writing how it collected these details. Uncava turns it back on once that is settled.",
-    },
-    "contactLookupCard.turningItOffKeepsEvery": {
-      kind: "description",
-      area: "Contact lookup card",
-      text: "Turning it off keeps every email and phone already found.",
+      text: "Held off in your jurisdiction for now. Uncava turns it back on.",
     },
     "copyableValue.copiedToast": { kind: "toast", area: "Copyable value", text: "{what} copied" },
     "copyableValue.couldntCopySelectItAndToast": {
@@ -337,40 +247,35 @@ export const settingsWording = defineWording(
       area: "Disconnect AI app modal",
       text: "{ownerName}'s {clientName} loses access at once; its next request is refused. What it already read cannot be taken back. It can ask to connect again, and {ownerName} will see the consent screen.",
     },
-    "dueForDeletionCard.keptForAnotherMonthsToast": {
+    "dueForDeletionDrawer.keptForAnotherMonthsToast": {
       kind: "toast",
-      area: "Due for deletion card",
+      area: "Due for deletion drawer",
       text: "{peopleCount} kept for another {savedMonths} months",
     },
-    "dueForDeletionCard.selectPeopleToActOn": {
-      kind: "description",
-      area: "Due for deletion card",
+    "dueForDeletionDrawer.selectPeopleToActOn": {
+      kind: "dialog",
+      area: "Due for deletion drawer",
       text: "Select people to act on",
     },
-    "dueForDeletionCard.selected": {
-      kind: "description",
-      area: "Due for deletion card",
+    "dueForDeletionDrawer.selected": {
+      kind: "dialog",
+      area: "Due for deletion drawer",
       text: "{chosenCount} selected",
     },
-    "dueForDeletionCard.showingTheUntouchedLongestOf": {
-      kind: "description",
-      area: "Due for deletion card",
+    "dueForDeletionDrawer.showingTheUntouchedLongestOf": {
+      kind: "dialog",
+      area: "Due for deletion drawer",
       text: "Showing the {peopleCount} untouched longest of {total}. Keep or delete them to see the rest.",
     },
-    "dueForDeletionCard.nobodyIsDueForDeletion": {
-      kind: "description",
-      area: "Due for deletion card",
+    "dueForDeletionDrawer.nobodyIsDueForDeletion": {
+      kind: "empty-state",
+      area: "Due for deletion drawer",
       text: "Nobody is due for deletion",
     },
-    "dueForDeletionCard.theAuditLogRecordsThat": {
+    "dueForDeletionDrawer.theAuditLogRecordsThat": {
       kind: "dialog",
-      area: "Due for deletion card",
+      area: "Due for deletion drawer",
       text: "The audit log records that they were deleted under your retention period, never their names. Copies in Uncava's backups age out within 30 days.",
-    },
-    "dueForDeletionCard.noneLive": {
-      kind: "description",
-      area: "Due for deletion card",
-      text: "{positions} · none live",
     },
     "enableTwoFactorModal.scanTheQrCodeWith": {
       kind: "description",
@@ -433,25 +338,25 @@ export const settingsWording = defineWording(
       area: "Integration card",
       text: "Uncava's shared {short} app isn't available yet. Use your own app to connect now.",
     },
+    "integrationCard.usesTheSharedAppOneAccountAskedToast": {
+      kind: "toast",
+      area: "Integration card",
+      text: "{title} uses the shared app. {accounts} was asked to connect again",
+    },
+    "integrationCard.usesTheSharedAppAccountsAskedToast": {
+      kind: "toast",
+      area: "Integration card",
+      text: "{title} uses the shared app. {accounts} were asked to connect again",
+    },
     "noticeVersionsBlock.noticePublishedRecordedInTheToast": {
       kind: "toast",
       area: "Notice versions block",
       text: "Notice {version} published — recorded in the audit log",
     },
-    "noticeVersionsBlock.noVersionPublishedYetTellings": {
-      kind: "empty-state",
-      area: "Notice versions block",
-      text: "No version published yet. Tellings and consents are recorded without one until you publish the first.",
-    },
-    "noticeVersionsBlock.aNameYouWillRecognise": {
-      kind: "help",
-      area: "Notice versions block",
-      text: "A name you will recognise, up to 32 characters. It cannot be reused.",
-    },
-    "noticeVersionsBlock.fromNowOnEveryNotice": {
+    "noticeVersionsBlock.aNameCantBeReused": {
       kind: "description",
       area: "Notice versions block",
-      text: "From now on every notice, outreach email and consent records this version. People told before keep the version they saw.",
+      text: "A name can't be reused. People told before keep the version they saw.",
     },
     "ownAppParts.calendarSyncIsOnRecall": {
       kind: "description",
@@ -483,6 +388,11 @@ export const settingsWording = defineWording(
       kind: "toast",
       area: "Pipeline stage card",
       text: "Renamed on every position",
+    },
+    "pipelineStageCard.andItsStatusesRetiredToast": {
+      kind: "toast",
+      area: "Pipeline stage card",
+      text: "{label} and its statuses retired",
     },
     "pipelineStatusList.statusAddedToast": { kind: "toast", area: "Pipeline status list", text: "Status added" },
     "pipelineStatusList.noStatusesYetTheFirst": {
@@ -721,25 +631,15 @@ export const settingsWording = defineWording(
       area: "Status automation card",
       text: "When outreach moves on, Uncava moves the candidate to the status you choose, on every position. Only ever forward, and never from a status out of process: someone a consultant already moved further, or ruled out, keeps their place.",
     },
-    "subprocessorChangesCard.uncavaTellsYouDaysBefore": {
+    "subprocessorChangesCard.newProvidersAreAnnouncedDays": {
       kind: "description",
       area: "Subprocessor changes card",
-      text: "Uncava tells you 30 days before a new sub-processor handles your workspace's data. You can object before it takes effect.",
+      text: "New providers are announced 30 days ahead. Object before they take effect.",
     },
     "subprocessorChangesCard.noChangesAnnounced": {
       kind: "description",
       area: "Subprocessor changes card",
       text: "No changes announced.",
-    },
-    "subprocessorChangesCard.inEffectSince": {
-      kind: "description",
-      area: "Subprocessor changes card",
-      text: "In effect since {date}",
-    },
-    "subprocessorChangesCard.takesEffect": {
-      kind: "description",
-      area: "Subprocessor changes card",
-      text: "Takes effect {date}",
     },
     "subprocessorChangesCard.objectionSentUncavaWillContactToast": {
       kind: "toast",
@@ -761,54 +661,44 @@ export const settingsWording = defineWording(
       area: "Subprocessor changes card",
       text: "Uncava will contact you about it before the change takes effect.",
     },
-    "suppressionListCard.removedFromTheSuppressionListToast": {
+    "suppressionListDrawer.removedFromTheSuppressionListToast": {
       kind: "toast",
-      area: "Suppression list card",
+      area: "Suppression list drawer",
       text: "Removed from the suppression list",
     },
-    "suppressionListCard.peopleWhoMustNeverBe": {
-      kind: "description",
-      area: "Suppression list card",
-      text: "People who must never be added again. The browser plugin, imports, Find executives, People search and adding by hand all check it first, and stop.",
-    },
-    "suppressionListCard.eachEntryIsKeptAs": {
-      kind: "description",
-      area: "Suppression list card",
-      text: "Each entry is kept as a one-way hash of a LinkedIn profile or an email address, so the list can't be read back into names. Only the note you leave says who an entry is for.",
-    },
-    "suppressionListCard.nobodyIsOnTheList": {
-      kind: "description",
-      area: "Suppression list card",
-      text: "Nobody is on the list. A permanent deletion can add someone, or you can add them here.",
-    },
-    "suppressionListCard.everyEntryAddedOrRemoved": {
-      kind: "description",
-      area: "Suppression list card",
-      text: "Every entry added or removed is recorded in the audit log.",
-    },
-    "suppressionListCard.theAuditLogRecordsThat": {
+    "suppressionListDrawer.peopleNobodyInYourWorkspace": {
       kind: "dialog",
-      area: "Suppression list card",
+      area: "Suppression list drawer",
+      text: "People nobody in your workspace can add again.",
+    },
+    "suppressionListDrawer.nobodyIsOnTheList": {
+      kind: "dialog",
+      area: "Suppression list drawer",
+      text: "Nobody is on the list.",
+    },
+    "suppressionListDrawer.theAuditLogRecordsThat": {
+      kind: "dialog",
+      area: "Suppression list drawer",
       text: "The audit log records that you removed it.",
     },
-    "suppressionListCard.addedTheProfileAndTheToast": {
+    "suppressionListDrawer.addedTheProfileAndTheToast": {
       kind: "toast",
-      area: "Suppression list card",
+      area: "Suppression list drawer",
       text: "Added the profile and the email to the suppression list",
     },
-    "suppressionListCard.addedToTheSuppressionListToast": {
+    "suppressionListDrawer.addedToTheSuppressionListToast": {
       kind: "toast",
-      area: "Suppression list card",
+      area: "Suppression list drawer",
       text: "Added to the suppression list",
     },
-    "suppressionListCard.nobodyInYourWorkspaceCan": {
+    "suppressionListDrawer.nobodyInYourWorkspaceCan": {
       kind: "description",
-      area: "Suppression list card",
+      area: "Suppression list drawer",
       text: "Nobody in your workspace can add this person again. Someone already on file stays until you delete them from Candidates.",
     },
-    "suppressionListCard.giveOneOrBothThey": {
+    "suppressionListDrawer.giveOneOrBothThey": {
       kind: "help",
-      area: "Suppression list card",
+      area: "Suppression list drawer",
       text: "Give one or both. They are hashed when you save, and Uncava keeps nothing it could read back.",
     },
     "timeZoneMoveNotice.stayingOnTimeToast": {
@@ -901,10 +791,10 @@ export const settingsWording = defineWording(
       area: "Workspace export card",
       text: "Export started — we'll email you when it's ready",
     },
-    "workspaceExportCard.aZipOfEverythingIn": {
+    "workspaceExportCard.oneZipOfEverythingIn": {
       kind: "description",
       area: "Workspace export card",
-      text: "A zip of everything in {workspaceName}: positions, candidates, notes, documents and the audit log. It is built in the background, and we email you when it's ready.",
+      text: "One zip of everything in {workspaceName}. We email you when it's ready.",
     },
     "workspaceExportCard.theExportStartedCouldNot": {
       kind: "description",
@@ -915,11 +805,6 @@ export const settingsWording = defineWording(
       kind: "description",
       area: "Workspace export card",
       text: "The last export expired on {day} and was deleted.",
-    },
-    "workspaceExportCard.startingAnExportAndEvery": {
-      kind: "description",
-      area: "Workspace export card",
-      text: "Starting an export and every download are recorded in the audit log. Only admins can start one.",
     },
     "workspaceModeCard.workspaceTypeChangedToast": {
       kind: "toast",
@@ -951,40 +836,46 @@ export const settingsWording = defineWording(
       area: "Workspace persona card",
       text: "Firm persona saved",
     },
-    "dataRetention.retentionIsOffCandidatesAre": {
+    "dataRetention.retentionIsOffCandidatesStay": {
       kind: "description",
       area: "Data retention",
-      text: "Retention is off: candidates are kept until someone deletes them. You can still delete anyone from Candidates.",
+      text: "Retention is off: candidates stay until someone deletes them.",
     },
-    "dataRetention.nobodyIsDeletedWithoutReview": {
+    "dataRetention.nobodyIsDeletedWithoutYour": {
       kind: "description",
       area: "Data retention",
-      text: "Nobody is deleted without review. Whoever passes {period} waits under Due for deletion until an admin deletes them or keeps them for another {period}.",
+      text: "Nobody is deleted without your review.",
     },
-    "dataRetention.separatelyAnyoneNeverContactedAnd": {
+    "dataRetention.anyoneNeverContactedAndWithout": {
       kind: "description",
       area: "Data retention",
-      text: "Separately, anyone never contacted and with no consent is deleted automatically {period} after they were added — unless they're on a live position, restricted, or you chose Keep. This applies whatever you choose above.",
+      text: "Anyone never contacted and without consent is deleted {period} after being added.",
     },
     "dataRetention.retentionIsOffSoNobody": {
       kind: "description",
       area: "Data retention",
       text: "Retention is off, so nobody becomes due.",
     },
-    "dataRetention.untouchedForAndInNo": {
+    "dataRetention.untouchedForMonthsInNo": {
       kind: "description",
       area: "Data retention",
-      text: "Untouched for {period} and in no live position. Delete them, or keep them for another {period}.",
+      text: "Untouched for {savedMonths} months, in no live position. Keep them or delete them.",
     },
-    "dataRetention.retentionIsOffSoNobodyBecomes": {
+    "dataRetention.nobodyIsDue": { kind: "description", area: "Data retention", text: "Nobody is due." },
+    "dataRetention.untouchedForMonthsInNoLive": {
       kind: "description",
       area: "Data retention",
-      text: "Retention is off, so nobody becomes due. Choose a period above to start reviewing.",
+      text: "Untouched for {savedMonths} months, in no live position.",
     },
-    "dataRetention.candidatesUntouchedForMonthsAnd": {
+    "dataRetention.retentionIsOffChooseA": {
       kind: "description",
       area: "Data retention",
-      text: "Candidates untouched for {savedMonths} months and in no live position appear here for you to review. Nothing is deleted until you say so.",
+      text: "Retention is off. Choose a period to start reviewing.",
+    },
+    "dataRetention.nothingIsDeletedUntilYou": {
+      kind: "description",
+      area: "Data retention",
+      text: "Nothing is deleted until you say so.",
     },
     "dataRetention.retentionTurnedOff": { kind: "toast", area: "Data retention", text: "Retention turned off" },
     "dataRetention.candidatesAreNowKeptFor": {
@@ -1285,15 +1176,15 @@ export const settingsWording = defineWording(
       area: "Settings candidate tags page",
       text: "Renamed on every person who has it",
     },
-    "settingsDataRetentionPage.whatTheAiMayWork": {
+    "settingsDataRetentionPage.privacyRetentionAndWhatThe": {
       kind: "description",
       area: "Settings data retention page",
-      text: "What the AI may work out, what candidates are told, how long they are kept, and who must never be added again.",
+      text: "Privacy, retention and what the AI may do with the people you hold.",
     },
-    "settingsDataRetentionPage.whatTheAiMayWorkOut": {
+    "settingsDataRetentionPage.whatTheAiMayDo": {
       kind: "description",
       area: "Settings data retention page",
-      text: "What the AI may work out about the people you hold.",
+      text: "What the AI may do with the people you hold.",
     },
     "settingsGeneralPage.workspaceSettingsSavedToast": {
       kind: "toast",
@@ -1487,21 +1378,6 @@ export const settingsWording = defineWording(
       area: "Settings task presets page",
       text: "Titles your team typed by hand in the last 90 days.",
     },
-    "noticeVersionsBlock.onePersonWasLastToldUnderAnOlder": {
-      kind: "description",
-      area: "Notice versions block",
-      text: "1 person was last told under an older version, or before the first. Find them in Candidates → Show → On an older notice.",
-    },
-    "noticeVersionsBlock.peopleWereLastToldUnderAnOlder": {
-      kind: "description",
-      area: "Notice versions block",
-      text: "{older} people were last told under an older version, or before the first. Find them in Candidates → Show → On an older notice.",
-    },
-    "pipelineStageCard.andItsStatusesRetiredToast": {
-      kind: "toast",
-      area: "Pipeline stage card",
-      text: "{label} and its statuses retired",
-    },
     "integrationConnections.accountsConnectedThroughThisApp": {
       kind: "description",
       area: "Integration connections",
@@ -1516,16 +1392,6 @@ export const settingsWording = defineWording(
       kind: "dialog",
       area: "Integration connections",
       text: "{accounts} are connected through your app.",
-    },
-    "integrationCard.usesTheSharedAppOneAccountAskedToast": {
-      kind: "toast",
-      area: "Integration card",
-      text: "{title} uses the shared app. {accounts} was asked to connect again",
-    },
-    "integrationCard.usesTheSharedAppAccountsAskedToast": {
-      kind: "toast",
-      area: "Integration card",
-      text: "{title} uses the shared app. {accounts} were asked to connect again",
     },
   },
 );

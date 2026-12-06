@@ -4,6 +4,7 @@ import { messageFor } from "../../../lib/errorCodes";
 import { saveBlob } from "../../../lib/saveBlob";
 import * as documentsApi from "../api/documentsApi";
 import type { DocumentScope } from "../api/documentsApi";
+import { isAnyAssessmentRead } from "../api/scorecardApi";
 import type { PersonDocument, PersonDocumentVersion, UpdatePersonDocumentPayload } from "../api/types";
 import { pdfFileNameOf } from "./documents";
 import { candidatesWording } from "../wording";
@@ -21,6 +22,7 @@ export function usePersonDocuments(scope: DocumentScope, enabled = true) {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: documentsApi.DOCUMENTS_KEY(scope) });
     void queryClient.invalidateQueries({ queryKey: documentsApi.DOCUMENT_TIMELINE_KEY(scope) });
+    void queryClient.invalidateQueries({ predicate: (query) => isAnyAssessmentRead(query.queryKey) });
   };
 
   const updating = useMutation({

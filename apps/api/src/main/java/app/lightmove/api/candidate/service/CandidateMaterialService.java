@@ -7,6 +7,7 @@ import app.lightmove.api.candidate.model.DocumentOnFile;
 import app.lightmove.api.candidate.model.NoteOnFile;
 import app.lightmove.api.candidate.model.NoteViewpoint;
 import app.lightmove.api.candidate.model.Person;
+import app.lightmove.api.candidate.model.PersonDocument;
 import app.lightmove.api.candidate.model.PersonDocumentVersion;
 import app.lightmove.api.candidate.model.PersonNote;
 import app.lightmove.api.candidate.model.StoredDocumentFile;
@@ -17,11 +18,18 @@ import app.lightmove.api.candidate.repository.PersonDocumentVersionRepository;
 import app.lightmove.api.candidate.repository.PersonNoteRepository;
 import app.lightmove.api.common.note.NoteText;
 import java.io.InputStream;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,8 +79,39 @@ public class CandidateMaterialService {
                 .orElse(List.of());
     }
 
+    /**
+     * When anything the AI reads beyond the profile was last filed or changed: a note this position reads, a document,
+     * or the transcript of one of its calls. Empty when none is on file.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Instant> lastFiledAt(UUID projectId, UUID candidateId) {
+        return candidates.findByIdAndProjectId(candidateId, projectId)
+                .map(Candidate::getPerson)
+                .flatMap(person -> lastFiledAt(person, projectId));
+    }
+
     public InputStream open(StoredDocumentFile file) {
         return documentFiles.open(file);
+    }
+
+    private Optional<Instant> lastFiledAt(Person person, UUID projectId) {
+        Set<UUID> readable = documents.findByWorkspaceIdAndPersonId(person.getWorkspaceId(), person.getId()).stream()
+                .filter(document -> document.getCategory() != PersonDocumentCategory.CONFIDENTIAL_REPORT)
+                .map(PersonDocument::getId)
+                .collect(Collectors.toSet());
+        Stream<Instant> noted = notes
+                .findReadableNewestFirst(person.getWorkspaceId(), person.getId(), NoteViewpoint.position(projectId))
+                .stream()
+                .map(PersonNote::getUpdatedAt);
+        Stream<Instant> uploaded = versions.findByPersonIdOrderByVersionNoDesc(person.getId()).stream()
+                .filter(version -> readable.contains(version.getDocumentId()))
+                .map(PersonDocumentVersion::getUploadedAt);
+        Stream<Instant> transcribed = transcripts.lastTranscribedAt(person.getWorkspaceId(), projectId, person.getId())
+                .stream();
+        return Stream.of(noted, uploaded, transcribed)
+                .flatMap(Function.identity())
+                .filter(Objects::nonNull)
+                .max(Comparator.naturalOrder());
     }
 
     /** Never a confidential report: the model helped write it, and reading it back it would cite itself. */
