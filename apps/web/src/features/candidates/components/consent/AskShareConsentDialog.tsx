@@ -89,8 +89,8 @@ export function AskShareConsentDialog({
         <FormError message={error} />
         <p>
           {candidatesWording.text("askShareConsentDialog.getsOneEmailFromUncava", {
-            firstName: firstName,
-            roleTitle: roleTitle,
+            firstName,
+            roleTitle,
           })}
         </p>
         <button
