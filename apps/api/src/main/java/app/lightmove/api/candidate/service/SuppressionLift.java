@@ -1,6 +1,7 @@
 package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.PersonActivityKind;
+import app.lightmove.api.candidate.constant.SuppressionReason;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.repository.PersonRepository;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
@@ -32,11 +33,9 @@ public class SuppressionLift {
 
     @Transactional
     public void remove(UUID userId, UUID workspaceId, UUID suppressionId, HttpServletRequest httpRequest) {
-        List<Person> objected = people.findByWorkspaceIdAndDoNotContactSourceIsNotNull(workspaceId);
-        Map<UUID, Set<UUID>> holding = gate.objectionEntriesOf(workspaceId, objected);
-        List<Person> freed = objected.stream()
-                .filter(person -> Set.of(suppressionId).equals(holding.get(person.getId())))
-                .toList();
+        boolean objection = suppressions.reasonOf(workspaceId, suppressionId)
+                .filter(reason -> reason == SuppressionReason.OBJECTED).isPresent();
+        List<Person> freed = objection ? freedBy(workspaceId, suppressionId) : List.of();
         suppressions.remove(userId, workspaceId, suppressionId, httpRequest);
         for (Person person : freed) {
             if (!person.clearDoNotContact()) {
@@ -49,5 +48,14 @@ public class SuppressionLift {
                     .detail("liftedSuppression", suppressionId)
                     .record();
         }
+    }
+
+    /** The entry hashes its key, so the people it holds are found from theirs: only those with an objection. */
+    private List<Person> freedBy(UUID workspaceId, UUID suppressionId) {
+        List<Person> objected = people.findByWorkspaceIdAndDoNotContactSourceIsNotNull(workspaceId);
+        Map<UUID, Set<UUID>> holding = gate.objectionEntriesOf(workspaceId, objected);
+        return objected.stream()
+                .filter(person -> Set.of(suppressionId).equals(holding.get(person.getId())))
+                .toList();
     }
 }

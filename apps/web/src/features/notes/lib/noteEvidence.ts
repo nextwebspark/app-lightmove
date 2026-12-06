@@ -68,7 +68,7 @@ export const EVIDENCE_PICTURE_CLASS =
 export const EVIDENCE_FILE_CLASS =
   "me-1.5 mb-1 inline-flex max-w-full items-center gap-1 rounded-u-chip border border-u-border bg-u-raised px-2 py-0.5 align-middle text-meta text-u-text2";
 
-export interface EvidencePictureOptions {
+interface EvidencePictureOptions {
   /** Files uploaded in this editor, by `src`: drawn from the file in hand rather than downloaded back. */
   previews?: ReadonlyMap<string, Blob>;
 }

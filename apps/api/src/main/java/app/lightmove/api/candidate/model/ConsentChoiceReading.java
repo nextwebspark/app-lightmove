@@ -13,9 +13,8 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * Where a person's answers leave them (V280) on one position, or across every position when none is named, and the
- * answer that decides it. Declined is their objection and nothing else: a no row without one (a lifted objection, a
- * pre-V280 no to keeping them on file) leaves only the live yeses to read.
+ * Where a person's answers leave them (V280), on one position or across all, and the answer that decides it. Declined
+ * is their objection alone.
  */
 public record ConsentChoiceReading(ConsentChoiceStanding standing, PersonConsent decidedBy) {
 

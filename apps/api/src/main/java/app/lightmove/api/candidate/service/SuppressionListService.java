@@ -24,6 +24,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -104,6 +105,11 @@ public class SuppressionListService {
                 .record();
         List<WorkspaceSuppression> rows = List.copyOf(entries.entriesFor(workspaceId, keys).values());
         return new SuppressionAddition(toResponses(rows), added);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<SuppressionReason> reasonOf(UUID workspaceId, UUID suppressionId) {
+        return suppressions.findByIdAndWorkspaceId(suppressionId, workspaceId).map(WorkspaceSuppression::getReason);
     }
 
     /** Lifts an entry: the person may be filed again from then on. */

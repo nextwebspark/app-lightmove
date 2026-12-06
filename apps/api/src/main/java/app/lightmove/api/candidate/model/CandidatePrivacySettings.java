@@ -8,14 +8,8 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * The firm as controller of its candidates (#923): named in every privacy notice, its contact taking the replies, its
- * own notice linked. Nothing set is every field null and legitimate interest as the default basis. While it tracks
- * consent (V280, the switch that replaced consent mode #1267) it also says which purposes it asks about, how long a
- * keep-on-file consent lasts, and how many days before its end to ask again (fixed at 30 since V280). Its jurisdiction
- * (#1479) is null until chosen; whether it must track consent is the deployment's call ({@code JurisdictionPolicy}),
- * already applied to {@code trackConsent} when the settings are read.
- * {@code noticeVersion} is the latest version of the firm's notice published (#1474), which every telling and every
- * answer records; null before the first.
+ * The firm as controller of its candidates (#923): who it is, its notice and version (#1474), its jurisdiction (#1479)
+ * and whether it tracks consent (V280), the deployment's {@code JurisdictionPolicy} already applied.
  */
 public record CandidatePrivacySettings(
         String controllerName,

@@ -11,18 +11,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/**
- * One consent row a choice writes (V280): the purpose and position, the status and until when. A colleague recording
- * the choice and the person answering on their own page map it the same way.
- */
+/** One consent row a choice writes (V280), mapped the same for a colleague's record and the person's own page. */
 public record ConsentChoiceAnswer(ConsentPurpose purpose, UUID projectId, ConsentStatus status, Instant validUntil) {
 
-    /**
-     * A yes to every role keeps them on file until {@code keepOnFileUntil}, never shortening a consent already running,
-     * and says yes to each position named; a yes to only the roles named says yes to each and withdraws a yes to every
-     * role, whoever records it; a no refuses keeping them and each position named, and withdraws every other yes; none
-     * clears each yes in scope, every position's when none is named.
-     */
+    /** None clears a yes to every role and the yes on each position named, never a position left unnamed. */
     public static List<ConsentChoiceAnswer> of(ConsentChoice choice, List<PersonConsent> held,
                                                List<ShareTarget> positions, Instant keepOnFileUntil, Instant now) {
         List<ConsentChoiceAnswer> answers = new ArrayList<>();
@@ -58,8 +50,7 @@ public record ConsentChoiceAnswer(ConsentPurpose purpose, UUID projectId, Consen
                 held.stream()
                         .filter(consent -> consent.status() == ConsentStatus.GIVEN)
                         .filter(consent -> consent.purpose() == ConsentPurpose.KEEP_ON_FILE
-                                || consent.purpose() == ConsentPurpose.MANDATE
-                                && (named.isEmpty() || named.contains(consent.projectId())))
+                                || consent.purpose() == ConsentPurpose.MANDATE && named.contains(consent.projectId()))
                         .forEach(consent -> answers.add(new ConsentChoiceAnswer(consent.purpose(),
                                 consent.projectId(), ConsentStatus.CLEARED, null)));
             }

@@ -159,6 +159,8 @@ export function ConsentPopup({
     now === "all"
       ? [...new Set([...state.roleIds.filter((id) => roles.some((role) => role.projectId === id)), ...ticked])]
       : ticked;
+  // Clearing a yes to named roles names the ones the viewer works on; a role they are not on keeps its yes.
+  const clearableRoles = state.roleIds.filter((id) => roles.some((role) => role.projectId === id));
 
   const saveBlock = !pick
     ? "Choose their answer first"
@@ -166,15 +168,17 @@ export function ConsentPopup({
       ? "Only an admin can undo a Declined, from the suppression list"
       : pick === "some" && sentRoles.length === 0
         ? "Tick at least one role"
-        : same
-          ? "That is already their answer"
-          : !hasProof
-            ? pick === "none"
-              ? "Say what was recorded by mistake"
-              : "Write what happened, or add a picture or a file"
-            : inFuture
-              ? "This time hasn't happened yet"
-              : null;
+        : fixing && !position && now === "role" && clearableRoles.length === 0
+          ? "You don't work on any of the roles they said yes to"
+          : same
+            ? "That is already their answer"
+            : !hasProof
+              ? pick === "none"
+                ? "Say what was recorded by mistake"
+                : "Write what happened, or add a picture or a file"
+              : inFuture
+                ? "This time hasn't happened yet"
+                : null;
 
   const saving = useRecordConsentChoice(person.personId);
   const save = () => {
@@ -184,7 +188,7 @@ export function ConsentPopup({
     const documentIds = evidenceDocumentIdsOf(body);
     const occurredAt = fixing ? null : logPayloadOf(when).occurredAt;
     const payload: RecordConsentChoicePayload = {
-      ...choiceRequestOf(pick, now, position?.projectId ?? null, sentRoles),
+      ...choiceRequestOf(pick, now, position?.projectId ?? null, pick === "none" ? clearableRoles : sentRoles),
       note: {
         kind: fixing ? "general" : kind,
         body: body.trim(),
@@ -304,7 +308,8 @@ export function ConsentPopup({
         <div className="flex w-full flex-col gap-3">
           {locked && (
             <p className="text-meta text-u-text3">
-              Declined never ends. Only an admin can undo it, from the suppression list in Settings → Data &amp; retention.
+              Declined never ends. Only an admin can undo it, from the suppression list in Settings → Data &amp;
+              retention.
             </p>
           )}
           <div className="flex items-center gap-2">
@@ -400,7 +405,9 @@ export function ConsentPopup({
                 >
                   <ConsentMark kind={mark} size={9} onChip={on} />
                   {pickLabelOf(option)}
-                  {option === nowPick && <span className={cn("font-normal", on ? "opacity-75" : "text-u-text3")}>now</span>}
+                  {option === nowPick && (
+                    <span className={cn("font-normal", on ? "opacity-75" : "text-u-text3")}>now</span>
+                  )}
                 </button>
               );
             })}

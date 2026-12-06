@@ -44,6 +44,10 @@ class PersonConsentStore {
             request_wording_version, request_wording, request_client_named, request_months, answered_channel,
             evidence_document_id, evidence_text, notice_version, evidence_note_id, evidence_document_ids""";
 
+    /** A yes, or a no while their objection stands. */
+    private static final String STANDING_ANSWER = """
+            (c.status = 'GIVEN' OR c.status IN ('DECLINED', 'WITHDRAWN') AND p.do_not_contact_source IS NOT NULL)""";
+
     private final NamedParameterJdbcTemplate jdbc;
 
     List<PersonConsent> consentsOf(UUID personId) {
@@ -152,24 +156,22 @@ class PersonConsentStore {
     }
 
     /**
-     * Whether any consent, or any answer in its history, names the document as its proof. A file beside a recorded
-     * choice (V280) is held while the consent it proves is not cleared, as its note is.
+     * Whether a consent, or an answer in its history, names the document as its only proof (before V280), or a
+     * standing answer names it among its files.
      */
     boolean isEvidence(UUID documentId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM app_lm_person_consent WHERE evidence_document_id = :documentId)
                     OR EXISTS (SELECT 1 FROM app_lm_person_consent_event WHERE evidence_document_id = :documentId)
-                    OR EXISTS (SELECT 1 FROM app_lm_person_consent_event e
-                               JOIN app_lm_person_consent c ON c.id = e.consent_id
-                               WHERE e.evidence_document_ids @> ARRAY[CAST(:documentId AS uuid)]
-                                 AND c.status <> 'CLEARED')
-                """, new MapSqlParameterSource("documentId", documentId), Boolean.class));
+                    OR EXISTS (SELECT 1 FROM app_lm_person_consent c JOIN app_lm_person p ON p.id = c.person_id
+                               WHERE c.evidence_document_ids @> ARRAY[CAST(:documentId AS uuid)]
+                                 AND %s)
+                """.formatted(STANDING_ANSWER), new MapSqlParameterSource("documentId", documentId), Boolean.class));
     }
 
     /**
-     * The notes among these that prove an answer still standing (V280), each with the answer it proves: named by an
-     * event of a consent that was not cleared since. A correction is a new answer with a new note, never an edit of
-     * the old one.
+     * The notes among these that prove an answer standing now (V280), each with that answer: the note a consent holds
+     * today, so a later answer or a clearing frees the one before it.
      */
     Map<UUID, ConsentChoiceStanding> answersProvedBy(Collection<UUID> noteIds) {
         if (noteIds.isEmpty()) {
@@ -177,15 +179,15 @@ class PersonConsentStore {
         }
         Map<UUID, ConsentChoiceStanding> proved = new LinkedHashMap<>();
         jdbc.query("""
-                SELECT e.evidence_note_id AS note_id,
-                       CASE WHEN bool_or(c.purpose = 'KEEP_ON_FILE' AND e.status = 'GIVEN') THEN 'ALL_ROLES'
-                            WHEN bool_or(e.status = 'GIVEN') THEN 'THIS_ROLE'
+                SELECT c.evidence_note_id AS note_id,
+                       CASE WHEN bool_or(c.purpose = 'KEEP_ON_FILE' AND c.status = 'GIVEN') THEN 'ALL_ROLES'
+                            WHEN bool_or(c.status = 'GIVEN') THEN 'THIS_ROLE'
                             ELSE 'DECLINED' END AS answer
-                FROM app_lm_person_consent_event e
-                JOIN app_lm_person_consent c ON c.id = e.consent_id
-                WHERE e.evidence_note_id IN (:noteIds) AND c.status <> 'CLEARED'
-                GROUP BY e.evidence_note_id
-                """, new MapSqlParameterSource("noteIds", noteIds), row -> {
+                FROM app_lm_person_consent c
+                JOIN app_lm_person p ON p.id = c.person_id
+                WHERE c.evidence_note_id IN (:noteIds) AND %s
+                GROUP BY c.evidence_note_id
+                """.formatted(STANDING_ANSWER), new MapSqlParameterSource("noteIds", noteIds), row -> {
             proved.put(row.getObject("note_id", UUID.class), ConsentChoiceStanding.valueOf(row.getString("answer")));
         });
         return proved;

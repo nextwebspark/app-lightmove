@@ -33,7 +33,10 @@ export const CONSENT_SHORT_LABELS: Record<ConsentMarkKind, string> = {
 };
 
 /** The tag on a note that proves an answer, whatever kind of note it was logged as. */
-export const CONSENT_PROOF_TAGS: Record<NonNullable<PersonNote["consentProof"]>, { kind: ConsentMarkKind; label: string }> = {
+export const CONSENT_PROOF_TAGS: Record<
+  NonNullable<PersonNote["consentProof"]>,
+  { kind: ConsentMarkKind; label: string }
+> = {
   all_roles: { kind: "all", label: "Consent · all roles" },
   this_role: { kind: "role", label: "Consent · this role only" },
   declined: { kind: "declined", label: "Declined" },
@@ -57,7 +60,7 @@ export function markKindOfTone(tone: ConsentStandingTone): ConsentMarkKind {
 }
 
 /** The deciding answer: when, until when, how it came and what proves it. */
-export interface ConsentAnswerFacts {
+interface ConsentAnswerFacts {
   at: string | null;
   endsAt: string | null;
   channel: ConsentChannel | null;
@@ -117,7 +120,9 @@ export function consentStateOf(
       ? keptOnFile.requestedAt
       : null;
   const ended =
-    kind === "none" && !open && keptOnFile?.status === "expired" ? (keptOnFile.validUntil ?? keptOnFile.answeredAt) : null;
+    kind === "none" && !open && keptOnFile?.status === "expired"
+      ? (keptOnFile.validUntil ?? keptOnFile.answeredAt)
+      : null;
   return {
     kind,
     roleIds,
@@ -134,7 +139,11 @@ function decidingRowOf(
   projectId: string | null,
 ): PersonConsent | null {
   if (kind === "all") {
-    return consents.find((consent) => consent.purpose === "keep_on_file" && !consent.projectId && consent.status === "given") ?? null;
+    return (
+      consents.find(
+        (consent) => consent.purpose === "keep_on_file" && !consent.projectId && consent.status === "given",
+      ) ?? null
+    );
   }
   if (kind === "role") {
     return (
@@ -233,7 +242,9 @@ export function consentTermsOf(state: ConsentState): string {
     }
     case "role":
       if (state.roleIds.length > 1) return "While each search is open, and 12 months after";
-      return state.answer?.endsAt ? `Ends ${day(state.answer.endsAt)}` : "While the search is open, and 12 months after";
+      return state.answer?.endsAt
+        ? `Ends ${day(state.answer.endsAt)}`
+        : "While the search is open, and 12 months after";
     case "declined":
       return "Never ends · hidden from every client";
     case "none":
@@ -256,10 +267,7 @@ export function consentProofLineOf(state: ConsentState): string {
     answer.noteId ? "note" : null,
     answer.files > 0 ? `${answer.files} ${answer.files === 1 ? "file" : "files"}` : null,
   ].filter(Boolean);
-  return [
-    [answer.channel ? HOW[answer.channel] : "Recorded", when].filter(Boolean).join(" · "),
-    proof.join(" and "),
-  ]
+  return [[answer.channel ? HOW[answer.channel] : "Recorded", when].filter(Boolean).join(" · "), proof.join(" and ")]
     .filter(Boolean)
     .join(" · ");
 }
@@ -305,7 +313,8 @@ export function choiceRequestOf(
     case "declined":
       return { choice: "declined" };
     case "none":
-      return projectId && now === "role" ? { choice: "none", projectIds: [projectId] } : { choice: "none" };
+      if (projectId) return { choice: "none", projectIds: [projectId] };
+      return now === "role" ? { choice: "none", projectIds: [...ticked] } : { choice: "none" };
   }
 }
 
@@ -340,7 +349,13 @@ export function consentAnswerPhraseOf(entry: Pick<PersonTimelineEntry, "details"
   }
   const subject = PURPOSE_WORDS[purpose ?? ""] ?? "a consent request";
   const verb =
-    status === "given" ? "agreed to" : status === "withdrawn" ? "withdrew consent to" : status === "declined" ? "declined" : "answered";
+    status === "given"
+      ? "agreed to"
+      : status === "withdrawn"
+        ? "withdrew consent to"
+        : status === "declined"
+          ? "declined"
+          : "answered";
   return onTheirPage ? `${verb} ${subject} on their privacy page` : `recorded that they ${verb} ${subject}`;
 }
 
@@ -393,15 +408,24 @@ export function consentHistoryLineOf(entry: PersonTimelineEntry): { mark: Consen
       if (details.via === "page") {
         return {
           mark,
-          line: details.choice === "none" ? "Let their yes end, on the consent page" : `${CONSENT_LABELS[mark]}${about} · on the consent page`,
+          line:
+            details.choice === "none"
+              ? "Let their yes end, on the consent page"
+              : `${CONSENT_LABELS[mark]}${about} · on the consent page`,
         };
       }
       if (details.choice === "none") return { mark, line: `Recorded by mistake, cleared${by}` };
       const how = CHANNEL_WORDS[details.channel ?? ""];
-      return { mark, line: `${CONSENT_LABELS[mark]}${details.choice === "this_role" ? about : ""}${how ? ` · ${how}` : ""}${by}` };
+      return {
+        mark,
+        line: `${CONSENT_LABELS[mark]}${details.choice === "this_role" ? about : ""}${how ? ` · ${how}` : ""}${by}`,
+      };
     }
     case "CONSENT_REQUESTED":
-      return { mark: "none", line: `${details.renewal === "true" ? "Reminder email sent" : "Asked by email"}${about}${by}` };
+      return {
+        mark: "none",
+        line: `${details.renewal === "true" ? "Reminder email sent" : "Asked by email"}${about}${by}`,
+      };
     case "CONSENT_REQUEST_FAILED":
       return { mark: "none", line: "The request email could not be delivered" };
     case "CONSENT_EXPIRED":

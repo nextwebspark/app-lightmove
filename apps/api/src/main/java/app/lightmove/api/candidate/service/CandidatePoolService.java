@@ -328,7 +328,7 @@ public class CandidatePoolService {
                     holds(person, ContactChannel.EMAIL), holds(person, ContactChannel.PHONE),
                     chipsOf(rows, mandates, named), List.copyOf(person.getTagIds()), person.getOwnerUserId(),
                     latest.get(person.getId()), !drawsTone ? null
-                            : ConsentStanding.toneOf(person.isDoNotContact(),
+                            : ConsentStanding.toneOf(person.getDoNotContactSource() != null,
                                     consents.getOrDefault(person.getId(), List.of()), now).value());
         }).toList();
     }

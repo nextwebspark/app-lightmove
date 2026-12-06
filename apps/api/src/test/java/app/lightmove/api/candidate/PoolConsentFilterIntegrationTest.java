@@ -47,6 +47,7 @@ class PoolConsentFilterIntegrationTest extends FlowTestSupport {
     private String cleared;
     private String asked;
     private String objected;
+    private String flagged;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -79,6 +80,9 @@ class PoolConsentFilterIntegrationTest extends FlowTestSupport {
         objected = filed("Objected Person", "objected-person");
         db.update("update app_lm_person set do_not_contact = true, do_not_contact_source = 'OBJECTED_ON_PRIVACY_PAGE',"
                 + " do_not_contact_set_at = now() where id = ?::uuid", UUID.fromString(objected));
+        flagged = filed("Flagged Person", "flagged-person");
+        db.update("update app_lm_person set do_not_contact = true, do_not_contact_set_at = now() where id = ?::uuid",
+                UUID.fromString(flagged));
     }
 
     @Test
@@ -89,7 +93,7 @@ class PoolConsentFilterIntegrationTest extends FlowTestSupport {
         assertThat(idsOf("consent=asked")).containsExactly(asked);
         assertThat(idsOf("consent=declined")).as("their objection alone").containsExactly(objected);
         assertThat(idsOf("consent=none")).as("a no row with no objection behind it is no consent")
-                .containsExactlyInAnyOrder(expired, cleared, declined);
+                .containsExactlyInAnyOrder(expired, cleared, declined, flagged);
         assertThat(idsOf("consent=all_roles&consent=asked")).containsExactlyInAnyOrder(kept, asked);
         assertThat(body(call(get("/api/v1/candidates?consent=forever"), null)
                 .andExpect(status().isBadRequest()).andReturn()).get("code").asText()).isEqualTo("VALIDATION_FAILED");
@@ -113,7 +117,10 @@ class PoolConsentFilterIntegrationTest extends FlowTestSupport {
             tones.put(row.get("personId").asText(), row.get("consentTone").asText());
         }
         assertThat(tones).containsEntry(kept, "keep_on_file").containsEntry(forPosition, "for_a_position")
-                .containsEntry(declined, "no_consent").containsEntry(expired, "no_consent");
+                .containsEntry(declined, "no_consent").containsEntry(expired, "no_consent")
+                .containsEntry(objected, "do_not_contact");
+        assertThat(tones).as("a colleague's do not contact is no Declined, as the filter reads it")
+                .containsEntry(flagged, "no_consent");
     }
 
     @Test

@@ -115,22 +115,27 @@ class ConsentChoicePageIntegrationTest extends PipelineFlowSupport {
     }
 
     @Test
-    @DisplayName("yes to this role only answers the position, and keeps the future-roles question open on the link")
+    @DisplayName("yes to this role only answers the position and says no to future roles, so nothing waits or lapses")
     void thisRoleOnlyOnThePage() throws Exception {
         String token = askAboutTheRole();
 
         answer(token, "this_role").andExpect(status().isNoContent());
 
         assertThat(statusOf("MANDATE")).isEqualTo("GIVEN");
-        assertThat(statusOf("KEEP_ON_FILE")).as("never read as a no").isEqualTo("REQUESTED");
+        assertThat(db.queryForObject("select status || '|' || (request_expires_at is null) from app_lm_person_consent"
+                + " where person_id = ?::uuid and purpose = 'KEEP_ON_FILE'", String.class, person))
+                .as("the future-roles question is answered, not left open").isEqualTo("DECLINED|true");
         assertThat(page(token).get("choice").asText()).isEqualTo("this_role");
         assertThat(db.queryForList("select details ->> 'choice' from app_lm_person_activity where person_id = ?::uuid"
                 + " and kind = 'CONSENT_ANSWERED' and project_id = ?::uuid", String.class, person, cfo))
                 .containsExactly("this_role");
+        assertThat(db.queryForObject("select do_not_contact from app_lm_person where id = ?::uuid", Boolean.class,
+                person)).as("a no to future roles is no objection").isFalse();
 
-        answer(token, "all_roles").andExpect(status().isNoContent());
-        assertThat(statusOf("KEEP_ON_FILE")).as("changed while the request was open").isEqualTo("GIVEN");
-        assertThat(page(token).get("choice").asText()).isEqualTo("all_roles");
+        scanner.scanAt(Instant.now().plus(Duration.ofDays(40)));
+        assertThat(statusOf("KEEP_ON_FILE")).isEqualTo("DECLINED");
+        assertThat(db.queryForObject("select count(*) from app_lm_person_activity where person_id = ?::uuid"
+                + " and kind = 'CONSENT_EXPIRED'", Long.class, person)).as("never read as no answer").isZero();
     }
 
     @Test

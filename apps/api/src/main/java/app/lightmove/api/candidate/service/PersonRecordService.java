@@ -209,10 +209,10 @@ public class PersonRecordService {
         boolean consentInForce = held.stream().anyMatch(consent -> consent.isLiveAt(now)
                 && (consent.purpose() == ConsentPurpose.KEEP_ON_FILE || consent.purpose() == ConsentPurpose.MANDATE));
         // Only a workspace that asks for consent draws the standing, so only it pays for the last-touch read.
+        boolean objected = person.getDoNotContactSource() != null;
         ConsentStanding standing = firm.trackConsent()
-                ? ConsentStanding.of(person.isDoNotContact(), held, lastTouch.of(person.getId()), now) : null;
-        ConsentChoiceReading choice = standing == null ? null
-                : ConsentChoiceReading.of(person.getDoNotContactSource() != null, held, null, now);
+                ? ConsentStanding.of(objected, held, lastTouch.of(person.getId()), now) : null;
+        ConsentChoiceReading choice = standing == null ? null : ConsentChoiceReading.of(objected, held, null, now);
         return new PersonPrivacyResponse(basis.value(),
                 person.getLawfulBasis() == null, setter == null ? null : setter.getFullName(),
                 person.getLawfulBasisSetAt(), person.getPrivacyNotifiedAt(),

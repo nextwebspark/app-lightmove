@@ -1,8 +1,11 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.candidate.constant.ConsentChoice;
 import app.lightmove.api.candidate.repository.CandidateRepository;
 import app.lightmove.api.core.stream.ProjectStreamKind;
 import app.lightmove.api.core.stream.ProjectStreamPublisher;
+import java.util.Collection;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,16 @@ public class ClientViewRefresh {
     @Transactional(propagation = Propagation.MANDATORY)
     public void refreshPositionsOf(UUID personId) {
         candidates.findProjectIdsByPersonId(personId).forEach(this::refreshPosition);
+    }
+
+    /** A no hides them on every position they are on; any other answer moves only the positions it wrote. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void afterChoice(ConsentChoice choice, UUID personId, Collection<UUID> projectIds) {
+        if (choice == ConsentChoice.DECLINED) {
+            refreshPositionsOf(personId);
+            return;
+        }
+        projectIds.stream().filter(Objects::nonNull).distinct().forEach(this::refreshPosition);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

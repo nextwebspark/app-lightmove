@@ -5,10 +5,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * What an answer's record says beyond the answer (#1474): how it came, what proves it — a document among the person's
- * own, or their words, or (V280) the note written with the answer and the consent evidence files beside it — and the
- * version of the firm's notice the person had been told under. {@code NONE} for a request or a lapse, which nobody
- * answered.
+ * What an answer's record says beyond the answer (#1474, V280): how it came, its proof (a document, their words, or a
+ * note and files) and the notice version it was given under; {@code NONE} for a request or a lapse.
  */
 public record ConsentProof(ConsentChannel channel, UUID evidenceDocumentId, String evidenceText,
                            String noticeVersion, UUID evidenceNoteId, List<UUID> evidenceDocumentIds) {

@@ -37,7 +37,7 @@ export function withArticle(noun: string): string {
   return `${vowelSound ? "an" : "a"} ${trimmed}`;
 }
 
-export interface ConsentAskPreview {
+interface ConsentAskPreview {
   subject: string;
   /** Before "What a yes means:". */
   opening: string[];
@@ -49,12 +49,12 @@ export interface ConsentAskPreview {
 }
 
 /** `ConsentWording.futureRolesSentenceOf`. */
-export function futureRolesSentenceOf(months: number): string {
+function futureRolesSentenceOf(months: number): string {
   return `We would keep your details on file for ${months} months and contact you about other roles that may suit you.`;
 }
 
 /** `ConsentWording.thisRoleSentenceOf`; the request never names the client, so it says "a confidential client". */
-export function thisRoleSentenceOf(roleTitle: string): string {
+function thisRoleSentenceOf(roleTitle: string): string {
   return `We would consider you for ${withArticle(roleTitle)} role and share your profile with a confidential client for it, while the search is open and for 12 months after it closes.`;
 }
 

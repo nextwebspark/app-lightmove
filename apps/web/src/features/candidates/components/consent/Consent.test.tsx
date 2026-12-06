@@ -281,6 +281,32 @@ describe("the consent popup", () => {
     expect(sentBody().note).not.toHaveProperty("occurredAt");
   });
 
+  it("outside a position, clears only the named roles the viewer works on", async () => {
+    const state = consentStateOf(personWith([], { choice: "this_role", thisRolePositionIds: ["p1", "p9"] }).privacy);
+    renderPopup({ position: null, state });
+    await userEvent.click(answer(/No consent yet/));
+    await writeProof("Recorded on the wrong person");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ choice: "none", projectIds: ["p1"] });
+  });
+
+  it("outside a position, clearing a yes to every role names no position, so each role keeps its own yes", async () => {
+    const state = consentStateOf(
+      personWith([consent({ status: "given", answeredAt: iso(-10), validUntil: iso(400), channel: "phone" })], {
+        choice: "all_roles",
+        thisRolePositionIds: ["p2"],
+      }).privacy,
+    );
+    renderPopup({ position: null, state });
+    await userEvent.click(answer(/No consent yet/));
+    await writeProof("Recorded on the wrong person");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ choice: "none" });
+    expect(sentBody()).not.toHaveProperty("projectIds");
+  });
+
   it("marks the answer they hold as now, and Renew records a fresh yes for the firm's months", async () => {
     const state = consentStateOf(
       personWith([consent({ status: "given", answeredAt: iso(-100), validUntil: iso(400), channel: "phone" })], {

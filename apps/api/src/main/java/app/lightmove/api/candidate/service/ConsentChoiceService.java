@@ -43,11 +43,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The four answers a colleague records for a person (V280), each proved by the person's note and consent evidence
- * files, and where those answers leave everyone on a position. A no stops all contact; none takes back a yes recorded by
- * mistake, and can never clear a no.
- */
+/** The four answers a colleague records (V280), proved by a note or files, and where they leave a position. */
 @Service
 @RequiredArgsConstructor
 public class ConsentChoiceService {
@@ -118,7 +114,7 @@ public class ConsentChoiceService {
             consents.appendEvent(workspaceId, personId, consentId, ConsentEventAction.RECORDED, answer.status(),
                     ConsentEventVia.BY_HAND, null, userId, null, null, now, proof);
         }
-        refreshClientViews(choice, personId, answers);
+        clientView.afterChoice(choice, personId, answers.stream().map(ConsentChoiceAnswer::projectId).toList());
 
         activity.record(person, aboutProjectId, userId, PersonActivityKind.CONSENT_ANSWERED,
                 PersonActivityDetails.of("choice", choice.value()).and("channel", channel.value())
@@ -182,15 +178,6 @@ public class ConsentChoiceService {
         Map<UUID, ShareTarget> ordered = new LinkedHashMap<>();
         named.forEach(projectId -> ordered.put(projectId, targets.get(projectId)));
         return ordered;
-    }
-
-    private void refreshClientViews(ConsentChoice choice, UUID personId, List<ConsentChoiceAnswer> answers) {
-        if (choice == ConsentChoice.DECLINED) {
-            clientView.refreshPositionsOf(personId);
-            return;
-        }
-        answers.stream().map(ConsentChoiceAnswer::projectId).filter(Objects::nonNull).distinct()
-                .forEach(clientView::refreshPosition);
     }
 
     private static List<String> linesOf(List<ConsentChoiceAnswer> answers, Map<UUID, ShareTarget> positions) {

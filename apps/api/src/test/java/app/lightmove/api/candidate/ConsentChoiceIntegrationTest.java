@@ -266,6 +266,57 @@ class ConsentChoiceIntegrationTest extends PipelineFlowSupport {
     }
 
     @Test
+    @DisplayName("clearing a yes to every role leaves each role's own yes, which only naming that position clears")
+    void clearingEveryRoleLeavesEachRole() throws Exception {
+        choose("""
+                {"choice":"this_role","projectIds":["%s"],"note":{"kind":"call","body":"Yes to the CFO role."}}"""
+                .formatted(cfo)).andExpect(status().isOk());
+        choose("""
+                {"choice":"all_roles","note":{"kind":"call","body":"Yes to any role."}}""").andExpect(status().isOk());
+
+        choose("""
+                {"choice":"none","note":{"kind":"general","body":"Recorded on the wrong person."}}""")
+                .andExpect(status().isOk());
+
+        assertThat(db.queryForObject("select status from app_lm_person_consent where person_id = ?::uuid"
+                + " and purpose = 'KEEP_ON_FILE'", String.class, person)).isEqualTo("CLEARED");
+        assertThat(db.queryForObject("select status from app_lm_person_consent where person_id = ?::uuid"
+                + " and purpose = 'MANDATE' and project_id = ?::uuid", String.class, person, cfo))
+                .isEqualTo("GIVEN");
+        assertThat(positionRow(cfo, candidate).get("standing").asText()).isEqualTo("this_role");
+    }
+
+    @Test
+    @DisplayName("a note proves only the answer standing on the consent now: a later answer frees it, and its tag goes")
+    void aSupersededProofIsFreed() throws Exception {
+        choose("""
+                {"choice":"all_roles","note":{"kind":"call","body":"Yes to any role."}}""").andExpect(status().isOk());
+        String first = db.queryForObject("select evidence_note_id::text from app_lm_person_consent"
+                + " where person_id = ?::uuid and purpose = 'KEEP_ON_FILE'", String.class, person);
+
+        choose("""
+                {"choice":"declined","note":{"kind":"email","body":"Please stop contacting me."}}""")
+                .andExpect(status().isOk());
+        String declined = db.queryForObject("select evidence_note_id::text from app_lm_person_consent"
+                + " where person_id = ?::uuid and purpose = 'KEEP_ON_FILE'", String.class, person);
+
+        JsonNode listed = body(mvc.perform(get("/api/v1/candidates/" + person + "/notes")
+                .header("Authorization", "Bearer " + admin)).andExpect(status().isOk()).andReturn());
+        assertThat(listed).anySatisfy(note -> {
+            assertThat(note.get("id").asText()).isEqualTo(first);
+            assertThat(note.get("lockedAsConsentProof").asBoolean()).isFalse();
+            assertThat(note.hasNonNull("consentProof")).isFalse();
+        });
+        assertThat(listed).anySatisfy(note -> {
+            assertThat(note.get("id").asText()).isEqualTo(declined);
+            assertThat(note.get("consentProof").asText()).isEqualTo("declined");
+        });
+        assertThat(write(admin, "PUT", noteUrl(first), """
+                {"body":"Yes to any role, until they changed their mind."}""").getResponse().getStatus())
+                .isEqualTo(200);
+    }
+
+    @Test
     @DisplayName("an answer is proved by a note or their own consent evidence files, and a file stays while it proves one")
     void proofIsANoteOrTheirFiles() throws Exception {
         String theirs = upload(person, "Signed consent.pdf");

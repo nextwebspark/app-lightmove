@@ -256,7 +256,8 @@ _Superseded by the 2026-12 simplification for the filter (one Consent filter); t
   past its date; `none`, anyone with none in force. It is one more fixed fragment in `PersonPoolQuery`'s `WHERE`, every
   value bound, under the same workspace fence as every other filter; an unknown token is `VALIDATION_FAILED`.
 - **The Consent column** (hidden until the Columns menu shows it): each row's `consentTone`, the standing's colour
-  (#1475), computed from the page's people's consents in one read. Null while data protection is off. Like every
+  (#1475), computed from the page's people's consents in one read; red is their objection alone, as the Declined
+  filter reads it, never a colleague's do not contact. Null while data protection is off. Like every
   consent, it rides only the staff Candidates rows, never `CandidateResponse`.
 - **Warn, never block (B7, B14).** Adding someone to a position from Candidates (one person or a selection) says how
   many hold no consent in force to keep them on file or for a position; a CV in the drawer's upload tray says the same,
@@ -291,13 +292,16 @@ _Superseded by the 2026-12 simplification for screens (the Reminder email, a fix
   renewal is asked a fixed 30 days before the end. `all_roles` keeps them on file (a fresh yes never shortens a running
   one) and says yes to any position named; `this_role` is MANDATE per position, while it is open and 12 months after
   it closes; `declined` is their objection, hiding them from every client; `none` clears a yes recorded by mistake
-  (status `CLEARED`), which every clock, the erasure pass and the retention review read as never answered.
+  (status `CLEARED`), which every clock, the erasure pass and the retention review read as never answered. It clears
+  a yes to all roles and the yes on each position it names (the caller must work each one); a position left unnamed
+  keeps its own yes.
 - **One request.** `POST /candidates/{id}/consent-requests` with no purposes asks about the position in `projectId`
   (all roles, this role only, or no) or, without one and in bulk, about future roles (Yes – keep me for future roles · No – please don't contact me). The email offers each
   answer as its own equal link (`?answer=<choice>`); the page shows it, and only `POST …/consents {"choice"}` records
   — a mail scanner opens every link. The page reuses `ConsentChoiceAnswer`, the mapping a colleague's choice uses,
   proved by the page itself (via `PAGE`, channel `PRIVACY_PAGE`, the words and their version `2026-12-06`), no note.
-  A No or Let it end sends no email. Asked in the older per-purpose words (`2026-12-02`), a link still answers per purpose.
+  *This role only* on a position ask also answers its future-roles half as `DECLINED`, so nothing waits or lapses as
+  unanswered. A No or Let it end sends no email. Asked in the older per-purpose words (`2026-12-02`), a link still answers per purpose.
 - **Renewal:** "Yes, keep me" renews from the current end; "Let it end" closes the request and records nothing but an
   audit line. A renewal is the request the daily scan sent (`REQUESTED` by `SYSTEM` on the link).
 - **Candidates filter** `consent=` is now `all_roles`, `named_roles`, `asked`, `declined` or `none`, ranked as the
@@ -325,7 +329,8 @@ _Superseded by the 2026-12 simplification for screens (the Reminder email, a fix
   {name} a copy (never for Declined); Save off until the note holds something; History; Ask by email instead. It saves
   through `PUT /candidates/{personId}/consent`.
 - **The proof** is a note on Notes tagged Consent · all roles / this role only / declined, locked while the answer
-  stands ("Proof of consent, kept while the answer stands"); its pictures and files are Consent evidence under
+  stands ("Proof of consent, kept while the answer stands"): the note and files a consent row names now, given, or
+  refused while the objection holds; a later answer or a clearing frees the one before; its pictures and files are Consent evidence under
   Documents, drawn through an authorised fetch. Activity reads "recorded consent" with See proof.
 - **Candidates:** the header chip replaces the Privacy box; the Consent column and one Consent filter (All roles ·
   Named roles only · No consent yet · Asked, waiting · Declined) replace Valid consent and the three Show views; the

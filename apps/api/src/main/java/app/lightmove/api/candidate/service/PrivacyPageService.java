@@ -240,8 +240,13 @@ public class PrivacyPageService {
                 .filter(consent -> consent.purpose() == ConsentPurpose.MANDATE)
                 .map(PersonConsent::projectId).collect(Collectors.toSet()));
         List<PersonConsent> held = consents.consentsOf(person.getId());
-        List<ConsentChoiceAnswer> answers = ConsentChoiceAnswer.of(choice, held, List.copyOf(positions.values()),
-                validUntilOf(keepOnFile, ConsentStatus.GIVEN, firm, now, consents), now);
+        List<ConsentChoiceAnswer> answers = new ArrayList<>(ConsentChoiceAnswer.of(choice, held,
+                List.copyOf(positions.values()), validUntilOf(keepOnFile, ConsentStatus.GIVEN, firm, now, consents),
+                now));
+        if (choice == ConsentChoice.THIS_ROLE && keepOnFile.isOpenAt(now)
+                && answers.stream().noneMatch(answer -> answer.isFor(keepOnFile))) {
+            answers.add(new ConsentChoiceAnswer(ConsentPurpose.KEEP_ON_FILE, null, ConsentStatus.DECLINED, null));
+        }
         recordChoice(link, person, ask, choice, held, answers, positions, firm, now, request);
     }
 
@@ -289,12 +294,8 @@ public class PrivacyPageService {
         if (recorded.isEmpty()) {
             return;
         }
-        if (choice == ConsentChoice.DECLINED) {
-            clientView.refreshPositionsOf(person.getId());
-        } else {
-            recorded.stream().map(answered -> answered.consent().projectId()).filter(Objects::nonNull).distinct()
-                    .forEach(clientView::refreshPosition);
-        }
+        clientView.afterChoice(choice, person.getId(),
+                recorded.stream().map(answered -> answered.consent().projectId()).toList());
         UUID aboutProjectId = choice == ConsentChoice.THIS_ROLE && positions.size() == 1
                 ? positions.keySet().iterator().next() : null;
         activity.record(person, aboutProjectId, null, PersonActivityKind.CONSENT_ANSWERED,
@@ -372,12 +373,11 @@ public class PrivacyPageService {
         return purposes.contains(ConsentPurpose.MANDATE) ? ConsentAsk.POSITION : ConsentAsk.FUTURE_ROLES;
     }
 
-    /** The answer confirmed on this request, read back from what it recorded there; null before one. */
+    /**
+     * The answer confirmed on this request, read back from what it recorded there; null before one. This role only
+     * refuses future roles beside its yes, so a yes is read before a no.
+     */
     private static ConsentChoice choiceAnsweredOn(List<PersonConsent> asked, Map<UUID, ConsentStatus> answeredHere) {
-        if (answeredHere.values().stream().anyMatch(status -> status == ConsentStatus.DECLINED
-                || status == ConsentStatus.WITHDRAWN)) {
-            return ConsentChoice.DECLINED;
-        }
         boolean keptOnFile = asked.stream().anyMatch(consent -> consent.purpose() == ConsentPurpose.KEEP_ON_FILE
                 && answeredHere.get(consent.id()) == ConsentStatus.GIVEN);
         if (keptOnFile) {
@@ -385,7 +385,11 @@ public class PrivacyPageService {
         }
         boolean forThisRole = asked.stream().anyMatch(consent -> consent.purpose() == ConsentPurpose.MANDATE
                 && answeredHere.get(consent.id()) == ConsentStatus.GIVEN);
-        return forThisRole ? ConsentChoice.THIS_ROLE : null;
+        if (forThisRole) {
+            return ConsentChoice.THIS_ROLE;
+        }
+        return answeredHere.values().stream().anyMatch(status -> status == ConsentStatus.DECLINED
+                || status == ConsentStatus.WITHDRAWN) ? ConsentChoice.DECLINED : null;
     }
 
     private ChoicesOnPage choicesOn(PrivacyLink link, List<PersonConsent> shown,
