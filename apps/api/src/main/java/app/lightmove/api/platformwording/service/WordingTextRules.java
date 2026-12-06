@@ -5,6 +5,8 @@ import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.wording.model.WordingEntry;
 import app.lightmove.api.core.wording.service.WordingCatalogue;
 import app.lightmove.api.core.wording.service.WordingPlaceholders;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -24,8 +26,10 @@ public class WordingTextRules {
     static final String FIELD = "text";
 
     private static final Pattern MARKUP = Pattern.compile("[<>]");
-    private static final Pattern LINK = Pattern.compile(
-            "(?i)(?:https?://|www\\.|mailto:|\\b[a-z0-9-]+\\.(?:com|net|org|io|co|ai|app|dev|uk|me|info|biz)\\b)");
+    // Any letters-dot-letters run or address, not a list of domain endings: a list is passed by the one it misses.
+    private static final Pattern LINK_LIKE = Pattern.compile("(?i)(?:https?:|www\\.|mailto:|\\S\\.\\p{L}{2,}|\\w@\\w)");
+    private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cc}\\p{Cf}&&[^\\n]]");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     private final WordingCatalogue catalogue;
 
@@ -41,7 +45,10 @@ public class WordingTextRules {
         if (MARKUP.matcher(edited).find()) {
             throw refused("Plain text only: take out the < and > characters.");
         }
-        if (LINK.matcher(edited).find()) {
+        if (INVISIBLE.matcher(edited).find()) {
+            throw refused("Take out the invisible characters: plain text only.");
+        }
+        if (addsALink(entry.shippedText(), edited)) {
             throw refused("Links and web addresses can't be added here. Take the address out.");
         }
         requirePlaceholders(entry, edited);
@@ -69,6 +76,15 @@ public class WordingTextRules {
         if (WordingPlaceholders.hasStrayBrace(edited)) {
             throw placeholders("Braces are only for the words filled in for each reader. Take the other brace out.");
         }
+    }
+
+    /** An address the shipped text already carries may stay; any other is one we would be sending. */
+    private static boolean addsALink(String shipped, String edited) {
+        // Not Set.of: it refuses the repeated words every sentence has.
+        Set<String> shippedWords = new HashSet<>(Arrays.asList(WHITESPACE.split(shipped)));
+        return Arrays.stream(WHITESPACE.split(edited))
+                .filter(word -> LINK_LIKE.matcher(word).find())
+                .anyMatch(word -> !shippedWords.contains(word));
     }
 
     private static String named(Set<String> placeholders) {

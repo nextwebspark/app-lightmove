@@ -19,6 +19,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -63,11 +64,14 @@ public class PlatformWordingController {
         return wording.saveDraft(principal.userId(), key, request, httpRequest);
     }
 
+    /** Answers the text as it now stands, or 204 for a text the catalogue no longer has. */
     @DeleteMapping("/drafts/{key}")
     @RequirePlatformPermission(PlatformAction.WORDING_MANAGE)
-    public WordingEntryResponse discardDraft(@AuthenticationPrincipal AuthPrincipal principal,
-                                             @PathVariable String key, HttpServletRequest httpRequest) {
-        return wording.discardDraft(principal.userId(), key, httpRequest);
+    public ResponseEntity<WordingEntryResponse> discardDraft(@AuthenticationPrincipal AuthPrincipal principal,
+                                                             @PathVariable String key, HttpServletRequest httpRequest) {
+        return wording.discardDraft(principal.userId(), key, httpRequest)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/releases")

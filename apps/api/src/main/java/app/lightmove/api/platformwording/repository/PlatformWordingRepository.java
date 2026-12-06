@@ -40,15 +40,29 @@ public class PlatformWordingRepository {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended('wording', 0))").query(row -> { });
     }
 
+    private static final String DRAFT_COLUMNS = """
+            SELECT d.key, d.text, d.shipped_sha256, d.note, d.updated_at, author.full_name AS updated_by
+            FROM app_lm_platform_wording_draft d
+            LEFT JOIN app_lm_user author ON author.id = d.updated_by
+            """;
+
     public List<WordingDraft> drafts() {
-        return jdbc.sql("""
-                        SELECT d.key, d.text, d.shipped_sha256, d.note, d.updated_at, author.full_name AS updated_by
-                        FROM app_lm_platform_wording_draft d
-                        LEFT JOIN app_lm_user author ON author.id = d.updated_by
-                        ORDER BY d.updated_at, d.key
-                        """)
+        return jdbc.sql(DRAFT_COLUMNS + "ORDER BY d.updated_at, d.key").query(PlatformWordingRepository::draftOf).list();
+    }
+
+    /**
+     * Locked to the end of the publish: a save of one of them waits, and lands as a new draft once these are gone,
+     * rather than being deleted unpublished.
+     */
+    public List<WordingDraft> draftsLockedForPublish() {
+        return jdbc.sql(DRAFT_COLUMNS + "ORDER BY d.updated_at, d.key FOR UPDATE OF d")
                 .query(PlatformWordingRepository::draftOf)
                 .list();
+    }
+
+    public Optional<WordingDraft> draftOf(String key) {
+        return jdbc.sql(DRAFT_COLUMNS + "WHERE d.key = :key").param("key", key).query(PlatformWordingRepository::draftOf)
+                .optional();
     }
 
     public void saveDraft(String key, String text, String shippedSha256, String note, UUID userId) {
@@ -165,6 +179,10 @@ public class PlatformWordingRepository {
                 .param("key", key)
                 .query(PlatformWordingRepository::keyChangeOf)
                 .list();
+    }
+
+    public Optional<WordingKeyChange> latestChangeOf(String key) {
+        return newestFirstChangesOf(key).stream().findFirst();
     }
 
     public Map<String, WordingKeyChange> latestChangeByKey() {

@@ -21,6 +21,7 @@ import java.util.regex.Pattern;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -32,6 +33,9 @@ import tools.jackson.databind.ObjectMapper;
 public class WordingCatalogue {
 
     static final String LOCATION = "classpath*:wording/*.catalogue.json";
+
+    /** The draft table's key column. */
+    private static final int MAX_KEY_LENGTH = 160;
 
     private final Map<String, WordingEntry> entries;
     private final Map<String, Pattern> neverOnScreen;
@@ -91,7 +95,7 @@ public class WordingCatalogue {
     private static WordingCatalogueFile parse(ObjectMapper json, Resource resource) {
         try (InputStream in = resource.getInputStream()) {
             return json.readValue(in, WordingCatalogueFile.class);
-        } catch (IOException unreadable) {
+        } catch (IOException | JacksonException unreadable) {
             throw new IllegalStateException("Could not read " + resource.getDescription(), unreadable);
         }
     }
@@ -100,12 +104,27 @@ public class WordingCatalogue {
         if (file.key() == null || file.key().isBlank() || file.text() == null || file.text().isBlank()) {
             throw new IllegalStateException("A wording entry needs a key and a text: " + file.key());
         }
+        if (file.key().length() > MAX_KEY_LENGTH) {
+            throw new IllegalStateException("Wording key " + file.key() + " is longer than " + MAX_KEY_LENGTH);
+        }
         WordingKind kind = WordingKind.ofValue(file.kind());
-        WordingSurface surface = file.surface() == null ? WordingSurface.SCREENS : WordingSurface.valueOf(file.surface());
+        WordingSurface surface = file.surface() == null ? surfaceOf(kind) : WordingSurface.valueOf(file.surface());
+        // An email's or a report's text on the screens' surface would be served on the public bundle.
+        if (surface == WordingSurface.SCREENS && surfaceOf(kind) != WordingSurface.SCREENS) {
+            throw new IllegalStateException("Wording " + file.key() + " is a " + kind.getValue() + " on the screens");
+        }
         int maxLength = Math.max(file.maxLength() != null ? file.maxLength() : kind.getDefaultMaxLength(),
                 file.text().length());
         return new WordingEntry(file.key(), file.page(), file.area(), kind, surface, file.text(),
                 WordingPlaceholders.of(file.text()), maxLength, sha256(file.text()));
+    }
+
+    private static WordingSurface surfaceOf(WordingKind kind) {
+        return switch (kind) {
+            case EMAIL -> WordingSurface.EMAILS;
+            case REPORT -> WordingSurface.REPORTS;
+            default -> WordingSurface.SCREENS;
+        };
     }
 
     private static Pattern patternOf(NeverOnScreenWord word) {

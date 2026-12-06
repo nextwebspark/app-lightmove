@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @RequiredArgsConstructor
 public class WordingPublicationService {
 
+    private static final int AUDITED_KEYS = 100;
+
     private final WordingCatalogue catalogue;
     private final PlatformWordingRepository repository;
     private final WordingTextRules rules;
@@ -44,30 +47,40 @@ public class WordingPublicationService {
 
     public WordingReleaseResponse publish(UUID userId, PublishWordingRequest request, HttpServletRequest httpRequest) {
         String note = request.note().strip();
+        discardDraftsOfDroppedTexts(userId, httpRequest);
         Published published = transactions.execute(status -> {
             repository.lock();
-            List<WordingDraft> drafts = repository.drafts();
+            List<WordingDraft> drafts = repository.draftsLockedForPublish();
             if (drafts.isEmpty()) {
                 throw ApiException.of(ErrorCode.WORDING_NOTHING_TO_PUBLISH);
             }
-            requireCurrent(drafts);
             int live = repository.liveVersion();
             Map<String, WordingOverride> overrides = new TreeMap<>(repository.release(live)
                     .map(WordingRelease::overrides)
                     .orElse(Map.of()));
             List<WordingChange> changes = new ArrayList<>();
+            List<String> outdated = new ArrayList<>();
             for (WordingDraft draft : drafts) {
                 WordingEntry entry = catalogue.entry(draft.key()).orElseThrow();
-                String from = Wording.servingEditOf(entry, overrides.get(entry.key())).orElse(entry.shippedText());
-                String to = draft.text() == null ? entry.shippedText() : rules.require(entry, draft.text());
-                if (draft.text() == null) {
+                String to = draft.text() == null ? entry.shippedText() : publishable(entry, draft);
+                if (to == null) {
+                    outdated.add(entry.key());
+                    continue;
+                }
+                WordingOverride before = overrides.get(entry.key());
+                String from = Wording.servingEditOf(entry, before).orElse(entry.shippedText());
+                WordingOverride after = draft.text() == null ? null : new WordingOverride(to, entry.shippedSha256());
+                if (after == null) {
                     overrides.remove(entry.key());
                 } else {
-                    overrides.put(entry.key(), new WordingOverride(to, entry.shippedSha256()));
+                    overrides.put(entry.key(), after);
                 }
-                if (!from.equals(to)) {
+                if (!Objects.equals(before, after)) {
                     changes.add(new WordingChange(entry.key(), from, to));
                 }
+            }
+            if (!outdated.isEmpty()) {
+                throw ApiException.withProperty(ErrorCode.WORDING_DRAFT_OUTDATED, "keys", outdated);
             }
             if (changes.isEmpty()) {
                 throw ApiException.of(ErrorCode.WORDING_NOTHING_TO_PUBLISH);
@@ -83,7 +96,8 @@ public class WordingPublicationService {
                 .actor(userId)
                 .target("wordingRelease", Integer.toString(published.version()))
                 .detail("fromVersion", published.from())
-                .detail("keys", String.join(",", published.keys()))
+                .detail("changeCount", published.keys().size())
+                .detail("keys", String.join(",", published.keys().stream().limit(AUDITED_KEYS).toList()))
                 .detail("note", note)
                 .from(httpRequest)
                 .record();
@@ -118,19 +132,42 @@ public class WordingPublicationService {
     }
 
     /**
-     * A draft is published only against the shipped text it was written for: a release that changed that text since
-     * may have changed what the draft should say.
+     * A draft is published only against the shipped text it was written for, and only while it still keeps the rules:
+     * a release since may have changed what it should say, or what an edit may say. Null when it must be saved again.
      */
-    private void requireCurrent(List<WordingDraft> drafts) {
-        List<String> outdated = drafts.stream()
-                .filter(draft -> catalogue.entry(draft.key())
-                        .map(entry -> !entry.shippedSha256().equals(draft.shippedSha256()))
-                        .orElse(true))
-                .map(WordingDraft::key)
-                .toList();
-        if (!outdated.isEmpty()) {
-            throw ApiException.withProperty(ErrorCode.WORDING_DRAFT_OUTDATED, "keys", outdated);
+    private String publishable(WordingEntry entry, WordingDraft draft) {
+        if (!entry.shippedSha256().equals(draft.shippedSha256())) {
+            return null;
         }
+        try {
+            return rules.require(entry, draft.text());
+        } catch (ApiException noLongerAllowed) {
+            return null;
+        }
+    }
+
+    /**
+     * A draft of a text the release no longer has can be published by nobody: it goes, in its own transaction, so a
+     * publish refused after it does not bring it back.
+     */
+    private void discardDraftsOfDroppedTexts(UUID userId, HttpServletRequest httpRequest) {
+        List<String> dropped = transactions.execute(status -> {
+            repository.lock();
+            List<String> keys = repository.drafts().stream()
+                    .map(WordingDraft::key)
+                    .filter(key -> catalogue.entry(key).isEmpty())
+                    .toList();
+            if (!keys.isEmpty()) {
+                repository.removeDrafts(keys);
+            }
+            return keys;
+        });
+        dropped.forEach(key -> audit.event(PlatformEventType.WORDING_DRAFT_DISCARDED)
+                .actor(userId)
+                .target("wording", key)
+                .detail("reason", "textNoLongerShipped")
+                .from(httpRequest)
+                .record());
     }
 
     private WordingReleaseResponse releaseResponse(int version) {

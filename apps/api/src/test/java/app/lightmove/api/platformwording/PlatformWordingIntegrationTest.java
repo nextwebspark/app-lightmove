@@ -29,6 +29,7 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
     private static final String EMPTY = "test.positions.emptyBody";
     private static final String CLIENTS = "test.clients.emptyBody";
     private static final String EMAIL = "test.email.invitationBody";
+    private static final String CONTACT = "test.privacy.contactHelp";
     private static final String DRAFT = """
             {"text":%s,"note":"%s"}
             """;
@@ -224,6 +225,93 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
         MvcResult again = mvc.perform(get("/api/v1/wording").header("If-None-Match", tag)).andReturn();
         assertThat(again.getResponse().getStatus()).isEqualTo(304);
         assertThat(again.getResponse().getContentAsString()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a link or an address is refused however it is spelled, unless the shipped text already carries it")
+    void linksAreRefusedInAnySpelling() throws Exception {
+        String admin = superAdmin();
+
+        for (String sneaky : List.of("Confirm at uncava-login.xyz/verify.", "Write to help@evil.xyz today.",
+                "Go to http:evil", "Archived\u200b now.")) {
+            expectRefused(400, "VALIDATION_FAILED",
+                    putJson(admin, draftOf(EMPTY), DRAFT.formatted(json.writeValueAsString(sneaky), "")));
+        }
+        expect(200, putJson(admin, draftOf(CONTACT),
+                DRAFT.formatted("\"If anything here is wrong, write to privacy@uncava.example and we will fix it.\"", "")));
+        expect(200, putJson(admin, draftOf(EMPTY), DRAFT.formatted("\"Nothing here yet, e.g. no positions.\"", "")));
+    }
+
+    @Test
+    @DisplayName("a draft of a text the release no longer ships can be discarded, and a publish drops it")
+    void aDraftOfADroppedTextNeverBlocksPublishing() throws Exception {
+        String admin = superAdmin();
+        db.update("""
+                INSERT INTO app_lm_platform_wording_draft (key, text, shipped_sha256)
+                VALUES ('test.no.longer.shipped', 'Gone.', repeat('0', 64)), ('test.also.gone', 'Gone too.', repeat('0', 64))
+                """);
+
+        assertThat(mvc.perform(delete(draftOf("test.no.longer.shipped")).header("Authorization", bearer(admin)))
+                .andReturn().getResponse().getStatus()).isEqualTo(204);
+        expect(200, putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} is archived.\"", "")));
+        expect(201, postJson(admin, WORDING + "/releases", "{\"note\":\"With a stray draft\"}"));
+
+        assertThat(db.queryForObject("SELECT count(*) FROM app_lm_platform_wording_draft", Integer.class)).isZero();
+    }
+
+    @Test
+    @DisplayName("a publish after a roll back builds on the release that serves, not the one rolled back from")
+    void aPublishAfterARollBackBuildsOnTheLiveRelease() throws Exception {
+        String admin = superAdmin();
+        expect(200, putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} is archived.\"", "")));
+        expect(201, postJson(admin, WORDING + "/releases", "{\"note\":\"Toast\"}"));
+        expect(200, putJson(admin, draftOf(EMPTY), DRAFT.formatted("\"Nothing here yet.\"", "")));
+        expect(201, postJson(admin, WORDING + "/releases", "{\"note\":\"Empty state\"}"));
+        expect(200, putJson(admin, WORDING + "/live", "{\"version\":2,\"reason\":\"Empty state read badly\"}"));
+
+        expect(200, putJson(admin, draftOf(CLIENTS), DRAFT.formatted("\"No {units} yet.\"", "")));
+        JsonNode release = expect(201, postJson(admin, WORDING + "/releases", "{\"note\":\"Clients\"}"));
+        reload.recheck();
+
+        assertThat(release.get("version").asInt()).isEqualTo(4);
+        assertThat(wording.text(TOAST)).isEqualTo("{name} is archived.");
+        assertThat(wording.text(CLIENTS)).isEqualTo("No {units} yet.");
+        assertThat(wording.text(EMPTY)).startsWith("Positions you're on appear here.");
+    }
+
+    @Test
+    @DisplayName("an edit the shipped text moved under can be saved again as it is, which publishes it as checked")
+    void anEditCanBeCheckedAgainstANewShippedText() throws Exception {
+        db.update("""
+                INSERT INTO app_lm_platform_wording_release (version, overrides, changes, note)
+                VALUES (2, jsonb_build_object(?::text, jsonb_build_object('text', '{name} is archived.',
+                        'shippedSha256', 'written-against-an-older-text')), '[]'::jsonb, 'Before the toast changed')
+                """, TOAST);
+        db.update("UPDATE app_lm_platform_wording_label SET version = 2");
+        wording.reload();
+        String admin = superAdmin();
+        assertThat(entryOf(getJson(admin, WORDING + "/entries"), TOAST).get("status").asString())
+                .isEqualTo("SHIPPED_TEXT_CHANGED");
+
+        expect(200, putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} is archived.\"", "Still right")));
+        JsonNode release = expect(201, postJson(admin, WORDING + "/releases", "{\"note\":\"Checked\"}"));
+
+        assertThat(release.get("changes").get(0).get("to").asString()).isEqualTo("{name} is archived.");
+        assertThat(entryOf(getJson(admin, WORDING + "/entries"), TOAST).get("status").asString()).isEqualTo("EDITED");
+    }
+
+    @Test
+    @DisplayName("with the release unreadable the bundle answers 503, so a browser keeps the copy it holds")
+    void anUnreadableReleaseIsNotServedAsAnEmptyBundle() throws Exception {
+        db.execute("ALTER TABLE app_lm_platform_wording_release RENAME TO app_lm_platform_wording_release_away");
+        try {
+            wording.reload();
+            MvcResult answer = mvc.perform(get("/api/v1/wording")).andReturn();
+            assertThat(answer.getResponse().getStatus()).isEqualTo(503);
+            assertThat(answer.getResponse().getHeader("ETag")).isNull();
+        } finally {
+            db.execute("ALTER TABLE app_lm_platform_wording_release_away RENAME TO app_lm_platform_wording_release");
+        }
     }
 
     private JsonNode bundle() throws Exception {

@@ -30,6 +30,10 @@ public class WordingBundleController {
     public ResponseEntity<WordingBundleResponse> bundle(
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
         ServedWording served = wording.served();
+        if (served.version() == 0) {
+            // The release could not be read: an empty bundle would replace a browser's good copy with the shipped text.
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).cacheControl(CacheControl.noStore()).build();
+        }
         String tag = "\"" + served.screensTag() + "\"";
         if (ifNoneMatch != null && ifNoneMatch.contains(tag)) {
             return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(tag).cacheControl(CacheControl.noCache()).build();

@@ -23,6 +23,7 @@ import app.lightmove.api.platformwording.repository.PlatformWordingRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -64,13 +65,12 @@ public class PlatformWordingService {
         WordingEntry entry = require(key);
         LiveWording live = wording.storedLive();
         WordingOverride published = live.overrides().get(entry.key());
-        String withoutDraft = Wording.servingEditOf(entry, published).orElse(entry.shippedText());
         String edited = request.text() == null ? entry.shippedText() : rules.require(entry, request.text());
-        if (edited.equals(withoutDraft) && (published == null || request.text() != null)) {
+        String stored = edited.equals(entry.shippedText()) ? null : edited;
+        if (changesNothing(entry, published, stored)) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, WordingTextRules.FIELD,
                     "That is its wording now.");
         }
-        String stored = edited.equals(entry.shippedText()) ? null : edited;
         String note = request.note() == null || request.note().isBlank() ? null : request.note().strip();
         repository.saveDraft(entry.key(), stored, entry.shippedSha256(), note, userId);
         audit.event(PlatformEventType.WORDING_DRAFT_SAVED)
@@ -83,17 +83,20 @@ public class PlatformWordingService {
         return entry(entry);
     }
 
-    public WordingEntryResponse discardDraft(UUID userId, String key, HttpServletRequest httpRequest) {
-        WordingEntry entry = require(key);
-        if (!repository.removeDraft(entry.key())) {
-            throw new ApiException(ErrorCode.NOT_FOUND, "No draft of wording " + entry.key());
+    /**
+     * Not held to the catalogue: a draft of a text a release has since dropped is publishable by nobody, and must
+     * still be discardable. Answers the text as it now stands, or nothing for a dropped one.
+     */
+    public Optional<WordingEntryResponse> discardDraft(UUID userId, String key, HttpServletRequest httpRequest) {
+        if (!repository.removeDraft(key)) {
+            throw new ApiException(ErrorCode.NOT_FOUND, "No draft of wording " + key);
         }
         audit.event(PlatformEventType.WORDING_DRAFT_DISCARDED)
                 .actor(userId)
-                .target("wording", entry.key())
+                .target("wording", key)
                 .from(httpRequest)
                 .record();
-        return entry(entry);
+        return catalogue.entry(key).map(this::entry);
     }
 
     public List<WordingReleaseSummary> releases() {
@@ -108,17 +111,26 @@ public class PlatformWordingService {
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "No wording release " + version));
     }
 
+    /**
+     * Whether publishing this draft would leave the release as it is. Saving the live edit again is a change when the
+     * shipped text moved under it: it records that the edit was checked against the new shipped text.
+     */
+    static boolean changesNothing(WordingEntry entry, WordingOverride published, String stored) {
+        if (published == null) {
+            return stored == null;
+        }
+        return stored != null && stored.equals(published.text())
+                && published.shippedSha256().equals(entry.shippedSha256());
+    }
+
     /** A key off the catalogue is answered as any unknown route is. */
     WordingEntry require(String key) {
         return catalogue.entry(key).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
     }
 
     private WordingEntryResponse entry(WordingEntry entry) {
-        WordingDraft draft = repository.drafts().stream()
-                .filter(candidate -> candidate.key().equals(entry.key()))
-                .findFirst()
-                .orElse(null);
-        return responseOf(entry, wording.storedLive(), draft, repository.latestChangeByKey().get(entry.key()));
+        return responseOf(entry, wording.storedLive(), repository.draftOf(entry.key()).orElse(null),
+                repository.latestChangeOf(entry.key()).orElse(null));
     }
 
     private static WordingEntryResponse responseOf(WordingEntry entry, LiveWording live, WordingDraft draft,
