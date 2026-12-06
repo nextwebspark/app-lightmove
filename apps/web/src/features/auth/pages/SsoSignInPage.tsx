@@ -10,6 +10,7 @@ import { AUTH_LINK_CLASS, AuthShell, LegalFooter, SubmitError, UNREACHABLE_MESSA
 import { signInWithLabel } from "../components/OAuthButtons";
 import { loginEmailSchema, type LoginEmailValues } from "../schemas";
 import { useAuthProviders } from "../useAuthProviders";
+import { signInWording } from "../wording";
 
 /** Sign in with single sign-on. A port of uncava-design/Login.dc.html (`sso`, `sso-unavailable`). */
 export function SsoSignInPage() {
@@ -40,7 +41,7 @@ export function SsoSignInPage() {
   return (
     <AuthShell
       title="Sign in with SSO"
-      subtitle="Enter your work email. We'll take you to your organisation's sign-in page."
+      subtitle={signInWording.text("ssoSignInPage.enterYourWorkEmailWell")}
       footer={<LegalFooter />}
       accountPrompt={
         <>

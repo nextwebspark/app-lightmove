@@ -22,6 +22,7 @@ import {
   withdrawConfirmationOf,
   withdrawnBodyOf,
 } from "../lib/consentPageCopy";
+import { privacyWording } from "../wording";
 
 type YesNo = "yes" | "no";
 
@@ -32,7 +33,9 @@ function day(instant: string | null): string {
 /** A no to a renewal leaves the consent running to its own date, so it says that rather than a bare No. */
 function answerLineOf(consent: PrivacyPageConsent, said: YesNo): string {
   if (said === "no") {
-    return consent.status === "given" && consent.validUntil ? `Not renewed, ends on ${day(consent.validUntil)}` : "No";
+    return consent.status === "given" && consent.validUntil ? privacyWording.text("consentAnswers.notRenewedEndsOn", {
+      day: day(consent.validUntil),
+    }) : privacyWording.text("consentAnswers.no");
   }
   return consent.validUntil ? `Yes, until ${day(consent.validUntil)}` : "Yes";
 }
@@ -46,7 +49,9 @@ function answeredOnLinkOf(page: PrivacyPage): Record<string, YesNo> {
 
 function refusalOf(failure: unknown, contact: string | null): string {
   return codeOf(failure) === "PRIVACY_LINK_EXPIRED"
-    ? `This link has expired. Write to ${contact ?? "us"} instead.`
+    ? (contact != null
+            ? privacyWording.text("consentAnswers.thisLinkHasExpiredWrite", { contact })
+            : privacyWording.text("consentAnswers.thisLinkHasExpiredWriteToUs"))
     : messageFor(failure);
 }
 
@@ -280,7 +285,7 @@ export function ManageConsents({ token, page }: { token: string; page: PrivacyPa
       <h1 className="m-0 text-title font-semibold">Your consents</h1>
       <p className="mt-2 text-body text-u-text2">{manageLeadOf(firm)}</p>
       {page.consents.length === 0 ? (
-        <p className="mt-5 text-body text-u-text2">Nothing you agreed to is in force.</p>
+        <p className="mt-5 text-body text-u-text2">{privacyWording.text("consentAnswers.nothingYouAgreedToIs")}</p>
       ) : (
         <ul aria-label="Your consents" className="mt-5 flex flex-col gap-2">
           {page.consents.map((consent) => (

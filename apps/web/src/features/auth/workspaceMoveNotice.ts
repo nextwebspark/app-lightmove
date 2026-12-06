@@ -1,4 +1,5 @@
 import type { User, WorkspaceSummary } from "./api/types";
+import { signInWording } from "./wording";
 
 /**
  * Why a tab restarted after a refresh moved its session. It has to outlive the reload that follows,
@@ -8,13 +9,18 @@ const NOTICE_KEY = "lm.workspace.moved";
 
 export function describeWorkspaceMove(left: WorkspaceSummary | null, moved: User): string {
   if (!moved.workspace) {
-    return `You no longer have access to ${left?.name ?? "that workspace"}.`;
+    return left?.name != null
+      ? signInWording.text("workspaceMoveNotice.youNoLongerHaveAccess", { name: left.name })
+      : signInWording.text("workspaceMoveNotice.youNoLongerHaveAccessToThatWorkspace");
   }
   const stillMember = moved.workspaces.some((workspace) => workspace.id === left?.id);
   if (!left || stillMember) {
-    return `You're now in ${moved.workspace.name}.`;
+    return signInWording.text("workspaceMoveNotice.youreNowIn", { name: moved.workspace.name });
   }
-  return `You no longer have access to ${left.name} — you're now in ${moved.workspace.name}.`;
+  return signInWording.text("workspaceMoveNotice.youNoLongerHaveAccessTo", {
+    name: left.name,
+    name2: moved.workspace.name,
+  });
 }
 
 export function rememberWorkspaceMove(message: string): void {

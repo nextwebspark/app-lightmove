@@ -1,6 +1,7 @@
 import { useRadioGroupKeys } from "../../../components/ui/useRadioGroupKeys";
 import { cn } from "../../../lib/cn";
 import type { ConsentWorkspace } from "../api/types";
+import { connectAppWording } from "../wording";
 
 /** The workspace the grant is for: named alone when there is one, a radio group when there are several. */
 export function WorkspacePicker({
@@ -64,7 +65,7 @@ export function WorkspacePicker({
         })}
       </div>
       <span className="mt-1.5 block font-mono text-[11px] leading-[1.5] text-u-text3">
-        One workspace per connection. Connect again to add another.
+        {connectAppWording.text("workspacePicker.oneWorkspacePerConnectionConnect")}
       </span>
     </>
   );

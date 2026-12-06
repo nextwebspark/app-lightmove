@@ -5,6 +5,7 @@ import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
 import { DrawerContext, DrawerLink, DrawerListRow, DrawerPersonRow, DrawerSection, ReportDrawer } from "./ReportDrawer";
 import { ReportGap } from "./ReportGap";
 import { StackedBar } from "./StackedBar";
+import { reportsWording } from "../wording";
 
 export interface SliceSelection {
   sector: string;
@@ -45,8 +46,11 @@ export function MarketSliceDrawer({
       {count === 0 ? (
         <ReportGap icon={ICONS.searchX} title="No executives identified in this slice yet.">
           <DrawerContext label="Context">
-            {sector} · {level} is in scope but has not produced an executive. Worth a targeted pass on{" "}
-            {sector.toLowerCase()} companies at this level before assuming the market is genuinely empty here.
+            {reportsWording.text("marketSliceDrawer.isInScopeButHas", {
+              sector: sector,
+              level: level,
+              sector2: sector.toLowerCase(),
+            })}
           </DrawerContext>
         </ReportGap>
       ) : (
@@ -64,7 +68,12 @@ export function MarketSliceDrawer({
               </DrawerSection>
               <DrawerSection label={`Executives in this slice${sampled}`}>
                 {executives.map((e) => (
-                  <DrawerPersonRow key={e.id} name={e.fullName} detail={`${e.company ?? "No employer on file"} · ${level}`} status={e} />
+                  <DrawerPersonRow
+                    key={e.id}
+                    name={e.fullName}
+                    detail={`${e.company ?? reportsWording.text("marketSliceDrawer.noEmployerOnFile")} · ${level}`}
+                    status={e}
+                  />
                 ))}
               </DrawerSection>
             </>

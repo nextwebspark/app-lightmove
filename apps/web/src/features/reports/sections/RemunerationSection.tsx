@@ -22,6 +22,7 @@ import {
 } from "../lib/compensationStats";
 import { formatCompactMoney, ordinal, percent } from "../lib/figures";
 import { STATUS_TONES } from "../lib/statusTone";
+import { reportsWording } from "../wording";
 
 const MEASURE_OPTIONS = [
   { value: "package" as const, label: "Total package" },
@@ -55,7 +56,7 @@ export function RemunerationSection({ project, remuneration }: { project: Projec
 
   return (
     <ReportSection
-      question="Are we underpaying — against real evidence, not an estimate?"
+      question={reportsWording.text("remunerationSection.areWeUnderpayingAgainstReal")}
       findingLabel="At these settings"
       finding={
         stats.band === null ? (
@@ -111,7 +112,9 @@ export function RemunerationSection({ project, remuneration }: { project: Projec
           label="Priced above our band"
           value={hasBand ? stats.aboveBand : "—"}
           unit={hasBand ? `/${total}` : undefined}
-          sub={hasBand ? `${percent(stats.aboveBand, total)}% of disclosed packages` : "no band in the brief"}
+          sub={hasBand ? reportsWording.text("remunerationSection.ofDisclosedPackages", {
+            percent: percent(stats.aboveBand, total),
+          }) : reportsWording.text("remunerationSection.noBandInTheBrief")}
         />
       </KpiTileRow>
 
@@ -132,12 +135,16 @@ export function RemunerationSection({ project, remuneration }: { project: Projec
         }
         note={
           total === 0
-            ? "Try “All countries” for a larger sample."
+            ? reportsWording.text("remunerationSection.tryAllCountriesForA")
             : !hasBand
-              ? "State the compensation band in the position brief and this chart will rank the market against it."
+              ? reportsWording.text("remunerationSection.stateTheCompensationBandIn")
               : stats.notInterested > 0
-                ? `${stats.notInterestedAboveBand} of ${stats.notInterested} who said no were priced above our top-of-band${scope} — the offered range is likely capping otherwise-strong candidates.`
-                : `Nobody in this slice${scope} has said no yet — too few data points to read into.`
+                ? reportsWording.text("remunerationSection.ofWhoSaidNoWere", {
+                  notInterestedAboveBand: stats.notInterestedAboveBand,
+                  notInterested: stats.notInterested,
+                  scope,
+                })
+                : reportsWording.text("remunerationSection.nobodyInThisSliceHas", { scope })
         }
       >
         <Legend
@@ -147,7 +154,7 @@ export function RemunerationSection({ project, remuneration }: { project: Projec
         {total > 0 ? (
           <CompensationStrip stats={stats} currency={currency} onSelect={(disclosure) => setSelectedCandidateId(disclosure.id)} />
         ) : (
-          <ChartEmpty>No disclosed packages in this slice.</ChartEmpty>
+          <ChartEmpty>{reportsWording.text("remunerationSection.noDisclosedPackagesInThis")}</ChartEmpty>
         )}
       </ReportCard>
 
@@ -173,7 +180,7 @@ export function RemunerationSection({ project, remuneration }: { project: Projec
                 {pay.reliableFrom}.
               </>
             ) : (
-              "Too few disclosures per local-national group to compare reliably — shown for completeness, not as a finding."
+              reportsWording.text("remunerationSection.tooFewDisclosuresPerLocal")
             )
           }
         >

@@ -2,6 +2,7 @@ import type { TalentHub } from "../api/types";
 import { formatCompactMoney, percent } from "../lib/figures";
 import { DrawerKpi, DrawerKpis, DrawerLink, DrawerListRow, DrawerMeter, DrawerSection, ReportDrawer } from "./ReportDrawer";
 import { StackedBar } from "./StackedBar";
+import { reportsWording } from "../wording";
 
 const DEPTH_FILL = ["bg-u-accent", "bg-u-border-strong", "bg-u-text3", "bg-u-seq-2", "bg-u-seq-1"];
 
@@ -30,7 +31,7 @@ export function HubDrawer({
       onClose={onClose}
       eyebrow="Market"
       title={hub?.country ?? ""}
-      subtitle={hub ? `${hub.count} executives · ${share}% of located talent` : ""}
+      subtitle={hub ? reportsWording.text("hubDrawer.executivesOfLocatedTalent", { count: hub.count, share }) : ""}
     >
       {hub && (
         <>

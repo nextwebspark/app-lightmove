@@ -1,4 +1,5 @@
 import type { PrivacyPageConsentPurpose } from "../api/privacyPageApi";
+import { privacyWording } from "../wording";
 
 /** The consent request and manage screens' words (`Privacy.dc.html`, #1267); the firm speaks, Uncava is the software. */
 
@@ -18,7 +19,7 @@ export function requestTitleOf(firm: string): string {
 }
 
 export function requestLeadOf(firm: string): string {
-  return `${firm} holds some of your professional details. We would like your permission for the uses below. Each is a separate choice.`;
+  return privacyWording.text("consentPageCopy.holdsSomeOfYourProfessional", { firm });
 }
 
 export const REQUEST_SILENCE =
@@ -29,7 +30,7 @@ export function renewalTitleOf(endsOn: string): string {
 }
 
 export function renewalLeadOf(firm: string, months: number): string {
-  return `Would you like ${firm} to keep your details on file for future roles for another ${months} months?`;
+  return privacyWording.text("consentPageCopy.wouldYouLikeToKeep", { firm, months });
 }
 
 export function renewalBlockTitleOf(months: number): string {
@@ -37,22 +38,22 @@ export function renewalBlockTitleOf(months: number): string {
 }
 
 export function renewalSilenceOf(endsOn: string): string {
-  return `You don't have to answer. If you don't, your consent ends on ${endsOn} and we keep your details only as our privacy notice says.`;
+  return privacyWording.text("consentPageCopy.youDontHaveToAnswer", { endsOn });
 }
 
 export function answeredBodyOf(firm: string, agreedToAnything: boolean): string {
   return agreedToAnything
-    ? `${firm} has recorded them. We've emailed you a link to change your mind at any time.`
-    : `${firm} has recorded them. We've emailed you a confirmation.`;
+    ? privacyWording.text("consentPageCopy.hasRecordedThemWeveEmailed", { firm })
+    : privacyWording.text("consentPageCopy.hasRecordedThemWeveEmailedYou", { firm });
 }
 
 /** A request with no answer on its link; an expired link is told nothing more, so this never says what was answered. */
 export function closedBodyOf(firm: string, closedOn: string): string {
-  return `It was open for 30 days and closed on ${closedOn}. Anything you didn't answer changed nothing, and ${firm} holds your details only as its privacy notice says.`;
+  return privacyWording.text("consentPageCopy.itWasOpenForDays", { closedOn, firm });
 }
 
 export function manageLeadOf(firm: string): string {
-  return `What you've agreed to with ${firm}. You can withdraw any of them, and it takes effect at once.`;
+  return privacyWording.text("consentPageCopy.whatYouveAgreedToWith", { firm });
 }
 
 export function withdrawConfirmationOf(purpose: PrivacyPageConsentPurpose): { title: string; body: string } {
@@ -60,21 +61,21 @@ export function withdrawConfirmationOf(purpose: PrivacyPageConsentPurpose): { ti
     case "keep_on_file":
       return {
         title: "Withdraw your consent to keep your details on file?",
-        body: "We will no longer keep your details for future roles on the strength of your consent. What we hold is then kept only as our privacy notice says. You can agree again later.",
+        body: privacyWording.text("consentPageCopy.weWillNoLongerKeep"),
       };
     case "marketing":
       return {
         title: "Withdraw your consent to career and market updates?",
-        body: "We will stop sending you updates. You can agree again later.",
+        body: privacyWording.text("consentPageCopy.weWillStopSendingYou"),
       };
     case "share_with_client":
       return {
         title: "Withdraw your consent to share your profile?",
-        body: "We will no longer share your profile with the client on the strength of your consent. You can agree again later.",
+        body: privacyWording.text("consentPageCopy.weWillNoLongerShare"),
       };
   }
 }
 
 export function withdrawnBodyOf(firm: string): string {
-  return `${firm} has recorded it and will no longer rely on it. We have emailed you a confirmation.`;
+  return privacyWording.text("consentPageCopy.hasRecordedItAndWill", { firm });
 }

@@ -14,6 +14,7 @@ import { SectorSeniorityHeatmap } from "../components/SectorSeniorityHeatmap";
 import { SectorTreemap } from "../components/SectorTreemap";
 import { percent } from "../lib/figures";
 import { marketStats, TOP_HUBS } from "../lib/marketStats";
+import { reportsWording } from "../wording";
 
 /** Where does the universe actually sit? Sector by seniority, then by country. */
 export function MarketSection({
@@ -54,13 +55,13 @@ export function MarketSection({
 
   return (
     <ReportSection
-      question="Where does the universe actually sit?"
+      question={reportsWording.text("marketSection.whereDoesTheUniverseActually")}
       lede={
         stats.deepest ? (
           <>
             <b>{stats.deepest.sector} leads</b> the universe, deepest at {stats.deepest.level}.{" "}
             {stats.boardTotal === 0 ? (
-              <b>Nobody is mapped at Board level</b>
+              <b>{reportsWording.text("marketSection.nobodyIsMappedAtBoard")}</b>
             ) : (
               <>
                 Board-level coverage is <b>{stats.boardTotal} executives</b>
@@ -70,7 +71,7 @@ export function MarketSection({
             pockets are still empty.
           </>
         ) : (
-          "No executive has both a sector and a seniority on file yet, so the matrix has nothing to place."
+          reportsWording.text("marketSection.noExecutiveHasBothA")
         )
       }
     >
@@ -88,13 +89,15 @@ export function MarketSection({
           label="Placed in the matrix"
           value={stats.placed}
           unit={`/${executivesMapped}`}
-          sub={`${percent(stats.placed, executivesMapped)}% of mapped executives`}
+          sub={reportsWording.text("marketSection.ofMappedExecutives", {
+            percent: percent(stats.placed, executivesMapped),
+          })}
         />
       </KpiTileRow>
 
       <ReportCard
         title="Sector × seniority"
-        caption={`${stats.placed} executives placed · hatched = no executive identified yet · click a cell for detail`}
+        caption={reportsWording.text("marketSection.executivesPlacedHatchedNoExecutive", { placed: stats.placed })}
         note={
           market.withoutSector + market.withoutSeniority > 0 ? (
             <>
@@ -109,8 +112,8 @@ export function MarketSection({
         ) : (
           <ChartEmpty>
             {market.sectors.length === 0
-              ? "No executive is mapped at a universe company yet."
-              : "No executive mapped at a universe company has a seniority on file yet."}
+              ? reportsWording.text("marketSection.noExecutiveIsMappedAt")
+              : reportsWording.text("marketSection.noExecutiveMappedAtA")}
           </ChartEmpty>
         )}
       </ReportCard>
@@ -127,7 +130,7 @@ export function MarketSection({
               {market.elsewhere > 0 ? ` ${market.elsewhere} more sit in places past this list.` : ""}
             </>
           ) : (
-            "Nobody has a country on file yet."
+            reportsWording.text("marketSection.nobodyHasACountryOn")
           )
         }
       >

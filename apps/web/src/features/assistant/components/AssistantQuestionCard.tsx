@@ -2,6 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "../../../lib/cn";
 import type { AssistantQuestion } from "../api/types";
 import { composeAnswers, MAX_OTHER_LENGTH, type QuestionOthers, type QuestionPicks } from "../lib/questionAnswers";
+import { assistantWording } from "../wording";
 
 /**
  * The questions an answer asked in place of answering. The consultant's choices go back as the chat's next
@@ -59,7 +60,11 @@ export function AssistantQuestionCard({
       ))}
       <div className="flex items-center gap-2 bg-u-raised px-3 py-[9px]">
         <p className="font-mono text-[11px] text-u-text3">
-          {!answerable ? "Answered below" : composed ? "Ready to send" : "Pick an answer to each"}
+          {!answerable
+            ? "Answered below"
+            : composed
+              ? assistantWording.text("assistantQuestionCard.readyToSend")
+              : assistantWording.text("assistantQuestionCard.pickAnAnswerToEach")}
         </p>
         {answerable && (
           <button

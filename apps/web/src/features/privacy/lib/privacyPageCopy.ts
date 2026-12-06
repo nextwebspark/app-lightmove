@@ -1,4 +1,5 @@
 import type { PrivacyCategory, PrivacyPage } from "../api/privacyPageApi";
+import { privacyWording } from "../wording";
 
 /** The public privacy page's words (`Privacy.dc.html`): the firm speaks as controller, Uncava only as the software. */
 
@@ -33,17 +34,17 @@ const SOURCES: Record<string, string> = {
 };
 
 export function sourceSentence(source: string | null): string {
-  return (source && SOURCES[source]) || "Our own research.";
+  return (source && SOURCES[source]) || privacyWording.text("privacyPageCopy.ourOwnResearch");
 }
 
 export function basisSentence(basis: PrivacyPage["lawfulBasis"]): string {
   switch (basis) {
     case "consent":
-      return "Your consent. You can withdraw it at any time.";
+      return privacyWording.text("privacyPageCopy.yourConsentYouCanWithdraw");
     case "contract":
-      return "A contract with you.";
+      return privacyWording.text("privacyPageCopy.aContractWithYou");
     default:
-      return "Our legitimate interest in finding candidates for senior roles. We do not sell your details.";
+      return privacyWording.text("privacyPageCopy.ourLegitimateInterestInFinding");
   }
 }
 
@@ -70,28 +71,28 @@ export function confirmationOf(
     case "optOut":
       return {
         title: `Stop emails from ${controllerName ?? "us"}?`,
-        body: "You won't receive any more emails from our consultants, and we won't add your details again.",
+        body: privacyWording.text("privacyPageCopy.youWontReceiveAnyMore"),
         cta: "Stop emails",
-        back: "See all your choices",
+        back: privacyWording.text("privacyPageCopy.seeAllYourChoices"),
       };
     case "object":
       return {
         title: "Stop all contact from us?",
-        body: `${firm} will not contact you again, by email or any other way, and will not add your details again. We keep only what we need to remember not to contact you.`,
-        cta: "Don't contact me again",
+        body: privacyWording.text("privacyPageCopy.willNotContactYouAgain", { firm }),
+        cta: privacyWording.text("privacyPageCopy.dontContactMeAgain"),
         back: "Back",
       };
     case "copy":
       return {
         title: "Ask for a copy of your data?",
-        body: "We will send a copy of everything we hold about you to the email address we have for you, within one month.",
+        body: privacyWording.text("privacyPageCopy.weWillSendACopy"),
         cta: "Send the request",
         back: "Back",
       };
     case "deletion":
       return {
         title: "Ask us to delete your data?",
-        body: "We will delete what we hold about you within one month, unless the law requires us to keep part of it, and we will tell you when it is done. We keep only a note that you asked, so we do not add your details again.",
+        body: privacyWording.text("privacyPageCopy.weWillDeleteWhatWe"),
         cta: "Send the request",
         back: "Back",
       };
@@ -105,22 +106,22 @@ export function doneOf(choice: PrivacyChoice, controllerName: string | null): { 
     case "optOut":
       return {
         title: "You won't receive more emails from us",
-        body: `${firmHas} recorded that you want no more emails. Nobody here will contact you, and your details will not be added again.`,
+        body: privacyWording.text("privacyPageCopy.recordedThatYouWantNo", { firmHas }),
       };
     case "object":
       return {
         title: "You won't hear from us again",
-        body: `${firmHas} recorded your objection. Nobody here will contact you, and your details will not be added again.`,
+        body: privacyWording.text("privacyPageCopy.recordedYourObjectionNobodyHere", { firmHas }),
       };
     case "copy":
       return {
         title: "Your request has been sent",
-        body: `${privacyTeam} has your request for a copy of your data, and will reply within one month.`,
+        body: privacyWording.text("privacyPageCopy.hasYourRequestForA", { privacyTeam }),
       };
     case "deletion":
       return {
         title: "Your request has been sent",
-        body: `${privacyTeam} has your request to delete your data, and will reply within one month.`,
+        body: privacyWording.text("privacyPageCopy.hasYourRequestToDelete", { privacyTeam }),
       };
   }
 }

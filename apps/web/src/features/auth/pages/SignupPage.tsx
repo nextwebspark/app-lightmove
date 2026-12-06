@@ -12,6 +12,7 @@ import { LegalConsent } from "../components/LegalConsent";
 import { SIGNUP_STEPS, Stepper } from "../components/Stepper";
 import { signupSchema, type SignupValues } from "../schemas";
 import { clearSignupRestart, signupRestartName } from "../signupRestart";
+import { signInWording } from "../wording";
 
 const SIGNUP_INPUTS: readonly (keyof SignupValues)[] = [
   "fullName",
@@ -126,7 +127,7 @@ export function SignupPage() {
         <Field
           label="Work email"
           error={errors.email?.message}
-          hint="Your company domain — not a personal address."
+          hint={signInWording.text("signupPage.yourCompanyDomainNotA")}
         >
           <Input
             type="email"
@@ -153,7 +154,7 @@ export function SignupPage() {
         <Field
           label="Password"
           error={errors.password?.message}
-          hint="Use at least 8 characters, with one number."
+          hint={signInWording.text("signupPage.useAtLeastCharactersWith")}
         >
           <Input
             type="password"

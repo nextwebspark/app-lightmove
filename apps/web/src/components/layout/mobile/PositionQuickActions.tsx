@@ -6,6 +6,7 @@ import { cn } from "../../../lib/cn";
 import { BottomSheet, BottomSheetAction } from "../../ui/BottomSheet";
 import { Icon, ICONS } from "../Icon";
 import { positionPipelinePath } from "../../../features/pipeline/lib/pipelinePath";
+import { appShellWording } from "../wording";
 
 const SEARCH_DEBOUNCE_MS = 250;
 /** A position can map hundreds; past this many the sheet asks for a few letters rather than drawing them all. */
@@ -86,32 +87,32 @@ export function PositionQuickActions({
           <BottomSheetAction
             icon={<Icon d={ICONS.building} size={18} />}
             label="Add company"
-            hint="From the market, or typed in"
+            hint={appShellWording.text("positionQuickActions.fromTheMarketOrTyped")}
             onClick={() => goAdd("company")}
           />
           <BottomSheetAction
             icon={<Icon d={ICONS.userPlus} size={18} />}
             label="Add executive"
-            hint="Map someone to this position"
+            hint={appShellWording.text("positionQuickActions.mapSomeoneToThisPosition")}
             onClick={() => goAdd("executive")}
           />
           <div role="separator" className="mx-3 my-1.5 h-px bg-u-border" />
           <BottomSheetAction
             icon={<Icon d={ICONS.pencil} size={18} />}
             label="Write a note"
-            hint="After a call, a meeting, an email"
+            hint={appShellWording.text("positionQuickActions.afterACallAMeeting")}
             onClick={() => setPicking("note")}
           />
           <BottomSheetAction
             icon={<Icon d={ICONS.calendar} size={18} />}
             label="Book a meeting"
-            hint="Pick a time on your calendar"
+            hint={appShellWording.text("positionQuickActions.pickATimeOnYour")}
             onClick={() => setPicking("call")}
           />
           <BottomSheetAction
             icon={<Icon d={ICONS.pipeline} size={18} />}
             label="Change status"
-            hint="Move someone along the pipeline"
+            hint={appShellWording.text("positionQuickActions.moveSomeoneAlongThePipeline")}
             onClick={() => setPicking("status")}
           />
         </div>
@@ -152,10 +153,14 @@ function ExecutivePicker({ projectId, onPick }: { projectId: string; onPick: (ca
         />
       </label>
       {people.isError ? (
-        <p className="px-3 py-6 text-center text-note text-u-text3">We couldn't load this position's executives.</p>
+        <p className="px-3 py-6 text-center text-note text-u-text3">
+          {appShellWording.text("positionQuickActions.weCouldntLoadThisPositions")}
+        </p>
       ) : people.isSuccess && rows.length === 0 ? (
         <p className="px-3 py-6 text-center text-note text-u-text3">
-          {q ? "Nobody matches that search." : "Nobody is mapped to this position yet."}
+          {q
+            ? appShellWording.text("positionQuickActions.nobodyMatchesThatSearch")
+            : appShellWording.text("positionQuickActions.nobodyIsMappedToThis")}
         </p>
       ) : (
         <ul className={cn("pb-1", people.isFetching && "opacity-70")}>
@@ -180,7 +185,9 @@ function ExecutivePicker({ projectId, onPick }: { projectId: string; onPick: (ca
           ))}
           {unlisted > 0 && (
             <li className="px-3 py-3 text-center text-meta text-u-text3">
-              Keep typing to narrow — {unlisted} more
+              {appShellWording.text("positionQuickActions.keepTypingToNarrowMore", {
+                unlisted: unlisted,
+              })}
             </li>
           )}
         </ul>

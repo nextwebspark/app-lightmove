@@ -18,6 +18,7 @@ import { landingAfterJoining } from "../../projects/lib/landingAfterJoining";
 import { NO_POSITIONS_ORIGIN } from "../../projects/lib/positionsOrigin";
 import { ACCEPT_INVITE_PATH } from "../homeFor";
 import { isDeadInvitation } from "../invitationLabel";
+import { signInWording } from "../wording";
 
 /**
  * Where an invitation lands — the only door into an existing workspace. A new account is created already verified (the
@@ -51,7 +52,7 @@ export function AcceptInvitePage() {
     return <ServerDerivedArrival />;
   }
 
-  return <Dead title="No invitation" detail="This link is missing its token." />;
+  return <Dead title="No invitation" detail={signInWording.text("acceptInvitePage.thisLinkIsMissingIts")} />;
 }
 
 // ── Arrival with a token, from the emailed link ──────────────────────────────
@@ -78,12 +79,12 @@ function TokenArrival({ token }: { token: string }) {
     return code === "INVITATION_EXPIRED" ? (
       <Dead
         title="This invitation has expired"
-        detail="Ask an admin to send you another."
+        detail={signInWording.text("acceptInvitePage.askAnAdminToSend")}
       />
     ) : (
       <Dead
         title="This invitation is no longer valid"
-        detail="It may have already been used, or been revoked. Ask an admin to send you another."
+        detail={signInWording.text("acceptInvitePage.itMayHaveAlreadyBeen")}
       />
     );
   }
@@ -151,7 +152,7 @@ function AcceptSignupForm({ token, invitation }: { token: string; invitation: In
   // Accept for the invited address, or "this invitation is for …" for any other.
   const handleProviderError = (message: string | null, code?: string) =>
     setFormError(code === "EMAIL_NOT_WORK_ADDRESS"
-      ? `Continue with the account for ${invitation.email}, the address this invitation was sent to.`
+      ? signInWording.text("acceptInvitePage.continueWithTheAccountFor", { email: invitation.email })
       : message);
 
   const expiresOn = formatInstantDate(invitation.expiresAt);
@@ -162,8 +163,8 @@ function AcceptSignupForm({ token, invitation }: { token: string; invitation: In
         <Field
           label="Work email"
           hint={expiresOn
-            ? `The address your invitation was sent to. It can be accepted until ${expiresOn}.`
-            : "The address your invitation was sent to."}
+            ? signInWording.text("acceptInvitePage.theAddressYourInvitationWas", { expiresOn })
+            : signInWording.text("acceptInvitePage.theAddressYourInvitationWasSent")}
         >
           <Input type="email" value={invitation.email} readOnly className="cursor-not-allowed text-u-text3" />
         </Field>
@@ -181,7 +182,7 @@ function AcceptSignupForm({ token, invitation }: { token: string; invitation: In
         <Field
           label="Password"
           error={errors.password?.message}
-          hint="Use at least 8 characters, with one number."
+          hint={signInWording.text("acceptInvitePage.useAtLeastCharactersWith")}
         >
           <Input
             type="password"
@@ -289,17 +290,18 @@ function ServerDerivedArrival() {
   if (!user!.emailVerified) {
     return (
       <Shell workspaceName={invitation.workspaceName} subtitle="one step left" error={null}>
-        <Notice>
-          Confirm {user!.email} first — open the link in your inbox, and we&rsquo;ll bring you back
-          here.
-        </Notice>
+        <Notice>{signInWording.text("acceptInvitePage.confirmFirstOpenTheLink", { email: user!.email })}</Notice>
       </Shell>
     );
   }
 
   if (invitations.length > 1) {
     return (
-      <Shell workspaceName="a workspace" subtitle="You have more than one invitation" error={error}>
+      <Shell
+        workspaceName="a workspace"
+        subtitle={signInWording.text("acceptInvitePage.youHaveMoreThanOne")}
+        error={error}
+      >
         <div className="flex flex-col gap-2 text-left">
           {invitations.map((candidate) => (
             <div key={candidate.id} className="flex items-center gap-3 rounded-lg border border-u-border p-3">
@@ -328,7 +330,7 @@ function ServerDerivedArrival() {
       subtitle={`${invitation.inviterName ? `${invitation.inviterName} invited you` : "You were invited"} as ${titleCase(invitation.role)}`}
       error={error}
     >
-      <Notice>You'll be in as soon as you accept.</Notice>
+      <Notice>{signInWording.text("acceptInvitePage.youllBeInAsSoon")}</Notice>
 
       <Button className="w-full" loading={accepting !== null} onClick={() => void accept(invitation.id)}>
         Accept invitation
@@ -361,8 +363,10 @@ function SignedInBody({
     return (
       <>
         <Notice>
-          This invitation is for {invitation.email}, but you are signed in as {user!.email}. Sign out, then
-          sign in as {invitation.email} — with Google or LinkedIn, choose that account.
+          {signInWording.text("acceptInvitePage.thisInvitationIsForBut", {
+            email: invitation.email,
+            email2: user!.email,
+          })}
         </Notice>
 
         <Button variant="secondary" className="w-full" onClick={() => void signOut()}>
@@ -396,7 +400,7 @@ function SignedInBody({
   return (
     <>
       <FormError message={error} />
-      <Notice>You'll be in as soon as you accept.</Notice>
+      <Notice>{signInWording.text("acceptInvitePage.youllBeInAsSoon")}</Notice>
 
       <Button className="w-full" loading={accepting} onClick={() => void accept()}>
         Accept invitation
@@ -427,9 +431,7 @@ function ConfirmAddressFirst({ email }: { email: string }) {
   return (
     <>
       <FormError message={error} />
-      <Notice>
-        Confirm {email} first: open the link we emailed when you signed up, then open this invitation again.
-      </Notice>
+      <Notice>{signInWording.text("acceptInvitePage.confirmFirstOpenTheLinkWe", { email: email })}</Notice>
       <Button variant="secondary" className="w-full" loading={sending} disabled={sent} onClick={() => void resend()}>
         {sent ? "Confirmation link sent" : "Send the confirmation link again"}
       </Button>

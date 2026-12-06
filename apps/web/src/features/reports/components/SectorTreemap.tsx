@@ -3,6 +3,7 @@ import type { Breakdown } from "../api/types";
 import { squarify } from "../lib/treemap";
 import { ChartEmpty } from "./ChartEmpty";
 import { ReportPanel } from "./ReportCard";
+import { reportsWording } from "../wording";
 
 /** The block's shape: wide enough that a row of sectors reads, short enough to sit in a chapter. */
 const ASPECT = 16 / 9;
@@ -56,7 +57,7 @@ export function SectorTreemap({ rows, universeCount }: { rows: Breakdown[]; univ
       </figcaption>
 
       {tiles.length === 0 ? (
-        <ChartEmpty>No company of the universe has a sector on file yet.</ChartEmpty>
+        <ChartEmpty>{reportsWording.text("sectorTreemap.noCompanyOfTheUniverse")}</ChartEmpty>
       ) : (
         <div className="relative w-full" style={{ aspectRatio: String(ASPECT) }}>
           {tiles.map((tile, rank) => {

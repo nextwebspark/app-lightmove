@@ -1,6 +1,251 @@
 {
   "entries": [
     {
+      "key": "appShell.leaveGuard.yourLastChangeHasntBeen",
+      "page": "App shell",
+      "area": "Leave guard",
+      "kind": "dialog",
+      "text": "Your last change hasn't been saved. If you leave now, it will be lost."
+    },
+    {
+      "key": "appShell.positionQuickActions.afterACallAMeeting",
+      "page": "App shell",
+      "area": "Position quick actions",
+      "kind": "help",
+      "text": "After a call, a meeting, an email"
+    },
+    {
+      "key": "appShell.positionQuickActions.fromTheMarketOrTyped",
+      "page": "App shell",
+      "area": "Position quick actions",
+      "kind": "help",
+      "text": "From the market, or typed in"
+    },
+    {
+      "key": "appShell.positionQuickActions.keepTypingToNarrowMore",
+      "page": "App shell",
+      "area": "Position quick actions",
+      "kind": "description",
+      "text": "Keep typing to narrow — {unlisted} more"
+    },
+    {
+      "key": "appShell.positionQuickActions.mapSomeoneToThisPosition",
+      "page": "App shell",
+      "area": "Position quick actions",
+      "kind": "help",
+      "text": "Map someone to this position"
+    },
+    {
+      "key": "appShell.positionQuickActions.moveSomeoneAlongThePipeline",
+      "page": "App shell",
+      "area": "Position quick actions",
+      "kind": "help",
+      "text": "Move someone along the pipeline"
+    },
+    {
+      "key": "appShell.positionQuickActions.nobodyIsMappedToThis",
+      "page": "App shell",
+      "area": "Position quick actions",
+      "kind": "description",
+      "text": "Nobody is mapped to this position yet."
+    },
+    {
+      "key": "appShell.positionQuickActions.nobodyMatchesThatSearch",
+      "page": "App shell",
+      "area": "Position quick actions",
+      "kind": "description",
+      "text": "Nobody matches that search."
+    },
+    {
+      "key": "appShell.positionQuickActions.pickATimeOnYour",
+      "page": "App shell",
+      "area": "Position quick actions",
+      "kind": "help",
+      "text": "Pick a time on your calendar"
+    },
+    {
+      "key": "appShell.positionQuickActions.weCouldntLoadThisPositions",
+      "page": "App shell",
+      "area": "Position quick actions",
+      "kind": "description",
+      "text": "We couldn't load this position's executives."
+    },
+    {
+      "key": "appShell.projectLayout.archivedToast",
+      "page": "App shell",
+      "area": "Project layout",
+      "kind": "toast",
+      "text": "{positionTitle} archived"
+    },
+    {
+      "key": "appShell.projectLayout.itMayHaveBeenDeleted",
+      "page": "App shell",
+      "area": "Project layout",
+      "kind": "description",
+      "text": "It may have been deleted, or you may not be on its team. Ask the mandate's lead if you think you should have access."
+    },
+    {
+      "key": "assistant.assistantApi.theAnswerIsStillBeing",
+      "page": "Assistant",
+      "area": "Assistant API",
+      "kind": "description",
+      "text": "The answer is still being written"
+    },
+    {
+      "key": "assistant.assistantApi.theAssistantCouldNotAnswer",
+      "page": "Assistant",
+      "area": "Assistant API",
+      "kind": "description",
+      "text": "The assistant could not answer"
+    },
+    {
+      "key": "assistant.assistantChangesCard.aWayOutNeedsIts",
+      "page": "Assistant",
+      "area": "Assistant changes card",
+      "kind": "description",
+      "text": "A way out needs its reason"
+    },
+    {
+      "key": "assistant.assistantChangesCard.companyItsExecutivesStillAt",
+      "page": "Assistant",
+      "area": "Assistant changes card",
+      "kind": "description",
+      "text": "Company · its executives still at its old stage move with it"
+    },
+    {
+      "key": "assistant.assistantChangesCard.confirmChangeMadeAsYou",
+      "page": "Assistant",
+      "area": "Assistant changes card",
+      "kind": "description",
+      "text": "Confirm {ticked} change, made as you"
+    },
+    {
+      "key": "assistant.assistantChangesCard.confirmChangesMadeAsYou",
+      "page": "Assistant",
+      "area": "Assistant changes card",
+      "kind": "description",
+      "text": "Confirm {ticked} changes, made as you"
+    },
+    {
+      "key": "assistant.assistantChangesCard.nothingHasChangedYet",
+      "page": "Assistant",
+      "area": "Assistant changes card",
+      "kind": "description",
+      "text": "Nothing has changed yet"
+    },
+    {
+      "key": "assistant.assistantChangesCard.readingTheReasonsAWay",
+      "page": "Assistant",
+      "area": "Assistant changes card",
+      "kind": "description",
+      "text": "Reading the reasons a way out takes…"
+    },
+    {
+      "key": "assistant.assistantChangesCard.theReasonsCouldNotBe",
+      "page": "Assistant",
+      "area": "Assistant changes card",
+      "kind": "description",
+      "text": "The reasons could not be read. Try again in a moment."
+    },
+    {
+      "key": "assistant.assistantPanel.chatsInThisProject",
+      "page": "Assistant",
+      "area": "Assistant panel",
+      "kind": "description",
+      "text": "Chats in this project"
+    },
+    {
+      "key": "assistant.assistantPanel.noChatsYet",
+      "page": "Assistant",
+      "area": "Assistant panel",
+      "kind": "empty-state",
+      "text": "No chats yet."
+    },
+    {
+      "key": "assistant.assistantProposalCard.allAlreadyInThisMandate",
+      "page": "Assistant",
+      "area": "Assistant proposal card",
+      "kind": "description",
+      "text": "All already in this mandate"
+    },
+    {
+      "key": "assistant.assistantProposalCard.alreadyInThisMandate",
+      "page": "Assistant",
+      "area": "Assistant proposal card",
+      "kind": "description",
+      "text": "{filed}, {skipped} already in this mandate"
+    },
+    {
+      "key": "assistant.assistantProposalCard.alreadyInThisPosition",
+      "page": "Assistant",
+      "area": "Assistant proposal card",
+      "kind": "description",
+      "text": "{held} already in this position"
+    },
+    {
+      "key": "assistant.assistantQuestionCard.pickAnAnswerToEach",
+      "page": "Assistant",
+      "area": "Assistant question card",
+      "kind": "description",
+      "text": "Pick an answer to each"
+    },
+    {
+      "key": "assistant.assistantQuestionCard.readyToSend",
+      "page": "Assistant",
+      "area": "Assistant question card",
+      "kind": "description",
+      "text": "Ready to send"
+    },
+    {
+      "key": "assistant.assistantStarters.adjacentTransferableTalent",
+      "page": "Assistant",
+      "area": "Assistant starters",
+      "kind": "description",
+      "text": "Adjacent · transferable talent"
+    },
+    {
+      "key": "assistant.assistantStarters.assumingRetailToTailorThese",
+      "page": "Assistant",
+      "area": "Assistant starters",
+      "kind": "description",
+      "text": "Assuming retail — {hiringProfileHint} to tailor these."
+    },
+    {
+      "key": "assistant.assistantStarters.findCompaniesForThisMandate",
+      "page": "Assistant",
+      "area": "Assistant starters",
+      "kind": "description",
+      "text": "Find companies for this mandate."
+    },
+    {
+      "key": "assistant.assistantStarters.similarSize",
+      "page": "Assistant",
+      "area": "Assistant starters",
+      "kind": "description",
+      "text": "Similar size"
+    },
+    {
+      "key": "assistant.assistantTurnView.changeMadeToast",
+      "page": "Assistant",
+      "area": "Assistant turn view",
+      "kind": "toast",
+      "text": "{made} change made"
+    },
+    {
+      "key": "assistant.assistantTurnView.changesMadeToast",
+      "page": "Assistant",
+      "area": "Assistant turn view",
+      "kind": "toast",
+      "text": "{made} changes made"
+    },
+    {
+      "key": "assistant.assistantTurnView.noChangeCouldBeMadeToast",
+      "page": "Assistant",
+      "area": "Assistant turn view",
+      "kind": "toast",
+      "text": "No change could be made"
+    },
+    {
       "key": "candidates.activityDetailDialog.alreadyInYourCandidatesSo",
       "page": "Candidates",
       "area": "Activity detail dialog",
@@ -2353,6 +2598,118 @@
       "text": "{max} rows can be ticked at once"
     },
     {
+      "key": "connectApp.consentOutcomes.anAiAppCanConnect",
+      "page": "Connect an app",
+      "area": "Consent outcomes",
+      "kind": "description",
+      "text": "An AI app can connect only once your email address is verified. Follow the link we sent you, then start the connection again from the app."
+    },
+    {
+      "key": "connectApp.consentOutcomes.itAppearsInSettingsConnected",
+      "page": "Connect an app",
+      "area": "Consent outcomes",
+      "kind": "description",
+      "text": "It appears in Settings → Connected AI apps, where you can disconnect it at any time."
+    },
+    {
+      "key": "connectApp.consentOutcomes.itCanNowReadIn",
+      "page": "Connect an app",
+      "area": "Consent outcomes",
+      "kind": "description",
+      "text": "It can now read {grantedSummary} in {workspaceName}. You can close this window."
+    },
+    {
+      "key": "connectApp.consentOutcomes.nothingWasSharedAndYou",
+      "page": "Connect an app",
+      "area": "Consent outcomes",
+      "kind": "description",
+      "text": "Nothing was shared, and you were not sent anywhere. Start the connection again from the app."
+    },
+    {
+      "key": "connectApp.consentOutcomes.uncavaCouldntConnectAndIt",
+      "page": "Connect an app",
+      "area": "Consent outcomes",
+      "kind": "description",
+      "text": "Uncava couldn't connect {clientName}, and it can read nothing. Start the connection again from the app."
+    },
+    {
+      "key": "connectApp.consentOutcomes.wasToldNoAndCan",
+      "page": "Connect an app",
+      "area": "Consent outcomes",
+      "kind": "description",
+      "text": "{clientName} was told no and can read nothing. You can close this window."
+    },
+    {
+      "key": "connectApp.consentOutcomes.youreSignedInAsA",
+      "page": "Connect an app",
+      "area": "Consent outcomes",
+      "kind": "description",
+      "text": "You're signed in as a client contact of {workspaceName}, so {clientName} can't connect on your behalf. The positions shared with you stay open in Uncava as usual."
+    },
+    {
+      "key": "connectApp.consentRequest.theAppAskedForAccess",
+      "page": "Connect an app",
+      "area": "Consent request",
+      "kind": "description",
+      "text": "The app asked for access Uncava doesn't offer."
+    },
+    {
+      "key": "connectApp.consentRequest.theAppIsntOneUncava",
+      "page": "Connect an app",
+      "area": "Consent request",
+      "kind": "description",
+      "text": "The app isn't one Uncava knows, or asked to send you back to an address it never registered."
+    },
+    {
+      "key": "connectApp.consentRequest.theAppsRequestWasIncomplete",
+      "page": "Connect an app",
+      "area": "Consent request",
+      "kind": "description",
+      "text": "The app's request was incomplete or not one Uncava accepts."
+    },
+    {
+      "key": "connectApp.consentRequest.thisRequestHasExpiredOr",
+      "page": "Connect an app",
+      "area": "Consent request",
+      "kind": "description",
+      "text": "This request has expired or was already answered."
+    },
+    {
+      "key": "connectApp.consentRequest.uncavaCouldntCompleteTheConnection",
+      "page": "Connect an app",
+      "area": "Consent request",
+      "kind": "description",
+      "text": "Uncava couldn't complete the connection. Try again in a moment."
+    },
+    {
+      "key": "connectApp.oAuthConsentPage.eitherWayYouGoBack",
+      "page": "Connect an app",
+      "area": "O auth consent page",
+      "kind": "description",
+      "text": "Either way you go back to {redirectHost}."
+    },
+    {
+      "key": "connectApp.oAuthConsentPage.readOnlyItCantAdd",
+      "page": "Connect an app",
+      "area": "O auth consent page",
+      "kind": "description",
+      "text": "Read-only: it can't add, change or delete anything. It reaches only the positions you can open today, and loses them when you do. Disconnect it any time in Settings → Connected AI apps."
+    },
+    {
+      "key": "connectApp.oAuthConsentPage.whatItCanRead",
+      "page": "Connect an app",
+      "area": "O auth consent page",
+      "kind": "description",
+      "text": "What it can read"
+    },
+    {
+      "key": "connectApp.workspacePicker.oneWorkspacePerConnectionConnect",
+      "page": "Connect an app",
+      "area": "Workspace picker",
+      "kind": "description",
+      "text": "One workspace per connection. Connect again to add another."
+    },
+    {
       "key": "errors.ACCOUNT_HANDOVER_REQUIRED",
       "page": "Errors",
       "area": "ACCOUNT_HANDOVER_REQUIRED",
@@ -4390,6 +4747,370 @@
       "text": "Zoom isn't set up for your workspace. Ask an admin to set it up in Settings → Integrations."
     },
     {
+      "key": "extension.extensionConnectPage.handingTheSessionToThe",
+      "page": "Browser extension",
+      "area": "Extension connect page",
+      "kind": "description",
+      "text": "Handing the session to the extension."
+    },
+    {
+      "key": "extension.extensionConnectPage.theWorkspaceCouldNotCreate",
+      "page": "Browser extension",
+      "area": "Extension connect page",
+      "kind": "description",
+      "text": "The workspace could not create a session for the extension."
+    },
+    {
+      "key": "extension.extensionConnectPage.tooManyAttemptsToConnect",
+      "page": "Browser extension",
+      "area": "Extension connect page",
+      "kind": "description",
+      "text": "Too many attempts to connect the extension. Try again in an hour."
+    },
+    {
+      "key": "extension.extensionConnectPage.youCanCloseThisTab",
+      "page": "Browser extension",
+      "area": "Extension connect page",
+      "kind": "description",
+      "text": "You can close this tab. Open the extension from your toolbar, or press ⌥⇧L, on any company page to capture it into a mandate."
+    },
+    {
+      "key": "home.homePage.aNewWorkspaceReadyTo",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "A new workspace, ready to set up"
+    },
+    {
+      "key": "home.homePage.attention",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "{plural} attention"
+    },
+    {
+      "key": "home.homePage.couldntLoadHomeTitle",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "empty-state",
+      "text": "Couldn't load Home"
+    },
+    {
+      "key": "home.homePage.dropInTheBriefAnd",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "Drop in the brief, and Uncava fills in the position for you to check."
+    },
+    {
+      "key": "home.homePage.eachPositionBelongsToOne",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "Each position belongs to one {unitLower}."
+    },
+    {
+      "key": "home.homePage.leadsAndResearchersEachGet",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "Leads and researchers each get their own Home."
+    },
+    {
+      "key": "home.homePage.noPositionsSharedWithYou",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "empty-state",
+      "text": "No positions shared with you yet"
+    },
+    {
+      "key": "home.homePage.nothingNeedsYourAttention",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "Nothing needs your attention"
+    },
+    {
+      "key": "home.homePage.nothingOnTodaysCalendar",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "Nothing on today's calendar"
+    },
+    {
+      "key": "home.homePage.onceAPositionIsOpen",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "Once a position is open, this page fills with replies and what needs you each day."
+    },
+    {
+      "key": "home.homePage.positionSharedWithYouBy",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "1 position shared with you by {sharer}"
+    },
+    {
+      "key": "home.homePage.positionsSharedWithYouBy",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "{liveCount} positions shared with you by {sharer}"
+    },
+    {
+      "key": "home.homePage.repliesAndFollowUpsReach",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "Replies and follow-ups reach Home once Uncava can see your outreach."
+    },
+    {
+      "key": "home.homePage.today",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "description",
+      "text": "{plural} today"
+    },
+    {
+      "key": "home.homePage.whenSharesAPositionWith",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "empty-state",
+      "text": "When {sharer} shares a position with you, it'll appear here."
+    },
+    {
+      "key": "home.homePage.youMayNoLongerHave",
+      "page": "Home",
+      "area": "Home page",
+      "kind": "empty-state",
+      "text": "You may no longer have access, or the request failed. Reload the page, and ask an admin if it keeps happening."
+    },
+    {
+      "key": "home.needsAttention.connectYourMailboxToSee",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "Connect your mailbox to see replies and delivery problems here."
+    },
+    {
+      "key": "home.needsAttention.couldntLoadWhatNeedsYouTitle",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "empty-state",
+      "text": "Couldn't load what needs you"
+    },
+    {
+      "key": "home.needsAttention.moreAreOnMyTasks",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "More are on My tasks."
+    },
+    {
+      "key": "home.needsAttention.moreWaitOnEachPositions",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "More wait on each position's Outreach page."
+    },
+    {
+      "key": "home.needsAttention.nothingIsDueTodayOneTask",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "empty-state",
+      "text": "Nothing is due today. 1 task is coming up on My tasks."
+    },
+    {
+      "key": "home.needsAttention.nothingIsDueTodayTasks",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "empty-state",
+      "text": "Nothing is due today. {comingUp} tasks are coming up on My tasks."
+    },
+    {
+      "key": "home.needsAttention.nothingNeedsYouYetTitle",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "empty-state",
+      "text": "Nothing needs you yet"
+    },
+    {
+      "key": "home.needsAttention.nothingWaitsOnYourTeamTitle",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "empty-state",
+      "text": "Nothing waits on your team"
+    },
+    {
+      "key": "home.needsAttention.onceYoureOnAPosition",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "Once you're on a position, replies from executives, follow-ups and your tasks gather here, most urgent first."
+    },
+    {
+      "key": "home.needsAttention.reloadThePageYourTasks",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "Reload the page. Your tasks and outreach are still on each position."
+    },
+    {
+      "key": "home.needsAttention.repliesAndTasksOnThe",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "Replies and tasks on the positions you lead land here."
+    },
+    {
+      "key": "home.needsAttention.repliesFollowUpsAndTasks",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "Replies, follow-ups and tasks land here as they come in."
+    },
+    {
+      "key": "home.needsAttention.youreAllCaughtUpTitle",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "empty-state",
+      "text": "You're all caught up"
+    },
+    {
+      "key": "home.needsAttention.youreSeeingActionsAssignedTo",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "You're seeing actions assigned to you"
+    },
+    {
+      "key": "home.needsAttention.youreSeeingYourActionsAnd",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "You're seeing your actions and what waits across the positions you lead"
+    },
+    {
+      "key": "home.needsAttention.yourMailboxNeedsReconnectingSo",
+      "page": "Home",
+      "area": "Needs attention",
+      "kind": "description",
+      "text": "Your mailbox needs reconnecting, so new replies may be missing."
+    },
+    {
+      "key": "home.positionsTable.showingPositionsYouAreOn",
+      "page": "Home",
+      "area": "Positions table",
+      "kind": "description",
+      "text": "Showing positions you are on"
+    },
+    {
+      "key": "home.positionsTable.whenALeadAddsYou",
+      "page": "Home",
+      "area": "Positions table",
+      "kind": "description",
+      "text": "When a lead adds you to a position, it appears here with its stage, health and next milestone. You can also open one yourself."
+    },
+    {
+      "key": "home.positionsTable.youreNotOnAnyPositionTitle",
+      "page": "Home",
+      "area": "Positions table",
+      "kind": "empty-state",
+      "text": "You're not on any position yet"
+    },
+    {
+      "key": "home.todayPanel.aClearDayTitle",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "empty-state",
+      "text": "A clear day"
+    },
+    {
+      "key": "home.todayPanel.beforeYourNextCall",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "Before your next call"
+    },
+    {
+      "key": "home.todayPanel.connectYourMailboxAndTodays",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "Connect your mailbox and today's meetings with executives show here, with a link to read up before each one."
+    },
+    {
+      "key": "home.todayPanel.couldntLoadTodayTitle",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "empty-state",
+      "text": "Couldn't load today"
+    },
+    {
+      "key": "home.todayPanel.couldntReadTheCallsYou",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "Couldn't read the calls you set. Your calendar still shows."
+    },
+    {
+      "key": "home.todayPanel.couldntReadYourCalendarCalls",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "Couldn't read your calendar. Calls you set still show."
+    },
+    {
+      "key": "home.todayPanel.couldntReadYourCalendarJust",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "Couldn't read your calendar just now. Calls you set on an executive still show here."
+    },
+    {
+      "key": "home.todayPanel.noCalendarConnectedTitle",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "empty-state",
+      "text": "No calendar connected"
+    },
+    {
+      "key": "home.todayPanel.noMeetingsWithExecutivesOr",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "No meetings with executives or calls set for today."
+    },
+    {
+      "key": "home.todayPanel.reloadThePageTheCalls",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "Reload the page. The calls you set for today are still on My tasks."
+    },
+    {
+      "key": "home.todayPanel.reloadThePageYourCalendar",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "Reload the page. Your calendar and the calls you set are still on each executive."
+    },
+    {
+      "key": "home.todayPanel.reviewSProfileAndNotes",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "Review {firstName}'s profile and notes."
+    },
+    {
+      "key": "home.todayPanel.thatsEverythingForToday",
+      "page": "Home",
+      "area": "Today panel",
+      "kind": "description",
+      "text": "That's everything for today."
+    },
+    {
       "key": "platform.wording.cannotPublish",
       "page": "Platform",
       "area": "Wording",
@@ -4528,6 +5249,776 @@
       "area": "Wording",
       "kind": "description",
       "text": "The sentences people read on screens, in emails and in reports. An edit is saved as a draft; nothing changes for anyone until it is published, and an earlier release can be put back at any time."
+    },
+    {
+      "key": "privacy.consentAnswers.no",
+      "page": "Privacy",
+      "area": "Consent answers",
+      "kind": "description",
+      "text": "No"
+    },
+    {
+      "key": "privacy.consentAnswers.nothingYouAgreedToIs",
+      "page": "Privacy",
+      "area": "Consent answers",
+      "kind": "description",
+      "text": "Nothing you agreed to is in force."
+    },
+    {
+      "key": "privacy.consentAnswers.notRenewedEndsOn",
+      "page": "Privacy",
+      "area": "Consent answers",
+      "kind": "description",
+      "text": "Not renewed, ends on {day}"
+    },
+    {
+      "key": "privacy.consentAnswers.thisLinkHasExpiredWrite",
+      "page": "Privacy",
+      "area": "Consent answers",
+      "kind": "error",
+      "text": "This link has expired. Write to {contact} instead."
+    },
+    {
+      "key": "privacy.consentAnswers.thisLinkHasExpiredWriteToUs",
+      "page": "Privacy",
+      "area": "Consent answers",
+      "kind": "error",
+      "text": "This link has expired. Write to us instead."
+    },
+    {
+      "key": "privacy.consentPageCopy.hasRecordedItAndWill",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "{firm} has recorded it and will no longer rely on it. We have emailed you a confirmation."
+    },
+    {
+      "key": "privacy.consentPageCopy.hasRecordedThemWeveEmailed",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "{firm} has recorded them. We've emailed you a link to change your mind at any time."
+    },
+    {
+      "key": "privacy.consentPageCopy.hasRecordedThemWeveEmailedYou",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "{firm} has recorded them. We've emailed you a confirmation."
+    },
+    {
+      "key": "privacy.consentPageCopy.holdsSomeOfYourProfessional",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "{firm} holds some of your professional details. We would like your permission for the uses below. Each is a separate choice."
+    },
+    {
+      "key": "privacy.consentPageCopy.itWasOpenForDays",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "It was open for 30 days and closed on {closedOn}. Anything you didn't answer changed nothing, and {firm} holds your details only as its privacy notice says."
+    },
+    {
+      "key": "privacy.consentPageCopy.weWillNoLongerKeep",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "We will no longer keep your details for future roles on the strength of your consent. What we hold is then kept only as our privacy notice says. You can agree again later."
+    },
+    {
+      "key": "privacy.consentPageCopy.weWillNoLongerShare",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "We will no longer share your profile with the client on the strength of your consent. You can agree again later."
+    },
+    {
+      "key": "privacy.consentPageCopy.weWillStopSendingYou",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "We will stop sending you updates. You can agree again later."
+    },
+    {
+      "key": "privacy.consentPageCopy.whatYouveAgreedToWith",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "What you've agreed to with {firm}. You can withdraw any of them, and it takes effect at once."
+    },
+    {
+      "key": "privacy.consentPageCopy.wouldYouLikeToKeep",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "Would you like {firm} to keep your details on file for future roles for another {months} months?"
+    },
+    {
+      "key": "privacy.consentPageCopy.youDontHaveToAnswer",
+      "page": "Privacy",
+      "area": "Consent page copy",
+      "kind": "description",
+      "text": "You don't have to answer. If you don't, your consent ends on {endsOn} and we keep your details only as our privacy notice says."
+    },
+    {
+      "key": "privacy.privacyLinkPage.checkThatYouCopiedThe",
+      "page": "Privacy",
+      "area": "Privacy link page",
+      "kind": "description",
+      "text": "Check that you copied the whole link from the email. If it still doesn't open, reply to the email it came in."
+    },
+    {
+      "key": "privacy.privacyLinkPage.holdsSomeOfYourProfessional",
+      "page": "Privacy",
+      "area": "Privacy link page",
+      "kind": "description",
+      "text": "{firm} holds some of your professional details so we can consider you for senior roles our clients ask us to fill. This page says what we hold, where it came from, and what you can do about it."
+    },
+    {
+      "key": "privacy.privacyLinkPage.isResponsibleForYourData",
+      "page": "Privacy",
+      "area": "Privacy link page",
+      "kind": "description",
+      "text": "{firm} is responsible for your data. This page is provided by Uncava, the software they use."
+    },
+    {
+      "key": "privacy.privacyLinkPage.thisLinkHasExpiredWrite",
+      "page": "Privacy",
+      "area": "Privacy link page",
+      "kind": "error",
+      "text": "This link has expired. Write to {privacyContactEmail} instead."
+    },
+    {
+      "key": "privacy.privacyLinkPage.thisLinkHasExpiredWriteToUs",
+      "page": "Privacy",
+      "area": "Privacy link page",
+      "kind": "error",
+      "text": "This link has expired. Write to us instead."
+    },
+    {
+      "key": "privacy.privacyPageCopy.aContractWithYou",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "A contract with you."
+    },
+    {
+      "key": "privacy.privacyPageCopy.dontContactMeAgain",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "Don't contact me again"
+    },
+    {
+      "key": "privacy.privacyPageCopy.hasYourRequestForA",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "{privacyTeam} has your request for a copy of your data, and will reply within one month."
+    },
+    {
+      "key": "privacy.privacyPageCopy.hasYourRequestToDelete",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "{privacyTeam} has your request to delete your data, and will reply within one month."
+    },
+    {
+      "key": "privacy.privacyPageCopy.ourLegitimateInterestInFinding",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "Our legitimate interest in finding candidates for senior roles. We do not sell your details."
+    },
+    {
+      "key": "privacy.privacyPageCopy.ourOwnResearch",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "Our own research."
+    },
+    {
+      "key": "privacy.privacyPageCopy.recordedThatYouWantNo",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "{firmHas} recorded that you want no more emails. Nobody here will contact you, and your details will not be added again."
+    },
+    {
+      "key": "privacy.privacyPageCopy.recordedYourObjectionNobodyHere",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "{firmHas} recorded your objection. Nobody here will contact you, and your details will not be added again."
+    },
+    {
+      "key": "privacy.privacyPageCopy.seeAllYourChoices",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "See all your choices"
+    },
+    {
+      "key": "privacy.privacyPageCopy.weWillDeleteWhatWe",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "We will delete what we hold about you within one month, unless the law requires us to keep part of it, and we will tell you when it is done. We keep only a note that you asked, so we do not add your details again."
+    },
+    {
+      "key": "privacy.privacyPageCopy.weWillSendACopy",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "We will send a copy of everything we hold about you to the email address we have for you, within one month."
+    },
+    {
+      "key": "privacy.privacyPageCopy.willNotContactYouAgain",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "{firm} will not contact you again, by email or any other way, and will not add your details again. We keep only what we need to remember not to contact you."
+    },
+    {
+      "key": "privacy.privacyPageCopy.yourConsentYouCanWithdraw",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "Your consent. You can withdraw it at any time."
+    },
+    {
+      "key": "privacy.privacyPageCopy.youWontReceiveAnyMore",
+      "page": "Privacy",
+      "area": "Privacy page copy",
+      "kind": "description",
+      "text": "You won't receive any more emails from our consultants, and we won't add your details again."
+    },
+    {
+      "key": "reports.diversitySection.everyoneWithLocalNationalStatus",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "everyone with local-national status confirmed"
+    },
+    {
+      "key": "reports.diversitySection.executivesWithItConfirmed",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "{level} executives with it confirmed"
+    },
+    {
+      "key": "reports.diversitySection.femaleOfRecordedAggregateOnly",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "{femalePct}% female of {recorded} recorded · aggregate only, no individual identifiable"
+    },
+    {
+      "key": "reports.diversitySection.nobodyOnThisMandateHas",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "Nobody on this mandate has local-national status confirmed."
+    },
+    {
+      "key": "reports.diversitySection.nobodyOnThisMandateHasA",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "Nobody on this mandate has a nationality recorded."
+    },
+    {
+      "key": "reports.diversitySection.nobodyOnThisMandateHasAGender",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "Nobody on this mandate has a gender recorded."
+    },
+    {
+      "key": "reports.diversitySection.noExecutiveWithLocalNational",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "empty-state",
+      "text": "No executive with local-national status confirmed has a seniority level yet."
+    },
+    {
+      "key": "reports.diversitySection.noGenderRecordedOnThis",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "empty-state",
+      "text": "no gender recorded on this mandate yet"
+    },
+    {
+      "key": "reports.diversitySection.noGenderRecordedYet",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "empty-state",
+      "text": "no gender recorded yet"
+    },
+    {
+      "key": "reports.diversitySection.noNationalityRecordedOnThis",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "empty-state",
+      "text": "no nationality recorded on this mandate yet"
+    },
+    {
+      "key": "reports.diversitySection.ofWithLocalNationalStatus",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "{gcc} of {base} with local-national status confirmed · {unconfirmed} not confirmed — not counted{heldBackNote}"
+    },
+    {
+      "key": "reports.diversitySection.recordedHeldBackSoNo",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "{heldBack} recorded, held back so no one is identifiable"
+    },
+    {
+      "key": "reports.diversitySection.tooFewExecutivesHaveLocal",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "Too few executives have local-national status confirmed to show without singling someone out."
+    },
+    {
+      "key": "reports.diversitySection.tooFewGendersAreRecorded",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "Too few genders are recorded at any level to show without singling someone out."
+    },
+    {
+      "key": "reports.diversitySection.tooFewNationalitiesAreRecorded",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "Too few nationalities are recorded to show without singling someone out."
+    },
+    {
+      "key": "reports.diversitySection.whatDoesTheMappedTalent",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "What does the mapped talent pool actually look like?"
+    },
+    {
+      "key": "reports.diversitySection.whereTheySitByLevel",
+      "page": "Reports",
+      "area": "Diversity section",
+      "kind": "description",
+      "text": "{requirement} — where they sit by level · one square per executive"
+    },
+    {
+      "key": "reports.hubDrawer.executivesOfLocatedTalent",
+      "page": "Reports",
+      "area": "Hub drawer",
+      "kind": "description",
+      "text": "{count} executives · {share}% of located talent"
+    },
+    {
+      "key": "reports.marketSection.executivesPlacedHatchedNoExecutive",
+      "page": "Reports",
+      "area": "Market section",
+      "kind": "description",
+      "text": "{placed} executives placed · hatched = no executive identified yet · click a cell for detail"
+    },
+    {
+      "key": "reports.marketSection.nobodyHasACountryOn",
+      "page": "Reports",
+      "area": "Market section",
+      "kind": "description",
+      "text": "Nobody has a country on file yet."
+    },
+    {
+      "key": "reports.marketSection.nobodyIsMappedAtBoard",
+      "page": "Reports",
+      "area": "Market section",
+      "kind": "description",
+      "text": "Nobody is mapped at Board level"
+    },
+    {
+      "key": "reports.marketSection.noExecutiveHasBothA",
+      "page": "Reports",
+      "area": "Market section",
+      "kind": "empty-state",
+      "text": "No executive has both a sector and a seniority on file yet, so the matrix has nothing to place."
+    },
+    {
+      "key": "reports.marketSection.noExecutiveIsMappedAt",
+      "page": "Reports",
+      "area": "Market section",
+      "kind": "empty-state",
+      "text": "No executive is mapped at a universe company yet."
+    },
+    {
+      "key": "reports.marketSection.noExecutiveMappedAtA",
+      "page": "Reports",
+      "area": "Market section",
+      "kind": "empty-state",
+      "text": "No executive mapped at a universe company has a seniority on file yet."
+    },
+    {
+      "key": "reports.marketSection.ofMappedExecutives",
+      "page": "Reports",
+      "area": "Market section",
+      "kind": "description",
+      "text": "{percent}% of mapped executives"
+    },
+    {
+      "key": "reports.marketSection.whereDoesTheUniverseActually",
+      "page": "Reports",
+      "area": "Market section",
+      "kind": "description",
+      "text": "Where does the universe actually sit?"
+    },
+    {
+      "key": "reports.marketSliceDrawer.isInScopeButHas",
+      "page": "Reports",
+      "area": "Market slice drawer",
+      "kind": "description",
+      "text": "{sector} · {level} is in scope but has not produced an executive. Worth a targeted pass on {sector2} companies at this level before assuming the market is genuinely empty here."
+    },
+    {
+      "key": "reports.marketSliceDrawer.noEmployerOnFile",
+      "page": "Reports",
+      "area": "Market slice drawer",
+      "kind": "description",
+      "text": "No employer on file"
+    },
+    {
+      "key": "reports.progressSection.areWeGoingToHit",
+      "page": "Reports",
+      "area": "Progress section",
+      "kind": "description",
+      "text": "Are we going to hit the deadline?"
+    },
+    {
+      "key": "reports.progressSection.ofTheScopedUniverse",
+      "page": "Reports",
+      "area": "Progress section",
+      "kind": "description",
+      "text": "{percent}% of the scoped universe"
+    },
+    {
+      "key": "reports.rankingSection.agreedBaselineUnchanged",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "Agreed baseline unchanged"
+    },
+    {
+      "key": "reports.rankingSection.baselineAssessmentScoresUnchanged",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "Baseline {splitLabel} · assessment scores unchanged"
+    },
+    {
+      "key": "reports.rankingSection.decisionSupportNotAnAutomated",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "Decision support, not an automated hiring decision"
+    },
+    {
+      "key": "reports.rankingSection.eachGroupYouChangeMust",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "Each group you change must total 100% before the scenario can be saved."
+    },
+    {
+      "key": "reports.rankingSection.mappedNoneAssessedYetScore",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "{mappedCount} mapped · none assessed yet. Score candidates in their drawer's Assessment tab to rank them here."
+    },
+    {
+      "key": "reports.rankingSection.onlyTheBestScoredAt",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "Only the {candidatesCount} best-scored at the baseline are listed."
+    },
+    {
+      "key": "reports.rankingSection.rankUnderCurrentPrioritiesCompare",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "Rank under current priorities. Compare the tradeoffs behind your shortlist."
+    },
+    {
+      "key": "reports.rankingSection.showingTheAgreedBaseline",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "Showing the agreed baseline"
+    },
+    {
+      "key": "reports.rankingSection.someoneSavedThisScenarioAfter",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "Someone saved this scenario after you opened it."
+    },
+    {
+      "key": "reports.rankingSection.theBriefsOwnWeights",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "{splitLabel} · the brief's own weights"
+    },
+    {
+      "key": "reports.rankingSection.tickTwoCandidatesInThe",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "Tick two candidates in the ranking to compare them side by side."
+    },
+    {
+      "key": "reports.rankingSection.youMayNoLongerHave",
+      "page": "Reports",
+      "area": "Ranking section",
+      "kind": "description",
+      "text": "You may no longer have access to this position, or the request failed. Reload the page, and ask the lead if it keeps happening."
+    },
+    {
+      "key": "reports.rankingTable.bothLevelsOfWeightingAre",
+      "page": "Reports",
+      "area": "Ranking table",
+      "kind": "description",
+      "text": "Both levels of weighting are applied together. Score shifts use unrounded totals; assessment scores are unchanged. Equal totals order a reviewed assessment first, then the one with more scored."
+    },
+    {
+      "key": "reports.rankingTable.noCandidateMatchesTheseFilters",
+      "page": "Reports",
+      "area": "Ranking table",
+      "kind": "empty-state",
+      "text": "No candidate matches these filters."
+    },
+    {
+      "key": "reports.rankingTable.theRankingCouldNotBe",
+      "page": "Reports",
+      "area": "Ranking table",
+      "kind": "error",
+      "text": "The ranking could not be loaded."
+    },
+    {
+      "key": "reports.rankingTable.tickOneMoreToCompare",
+      "page": "Reports",
+      "area": "Ranking table",
+      "kind": "description",
+      "text": "{fullName} · tick one more to compare"
+    },
+    {
+      "key": "reports.rankingTable.tickTwoCandidatesToCompare",
+      "page": "Reports",
+      "area": "Ranking table",
+      "kind": "description",
+      "text": "Tick two candidates to compare them"
+    },
+    {
+      "key": "reports.rankingWeighting.overallTechnicalBehavioural",
+      "page": "Reports",
+      "area": "Ranking weighting",
+      "kind": "description",
+      "text": "Overall = 10 × ({technical}% × Technical + {behavioural}% × Behavioural)"
+    },
+    {
+      "key": "reports.rankingWeighting.theBriefScoresOneGroup",
+      "page": "Reports",
+      "area": "Ranking weighting",
+      "kind": "description",
+      "text": "The brief scores one group of competencies, so the split moves nothing."
+    },
+    {
+      "key": "reports.remunerationSection.areWeUnderpayingAgainstReal",
+      "page": "Reports",
+      "area": "Remuneration section",
+      "kind": "description",
+      "text": "Are we underpaying — against real evidence, not an estimate?"
+    },
+    {
+      "key": "reports.remunerationSection.noBandInTheBrief",
+      "page": "Reports",
+      "area": "Remuneration section",
+      "kind": "description",
+      "text": "no band in the brief"
+    },
+    {
+      "key": "reports.remunerationSection.nobodyInThisSliceHas",
+      "page": "Reports",
+      "area": "Remuneration section",
+      "kind": "description",
+      "text": "Nobody in this slice{scope} has said no yet — too few data points to read into."
+    },
+    {
+      "key": "reports.remunerationSection.noDisclosedPackagesInThis",
+      "page": "Reports",
+      "area": "Remuneration section",
+      "kind": "description",
+      "text": "No disclosed packages in this slice."
+    },
+    {
+      "key": "reports.remunerationSection.ofDisclosedPackages",
+      "page": "Reports",
+      "area": "Remuneration section",
+      "kind": "description",
+      "text": "{percent}% of disclosed packages"
+    },
+    {
+      "key": "reports.remunerationSection.ofWhoSaidNoWere",
+      "page": "Reports",
+      "area": "Remuneration section",
+      "kind": "description",
+      "text": "{notInterestedAboveBand} of {notInterested} who said no were priced above our top-of-band{scope} — the offered range is likely capping otherwise-strong candidates."
+    },
+    {
+      "key": "reports.remunerationSection.stateTheCompensationBandIn",
+      "page": "Reports",
+      "area": "Remuneration section",
+      "kind": "description",
+      "text": "State the compensation band in the position brief and this chart will rank the market against it."
+    },
+    {
+      "key": "reports.remunerationSection.tooFewDisclosuresPerLocal",
+      "page": "Reports",
+      "area": "Remuneration section",
+      "kind": "description",
+      "text": "Too few disclosures per local-national group to compare reliably — shown for completeness, not as a finding."
+    },
+    {
+      "key": "reports.remunerationSection.tryAllCountriesForA",
+      "page": "Reports",
+      "area": "Remuneration section",
+      "kind": "description",
+      "text": "Try “All countries” for a larger sample."
+    },
+    {
+      "key": "reports.reportsPage.youMayNoLongerHave",
+      "page": "Reports",
+      "area": "Reports page",
+      "kind": "description",
+      "text": "You may no longer have access to this mandate, or the request failed. Reload the page, and ask the project lead if it keeps happening."
+    },
+    {
+      "key": "reports.researcherPerformanceCard.nobodyOnTheTeamHas",
+      "page": "Reports",
+      "area": "Researcher performance card",
+      "kind": "description",
+      "text": "Nobody on the team has filed an executive yet."
+    },
+    {
+      "key": "reports.researcherPerformanceCard.noCompanyOfTheUniverse",
+      "page": "Reports",
+      "area": "Researcher performance card",
+      "kind": "empty-state",
+      "text": "No company of the universe has an executive mapped yet."
+    },
+    {
+      "key": "reports.researcherPerformanceCard.researcherPerformanceCouldNotBe",
+      "page": "Reports",
+      "area": "Researcher performance card",
+      "kind": "description",
+      "text": "Researcher performance could not be loaded. Reload the page to try again."
+    },
+    {
+      "key": "reports.researcherPerformanceCard.theMostMappedOfCovered",
+      "page": "Reports",
+      "area": "Researcher performance card",
+      "kind": "description",
+      "text": "The {companiesCount} most-mapped of {total} covered companies."
+    },
+    {
+      "key": "reports.researcherPerformanceCard.theStartDateMustBe",
+      "page": "Reports",
+      "area": "Researcher performance card",
+      "kind": "description",
+      "text": "The start date must be on or before the end date."
+    },
+    {
+      "key": "reports.saveScenarioDialog.asTheBrief",
+      "page": "Reports",
+      "area": "Save scenario dialog",
+      "kind": "dialog",
+      "text": "As the brief"
+    },
+    {
+      "key": "reports.saveScenarioDialog.changedFromTheBrief",
+      "page": "Reports",
+      "area": "Save scenario dialog",
+      "kind": "dialog",
+      "text": "{changedCount} changed from the brief"
+    },
+    {
+      "key": "reports.saveScenarioDialog.sharedWithEveryoneOnThis",
+      "page": "Reports",
+      "area": "Save scenario dialog",
+      "kind": "description",
+      "text": "Shared with everyone on this position. The brief's weights are unchanged."
+    },
+    {
+      "key": "reports.saveScenarioDialog.thisWeightingIsTheBriefs",
+      "page": "Reports",
+      "area": "Save scenario dialog",
+      "kind": "dialog",
+      "text": "This weighting is the brief's own, so saving clears the team's saved scenario and everyone sees the agreed baseline."
+    },
+    {
+      "key": "reports.sectorTreemap.noCompanyOfTheUniverse",
+      "page": "Reports",
+      "area": "Sector treemap",
+      "kind": "empty-state",
+      "text": "No company of the universe has a sector on file yet."
+    },
+    {
+      "key": "reports.shortlistComparison.competencyStrengthsFirstPrioritiesAnd",
+      "page": "Reports",
+      "area": "Shortlist comparison",
+      "kind": "description",
+      "text": "Competency strengths first. Priorities and decision checks below."
+    },
+    {
+      "key": "reports.shortlistComparison.inScenarioBaseline",
+      "page": "Reports",
+      "area": "Shortlist comparison",
+      "kind": "description",
+      "text": "#{rank} in scenario · {wholeNumber} baseline"
+    },
+    {
+      "key": "reports.shortlistComparison.weightingChangesInfluenceNotAssessed",
+      "page": "Reports",
+      "area": "Shortlist comparison",
+      "kind": "description",
+      "text": "Weighting changes influence, not assessed ability"
+    },
+    {
+      "key": "reports.teamDrawers.nothingFiledInThisRange",
+      "page": "Reports",
+      "area": "Team drawers",
+      "kind": "description",
+      "text": "Nothing filed in this range."
+    },
+    {
+      "key": "reports.useRankingScenario.scenarioClearedBackToTheToast",
+      "page": "Reports",
+      "area": "Ranking scenario",
+      "kind": "toast",
+      "text": "Scenario cleared · back to the agreed baseline"
+    },
+    {
+      "key": "reports.useRankingScenario.scenarioSavedBaselineUnchangedToast",
+      "page": "Reports",
+      "area": "Ranking scenario",
+      "kind": "toast",
+      "text": "Scenario saved · baseline unchanged"
     },
     {
       "key": "settings.accountDataCards.youLeaveEveryWorkspaceAnd",
@@ -6733,6 +8224,391 @@
       "area": "Workspace persona card",
       "kind": "toast",
       "text": "Firm persona saved"
+    },
+    {
+      "key": "signIn.acceptInvitePage.askAnAdminToSend",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "description",
+      "text": "Ask an admin to send you another."
+    },
+    {
+      "key": "signIn.acceptInvitePage.confirmFirstOpenTheLink",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "description",
+      "text": "Confirm {email} first — open the link in your inbox, and we’ll bring you back here."
+    },
+    {
+      "key": "signIn.acceptInvitePage.confirmFirstOpenTheLinkWe",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "description",
+      "text": "Confirm {email} first: open the link we emailed when you signed up, then open this invitation again."
+    },
+    {
+      "key": "signIn.acceptInvitePage.continueWithTheAccountFor",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "error",
+      "text": "Continue with the account for {email}, the address this invitation was sent to."
+    },
+    {
+      "key": "signIn.acceptInvitePage.itMayHaveAlreadyBeen",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "description",
+      "text": "It may have already been used, or been revoked. Ask an admin to send you another."
+    },
+    {
+      "key": "signIn.acceptInvitePage.theAddressYourInvitationWas",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "help",
+      "text": "The address your invitation was sent to. It can be accepted until {expiresOn}."
+    },
+    {
+      "key": "signIn.acceptInvitePage.theAddressYourInvitationWasSent",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "help",
+      "text": "The address your invitation was sent to."
+    },
+    {
+      "key": "signIn.acceptInvitePage.thisInvitationIsForBut",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "description",
+      "text": "This invitation is for {email}, but you are signed in as {email2}. Sign out, then sign in as {email} — with Google or LinkedIn, choose that account."
+    },
+    {
+      "key": "signIn.acceptInvitePage.thisLinkIsMissingIts",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "description",
+      "text": "This link is missing its token."
+    },
+    {
+      "key": "signIn.acceptInvitePage.useAtLeastCharactersWith",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "help",
+      "text": "Use at least 8 characters, with one number."
+    },
+    {
+      "key": "signIn.acceptInvitePage.youHaveMoreThanOne",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "description",
+      "text": "You have more than one invitation"
+    },
+    {
+      "key": "signIn.acceptInvitePage.youllBeInAsSoon",
+      "page": "Sign-in",
+      "area": "Accept invite page",
+      "kind": "description",
+      "text": "You'll be in as soon as you accept."
+    },
+    {
+      "key": "signIn.dpaUpdateSheet.asAnAdminAcceptIt",
+      "page": "Sign-in",
+      "area": "DPA update sheet",
+      "kind": "dialog",
+      "text": "As an admin, accept it for {firm} to keep using this workspace."
+    },
+    {
+      "key": "signIn.dpaUpdateSheet.iAcceptTheDataProcessing",
+      "page": "Sign-in",
+      "area": "DPA update sheet",
+      "kind": "dialog",
+      "text": "I accept the Data Processing Agreement on behalf of this organization."
+    },
+    {
+      "key": "signIn.dpaUpdateSheet.onlyAdminsAreAskedYour",
+      "page": "Sign-in",
+      "area": "DPA update sheet",
+      "kind": "dialog",
+      "text": "Only admins are asked. Your colleagues keep working as usual."
+    },
+    {
+      "key": "signIn.loginPage.yourAccountWasDeleted",
+      "page": "Sign-in",
+      "area": "Login page",
+      "kind": "description",
+      "text": "Your account was deleted."
+    },
+    {
+      "key": "signIn.oAuthCallbackPage.signingYouIn",
+      "page": "Sign-in",
+      "area": "O auth callback page",
+      "kind": "description",
+      "text": "Signing you in…"
+    },
+    {
+      "key": "signIn.oAuthCallbackPage.youCanCloseThisWindow",
+      "page": "Sign-in",
+      "area": "O auth callback page",
+      "kind": "description",
+      "text": "You can close this window."
+    },
+    {
+      "key": "signIn.oauthErrors.pleaseSignInWithYour",
+      "page": "Sign-in",
+      "area": "OAuth errors",
+      "kind": "description",
+      "text": "Please sign in with your work account. Uncava is for search firms."
+    },
+    {
+      "key": "signIn.oauthErrors.pleaseUseYourWorkEmail",
+      "page": "Sign-in",
+      "area": "OAuth errors",
+      "kind": "description",
+      "text": "Please use your work email address."
+    },
+    {
+      "key": "signIn.oauthErrors.signInDidntCompletePlease",
+      "page": "Sign-in",
+      "area": "OAuth errors",
+      "kind": "description",
+      "text": "Sign-in didn't complete. Please try again."
+    },
+    {
+      "key": "signIn.oauthErrors.thatAddressDoesNotAppear",
+      "page": "Sign-in",
+      "area": "OAuth errors",
+      "kind": "description",
+      "text": "That address does not appear to exist. Check it with your provider, then try again."
+    },
+    {
+      "key": "signIn.oauthErrors.thisAccountHasBeenSuspended",
+      "page": "Sign-in",
+      "area": "OAuth errors",
+      "kind": "description",
+      "text": "This account has been suspended."
+    },
+    {
+      "key": "signIn.oauthErrors.yourProviderReportsThatAddress",
+      "page": "Sign-in",
+      "area": "OAuth errors",
+      "kind": "description",
+      "text": "Your provider reports that address as unverified. Verify it with them, then try again."
+    },
+    {
+      "key": "signIn.providerTermsPage.createYourAccountWith",
+      "page": "Sign-in",
+      "area": "Provider terms page",
+      "kind": "description",
+      "text": "Create your account with {providerLabel}"
+    },
+    {
+      "key": "signIn.resetPasswordPage.resetLinksWorkOnceAnd",
+      "page": "Sign-in",
+      "area": "Reset password page",
+      "kind": "description",
+      "text": "Reset links work once and expire after 30 minutes. Request a fresh one — it only takes a moment."
+    },
+    {
+      "key": "signIn.resetPasswordPage.useAtLeastCharactersWith",
+      "page": "Sign-in",
+      "area": "Reset password page",
+      "kind": "description",
+      "text": "Use at least 8 characters, with one number."
+    },
+    {
+      "key": "signIn.resetPasswordPage.youllBeSignedInAs",
+      "page": "Sign-in",
+      "area": "Reset password page",
+      "kind": "description",
+      "text": "You’ll be signed in as soon as it’s set."
+    },
+    {
+      "key": "signIn.signupPage.useAtLeastCharactersWith",
+      "page": "Sign-in",
+      "area": "Signup page",
+      "kind": "help",
+      "text": "Use at least 8 characters, with one number."
+    },
+    {
+      "key": "signIn.signupPage.yourCompanyDomainNotA",
+      "page": "Sign-in",
+      "area": "Signup page",
+      "kind": "help",
+      "text": "Your company domain — not a personal address."
+    },
+    {
+      "key": "signIn.signupVerifyStepPage.sentToItCanTake",
+      "page": "Sign-in",
+      "area": "Signup verify step page",
+      "kind": "error",
+      "text": "Sent to {email} — it can take a minute. Check spam and promotions."
+    },
+    {
+      "key": "signIn.signupVerifyStepPage.stepOfCheckYourInbox",
+      "page": "Sign-in",
+      "area": "Signup verify step page",
+      "kind": "description",
+      "text": "Step 2 of 3 · check your inbox"
+    },
+    {
+      "key": "signIn.signupVerifyStepPage.weHaventSeenTheClick",
+      "page": "Sign-in",
+      "area": "Signup verify step page",
+      "kind": "description",
+      "text": "We haven’t seen the click yet. Open the newest email from Uncava — older links stop working."
+    },
+    {
+      "key": "signIn.signupVerifyStepPage.yourEmailDomainIsHow",
+      "page": "Sign-in",
+      "area": "Signup verify step page",
+      "kind": "description",
+      "text": "Your email domain is how we know which firm you work at — so we confirm it before creating anything in that firm’s name."
+    },
+    {
+      "key": "signIn.ssoSignInPage.enterYourWorkEmailWell",
+      "page": "Sign-in",
+      "area": "SSO sign in page",
+      "kind": "description",
+      "text": "Enter your work email. We'll take you to your organisation's sign-in page."
+    },
+    {
+      "key": "signIn.twoFactorChallengePage.couldNotReachUncavaCheck",
+      "page": "Sign-in",
+      "area": "Two factor challenge page",
+      "kind": "error",
+      "text": "Could not reach Uncava. Check your connection and try again."
+    },
+    {
+      "key": "signIn.twoFactorChallengePage.enterOneOfTheRecovery",
+      "page": "Sign-in",
+      "area": "Two factor challenge page",
+      "kind": "description",
+      "text": "Enter one of the recovery codes you saved. Each works once."
+    },
+    {
+      "key": "signIn.twoFactorChallengePage.enterTheDigitCodeFrom",
+      "page": "Sign-in",
+      "area": "Two factor challenge page",
+      "kind": "description",
+      "text": "Enter the 6-digit code from your authenticator app."
+    },
+    {
+      "key": "signIn.verifyEmailPage.couldNotVerifyYourEmail",
+      "page": "Sign-in",
+      "area": "Verify email page",
+      "kind": "description",
+      "text": "Could not verify your email. Please try again."
+    },
+    {
+      "key": "signIn.verifyEmailPage.enterTheEmailYouSigned",
+      "page": "Sign-in",
+      "area": "Verify email page",
+      "kind": "description",
+      "text": "Enter the email you signed up with"
+    },
+    {
+      "key": "signIn.verifyEmailPage.ifHasAnAccountWaiting",
+      "page": "Sign-in",
+      "area": "Verify email page",
+      "kind": "description",
+      "text": "If {sentTo} has an account waiting to be confirmed, a new link is on its way. Check spam and promotions too."
+    },
+    {
+      "key": "signIn.verifyEmailPage.oneMoment",
+      "page": "Sign-in",
+      "area": "Verify email page",
+      "kind": "description",
+      "text": "One moment."
+    },
+    {
+      "key": "signIn.verifyEmailPage.thatDoesntLookLikeA",
+      "page": "Sign-in",
+      "area": "Verify email page",
+      "kind": "description",
+      "text": "That doesn't look like a valid email"
+    },
+    {
+      "key": "signIn.verifyEmailPage.thisLinkIsMissingIts",
+      "page": "Sign-in",
+      "area": "Verify email page",
+      "kind": "description",
+      "text": "This link is missing its verification code."
+    },
+    {
+      "key": "signIn.verifyEmailPage.yourAccountIsConfirmed",
+      "page": "Sign-in",
+      "area": "Verify email page",
+      "kind": "description",
+      "text": "Your account is confirmed."
+    },
+    {
+      "key": "signIn.workspaceMoveNotice.youNoLongerHaveAccess",
+      "page": "Sign-in",
+      "area": "Workspace move notice",
+      "kind": "description",
+      "text": "You no longer have access to {name}."
+    },
+    {
+      "key": "signIn.workspaceMoveNotice.youNoLongerHaveAccessTo",
+      "page": "Sign-in",
+      "area": "Workspace move notice",
+      "kind": "description",
+      "text": "You no longer have access to {name} — you're now in {name2}."
+    },
+    {
+      "key": "signIn.workspaceMoveNotice.youNoLongerHaveAccessToThatWorkspace",
+      "page": "Sign-in",
+      "area": "Workspace move notice",
+      "kind": "description",
+      "text": "You no longer have access to that workspace."
+    },
+    {
+      "key": "signIn.workspaceMoveNotice.youreNowIn",
+      "page": "Sign-in",
+      "area": "Workspace move notice",
+      "kind": "description",
+      "text": "You're now in {name}."
+    },
+    {
+      "key": "signIn.workspaceStepPage.stepOfThisBecomesYour",
+      "page": "Sign-in",
+      "area": "Workspace step page",
+      "kind": "description",
+      "text": "Step 3 of 3 · this becomes your workspace"
+    },
+    {
+      "key": "signIn.workspaceStepPage.stepOfUpdateYourWorkspace",
+      "page": "Sign-in",
+      "area": "Workspace step page",
+      "kind": "description",
+      "text": "Step 3 of 3 · update your workspace"
+    },
+    {
+      "key": "startPage.startPageNotice.yourStartPageIsNo",
+      "page": "Start page",
+      "area": "Start page notice",
+      "kind": "description",
+      "text": "Your start page is no longer available to you, so Uncava opened Home."
+    },
+    {
+      "key": "startPage.startPageSection.uncavaOpensOnHomeToast",
+      "page": "Start page",
+      "area": "Start page section",
+      "kind": "toast",
+      "text": "Uncava opens on Home"
+    },
+    {
+      "key": "startPage.startPageSection.uncavaWillOpenHereNextToast",
+      "page": "Start page",
+      "area": "Start page section",
+      "kind": "toast",
+      "text": "Uncava will open here next time"
+    },
+    {
+      "key": "startPage.startPageSection.yourStartPageIsNo",
+      "page": "Start page",
+      "area": "Start page section",
+      "kind": "description",
+      "text": "Your start page is no longer available to you, so Uncava opens Home. Choose another below."
     }
   ],
   "neverOnScreen": [
