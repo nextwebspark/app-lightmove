@@ -15,7 +15,8 @@ const MOCKUP_BACKED = new Set([
   "A position holds one open role end to end — brief, company universe, triage and candidates.",
 ]);
 
-const sources = import.meta.glob<string>(["../**/*.tsx", "!../**/*.test.tsx"], {
+// Wording modules too: their texts are the shipped copy a screen draws until someone rewords it.
+const sources = import.meta.glob<string>(["../**/*.tsx", "!../**/*.test.tsx", "../**/wording.ts"], {
   query: "?raw",
   import: "default",
   eager: true,

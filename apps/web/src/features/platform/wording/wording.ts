@@ -1,0 +1,53 @@
+import { defineWording } from "../../../lib/wording/wording";
+
+/** Platform → Wording's own sentences: rewordable like any other screen's. */
+export const platformWording = defineWording(
+  "platform.wording",
+  { page: "Platform", area: "Wording" },
+  {
+    subtitle: {
+      kind: "description",
+      text: "The sentences people read on screens, in emails and in reports. An edit is saved as a draft; nothing changes for anyone until it is published, and an earlier release can be put back at any time.",
+    },
+    draftsBanner: { kind: "banner", text: "Only super admins see drafts. Everyone else still reads release {version}." },
+    cannotPublish: { kind: "banner", text: "You can save drafts, not publish them." },
+    legend: {
+      kind: "help",
+      text: "Shipped: the text that came with the release. Edited: published here. Draft: saved here, not yet published.",
+    },
+    noMatch: { kind: "empty-state", text: "No wording matches. Clear the search or pick another filter." },
+    plainTextHint: {
+      kind: "help",
+      text: "Plain text only: no links or formatting. Words in braces are filled in for each reader; keep each one exactly as written.",
+    },
+    shippedChanged: {
+      kind: "banner",
+      text: "A release changed the shipped text after this edit was published. The edit still serves; read the new shipped text, then save the edit again or reset it.",
+    },
+    setAside: {
+      kind: "banner",
+      text: "The shipped text now fills in different words, so this edit can't serve and the shipped text does. Write it again from the shipped text.",
+    },
+    outdatedDraft: {
+      kind: "banner",
+      text: "This draft was written against an older shipped text. Check it against the text above and save it again before publishing.",
+    },
+    emailFrame: {
+      kind: "help",
+      text: "Only these words are yours to change; the email around them stays as it is.",
+    },
+    publishBody: {
+      kind: "dialog",
+      text: "Every workspace has the new wording within seconds; a screen already open picks it up within five minutes. Release {version} can be put back at any time.",
+    },
+    moveBody: {
+      kind: "dialog",
+      text: "Every text goes back to how release {version} left it, for every workspace within seconds. Drafts are kept, and release {live} can be put live again.",
+    },
+    draftSaved: { kind: "toast", text: "Draft saved. Nobody else sees it until it is published." },
+    draftDiscarded: { kind: "toast", text: "Draft discarded." },
+    published: { kind: "toast", text: "Release {version} published. Every workspace has it within seconds." },
+    moved: { kind: "toast", text: "Release {version} is live. Every workspace has it within seconds." },
+    noReleaseChanges: { kind: "empty-state", text: "The shipped wording: nothing changed yet." },
+  },
+);

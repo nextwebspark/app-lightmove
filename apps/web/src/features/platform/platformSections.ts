@@ -6,6 +6,7 @@ import { MIGRATIONS_PATH } from "./migrations/lib/migrationLabels";
 import { PROMPTS_PATH } from "./prompts/lib/promptLabels";
 import { SUBPROCESSORS_PATH } from "./subprocessors/lib/subprocessorLabels";
 import { VARIABLES_PATH } from "./variables/lib/variableLabels";
+import { WORDING_PATH } from "./wording/lib/wordingLabels";
 
 export const PLATFORM_HOME = "/platform";
 
@@ -31,6 +32,7 @@ export const PLATFORM_SECTIONS: readonly PlatformSection[] = [
   { to: TEMPLATE_LIBRARY_PATH, label: "Templates", icon: ICONS.position, action: "TEMPLATE_LIBRARY_MANAGE", grid: true },
   { to: VARIABLES_PATH, label: "Variables", icon: ICONS.sliders, action: "PLATFORM_SETTINGS_MANAGE", wide: true },
   { to: PROMPTS_PATH, label: "Prompts", icon: ICONS.file, action: "PROMPT_MANAGE", wide: true, workArea: true },
+  { to: WORDING_PATH, label: "Wording", icon: ICONS.pencil, action: "WORDING_MANAGE", wide: true },
   { to: EVALS_PATH, label: "Evals", icon: ICONS.flask, action: "EVAL_RUN", wide: true },
   { to: SUBPROCESSORS_PATH, label: "Sub-processors", icon: ICONS.building, action: "SUBPROCESSOR_NOTICE_MANAGE", wide: true },
   { to: MIGRATIONS_PATH, label: "Migrations", icon: ICONS.importInto, action: "MIGRATION_MANAGE", wide: true },

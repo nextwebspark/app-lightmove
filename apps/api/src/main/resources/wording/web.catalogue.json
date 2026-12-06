@@ -1,16 +1,2206 @@
 {
-  "entries": [],
+  "entries": [
+    {
+      "key": "errors.ACCOUNT_HANDOVER_REQUIRED",
+      "page": "Errors",
+      "area": "ACCOUNT_HANDOVER_REQUIRED",
+      "kind": "error",
+      "text": "Hand over the workspaces and positions only you run first."
+    },
+    {
+      "key": "errors.ACCOUNT_SIGN_IN_AGAIN",
+      "page": "Errors",
+      "area": "ACCOUNT_SIGN_IN_AGAIN",
+      "kind": "error",
+      "text": "Sign in again to show it's you, then delete your account within 10 minutes."
+    },
+    {
+      "key": "errors.ACCOUNT_SUSPENDED",
+      "page": "Errors",
+      "area": "ACCOUNT_SUSPENDED",
+      "kind": "error",
+      "text": "This account has been suspended."
+    },
+    {
+      "key": "errors.AI_ASSESSMENT_DISABLED",
+      "page": "Errors",
+      "area": "AI_ASSESSMENT_DISABLED",
+      "kind": "error",
+      "text": "This workspace has turned off AI-drafted assessments. An admin can turn them on in Settings."
+    },
+    {
+      "key": "errors.AI_UNAVAILABLE",
+      "page": "Errors",
+      "area": "AI_UNAVAILABLE",
+      "kind": "error",
+      "text": "The AI could not answer just now. Try again in a moment."
+    },
+    {
+      "key": "errors.ALREADY_IN_WORKSPACE",
+      "page": "Errors",
+      "area": "ALREADY_IN_WORKSPACE",
+      "kind": "error",
+      "text": "You already belong to a workspace. Found another from Settings → Workspaces."
+    },
+    {
+      "key": "errors.API_KEY_LIMIT_REACHED",
+      "page": "Errors",
+      "area": "API_KEY_LIMIT_REACHED",
+      "kind": "error",
+      "text": "You have the most API keys allowed. Revoke one you no longer use."
+    },
+    {
+      "key": "errors.API_KEY_NOT_FOUND",
+      "page": "Errors",
+      "area": "API_KEY_NOT_FOUND",
+      "kind": "error",
+      "text": "That key no longer exists. Reload to see the current list."
+    },
+    {
+      "key": "errors.API_KEY_READS_NOTHING",
+      "page": "Errors",
+      "area": "API_KEY_READS_NOTHING",
+      "kind": "error",
+      "text": "Choose what the key may read as well as MCP access."
+    },
+    {
+      "key": "errors.ARCHIVE_NAME_MISMATCH",
+      "page": "Errors",
+      "area": "ARCHIVE_NAME_MISMATCH",
+      "kind": "error",
+      "text": "Type the name exactly as shown to confirm."
+    },
+    {
+      "key": "errors.ASSESSMENT_DRAFT_ALREADY_DECIDED",
+      "page": "Errors",
+      "area": "ASSESSMENT_DRAFT_ALREADY_DECIDED",
+      "kind": "error",
+      "text": "That AI draft has already been confirmed, changed or cleared. Reload to see it."
+    },
+    {
+      "key": "errors.ASSESSMENT_UNCONFIRMED_SCORES",
+      "page": "Errors",
+      "area": "ASSESSMENT_UNCONFIRMED_SCORES",
+      "kind": "error",
+      "text": "Confirm, change or clear every AI draft before you submit this assessment."
+    },
+    {
+      "key": "errors.ASSISTANT_BUSY",
+      "page": "Errors",
+      "area": "ASSISTANT_BUSY",
+      "kind": "error",
+      "text": "The assistant is busy answering other questions. Try again in a moment."
+    },
+    {
+      "key": "errors.ASSISTANT_CHANGES_ALREADY_CONFIRMED",
+      "page": "Errors",
+      "area": "ASSISTANT_CHANGES_ALREADY_CONFIRMED",
+      "kind": "error",
+      "text": "These changes were already confirmed, from here or another tab."
+    },
+    {
+      "key": "errors.ASSISTANT_PROPOSAL_ALREADY_ACCEPTED",
+      "page": "Errors",
+      "area": "ASSISTANT_PROPOSAL_ALREADY_ACCEPTED",
+      "kind": "error",
+      "text": "These companies have already been filed."
+    },
+    {
+      "key": "errors.ASSISTANT_STILL_ANSWERING",
+      "page": "Errors",
+      "area": "ASSISTANT_STILL_ANSWERING",
+      "kind": "error",
+      "text": "This is taking longer than usual. The answer will appear here when it is ready — no need to ask again."
+    },
+    {
+      "key": "errors.ASSISTANT_UNAVAILABLE",
+      "page": "Errors",
+      "area": "ASSISTANT_UNAVAILABLE",
+      "kind": "error",
+      "text": "The assistant could not answer just now. Try again in a moment."
+    },
+    {
+      "key": "errors.BILLING_PACK_UNKNOWN",
+      "page": "Errors",
+      "area": "BILLING_PACK_UNKNOWN",
+      "kind": "error",
+      "text": "That credit pack is no longer sold. Choose another."
+    },
+    {
+      "key": "errors.BILLING_PLAN_UNKNOWN",
+      "page": "Errors",
+      "area": "BILLING_PLAN_UNKNOWN",
+      "kind": "error",
+      "text": "That plan can't be bought online. Use Contact Uncava in Settings → Billing to choose it."
+    },
+    {
+      "key": "errors.BILLING_UNAVAILABLE",
+      "page": "Errors",
+      "area": "BILLING_UNAVAILABLE",
+      "kind": "error",
+      "text": "Paying online isn't available right now. Use Contact Uncava in Settings → Billing instead."
+    },
+    {
+      "key": "errors.CANDIDATE_ALREADY_MAPPED",
+      "page": "Errors",
+      "area": "CANDIDATE_ALREADY_MAPPED",
+      "kind": "error",
+      "text": "Someone with that name is already mapped here."
+    },
+    {
+      "key": "errors.CANDIDATE_ASSESSMENT_NO_CRITERIA",
+      "page": "Errors",
+      "area": "CANDIDATE_ASSESSMENT_NO_CRITERIA",
+      "kind": "error",
+      "text": "The brief has no competencies to assess against yet. Add them in the position's Assessment Criteria step."
+    },
+    {
+      "key": "errors.CANDIDATE_ASSESSMENT_NOTHING_OPEN",
+      "page": "Errors",
+      "area": "CANDIDATE_ASSESSMENT_NOTHING_OPEN",
+      "kind": "error",
+      "text": "Every score and section is already your team's. There is nothing left for the AI to draft."
+    },
+    {
+      "key": "errors.CANDIDATE_ASSESSMENT_STALE",
+      "page": "Errors",
+      "area": "CANDIDATE_ASSESSMENT_STALE",
+      "kind": "error",
+      "text": "Someone saved this assessment after you opened it. Reload to keep your changes over theirs."
+    },
+    {
+      "key": "errors.CANDIDATE_KEYS_NAME_ANOTHER",
+      "page": "Errors",
+      "area": "CANDIDATE_KEYS_NAME_ANOTHER",
+      "kind": "error",
+      "text": "The LinkedIn profile or email typed belongs to someone else in your candidates."
+    },
+    {
+      "key": "errors.CANDIDATE_POSSIBLE_DUPLICATE",
+      "page": "Errors",
+      "area": "CANDIDATE_POSSIBLE_DUPLICATE",
+      "kind": "error",
+      "text": "Your team already has someone with that name at that employer."
+    },
+    {
+      "key": "errors.CANDIDATE_PRIVACY_NOT_SET_UP",
+      "page": "Errors",
+      "area": "CANDIDATE_PRIVACY_NOT_SET_UP",
+      "kind": "error",
+      "text": "An admin needs to fill in your firm's privacy details in Settings → Data & retention before notices can go."
+    },
+    {
+      "key": "errors.CANDIDATE_TAG_EXISTS",
+      "page": "Errors",
+      "area": "CANDIDATE_TAG_EXISTS",
+      "kind": "error",
+      "text": "Your team already has that tag."
+    },
+    {
+      "key": "errors.CANDIDATE_TAG_RETIRED",
+      "page": "Errors",
+      "area": "CANDIDATE_TAG_RETIRED",
+      "kind": "error",
+      "text": "That tag is retired. Restore it in Settings to use it again."
+    },
+    {
+      "key": "errors.CHART_OPTION_INVALID",
+      "page": "Errors",
+      "area": "CHART_OPTION_INVALID",
+      "kind": "error",
+      "text": "That option isn't available for this chart."
+    },
+    {
+      "key": "errors.CHART_QUERY_NOT_FOUND",
+      "page": "Errors",
+      "area": "CHART_QUERY_NOT_FOUND",
+      "kind": "error",
+      "text": "That chart is no longer available. Remove it, or pick a replacement from the library."
+    },
+    {
+      "key": "errors.CHART_TYPE_NOT_ALLOWED",
+      "page": "Errors",
+      "area": "CHART_TYPE_NOT_ALLOWED",
+      "kind": "error",
+      "text": "That chart type doesn't fit this data. Pick another way to show it."
+    },
+    {
+      "key": "errors.CHART_UNAVAILABLE",
+      "page": "Errors",
+      "area": "CHART_UNAVAILABLE",
+      "kind": "error",
+      "text": "That chart couldn't be answered just now. Try again in a moment."
+    },
+    {
+      "key": "errors.CLIENT_ALREADY_EXISTS",
+      "page": "Errors",
+      "area": "CLIENT_ALREADY_EXISTS",
+      "kind": "error",
+      "text": "That name is already taken."
+    },
+    {
+      "key": "errors.CLIENT_ARCHIVED",
+      "page": "Errors",
+      "area": "CLIENT_ARCHIVED",
+      "kind": "error",
+      "text": "That one is archived. Restore it before opening a position under it."
+    },
+    {
+      "key": "errors.CLIENT_COMPANY_ARCHIVED",
+      "page": "Errors",
+      "area": "CLIENT_COMPANY_ARCHIVED",
+      "kind": "error",
+      "text": "An archived record is already that company. Restore it instead."
+    },
+    {
+      "key": "errors.CLIENT_HAS_LIVE_POSITIONS",
+      "page": "Errors",
+      "area": "CLIENT_HAS_LIVE_POSITIONS",
+      "kind": "error",
+      "text": "Some of its positions are still open. Their leads archive them first."
+    },
+    {
+      "key": "errors.CLIENT_NAME_ARCHIVED",
+      "page": "Errors",
+      "area": "CLIENT_NAME_ARCHIVED",
+      "kind": "error",
+      "text": "An archived record already has that name. Restore it instead."
+    },
+    {
+      "key": "errors.COMPANY_NOTE_NOT_YOURS",
+      "page": "Errors",
+      "area": "COMPANY_NOTE_NOT_YOURS",
+      "kind": "error",
+      "text": "Only the person who wrote this note, or an admin, can change it."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_ALREADY_CREATED",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_ALREADY_CREATED",
+      "kind": "error",
+      "text": "This report has been created and is in Documents."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED",
+      "kind": "error",
+      "text": "An attached PDF is password-protected, so it can't be added to the report's PDF. Untick it, or upload a copy without the password."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG",
+      "kind": "error",
+      "text": "An attached document runs over 60 pages, more than the report's PDF can carry. Untick it, or upload a shorter copy."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE",
+      "kind": "error",
+      "text": "An attached document couldn't be read, so it can't be added to the report's PDF. Untick it, or upload it again."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_IN_PROGRESS",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_IN_PROGRESS",
+      "kind": "error",
+      "text": "A draft of this report is still being made. It will be ready in a moment."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_NOT_READY",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_NOT_READY",
+      "kind": "error",
+      "text": "This report's draft isn't here: it expired, or a new one is being made."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_NOT_SETTLED",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_NOT_SETTLED",
+      "kind": "error",
+      "text": "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_PDF_TOO_LARGE",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_PDF_TOO_LARGE",
+      "kind": "error",
+      "text": "With these attachments the report's PDF would be too large. Untick some and try again."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_STALE",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_STALE",
+      "kind": "error",
+      "text": "This draft changed since you opened it. Reload it to see the latest."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_TEMPLATE_CHANGED",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_TEMPLATE_CHANGED",
+      "kind": "error",
+      "text": "The template changed since this draft was written. Its parts are updated: check them and create again."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_TEMPLATE_GONE",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_TEMPLATE_GONE",
+      "kind": "error",
+      "text": "The template this draft was written for has been deleted. Start a new draft in another template."
+    },
+    {
+      "key": "errors.CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE",
+      "kind": "error",
+      "text": "That template isn't published yet. Pick another, or Standard."
+    },
+    {
+      "key": "errors.CONSENT_ALREADY_GIVEN",
+      "page": "Errors",
+      "area": "CONSENT_ALREADY_GIVEN",
+      "kind": "error",
+      "text": "This person has already agreed to what you're asking."
+    },
+    {
+      "key": "errors.CONSENT_EVIDENCE_IN_USE",
+      "page": "Errors",
+      "area": "CONSENT_EVIDENCE_IN_USE",
+      "kind": "error",
+      "text": "This file proves a consent, so it stays while the consent does."
+    },
+    {
+      "key": "errors.CONSENT_MODE_REQUIRED",
+      "page": "Errors",
+      "area": "CONSENT_MODE_REQUIRED",
+      "kind": "error",
+      "text": "Your firm's jurisdiction requires consent requests."
+    },
+    {
+      "key": "errors.CONSENT_RECENTLY_REQUESTED",
+      "page": "Errors",
+      "area": "CONSENT_RECENTLY_REQUESTED",
+      "kind": "error",
+      "text": "This person was asked for consent, or said no, in the last 14 days."
+    },
+    {
+      "key": "errors.CONSENT_REQUESTS_OFF",
+      "page": "Errors",
+      "area": "CONSENT_REQUESTS_OFF",
+      "kind": "error",
+      "text": "Consent requests are off. An admin can turn them on in Settings → Data & retention."
+    },
+    {
+      "key": "errors.CONTACT_LIMIT_REACHED",
+      "page": "Errors",
+      "area": "CONTACT_LIMIT_REACHED",
+      "kind": "error",
+      "text": "A profile holds ten email addresses and ten phone numbers at most."
+    },
+    {
+      "key": "errors.CONTACT_LOOKUP_FAILED",
+      "page": "Errors",
+      "area": "CONTACT_LOOKUP_FAILED",
+      "kind": "error",
+      "text": "Contact lookup didn't respond — the provider may be busy. Try again in a minute."
+    },
+    {
+      "key": "errors.CONTACT_LOOKUP_LOCKED",
+      "page": "Errors",
+      "area": "CONTACT_LOOKUP_LOCKED",
+      "kind": "error",
+      "text": "Contact lookup is off for workspaces in your firm's jurisdiction for now. Uncava turns it back on once that is settled."
+    },
+    {
+      "key": "errors.CONTACT_LOOKUP_NO_CREDITS",
+      "page": "Errors",
+      "area": "CONTACT_LOOKUP_NO_CREDITS",
+      "kind": "error",
+      "text": "Your workspace has used this period's contact lookup credits. Ask an admin to top them up."
+    },
+    {
+      "key": "errors.CONTACT_LOOKUP_NO_PROFILE",
+      "page": "Errors",
+      "area": "CONTACT_LOOKUP_NO_PROFILE",
+      "kind": "error",
+      "text": "Add this person's LinkedIn profile URL first."
+    },
+    {
+      "key": "errors.CONTACT_LOOKUP_TURNED_OFF",
+      "page": "Errors",
+      "area": "CONTACT_LOOKUP_TURNED_OFF",
+      "kind": "error",
+      "text": "Contact lookup is turned off for this workspace. An admin can turn it on in Settings → Data & retention."
+    },
+    {
+      "key": "errors.CONTACT_LOOKUP_UNAVAILABLE",
+      "page": "Errors",
+      "area": "CONTACT_LOOKUP_UNAVAILABLE",
+      "kind": "error",
+      "text": "Contact lookup isn't switched on for your workspace. Contact Uncava support to turn it on."
+    },
+    {
+      "key": "errors.CURRENT_PASSWORD_INVALID",
+      "page": "Errors",
+      "area": "CURRENT_PASSWORD_INVALID",
+      "kind": "error",
+      "text": "That is not your current password."
+    },
+    {
+      "key": "errors.CURRENT_SESSION_NOT_REVOCABLE",
+      "page": "Errors",
+      "area": "CURRENT_SESSION_NOT_REVOCABLE",
+      "kind": "error",
+      "text": "Use sign out to end the session you are using."
+    },
+    {
+      "key": "errors.CUSTOM_COLUMN_NAME_TAKEN",
+      "page": "Errors",
+      "area": "CUSTOM_COLUMN_NAME_TAKEN",
+      "kind": "error",
+      "text": "This position already has a column with that name. Map onto that column instead."
+    },
+    {
+      "key": "errors.DASHBOARD_NOT_FOUND",
+      "page": "Errors",
+      "area": "DASHBOARD_NOT_FOUND",
+      "kind": "error",
+      "text": "That dashboard no longer exists, or it is no longer shared with you."
+    },
+    {
+      "key": "errors.DASHBOARD_READ_ONLY",
+      "page": "Errors",
+      "area": "DASHBOARD_READ_ONLY",
+      "kind": "error",
+      "text": "Only the person who made this dashboard can change it. Duplicate it to make your own."
+    },
+    {
+      "key": "errors.DASHBOARD_STALE",
+      "page": "Errors",
+      "area": "DASHBOARD_STALE",
+      "kind": "error",
+      "text": "This dashboard was changed since you opened it. Reload to see the changes."
+    },
+    {
+      "key": "errors.DASHBOARD_TOO_MANY_WIDGETS",
+      "page": "Errors",
+      "area": "DASHBOARD_TOO_MANY_WIDGETS",
+      "kind": "error",
+      "text": "A dashboard can hold up to 30 charts. Remove one to add another."
+    },
+    {
+      "key": "errors.DOCUMENT_PDF_FORMAT_UNSUPPORTED",
+      "page": "Errors",
+      "area": "DOCUMENT_PDF_FORMAT_UNSUPPORTED",
+      "kind": "error",
+      "text": "Only Word, ODT and RTF documents can be downloaded as a PDF."
+    },
+    {
+      "key": "errors.DOCUMENT_PDF_NOT_CONVERTIBLE",
+      "page": "Errors",
+      "area": "DOCUMENT_PDF_NOT_CONVERTIBLE",
+      "kind": "error",
+      "text": "This file couldn't be turned into a PDF. It may be password-protected or damaged. Download the original instead."
+    },
+    {
+      "key": "errors.DOCUMENT_PDF_UNAVAILABLE",
+      "page": "Errors",
+      "area": "DOCUMENT_PDF_UNAVAILABLE",
+      "kind": "error",
+      "text": "The PDF couldn't be made just now. Try again in a moment, or download the original."
+    },
+    {
+      "key": "errors.DPA_ACCEPTANCE_REQUIRED",
+      "page": "Errors",
+      "area": "DPA_ACCEPTANCE_REQUIRED",
+      "kind": "error",
+      "text": "Tick the box to accept the Data Processing Agreement."
+    },
+    {
+      "key": "errors.DPA_VERSION_OUTDATED",
+      "page": "Errors",
+      "area": "DPA_VERSION_OUTDATED",
+      "kind": "error",
+      "text": "The Data Processing Agreement has changed. Reload the page to read the current version."
+    },
+    {
+      "key": "errors.EMAIL_IMAGE_TOO_LARGE",
+      "page": "Errors",
+      "area": "EMAIL_IMAGE_TOO_LARGE",
+      "kind": "error",
+      "text": "That picture is too large. Use one under 5 MB."
+    },
+    {
+      "key": "errors.EMAIL_IMAGE_UNREADABLE",
+      "page": "Errors",
+      "area": "EMAIL_IMAGE_UNREADABLE",
+      "kind": "error",
+      "text": "That picture could not be read. Use a JPEG or PNG."
+    },
+    {
+      "key": "errors.EMAIL_NOT_VERIFIED",
+      "page": "Errors",
+      "area": "EMAIL_NOT_VERIFIED",
+      "kind": "error",
+      "text": "Verify your email address to continue."
+    },
+    {
+      "key": "errors.EMAIL_NOT_WORK_ADDRESS",
+      "page": "Errors",
+      "area": "EMAIL_NOT_WORK_ADDRESS",
+      "kind": "error",
+      "text": "Use your work email — the domain identifies your organization."
+    },
+    {
+      "key": "errors.EMAIL_SIGNATURE_LIMIT_REACHED",
+      "page": "Errors",
+      "area": "EMAIL_SIGNATURE_LIMIT_REACHED",
+      "kind": "error",
+      "text": "You can keep up to 10 signatures. Delete one to make another."
+    },
+    {
+      "key": "errors.EMAIL_SIGNATURE_NOT_FOUND",
+      "page": "Errors",
+      "area": "EMAIL_SIGNATURE_NOT_FOUND",
+      "kind": "error",
+      "text": "That signature no longer exists. Pick another, or send without one."
+    },
+    {
+      "key": "errors.EMAIL_TEMPLATE_LIMIT_REACHED",
+      "page": "Errors",
+      "area": "EMAIL_TEMPLATE_LIMIT_REACHED",
+      "kind": "error",
+      "text": "You can keep up to 100 email templates. Delete one to make another."
+    },
+    {
+      "key": "errors.EMAIL_TEMPLATE_NOT_FOUND",
+      "page": "Errors",
+      "area": "EMAIL_TEMPLATE_NOT_FOUND",
+      "kind": "error",
+      "text": "That template no longer exists, or is no longer shared with you."
+    },
+    {
+      "key": "errors.EMAIL_TEMPLATE_NOT_YOURS",
+      "page": "Errors",
+      "area": "EMAIL_TEMPLATE_NOT_YOURS",
+      "kind": "error",
+      "text": "Only its owner or an admin can change this template. Duplicate it to make your own."
+    },
+    {
+      "key": "errors.EMAIL_TEMPLATE_STALE",
+      "page": "Errors",
+      "area": "EMAIL_TEMPLATE_STALE",
+      "kind": "error",
+      "text": "Someone changed this template after you opened it. Reload to see their version."
+    },
+    {
+      "key": "errors.EVAL_CALIBRATION_INCOMPLETE",
+      "page": "Errors",
+      "area": "EVAL_CALIBRATION_INCOMPLETE",
+      "kind": "error",
+      "text": "Label every pair before checking the judge."
+    },
+    {
+      "key": "errors.EVAL_CALIBRATION_NO_PAIRS",
+      "page": "Errors",
+      "area": "EVAL_CALIBRATION_NO_PAIRS",
+      "kind": "error",
+      "text": "Finish a run on this dataset's dev cases first."
+    },
+    {
+      "key": "errors.EVAL_IMPORT_INVALID",
+      "page": "Errors",
+      "area": "EVAL_IMPORT_INVALID",
+      "kind": "error",
+      "text": "Some rows cannot be imported. Fix the file and choose it again."
+    },
+    {
+      "key": "errors.EVAL_JUDGE_CHECK_IN_PROGRESS",
+      "page": "Errors",
+      "area": "EVAL_JUDGE_CHECK_IN_PROGRESS",
+      "kind": "error",
+      "text": "The judge is being checked already."
+    },
+    {
+      "key": "errors.EVAL_NO_CASES",
+      "page": "Errors",
+      "area": "EVAL_NO_CASES",
+      "kind": "error",
+      "text": "That dataset has no cases in that split."
+    },
+    {
+      "key": "errors.EVAL_RUN_IN_PROGRESS",
+      "page": "Errors",
+      "area": "EVAL_RUN_IN_PROGRESS",
+      "kind": "error",
+      "text": "Another run is going. Wait for it to end, or cancel it."
+    },
+    {
+      "key": "errors.EVAL_RUN_TOO_LARGE",
+      "page": "Errors",
+      "area": "EVAL_RUN_TOO_LARGE",
+      "kind": "error",
+      "text": "That run would make more calls than one run may."
+    },
+    {
+      "key": "errors.EVAL_SUBJECT_UNAVAILABLE",
+      "page": "Errors",
+      "area": "EVAL_SUBJECT_UNAVAILABLE",
+      "kind": "error",
+      "text": "Cases can't be added for this prompt yet."
+    },
+    {
+      "key": "errors.EXECUTIVE_SOURCING_IN_PROGRESS",
+      "page": "Errors",
+      "area": "EXECUTIVE_SOURCING_IN_PROGRESS",
+      "kind": "error",
+      "text": "A Find executives run is already in progress for this position."
+    },
+    {
+      "key": "errors.EXECUTIVE_SOURCING_TOO_MANY_COMPANIES",
+      "page": "Errors",
+      "area": "EXECUTIVE_SOURCING_TOO_MANY_COMPANIES",
+      "kind": "error",
+      "text": "Too many companies ticked. Find executives takes a limited batch — untick some and try again."
+    },
+    {
+      "key": "errors.EXECUTIVE_SOURCING_UNAVAILABLE",
+      "page": "Errors",
+      "area": "EXECUTIVE_SOURCING_UNAVAILABLE",
+      "kind": "error",
+      "text": "Find executives isn't switched on for your workspace. Contact Uncava support to turn it on."
+    },
+    {
+      "key": "errors.EXIT_REASON_NOT_OFFERED",
+      "page": "Errors",
+      "area": "EXIT_REASON_NOT_OFFERED",
+      "kind": "error",
+      "text": "That reason is not offered for this status. Pick another."
+    },
+    {
+      "key": "errors.EXIT_REASON_NOTE_REQUIRED",
+      "page": "Errors",
+      "area": "EXIT_REASON_NOTE_REQUIRED",
+      "kind": "error",
+      "text": "Add a note for this reason."
+    },
+    {
+      "key": "errors.EXIT_REASON_REQUIRED",
+      "page": "Errors",
+      "area": "EXIT_REASON_REQUIRED",
+      "kind": "error",
+      "text": "Choose why they left."
+    },
+    {
+      "key": "errors.EXIT_REASON_RETIRED",
+      "page": "Errors",
+      "area": "EXIT_REASON_RETIRED",
+      "kind": "error",
+      "text": "That reason is retired. Restore it in Settings to use it again."
+    },
+    {
+      "key": "errors.EXIT_REASON_TAKEN",
+      "page": "Errors",
+      "area": "EXIT_REASON_TAKEN",
+      "kind": "error",
+      "text": "Your team already has that reason."
+    },
+    {
+      "key": "errors.FAIR_USE_REACHED",
+      "page": "Errors",
+      "area": "FAIR_USE_REACHED",
+      "kind": "error",
+      "text": "Your team has reached this month's fair use for this feature."
+    },
+    {
+      "key": "errors.FORBIDDEN",
+      "page": "Errors",
+      "area": "FORBIDDEN",
+      "kind": "error",
+      "text": "You don't have permission to do this."
+    },
+    {
+      "key": "errors.IMPORT_ENRICHMENT_TOO_LARGE",
+      "page": "Errors",
+      "area": "IMPORT_ENRICHMENT_TOO_LARGE",
+      "kind": "error",
+      "text": "That file has too many LinkedIn links to enrich in one import. Untick enrichment to import it."
+    },
+    {
+      "key": "errors.IMPORT_FILE_UNREADABLE",
+      "page": "Errors",
+      "area": "IMPORT_FILE_UNREADABLE",
+      "kind": "error",
+      "text": "That file couldn't be read as a table. Check it has a header row, then try again."
+    },
+    {
+      "key": "errors.INSUFFICIENT_CREDITS",
+      "page": "Errors",
+      "area": "INSUFFICIENT_CREDITS",
+      "kind": "error",
+      "text": "Your workspace is out of contact credits. Nothing was spent."
+    },
+    {
+      "key": "errors.INTEGRATION_ENCRYPTION_UNAVAILABLE",
+      "page": "Errors",
+      "area": "INTEGRATION_ENCRYPTION_UNAVAILABLE",
+      "kind": "error",
+      "text": "Your own app's keys can't be stored for your workspace yet. Use the shared app for now, or contact Uncava support."
+    },
+    {
+      "key": "errors.INTEGRATION_KEYS_REFUSED",
+      "page": "Errors",
+      "area": "INTEGRATION_KEYS_REFUSED",
+      "kind": "error",
+      "text": "The provider refused these keys. Nothing was saved."
+    },
+    {
+      "key": "errors.INTEGRATION_PROVIDER_UNREACHABLE",
+      "page": "Errors",
+      "area": "INTEGRATION_PROVIDER_UNREACHABLE",
+      "kind": "error",
+      "text": "We couldn't get an answer from the provider about these keys. Nothing was saved — try again in a moment."
+    },
+    {
+      "key": "errors.INTEGRATION_SHARED_APP_UNAVAILABLE",
+      "page": "Errors",
+      "area": "INTEGRATION_SHARED_APP_UNAVAILABLE",
+      "kind": "error",
+      "text": "Uncava's shared app isn't available for this provider yet. Use your own app instead."
+    },
+    {
+      "key": "errors.INTERVIEW_PLAN_DRAFTING",
+      "page": "Errors",
+      "area": "INTERVIEW_PLAN_DRAFTING",
+      "kind": "error",
+      "text": "These questions are already being prepared. They'll be ready in a moment."
+    },
+    {
+      "key": "errors.INVALID_CREDENTIALS",
+      "page": "Errors",
+      "area": "INVALID_CREDENTIALS",
+      "kind": "error",
+      "text": "Invalid email or password. Please try again."
+    },
+    {
+      "key": "errors.INVITATION_EMAIL_NOT_SENT",
+      "page": "Errors",
+      "area": "INVITATION_EMAIL_NOT_SENT",
+      "kind": "error",
+      "text": "The invitation is saved, but its email didn't go out. Try resending it in a few minutes."
+    },
+    {
+      "key": "errors.LAST_ADMIN",
+      "page": "Errors",
+      "area": "LAST_ADMIN",
+      "kind": "error",
+      "text": "A workspace must keep at least one admin."
+    },
+    {
+      "key": "errors.MAILBOX_CONNECT_CANCELLED",
+      "page": "Errors",
+      "area": "MAILBOX_CONNECT_CANCELLED",
+      "kind": "error",
+      "text": "Your mailbox was not connected."
+    },
+    {
+      "key": "errors.MAILBOX_CONNECT_EXPIRED",
+      "page": "Errors",
+      "area": "MAILBOX_CONNECT_EXPIRED",
+      "kind": "error",
+      "text": "That connection attempt expired. Start again."
+    },
+    {
+      "key": "errors.MAILBOX_CONNECT_FAILED",
+      "page": "Errors",
+      "area": "MAILBOX_CONNECT_FAILED",
+      "kind": "error",
+      "text": "Your mailbox couldn't be connected. Try again."
+    },
+    {
+      "key": "errors.MAILBOX_NOT_CONNECTED",
+      "page": "Errors",
+      "area": "MAILBOX_NOT_CONNECTED",
+      "kind": "error",
+      "text": "Connect your mailbox first."
+    },
+    {
+      "key": "errors.MAILBOX_PROVIDER_UNSUPPORTED",
+      "page": "Errors",
+      "area": "MAILBOX_PROVIDER_UNSUPPORTED",
+      "kind": "error",
+      "text": "That kind of mailbox can't be connected."
+    },
+    {
+      "key": "errors.MAILBOX_READ_NOT_GRANTED",
+      "page": "Errors",
+      "area": "MAILBOX_READ_NOT_GRANTED",
+      "kind": "error",
+      "text": "Uncava needs to see replies to stop a sequence. Connect again and allow it to read the replies to its emails."
+    },
+    {
+      "key": "errors.MAILBOX_RECONNECT_NEEDED",
+      "page": "Errors",
+      "area": "MAILBOX_RECONNECT_NEEDED",
+      "kind": "error",
+      "text": "Your mailbox needs reconnecting before it can send."
+    },
+    {
+      "key": "errors.MAILBOX_SEND_FAILED",
+      "page": "Errors",
+      "area": "MAILBOX_SEND_FAILED",
+      "kind": "error",
+      "text": "The email couldn't be sent. Try again in a moment."
+    },
+    {
+      "key": "errors.MAILBOX_UNAVAILABLE",
+      "page": "Errors",
+      "area": "MAILBOX_UNAVAILABLE",
+      "kind": "error",
+      "text": "Outreach email isn't switched on for your workspace. Contact Uncava support to turn it on."
+    },
+    {
+      "key": "errors.MEETING_BOOK_FAILED",
+      "page": "Errors",
+      "area": "MEETING_BOOK_FAILED",
+      "kind": "error",
+      "text": "The invite couldn't be sent. Check your calendar before trying again."
+    },
+    {
+      "key": "errors.MEETING_BOOK_UNCONFIRMED",
+      "page": "Errors",
+      "area": "MEETING_BOOK_UNCONFIRMED",
+      "kind": "error",
+      "text": "The invite was sent, but your calendar didn't confirm it. Refresh before booking again."
+    },
+    {
+      "key": "errors.MEETING_CALENDAR_UNAVAILABLE",
+      "page": "Errors",
+      "area": "MEETING_CALENDAR_UNAVAILABLE",
+      "kind": "error",
+      "text": "Your calendar couldn't be read. Try again in a moment, or reconnect your mailbox if it keeps failing."
+    },
+    {
+      "key": "errors.MEETING_DO_NOT_CONTACT",
+      "page": "Errors",
+      "area": "MEETING_DO_NOT_CONTACT",
+      "kind": "error",
+      "text": "This person is marked do not contact."
+    },
+    {
+      "key": "errors.MEETING_GONE",
+      "page": "Errors",
+      "area": "MEETING_GONE",
+      "kind": "error",
+      "text": "This call is no longer on your calendar."
+    },
+    {
+      "key": "errors.MEETING_NOT_EDITABLE",
+      "page": "Errors",
+      "area": "MEETING_NOT_EDITABLE",
+      "kind": "error",
+      "text": "This call can only be changed from the calendar it's on."
+    },
+    {
+      "key": "errors.MEETING_NOT_YOURS",
+      "page": "Errors",
+      "area": "MEETING_NOT_YOURS",
+      "kind": "error",
+      "text": "Only the person whose calendar holds this call can change it."
+    },
+    {
+      "key": "errors.MEETING_SLOT_INVALID",
+      "page": "Errors",
+      "area": "MEETING_SLOT_INVALID",
+      "kind": "error",
+      "text": "That time can't be booked. Pick one from the grid."
+    },
+    {
+      "key": "errors.MEETING_SLOT_TAKEN",
+      "page": "Errors",
+      "area": "MEETING_SLOT_TAKEN",
+      "kind": "error",
+      "text": "That time is no longer free. Pick another."
+    },
+    {
+      "key": "errors.MEETING_UPDATE_FAILED",
+      "page": "Errors",
+      "area": "MEETING_UPDATE_FAILED",
+      "kind": "error",
+      "text": "The call couldn't be changed. Check your calendar before trying again."
+    },
+    {
+      "key": "errors.MEMBER_LEADS_PROJECTS",
+      "page": "Errors",
+      "area": "MEMBER_LEADS_PROJECTS",
+      "kind": "error",
+      "text": "They are the only lead on active positions — hand those over first."
+    },
+    {
+      "key": "errors.MFA_ALREADY_ENABLED",
+      "page": "Errors",
+      "area": "MFA_ALREADY_ENABLED",
+      "kind": "error",
+      "text": "Two-factor authentication is already on."
+    },
+    {
+      "key": "errors.MFA_CODE_INVALID",
+      "page": "Errors",
+      "area": "MFA_CODE_INVALID",
+      "kind": "error",
+      "text": "That code didn't work. Check your authenticator app and try again, or sign in again. Too many wrong codes pause sign-in for a while."
+    },
+    {
+      "key": "errors.MFA_NOT_ENABLED",
+      "page": "Errors",
+      "area": "MFA_NOT_ENABLED",
+      "kind": "error",
+      "text": "Two-factor authentication is already off."
+    },
+    {
+      "key": "errors.MFA_SETUP_NOT_STARTED",
+      "page": "Errors",
+      "area": "MFA_SETUP_NOT_STARTED",
+      "kind": "error",
+      "text": "That setup has ended. Start again to get a new QR code."
+    },
+    {
+      "key": "errors.MFA_SIGN_IN_AGAIN",
+      "page": "Errors",
+      "area": "MFA_SIGN_IN_AGAIN",
+      "kind": "error",
+      "text": "Sign out and back in, then turn on two-factor authentication within 10 minutes."
+    },
+    {
+      "key": "errors.MFA_UNAVAILABLE",
+      "page": "Errors",
+      "area": "MFA_UNAVAILABLE",
+      "kind": "error",
+      "text": "Two-factor authentication is not available yet."
+    },
+    {
+      "key": "errors.MIGRATION_BUNDLE_TOO_LARGE",
+      "page": "Errors",
+      "area": "MIGRATION_BUNDLE_TOO_LARGE",
+      "kind": "error",
+      "text": "That file is larger than a migration takes."
+    },
+    {
+      "key": "errors.MIGRATION_CHECK_RUNNING",
+      "page": "Errors",
+      "area": "MIGRATION_CHECK_RUNNING",
+      "kind": "error",
+      "text": "The file is being checked. Upload another once the check is done."
+    },
+    {
+      "key": "errors.MIGRATION_FIRM_NOT_ELIGIBLE",
+      "page": "Errors",
+      "area": "MIGRATION_FIRM_NOT_ELIGIBLE",
+      "kind": "error",
+      "text": "That workspace cannot take a migration."
+    },
+    {
+      "key": "errors.MIGRATION_PART_INVALID",
+      "page": "Errors",
+      "area": "MIGRATION_PART_INVALID",
+      "kind": "error",
+      "text": "Part of the file did not arrive whole. Choose the file again."
+    },
+    {
+      "key": "errors.MIGRATION_UPLOAD_INCOMPLETE",
+      "page": "Errors",
+      "area": "MIGRATION_UPLOAD_INCOMPLETE",
+      "kind": "error",
+      "text": "Some of the file has not arrived. Choose the file again."
+    },
+    {
+      "key": "errors.MIGRATION_UPLOAD_NOT_OPEN",
+      "page": "Errors",
+      "area": "MIGRATION_UPLOAD_NOT_OPEN",
+      "kind": "error",
+      "text": "This upload is no longer open. Choose the file again."
+    },
+    {
+      "key": "errors.NOT_A_MEMBER",
+      "page": "Errors",
+      "area": "NOT_A_MEMBER",
+      "kind": "error",
+      "text": "That workspace isn't available to you any more."
+    },
+    {
+      "key": "errors.NOT_FOUND",
+      "page": "Errors",
+      "area": "NOT_FOUND",
+      "kind": "error",
+      "text": "That item no longer exists. Reload to see the latest."
+    },
+    {
+      "key": "errors.NOTETAKER_ALREADY_SCHEDULED",
+      "page": "Errors",
+      "area": "NOTETAKER_ALREADY_SCHEDULED",
+      "kind": "error",
+      "text": "A Notetaker is already set to record this call."
+    },
+    {
+      "key": "errors.NOTETAKER_BUSY",
+      "page": "Errors",
+      "area": "NOTETAKER_BUSY",
+      "kind": "error",
+      "text": "No Notetaker is free this moment. Try again in half a minute."
+    },
+    {
+      "key": "errors.NOTETAKER_COPILOT_LOCKED",
+      "page": "Errors",
+      "area": "NOTETAKER_COPILOT_LOCKED",
+      "kind": "error",
+      "text": "Live copilot can only be changed before the Notetaker joins the call."
+    },
+    {
+      "key": "errors.NOTETAKER_COPILOT_NOT_YOURS",
+      "page": "Errors",
+      "area": "NOTETAKER_COPILOT_NOT_YOURS",
+      "kind": "error",
+      "text": "Only the person who switched on the copilot, a lead or an admin can stop it."
+    },
+    {
+      "key": "errors.NOTETAKER_COPILOT_OFF",
+      "page": "Errors",
+      "area": "NOTETAKER_COPILOT_OFF",
+      "kind": "error",
+      "text": "This call has no live copilot."
+    },
+    {
+      "key": "errors.NOTETAKER_COPILOT_SWITCH_NOT_YOURS",
+      "page": "Errors",
+      "area": "NOTETAKER_COPILOT_SWITCH_NOT_YOURS",
+      "kind": "error",
+      "text": "Only the person who sent the Notetaker can change its copilot."
+    },
+    {
+      "key": "errors.NOTETAKER_END_FAILED",
+      "page": "Errors",
+      "area": "NOTETAKER_END_FAILED",
+      "kind": "error",
+      "text": "The Notetaker couldn't be stopped, and it's still recording. Try again in a moment."
+    },
+    {
+      "key": "errors.NOTETAKER_LINK_IN_USE",
+      "page": "Errors",
+      "area": "NOTETAKER_LINK_IN_USE",
+      "kind": "error",
+      "text": "An earlier call on this link is still under way. Send the Notetaker once it has ended."
+    },
+    {
+      "key": "errors.NOTETAKER_MEETING_OVER",
+      "page": "Errors",
+      "area": "NOTETAKER_MEETING_OVER",
+      "kind": "error",
+      "text": "This call has already ended."
+    },
+    {
+      "key": "errors.NOTETAKER_NO_JOIN_LINK",
+      "page": "Errors",
+      "area": "NOTETAKER_NO_JOIN_LINK",
+      "kind": "error",
+      "text": "This call has no video link for the Notetaker to join."
+    },
+    {
+      "key": "errors.NOTETAKER_NOT_CHANGEABLE",
+      "page": "Errors",
+      "area": "NOTETAKER_NOT_CHANGEABLE",
+      "kind": "error",
+      "text": "This Notetaker can no longer be changed. Reload to see where it got to."
+    },
+    {
+      "key": "errors.NOTETAKER_NOT_OFFERED",
+      "page": "Errors",
+      "area": "NOTETAKER_NOT_OFFERED",
+      "kind": "error",
+      "text": "The Notetaker isn't set up for your workspace."
+    },
+    {
+      "key": "errors.NOTETAKER_NOT_READY",
+      "page": "Errors",
+      "area": "NOTETAKER_NOT_READY",
+      "kind": "error",
+      "text": "The notes from this call aren't filed yet."
+    },
+    {
+      "key": "errors.NOTETAKER_NOT_RECORDING",
+      "page": "Errors",
+      "area": "NOTETAKER_NOT_RECORDING",
+      "kind": "error",
+      "text": "The Notetaker isn't recording this call. Remove it if it's still waiting to be let in."
+    },
+    {
+      "key": "errors.NOTETAKER_NOT_YOUR_CALL",
+      "page": "Errors",
+      "area": "NOTETAKER_NOT_YOUR_CALL",
+      "kind": "error",
+      "text": "Only someone whose calendar holds this call can send the Notetaker to it."
+    },
+    {
+      "key": "errors.NOTETAKER_RECORDING_GONE",
+      "page": "Errors",
+      "area": "NOTETAKER_RECORDING_GONE",
+      "kind": "error",
+      "text": "This call's recording is no longer kept."
+    },
+    {
+      "key": "errors.NOTETAKER_RECORDING_NOT_YOURS",
+      "page": "Errors",
+      "area": "NOTETAKER_RECORDING_NOT_YOURS",
+      "kind": "error",
+      "text": "Only the person who sent the Notetaker can download its recording."
+    },
+    {
+      "key": "errors.NOTETAKER_RECORDING_UNAVAILABLE",
+      "page": "Errors",
+      "area": "NOTETAKER_RECORDING_UNAVAILABLE",
+      "kind": "error",
+      "text": "The recording could not be fetched. Try again."
+    },
+    {
+      "key": "errors.NOTETAKER_SEND_FAILED",
+      "page": "Errors",
+      "area": "NOTETAKER_SEND_FAILED",
+      "kind": "error",
+      "text": "The Notetaker couldn't be sent. Try again in a moment."
+    },
+    {
+      "key": "errors.NOTETAKER_SUGGESTION_DECIDED",
+      "page": "Errors",
+      "area": "NOTETAKER_SUGGESTION_DECIDED",
+      "kind": "error",
+      "text": "Someone already decided this change."
+    },
+    {
+      "key": "errors.NOTETAKER_SUGGESTION_UNAVAILABLE",
+      "page": "Errors",
+      "area": "NOTETAKER_SUGGESTION_UNAVAILABLE",
+      "kind": "error",
+      "text": "This change can't be made any more. The record changed since the call."
+    },
+    {
+      "key": "errors.NOTETAKER_SUGGESTIONS_RUNNING",
+      "page": "Errors",
+      "area": "NOTETAKER_SUGGESTIONS_RUNNING",
+      "kind": "error",
+      "text": "This call's transcript is already being read. It'll be ready in a moment."
+    },
+    {
+      "key": "errors.NOTETAKER_TRANSCRIPT_GONE",
+      "page": "Errors",
+      "area": "NOTETAKER_TRANSCRIPT_GONE",
+      "kind": "error",
+      "text": "This call's transcript is no longer kept."
+    },
+    {
+      "key": "errors.OAUTH_GRANT_NOT_FOUND",
+      "page": "Errors",
+      "area": "OAUTH_GRANT_NOT_FOUND",
+      "kind": "error",
+      "text": "That app is already disconnected. Reload to see the current list."
+    },
+    {
+      "key": "errors.OUTREACH_ADDRESS_NOT_ON_FILE",
+      "page": "Errors",
+      "area": "OUTREACH_ADDRESS_NOT_ON_FILE",
+      "kind": "error",
+      "text": "That address isn't on file for this person."
+    },
+    {
+      "key": "errors.OUTREACH_ALREADY_ENROLLED",
+      "page": "Errors",
+      "area": "OUTREACH_ALREADY_ENROLLED",
+      "kind": "error",
+      "text": "Someone you chose is already in a sequence on this position."
+    },
+    {
+      "key": "errors.OUTREACH_ATTACHMENTS_TOO_LARGE",
+      "page": "Errors",
+      "area": "OUTREACH_ATTACHMENTS_TOO_LARGE",
+      "kind": "error",
+      "text": "These files are too large to send together."
+    },
+    {
+      "key": "errors.OUTREACH_BOOKING_LINK_FAILED",
+      "page": "Errors",
+      "area": "OUTREACH_BOOKING_LINK_FAILED",
+      "kind": "error",
+      "text": "Your booking page couldn't be set up, so nothing was sent. Try again in a moment."
+    },
+    {
+      "key": "errors.OUTREACH_BOOKING_LINK_UNAVAILABLE",
+      "page": "Errors",
+      "area": "OUTREACH_BOOKING_LINK_UNAVAILABLE",
+      "kind": "error",
+      "text": "Booking links aren't available for your mailbox. Remove the booking link from the emails to start this sequence."
+    },
+    {
+      "key": "errors.OUTREACH_DAILY_CAP_REACHED",
+      "page": "Errors",
+      "area": "OUTREACH_DAILY_CAP_REACHED",
+      "kind": "error",
+      "text": "You've sent today's emails from this mailbox. Schedule this one for tomorrow."
+    },
+    {
+      "key": "errors.OUTREACH_DO_NOT_CONTACT",
+      "page": "Errors",
+      "area": "OUTREACH_DO_NOT_CONTACT",
+      "kind": "error",
+      "text": "This person is marked do not contact."
+    },
+    {
+      "key": "errors.OUTREACH_MESSAGE_NOT_SCHEDULED",
+      "page": "Errors",
+      "area": "OUTREACH_MESSAGE_NOT_SCHEDULED",
+      "kind": "error",
+      "text": "This email is no longer waiting to be sent."
+    },
+    {
+      "key": "errors.OUTREACH_MESSAGE_NOT_YOURS",
+      "page": "Errors",
+      "area": "OUTREACH_MESSAGE_NOT_YOURS",
+      "kind": "error",
+      "text": "Only the person who wrote this email can cancel it."
+    },
+    {
+      "key": "errors.OUTREACH_NOT_RUNNING",
+      "page": "Errors",
+      "area": "OUTREACH_NOT_RUNNING",
+      "kind": "error",
+      "text": "This sequence has already ended."
+    },
+    {
+      "key": "errors.OUTREACH_PERSON_SKIPPED",
+      "page": "Errors",
+      "area": "OUTREACH_PERSON_SKIPPED",
+      "kind": "error",
+      "text": "Someone you chose can no longer be added. Go back and review the list."
+    },
+    {
+      "key": "errors.OUTREACH_SEQUENCE_IN_USE",
+      "page": "Errors",
+      "area": "OUTREACH_SEQUENCE_IN_USE",
+      "kind": "error",
+      "text": "People are on this sequence, so it can't be deleted."
+    },
+    {
+      "key": "errors.OUTREACH_SEQUENCE_STEPS_FIXED",
+      "page": "Errors",
+      "area": "OUTREACH_SEQUENCE_STEPS_FIXED",
+      "kind": "error",
+      "text": "People are on this sequence, so steps can't be added or removed. Reload to see its steps."
+    },
+    {
+      "key": "errors.OUTREACH_THREAD_UNAVAILABLE",
+      "page": "Errors",
+      "area": "OUTREACH_THREAD_UNAVAILABLE",
+      "kind": "error",
+      "text": "There's no email thread from your mailbox to reply in. Send a new email instead."
+    },
+    {
+      "key": "errors.OUTREACH_TOKENS_UNFILLED",
+      "page": "Errors",
+      "area": "OUTREACH_TOKENS_UNFILLED",
+      "kind": "error",
+      "text": "Some variables have nothing to fill them for this executive. Fill them in, give them a fallback or remove them."
+    },
+    {
+      "key": "errors.OUTREACH_TOO_MANY_ATTACHMENTS",
+      "page": "Errors",
+      "area": "OUTREACH_TOO_MANY_ATTACHMENTS",
+      "kind": "error",
+      "text": "That's more files than one email can carry."
+    },
+    {
+      "key": "errors.PASSWORD_NOT_SET",
+      "page": "Errors",
+      "area": "PASSWORD_NOT_SET",
+      "kind": "error",
+      "text": "This account signs in with a provider — set a password from the reset link."
+    },
+    {
+      "key": "errors.PEOPLE_SEARCH_EMPTY_FILTER",
+      "page": "Errors",
+      "area": "PEOPLE_SEARCH_EMPTY_FILTER",
+      "kind": "error",
+      "text": "Add at least one filter before searching."
+    },
+    {
+      "key": "errors.PEOPLE_SEARCH_FAILED",
+      "page": "Errors",
+      "area": "PEOPLE_SEARCH_FAILED",
+      "kind": "error",
+      "text": "People search didn't respond — the provider may be busy. Try again in a minute."
+    },
+    {
+      "key": "errors.PEOPLE_SEARCH_NO_CREDITS",
+      "page": "Errors",
+      "area": "PEOPLE_SEARCH_NO_CREDITS",
+      "kind": "error",
+      "text": "Your workspace has used this period's people search credits. Ask an admin to top them up."
+    },
+    {
+      "key": "errors.PEOPLE_SEARCH_PERSON_UNKNOWN",
+      "page": "Errors",
+      "area": "PEOPLE_SEARCH_PERSON_UNKNOWN",
+      "kind": "error",
+      "text": "That person is no longer in the results. Search again and add them from there."
+    },
+    {
+      "key": "errors.PEOPLE_SEARCH_REJECTED",
+      "page": "Errors",
+      "area": "PEOPLE_SEARCH_REJECTED",
+      "kind": "error",
+      "text": "People search couldn't run that filter. Loosen or change it and try again."
+    },
+    {
+      "key": "errors.PEOPLE_SEARCH_UNAVAILABLE",
+      "page": "Errors",
+      "area": "PEOPLE_SEARCH_UNAVAILABLE",
+      "kind": "error",
+      "text": "People search isn't switched on for your workspace. Contact Uncava support to turn it on."
+    },
+    {
+      "key": "errors.PERSON_BACKGROUND_STALE",
+      "page": "Errors",
+      "area": "PERSON_BACKGROUND_STALE",
+      "kind": "error",
+      "text": "This profile changed after you opened it. Reload to see the changes."
+    },
+    {
+      "key": "errors.PERSON_DO_NOT_CONTACT",
+      "page": "Errors",
+      "area": "PERSON_DO_NOT_CONTACT",
+      "kind": "error",
+      "text": "This person is marked do not contact, so contact lookups are off."
+    },
+    {
+      "key": "errors.PERSON_DOCUMENT_DUPLICATE",
+      "page": "Errors",
+      "area": "PERSON_DOCUMENT_DUPLICATE",
+      "kind": "error",
+      "text": "That file is already on this candidate."
+    },
+    {
+      "key": "errors.PERSON_DOCUMENT_LIMIT",
+      "page": "Errors",
+      "area": "PERSON_DOCUMENT_LIMIT",
+      "kind": "error",
+      "text": "This candidate has reached the limit for documents."
+    },
+    {
+      "key": "errors.PERSON_DOCUMENT_NOT_YOURS",
+      "page": "Errors",
+      "area": "PERSON_DOCUMENT_NOT_YOURS",
+      "kind": "error",
+      "text": "Only the person who uploaded this, or an admin, can remove it."
+    },
+    {
+      "key": "errors.PERSON_ERASE_SEND_IN_FLIGHT",
+      "page": "Errors",
+      "area": "PERSON_ERASE_SEND_IN_FLIGHT",
+      "kind": "error",
+      "text": "An email to this person is sending right now. Try again in a minute."
+    },
+    {
+      "key": "errors.PERSON_NOTE_NOT_YOURS",
+      "page": "Errors",
+      "area": "PERSON_NOTE_NOT_YOURS",
+      "kind": "error",
+      "text": "Only the person who wrote this note, or an admin, can change it."
+    },
+    {
+      "key": "errors.PERSON_OBJECTION_HELD",
+      "page": "Errors",
+      "area": "PERSON_OBJECTION_HELD",
+      "kind": "error",
+      "text": "They objected to being contacted. An admin can lift that from the suppression list in Settings."
+    },
+    {
+      "key": "errors.PERSON_OWNER_NOT_STAFF",
+      "page": "Errors",
+      "area": "PERSON_OWNER_NOT_STAFF",
+      "kind": "error",
+      "text": "The owner must be someone on your team."
+    },
+    {
+      "key": "errors.PERSON_PROCESSING_RESTRICTED",
+      "page": "Errors",
+      "area": "PERSON_PROCESSING_RESTRICTED",
+      "kind": "error",
+      "text": "Processing is restricted for this person, so this can't be done until the restriction is lifted."
+    },
+    {
+      "key": "errors.PERSON_PROCESSING_RESTRICTION_NOT_YOURS",
+      "page": "Errors",
+      "area": "PERSON_PROCESSING_RESTRICTION_NOT_YOURS",
+      "kind": "error",
+      "text": "Only the person who restricted processing, or an admin, can lift it."
+    },
+    {
+      "key": "errors.PERSON_PROFILE_HELD",
+      "page": "Errors",
+      "area": "PERSON_PROFILE_HELD",
+      "kind": "error",
+      "text": "Another candidate in this workspace already has that LinkedIn profile."
+    },
+    {
+      "key": "errors.PERSON_RESEARCH_NEEDS_PROFILE",
+      "page": "Errors",
+      "area": "PERSON_RESEARCH_NEEDS_PROFILE",
+      "kind": "error",
+      "text": "Add their LinkedIn profile first, so research has a profile to read."
+    },
+    {
+      "key": "errors.PERSON_RESEARCH_REFRESHING",
+      "page": "Errors",
+      "area": "PERSON_RESEARCH_REFRESHING",
+      "kind": "error",
+      "text": "Their research is already being refreshed. Give it a few minutes."
+    },
+    {
+      "key": "errors.PERSON_SUPPRESSED",
+      "page": "Errors",
+      "area": "PERSON_SUPPRESSED",
+      "kind": "error",
+      "text": "This person is on your workspace's suppression list, so they can't be added."
+    },
+    {
+      "key": "errors.PIPELINE_DEFAULT_IN_PROCESS",
+      "page": "Errors",
+      "area": "PIPELINE_DEFAULT_IN_PROCESS",
+      "kind": "error",
+      "text": "A stage's default status stays in process. Make another status the default first."
+    },
+    {
+      "key": "errors.PIPELINE_LABEL_TAKEN",
+      "page": "Errors",
+      "area": "PIPELINE_LABEL_TAKEN",
+      "kind": "error",
+      "text": "That name is already in use."
+    },
+    {
+      "key": "errors.PIPELINE_ORDER_INVALID",
+      "page": "Errors",
+      "area": "PIPELINE_ORDER_INVALID",
+      "kind": "error",
+      "text": "The pipeline changed meanwhile. Reload and try again."
+    },
+    {
+      "key": "errors.PIPELINE_STAGE_NOT_EMPTY",
+      "page": "Errors",
+      "area": "PIPELINE_STAGE_NOT_EMPTY",
+      "kind": "error",
+      "text": "This stage still has statuses. Retire them with the stage, or retire them first."
+    },
+    {
+      "key": "errors.PIPELINE_STAGE_REQUIRED",
+      "page": "Errors",
+      "area": "PIPELINE_STAGE_REQUIRED",
+      "kind": "error",
+      "text": "The pipeline keeps at least one stage."
+    },
+    {
+      "key": "errors.PIPELINE_STATUS_HELD",
+      "page": "Errors",
+      "area": "PIPELINE_STATUS_HELD",
+      "kind": "error",
+      "text": "Someone is still on this status. Move them to another status before retiring it."
+    },
+    {
+      "key": "errors.PIPELINE_STATUS_REQUIRED",
+      "page": "Errors",
+      "area": "PIPELINE_STATUS_REQUIRED",
+      "kind": "error",
+      "text": "The pipeline keeps at least one status in process for new candidates to start at."
+    },
+    {
+      "key": "errors.PIPELINE_STATUS_RETIRED",
+      "page": "Errors",
+      "area": "PIPELINE_STATUS_RETIRED",
+      "kind": "error",
+      "text": "That status is retired. Ask an admin to restore it in Settings."
+    },
+    {
+      "key": "errors.PLATFORM_SETTING_NOT_CHANGED",
+      "page": "Errors",
+      "area": "PLATFORM_SETTING_NOT_CHANGED",
+      "kind": "error",
+      "text": "That value is already on its default."
+    },
+    {
+      "key": "errors.PLATFORM_STEP_UP_REQUIRED",
+      "page": "Errors",
+      "area": "PLATFORM_STEP_UP_REQUIRED",
+      "kind": "error",
+      "text": "Enter a code from your authenticator app to continue."
+    },
+    {
+      "key": "errors.PLATFORM_TWO_FACTOR_REQUIRED",
+      "page": "Errors",
+      "area": "PLATFORM_TWO_FACTOR_REQUIRED",
+      "kind": "error",
+      "text": "Set up two-factor authentication to use the platform console."
+    },
+    {
+      "key": "errors.PRIVACY_LINK_EXPIRED",
+      "page": "Errors",
+      "area": "PRIVACY_LINK_EXPIRED",
+      "kind": "error",
+      "text": "This link has expired."
+    },
+    {
+      "key": "errors.PRIVACY_NOTICE_DAILY_LIMIT",
+      "page": "Errors",
+      "area": "PRIVACY_NOTICE_DAILY_LIMIT",
+      "kind": "error",
+      "text": "Your workspace has sent today's privacy emails. Try again tomorrow."
+    },
+    {
+      "key": "errors.PRIVACY_NOTICE_LINK_VERSIONED",
+      "page": "Errors",
+      "area": "PRIVACY_NOTICE_LINK_VERSIONED",
+      "kind": "error",
+      "text": "Publish a new version of your notice to change its link."
+    },
+    {
+      "key": "errors.PRIVACY_NOTICE_NO_EMAIL",
+      "page": "Errors",
+      "area": "PRIVACY_NOTICE_NO_EMAIL",
+      "kind": "error",
+      "text": "There's no email address on file for this person."
+    },
+    {
+      "key": "errors.PRIVACY_NOTICE_RECENTLY_SENT",
+      "page": "Errors",
+      "area": "PRIVACY_NOTICE_RECENTLY_SENT",
+      "kind": "error",
+      "text": "This person was sent a privacy notice in the last 14 days."
+    },
+    {
+      "key": "errors.PRIVACY_NOTICE_VERSION_TAKEN",
+      "page": "Errors",
+      "area": "PRIVACY_NOTICE_VERSION_TAKEN",
+      "kind": "error",
+      "text": "That version of your privacy notice was published before. Give the new one its own name."
+    },
+    {
+      "key": "errors.PROFILE_LOOKUP_FAILED",
+      "page": "Errors",
+      "area": "PROFILE_LOOKUP_FAILED",
+      "kind": "error",
+      "text": "We couldn't reach LinkedIn research just now. Try again in a moment, or fill in their details below."
+    },
+    {
+      "key": "errors.PROFILE_LOOKUP_NOT_A_PROFILE",
+      "page": "Errors",
+      "area": "PROFILE_LOOKUP_NOT_A_PROFILE",
+      "kind": "error",
+      "text": "That isn't a LinkedIn profile link — it should look like linkedin.com/in/…"
+    },
+    {
+      "key": "errors.PROJECT_ARCHIVED",
+      "page": "Errors",
+      "area": "PROJECT_ARCHIVED",
+      "kind": "error",
+      "text": "This position is archived. Restore it to start outreach."
+    },
+    {
+      "key": "errors.PROJECT_LAST_LEAD",
+      "page": "Errors",
+      "area": "PROJECT_LAST_LEAD",
+      "kind": "error",
+      "text": "A position must keep at least one lead."
+    },
+    {
+      "key": "errors.PROMPT_ALREADY_LIVE",
+      "page": "Errors",
+      "area": "PROMPT_ALREADY_LIVE",
+      "kind": "error",
+      "text": "That version is already live."
+    },
+    {
+      "key": "errors.PROMPT_CONTRACT_BROKEN",
+      "page": "Errors",
+      "area": "PROMPT_CONTRACT_BROKEN",
+      "kind": "error",
+      "text": "This prompt must keep its variables exactly as written."
+    },
+    {
+      "key": "errors.PROMPT_MODEL_UNAVAILABLE",
+      "page": "Errors",
+      "area": "PROMPT_MODEL_UNAVAILABLE",
+      "kind": "error",
+      "text": "That model can't be used for this prompt. Choose another."
+    },
+    {
+      "key": "errors.PROMPT_TRIAL_UNAVAILABLE",
+      "page": "Errors",
+      "area": "PROMPT_TRIAL_UNAVAILABLE",
+      "kind": "error",
+      "text": "This prompt can't be tried here yet."
+    },
+    {
+      "key": "errors.RANKING_BRIEF_CHANGED",
+      "page": "Errors",
+      "area": "RANKING_BRIEF_CHANGED",
+      "kind": "error",
+      "text": "The brief's competencies changed since you opened this. Reload to see them."
+    },
+    {
+      "key": "errors.RANKING_SCENARIO_STALE",
+      "page": "Errors",
+      "area": "RANKING_SCENARIO_STALE",
+      "kind": "error",
+      "text": "Someone saved this scenario after you opened it. Reload to keep your changes over theirs."
+    },
+    {
+      "key": "errors.RATE_LIMITED",
+      "page": "Errors",
+      "area": "RATE_LIMITED",
+      "kind": "error",
+      "text": "Too many requests in a short time. Wait a minute and try again."
+    },
+    {
+      "key": "errors.REGISTRATION_EXPIRED",
+      "page": "Errors",
+      "area": "REGISTRATION_EXPIRED",
+      "kind": "error",
+      "text": "This sign-up has expired. Sign in again to start over."
+    },
+    {
+      "key": "errors.REPORT_LOGO_TOO_LARGE",
+      "page": "Errors",
+      "area": "REPORT_LOGO_TOO_LARGE",
+      "kind": "error",
+      "text": "That logo is over 2 MB. Save a smaller copy and upload it again."
+    },
+    {
+      "key": "errors.REPORT_LOGO_UNREADABLE",
+      "page": "Errors",
+      "area": "REPORT_LOGO_UNREADABLE",
+      "kind": "error",
+      "text": "That logo couldn't be read. Upload a PNG or JPEG."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_BEING_READ",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_BEING_READ",
+      "kind": "error",
+      "text": "This template is still being read. Try again when it's done."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_HAS_MACROS",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_HAS_MACROS",
+      "kind": "error",
+      "text": "Uncava doesn't take Word files with macros. In Word, save a copy as a Word Document (.docx) and upload that."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_LIMIT",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_LIMIT",
+      "kind": "error",
+      "text": "Your workspace has reached the limit for report templates. Delete one to upload another."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_NOT_PUBLISHED",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_NOT_PUBLISHED",
+      "kind": "error",
+      "text": "Publish this template before making it the default."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_NOT_READY",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_NOT_READY",
+      "kind": "error",
+      "text": "This template isn't ready yet. Confirm what's flagged, or read it again."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_NOT_WORD",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_NOT_WORD",
+      "kind": "error",
+      "text": "A PDF can't be filled in. Open the template in Word and save it as a Word Document (.docx), or ask whoever made it for the Word file."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_STALE",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_STALE",
+      "kind": "error",
+      "text": "This template changed since you opened it. Reload it to see the latest."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_TAGGED_BY_HAND",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_TAGGED_BY_HAND",
+      "kind": "error",
+      "text": "This template carries its own tags. Change them in Word and replace the file."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_TAGS_BROKEN",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_TAGS_BROKEN",
+      "kind": "error",
+      "text": "The template's tags don't pair up. Check each {{#…}} has its {{/…}}, then upload it again."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_TAGS_UNKNOWN",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_TAGS_UNKNOWN",
+      "kind": "error",
+      "text": "Some of the template's tags aren't ones Uncava fills. Fix them in Word and upload it again."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_TOO_LARGE",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_TOO_LARGE",
+      "kind": "error",
+      "text": "That template is over 10 MB. Most of its size is its pictures: in Word, compress them (File › Compress Pictures) and upload the file again."
+    },
+    {
+      "key": "errors.REPORT_TEMPLATE_UNREADABLE",
+      "page": "Errors",
+      "area": "REPORT_TEMPLATE_UNREADABLE",
+      "kind": "error",
+      "text": "That Word file couldn't be opened. Save it again in Word and upload the copy."
+    },
+    {
+      "key": "errors.SEAT_LIMIT_REACHED",
+      "page": "Errors",
+      "area": "SEAT_LIMIT_REACHED",
+      "kind": "error",
+      "text": "Every seat your workspace pays for is taken. An admin can add seats through Contact Uncava in Settings → Billing."
+    },
+    {
+      "key": "errors.SESSION_NOT_FOUND",
+      "page": "Errors",
+      "area": "SESSION_NOT_FOUND",
+      "kind": "error",
+      "text": "That session has already ended."
+    },
+    {
+      "key": "errors.SHARE_CLIENT_CONFIDENTIAL",
+      "page": "Errors",
+      "area": "SHARE_CLIENT_CONFIDENTIAL",
+      "kind": "error",
+      "text": "This position is confidential, so the email can't name the client."
+    },
+    {
+      "key": "errors.SSO_NOT_CONFIGURED",
+      "page": "Errors",
+      "area": "SSO_NOT_CONFIGURED",
+      "kind": "error",
+      "text": "We couldn't find an SSO account for that email. Sign in with your email and password, or sign up."
+    },
+    {
+      "key": "errors.START_PAGE_UNAVAILABLE",
+      "page": "Errors",
+      "area": "START_PAGE_UNAVAILABLE",
+      "kind": "error",
+      "text": "That page is not available to you. Choose another."
+    },
+    {
+      "key": "errors.STRATEGY_SEARCH_NAME_TAKEN",
+      "page": "Errors",
+      "area": "STRATEGY_SEARCH_NAME_TAKEN",
+      "kind": "error",
+      "text": "A search with that name is already saved here."
+    },
+    {
+      "key": "errors.SUBPROCESSOR_NOTICE_CLOSED",
+      "page": "Errors",
+      "area": "SUBPROCESSOR_NOTICE_CLOSED",
+      "kind": "error",
+      "text": "This change has already taken effect, so it can no longer be objected to."
+    },
+    {
+      "key": "errors.SUBSCRIPTION_BILLED_BY_STRIPE",
+      "page": "Errors",
+      "area": "SUBSCRIPTION_BILLED_BY_STRIPE",
+      "kind": "error",
+      "text": "This workspace already pays through Stripe — change the plan from Invoices & card."
+    },
+    {
+      "key": "errors.SUPPRESSION_UNAVAILABLE",
+      "page": "Errors",
+      "area": "SUPPRESSION_UNAVAILABLE",
+      "kind": "error",
+      "text": "Your workspace's suppression list can't be checked right now, so nobody can be added. Contact Uncava support."
+    },
+    {
+      "key": "errors.TASK_ASSIGNEE_NOT_ON_TEAM",
+      "page": "Errors",
+      "area": "TASK_ASSIGNEE_NOT_ON_TEAM",
+      "kind": "error",
+      "text": "They aren't on this position's team. Add them in Team & access, or pick someone who is."
+    },
+    {
+      "key": "errors.TASK_CLOSED",
+      "page": "Errors",
+      "area": "TASK_CLOSED",
+      "kind": "error",
+      "text": "This task is done or deleted. Reopen it to change it."
+    },
+    {
+      "key": "errors.TASK_NOT_YOURS",
+      "page": "Errors",
+      "area": "TASK_NOT_YOURS",
+      "kind": "error",
+      "text": "Only whoever set this task, whoever it's assigned to, the position's lead or an admin can change it."
+    },
+    {
+      "key": "errors.TASK_PRESET_EXISTS",
+      "page": "Errors",
+      "area": "TASK_PRESET_EXISTS",
+      "kind": "error",
+      "text": "Your team already has that preset."
+    },
+    {
+      "key": "errors.TEMPLATE_FALLBACK_REQUIRED",
+      "page": "Errors",
+      "area": "TEMPLATE_FALLBACK_REQUIRED",
+      "kind": "error",
+      "text": "The fallback template can't be archived or hidden — a title nothing else matches is drafted from it."
+    },
+    {
+      "key": "errors.TEMPLATE_IMPORT_INVALID",
+      "page": "Errors",
+      "area": "TEMPLATE_IMPORT_INVALID",
+      "kind": "error",
+      "text": "Some templates in the file are invalid, so none were imported."
+    },
+    {
+      "key": "errors.TEMPLATE_STALE",
+      "page": "Errors",
+      "area": "TEMPLATE_STALE",
+      "kind": "error",
+      "text": "Someone saved this template after you opened it. Reload to see their version."
+    },
+    {
+      "key": "errors.TERMS_VERSION_OUTDATED",
+      "page": "Errors",
+      "area": "TERMS_VERSION_OUTDATED",
+      "kind": "error",
+      "text": "Our terms changed again while this was open. Reload the page to read them."
+    },
+    {
+      "key": "errors.TRIAGE_COMPANY_ALREADY_HELD",
+      "page": "Errors",
+      "area": "TRIAGE_COMPANY_ALREADY_HELD",
+      "kind": "error",
+      "text": "This position already has a company with that name."
+    },
+    {
+      "key": "errors.TRIAGE_COMPANY_HAS_EXECUTIVES",
+      "page": "Errors",
+      "area": "TRIAGE_COMPANY_HAS_EXECUTIVES",
+      "kind": "error",
+      "text": "Executives are mapped at this company, so nothing was removed. Check who is there, then try again."
+    },
+    {
+      "key": "errors.TRIAGE_COMPANY_NOT_EDITABLE",
+      "page": "Errors",
+      "area": "TRIAGE_COMPANY_NOT_EDITABLE",
+      "kind": "error",
+      "text": "This company came from the market export, so its details are not yours to edit."
+    },
+    {
+      "key": "errors.TRIAL_ENDED",
+      "page": "Errors",
+      "area": "TRIAL_ENDED",
+      "kind": "error",
+      "text": "Your workspace's trial has ended. Choose a plan to carry on."
+    },
+    {
+      "key": "errors.UNSUPPORTED_FILE_TYPE",
+      "page": "Errors",
+      "area": "UNSUPPORTED_FILE_TYPE",
+      "kind": "error",
+      "text": "That file type is not supported."
+    },
+    {
+      "key": "errors.WEBHOOK_ENDPOINT_LIMIT_REACHED",
+      "page": "Errors",
+      "area": "WEBHOOK_ENDPOINT_LIMIT_REACHED",
+      "kind": "error",
+      "text": "This workspace already has as many webhook endpoints as it may. Delete one first."
+    },
+    {
+      "key": "errors.WEBHOOK_SIGNING_UNAVAILABLE",
+      "page": "Errors",
+      "area": "WEBHOOK_SIGNING_UNAVAILABLE",
+      "kind": "error",
+      "text": "Webhooks can't be signed here yet, so none can be added. Ask Uncava support."
+    },
+    {
+      "key": "errors.WORDING_ALREADY_LIVE",
+      "page": "Errors",
+      "area": "WORDING_ALREADY_LIVE",
+      "kind": "error",
+      "text": "That release is already live."
+    },
+    {
+      "key": "errors.WORDING_DRAFT_OUTDATED",
+      "page": "Errors",
+      "area": "WORDING_DRAFT_OUTDATED",
+      "kind": "error",
+      "text": "Some drafts were written against wording that has since changed. Open them, check them and save them again."
+    },
+    {
+      "key": "errors.WORDING_FORBIDDEN_WORD",
+      "page": "Errors",
+      "area": "WORDING_FORBIDDEN_WORD",
+      "kind": "error",
+      "text": "That word can't appear on screen. Say it in the product's own words."
+    },
+    {
+      "key": "errors.WORDING_NOTHING_TO_PUBLISH",
+      "page": "Errors",
+      "area": "WORDING_NOTHING_TO_PUBLISH",
+      "kind": "error",
+      "text": "There are no drafts to publish."
+    },
+    {
+      "key": "errors.WORDING_PLACEHOLDERS_CHANGED",
+      "page": "Errors",
+      "area": "WORDING_PLACEHOLDERS_CHANGED",
+      "kind": "error",
+      "text": "Keep the words in braces exactly as written."
+    },
+    {
+      "key": "errors.WORKSPACE_EXPORT_RUNNING",
+      "page": "Errors",
+      "area": "WORKSPACE_EXPORT_RUNNING",
+      "kind": "error",
+      "text": "An export is already being built. It will be ready soon."
+    },
+    {
+      "key": "errors.WORKSPACE_EXPORT_UNAVAILABLE",
+      "page": "Errors",
+      "area": "WORKSPACE_EXPORT_UNAVAILABLE",
+      "kind": "error",
+      "text": "This export is no longer available. Start a new one."
+    },
+    {
+      "key": "errors.WORKSPACE_NAME_MISMATCH",
+      "page": "Errors",
+      "area": "WORKSPACE_NAME_MISMATCH",
+      "kind": "error",
+      "text": "Type the workspace name exactly to confirm."
+    },
+    {
+      "key": "errors.WORKSPACE_NOT_FOUND",
+      "page": "Errors",
+      "area": "WORKSPACE_NOT_FOUND",
+      "kind": "error",
+      "text": "That workspace isn't available to you any more."
+    },
+    {
+      "key": "errors.ZOOM_CONNECT_CANCELLED",
+      "page": "Errors",
+      "area": "ZOOM_CONNECT_CANCELLED",
+      "kind": "error",
+      "text": "Zoom was not connected."
+    },
+    {
+      "key": "errors.ZOOM_CONNECT_FAILED",
+      "page": "Errors",
+      "area": "ZOOM_CONNECT_FAILED",
+      "kind": "error",
+      "text": "Zoom could not be connected. Try again."
+    },
+    {
+      "key": "errors.ZOOM_NOT_CONNECTED",
+      "page": "Errors",
+      "area": "ZOOM_NOT_CONNECTED",
+      "kind": "error",
+      "text": "Connect Zoom first."
+    },
+    {
+      "key": "errors.ZOOM_RECONNECT_NEEDED",
+      "page": "Errors",
+      "area": "ZOOM_RECONNECT_NEEDED",
+      "kind": "error",
+      "text": "Your Zoom account needs reconnecting."
+    },
+    {
+      "key": "errors.ZOOM_UNAVAILABLE",
+      "page": "Errors",
+      "area": "ZOOM_UNAVAILABLE",
+      "kind": "error",
+      "text": "Zoom isn't set up for your workspace. Ask an admin to set it up in Settings → Integrations."
+    },
+    {
+      "key": "platform.wording.cannotPublish",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "banner",
+      "text": "You can save drafts, not publish them."
+    },
+    {
+      "key": "platform.wording.draftDiscarded",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "toast",
+      "text": "Draft discarded."
+    },
+    {
+      "key": "platform.wording.draftSaved",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "toast",
+      "text": "Draft saved. Nobody else sees it until it is published."
+    },
+    {
+      "key": "platform.wording.draftsBanner",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "banner",
+      "text": "Only super admins see drafts. Everyone else still reads release {version}."
+    },
+    {
+      "key": "platform.wording.emailFrame",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "help",
+      "text": "Only these words are yours to change; the email around them stays as it is."
+    },
+    {
+      "key": "platform.wording.legend",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "help",
+      "text": "Shipped: the text that came with the release. Edited: published here. Draft: saved here, not yet published."
+    },
+    {
+      "key": "platform.wording.moveBody",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "dialog",
+      "text": "Every text goes back to how release {version} left it, for every workspace within seconds. Drafts are kept, and release {live} can be put live again."
+    },
+    {
+      "key": "platform.wording.moved",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "toast",
+      "text": "Release {version} is live. Every workspace has it within seconds."
+    },
+    {
+      "key": "platform.wording.noMatch",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "empty-state",
+      "text": "No wording matches. Clear the search or pick another filter."
+    },
+    {
+      "key": "platform.wording.noReleaseChanges",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "empty-state",
+      "text": "The shipped wording: nothing changed yet."
+    },
+    {
+      "key": "platform.wording.outdatedDraft",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "banner",
+      "text": "This draft was written against an older shipped text. Check it against the text above and save it again before publishing."
+    },
+    {
+      "key": "platform.wording.plainTextHint",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "help",
+      "text": "Plain text only: no links or formatting. Words in braces are filled in for each reader; keep each one exactly as written."
+    },
+    {
+      "key": "platform.wording.publishBody",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "dialog",
+      "text": "Every workspace has the new wording within seconds; a screen already open picks it up within five minutes. Release {version} can be put back at any time."
+    },
+    {
+      "key": "platform.wording.published",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "toast",
+      "text": "Release {version} published. Every workspace has it within seconds."
+    },
+    {
+      "key": "platform.wording.setAside",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "banner",
+      "text": "The shipped text now fills in different words, so this edit can't serve and the shipped text does. Write it again from the shipped text."
+    },
+    {
+      "key": "platform.wording.shippedChanged",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "banner",
+      "text": "A release changed the shipped text after this edit was published. The edit still serves; read the new shipped text, then save the edit again or reset it."
+    },
+    {
+      "key": "platform.wording.subtitle",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "description",
+      "text": "The sentences people read on screens, in emails and in reports. An edit is saved as a draft; nothing changes for anyone until it is published, and an earlier release can be put back at any time."
+    }
+  ],
   "neverOnScreen": [
-    { "word": "Nylas", "caseSensitive": false },
-    { "word": "Bright Data", "caseSensitive": false },
-    { "word": "ContactOut", "caseSensitive": false },
-    { "word": "Apollo", "caseSensitive": false },
-    { "word": "Vertex", "caseSensitive": false },
-    { "word": "Cloud Run", "caseSensitive": false },
-    { "word": "LightMove", "caseSensitive": true },
-    { "word": "this deployment", "caseSensitive": false },
-    { "word": "enabled on the server", "caseSensitive": false },
-    { "word": "triage", "caseSensitive": false },
-    { "word": "enrichment", "caseSensitive": false }
+    {
+      "word": "Nylas",
+      "caseSensitive": false
+    },
+    {
+      "word": "Bright Data",
+      "caseSensitive": false
+    },
+    {
+      "word": "ContactOut",
+      "caseSensitive": false
+    },
+    {
+      "word": "Apollo",
+      "caseSensitive": false
+    },
+    {
+      "word": "Vertex",
+      "caseSensitive": false
+    },
+    {
+      "word": "Cloud Run",
+      "caseSensitive": false
+    },
+    {
+      "word": "LightMove",
+      "caseSensitive": true
+    },
+    {
+      "word": "this deployment",
+      "caseSensitive": false
+    },
+    {
+      "word": "enabled on the server",
+      "caseSensitive": false
+    },
+    {
+      "word": "triage",
+      "caseSensitive": false
+    },
+    {
+      "word": "enrichment",
+      "caseSensitive": false
+    }
   ]
 }

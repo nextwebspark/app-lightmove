@@ -43,6 +43,26 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   the copy it holds. An email's or a report's text never reaches it: a catalogue entry of those kinds on the screens
   fails the boot.
 
+## The screens' side (`apps/web/src/lib/wording`)
+
+- **A wording module holds a screen's shipped text**: `defineWording(namespace, { page, area }, { entry: { kind, text } })`
+  in a `wording.ts` beside the feature (the error messages are `lib/errorCodes.ts`'s, keyed by code). A component reads
+  them through `useWording(module, entries)`, which draws again when an edit arrives; code outside React calls
+  `module.text(entry, values)`. Placeholders are `{name}`; a workspace's own words (`{unit}`, `{contact}`, …) are
+  passed in from `useWorkspaceVocabulary`, never written into the text.
+- **What a screen draws**: the published edit when its placeholders match the shipped text's, else the shipped text.
+  `restoreStoredWording()` applies this browser's last copy (`localStorage`, `lm.wording.v1`: public text, never a
+  token) before the first paint; `WordingRefresh` revalidates at start, every five minutes and whenever the tab is
+  shown again, with `If-None-Match`, and keeps what it holds on any failure.
+- **The catalogue** the API reads (`apps/api/src/main/resources/wording/web.catalogue.json`) is generated from every
+  wording module: `npm run wording:catalogue` in `apps/web`. `wordingCatalogue.test.ts` fails while it is stale.
+- **No screen gains long hard-coded English** (`lib/wordingRatchet.test.ts`): a sentence of four words or more, or one
+  that ends like a sentence, belongs in a wording module. Labels, placeholders, titles and buttons are out of scope and
+  not counted. Counts only go down: `UPDATE_WORDING_BASELINE=1 npx vitest run src/lib/wordingRatchet.test.ts`.
+- **Platform → Wording** (`features/platform/wording`): the grid (search, Page, Kind, All · Edited · Drafts · Shipped text
+  changed, Screens · Emails · Reports), the editor drawer, Review and publish, and Releases. Publishing and moving a
+  release go through `PlatformStepUp` like every high-impact platform act.
+
 ## Routes
 
 All under `/api/v1/platform/wording`; `PlatformRouteGate` answers everyone without a platform action 404.

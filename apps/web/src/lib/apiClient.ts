@@ -351,6 +351,23 @@ async function sendWithAuth(path: string, options: RequestOptions): Promise<Resp
   return response;
 }
 
+export interface RevalidatedAnswer<T> {
+  notModified: boolean;
+  tag: string | null;
+  body: T | null;
+}
+
+/**
+ * A public read the browser holds a copy of: sent with no token and `If-None-Match`, so an unchanged answer is a
+ * 304 with no body. A refusal throws, and the caller keeps the copy it has.
+ */
+export async function requestRevalidated<T>(path: string, tag: string | null, signal?: AbortSignal): Promise<RevalidatedAnswer<T>> {
+  const response = await fetch(`${API}${path}`, { headers: tag ? { "If-None-Match": tag } : {}, signal });
+  if (response.status === 304) return { notModified: true, tag, body: null };
+  if (!response.ok) throw new ApiRequestError(await problemFrom(response));
+  return { notModified: false, tag: response.headers.get("ETag"), body: (await response.json()) as T };
+}
+
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const response = await sendWithAuth(path, options);
 
