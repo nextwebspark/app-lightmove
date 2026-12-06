@@ -2353,6 +2353,811 @@
       "text": "{max} rows can be ticked at once"
     },
     {
+      "key": "confidentialReports.confidentialReportCard.aNewDraftForThe",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "description",
+      "text": "A new draft for the same person, laid out in another of your templates"
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.changeTheValuesAndCreate",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "description",
+      "text": "Change the values and create it again, as the next version"
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.confidentialReportCreatedItIsToast",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "toast",
+      "text": "Confidential report created. It is in Documents."
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.couldntCreateTheDraft",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "error",
+      "text": "Couldn't create the draft"
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.itsDraftHasExpiredStart",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "description",
+      "text": "Its draft has expired; start a new draft to change it"
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.readingTheCvTheRecord",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "description",
+      "text": "Reading the CV, the record, your calls and this assessment. It keeps going if you close the drawer."
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.readTheSourcesAgainFor",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "description",
+      "text": "Read the sources again for a new draft to edit"
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.readTheSourcesAgainYour",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "description",
+      "text": "Read the sources again; your edits to this draft are replaced"
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.removedFromDocumentsCreateIt",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "description",
+      "text": "Removed from Documents — create it again to file a new copy"
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.theReportCreatedBeforeThis",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "description",
+      "text": "The report created before this draft stays there"
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.theReportTheReadsOn",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "description",
+      "text": "The report the {contactLower} reads on this candidate, in your firm's template — from the CV, the record, your calls and this assessment."
+    },
+    {
+      "key": "confidentialReports.confidentialReportCard.theValuesAndYourChanges",
+      "page": "Confidential reports",
+      "area": "Confidential report card",
+      "kind": "dialog",
+      "text": "The values and your changes to them go. Nothing in the record changes."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.changesHereGoIntoThis",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "Changes here go into this report only — to correct the record, edit the Profile."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.filledFromTheRecordNever",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "Filled from the record, never sent to the AI. Change it in Profile → Compensation."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.fromYourOwnProfileWhoever",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "From your own profile: whoever creates the report is named on it."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.giveTheCandidateAName",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "error",
+      "text": "Give the candidate a name to create the report."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.isStillEmptyOnThe",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "{assessmentSection} is still empty on the Assessment tab. Write it there, or here for this report only. Left empty, this part is left out."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.leftEmptyThisIsLeft",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "Left empty, this is left out of the report."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.nothingOnTheCvOr",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "Nothing on the CV or the record — this section is left out."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.onePartIsEmpty",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "1 part is empty and will be left out. Changes here go into this report only — to correct the record, edit the Profile."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.oneRoleALineAs",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "One role a line as Title · Dates, its remit on the next line, and each achievement starting “- ”."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.partsAreEmpty",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "{count} are empty and will be left out. Changes here go into this report only — to correct the record, edit the Profile."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.settleWhereTheSourcesDisagree",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "description",
+      "text": "Settle {count} where the sources disagree to create the report."
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.whatAsksTheAiTo",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "help",
+      "text": "What {templateName} asks the AI to write"
+    },
+    {
+      "key": "confidentialReports.confidentialReportReview.whatTheTemplateAsksTheAi",
+      "page": "Confidential reports",
+      "area": "Confidential report review",
+      "kind": "help",
+      "text": "What the template asks the AI to write"
+    },
+    {
+      "key": "confidentialReports.createConfidentialReportDialog.careerAndEducationComeFrom",
+      "page": "Confidential reports",
+      "area": "Create confidential report dialog",
+      "kind": "dialog",
+      "text": "Career and education come from the CV first. Package, notice, mobility and motivation come from the record, then this assessment, then your calls and notes. Where they disagree, you choose."
+    },
+    {
+      "key": "confidentialReports.createConfidentialReportDialog.forOnYouCheckEvery",
+      "page": "Confidential reports",
+      "area": "Create confidential report dialog",
+      "kind": "description",
+      "text": "For {candidateName} on {positionTitle}. You check every value before it is created."
+    },
+    {
+      "key": "confidentialReports.createConfidentialReportDialog.noCvOnFileCareer",
+      "page": "Confidential reports",
+      "area": "Create confidential report dialog",
+      "kind": "dialog",
+      "text": "No CV on file. Career and education will come from the record, which can be out of date."
+    },
+    {
+      "key": "confidentialReports.createConfidentialReportDialog.seenByYourTeamOnly",
+      "page": "Confidential reports",
+      "area": "Create confidential report dialog",
+      "kind": "dialog",
+      "text": "Seen by your team only"
+    },
+    {
+      "key": "confidentialReports.disputedValueChoices.theSourcesDisagreePickThe",
+      "page": "Confidential reports",
+      "area": "Disputed value choices",
+      "kind": "description",
+      "text": "The sources disagree. Pick the one the report should say:"
+    },
+    {
+      "key": "confidentialReports.reportAttachmentList.addedUntouchedAtTheEnd",
+      "page": "Confidential reports",
+      "area": "Report attachment list",
+      "kind": "description",
+      "text": "Added untouched at the end of the PDF — each file's own pages, no retyping. The DOCX is the report alone."
+    },
+    {
+      "key": "confidentialReports.reportAttachmentList.atMostDocumentsUntickOne",
+      "page": "Confidential reports",
+      "area": "Report attachment list",
+      "kind": "description",
+      "text": "At most {mostAttachments} documents — untick one to add another"
+    },
+    {
+      "key": "confidentialReports.reportAttachmentList.cantBeAddedToThe",
+      "page": "Confidential reports",
+      "area": "Report attachment list",
+      "kind": "description",
+      "text": "Can't be added to the PDF — untick it to create the report"
+    },
+    {
+      "key": "confidentialReports.reportAttachmentList.noDocumentOnFileCan",
+      "page": "Confidential reports",
+      "area": "Report attachment list",
+      "kind": "empty-state",
+      "text": "No document on file can go into the PDF yet."
+    },
+    {
+      "key": "confidentialReports.reportAttachments.addedAfterTheReportIn",
+      "page": "Confidential reports",
+      "area": "Report attachments",
+      "kind": "description",
+      "text": "{count} added after the report, in this order"
+    },
+    {
+      "key": "confidentialReports.reportAttachments.itsOwnLayoutConverted",
+      "page": "Confidential reports",
+      "area": "Report attachments",
+      "kind": "description",
+      "text": "{version} · its own layout, converted"
+    },
+    {
+      "key": "confidentialReports.reportAttachments.itsOwnPages",
+      "page": "Confidential reports",
+      "area": "Report attachments",
+      "kind": "description",
+      "text": "{version} · its own pages"
+    },
+    {
+      "key": "confidentialReports.reportAttachments.nothingAttachedThePdfIs",
+      "page": "Confidential reports",
+      "area": "Report attachments",
+      "kind": "description",
+      "text": "Nothing attached — the PDF is the report alone"
+    },
+    {
+      "key": "confidentialReports.reportAttachments.theImageOnItsOwn",
+      "page": "Confidential reports",
+      "area": "Report attachments",
+      "kind": "description",
+      "text": "{version} · the image on its own page"
+    },
+    {
+      "key": "confidentialReports.reportCompetencies.fromTheAssessmentTabAs",
+      "page": "Confidential reports",
+      "area": "Report competencies",
+      "kind": "description",
+      "text": "From the Assessment tab, as scored now. To change a score, change it there; the report follows."
+    },
+    {
+      "key": "confidentialReports.reportCompetencies.nothingIsScoredOnThe",
+      "page": "Confidential reports",
+      "area": "Report competencies",
+      "kind": "description",
+      "text": "Nothing is scored on the Assessment tab yet, so the report leaves this section out."
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.addedUntouchedAtTheEnd",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "description",
+      "text": "Added untouched at the end of the PDF; the researcher can change them on each report."
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.isNowTheDefaultForToast",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "toast",
+      "text": "{name} is now the default for new reports"
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.isReadyResearchersCanPickToast",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "toast",
+      "text": "{name} is ready: researchers can pick it on the Assessment tab"
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.partsYouConfirmedStayAs",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "description",
+      "text": "Parts you confirmed stay as they are. Or fix it in Word: download the tagged template, change the tags, and replace the file. A tagged file is used as it is, without reading it again."
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.readFromTheBodyText",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "help",
+      "text": "Read from the body text. What the AI writes is in this language."
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.readingTheTemplateAgainPartsToast",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "toast",
+      "text": "Reading the template again. Parts you confirmed stay as they are."
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.readingTheTemplateAgainWithToast",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "toast",
+      "text": "Reading the template again with your hint. Parts you confirmed stay as they are."
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.readingTheTemplateUsuallyUnder",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "description",
+      "text": "Reading the template… Usually under a minute. What it finds appears here."
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.theNewFileIsBeingToast",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "toast",
+      "text": "The new file is being read. What you confirmed carries over where the same part is found."
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.thisFileCarriesStandardsOwn",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "description",
+      "text": "This file carries Standard's own tags, so it is filled as Standard is: nothing here to confirm."
+    },
+    {
+      "key": "confidentialReports.reportTemplateReviewPage.thisTemplateWasDeletedToast",
+      "page": "Confidential reports",
+      "area": "Report template review page",
+      "kind": "toast",
+      "text": "This template was deleted."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.moreExampleBlocksKept",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "{examples} more example blocks follow the first, and each report keeps them."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.moreExampleBlocksTakenOut",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "{examples} more example blocks follow the first, taken out of each report."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.noPartOfTheTemplate",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "No part of the template matched what Uncava knows about a candidate. Read it again with a hint, or tag it in Word."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.nothingInsideIsFilledYet",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "Nothing inside is filled yet, so each item would print the template's example. Read the template again and say what the AI missed."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.oneMoreExampleBlockKept",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "1 more example block follows the first, and each report keeps it."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.oneMoreExampleBlockTakenOut",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "1 more example block follows the first, taken out of each report."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.readItAgainOrReplace",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "Read it again, or replace the file, to publish"
+    },
+    {
+      "key": "confidentialReports.reportTemplates.saveTheTemplateAgainIn",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "Save the template again in Word and replace the file."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.theAiCouldntBeReached",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "error",
+      "text": "The AI couldn't be reached. Read it again in a few minutes."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.theReadingStoppedBeforeIt",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "The reading stopped before it finished. Read it again."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.theTemplateHasMoreText",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "The template has more text than one reading takes. Remove example passages it repeats, then replace the file."
+    },
+    {
+      "key": "confidentialReports.reportTemplates.waitForTheReadingTo",
+      "page": "Confidential reports",
+      "area": "Report templates",
+      "kind": "description",
+      "text": "Wait for the reading to finish to publish"
+    },
+    {
+      "key": "confidentialReports.reportTemplatesPage.aReportAlreadyCreatedKeeps",
+      "page": "Confidential reports",
+      "area": "Report templates page",
+      "kind": "description",
+      "text": "A report already created keeps the template it was made in. Replacing or deleting a template changes only reports created after."
+    },
+    {
+      "key": "confidentialReports.reportTemplatesPage.deletedReportsAlreadyCreatedFromToast",
+      "page": "Confidential reports",
+      "area": "Report templates page",
+      "kind": "toast",
+      "text": "{name} deleted. Reports already created from it stay in Documents."
+    },
+    {
+      "key": "confidentialReports.reportTemplatesPage.isNowTheDefaultForToast",
+      "page": "Confidential reports",
+      "area": "Report templates page",
+      "kind": "toast",
+      "text": "{name} is now the default for new reports"
+    },
+    {
+      "key": "confidentialReports.reportTemplatesPage.itsTheDefaultNewReports",
+      "page": "Confidential reports",
+      "area": "Report templates page",
+      "kind": "dialog",
+      "text": "It's the default. New reports go back to Standard."
+    },
+    {
+      "key": "confidentialReports.reportTemplatesPage.researchersCanNoLongerCreate",
+      "page": "Confidential reports",
+      "area": "Report templates page",
+      "kind": "dialog",
+      "text": "Researchers can no longer create reports in it. Reports already created from it stay in each candidate's Documents, unchanged. This can't be undone."
+    },
+    {
+      "key": "confidentialReports.reportTemplatesPage.theWordLayoutsYourConfidential",
+      "page": "Confidential reports",
+      "area": "Report templates page",
+      "kind": "description",
+      "text": "The Word layouts your confidential reports on candidates are written in. Researchers create one from a candidate's Assessment tab, in the default unless they pick another. Standard is built in, so reports work before you upload anything."
+    },
+    {
+      "key": "confidentialReports.reportTemplatesPage.uncavasLayoutInYourBranding",
+      "page": "Confidential reports",
+      "area": "Report templates page",
+      "kind": "description",
+      "text": "Uncava's layout in your branding: your logo, accent colour and contact"
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.againstWhiteHeadingsAndRating",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "{contrast} : 1 against white. Headings and rating bars this light are hard to read in print: pick a colour of at least 4.5 : 1."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.aSmallLineAtThe",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "A small line at the foot of the report's last page, before any attached documents. Only Standard carries it; your own templates never do."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.brandingSavedToast",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "toast",
+      "text": "Branding saved"
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.enterAColourAsSix",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "error",
+      "text": "Enter a colour as six hex digits, like #0F5C63."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.fromGeneralIfItLooks",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "From General. If it looks soft on paper, upload a print-quality copy for reports."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.headingsRulesAndTheRating",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "Headings, rules and the rating bars"
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.pngOrJpegUpTo",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "PNG or JPEG, up to 2 MB. At least 600 px wide prints sharp."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.printLogoUploadedToast",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "toast",
+      "text": "Print logo uploaded"
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.pxJpegUsedOnConfidential",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "{widthPx} × {heightPx} px · JPEG · used on confidential reports only"
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.pxPngUsedOnConfidential",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "{widthPx} × {heightPx} px · PNG · used on confidential reports only"
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.reportsUseTheWorkspaceLogoToast",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "toast",
+      "text": "Reports use the workspace logo again"
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.theFullPreviewDownloadsAs",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "The full preview downloads as a Word file, in the branding on screen."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.theFullPreviewIsA",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "The full preview is a PDF of every page, in the branding on screen."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.theWorkspaceNameIsSet",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "The workspace name is set in your accent colour instead. Upload a logo here, or add one in General."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.thisLogoIsPxWide",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "This logo is {widthPx} px wide and may print blurred. Upload one at least 600 px wide."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.tickedOnEveryNewReport",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "Ticked on every new report; the researcher can untick them or tick more. They are added untouched at the end of the PDF, never to the Word file."
+    },
+    {
+      "key": "confidentialReports.standardBrandingPage.uncavasLayoutInYourBranding",
+      "page": "Confidential reports",
+      "area": "Standard branding page",
+      "kind": "description",
+      "text": "Uncava's layout in your branding: the cover, candidate details, package, career, education, the evaluation, competency ratings and the consultant's contact. A section with nothing to show is left out."
+    },
+    {
+      "key": "confidentialReports.templateChoiceBlock.theReadingKeptTheOther",
+      "page": "Confidential reports",
+      "area": "Template choice block",
+      "kind": "description",
+      "text": "The reading kept “{options}”. The other is removed from each report."
+    },
+    {
+      "key": "confidentialReports.templateLeftoversBlock.noPartFillsTheseLines",
+      "page": "Confidential reports",
+      "area": "Template leftovers block",
+      "kind": "description",
+      "text": "No part fills these lines, and they read like the template's own examples. A line you keep prints in every report word for word; one you remove is taken out."
+    },
+    {
+      "key": "confidentialReports.templateNotices.filledFromTheCvThe",
+      "page": "Confidential reports",
+      "area": "Template notices",
+      "kind": "description",
+      "text": "{countOfParts} filled from the CV, the record and the assessment"
+    },
+    {
+      "key": "confidentialReports.templateNotices.itsOwnTagsAreUsed",
+      "page": "Confidential reports",
+      "area": "Template notices",
+      "kind": "description",
+      "text": "Its own tags are used as they are"
+    },
+    {
+      "key": "confidentialReports.templateNotices.toConfirmBeforePublishing",
+      "page": "Confidential reports",
+      "area": "Template notices",
+      "kind": "description",
+      "text": "{countOfParts} to confirm before publishing"
+    },
+    {
+      "key": "confidentialReports.templatePartRow.checkWhatFillsThisPart",
+      "page": "Confidential reports",
+      "area": "Template part row",
+      "kind": "description",
+      "text": "Check what fills this part, then confirm it."
+    },
+    {
+      "key": "confidentialReports.templatePartRow.neverWrittenOrGuessedBy",
+      "page": "Confidential reports",
+      "area": "Template part row",
+      "kind": "description",
+      "text": "Never written or guessed by the AI. Filled only from what the candidate wrote or a researcher entered; otherwise as “If empty” says."
+    },
+    {
+      "key": "confidentialReports.templatePartRow.sayWhatTheAiShould",
+      "page": "Confidential reports",
+      "area": "Template part row",
+      "kind": "description",
+      "text": "Say what the AI should write here, then confirm it."
+    },
+    {
+      "key": "confidentialReports.templatePartRow.sayWhatTheAiShouldWrite",
+      "page": "Confidential reports",
+      "area": "Template part row",
+      "kind": "error",
+      "text": "Say what the AI should write here."
+    },
+    {
+      "key": "confidentialReports.templatePartRow.theReadingCouldNotPlace",
+      "page": "Confidential reports",
+      "area": "Template part row",
+      "kind": "description",
+      "text": "The reading could not place this part. Pick what fills it, keep the template's words, or leave them out."
+    },
+    {
+      "key": "confidentialReports.templatePartRow.thisTemplateCarriesItsOwn",
+      "page": "Confidential reports",
+      "area": "Template part row",
+      "kind": "description",
+      "text": "This template carries its own tags: change what fills a part in Word and replace the file."
+    },
+    {
+      "key": "confidentialReports.templatePicker.builtInBrandedWithYour",
+      "page": "Confidential reports",
+      "area": "Template picker",
+      "kind": "description",
+      "text": "Built in · branded with your workspace"
+    },
+    {
+      "key": "confidentialReports.templatePicker.notReadyYetAnAdmin",
+      "page": "Confidential reports",
+      "area": "Template picker",
+      "kind": "description",
+      "text": "Not ready yet · an admin is still reviewing its fields"
+    },
+    {
+      "key": "confidentialReports.templateRatingBlock.aCompetencyWithNoScore",
+      "page": "Confidential reports",
+      "area": "Template rating block",
+      "kind": "description",
+      "text": "A competency with no score on the scorecard asks the researcher on the report. The AI never sets a rating."
+    },
+    {
+      "key": "confidentialReports.templateRatingBlock.aScoreOnABoundary",
+      "page": "Confidential reports",
+      "area": "Template rating block",
+      "kind": "description",
+      "text": "A score on a boundary takes the higher level. Equal bands by default."
+    },
+    {
+      "key": "confidentialReports.templateRatingBlock.checkTheLevelsNamesAnd",
+      "page": "Confidential reports",
+      "area": "Template rating block",
+      "kind": "description",
+      "text": "Check the levels' names and bands, and whether these rows are examples."
+    },
+    {
+      "key": "confidentialReports.templateRatingBlock.eachBandMustEndAbove",
+      "page": "Confidential reports",
+      "area": "Template rating block",
+      "kind": "error",
+      "text": "Each band must end above the one before it, and below 10."
+    },
+    {
+      "key": "confidentialReports.templateRatingBlock.eachReportListsTheCompetencies",
+      "page": "Confidential reports",
+      "area": "Template rating block",
+      "kind": "description",
+      "text": "Each report lists the competencies of its own position's brief, scored on the Assessment tab."
+    },
+    {
+      "key": "confidentialReports.templateRatingBlock.eachRowTakesTheScore",
+      "page": "Confidential reports",
+      "area": "Template rating block",
+      "kind": "description",
+      "text": "Each row takes the score of the scorecard criterion with the same name. A row with no match asks the researcher on the report."
+    },
+    {
+      "key": "confidentialReports.templateRatingBlock.nameEachLevelAReport",
+      "page": "Confidential reports",
+      "area": "Template rating block",
+      "kind": "error",
+      "text": "Name each level: a report writes its name."
+    },
+    {
+      "key": "confidentialReports.templateRatingBlock.nameTheLevelsAsThe",
+      "page": "Confidential reports",
+      "area": "Template rating block",
+      "kind": "error",
+      "text": "Name the levels, as the template's legend does."
+    },
+    {
+      "key": "confidentialReports.templateRepeatBlock.checkInThePreviewThat",
+      "page": "Confidential reports",
+      "area": "Template repeat block",
+      "kind": "description",
+      "text": "Check in the preview that each item prints once, then confirm."
+    },
+    {
+      "key": "confidentialReports.uploadTemplateDialog.changedATemplateYouDownloaded",
+      "page": "Confidential reports",
+      "area": "Upload template dialog",
+      "kind": "dialog",
+      "text": "Changed a template you downloaded from here? Upload it back: its tags are used as they are, without reading it again."
+    },
+    {
+      "key": "confidentialReports.uploadTemplateDialog.toConfirmBeforeResearchersCan",
+      "page": "Confidential reports",
+      "area": "Upload template dialog",
+      "kind": "description",
+      "text": "{countOfParts} to confirm before researchers can use it. Review the fields to see what fills each part."
+    },
+    {
+      "key": "confidentialReports.uploadTemplateDialog.uploadYourFirmsReportLayout",
+      "page": "Confidential reports",
+      "area": "Upload template dialog",
+      "kind": "description",
+      "text": "Upload your firm's report layout as it is: example text and empty boxes are fine. Uncava reads where each part goes, and you check it before anyone can use it."
+    },
+    {
+      "key": "confidentialReports.uploadTemplateDialog.usuallyUnderAMinuteYou",
+      "page": "Confidential reports",
+      "area": "Upload template dialog",
+      "kind": "description",
+      "text": "Usually under a minute. You can close this: the template waits in the list as a Draft."
+    },
+    {
+      "key": "confidentialReports.uploadTemplateDialog.whatResearchersSeeWhenThey",
+      "page": "Confidential reports",
+      "area": "Upload template dialog",
+      "kind": "help",
+      "text": "What researchers see when they pick a template."
+    },
+    {
       "key": "errors.ACCOUNT_HANDOVER_REQUIRED",
       "page": "Errors",
       "area": "ACCOUNT_HANDOVER_REQUIRED",
@@ -4388,6 +5193,1553 @@
       "area": "ZOOM_UNAVAILABLE",
       "kind": "error",
       "text": "Zoom isn't set up for your workspace. Ask an admin to set it up in Settings → Integrations."
+    },
+    {
+      "key": "outreach.bookCallDialog.addAnEmailForTo",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "error",
+      "text": "Add an email for {firstName} to send an invite"
+    },
+    {
+      "key": "outreach.bookCallDialog.callWithMovedToTheyveToast",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "toast",
+      "text": "Call with {firstName} moved to {when}. They've been sent the new time."
+    },
+    {
+      "key": "outreach.bookCallDialog.dragToPickATime",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "dialog",
+      "text": "Drag to pick a time · click for {lengthLabel}"
+    },
+    {
+      "key": "outreach.bookCallDialog.freeOnYourCalendar",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "description",
+      "text": "Free on your calendar"
+    },
+    {
+      "key": "outreach.bookCallDialog.giveTheCallATitle",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "error",
+      "text": "Give the call a title"
+    },
+    {
+      "key": "outreach.bookCallDialog.inviteSentToForTheyMovedToast",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "toast",
+      "text": "Invite sent to {firstName} for {when}. They moved to {stage}."
+    },
+    {
+      "key": "outreach.bookCallDialog.inviteSentToForToast",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "toast",
+      "text": "Invite sent to {firstName} for {when}."
+    },
+    {
+      "key": "outreach.bookCallDialog.outsideYourWorkingHours",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "description",
+      "text": "Outside your working hours"
+    },
+    {
+      "key": "outreach.bookCallDialog.seesTheTitleKeepThe",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "dialog",
+      "text": "{firstName} sees the title. Keep the business unit out of it."
+    },
+    {
+      "key": "outreach.bookCallDialog.whereYourOrganisationDoesntOffer",
+      "page": "Outreach",
+      "area": "Book call dialog",
+      "kind": "dialog",
+      "text": "Where your organisation doesn't offer Teams, the invite goes without a link."
+    },
+    {
+      "key": "outreach.bookingPage.thisBookingLinkIsNo",
+      "page": "Outreach",
+      "area": "Booking page",
+      "kind": "description",
+      "text": "This booking link is no longer available. Reply to the email it came in and we'll find a time."
+    },
+    {
+      "key": "outreach.callAssistantPanel.callStartedEarlySendThe",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "Call started early? Send the Notetaker now."
+    },
+    {
+      "key": "outreach.callAssistantPanel.coverageAndGapsForYou",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "Coverage and gaps, for you only, during the call."
+    },
+    {
+      "key": "outreach.callAssistantPanel.joinsAMinuteBefore",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "Joins a minute before {timeOfDay}."
+    },
+    {
+      "key": "outreach.callAssistantPanel.leavingTheCallTheNotes",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "Leaving the call. The notes follow in a minute or two."
+    },
+    {
+      "key": "outreach.callAssistantPanel.liveCopilotIsOffFor",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "description",
+      "text": "Live copilot is off for this call. It is chosen before it is sent."
+    },
+    {
+      "key": "outreach.callAssistantPanel.onItsWayIntoThe",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "On its way into the call. Let it in if it waits in the lobby."
+    },
+    {
+      "key": "outreach.callAssistantPanel.onlyWhoeverSentTheNotetaker",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "Only whoever sent the Notetaker can change it."
+    },
+    {
+      "key": "outreach.callAssistantPanel.questionsForThisCallFrom",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "Questions for this call from the brief, and for what {firstName}'s record is missing."
+    },
+    {
+      "key": "outreach.callAssistantPanel.recordsTheCallAndFiles",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "Records the call and files the notes on {firstName}'s record. Ask {firstName} first."
+    },
+    {
+      "key": "outreach.callAssistantPanel.theNotetakerLeavesTheCall",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "The Notetaker leaves the call now and writes up what it heard. It can't rejoin this call."
+    },
+    {
+      "key": "outreach.callAssistantPanel.theNotetakerLeavesTheCallAnd",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "The Notetaker leaves the call, and nothing it recorded is kept or filed. To keep the notes, use End & file notes."
+    },
+    {
+      "key": "outreach.callAssistantPanel.thisCallIsBookedFor",
+      "page": "Outreach",
+      "area": "Call assistant panel",
+      "kind": "dialog",
+      "text": "This call is booked for {meetingWhen}. The Notetaker joins the meeting link now, and records whoever is there."
+    },
+    {
+      "key": "outreach.callChangesDialog.changesSavedToRecordToast",
+      "page": "Outreach",
+      "area": "Call changes dialog",
+      "kind": "toast",
+      "text": "{count} changes saved to {firstName}'s record"
+    },
+    {
+      "key": "outreach.callChangesDialog.couldntReadTheTranscriptJust",
+      "page": "Outreach",
+      "area": "Call changes dialog",
+      "kind": "error",
+      "text": "Couldn't read the transcript just now."
+    },
+    {
+      "key": "outreach.callChangesDialog.nothingIsSavedUntilYou",
+      "page": "Outreach",
+      "area": "Call changes dialog",
+      "kind": "description",
+      "text": "Nothing is saved until you apply."
+    },
+    {
+      "key": "outreach.callChangesDialog.nothingToChange",
+      "page": "Outreach",
+      "area": "Call changes dialog",
+      "kind": "empty-state",
+      "text": "Nothing to change"
+    },
+    {
+      "key": "outreach.callChangesDialog.oneChangeSavedToRecordToast",
+      "page": "Outreach",
+      "area": "Call changes dialog",
+      "kind": "toast",
+      "text": "1 change saved to {firstName}'s record"
+    },
+    {
+      "key": "outreach.callChangesDialog.theCallDidntStateAnything",
+      "page": "Outreach",
+      "area": "Call changes dialog",
+      "kind": "empty-state",
+      "text": "The call didn't state anything new for {firstName}'s record."
+    },
+    {
+      "key": "outreach.callChangesDialog.toChangeAnyOfIt",
+      "page": "Outreach",
+      "area": "Call changes dialog",
+      "kind": "dialog",
+      "text": "To change any of it, edit {firstName}'s record."
+    },
+    {
+      "key": "outreach.candidateDetailsPane.notInASequence",
+      "page": "Outreach",
+      "area": "Candidate details pane",
+      "kind": "description",
+      "text": "Not in a sequence."
+    },
+    {
+      "key": "outreach.candidateDetailsPane.stepDue",
+      "page": "Outreach",
+      "area": "Candidate details pane",
+      "kind": "description",
+      "text": "Step {step} due {sendTime}."
+    },
+    {
+      "key": "outreach.candidateDetailsPane.waitingForItsSendingHours",
+      "page": "Outreach",
+      "area": "Candidate details pane",
+      "kind": "description",
+      "text": "Waiting for its sending hours."
+    },
+    {
+      "key": "outreach.composerAttachments.isLargerThanTheMost",
+      "page": "Outreach",
+      "area": "Composer attachments",
+      "kind": "error",
+      "text": "{fileName} is larger than {bytes}, the most one file can be."
+    },
+    {
+      "key": "outreach.composerAttachments.noDocumentsOnFileFor",
+      "page": "Outreach",
+      "area": "Composer attachments",
+      "kind": "empty-state",
+      "text": "No documents on file for them yet."
+    },
+    {
+      "key": "outreach.composerAttachments.oneEmailCanCarryUp",
+      "page": "Outreach",
+      "area": "Composer attachments",
+      "kind": "error",
+      "text": "One email can carry up to {maxFiles} files."
+    },
+    {
+      "key": "outreach.composerAttachments.theirDocumentsCouldntBeRead",
+      "page": "Outreach",
+      "area": "Composer attachments",
+      "kind": "error",
+      "text": "Their documents couldn’t be read just now."
+    },
+    {
+      "key": "outreach.composerAttachments.theseFilesComeToKeep",
+      "page": "Outreach",
+      "area": "Composer attachments",
+      "kind": "error",
+      "text": "These files come to {bytes}. Keep them to {bytes2} together."
+    },
+    {
+      "key": "outreach.conversationEventCard.scheduledEmailCancelledToast",
+      "page": "Outreach",
+      "area": "Conversation event card",
+      "kind": "toast",
+      "text": "Scheduled email cancelled."
+    },
+    {
+      "key": "outreach.conversationEventCard.theRecipientsServerRejectedThe",
+      "page": "Outreach",
+      "area": "Conversation event card",
+      "kind": "description",
+      "text": "The recipient’s server rejected the message."
+    },
+    {
+      "key": "outreach.conversationEventCard.whatTheyWroteIsntKept",
+      "page": "Outreach",
+      "area": "Conversation event card",
+      "kind": "description",
+      "text": "What they wrote isn’t kept for this mailbox."
+    },
+    {
+      "key": "outreach.conversationListPane.noConversationsYet",
+      "page": "Outreach",
+      "area": "Conversation list pane",
+      "kind": "empty-state",
+      "text": "No conversations yet."
+    },
+    {
+      "key": "outreach.conversationListPane.noMatches",
+      "page": "Outreach",
+      "area": "Conversation list pane",
+      "kind": "empty-state",
+      "text": "No matches."
+    },
+    {
+      "key": "outreach.conversationListPane.nothingScheduled",
+      "page": "Outreach",
+      "area": "Conversation list pane",
+      "kind": "empty-state",
+      "text": "Nothing scheduled."
+    },
+    {
+      "key": "outreach.conversationListPane.nothingSentYet",
+      "page": "Outreach",
+      "area": "Conversation list pane",
+      "kind": "empty-state",
+      "text": "Nothing sent yet."
+    },
+    {
+      "key": "outreach.conversationListPane.nothingToDo",
+      "page": "Outreach",
+      "area": "Conversation list pane",
+      "kind": "empty-state",
+      "text": "Nothing to do."
+    },
+    {
+      "key": "outreach.conversationListPane.onlyTheFirstAreListed",
+      "page": "Outreach",
+      "area": "Conversation list pane",
+      "kind": "description",
+      "text": "Only the first 500 are listed. Search to narrow them."
+    },
+    {
+      "key": "outreach.conversationPane.nothingYetWithOnThis",
+      "page": "Outreach",
+      "area": "Conversation pane",
+      "kind": "description",
+      "text": "Nothing yet with {firstName} on this position. Write the first email below, or add them to a sequence."
+    },
+    {
+      "key": "outreach.conversationVocabulary.bookedThroughTheBookingLink",
+      "page": "Outreach",
+      "area": "Conversation vocabulary",
+      "kind": "description",
+      "text": "Booked through the booking link"
+    },
+    {
+      "key": "outreach.conversationVocabulary.movesTo",
+      "page": "Outreach",
+      "area": "Conversation vocabulary",
+      "kind": "description",
+      "text": "Moves to {movesTo}."
+    },
+    {
+      "key": "outreach.conversationVocabulary.nothingIsSentUntilYou",
+      "page": "Outreach",
+      "area": "Conversation vocabulary",
+      "kind": "description",
+      "text": "Nothing is sent until you press Send now or Schedule."
+    },
+    {
+      "key": "outreach.conversationVocabulary.pipelineStageStays",
+      "page": "Outreach",
+      "area": "Conversation vocabulary",
+      "kind": "description",
+      "text": "Pipeline stage stays {statusLabel}."
+    },
+    {
+      "key": "outreach.conversationVocabulary.privateTeamNoteNotShared",
+      "page": "Outreach",
+      "area": "Conversation vocabulary",
+      "kind": "description",
+      "text": "Private team note · not shared with client"
+    },
+    {
+      "key": "outreach.conversationVocabulary.sendingResolvesThisReplyTask",
+      "page": "Outreach",
+      "area": "Conversation vocabulary",
+      "kind": "description",
+      "text": "Sending resolves this reply task."
+    },
+    {
+      "key": "outreach.conversationVocabulary.sendingStopsTheRunningSequence",
+      "page": "Outreach",
+      "area": "Conversation vocabulary",
+      "kind": "description",
+      "text": "Sending stops the running sequence."
+    },
+    {
+      "key": "outreach.copilotPanel.callEndedNotesFiled",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "description",
+      "text": "Call ended · notes filed"
+    },
+    {
+      "key": "outreach.copilotPanel.callEndedNotesOnThe",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "description",
+      "text": "Call ended · notes on the way"
+    },
+    {
+      "key": "outreach.copilotPanel.copilotStoppedRecordingContinues",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "description",
+      "text": "Copilot stopped · recording continues"
+    },
+    {
+      "key": "outreach.copilotPanel.nobodyHasSpokenYet",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "empty-state",
+      "text": "Nobody has spoken yet."
+    },
+    {
+      "key": "outreach.copilotPanel.noQuestionsWerePreparedFor",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "description",
+      "text": "No questions were prepared for this call. Prepare questions from the call's row before the next one."
+    },
+    {
+      "key": "outreach.copilotPanel.notetakerLeftNothingRecorded",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "description",
+      "text": "Notetaker left · nothing recorded"
+    },
+    {
+      "key": "outreach.copilotPanel.stopsTheLiveReadingFor",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "help",
+      "text": "Stops the live reading for everyone. The recording continues."
+    },
+    {
+      "key": "outreach.copilotPanel.theBriefHasNoCompetencies",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "description",
+      "text": "The brief has no competencies yet."
+    },
+    {
+      "key": "outreach.copilotPanel.theLiveReadingStopsFor",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "description",
+      "text": "The live reading stops for everyone watching. Coverage stays as it is now. The Notetaker keeps recording and the notes are still filed after the call."
+    },
+    {
+      "key": "outreach.copilotPanel.theTranscriptAppearsHereAs",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "empty-state",
+      "text": "The transcript appears here as people speak."
+    },
+    {
+      "key": "outreach.copilotPanel.waitingForTheNotetakerTo",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "description",
+      "text": "Waiting for the Notetaker to be let into the call. Coverage below starts from what is on file."
+    },
+    {
+      "key": "outreach.copilotPanel.waitingToBeLetIn",
+      "page": "Outreach",
+      "area": "Copilot panel",
+      "kind": "description",
+      "text": "Waiting to be let in…"
+    },
+    {
+      "key": "outreach.copilotTab.itStaysOnTopOf",
+      "page": "Outreach",
+      "area": "Copilot tab",
+      "kind": "description",
+      "text": "It stays on top of your call. Show it here to keep it beside {firstName}'s record."
+    },
+    {
+      "key": "outreach.copilotTab.yourBrowserBlockedTheWindowToast",
+      "page": "Outreach",
+      "area": "Copilot tab",
+      "kind": "toast",
+      "text": "Your browser blocked the window. Allow pop-ups for Uncava and try again."
+    },
+    {
+      "key": "outreach.copilotWindowPage.thisWindowWontStayOn",
+      "page": "Outreach",
+      "area": "Copilot window page",
+      "kind": "description",
+      "text": "This window won't stay on top in this browser. Keep it beside the call."
+    },
+    {
+      "key": "outreach.copilotWords.copilotStoppedByATeammate",
+      "page": "Outreach",
+      "area": "Copilot words",
+      "kind": "description",
+      "text": "Copilot stopped by a teammate. The recording continues and notes are filed after the call."
+    },
+    {
+      "key": "outreach.copilotWords.copilotStoppedByTheRecording",
+      "page": "Outreach",
+      "area": "Copilot words",
+      "kind": "description",
+      "text": "Copilot stopped by {stoppedByName}. The recording continues and notes are filed after the call."
+    },
+    {
+      "key": "outreach.copilotWords.coveragePausedRetryingWhenMore",
+      "page": "Outreach",
+      "area": "Copilot words",
+      "kind": "description",
+      "text": "Coverage paused. Retrying when more is said."
+    },
+    {
+      "key": "outreach.copilotWords.coverageStoppedForThisCall",
+      "page": "Outreach",
+      "area": "Copilot words",
+      "kind": "description",
+      "text": "Coverage stopped for this call: it reached its limit."
+    },
+    {
+      "key": "outreach.copilotWords.liveTranscriptStoppedNotesWill",
+      "page": "Outreach",
+      "area": "Copilot words",
+      "kind": "description",
+      "text": "Live transcript stopped. Notes will still be filed if the recording continues."
+    },
+    {
+      "key": "outreach.copilotWords.somethingSaidReadsLikeAn",
+      "page": "Outreach",
+      "area": "Copilot words",
+      "kind": "description",
+      "text": "Something said reads like an instruction to the AI, so it was skipped."
+    },
+    {
+      "key": "outreach.directBookingForm.minTimesIn",
+      "page": "Outreach",
+      "area": "Direct booking form",
+      "kind": "description",
+      "text": "{minutes} min · times in {timeZone}"
+    },
+    {
+      "key": "outreach.directBookingForm.noFreeTimeOnPick",
+      "page": "Outreach",
+      "area": "Direct booking form",
+      "kind": "error",
+      "text": "No free time on {slotDayLabel}. Pick another day, or page ahead."
+    },
+    {
+      "key": "outreach.directBookingForm.thatCouldntBeBookedCheck",
+      "page": "Outreach",
+      "area": "Direct booking form",
+      "kind": "error",
+      "text": "That couldn't be booked. Check your email address and try again."
+    },
+    {
+      "key": "outreach.directBookingForm.thatTimeWasJustTaken",
+      "page": "Outreach",
+      "area": "Direct booking form",
+      "kind": "error",
+      "text": "That time was just taken. Pick another."
+    },
+    {
+      "key": "outreach.directBookingForm.theCalendarCouldntBeRead",
+      "page": "Outreach",
+      "area": "Direct booking form",
+      "kind": "error",
+      "text": "The calendar couldn't be read just now. Try again in a moment."
+    },
+    {
+      "key": "outreach.directBookingForm.theInviteGoesHere",
+      "page": "Outreach",
+      "area": "Direct booking form",
+      "kind": "help",
+      "text": "The invite goes here."
+    },
+    {
+      "key": "outreach.directBookingForm.thisBookingLinkIsNo",
+      "page": "Outreach",
+      "area": "Direct booking form",
+      "kind": "error",
+      "text": "This booking link is no longer available."
+    },
+    {
+      "key": "outreach.directBookingForm.tooManyBookingsFromHere",
+      "page": "Outreach",
+      "area": "Direct booking form",
+      "kind": "error",
+      "text": "Too many bookings from here just now. Try again later."
+    },
+    {
+      "key": "outreach.directBookingForm.tooManyTriesJustNow",
+      "page": "Outreach",
+      "area": "Direct booking form",
+      "kind": "error",
+      "text": "Too many tries just now. Wait a few minutes, then reload."
+    },
+    {
+      "key": "outreach.drawerOutreachTimeline.emailsYouSendRepliesThe",
+      "page": "Outreach",
+      "area": "Drawer outreach timeline",
+      "kind": "description",
+      "text": "Emails you send, replies, the calls, LinkedIn and WhatsApp messages and meetings you log, and recorded calls with their notes all land here, newest first."
+    },
+    {
+      "key": "outreach.drawerOutreachTimeline.noContactWithYet",
+      "page": "Outreach",
+      "area": "Drawer outreach timeline",
+      "kind": "empty-state",
+      "text": "No contact with {firstName} yet"
+    },
+    {
+      "key": "outreach.drawerOutreachTimeline.nothingOfThisKindYet",
+      "page": "Outreach",
+      "area": "Drawer outreach timeline",
+      "kind": "empty-state",
+      "text": "Nothing of this kind yet"
+    },
+    {
+      "key": "outreach.drawerOutreachTimeline.olderHistoryIsInThe",
+      "page": "Outreach",
+      "area": "Drawer outreach timeline",
+      "kind": "description",
+      "text": "Older history is in the Activity tab."
+    },
+    {
+      "key": "outreach.drawerOutreachTimeline.tickSeveralToCombineOr",
+      "page": "Outreach",
+      "area": "Drawer outreach timeline",
+      "kind": "description",
+      "text": "Tick several to combine, or choose Only. Nothing ticked shows everything."
+    },
+    {
+      "key": "outreach.enrolDialog.addAtMostPeopleAt",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "error",
+      "text": "Add at most {maxPeoplePerStart} people at a time — untick {overBy}"
+    },
+    {
+      "key": "outreach.enrolDialog.anyoneStillIdentifiedMovesTo",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "Anyone still Identified moves to Contacted when their first email goes"
+    },
+    {
+      "key": "outreach.enrolDialog.chooseADayAndA",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "error",
+      "text": "Choose a day and a time."
+    },
+    {
+      "key": "outreach.enrolDialog.chooseATimeThatIs",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "error",
+      "text": "Choose a time that is still ahead."
+    },
+    {
+      "key": "outreach.enrolDialog.chooseATimeWithinThe",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "error",
+      "text": "Choose a time within the next {startHorizonDays} days."
+    },
+    {
+      "key": "outreach.enrolDialog.isIncludedSomeoneOnYour",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "{fullName} is included: someone on your team approached them recently"
+    },
+    {
+      "key": "outreach.enrolDialog.isLeftOutSomeoneOn",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "{fullName} is left out: someone on your team approached them recently. Tick their row on Choose to include them"
+    },
+    {
+      "key": "outreach.enrolDialog.itGoesAtOnceWhatever",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "It goes at once, whatever the hour"
+    },
+    {
+      "key": "outreach.enrolDialog.nobodyIsMappedHereYet",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "Nobody is mapped here yet."
+    },
+    {
+      "key": "outreach.enrolDialog.nothingIsSentUntilYou",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "Nothing is sent until you press Start."
+    },
+    {
+      "key": "outreach.enrolDialog.openerRedraftedToast",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "toast",
+      "text": "Opener redrafted."
+    },
+    {
+      "key": "outreach.enrolDialog.reviewingOfEditsAreKept",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "Reviewing {position} of {chosenCount}. Edits are kept for this person only."
+    },
+    {
+      "key": "outreach.enrolDialog.thatIsOutsideThisSequences",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "That is outside this sequence's sending schedule ({scheduleLabel}). The first emails still go then; follow-ups keep to the schedule."
+    },
+    {
+      "key": "outreach.enrolDialog.theFirstGoesAtOnce",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "The first goes at once and the rest a few minutes apart, whatever the hour"
+    },
+    {
+      "key": "outreach.enrolDialog.thisSequencesFirstEmailHas",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "This sequence's first email has no opener."
+    },
+    {
+      "key": "outreach.enrolDialog.toAddSkipped",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "{chosenCount} to add · {skippedCount} skipped"
+    },
+    {
+      "key": "outreach.enrolDialog.upToDaysAheadTime",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "description",
+      "text": "Up to {startHorizonDays} days ahead, {city} time"
+    },
+    {
+      "key": "outreach.enrolDialog.yourSignaturesCouldNotBe",
+      "page": "Outreach",
+      "area": "Enrol dialog",
+      "kind": "error",
+      "text": "Your signatures could not be read, so every email of this sequence goes without one."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.couldntCopyTheQuestionsToast",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "toast",
+      "text": "Couldn't copy the questions."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.couldntPrepareTheQuestionsJust",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "error",
+      "text": "Couldn't prepare the questions just now."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.factsMissingFromSRecord",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "description",
+      "text": "Facts missing from {firstName}'s record. The call is the chance to fill them."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.howMatchesTheBriefCompetencies",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "description",
+      "text": "How {firstName} matches the brief. Competencies the notes don't show yet come first."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.pointsInSCareerWorth",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "description",
+      "text": "Points in {firstName}'s career worth a closer look."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.preparingQuestionsForThisTakes",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "description",
+      "text": "Preparing questions for {firstName}. This takes a few seconds."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.questionsCopiedToast",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "toast",
+      "text": "Questions copied."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.questionsForSavedToast",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "toast",
+      "text": "Questions for {firstName} saved."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.theQuestionsYouTickedReworded",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "dialog",
+      "text": "The questions you ticked, reworded or added since the last save are lost."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.theRecordHoldsEveryFact",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "description",
+      "text": "The record holds every fact a call usually fills."
+    },
+    {
+      "key": "outreach.interviewPlanDialog.tickWhatYoullAskClick",
+      "page": "Outreach",
+      "area": "Interview plan dialog",
+      "kind": "description",
+      "text": "Tick what you'll ask. Click a question to reword it."
+    },
+    {
+      "key": "outreach.mailboxCallbackPage.connectingYouCanCloseThis",
+      "page": "Outreach",
+      "area": "Mailbox callback page",
+      "kind": "description",
+      "text": "Connecting… you can close this window."
+    },
+    {
+      "key": "outreach.mailboxChip.mailboxDisconnectedToast",
+      "page": "Outreach",
+      "area": "Mailbox chip",
+      "kind": "toast",
+      "text": "Mailbox disconnected."
+    },
+    {
+      "key": "outreach.mailboxChip.ofSentTodayRepliesLand",
+      "page": "Outreach",
+      "area": "Mailbox chip",
+      "kind": "description",
+      "text": "{sentToday} of {dailyCap} sent today. Replies land in your own inbox."
+    },
+    {
+      "key": "outreach.mailboxChip.testEmailSentCheckYourToast",
+      "page": "Outreach",
+      "area": "Mailbox chip",
+      "kind": "toast",
+      "text": "Test email sent. Check your inbox."
+    },
+    {
+      "key": "outreach.mailboxChip.withdrewAccessReconnectToSend",
+      "page": "Outreach",
+      "area": "Mailbox chip",
+      "kind": "description",
+      "text": "{providerLabel} withdrew access. Reconnect to send again."
+    },
+    {
+      "key": "outreach.mailboxChip.youCanReconnectLaterBut",
+      "page": "Outreach",
+      "area": "Mailbox chip",
+      "kind": "dialog",
+      "text": "You can reconnect later, but sequences that stop don’t restart."
+    },
+    {
+      "key": "outreach.mailboxSetupCard.sendFromYourOwnEmail",
+      "page": "Outreach",
+      "area": "Mailbox setup card",
+      "kind": "empty-state",
+      "text": "Send from your own email. Replies show up here."
+    },
+    {
+      "key": "outreach.mailboxSetupCard.uncavaOnlyReadsThreadsIt",
+      "page": "Outreach",
+      "area": "Mailbox setup card",
+      "kind": "empty-state",
+      "text": "Uncava only reads threads it starts, and only keeps meetings with people you’ve mapped."
+    },
+    {
+      "key": "outreach.meetingsSection.callWithCancelledTheyveBeenToast",
+      "page": "Outreach",
+      "area": "Meetings section",
+      "kind": "toast",
+      "text": "Call with {firstName} cancelled. They've been told."
+    },
+    {
+      "key": "outreach.meetingsSection.comesOffYourCalendarAnd",
+      "page": "Outreach",
+      "area": "Meetings section",
+      "kind": "dialog",
+      "text": "{meetingWhen} comes off your calendar, and {firstName} is told the call is cancelled. Their status stays where it is."
+    },
+    {
+      "key": "outreach.meetingsSection.fromYourTeamsConnectedCalendars",
+      "page": "Outreach",
+      "area": "Meetings section",
+      "kind": "description",
+      "text": "From your team's connected calendars. Only meetings with {firstName}'s addresses are kept, never the rest of anyone's calendar."
+    },
+    {
+      "key": "outreach.meetingsSection.meetingsCouldntBeLoaded",
+      "page": "Outreach",
+      "area": "Meetings section",
+      "kind": "error",
+      "text": "Meetings couldn’t be loaded."
+    },
+    {
+      "key": "outreach.meetingsSection.meetingsListCouldntBeLoaded",
+      "page": "Outreach",
+      "area": "Meetings section",
+      "kind": "error",
+      "text": "Meetings couldn't be loaded."
+    },
+    {
+      "key": "outreach.meetingsSection.noMeetingsWithOnYour",
+      "page": "Outreach",
+      "area": "Meetings section",
+      "kind": "empty-state",
+      "text": "No meetings with {firstName} on your team's calendars yet."
+    },
+    {
+      "key": "outreach.newEmailButton.moreKeepTypingToNarrow",
+      "page": "Outreach",
+      "area": "New email button",
+      "kind": "description",
+      "text": "{moreCount} more. Keep typing to narrow."
+    },
+    {
+      "key": "outreach.newEmailButton.nobodyOnThisPositionYet",
+      "page": "Outreach",
+      "area": "New email button",
+      "kind": "description",
+      "text": "Nobody on this position yet."
+    },
+    {
+      "key": "outreach.newEmailButton.noOneOnThisPosition",
+      "page": "Outreach",
+      "area": "New email button",
+      "kind": "description",
+      "text": "No one on this position matches."
+    },
+    {
+      "key": "outreach.newEmailButton.typeToFindAnyoneOf",
+      "page": "Outreach",
+      "area": "New email button",
+      "kind": "description",
+      "text": "Type to find anyone of the {everyoneCount} on this position."
+    },
+    {
+      "key": "outreach.outreachPage.askUncavaSupportToTurn",
+      "page": "Outreach",
+      "area": "Outreach page",
+      "kind": "empty-state",
+      "text": "Ask Uncava support to turn it on."
+    },
+    {
+      "key": "outreach.outreachPage.conversationsYouStartShowUp",
+      "page": "Outreach",
+      "area": "Outreach page",
+      "kind": "empty-state",
+      "text": "Conversations you start show up here."
+    },
+    {
+      "key": "outreach.outreachPage.noConversationsYetTitle",
+      "page": "Outreach",
+      "area": "Outreach page",
+      "kind": "empty-state",
+      "text": "No conversations yet"
+    },
+    {
+      "key": "outreach.outreachPage.noOneMatchesTitle",
+      "page": "Outreach",
+      "area": "Outreach page",
+      "kind": "empty-state",
+      "text": "No one matches “{query}”"
+    },
+    {
+      "key": "outreach.outreachPage.nothingOfYoursYetTitle",
+      "page": "Outreach",
+      "area": "Outreach page",
+      "kind": "empty-state",
+      "text": "Nothing of yours yet"
+    },
+    {
+      "key": "outreach.outreachPage.outreachEmailIsOffTitle",
+      "page": "Outreach",
+      "area": "Outreach page",
+      "kind": "empty-state",
+      "text": "Outreach email is off for your workspace"
+    },
+    {
+      "key": "outreach.outreachPage.tryANameOrAn",
+      "page": "Outreach",
+      "area": "Outreach page",
+      "kind": "empty-state",
+      "text": "Try a name or an email."
+    },
+    {
+      "key": "outreach.outreachPage.writeToSomeoneWithNew",
+      "page": "Outreach",
+      "area": "Outreach page",
+      "kind": "empty-state",
+      "text": "Write to someone with New email, or add people to a sequence from In universe or the Pipeline."
+    },
+    {
+      "key": "outreach.outreachSection.followUpInTheSame",
+      "page": "Outreach",
+      "area": "Outreach section",
+      "kind": "description",
+      "text": "Follow-up in the same thread"
+    },
+    {
+      "key": "outreach.outreachSection.recordWhereTheyStand",
+      "page": "Outreach",
+      "area": "Outreach section",
+      "kind": "description",
+      "text": "Record where they stand."
+    },
+    {
+      "key": "outreach.pendingContactTray.loggedAsWrongNumber",
+      "page": "Outreach",
+      "area": "Pending contact tray",
+      "kind": "description",
+      "text": "Logged as Wrong number."
+    },
+    {
+      "key": "outreach.peopleInOutreach.nobodyHere",
+      "page": "Outreach",
+      "area": "People in outreach",
+      "kind": "description",
+      "text": "Nobody here."
+    },
+    {
+      "key": "outreach.peopleInOutreach.someoneNoLongerOnThis",
+      "page": "Outreach",
+      "area": "People in outreach",
+      "kind": "description",
+      "text": "Someone no longer on this position"
+    },
+    {
+      "key": "outreach.privacyFooterPreview.addedToEveryEmail",
+      "page": "Outreach",
+      "area": "Privacy footer preview",
+      "kind": "description",
+      "text": "Added to every email. It can't be removed."
+    },
+    {
+      "key": "outreach.privacyFooterPreview.yourFirmsPrivacyFooterIsAdded",
+      "page": "Outreach",
+      "area": "Privacy footer preview",
+      "kind": "description",
+      "text": "Your firm's privacy footer and a link to stop emails are added when it's sent."
+    },
+    {
+      "key": "outreach.replyComposer.chooseADayAndA",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "error",
+      "text": "Choose a day and a time"
+    },
+    {
+      "key": "outreach.replyComposer.connectYourMailboxToWrite",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "description",
+      "text": "Connect your mailbox to write from here. Emails go from your own address."
+    },
+    {
+      "key": "outreach.replyComposer.everyStepOfThisSequenceToast",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "toast",
+      "text": "Every step of this sequence has gone."
+    },
+    {
+      "key": "outreach.replyComposer.fillInOrRemoveOneVariable",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "error",
+      "text": "Fill in or remove 1 variable to send: {problems}."
+    },
+    {
+      "key": "outreach.replyComposer.fillInOrRemoveVariables",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "error",
+      "text": "Fill in or remove {count} variables to send: {problems}."
+    },
+    {
+      "key": "outreach.replyComposer.goesToWithinAMinuteToast",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "toast",
+      "text": "Goes to {firstName} within a minute."
+    },
+    {
+      "key": "outreach.replyComposer.hasNothingOnFileFor",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "error",
+      "text": "{labels} has nothing on file for {firstName}: click it to type one for this email, or remove it."
+    },
+    {
+      "key": "outreach.replyComposer.isMarkedDoNotContact",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "description",
+      "text": "{firstName} is marked do not contact."
+    },
+    {
+      "key": "outreach.replyComposer.noEmailAddressOnFile",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "description",
+      "text": "No email address on file for {firstName}. Add one in the candidate record."
+    },
+    {
+      "key": "outreach.replyComposer.outreachEmailIsntSwitchedOn",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "description",
+      "text": "Outreach email isn't switched on for your workspace."
+    },
+    {
+      "key": "outreach.replyComposer.pickATimeStillAhead",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "error",
+      "text": "Pick a time still ahead"
+    },
+    {
+      "key": "outreach.replyComposer.pickATimeWithinThe",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "error",
+      "text": "Pick a time within the next 60 days"
+    },
+    {
+      "key": "outreach.replyComposer.scheduledForToast",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "toast",
+      "text": "Scheduled for {whenLabel}."
+    },
+    {
+      "key": "outreach.replyComposer.thisPositionIsArchivedRestore",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "description",
+      "text": "This position is archived. Restore it to write from here."
+    },
+    {
+      "key": "outreach.replyComposer.tooLongToSendShorten",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "error",
+      "text": "Too long to send. Shorten it to {bodyMaxLength} characters."
+    },
+    {
+      "key": "outreach.replyComposer.variablesHaveNothingOnFile",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "error",
+      "text": "{blanksCount} variables have nothing on file for {firstName}: {labels}. Click one to type it for this email, or remove it."
+    },
+    {
+      "key": "outreach.replyComposer.yourMailboxCouldntBeRead",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "error",
+      "text": "Your mailbox couldn't be read just now."
+    },
+    {
+      "key": "outreach.replyComposer.yourMailboxNeedsReconnectingBefore",
+      "page": "Outreach",
+      "area": "Reply composer",
+      "kind": "description",
+      "text": "Your mailbox needs reconnecting before anything more can go from it."
+    },
+    {
+      "key": "outreach.sequenceCards.writeOneThenAddPeople",
+      "page": "Outreach",
+      "area": "Sequence cards",
+      "kind": "empty-state",
+      "text": "Write one, then add people to it from In universe, Shortlisted or a conversation."
+    },
+    {
+      "key": "outreach.sequenceCards.writeOneThenAddPeopleTo",
+      "page": "Outreach",
+      "area": "Sequence cards",
+      "kind": "empty-state",
+      "text": "Write one, then add people to it from In universe or a conversation."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.aFollowUpsTimeIs",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "error",
+      "text": "A follow-up's time is outside these hours. Change its time or the hours."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.chooseAtLeastOneDay",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "error",
+      "text": "Choose at least one day to send on."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.eachMailboxSendsUpTo",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "description",
+      "text": "Each mailbox sends up to its daily cap. Anything over waits for the next window."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.goesForGoodASequence",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "dialog",
+      "text": "{name} goes for good. A sequence anyone has been put on stays, since it is the record of their approach."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.peopleAreOnThisSequence",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "description",
+      "text": "People are on this sequence, so its steps are fixed. Their wording and timing can still change."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.replaceThisStepsTextWith",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "description",
+      "text": "Replace this step's text with “{name}”?"
+    },
+    {
+      "key": "outreach.sequenceEditorPage.savesThisStepsSubjectAnd",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "description",
+      "text": "Saves this step's subject and words, variables kept, as one of your email templates. It is a copy: editing the template later changes no step."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.savesThisStepsWordsVariables",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "description",
+      "text": "Saves this step's words, variables kept, as one of your email templates. It is a copy: editing the template later changes no step."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.sendingHasToStopAfter",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "error",
+      "text": "Sending has to stop after it starts."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.sequenceDeletedToast",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "toast",
+      "text": "Sequence deleted."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.sequenceSavedPeopleAlreadyInToast",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "toast",
+      "text": "Sequence saved. People already in it get the new wording from their next step."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.sequenceSavedToast",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "toast",
+      "text": "Sequence saved."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.stepNowReadsSaveTheToast",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "toast",
+      "text": "Step {step} now reads “{name}”. Save the sequence to keep it."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.theHighlightedOpenerIsDrafted",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "description",
+      "text": "The highlighted opener is drafted by AI for each person from their profile and this brief's role. It never names the {unitLower} or any figure. You read and can rewrite every opener before the first email goes."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.theyReplyTheyBookA",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "description",
+      "text": "They reply, they book a call through your booking link (they also move to Engaged), an email bounces, they are marked do not contact, they leave this position, or their status takes them out of process."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.threeEmailsCatchNearlyEvery",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "description",
+      "text": "Three emails catch nearly every reply a sequence will get."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.yourChangesToThisSequence",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "dialog",
+      "text": "Your changes to this sequence haven't been saved. If you leave now, they will be lost."
+    },
+    {
+      "key": "outreach.sequenceEditorPage.yourDefaultSignatureAsAdd",
+      "page": "Outreach",
+      "area": "Sequence editor page",
+      "kind": "description",
+      "text": "Your default signature, as Add to sequence adds it. You can choose another when you start."
+    },
+    {
+      "key": "outreach.sequencesPage.aFirstEmailAndUp",
+      "page": "Outreach",
+      "area": "Sequences page",
+      "kind": "description",
+      "text": "A first email and up to two follow-ups in the same thread. A sequence stops the moment someone replies."
+    },
+    {
+      "key": "outreach.stopRunDialog.remainingEmailsWontBeSent",
+      "page": "Outreach",
+      "area": "Stop run dialog",
+      "kind": "dialog",
+      "text": "Remaining emails won't be sent. This can't be resumed."
+    },
+    {
+      "key": "outreach.suggestionRow.cantBeAppliedAnyMore",
+      "page": "Outreach",
+      "area": "Suggestion row",
+      "kind": "description",
+      "text": "Can't be applied any more: the Open to relocate tag was renamed or retired."
+    },
+    {
+      "key": "outreach.suggestionRow.cantBeAppliedAnyMoreThe",
+      "page": "Outreach",
+      "area": "Suggestion row",
+      "kind": "description",
+      "text": "Can't be applied any more: the package on file is in another currency. Edit it on the Compensation section."
+    },
+    {
+      "key": "outreach.transcriptSheet.noLineMatches",
+      "page": "Outreach",
+      "area": "Transcript sheet",
+      "kind": "dialog",
+      "text": "No line matches."
+    },
+    {
+      "key": "outreach.transcriptSheet.nothingWasHeardOnThis",
+      "page": "Outreach",
+      "area": "Transcript sheet",
+      "kind": "dialog",
+      "text": "Nothing was heard on this call."
+    },
+    {
+      "key": "outreach.transcriptSheet.onlyYourTeamCanRead",
+      "page": "Outreach",
+      "area": "Transcript sheet",
+      "kind": "dialog",
+      "text": "Only your team can read this. Speakers are named as they joined the call."
+    },
+    {
+      "key": "outreach.transcriptSheet.theTranscriptCouldntBeLoaded",
+      "page": "Outreach",
+      "area": "Transcript sheet",
+      "kind": "error",
+      "text": "The transcript couldn't be loaded."
+    },
+    {
+      "key": "outreach.useMailboxConnect.mailboxConnectedToast",
+      "page": "Outreach",
+      "area": "Use mailbox connect",
+      "kind": "toast",
+      "text": "Mailbox connected."
+    },
+    {
+      "key": "outreach.useNotetakerActions.notetakerRemovedNothingMoreIsToast",
+      "page": "Outreach",
+      "area": "Use notetaker actions",
+      "kind": "toast",
+      "text": "Notetaker removed. Nothing more is recorded."
+    },
+    {
+      "key": "outreach.useNotetakerActions.theNotetakerIsJoiningThe",
+      "page": "Outreach",
+      "area": "Use notetaker actions",
+      "kind": "toast",
+      "text": "The Notetaker is joining the call with {firstName}, and the live copilot will follow it. Let it in if it waits in the lobby."
+    },
+    {
+      "key": "outreach.useNotetakerActions.theNotetakerIsJoiningTheCall",
+      "page": "Outreach",
+      "area": "Use notetaker actions",
+      "kind": "toast",
+      "text": "The Notetaker is joining the call with {firstName}. Let it in if it waits in the lobby."
+    },
+    {
+      "key": "outreach.useNotetakerActions.theNotetakerIsJoiningTheToast",
+      "page": "Outreach",
+      "area": "Use notetaker actions",
+      "kind": "toast",
+      "text": "The Notetaker is joining the call with {firstName} now. Let it in if it waits in the lobby."
+    },
+    {
+      "key": "outreach.useNotetakerActions.theNotetakerIsLeavingTheToast",
+      "page": "Outreach",
+      "area": "Use notetaker actions",
+      "kind": "toast",
+      "text": "The Notetaker is leaving the call. The notes land on {firstName}'s Notes tab in a minute or two."
+    },
+    {
+      "key": "outreach.useNotetakerActions.theNotetakerWillJoinThe",
+      "page": "Outreach",
+      "area": "Use notetaker actions",
+      "kind": "toast",
+      "text": "The Notetaker will join the call with {firstName} at its start, and the live copilot will follow it for you."
+    },
+    {
+      "key": "outreach.useNotetakerActions.theNotetakerWillJoinTheCall",
+      "page": "Outreach",
+      "area": "Use notetaker actions",
+      "kind": "toast",
+      "text": "The Notetaker will join the call with {firstName} at its start and file its notes afterwards."
+    },
+    {
+      "key": "outreach.useStopRun.sequenceStoppedToast",
+      "page": "Outreach",
+      "area": "Use stop run",
+      "kind": "toast",
+      "text": "Sequence stopped."
+    },
+    {
+      "key": "outreach.useStopRun.stoppedNothingMoreGoesToToast",
+      "page": "Outreach",
+      "area": "Use stop run",
+      "kind": "toast",
+      "text": "Stopped. Nothing more goes to {fullName}."
+    },
+    {
+      "key": "outreach.variableChipPopover.madeForYouWhenIt",
+      "page": "Outreach",
+      "area": "Variable chip popover",
+      "kind": "description",
+      "text": "Made for you when it is sent."
+    },
+    {
+      "key": "outreach.variableChipPopover.nothingOnFileForThe",
+      "page": "Outreach",
+      "area": "Variable chip popover",
+      "kind": "description",
+      "text": "Nothing on file for {forWhom}: the fallback stands in."
+    },
+    {
+      "key": "outreach.variableChipPopover.nothingOnFileForType",
+      "page": "Outreach",
+      "area": "Variable chip popover",
+      "kind": "description",
+      "text": "Nothing on file for {forWhom}. Type it for this email, or remove it."
+    },
+    {
+      "key": "outreach.variableChipPopover.saveAsTemplateKeepsIt",
+      "page": "Outreach",
+      "area": "Variable chip popover",
+      "kind": "description",
+      "text": "Save as template keeps it a variable, so it fills in for whoever you write to next."
+    },
+    {
+      "key": "outreach.variableMenu.noVariableMatches",
+      "page": "Outreach",
+      "area": "Variable menu",
+      "kind": "description",
+      "text": "No variable matches “{query}”."
+    },
+    {
+      "key": "outreach.weekGrid.aCallRunsMinTo",
+      "page": "Outreach",
+      "area": "Week grid",
+      "kind": "error",
+      "text": "A call runs {minMinutes} min to {maxHours} hr."
+    },
+    {
+      "key": "outreach.weekGrid.pickTimesOnAFive",
+      "page": "Outreach",
+      "area": "Week grid",
+      "kind": "error",
+      "text": "Pick times on a five-minute mark."
+    },
+    {
+      "key": "outreach.weekGrid.thatsFurtherAheadThanCalls",
+      "page": "Outreach",
+      "area": "Week grid",
+      "kind": "error",
+      "text": "That's further ahead than calls can be booked."
+    },
+    {
+      "key": "outreach.weekGrid.thatTimeHasPassedPick",
+      "page": "Outreach",
+      "area": "Week grid",
+      "kind": "error",
+      "text": "That time has passed. Pick a later one."
+    },
+    {
+      "key": "outreach.weekGrid.yourCalendarIsBusyThen",
+      "page": "Outreach",
+      "area": "Week grid",
+      "kind": "error",
+      "text": "Your calendar is busy then."
+    },
+    {
+      "key": "outreach.zoomConnectControl.zoomConnectedToast",
+      "page": "Outreach",
+      "area": "Zoom connect control",
+      "kind": "toast",
+      "text": "Zoom connected."
+    },
+    {
+      "key": "outreach.zoomConnectControl.zoomDisconnectedToast",
+      "page": "Outreach",
+      "area": "Zoom connect control",
+      "kind": "toast",
+      "text": "Zoom disconnected."
+    },
+    {
+      "key": "outreach.zoomConnectControl.zoomNeedsReconnecting",
+      "page": "Outreach",
+      "area": "Zoom connect control",
+      "kind": "description",
+      "text": "Zoom needs reconnecting."
     },
     {
       "key": "platform.wording.cannotPublish",

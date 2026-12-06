@@ -1,6 +1,7 @@
 import type { DraftField } from "../api/types";
 import { chipOf } from "../lib/reportDraft";
 import { SourceChip } from "./SourceChip";
+import { confidentialReportsWording } from "../wording";
 
 /** The values two sources disagree on, as radio cards; a pick settles the value and the input takes their place. */
 export function DisputedValueChoices({
@@ -17,7 +18,9 @@ export function DisputedValueChoices({
 }) {
   return (
     <div id={id} role="radiogroup" aria-label={`${label}: the sources disagree`} className="grid gap-1.5">
-      <span className="text-meta text-u-text3">The sources disagree. Pick the one the report should say:</span>
+      <span className="text-meta text-u-text3">
+        {confidentialReportsWording.text("disputedValueChoices.theSourcesDisagreePickThe")}
+      </span>
       {field.alternatives.map((choice, index) => (
         <button
           key={`${choice.source}-${index}`}

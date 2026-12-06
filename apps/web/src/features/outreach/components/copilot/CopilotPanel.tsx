@@ -19,6 +19,7 @@ import {
 } from "../../lib/copilotWords";
 import { useCopilot } from "../../lib/useCopilot";
 import { type CopilotView as CopilotTab, useCopilotView } from "../../lib/copilotView";
+import { outreachWording } from "../../wording";
 
 /** How long the ended view stays up in a window of its own before it closes itself. */
 const CLOSE_AFTER_END_MS = 60_000;
@@ -169,7 +170,7 @@ export function CopilotPanel({
               <MenuItem
                 icon={ICONS.ban}
                 tone="danger"
-                hint="Stops the live reading for everyone. The recording continues."
+                hint={outreachWording.text("copilotPanel.stopsTheLiveReadingFor")}
                 onSelect={() => {
                   menuState.close();
                   setConfirmingStop(true);
@@ -273,7 +274,7 @@ export function CopilotPanel({
                 lines={lines}
                 speaking={copilot.speaking}
                 faceOf={faceOf}
-                empty={isCallOn(copilot) ? "The transcript appears here as people speak." : LINES_GONE}
+                empty={isCallOn(copilot) ? outreachWording.text("copilotPanel.theTranscriptAppearsHereAs") : LINES_GONE}
               />
             )}
           </>
@@ -305,10 +306,7 @@ export function CopilotPanel({
             <h2 id="copilot-stop-title" className="text-body font-semibold">
               Stop the copilot for this call?
             </h2>
-            <p className="text-note text-u-text2">
-              The live reading stops for everyone watching. Coverage stays as it is now. The Notetaker keeps recording
-              and the notes are still filed after the call.
-            </p>
+            <p className="text-note text-u-text2">{outreachWording.text("copilotPanel.theLiveReadingStopsFor")}</p>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" size="xs" onClick={() => setConfirmingStop(false)}>
                 Keep it on
@@ -344,14 +342,12 @@ function LiveTab({
   return (
     <>
       {isWaitingToJoin(copilot) && (
-        <p className="text-note text-u-text3">
-          Waiting for the Notetaker to be let into the call. Coverage below starts from what is on file.
-        </p>
+        <p className="text-note text-u-text3">{outreachWording.text("copilotPanel.waitingForTheNotetakerTo")}</p>
       )}
       <div className="flex flex-col gap-2">
         <span className="type-label text-u-text3">Competencies</span>
         {copilot.coverage.length === 0 ? (
-          <p className="text-note text-u-text3">The brief has no competencies yet.</p>
+          <p className="text-note text-u-text3">{outreachWording.text("copilotPanel.theBriefHasNoCompetencies")}</p>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {copilot.coverage.map((line) => (
@@ -422,7 +418,7 @@ function LiveTab({
           lines={copilot.speaking.length > 0 ? [] : lines.slice(-1)}
           speaking={copilot.speaking.slice(-1)}
           faceOf={faceOf}
-          empty={isCallOn(copilot) ? "Nobody has spoken yet." : LINES_GONE}
+          empty={isCallOn(copilot) ? outreachWording.text("copilotPanel.nobodyHasSpokenYet") : LINES_GONE}
         />
       </div>
     </>
@@ -440,9 +436,7 @@ function PlanTab({
 }) {
   if (copilot.plan.length === 0) {
     return (
-      <p className="text-note text-u-text3">
-        No questions were prepared for this call. Prepare questions from the call's row before the next one.
-      </p>
+      <p className="text-note text-u-text3">{outreachWording.text("copilotPanel.noQuestionsWerePreparedFor")}</p>
     );
   }
   const sections = [
@@ -799,11 +793,13 @@ function useExecutivePhoto(projectId: string, candidateId: string): string | nul
 function footerLineOf(copilot: Copilot | null): string {
   if (!copilot) return "Connecting…";
   if (!isCallOn(copilot)) {
-    if (!hasRecorded(copilot)) return "Notetaker left · nothing recorded";
-    return copilot.status === "DONE" ? "Call ended · notes filed" : "Call ended · notes on the way";
+    if (!hasRecorded(copilot)) return outreachWording.text("copilotPanel.notetakerLeftNothingRecorded");
+    return copilot.status === "DONE"
+      ? outreachWording.text("copilotPanel.callEndedNotesFiled")
+      : outreachWording.text("copilotPanel.callEndedNotesOnThe");
   }
-  if (copilot.liveStatus === "STOPPED") return "Copilot stopped · recording continues";
-  if (isWaitingToJoin(copilot)) return "Waiting to be let in…";
+  if (copilot.liveStatus === "STOPPED") return outreachWording.text("copilotPanel.copilotStoppedRecordingContinues");
+  if (isWaitingToJoin(copilot)) return outreachWording.text("copilotPanel.waitingToBeLetIn");
   return "Listening";
 }
 

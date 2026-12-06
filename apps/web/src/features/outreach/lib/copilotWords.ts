@@ -1,4 +1,5 @@
 import type { Copilot, CoverageState, RecordGap } from "../api/notetakerApi";
+import { outreachWording } from "../wording";
 
 /** What each of the record's gaps is called on the copilot's checklist and in the plan. */
 export const GAP_LABEL: Record<RecordGap, string> = {
@@ -33,18 +34,20 @@ export function copilotNoticeOf(copilot: Copilot): string | null {
   // Every copilot call ends with its feed stopped: once the call is over, the ended view speaks instead.
   if (!isCallOn(copilot)) return null;
   if (copilot.liveStatus === "STOPPED") {
-    return `Copilot stopped by ${copilot.stoppedByName ?? "a teammate"}. The recording continues and notes are filed after the call.`;
+    return copilot.stoppedByName != null
+      ? outreachWording.text("copilotWords.copilotStoppedByTheRecording", { stoppedByName: copilot.stoppedByName })
+      : outreachWording.text("copilotWords.copilotStoppedByATeammate");
   }
   if (copilot.liveStatus === "FEED_STOPPED") {
-    return "Live transcript stopped. Notes will still be filed if the recording continues.";
+    return outreachWording.text("copilotWords.liveTranscriptStoppedNotesWill");
   }
   switch (copilot.coach) {
     case "PAUSED":
-      return "Coverage paused. Retrying when more is said.";
+      return outreachWording.text("copilotWords.coveragePausedRetryingWhenMore");
     case "GUARDED":
-      return "Something said reads like an instruction to the AI, so it was skipped.";
+      return outreachWording.text("copilotWords.somethingSaidReadsLikeAn");
     case "CAPPED":
-      return "Coverage stopped for this call: it reached its limit.";
+      return outreachWording.text("copilotWords.coverageStoppedForThisCall");
     default:
       return null;
   }

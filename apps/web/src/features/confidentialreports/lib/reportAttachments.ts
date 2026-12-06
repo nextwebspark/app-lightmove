@@ -1,5 +1,6 @@
 import { countOf } from "../../../lib/format";
 import type { PersonDocument, PersonDocumentCategory } from "../../candidates/api/types";
+import { confidentialReportsWording } from "../wording";
 
 /** The server's own cap on what one report's PDF carries. */
 export const MOST_ATTACHMENTS = 10;
@@ -49,13 +50,21 @@ export function moved(ids: readonly string[], from: number, to: number): string[
 export function howAttachedOf(document: PersonDocument): string {
   const latest = document.versions[0];
   const version = `v${latest.versionNo}`;
-  if (latest.contentType === "application/pdf") return `${version} · its own pages`;
-  if (latest.contentType.startsWith("image/")) return `${version} · the image on its own page`;
-  return `${version} · its own layout, converted`;
+  if (latest.contentType === "application/pdf") {
+    return confidentialReportsWording.text("reportAttachments.itsOwnPages", {
+      version,
+    });
+  }
+  if (latest.contentType.startsWith("image/")) {
+    return confidentialReportsWording.text("reportAttachments.theImageOnItsOwn", {
+      version,
+    });
+  }
+  return confidentialReportsWording.text("reportAttachments.itsOwnLayoutConverted", { version });
 }
 
 export function attachLineOf(count: number): string {
   return count > 0
-    ? `${countOf(count, "document")} added after the report, in this order`
-    : "Nothing attached — the PDF is the report alone";
+    ? confidentialReportsWording.text("reportAttachments.addedAfterTheReportIn", { count: countOf(count, "document") })
+    : confidentialReportsWording.text("reportAttachments.nothingAttachedThePdfIs");
 }

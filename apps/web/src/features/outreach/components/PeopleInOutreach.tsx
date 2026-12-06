@@ -17,6 +17,7 @@ import {
 } from "../lib/runVocabulary";
 import { useStopRun } from "../lib/useStopRun";
 import { StopRunDialog } from "./StopRunDialog";
+import { outreachWording } from "../wording";
 
 const ROW_GRID =
   "grid grid-cols-[minmax(240px,2.2fr)_minmax(150px,1.3fr)_110px_minmax(140px,1fr)_minmax(170px,1.3fr)_56px_90px] items-center gap-3";
@@ -107,7 +108,9 @@ export function PeopleInOutreach({
                 <span role="columnheader" aria-label="Actions" />
               </div>
               {shown.length === 0 ? (
-                <p className="px-3.5 py-4 text-[13px] text-u-text3">Nobody here.</p>
+                <p className="px-3.5 py-4 text-[13px] text-u-text3">
+                  {outreachWording.text("peopleInOutreach.nobodyHere")}
+                </p>
               ) : (
                 shown.map((run) => (
                   <RunRow
@@ -179,7 +182,7 @@ function RunRow({
 }) {
   const candidateId = run.candidateId;
   const needsStatus = run.status === "REPLIED" && run.candidateStatus === "contacted" && candidateId !== null;
-  const name = run.fullName ?? "Someone no longer on this position";
+  const name = run.fullName ?? outreachWording.text("peopleInOutreach.someoneNoLongerOnThis");
   const sub = [run.title, run.companyName].filter(Boolean).join(" · ");
   const state = RUN_STATES[run.status];
 
