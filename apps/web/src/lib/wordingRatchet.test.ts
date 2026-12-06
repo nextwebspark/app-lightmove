@@ -7,11 +7,11 @@ import baseline from "./wordingRatchet.baseline.json";
  * it belongs in a wording module. No screen may gain such a sentence; counts only go down. Rewrite the baseline with
  *   UPDATE_WORDING_BASELINE=1 npx vitest run src/lib/wordingRatchet.test.ts
  */
-const sources = import.meta.glob<string>(["../**/*.tsx", "!../**/*.test.tsx", "!../components/ui/**", "!../test/**"], {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
+// Hooks and helpers too: a toast is as often raised in a .ts file. Wording modules are where the text belongs.
+const sources = import.meta.glob<string>(
+  ["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}", "!../components/ui/**", "!../test/**", "!../**/wording.ts", "!./errorCodes.ts", "!./wording/**"],
+  { query: "?raw", import: "default", eager: true },
+);
 
 /** Four words or more, or a whole sentence; a string must also start as prose does, so class lists are not counted. */
 function isSentence(text: string, fromJsx: boolean): boolean {
@@ -31,7 +31,7 @@ function inAttributeOutOfScope(node: ts.Node): boolean {
 }
 
 function sentencesIn(path: string, source: string): number {
-  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   let count = 0;
   const visit = (node: ts.Node) => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;

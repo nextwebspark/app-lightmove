@@ -2,6 +2,7 @@ import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, Modal, useToast } from "../../../components/ui";
 import { copyText } from "../../../lib/clipboard";
 import { saveBlob } from "../../../lib/saveBlob";
+import { settingsWording } from "../wording";
 
 /**
  * The one time a set of recovery codes is shown: only their hashes are kept. Only its own button closes it, so a stray
@@ -12,7 +13,9 @@ export function RecoveryCodesModal({ codes, onDone }: { codes: string[]; onDone:
   const asText = codes.join("\n");
 
   const handleCopy = async () => {
-    toast((await copyText(asText)) ? "Recovery codes copied" : "Couldn't copy — select them and copy them yourself");
+    toast((await copyText(asText))
+      ? settingsWording.text("recoveryCodesModal.recoveryCodesCopiedToast")
+      : settingsWording.text("recoveryCodesModal.couldntCopySelectThemAndToast"));
   };
 
   const handleDownload = () =>
@@ -30,9 +33,7 @@ export function RecoveryCodesModal({ codes, onDone }: { codes: string[]; onDone:
       className="md:w-[480px]"
       footer={<Button onClick={onDone}>I've saved them</Button>}
     >
-      <p className="mb-4 text-body text-u-text2">
-        If you lose your phone, sign in with one of these instead of a code. Each works once.
-      </p>
+      <p className="mb-4 text-body text-u-text2">{settingsWording.text("recoveryCodesModal.ifYouLoseYourPhone")}</p>
       <ul
         aria-label="Recovery codes"
         className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-u-control border border-u-border-strong bg-u-raised px-4 py-3 font-mono text-body font-medium text-u-text"

@@ -1,13 +1,16 @@
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, Modal, useToast } from "../../../components/ui";
 import { copyText } from "../../../lib/clipboard";
+import { settingsWording } from "../wording";
 
 /** The one time a key's secret is shown; only its own button closes it, so a stray click cannot lose a key unseen. */
 export function RevealApiKeyModal({ name, secret, onDone }: { name: string; secret: string; onDone: () => void }) {
   const toast = useToast();
 
   const handleCopy = async () => {
-    toast((await copyText(secret)) ? "Key copied" : "Couldn't copy — select it and copy it yourself");
+    toast((await copyText(secret))
+      ? settingsWording.text("revealApiKeyModal.keyCopiedToast")
+      : settingsWording.text("revealApiKeyModal.couldntCopySelectItAndToast"));
   };
 
   return (
@@ -19,7 +22,11 @@ export function RevealApiKeyModal({ name, secret, onDone }: { name: string; secr
       className="md:w-[520px]"
       footer={<Button onClick={onDone}>I've copied it</Button>}
     >
-      <p className="mb-4 text-[13px] text-u-text2">{name} is ready. Paste it into the tool that will use it.</p>
+      <p className="mb-4 text-[13px] text-u-text2">
+        {settingsWording.text("revealApiKeyModal.isReadyPasteItInto", {
+          name: name ?? "",
+        })}
+      </p>
       <div className="flex gap-2">
         <code
           aria-label="API key"

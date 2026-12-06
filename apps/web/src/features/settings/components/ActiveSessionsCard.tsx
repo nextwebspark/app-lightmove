@@ -2,6 +2,7 @@ import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Skeleton } from "../../../components/ui";
 import { formatRelativeTime } from "../../../lib/format";
 import type { ActiveSession, DeviceKind } from "../../auth/api/types";
+import { settingsWording } from "../wording";
 
 const DEVICE_ICONS: Record<DeviceKind, string> = {
   DESKTOP: ICONS.laptop,
@@ -52,7 +53,7 @@ export function ActiveSessionsCard({
 
       {isError ? (
         <p role="alert" className="border-t border-u-border pt-3 font-mono text-[11.5px] text-u-offlimits">
-          Your sessions could not be loaded. Reload the page to try again.
+          {settingsWording.text("activeSessionsCard.yourSessionsCouldNotBe")}
         </p>
       ) : isLoading ? (
         <Skeleton className="h-12 w-full bg-u-border-strong" />

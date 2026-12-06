@@ -20,6 +20,7 @@ import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import { NoticeVersionsBlock } from "./NoticeVersionsBlock";
 import { RenewalEmailBlock } from "./RenewalEmailBlock";
 import { CONTACT_LOOKUP_CONFIG_KEY } from "../../contactlookup/api/contactLookupApi";
+import { settingsWording } from "../wording";
 
 type Errors = Partial<Record<"privacyContactEmail" | "noticeUrl" | "renewalDaysBefore", string>>;
 
@@ -62,30 +63,30 @@ function draftOf(saved: CandidatePrivacySettings): CandidatePrivacySettingsChang
 }
 
 function modeHintOf(locked: boolean, required: boolean, mode: CandidatePrivacyMode): string {
-  if (required) return "Your jurisdiction asks for consent. The uses below are what candidates are asked to agree to.";
-  if (locked) return "Save your firm's name, privacy contact and notice link to choose a mode.";
+  if (required) return settingsWording.text("candidatePrivacyCard.yourJurisdictionAsksForConsent");
+  if (locked) return settingsWording.text("candidatePrivacyCard.saveYourFirmsNamePrivacy");
   return mode === "consent"
-    ? "Candidates are told you hold their details, and can be asked to agree to the uses below, one at a time."
-    : "Candidates are told you hold their details. Nobody is asked for consent.";
+    ? settingsWording.text("candidatePrivacyCard.candidatesAreToldAndAsked")
+    : settingsWording.text("candidatePrivacyCard.candidatesAreToldNotAsked");
 }
 
 function renewalHintOf(days: number): string {
-  if (!Number.isInteger(days)) return "Enter 0 to 90 days. 0 never asks again.";
+  if (!Number.isInteger(days)) return settingsWording.text("candidatePrivacyCard.enterToDaysNeverAsks");
   return days === 0
-    ? "Never asked again: consent simply ends on its date."
-    : `The candidate gets one email ${days} days before their consent ends. 0 never asks again.`;
+    ? settingsWording.text("candidatePrivacyCard.neverAskedAgainConsentSimply")
+    : settingsWording.text("candidatePrivacyCard.theCandidateGetsOneEmail", { days });
 }
 
 function errorsOf(draft: CandidatePrivacySettingsChange): Errors {
   const errors: Errors = {};
   if (draft.privacyContactEmail.trim() && !EMAIL.test(draft.privacyContactEmail.trim())) {
-    errors.privacyContactEmail = "Enter an email address";
+    errors.privacyContactEmail = settingsWording.text("candidatePrivacyCard.enterAnEmailAddress");
   }
   if (draft.noticeUrl.trim() && !HTTPS_LINK.test(draft.noticeUrl.trim())) {
-    errors.noticeUrl = "Enter a link starting with https://";
+    errors.noticeUrl = settingsWording.text("candidatePrivacyCard.enterALinkStartingWith");
   }
   if (!Number.isInteger(draft.renewalDaysBefore) || draft.renewalDaysBefore < 0 || draft.renewalDaysBefore > 90) {
-    errors.renewalDaysBefore = "Enter 0 to 90 days";
+    errors.renewalDaysBefore = settingsWording.text("candidatePrivacyCard.enterToDays");
   }
   return errors;
 }
@@ -104,7 +105,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
 
   const register = useMutation({
     mutationFn: () => shareConsentApi.saveConsentRegister(),
-    onSuccess: () => toast.success("Downloading the consent register as a CSV — recorded in the audit log"),
+    onSuccess: () => toast.success(settingsWording.text("candidatePrivacyCard.downloadingTheConsentRegisterAsToast")),
     onError: (error) => toast.error(messageFor(error)),
   });
   const save = useMutation({
@@ -115,7 +116,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
       // The jurisdiction also decides whether contact lookup is held off (#1480).
       void queryClient.invalidateQueries({ queryKey: CONTACT_LOOKUP_CONFIG_KEY });
       setDraft(draftOf(next));
-      toast("Candidate privacy saved");
+      toast(settingsWording.text("candidatePrivacyCard.candidatePrivacySavedToast"));
     },
     onError: (error) => {
       if (error instanceof ApiRequestError && Object.keys(error.fieldErrors).length > 0) {
@@ -153,17 +154,17 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     {
       key: "keepOnFile",
       label: "Keep my details on file for future roles",
-      description: "While it's given, the candidate is kept past your retention period.",
+      description: settingsWording.text("candidatePrivacyCard.whileItsGivenTheCandidate"),
     },
     {
       key: "shareWithClient",
       label: "Share my profile with a client for a specific role",
-      description: `Asked for one position at a time. The email says "a confidential client" unless you name the ${unitLower}.`,
+      description: settingsWording.text("candidatePrivacyCard.askedForOnePositionAt", { unitLower }),
     },
     {
       key: "marketing",
       label: "Career and market updates",
-      description: "Recorded only. Uncava sends no updates: it tells you who agreed to yours.",
+      description: settingsWording.text("candidatePrivacyCard.recordedOnlyUncavaSendsNo"),
     },
   ] as const;
 
@@ -180,15 +181,15 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     <section aria-label="Candidate privacy" className="rounded-u-card border border-u-border bg-u-raised p-5">
       <div className="text-body font-semibold text-u-text">Candidate privacy</div>
       <p className="mt-0.5 font-mono text-meta text-u-text3">
-        What the people you hold are told about who keeps their data, and why.
+        {settingsWording.text("candidatePrivacyCard.whatThePeopleYouHold")}
       </p>
       <div className="mt-3.5 max-w-[560px]">
         <Field
           label="Jurisdiction"
           hint={
             consentRequired
-              ? "Consent requests stay on in this jurisdiction, until counsel confirms otherwise."
-              : "Where your firm is regulated. A UAE jurisdiction requires consent requests."
+              ? settingsWording.text("candidatePrivacyCard.consentRequestsStayOnIn")
+              : settingsWording.text("candidatePrivacyCard.whereYourFirmIsRegulated")
           }
         >
           <Select
@@ -209,7 +210,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             ))}
           </Select>
         </Field>
-        <Field label="Firm's legal name" hint="Named as the controller in every privacy notice and outreach email.">
+        <Field label="Firm's legal name" hint={settingsWording.text("candidatePrivacyCard.namedAsTheControllerIn")}>
           <Input
             value={draft.controllerName}
             maxLength={200}
@@ -217,7 +218,11 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             onChange={(event) => set("controllerName", event.target.value)}
           />
         </Field>
-        <Field label="Privacy contact email" error={errors.privacyContactEmail} hint="Replies to a privacy notice go here.">
+        <Field
+          label="Privacy contact email"
+          error={errors.privacyContactEmail}
+          hint={settingsWording.text("candidatePrivacyCard.repliesToAPrivacyNotice")}
+        >
           <Input
             type="email"
             value={draft.privacyContactEmail}
@@ -232,8 +237,8 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
           error={errors.noticeUrl}
           hint={
             saved.noticeVersion
-              ? `The link of version ${saved.noticeVersion}. To change it, publish a new version below.`
-              : "Your firm's own privacy notice. Every notice and outreach email links to it."
+              ? settingsWording.text("candidatePrivacyCard.theLinkOfVersionTo", { noticeVersion: saved.noticeVersion })
+              : settingsWording.text("candidatePrivacyCard.yourFirmsOwnPrivacyNotice")
           }
         >
           <Input
@@ -249,7 +254,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         <NoticeVersionsBlock defaultUrl={saved.noticeUrl ?? ""} />
         <Field
           label="Default lawful basis"
-          hint="Recorded for every candidate unless someone records another basis on them."
+          hint={settingsWording.text("candidatePrivacyCard.recordedForEveryCandidateUnless")}
         >
           <Select
             density="compact"
@@ -286,7 +291,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         <div aria-label="Consent requests" role="group" className="mt-1 max-w-[620px] border-t border-u-border pt-4">
           <div className="text-note font-semibold text-u-text">Consent requests</div>
           <p className="mt-0.5 font-mono text-meta text-u-text3">
-            Each is asked on its own, with nothing ticked. No answer changes nothing.
+            {settingsWording.text("candidatePrivacyCard.eachIsAskedOnIts")}
           </p>
           <div className="mt-3 divide-y divide-u-border">
             {purposes.map((purpose) => (
@@ -362,7 +367,9 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
                 <Icon d={ICONS.download} size={13} />
                 Download consent register
               </Button>
-              <span className="font-mono text-meta text-u-text3">Every request and answer, as a CSV.</span>
+              <span className="font-mono text-meta text-u-text3">
+                {settingsWording.text("candidatePrivacyCard.everyRequestAndAnswerAs")}
+              </span>
             </div>
           )}
         </div>
@@ -371,10 +378,14 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
         <span>
           {!saved.readyForNotices
-            ? "Fill in your firm's name, a privacy contact and your notice link before anyone can send a privacy notice."
+            ? settingsWording.text("candidatePrivacyCard.fillInYourFirmsName")
             : mode === "consent"
-              ? `Privacy notices and consent requests go from Uncava in ${saved.controllerName}'s name, and replies reach your privacy contact. Each answer is recorded on the candidate.`
-              : `Privacy notices go from Uncava in ${saved.controllerName}'s name, and replies reach your privacy contact.`}
+              ? settingsWording.text("candidatePrivacyCard.privacyNoticesAndConsentRequests", {
+                controllerName: saved.controllerName,
+              })
+              : settingsWording.text("candidatePrivacyCard.privacyNoticesGoFromUncava", {
+                controllerName: saved.controllerName,
+              })}
         </span>
       </div>
       <div className="mt-4 flex justify-end">

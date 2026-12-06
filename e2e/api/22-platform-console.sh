@@ -224,6 +224,18 @@ check 22.5j "the publish and the roll back are audited, never the text" "2 0" \
 check 22.5k "the release published is kept, for putting live again" "true" \
   "$(get "/platform/wording/releases/$PUBLISHED" -H "$SUPER"; json '.live == false')"
 
+# --- a reworded screen, for the browser ---------------------------------------------
+section "22.6  a reworded screen text is published for spa/platform.mjs to read in a browser"
+
+SCREEN_TEXT=settings.settingsSecurityPage.passwordTwoFactorAuthenticationAnd
+# Stamped, so a second run on a kept stack drafts a text that differs from the one the first run left live.
+SCREEN_WORDING="Your password, two-factor sign-in and the sessions you have open ($(date +%s))"
+mutate PUT "/platform/wording/drafts/$SCREEN_TEXT" "$(jq -nc --arg t "$SCREEN_WORDING" '{text:$t, note:"e2e"}')"
+check_status 22.6a "the Security page's line is drafted" 200
+mutate POST /platform/wording/releases '{"note":"e2e: the Security page reads in full"}'
+check_status 22.6b "and published, left live for the browser run" 201
+printf 'PLATFORM_REWORDED_TEXT=%q\n' "$SCREEN_WORDING" >> "$RUN_DIR/platform.env"
+
 # --- everyone else --------------------------------------------------------------
 section "22.4  a workspace admin, a member and a client are told none of it exists"
 

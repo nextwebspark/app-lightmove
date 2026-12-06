@@ -7,6 +7,7 @@ import { saveBlob } from "../../../lib/saveBlob";
 import * as dataRetentionApi from "../api/dataRetentionApi";
 import type { WorkspaceExport } from "../api/dataRetentionApi";
 import { dayOf, expiresInPhrase, exportSizeLabel, momentOf } from "../lib/dataRetention";
+import { settingsWording } from "../wording";
 
 /** While an export builds the card asks again on its own; the build is minutes, not seconds. */
 const BUILDING_POLL_MS = 5_000;
@@ -31,7 +32,7 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
     onSuccess: (started) => {
       queryClient.setQueryData(dataRetentionApi.WORKSPACE_EXPORT_KEY, started);
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.WORKSPACE_EXPORT_KEY });
-      toast("Export started — we'll email you when it's ready");
+      toast(settingsWording.text("workspaceExportCard.exportStartedWellEmailYouToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -57,8 +58,9 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
         <div className="min-w-0 flex-1">
           <div className="text-body font-semibold text-u-text">Export workspace data</div>
           <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">
-            A zip of everything in {workspaceName}: positions, candidates, notes, documents and the audit log. It is
-            built in the background, and we email you when it's ready.
+            {settingsWording.text("workspaceExportCard.aZipOfEverythingIn", {
+              workspaceName: workspaceName ?? "",
+            })}
           </p>
         </div>
         {current?.status !== "READY" && (
@@ -117,16 +119,20 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
         </div>
       ) : current?.status === "FAILED" ? (
         <p className="mt-3.5 font-mono text-meta text-u-offlimits">
-          The export started {dayOf(current.requestedAt)} could not be built. Start it again.
+          {settingsWording.text("workspaceExportCard.theExportStartedCouldNot", {
+            day: dayOf(current.requestedAt),
+          })}
         </p>
       ) : current?.status === "EXPIRED" && current.expiresAt ? (
         <p className="mt-3.5 font-mono text-meta text-u-text3">
-          The last export expired on {dayOf(current.expiresAt)} and was deleted.
+          {settingsWording.text("workspaceExportCard.theLastExportExpiredOn", {
+            day: dayOf(current.expiresAt),
+          })}
         </p>
       ) : null}
 
       <p className="mx-0.5 mt-3 font-mono text-meta text-u-text3">
-        Starting an export and every download are recorded in the audit log. Only admins can start one.
+        {settingsWording.text("workspaceExportCard.startingAnExportAndEvery")}
       </p>
     </section>
   );

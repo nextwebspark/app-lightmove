@@ -5,6 +5,7 @@ import { ApiRequestError } from "../../../lib/apiClient";
 import { formatInstantDate } from "../../../lib/datetime";
 import { messageFor } from "../../../lib/errorCodes";
 import * as templateApi from "../api/privacyEmailTemplateApi";
+import { settingsWording } from "../wording";
 
 const VARIABLE = /\{\{\s*([^{}]*?)\s*\}\}/g;
 
@@ -54,7 +55,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
   };
   const save = useMutation({
     mutationFn: () => templateApi.putRenewalTemplate(subject.trim(), body.trim()),
-    onSuccess: (next) => onSaved(next, "Renewal email saved — recorded in the audit log"),
+    onSuccess: (next) => onSaved(next, settingsWording.text("renewalEmailBlock.renewalEmailSavedRecordedIn")),
     onError: (failure) =>
       setError(
         failure instanceof ApiRequestError && Object.values(failure.fieldErrors).length > 0
@@ -64,7 +65,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
   });
   const reset = useMutation({
     mutationFn: () => templateApi.resetRenewalTemplate(),
-    onSuccess: (next) => onSaved(next, "Back to Uncava's wording"),
+    onSuccess: (next) => onSaved(next, settingsWording.text("renewalEmailBlock.backToUncavasWording")),
     onError: (failure) => setError(messageFor(failure)),
   });
 
@@ -148,12 +149,18 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
               </div>
               {unknown.length > 0 && (
                 <p role="alert" className="mt-2 font-mono text-meta text-u-offlimits">
-                  Not a variable: {unknown.map((name) => `{{${name}}}`).join(", ")}. Use one of those offered.
+                  {settingsWording.text("renewalEmailBlock.notAVariableUseOne", {
+                    variables: unknown.map((name) => `{{${name}}}`).join(", "),
+                  })}
                 </p>
               )}
             </div>
             <div aria-label="Renewal preview" role="region" className="rounded-u-chip border border-u-border bg-u-surface px-3.5 py-3">
-              <div className="font-mono text-meta text-u-text3">From: {firmName} via Uncava</div>
+              <div className="font-mono text-meta text-u-text3">
+                {settingsWording.text("renewalEmailBlock.fromViaUncava", {
+                  firmName: firmName ?? "",
+                })}
+              </div>
               <div className="mt-1 text-note font-semibold text-u-text">{filled(subject, values)}</div>
               {filled(body, values)
                 .split(/\n\s*\n/)
@@ -164,8 +171,9 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
                   </p>
                 ))}
               <p className="mt-2.5 border-t border-dashed border-u-border pt-2 font-mono text-meta text-u-text3">
-                Always added: the Choose your answer button, how we use AI, your privacy notice and their rights, and the
-                footer naming {firmName}.
+                {settingsWording.text("renewalEmailBlock.alwaysAddedTheChooseYour", {
+                  firmName: firmName ?? "",
+                })}
               </p>
             </div>
           </div>

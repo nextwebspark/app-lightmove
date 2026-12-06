@@ -19,6 +19,7 @@ import {
   namesSentence,
   peopleCount,
 } from "../lib/dataRetention";
+import { settingsWording } from "../wording";
 
 const ROW_GRID = "grid grid-cols-[24px_minmax(0,1fr)] items-center gap-3 md:grid-cols-[24px_minmax(0,1fr)_130px_120px_130px]";
 
@@ -48,7 +49,10 @@ export function DueForDeletionCard({ savedMonths }: { savedMonths: number | null
     mutationFn: () => dataRetentionApi.keepDue(chosen.map((person) => person.personId)),
     onSuccess: ({ kept }) => {
       settle();
-      toast(`${peopleCount(kept)} kept for another ${savedMonths} months`);
+      toast(settingsWording.text("dueForDeletionCard.keptForAnotherMonthsToast", {
+        peopleCount: peopleCount(kept),
+        savedMonths,
+      }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -96,7 +100,11 @@ export function DueForDeletionCard({ savedMonths }: { savedMonths: number | null
         {hasRows && (
           <div className="flex flex-none items-center gap-2">
             <span className="font-mono text-meta text-u-text3">
-              {chosen.length === 0 ? "Select people to act on" : `${chosen.length} selected`}
+              {chosen.length === 0
+                ? settingsWording.text("dueForDeletionCard.selectPeopleToActOn")
+                : settingsWording.text("dueForDeletionCard.selected", {
+                  chosenCount: chosen.length,
+                })}
             </span>
             <Button
               variant="secondary"
@@ -154,7 +162,10 @@ export function DueForDeletionCard({ savedMonths }: { savedMonths: number | null
           ))}
           {due.data.total > people.length && (
             <p className="mt-3 font-mono text-meta text-u-text3">
-              Showing the {people.length} untouched longest of {due.data.total}. Keep or delete them to see the rest.
+              {settingsWording.text("dueForDeletionCard.showingTheUntouchedLongestOf", {
+                peopleCount: people.length,
+                total: due.data.total ?? "",
+              })}
             </p>
           )}
         </div>
@@ -163,7 +174,9 @@ export function DueForDeletionCard({ savedMonths }: { savedMonths: number | null
           <span className="mx-auto mb-2.5 grid size-9 place-items-center rounded-u-card bg-u-direct-tint text-u-direct">
             <Icon d={ICONS.check} size={17} />
           </span>
-          <div className="text-note font-semibold text-u-text">Nobody is due for deletion</div>
+          <div className="text-note font-semibold text-u-text">
+            {settingsWording.text("dueForDeletionCard.nobodyIsDueForDeletion")}
+          </div>
           <p className="mx-auto mt-1 max-w-[420px] font-mono text-meta text-u-text3">{dueEmptyBody(savedMonths)}</p>
         </div>
       )}
@@ -182,8 +195,7 @@ export function DueForDeletionCard({ savedMonths }: { savedMonths: number | null
           recordings, on every position. This cannot be undone.
         </p>
         <p className="font-mono text-meta text-u-text3">
-          The audit log records that they were deleted under your retention period, never their names. Copies in
-          Uncava's backups age out within 30 days.
+          {settingsWording.text("dueForDeletionCard.theAuditLogRecordsThat")}
         </p>
       </ConfirmDialog>
     </section>
@@ -221,7 +233,9 @@ function DueRow({
         <div className="truncate font-mono text-meta text-u-text3">{lastActivityPhrase(person.lastActivityKind)}</div>
       </div>
       <span role="cell" className="hidden font-mono text-meta text-u-text2 md:block">
-        {person.positions} · none live
+        {settingsWording.text("dueForDeletionCard.noneLive", {
+          positions: person.positions ?? "",
+        })}
       </span>
       <span role="cell" className="hidden truncate font-mono text-meta text-u-text2 md:block">
         {person.ownerName ?? "Nobody"}

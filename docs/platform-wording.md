@@ -54,9 +54,16 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   `restoreStoredWording()` applies this browser's last copy (`localStorage`, `lm.wording.v1`: public text, never a
   token) before the first paint; `WordingRefresh` revalidates at start, every five minutes and whenever the tab is
   shown again, with `If-None-Match`, and keeps what it holds on any failure.
+- **A migrated screen reads `module.text(entry, values)` where it draws**, not a hook: the edits are restored before
+  the first paint and refreshed at start, so a screen opened after a publish shows it, and one already open shows it
+  on its next render. `useWording` is for a screen that must redraw the moment an edit arrives (the Wording console).
+  Template values print as a template literal would; a JSX value that would draw nothing (`null`) is passed as `""`.
+- **Moving a feature's text** is mechanical (one PR per group of features): every toast, and every sentence drawn
+  inside a component. A string read at module level is left until its constant becomes something read at render,
+  since it would never see a published edit; text split by markup (`<b>`) stays where it is.
 - **The catalogue** the API reads (`apps/api/src/main/resources/wording/web.catalogue.json`) is generated from every
   wording module: `npm run wording:catalogue` in `apps/web`. `wordingCatalogue.test.ts` fails while it is stale.
-- **No screen gains long hard-coded English** (`lib/wordingRatchet.test.ts`): a sentence of four words or more, or one
+- **No screen gains long hard-coded English** (`lib/wordingRatchet.test.ts`, over `.ts` and `.tsx`): a sentence of four words or more, or one
   that ends like a sentence, belongs in a wording module. Labels, placeholders, titles and buttons are out of scope and
   not counted. Counts only go down: `UPDATE_WORDING_BASELINE=1 npx vitest run src/lib/wordingRatchet.test.ts`.
 - **Platform → Wording** (`features/platform/wording`): the grid (search, Page, Kind, All · Edited · Drafts · Shipped text

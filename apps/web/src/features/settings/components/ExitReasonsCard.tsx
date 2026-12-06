@@ -14,6 +14,7 @@ import type {
   PipelineCatalog,
   PipelineStatus,
 } from "../../workspace/api/types";
+import { settingsWording } from "../wording";
 
 export const EXIT_REASON_NAME_LIMIT = 60;
 
@@ -52,7 +53,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
   const create = useMutation({
     mutationFn: (label: string) => pipelineApi.createExitReason(label),
     onSuccess: (next, label) => {
-      settle(next, "Reason added. Tick where it is offered");
+      settle(next, settingsWording.text("exitReasonsCard.reasonAddedTickWhereIt"));
       setNewReason("");
       setOpenId(next.reasons.find((reason) => reason.label === label)?.id ?? null);
     },
@@ -74,7 +75,11 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
     const label = draft.trim();
     if (!label) return;
     update.mutate(
-      { id: reason.id, change: { label }, message: "Renamed everywhere it is offered" },
+      {
+        id: reason.id,
+        change: { label },
+        message: settingsWording.text("exitReasonsCard.renamedEverywhereItIsOffered"),
+      },
       { onSuccess: () => setRenamingId(null) },
     );
   };
@@ -101,8 +106,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
         )}
       </div>
       <p className="mt-0.5 max-w-[620px] font-mono text-meta text-u-text3">
-        When someone is moved to a status out of process, Uncava asks why, from the reasons ticked for that status. A
-        status with no reasons asks for none. Reasons are seen by your team only, never by a client.
+        {settingsWording.text("exitReasonsCard.whenSomeoneIsMovedTo")}
       </p>
 
       {query.isError ? (
@@ -174,7 +178,9 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                               update.mutate({
                                 id: reason.id,
                                 change: { requiresNote: !reason.requiresNote },
-                                message: reason.requiresNote ? "No note asked for" : "A note is asked for beside it",
+                                message: reason.requiresNote
+                                  ? settingsWording.text("exitReasonsCard.noNoteAskedFor")
+                                  : settingsWording.text("exitReasonsCard.aNoteIsAskedFor"),
                               });
                             }}
                           >
@@ -191,7 +197,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                               update.mutate({
                                 id: reason.id,
                                 change: { retired: true },
-                                message: "Retired. Candidates given it keep it",
+                                message: settingsWording.text("exitReasonsCard.retiredCandidatesGivenItKeep"),
                               });
                             }}
                           >
@@ -241,7 +247,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
               <li key={reason.id} className="flex flex-wrap items-center gap-2.5 py-2.5 opacity-60">
                 <span className="w-40 flex-none text-body text-u-text">{reason.label}</span>
                 <span className="min-w-0 flex-1 truncate font-mono text-meta text-u-text3">
-                  Candidates given it keep it; it is offered no more
+                  {settingsWording.text("exitReasonsCard.candidatesGivenItKeepIt")}
                 </span>
                 {isAdmin && (
                   <Button
@@ -281,7 +287,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
 
 /** Where a reason is offered, a name two stages share told apart by its stage. */
 function offeredAt(catalog: PipelineCatalog, reason: ExitReason): string {
-  if (reason.statusIds.length === 0) return "Not offered at any status yet";
+  if (reason.statusIds.length === 0) return settingsWording.text("exitReasonsCard.notOfferedAtAnyStatus");
   const statuses = catalog.stages.flatMap((stage) => stage.statuses.map((status) => ({ stage, status })));
   const shared = (label: string) =>
     statuses.filter(({ status }) => status.outOfProcess && !status.retired && status.label === label).length > 1;

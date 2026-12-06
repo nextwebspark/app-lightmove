@@ -16,6 +16,7 @@ import {
   suppressionReasonLabel,
   suppressionRemoveBody,
 } from "../lib/dataRetention";
+import { settingsWording } from "../wording";
 
 const NOTE_LIMIT = 500;
 const ROW_GRID = "grid grid-cols-[86px_minmax(0,1fr)_62px] items-center gap-3 md:grid-cols-[86px_120px_minmax(0,1fr)_120px_92px_62px]";
@@ -44,7 +45,7 @@ export function SuppressionListCard() {
     onSuccess: () => {
       setRemoving(null);
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.SUPPRESSIONS_KEY });
-      toast("Removed from the suppression list");
+      toast(settingsWording.text("suppressionListCard.removedFromTheSuppressionListToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -55,8 +56,7 @@ export function SuppressionListCard() {
         <div className="min-w-0 flex-1">
           <div className="text-body font-semibold text-u-text">Suppression list</div>
           <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">
-            People who must never be added again. The browser plugin, imports, Find executives, People search and
-            adding by hand all check it first, and stop.
+            {settingsWording.text("suppressionListCard.peopleWhoMustNeverBe")}
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
@@ -66,10 +66,7 @@ export function SuppressionListCard() {
       </div>
       <div className="mt-3 flex gap-2.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-2.5 font-mono text-meta text-u-text2">
         <Icon d={ICONS.lock} size={15} className="mt-px flex-none text-u-text3" />
-        <span>
-          Each entry is kept as a one-way hash of a LinkedIn profile or an email address, so the list can't be read
-          back into names. Only the note you leave says who an entry is for.
-        </span>
+        <span>{settingsWording.text("suppressionListCard.eachEntryIsKeptAs")}</span>
       </div>
 
       {list.isError ? (
@@ -80,7 +77,7 @@ export function SuppressionListCard() {
         </div>
       ) : list.data.length === 0 ? (
         <p className="mt-3.5 pb-1 pt-4 text-center font-mono text-meta text-u-text3">
-          Nobody is on the list. A permanent deletion can add someone, or you can add them here.
+          {settingsWording.text("suppressionListCard.nobodyIsOnTheList")}
         </p>
       ) : (
         <div role="table" aria-label="Suppression list" className="mt-3.5">
@@ -142,7 +139,7 @@ export function SuppressionListCard() {
         </div>
       )}
       <p className="mt-3 font-mono text-meta text-u-text3">
-        Every entry added or removed is recorded in the audit log.
+        {settingsWording.text("suppressionListCard.everyEntryAddedOrRemoved")}
       </p>
 
       {adding && <AddSuppressionModal onClose={() => setAdding(false)} />}
@@ -155,7 +152,9 @@ export function SuppressionListCard() {
         onClose={() => setRemoving(null)}
       >
         <p>{removing ? suppressionRemoveBody(removing.reason) : ""}</p>
-        <p className="font-mono text-meta text-u-text3">The audit log records that you removed it.</p>
+        <p className="font-mono text-meta text-u-text3">
+          {settingsWording.text("suppressionListCard.theAuditLogRecordsThat")}
+        </p>
       </ConfirmDialog>
     </section>
   );
@@ -180,7 +179,9 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
       }),
     onSuccess: (added) => {
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.SUPPRESSIONS_KEY });
-      toast(added.length === 2 ? "Added the profile and the email to the suppression list" : "Added to the suppression list");
+      toast(added.length === 2
+        ? settingsWording.text("suppressionListCard.addedTheProfileAndTheToast")
+        : settingsWording.text("suppressionListCard.addedToTheSuppressionListToast"));
       onClose();
     },
     onError: (error) => {
@@ -203,7 +204,7 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       dismissible={!add.isPending}
       title="Add to suppression list"
-      subtitle="Nobody in your workspace can add this person again. Someone already on file stays until you delete them from Candidates."
+      subtitle={settingsWording.text("suppressionListCard.nobodyInYourWorkspaceCan")}
       footer={
         <>
           <Button variant="secondary" disabled={add.isPending} onClick={onClose}>
@@ -227,7 +228,7 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
           }}
         />
       </Field>
-      <Field label="Email" hint="Give one or both. They are hashed when you save, and Uncava keeps nothing it could read back.">
+      <Field label="Email" hint={settingsWording.text("suppressionListCard.giveOneOrBothThey")}>
         <Input
           type="email"
           value={email}

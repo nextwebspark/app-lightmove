@@ -9,6 +9,7 @@ import { AccountDataCards } from "../components/AccountDataCards";
 import { ProfileForm } from "../components/ProfileForm";
 import { ProfileIdentityRow } from "../components/ProfileIdentityRow";
 import type { ProfileValues } from "../lib/profileSchema";
+import { settingsWording } from "../wording";
 
 /** Settings → Profile: how the caller appears across the workspace. */
 export function SettingsProfilePage() {
@@ -36,7 +37,7 @@ export function SettingsProfilePage() {
     await reload();
     // The mailbox read carries the same zone, which the composer, Add to sequence and the sequence editor show.
     void queryClient.invalidateQueries({ queryKey: mailboxApi.MAILBOX_KEY });
-    toast("Profile saved");
+    toast(settingsWording.text("settingsProfilePage.profileSavedToast"));
   };
 
   // The change is saved by now: what follows only redraws it. The photo is drawn on most screens — rosters, teams,
@@ -51,22 +52,24 @@ export function SettingsProfilePage() {
   /** Resolves once the upload has: the dialog closes on a saved photo, whatever the redraw meets. */
   const handleSavePhoto = async (photo: Blob) => {
     await authApi.uploadAvatar(photo);
-    afterPhotoChange("Profile photo saved");
+    afterPhotoChange(settingsWording.text("settingsProfilePage.profilePhotoSavedToast"));
   };
 
   const handleRemovePhoto = async () => {
     try {
       await authApi.removeAvatar();
     } catch {
-      toast.error("Could not remove your photo. Try again.", { retry: () => void handleRemovePhoto() });
+      toast.error(settingsWording.text("settingsProfilePage.couldNotRemoveYourPhotoToast"), {
+        retry: () => void handleRemovePhoto(),
+      });
       return;
     }
-    afterPhotoChange("Profile photo removed");
+    afterPhotoChange(settingsWording.text("settingsProfilePage.profilePhotoRemovedToast"));
   };
 
   return (
     <>
-      <PageHeader title="Profile" subtitle="How you appear across the workspace" />
+      <PageHeader title="Profile" subtitle={settingsWording.text("settingsProfilePage.howYouAppearAcrossThe")} />
 
       <div className="rounded-[10px] border border-u-border bg-u-raised p-5">
         <ProfileIdentityRow

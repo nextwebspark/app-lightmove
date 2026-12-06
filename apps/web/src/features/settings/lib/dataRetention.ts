@@ -1,6 +1,7 @@
 import { isLinkedInProfileUrl } from "../../../lib/linkedinUrls";
 import { formatInstantDate, formatInstantDateTime } from "../../../lib/datetime";
 import type { RetentionErased, SuppressionKind, SuppressionReason } from "../api/dataRetentionApi";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → Data & retention's words (`Settings.dc.html`, `data`), worked out from the period alone so every
@@ -15,33 +16,37 @@ export function periodLabel(months: number | null): string {
 
 export function retentionNote(months: number | null): string {
   if (months === null) {
-    return "Retention is off: candidates are kept until someone deletes them. You can still delete anyone from Candidates.";
+    return settingsWording.text("dataRetention.retentionIsOffCandidatesAre");
   }
   const period = `${months} months`;
-  return `Nobody is deleted without review. Whoever passes ${period} waits under Due for deletion until an admin deletes them or keeps them for another ${period}.`;
+  return settingsWording.text("dataRetention.nobodyIsDeletedWithoutReview", { period });
 }
 
 /** The rule that deletes without review (#1490); an admin's Keep holds against it for good. */
 export function neverContactedNote(months: number): string {
   const period = months === 1 ? "1 month" : `${months} months`;
-  return `Separately, anyone never contacted and with no consent is deleted automatically ${period} after they were added — unless they're on a live position, restricted, or you chose Keep. This applies whatever you choose above.`;
+  return settingsWording.text("dataRetention.separatelyAnyoneNeverContactedAnd", { period });
 }
 
 export function dueSubtitle(savedMonths: number | null): string {
-  if (savedMonths === null) return "Retention is off, so nobody becomes due.";
+  if (savedMonths === null) return settingsWording.text("dataRetention.retentionIsOffSoNobody");
   const period = `${savedMonths} months`;
-  return `Untouched for ${period} and in no live position. Delete them, or keep them for another ${period}.`;
+  return settingsWording.text("dataRetention.untouchedForAndInNo", { period });
 }
 
 export function dueEmptyBody(savedMonths: number | null): string {
   if (savedMonths === null) {
-    return "Retention is off, so nobody becomes due. Choose a period above to start reviewing.";
+    return settingsWording.text("dataRetention.retentionIsOffSoNobodyBecomes");
   }
-  return `Candidates untouched for ${savedMonths} months and in no live position appear here for you to review. Nothing is deleted until you say so.`;
+  return settingsWording.text("dataRetention.candidatesUntouchedForMonthsAnd", { savedMonths });
 }
 
 export function savedToast(months: number | null): string {
-  return months === null ? "Retention turned off" : `Candidates are now kept for ${months} months untouched`;
+  return months === null
+    ? settingsWording.text("dataRetention.retentionTurnedOff")
+    : settingsWording.text("dataRetention.candidatesAreNowKeptFor", {
+      months,
+    });
 }
 
 export function peopleCount(count: number): string {
@@ -124,8 +129,8 @@ export function suppressionReasonLabel(reason: SuppressionReason): string {
 
 export function suppressionRemoveBody(reason: SuppressionReason): string {
   return reason === "erased"
-    ? "This entry came from a permanent deletion. Once it goes, anyone can add that person again — from the browser plugin, an import or by hand."
-    : "Anyone can then add this person again — from the browser plugin, an import or by hand.";
+    ? settingsWording.text("dataRetention.thisEntryCameFromA")
+    : settingsWording.text("dataRetention.anyoneCanThenAddThis");
 }
 
 /** The client's half of the server's rule: a member profile link, `https://` optional. */
@@ -134,7 +139,7 @@ export function linkedinProfileProblem(value: string): string | null {
   if (!trimmed) return null;
   return isLinkedInProfileUrl(trimmed)
     ? null
-    : "Paste a LinkedIn profile link, such as linkedin.com/in/name";
+    : settingsWording.text("dataRetention.pasteALinkedinProfileLink");
 }
 
 /** "1.4 GB", "318 MB", "54 KB": an export runs from a few kilobytes to gigabytes. */

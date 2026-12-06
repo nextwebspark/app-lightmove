@@ -8,6 +8,7 @@ import type { CandidateRetention } from "../api/dataRetentionApi";
 import { cn } from "../../../lib/cn";
 import { STANDING_CLASSES, STANDING_CLOCKS, STANDING_LABELS } from "../../candidates/lib/consentStanding";
 import { NEVER, neverContactedNote, periodLabel, retentionNote, savedToast } from "../lib/dataRetention";
+import { settingsWording } from "../wording";
 
 /** How long a candidate nobody is working with stays before they wait for review (`Settings.dc.html`, `data`). */
 export function CandidateRetentionCard({ saved }: { saved: CandidateRetention }) {
@@ -28,7 +29,9 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
   return (
     <section aria-label="Candidate retention" className="rounded-u-card border border-u-border bg-u-raised p-5">
       <div className="text-body font-semibold text-u-text">Candidate retention</div>
-      <p className="mt-0.5 font-mono text-meta text-u-text3">How long a candidate stays once nobody is working with them.</p>
+      <p className="mt-0.5 font-mono text-meta text-u-text3">
+        {settingsWording.text("candidateRetentionCard.howLongACandidateStays")}
+      </p>
       <label className="mt-3.5 flex flex-wrap items-center gap-2.5 text-note text-u-text2">
         <span>Keep candidates untouched for</span>
         <Select
@@ -54,7 +57,7 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
           className="mt-3.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-1.5"
         >
           <p className="py-1.5 text-note font-medium text-u-text2">
-            In consent mode each candidate is listed for review by their consent:
+            {settingsWording.text("candidateRetentionCard.inConsentModeEachCandidate")}
           </p>
           <ul className="divide-y divide-u-border">
             {STANDING_CLOCKS.map((clock) => (
@@ -73,7 +76,7 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
             ))}
           </ul>
           <p className="py-1.5 font-mono text-meta text-u-text3">
-            The longest clock wins. The period above applies only while you send notices without asking for consent.
+            {settingsWording.text("candidateRetentionCard.theLongestClockWinsThe")}
           </p>
         </div>
       )}

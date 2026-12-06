@@ -12,6 +12,7 @@ import { CreateApiKeyModal } from "../components/CreateApiKeyModal";
 import { ExternalWritesPanel } from "../components/ExternalWritesPanel";
 import { RevealApiKeyModal } from "../components/RevealApiKeyModal";
 import { RevokeApiKeyModal } from "../components/RevokeApiKeyModal";
+import { settingsWording } from "../wording";
 
 const DOCS_URL = "/api/v1/public/docs";
 
@@ -58,7 +59,7 @@ export function SettingsApiKeysPage() {
     mutationFn: (key: ApiKey) => apiKeysApi.revokeApiKey(key.id),
     onSuccess: (_, key) => {
       setRevoking(null);
-      toast(`${key.name} revoked`);
+      toast(settingsWording.text("settingsApiKeysPage.revokedToast", { name: key.name }));
       refresh();
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -81,7 +82,7 @@ export function SettingsApiKeysPage() {
     <>
       <PageHeader
         title="API keys"
-        subtitle="Connect an ATS, a BI tool, a script or an AI agent to Uncava. A key reads positions, their companies and their executives — as JSON from the public API, or over MCP when it allows AI access. It changes data only when it holds a write scope and an admin allows changes through keys."
+        subtitle={settingsWording.text("settingsApiKeysPage.connectAnAtsABi")}
         action={keys.isSuccess && rows.length > 0 ? createButton : undefined}
       />
 
@@ -109,10 +110,9 @@ export function SettingsApiKeysPage() {
           <span className="mx-auto mb-3 grid size-10 place-items-center rounded-[10px] bg-u-accent-tint text-u-accent">
             <Icon d={ICONS.key} size={18} />
           </span>
-          <div className="text-[14px] font-semibold">No API keys yet</div>
+          <div className="text-[14px] font-semibold">{settingsWording.text("settingsApiKeysPage.noApiKeysYet")}</div>
           <div className="mx-auto mt-1.5 max-w-[440px] font-mono text-[12px]/[1.55] text-u-text3">
-            Create a key for each tool that reads from Uncava, so you can revoke one without breaking the others. A key
-            reads positions, companies and executives, and changes them only when it holds a write scope.
+            {settingsWording.text("settingsApiKeysPage.createAKeyForEach")}
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3.5">
             {createButton}
@@ -137,8 +137,8 @@ export function SettingsApiKeysPage() {
 
       <p className="mx-0.5 mt-3 max-w-[620px] font-mono text-[11.5px]/[1.5] text-u-text3">
         {isAdmin
-          ? "A personal key reads only the positions its owner can open, and stops working the moment they leave the workspace. A workspace key reads every position and outlives the person who made it; only an admin can make or revoke one."
-          : "A key reads only the positions you can open, and stops working if you leave the workspace. An admin can see and revoke every key here."}{" "}
+          ? settingsWording.text("settingsApiKeysPage.aPersonalKeyReadsOnly")
+          : settingsWording.text("settingsApiKeysPage.aKeyReadsOnlyThe")}{" "}
         <a href={DOCS_URL} target="_blank" rel="noreferrer" className="text-u-accent">
           API docs ↗
         </a>
