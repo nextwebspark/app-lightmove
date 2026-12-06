@@ -7,6 +7,7 @@ import { messageFor } from "../../../lib/errorCodes";
 import * as authApi from "../api/authApi";
 import { AUTH_LINK_CLASS, AuthShell, SubmitError } from "../components/AuthShell";
 import { forgotPasswordSchema, type ForgotPasswordValues } from "../schemas";
+import { signInWording } from "../wording";
 
 /**
  * "Forgot password?" from the login screen lands here: one email field, and a sent-state that reads the same
@@ -46,7 +47,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthShell
       title={sentTo ? undefined : "Reset your password"}
-      subtitle={sentTo ? undefined : <>We&rsquo;ll email you a link to choose a new one.</>}
+      subtitle={sentTo ? undefined : signInWording.text("forgotPasswordPage.wellEmailYouALink")}
       accountPrompt={
         sentTo ? undefined : (
           <>

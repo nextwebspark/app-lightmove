@@ -9,6 +9,7 @@ import * as authApi from "../api/authApi";
 import { SendFailedNotice } from "../components/SendFailedNotice";
 import { homeFor } from "../homeFor";
 import { TWO_FACTOR_SIGN_IN_PATH } from "./TwoFactorChallengePage";
+import { signInWording } from "../wording";
 
 type State = "verifying" | "success" | "failed";
 
@@ -42,7 +43,7 @@ export function VerifyEmailPage() {
     const token = searchParams.get("token");
     if (!token) {
       setState("failed");
-      setMessage("This link is missing its verification code.");
+      setMessage(signInWording.text("verifyEmailPage.thisLinkIsMissingIts"));
       return;
     }
 
@@ -59,7 +60,7 @@ export function VerifyEmailPage() {
         setMessage(
           error instanceof ApiRequestError
             ? messageFor(error)
-            : "Could not verify your email. Please try again.",
+            : signInWording.text("verifyEmailPage.couldNotVerifyYourEmail"),
         );
       }
     })();
@@ -89,7 +90,7 @@ export function VerifyEmailPage() {
         {state === "verifying" && (
           <>
             <h1 className="text-[19px] font-semibold">Verifying your email…</h1>
-            <p className="mt-2 font-mono text-xs text-u-text3">One moment.</p>
+            <p className="mt-2 font-mono text-xs text-u-text3">{signInWording.text("verifyEmailPage.oneMoment")}</p>
           </>
         )}
 
@@ -102,7 +103,9 @@ export function VerifyEmailPage() {
             </div>
 
             <h1 className="text-[19px] font-semibold">Email verified</h1>
-            <p className="mb-6 mt-2 font-mono text-xs text-u-text3">Your account is confirmed.</p>
+            <p className="mb-6 mt-2 font-mono text-xs text-u-text3">
+              {signInWording.text("verifyEmailPage.yourAccountIsConfirmed")}
+            </p>
 
             <Button className="w-full" onClick={handleContinue} disabled={continuing}>
               {continuing ? "One moment…" : "Continue"}
@@ -149,7 +152,9 @@ function SendNewLink({ knownEmail }: { knownEmail: string | null }) {
     // The session restore can finish after this mounted, so the known address is read at submit.
     const address = (knownEmail ?? email).trim();
     if (!EMAIL_SHAPE.test(address)) {
-      setFieldError(address ? "That doesn't look like a valid email" : "Enter the email you signed up with");
+      setFieldError(address
+        ? signInWording.text("verifyEmailPage.thatDoesntLookLikeA")
+        : signInWording.text("verifyEmailPage.enterTheEmailYouSigned"));
       return;
     }
     setSending(true);
@@ -168,8 +173,9 @@ function SendNewLink({ knownEmail }: { knownEmail: string | null }) {
   if (sentTo) {
     return (
       <p role="status" className="rounded-lg bg-u-direct-tint px-3 py-2.5 text-left font-mono text-meta text-u-direct">
-        If {sentTo} has an account waiting to be confirmed, a new link is on its way. Check spam and
-        promotions too.
+        {signInWording.text("verifyEmailPage.ifHasAnAccountWaiting", {
+          sentTo,
+        })}
       </p>
     );
   }

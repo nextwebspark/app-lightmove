@@ -15,6 +15,7 @@ import {
 import { splitLabel } from "../lib/rankingWording";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { ReportPanel } from "./ReportCard";
+import { reportsWording } from "../wording";
 
 const PANEL_LABEL: Record<CompetencyPanel, string> = { technical: "Technical", behavioural: "Behavioural" };
 const PANEL_TEXT: Record<CompetencyPanel, string> = { technical: "text-u-inferred", behavioural: "text-u-signal" };
@@ -73,8 +74,11 @@ export function GroupWeighting({ criteria, baseline, weighting, onChange }: Weig
         />
         <div className="text-meta text-u-text2">
           {splitMoves
-            ? `Overall = 10 × (${technical}% × Technical + ${100 - technical}% × Behavioural)`
-            : "The brief scores one group of competencies, so the split moves nothing."}
+            ? reportsWording.text("rankingWeighting.overallTechnicalBehavioural", {
+              technical,
+              behavioural: 100 - technical,
+            })
+            : reportsWording.text("rankingWeighting.theBriefScoresOneGroup")}
         </div>
       </div>
     </ReportPanel>
@@ -109,8 +113,7 @@ export function CompetencyWeights({ criteria, weighting, onChange }: Omit<Weight
         </button>
       </WeightingHeader>
       <p className="mt-3 text-note text-u-text2">
-        Adjustments stay active while hidden.{" "}
-        {PANELS.map((panel) =>
+        Adjustments stay active while hidden. {PANELS.map((panel) =>
           criteriaOf(criteria, panel).length === 0
             ? null
             : `${PANEL_LABEL[panel]} ${criteriaOf(criteria, panel)

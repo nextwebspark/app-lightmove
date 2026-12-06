@@ -7,6 +7,7 @@ import * as authApi from "../api/authApi";
 import { SIGNUP_STEPS, Stepper } from "../components/Stepper";
 import { homeFor } from "../homeFor";
 import { markSignupRestart } from "../signupRestart";
+import { signInWording } from "../wording";
 
 export const RESEND_COOLDOWN_SECONDS = 30;
 
@@ -62,7 +63,9 @@ export function SignupVerifyStepPage() {
     setNotYetSeen(false);
     try {
       await authApi.resendVerification(user.email);
-      setResendFeedback({ kind: "sent", message: `Sent to ${user.email} — it can take a minute. Check spam and promotions.` });
+      setResendFeedback({ kind: "sent", message: signInWording.text("signupVerifyStepPage.sentToItCanTake", {
+        email: user.email,
+      }) });
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch {
       setResendFeedback({ kind: "failed" });
@@ -112,7 +115,9 @@ export function SignupVerifyStepPage() {
         </div>
 
         <h1 className="text-[19px] font-semibold leading-tight">Confirm your email</h1>
-        <p className="mb-6 mt-1 font-mono text-xs text-u-text3">Step 2 of 3 · check your inbox</p>
+        <p className="mb-6 mt-1 font-mono text-xs text-u-text3">
+          {signInWording.text("signupVerifyStepPage.stepOfCheckYourInbox")}
+        </p>
 
         <p className="mb-2 text-sm text-u-text2">
           We sent a link to <span className="font-medium text-u-text">{user?.email}</span>. Open it and
@@ -132,15 +137,13 @@ export function SignupVerifyStepPage() {
         </p>
 
         <p className="mb-6 font-mono text-xs text-u-text3">
-          Your email domain is how we know which firm you work at — so we confirm it before creating
-          anything in that firm&rsquo;s name.
+          {signInWording.text("signupVerifyStepPage.yourEmailDomainIsHow")}
         </p>
 
         <div aria-live="polite" className="text-left">
           {notYetSeen && (
             <p className="mb-4 rounded-lg bg-u-accent-tint px-3 py-2.5 font-mono text-meta text-u-accent">
-              We haven&rsquo;t seen the click yet. Open the newest email from Uncava — older links stop
-              working.
+              {signInWording.text("signupVerifyStepPage.weHaventSeenTheClick")}
             </p>
           )}
           {resendFeedback?.kind === "sent" && (

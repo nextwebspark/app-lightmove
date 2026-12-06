@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { grantedSummary, refusalMessage, type ConsentOutcome } from "../lib/consentRequest";
+import { connectAppWording } from "../wording";
 
 /** What the screen says once the server has answered. */
 export function OutcomeView({ outcome, clientName }: { outcome: ConsentOutcome; clientName: string }) {
@@ -26,7 +27,9 @@ export function OutcomeView({ outcome, clientName }: { outcome: ConsentOutcome; 
         <div className="text-center">
           <h1 className="text-lg font-semibold text-u-text">Not connected</h1>
           <p className="mt-2 text-sm leading-relaxed text-u-text2">
-            {clientName} was told no and can read nothing. You can close this window.
+            {connectAppWording.text("consentOutcomes.wasToldNoAndCan", {
+              clientName,
+            })}
           </p>
         </div>
       );
@@ -35,7 +38,9 @@ export function OutcomeView({ outcome, clientName }: { outcome: ConsentOutcome; 
         <div className="text-center">
           <h1 className="text-lg font-semibold text-u-text">Not connected</h1>
           <p className="mt-2 text-sm leading-relaxed text-u-text2">
-            Uncava couldn't connect {clientName}, and it can read nothing. Start the connection again from the app.
+            {connectAppWording.text("consentOutcomes.uncavaCouldntConnectAndIt", {
+              clientName,
+            })}
           </p>
         </div>
       );
@@ -49,8 +54,10 @@ export function RefusedOutcome({ clientName, workspaceName }: { clientName: stri
     <div className="text-center">
       <h1 className="text-lg font-semibold text-u-text">AI apps are for your firm's staff</h1>
       <p className="mt-2 text-sm leading-relaxed text-u-text2">
-        You're signed in as a client contact of {workspaceName}, so {clientName} can't connect on your behalf. The
-        positions shared with you stay open in Uncava as usual.
+        {connectAppWording.text("consentOutcomes.youreSignedInAsA", {
+          workspaceName,
+          clientName,
+        })}
       </p>
       <OutcomeLink />
     </div>
@@ -63,8 +70,7 @@ export function VerifyEmailFirst() {
     <div className="text-center">
       <h1 className="text-lg font-semibold text-u-text">Verify your email first</h1>
       <p className="mt-2 text-sm leading-relaxed text-u-text2">
-        An AI app can connect only once your email address is verified. Follow the link we sent you, then start the
-        connection again from the app.
+        {connectAppWording.text("consentOutcomes.anAiAppCanConnect")}
       </p>
       <OutcomeLink to="/signup/verify-email" label="Resend the link" />
     </div>
@@ -78,9 +84,7 @@ export function ErrorOutcome({ code }: { code: string }) {
       <p role="alert" className="mt-2 text-sm leading-relaxed text-u-offlimits">
         {refusalMessage(code)}
       </p>
-      <p className="mt-3.5 text-xs text-u-text3">
-        Nothing was shared, and you were not sent anywhere. Start the connection again from the app.
-      </p>
+      <p className="mt-3.5 text-xs text-u-text3">{connectAppWording.text("consentOutcomes.nothingWasSharedAndYou")}</p>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { signInWording } from "./wording";
 /**
  * Turning an OAuth refusal code into something worth showing a person.
  *
@@ -15,15 +16,15 @@ export function messageForOAuthError(code: string): string | null {
     case "OAUTH_CANCELLED":
       return null;
     case "EMAIL_NOT_WORK_ADDRESS":
-      return "Please sign in with your work account. Uncava is for search firms.";
+      return signInWording.text("oauthErrors.pleaseSignInWithYour");
     case "EMAIL_NOT_VERIFIED":
-      return "Your provider reports that address as unverified. Verify it with them, then try again.";
+      return signInWording.text("oauthErrors.yourProviderReportsThatAddress");
     case "ACCOUNT_SUSPENDED":
-      return "This account has been suspended.";
+      return signInWording.text("oauthErrors.thisAccountHasBeenSuspended");
     case "EMAIL_DISPOSABLE":
-      return "Please use your work email address.";
+      return signInWording.text("oauthErrors.pleaseUseYourWorkEmail");
     case "EMAIL_UNDELIVERABLE":
-      return "That address does not appear to exist. Check it with your provider, then try again.";
+      return signInWording.text("oauthErrors.thatAddressDoesNotAppear");
     default:
       // Not "or use your password": the account may well not have one — someone who has only ever
       // signed in with a provider has no password to fall back to, and the form sits directly above
@@ -31,6 +32,6 @@ export function messageForOAuthError(code: string): string | null {
       // likeliest cause is ours: the authorisation request lives in the server's session, and a
       // restart, a 30-minute timeout, or a callback landing on a second instance loses it. A fresh
       // attempt starts a fresh request and works.
-      return "Sign-in didn't complete. Please try again.";
+      return signInWording.text("oauthErrors.signInDidntCompletePlease");
   }
 }
