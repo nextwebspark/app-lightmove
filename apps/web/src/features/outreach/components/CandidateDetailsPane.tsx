@@ -18,6 +18,7 @@ import { CONVERSATION_KEY, type Conversation } from "../api/conversationApi";
 import { keyDateOf, lastCallKeyDateOf } from "../lib/conversationVocabulary";
 import { lastCallTitle } from "../../candidates/lib/lastCall";
 import { isLive, RUN_STATES, runNoteOf, sendTimeOf } from "../lib/runVocabulary";
+import { outreachWording } from "../wording";
 
 /**
  * "Candidate details" beside the conversation (`Outreach.dc.html`): who they are, where they stand, whether the client
@@ -173,7 +174,7 @@ export function CandidateDetailsPane({
             </div>
           </>
         ) : (
-          <span className="text-note text-u-text3">Not in a sequence.</span>
+          <span className="text-note text-u-text3">{outreachWording.text("candidateDetailsPane.notInASequence")}</span>
         )}
       </DetailBlock>
 
@@ -204,8 +205,16 @@ function roleOf(title: string | null, companyName: string | null): string {
 
 function sendStatusOf(run: NonNullable<Conversation["currentRun"]["run"]>): string {
   if (isLive(run)) {
-    return run.nextSendAt ? `Step ${run.sentCount + 1} due ${sendTimeOf(run.nextSendAt)}.` : "Waiting for its sending hours.";
+    return run.nextSendAt ? outreachWording.text("candidateDetailsPane.stepDue", {
+      step: run.sentCount + 1,
+      sendTime: sendTimeOf(run.nextSendAt),
+    }) : outreachWording.text("candidateDetailsPane.waitingForItsSendingHours");
   }
   const note = runNoteOf(run);
-  return note ? `${RUN_STATES[run.status].label} · ${note}. No sends scheduled.` : `${RUN_STATES[run.status].label}. No sends scheduled.`;
+  return note ? outreachWording.text("candidateDetailsPane.noSendsScheduled", {
+    label: RUN_STATES[run.status].label,
+    note,
+  }) : outreachWording.text("candidateDetailsPane.labelNoSendsScheduled", {
+    label: RUN_STATES[run.status].label,
+  });
 }

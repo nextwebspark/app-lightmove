@@ -23,6 +23,7 @@ import { isDrafting, useConfidentialReport, type ConfidentialReportActions } fro
 import { ConfidentialReportReview } from "./ConfidentialReportReview";
 import { WaitingDot } from "./WaitingDot";
 import { CreateConfidentialReportDialog } from "./CreateConfidentialReportDialog";
+import { confidentialReportsWording } from "../wording";
 
 const FAILURES: Record<ConfidentialReportFailure, string> = {
   cvUnreadable:
@@ -82,7 +83,9 @@ export function ConfidentialReportCard({
           <Row
             glyph={<Glyph />}
             title="Confidential report"
-            line={`The report the ${vocabulary.contactLower} reads on this candidate, in your firm's template — from the CV, the record, your calls and this assessment.`}
+            line={confidentialReportsWording.text("confidentialReportCard.theReportTheReadsOn", {
+              contactLower: vocabulary.contactLower,
+            })}
           >
             <Button size="xs" onClick={() => openCreate()}>
               Create confidential report
@@ -97,7 +100,7 @@ export function ConfidentialReportCard({
             <div className="min-w-0 flex-1">
               <div className="text-note font-semibold text-u-text">Creating the draft</div>
               <div className="mt-0.5 text-meta text-u-text3">
-                Reading the CV, the record, your calls and this assessment. It keeps going if you close the drawer.
+                {confidentialReportsWording.text("confidentialReportCard.readingTheCvTheRecord")}
               </div>
             </div>
           </div>
@@ -112,7 +115,7 @@ export function ConfidentialReportCard({
                 report.documentId ? (
                   <MenuItem
                     icon={ICONS.fileText}
-                    note="The report created before this draft stays there"
+                    note={confidentialReportsWording.text("confidentialReportCard.theReportCreatedBeforeThis")}
                     disabled={!onOpenDocuments}
                     onSelect={() => {
                       close();
@@ -154,7 +157,9 @@ export function ConfidentialReportCard({
               <Icon d={ICONS.warning} size={15} />
             </span>
             <div className="min-w-44 flex-1">
-              <div className="text-note font-semibold text-u-text">Couldn't create the draft</div>
+              <div className="text-note font-semibold text-u-text">
+                {confidentialReportsWording.text("confidentialReportCard.couldntCreateTheDraft")}
+              </div>
               <div className="mt-0.5 text-meta text-u-text3">
                 {report.failure ? FAILURES[report.failure] : FAILURES.stoppedUnexpectedly}
               </div>
@@ -187,7 +192,7 @@ export function ConfidentialReportCard({
           onClose={() => setDialog("none")}
           onCreated={() => {
             setDialog("none");
-            toast.success("Confidential report created. It is in Documents.");
+            toast.success(confidentialReportsWording.text("confidentialReportCard.confidentialReportCreatedItIsToast"));
           }}
         />
       )}
@@ -206,9 +211,7 @@ export function ConfidentialReportCard({
           })
         }
         onClose={() => setDialog("none")}
-      >
-        The values and your changes to them go. Nothing in the record changes.
-      </ConfirmDialog>
+      >{confidentialReportsWording.text("confidentialReportCard.theValuesAndYourChanges")}</ConfirmDialog>
     </>
   );
 }
@@ -251,7 +254,7 @@ function CreatedRow({
         .filter(Boolean)
         .join(" · ")
     : document === undefined && documents.isSuccess
-      ? "Removed from Documents — create it again to file a new copy"
+      ? confidentialReportsWording.text("confidentialReportCard.removedFromDocumentsCreateIt")
       : templateName;
 
   return (
@@ -303,8 +306,8 @@ function CreatedRow({
                 icon={ICONS.pencil}
                 note={
                   report.draft
-                    ? "Change the values and create it again, as the next version"
-                    : "Its draft has expired; start a new draft to change it"
+                    ? confidentialReportsWording.text("confidentialReportCard.changeTheValuesAndCreate")
+                    : confidentialReportsWording.text("confidentialReportCard.itsDraftHasExpiredStart")
                 }
                 disabled={!report.draft}
                 onSelect={() => {
@@ -318,8 +321,8 @@ function CreatedRow({
                 icon={ICONS.file}
                 note={
                   report.draft
-                    ? "Read the sources again; your edits to this draft are replaced"
-                    : "Read the sources again for a new draft to edit"
+                    ? confidentialReportsWording.text("confidentialReportCard.readTheSourcesAgainYour")
+                    : confidentialReportsWording.text("confidentialReportCard.readTheSourcesAgainFor")
                 }
                 onSelect={() => {
                   close();
@@ -331,7 +334,7 @@ function CreatedRow({
               {templates.isSuccess && hasAnother && (
                 <MenuItem
                   icon={ICONS.copy}
-                  note="A new draft for the same person, laid out in another of your templates"
+                  note={confidentialReportsWording.text("confidentialReportCard.aNewDraftForThe")}
                   onSelect={() => {
                     close();
                     onStartAgain({ avoid: current });
@@ -367,7 +370,7 @@ function menuHeadOf(carried: readonly string[], gone: readonly string[]): string
     return `${joinNames(gone)} ${one ? "was" : "were"} deleted. The PDF now leaves ${one ? "it" : "them"} out.`;
   }
   const carries = carried.length > 0 ? countOf(carried.length, "attachment") : "no attachments";
-  return `The PDF carries ${carries}; the DOCX is the report alone.`;
+  return confidentialReportsWording.text("confidentialReportCard.thePdfCarriesTheDocx", { carries });
 }
 
 /** A retry offers the CV the failed draft read, except the one that could not be read; otherwise the primary CV. */

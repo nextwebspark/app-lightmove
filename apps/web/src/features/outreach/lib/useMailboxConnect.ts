@@ -4,6 +4,7 @@ import { useToast } from "../../../components/ui";
 import { messageForCode } from "../../../lib/errorCodes";
 import * as mailboxApi from "../api/mailboxApi";
 import { connectMailboxInPopup } from "./mailboxPopup";
+import { outreachWording } from "../wording";
 
 /**
  * Connects, or reconnects, the consultant's mailbox in a popup, for whichever control on the page asked. One popup
@@ -26,7 +27,7 @@ export function useMailboxConnect({ onConnected }: { onConnected?: () => void } 
       {
         onConnected: () => {
           finish();
-          toast("Mailbox connected.");
+          toast(outreachWording.text("useMailboxConnect.mailboxConnectedToast"));
           void queryClient.invalidateQueries({ queryKey: mailboxApi.MAILBOX_KEY });
           onConnected?.();
         },

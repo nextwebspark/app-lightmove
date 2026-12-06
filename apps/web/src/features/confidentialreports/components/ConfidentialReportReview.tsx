@@ -40,6 +40,7 @@ import { ReportValueInput } from "./ReportValueInput";
 import { EmptyLine, NoticeLine, ReadOnlyRow, ReviewSection, ValueRow } from "./ReviewRows";
 import { SourceChip } from "./SourceChip";
 import { ValueEvidence } from "./ValueEvidence";
+import { confidentialReportsWording } from "../wording";
 
 type SectionId =
   | "cover"
@@ -283,7 +284,9 @@ export function ConfidentialReportReview({
     const disputed = !field.settled;
     const note =
       state === "empty" && ASSESSMENT_SECTION[key] && field.source === "none" && !edit
-        ? `${ASSESSMENT_SECTION[key]} is still empty on the Assessment tab. Write it there, or here for this report only. Left empty, this part is left out.`
+        ? confidentialReportsWording.text("confidentialReportReview.isStillEmptyOnThe", {
+          assessmentSection: ASSESSMENT_SECTION[key],
+        })
         : NOTES[key];
     return (
       <ValueRow
@@ -364,7 +367,9 @@ export function ConfidentialReportReview({
             placeholder={missing ? LEFT_OUT_PLACEHOLDER : undefined}
             onChange={(value) => edits.setEntry(list, index, value)}
           />
-          {missing && <p className="mt-1.5 text-meta text-u-text3">Left empty, this is left out of the report.</p>}
+          {missing && <p className="mt-1.5 text-meta text-u-text3">
+            {confidentialReportsWording.text("confidentialReportReview.leftEmptyThisIsLeft")}
+          </p>}
           {!edited && entry.evidence.length > 0 && (
             <ValueEvidence
               id={id}
@@ -439,7 +444,7 @@ export function ConfidentialReportReview({
             <ReadOnlyRow
               label="Current package"
               chip={<SourceChip look={chipOf("record", null, currentPackageOf(compensation) ? "set" : "empty")} />}
-              note="Filled from the record, never sent to the AI. Change it in Profile → Compensation."
+              note={confidentialReportsWording.text("confidentialReportReview.filledFromTheRecordNever")}
             >
               {currentPackageOf(compensation) ?? NOT_RECORDED}
             </ReadOnlyRow>
@@ -455,12 +460,12 @@ export function ConfidentialReportReview({
         return draft.career.length > 0 ? (
           <>
             <p className="mt-2 text-meta text-u-text3">
-              One role a line as Title · Dates, its remit on the next line, and each achievement starting “- ”.
+              {confidentialReportsWording.text("confidentialReportReview.oneRoleALineAs")}
             </p>
             {renderEntries("career", draft.career, true)}
           </>
         ) : (
-          <EmptyLine>Nothing on the CV or the record — this section is left out.</EmptyLine>
+          <EmptyLine>{confidentialReportsWording.text("confidentialReportReview.nothingOnTheCvOr")}</EmptyLine>
         );
       case "education":
         return draft.education.length + draft.training.length > 0 ? (
@@ -469,7 +474,7 @@ export function ConfidentialReportReview({
             {renderEntries("training", draft.training, false)}
           </>
         ) : (
-          <EmptyLine>Nothing on the CV or the record — this section is left out.</EmptyLine>
+          <EmptyLine>{confidentialReportsWording.text("confidentialReportReview.nothingOnTheCvOr")}</EmptyLine>
         );
       case "written":
         return draft.written.map((part, at) => {
@@ -514,7 +519,7 @@ export function ConfidentialReportReview({
           <ReadOnlyRow
             label="Consultant"
             chip={<SourceChip look={chipOf("you", null, "set")} />}
-            note="From your own profile: whoever creates the report is named on it."
+            note={confidentialReportsWording.text("confidentialReportReview.fromYourOwnProfileWhoever")}
           >
             {[user?.fullName, user?.title, user?.email, user?.phone].filter(Boolean).join(" · ")}
           </ReadOnlyRow>
@@ -535,10 +540,18 @@ export function ConfidentialReportReview({
     scroller.current?.querySelector(`#cr-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const footLine = awaiting
-    ? `Settle ${countOf(awaiting, "value")} where the sources disagree to create the report.`
+    ? confidentialReportsWording.text("confidentialReportReview.settleWhereTheSourcesDisagree", {
+      count: countOf(awaiting, "value"),
+    })
     : unnamed
-      ? "Give the candidate a name to create the report."
-      : `${empty ? `${countOf(empty, "part")} ${empty === 1 ? "is" : "are"} empty and will be left out. ` : ""}Changes here go into this report only — to correct the record, edit the Profile.`;
+      ? confidentialReportsWording.text("confidentialReportReview.giveTheCandidateAName")
+      : !empty
+        ? confidentialReportsWording.text("confidentialReportReview.changesHereGoIntoThis")
+        : empty === 1
+          ? confidentialReportsWording.text("confidentialReportReview.onePartIsEmpty")
+          : confidentialReportsWording.text("confidentialReportReview.partsAreEmpty", {
+            count: countOf(empty, "part"),
+          });
 
   return (
     <Modal
@@ -639,7 +652,11 @@ export function ConfidentialReportReview({
               id={section.id}
               title={section.title}
               hint={
-                section.id === "written" ? `What ${templateName ?? "the template"} asks the AI to write` : section.hint
+                section.id !== "written"
+                  ? section.hint
+                  : templateName != null
+                    ? confidentialReportsWording.text("confidentialReportReview.whatAsksTheAiTo", { templateName })
+                    : confidentialReportsWording.text("confidentialReportReview.whatTheTemplateAsksTheAi")
               }
               last={index === sections.length - 1}
             >

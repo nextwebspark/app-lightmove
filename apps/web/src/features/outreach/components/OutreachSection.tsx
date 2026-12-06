@@ -13,6 +13,7 @@ import { useStopRun } from "../lib/useStopRun";
 import { findStatus } from "../../candidates/lib/pipelineStatus";
 import { usePipelineCatalog, useStatusStyle } from "../../workspace/lib/usePipelineCatalog";
 import { StopRunDialog } from "./StopRunDialog";
+import { outreachWording } from "../wording";
 
 /** What a reply asks the consultant to record — three built-in statuses. Uncava never infers it from what they wrote. */
 const REPLY_CHOICES: CandidateStatus[] = ["engaged", "interested", "notInterested"];
@@ -81,7 +82,7 @@ export function OutreachSection({
           {replyText ? (
             <>
               <q className="mt-1 block whitespace-pre-wrap text-u-text2">{replyText}</q>
-              {candidateStatus === "contacted" ? "Record where they stand." : null}
+              {candidateStatus === "contacted" ? outreachWording.text("outreachSection.recordWhereTheyStand") : null}
             </>
           ) : (
             <>
@@ -262,7 +263,7 @@ function StepDots({ run }: { run: OutreachRun }) {
 }
 
 function StepNode({ step, isLast }: { step: OutreachStep; isLast: boolean }) {
-  const subject = step.subject ?? "Follow-up in the same thread";
+  const subject = step.subject ?? outreachWording.text("outreachSection.followUpInTheSame");
   const meta = stepMetaOf(step);
   return (
     <li className="flex min-w-0 flex-col gap-1.5" title={subject}>
@@ -342,18 +343,31 @@ interface Ending {
 /** Why the rest of the sequence never went, said once rather than under every step. */
 function endingOf(run: OutreachRun, steps: readonly OutreachStep[], firstName: string): Ending | null {
   const unsent = steps.filter((step) => step.state === "NOT_SENT").map((step) => step.number);
-  const rest = unsent.length === 0 ? "Their sequence stopped." : `${unsentPhraseOf(unsent)} not sent.`;
+  const rest = unsent.length === 0
+    ? outreachWording.text("outreachSection.theirSequenceStopped")
+    : outreachWording.text("outreachSection.notSent", {
+      unsentPhrase: unsentPhraseOf(unsent),
+    });
   const when = run.endedAt ? ` ${sendTimeOf(run.endedAt)}.` : ".";
   switch (run.status) {
     case "BOOKED":
       return {
         tone: "bg-u-direct-tint",
         leadClassName: "text-u-direct",
-        lead: `${run.bookedViaLink ? `${firstName} booked a call through your link` : `A call was booked with ${firstName}`}${when}`,
+        lead: `${run.bookedViaLink ? outreachWording.text("outreachSection.bookedACallThroughYour", {
+          firstName,
+        }) : outreachWording.text("outreachSection.aCallWasBookedWith", {
+          firstName,
+        })}${when}`,
         rest,
       };
     case "BOUNCED":
-      return { tone: "bg-u-offlimits-tint", leadClassName: "text-u-offlimits", lead: "The address bounced.", rest };
+      return {
+        tone: "bg-u-offlimits-tint",
+        leadClassName: "text-u-offlimits",
+        lead: outreachWording.text("outreachSection.theAddressBounced"),
+        rest,
+      };
     case "STOPPED":
       return {
         tone: "bg-u-signal-tint",

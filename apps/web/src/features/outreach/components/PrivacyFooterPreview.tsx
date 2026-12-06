@@ -1,6 +1,7 @@
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { useDataProtection } from "../../candidates/lib/useDataProtection";
 import { UNCAVA_NOTICE_LABEL } from "../../privacy/lib/privacyPageCopy";
+import { outreachWording } from "../wording";
 
 /**
  * The privacy footer every outreach email ends with (`Outreach.dc.html`'s review footer), drawn as the executive
@@ -19,7 +20,7 @@ export function PrivacyFooterPreview({ statement }: { statement: string }) {
           <span className="text-u-accent underline">{UNCAVA_NOTICE_LABEL}</span> ·{" "}
         </>
       )}
-      <span className="text-u-accent underline">Stop emails from us</span>
+      <span className="text-u-accent underline">{outreachWording.text("privacyFooterPreview.stopEmailsFromUs")}</span>
       <div className="mt-1 flex items-center gap-1.5 font-mono text-meta text-u-text3">
         <Icon d={ICONS.lock} size={11} />
         Added to every email. It can&apos;t be removed.

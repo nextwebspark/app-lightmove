@@ -26,6 +26,7 @@ import { refreshOutreachActivity } from "../lib/outreachRefresh";
 import { useMailbox } from "../lib/useMailbox";
 import { useMailboxConnect, type MailboxConnect } from "../lib/useMailboxConnect";
 import { positionPipelinePath } from "../../pipeline/lib/pipelinePath";
+import { outreachWording } from "../wording";
 
 const VIEWS: readonly ConversationView[] = ["all", "needs", "scheduled", "sent"];
 const SEARCH_DELAY_MS = 250;
@@ -278,13 +279,17 @@ function NobodyOpen({
       <EmptyState
         icon={<Icon d={ICONS.mail} size={22} />}
         title="Outreach email is off for your workspace"
-        body="Ask Uncava support to turn it on."
+        body={outreachWording.text("outreachPage.askUncavaSupportToTurn")}
       />
     );
   }
   if (query.trim()) {
     return (
-      <EmptyState icon={<Icon d={ICONS.searchX} size={22} />} title={`No one matches “${query.trim()}”`} body="Try a name or an email.">
+      <EmptyState
+        icon={<Icon d={ICONS.searchX} size={22} />}
+        title={`No one matches “${query.trim()}”`}
+        body={outreachWording.text("outreachPage.tryANameOrAn")}
+      >
         <button type="button" onClick={onClearSearch} className={buttonClassName("secondary")}>
           Clear search
         </button>
@@ -293,7 +298,11 @@ function NobodyOpen({
   }
   if (view === "all" && who === "mine") {
     return (
-      <EmptyState icon={<Icon d={ICONS.outreach} size={22} />} title="Nothing of yours yet" body="Conversations you start show up here.">
+      <EmptyState
+        icon={<Icon d={ICONS.outreach} size={22} />}
+        title="Nothing of yours yet"
+        body={outreachWording.text("outreachPage.conversationsYouStartShowUp")}
+      >
         <button type="button" onClick={onShowTeam} className={buttonClassName("secondary")}>
           Show the team’s
         </button>
@@ -305,7 +314,7 @@ function NobodyOpen({
       <EmptyState
         icon={<Icon d={ICONS.outreach} size={22} />}
         title="No conversations yet"
-        body="Write to someone with New email, or add people to a sequence from In universe or the Pipeline."
+        body={outreachWording.text("outreachPage.writeToSomeoneWithNew")}
       >
         <div className="flex gap-2">
           <Link to={`/projects/${projectId}/companies/universe`} className={buttonClassName("secondary")}>

@@ -48,6 +48,7 @@ import { SignatureChooser, SignatureUnderEmail } from "../../signatures/componen
 import { PrivacyFooterPreview } from "./PrivacyFooterPreview";
 import * as signaturesApi from "../../signatures/api/signaturesApi";
 import { useSignatureChoice, type SignatureChoice } from "../../signatures/lib/useSignatureChoice";
+import { outreachWording } from "../wording";
 
 type EnrolStep = "choose" | "review" | "start";
 
@@ -328,10 +329,19 @@ export function EnrolDialog({
       <span className="me-auto font-mono text-[12px] text-u-text3">
         {step === "choose" &&
           (isOverTheCap
-            ? `Add at most ${sequenceApi.MAX_PEOPLE_PER_START} people at a time — untick ${chosen.length - sequenceApi.MAX_PEOPLE_PER_START}`
-            : `${chosen.length} to add · ${skipped.length} skipped`)}
-        {step === "review" && `Reviewing ${reviewIndex + 1} of ${chosen.length}. Edits are kept for this person only.`}
-        {step === "start" && (startProblem ?? "Nothing is sent until you press Start.")}
+            ? outreachWording.text("enrolDialog.addAtMostPeopleAt", {
+              maxPeoplePerStart: sequenceApi.MAX_PEOPLE_PER_START,
+              overBy: chosen.length - sequenceApi.MAX_PEOPLE_PER_START,
+            })
+            : outreachWording.text("enrolDialog.toAddSkipped", {
+              chosenCount: chosen.length,
+              skippedCount: skipped.length,
+            }))}
+        {step === "review" && outreachWording.text("enrolDialog.reviewingOfEditsAreKept", {
+          position: reviewIndex + 1,
+          chosenCount: chosen.length,
+        })}
+        {step === "start" && (startProblem ?? outreachWording.text("enrolDialog.nothingIsSentUntilYou"))}
       </span>
       {step !== "choose" && (
         <Button
@@ -433,7 +443,9 @@ export function EnrolDialog({
           onRedraft={() => {
             const candidateId = reviewing.candidateId;
             void draft([candidateId], true).then((received) => {
-              if (isOpen.current && received.has(candidateId)) toast("Opener redrafted.");
+              if (isOpen.current && received.has(candidateId)) {
+                toast(outreachWording.text("enrolDialog.openerRedraftedToast"));
+              }
             });
           }}
         />
@@ -511,7 +523,7 @@ function ChooseStep({
   const byCompany = useMemo(() => {
     const groups = new Map<string, EnrollmentCandidate[]>();
     for (const person of everyone) {
-      const company = person.companyName ?? "No company on file";
+      const company = person.companyName ?? outreachWording.text("enrolDialog.noCompanyOnFile");
       groups.set(company, [...(groups.get(company) ?? []), person]);
     }
     return [...groups.entries()];
@@ -568,7 +580,7 @@ function ChooseStep({
       )}
       {isLoading && <Skeleton className="h-[180px] w-full" />}
       {!isLoading && !loadError && everyone.length === 0 && (
-        <p className="text-[13px] text-u-text3">Nobody is mapped here yet.</p>
+        <p className="text-[13px] text-u-text3">{outreachWording.text("enrolDialog.nobodyIsMappedHereYet")}</p>
       )}
       <div className="flex flex-col gap-2.5">
         {byCompany.map(([company, members]) => (
@@ -748,7 +760,9 @@ function ReviewStep({
             />
           </div>
         ) : (
-          <p className="my-1 font-mono text-[11.5px] text-u-text3">This sequence's first email has no opener.</p>
+          <p className="my-1 font-mono text-[11.5px] text-u-text3">
+            {outreachWording.text("enrolDialog.thisSequencesFirstEmailHas")}
+          </p>
         )}
         <div className="whitespace-pre-wrap text-[13.5px]/[1.6] text-u-text">
           {drawn(after, firstName, "start")}
@@ -757,9 +771,9 @@ function ReviewStep({
           <div className="flex flex-wrap items-center gap-2 font-mono text-meta text-u-text3">
             <SignatureChooser
               choice={signature}
-              unreadableNote="Your signatures could not be read, so every email of this sequence goes without one."
+              unreadableNote={outreachWording.text("enrolDialog.yourSignaturesCouldNotBe")}
             />
-            {signature.included && <span>on every email of the sequence</span>}
+            {signature.included && <span>{outreachWording.text("enrolDialog.onEveryEmailOfThe")}</span>}
           </div>
           <SignatureUnderEmail choice={signature} />
         </div>
@@ -767,7 +781,10 @@ function ReviewStep({
         <TokenGapLine gaps={gapsById.get(reviewing.candidateId) ?? NO_GAPS} firstName={firstName} />
         {sequence.steps.length > 1 && (
           <p className="mt-3 border-t border-u-border pt-2.5 font-mono text-[11.5px] text-u-text3">
-            {followUpLine(sequence)}, each only if {firstName} hasn't replied.
+            {outreachWording.text("enrolDialog.eachOnlyIfHasntReplied", {
+              followUpLine: followUpLine(sequence),
+              firstName: firstName,
+            })}
           </p>
         )}
       </div>
@@ -810,11 +827,14 @@ function StartStep({
       title: "Now",
       body:
         chosen.length > 1
-          ? "The first goes at once and the rest a few minutes apart, whatever the hour"
-          : "It goes at once, whatever the hour",
+          ? outreachWording.text("enrolDialog.theFirstGoesAtOnce")
+          : outreachWording.text("enrolDialog.itGoesAtOnceWhatever"),
     },
     { value: "NEXT_WINDOW", title: "Next sending window", body: `${scheduleLabelOf(schedule)} ${city} time` },
-    { value: "AT", title: "Pick a date and time", body: `Up to ${START_HORIZON_DAYS} days ahead, ${city} time` },
+    { value: "AT", title: "Pick a date and time", body: outreachWording.text("enrolDialog.upToDaysAheadTime", {
+      startHorizonDays: START_HORIZON_DAYS,
+      city,
+    }) },
   ];
   const handleMode = (mode: StartMode) => {
     if (mode !== "AT" || choice.date) {
@@ -876,8 +896,9 @@ function StartStep({
         )}
         {choice.mode === "AT" && chosenStart && isOutsideSchedule(schedule, chosenStart, timeZone) && (
           <p className="mt-2 text-[12px]/[1.5] text-u-text3">
-            That is outside this sequence's sending schedule ({scheduleLabelOf(schedule)}). The first emails still go
-            then; follow-ups keep to the schedule.
+            {outreachWording.text("enrolDialog.thatIsOutsideThisSequences", {
+              scheduleLabel: scheduleLabelOf(schedule),
+            })}
           </p>
         )}
       </div>
@@ -892,12 +913,14 @@ function StartStep({
                 ? `${followUps
                     .map((due, index) => `${index === 0 ? "Step" : "step"} ${index + 2} on ${whenLabelOf(due, timeZone)}`)
                     .join(", ")}, for anyone who hasn't replied`
-                : `${followUpLine(sequence)}, for anyone who hasn't replied`}
+                : outreachWording.text("enrolDialog.followuplineForAnyoneWhoHasntReplied", {
+                  followUpLine: followUpLine(sequence),
+                })}
             </dd>
           </>
         )}
         <dt className="text-u-text3">Status</dt>
-        <dd>Anyone still Identified moves to Contacted when their first email goes</dd>
+        <dd>{outreachWording.text("enrolDialog.anyoneStillIdentifiedMovesTo")}</dd>
         {skipped.length > 0 && (
           <>
             <dt className="text-u-text3">Skipped</dt>
@@ -919,10 +942,10 @@ function StartStep({
 
 function startProblemOf(mode: StartMode, chosenStart: Date | null): string | null {
   if (mode !== "AT") return null;
-  if (!chosenStart) return "Choose a day and a time.";
-  if (chosenStart.getTime() <= Date.now()) return "Choose a time that is still ahead.";
+  if (!chosenStart) return outreachWording.text("enrolDialog.chooseADayAndA");
+  if (chosenStart.getTime() <= Date.now()) return outreachWording.text("enrolDialog.chooseATimeThatIs");
   if (chosenStart.getTime() > Date.now() + START_HORIZON_DAYS * 86_400_000)
-    return `Choose a time within the next ${START_HORIZON_DAYS} days.`;
+    return outreachWording.text("enrolDialog.chooseATimeWithinThe", { startHorizonDays: START_HORIZON_DAYS });
   return null;
 }
 
@@ -935,13 +958,21 @@ function firstSendLineOf(mode: StartMode, firstSend: Date | null, people: number
 
 function startedToastOf(started: StartedSequence, mode: StartMode, timeZone: string): string {
   const emails = started.enrolled === 1 ? "first email" : "first emails";
-  if (mode === "NOW") return `Started. ${started.enrolled} ${emails} going out now.`;
+  if (mode === "NOW") return outreachWording.text("enrolDialog.startedGoingOutNow", {
+    enrolled: started.enrolled,
+    emails,
+  });
   const first = new Date(started.firstSendAt);
   const when =
     wallClockOf(first, timeZone).date === wallClockOf(new Date(), timeZone).date
       ? `today at ${wallClockOf(first, timeZone).time}`
       : `on ${dayLabelOf(first, timeZone)} at ${wallClockOf(first, timeZone).time}`;
-  return `Started. ${started.enrolled} ${emails} from ${when} ${zoneCityOf(timeZone)} time.`;
+  return outreachWording.text("enrolDialog.startedFromTime", {
+    enrolled: started.enrolled,
+    emails,
+    when,
+    zoneCity: zoneCityOf(timeZone),
+  });
 }
 
 /** The texts a sequence fills for each person: its subject and every step. */
@@ -1006,8 +1037,8 @@ function approachedSummaryOf(approached: EnrollmentCandidate[], chosen: Enrollme
   if (approached.length === 1) {
     const [only] = approached;
     return included === 1
-      ? `${only.fullName} is included: someone on your team approached them recently`
-      : `${only.fullName} is left out: someone on your team approached them recently. Tick their row on Choose to include them`;
+      ? outreachWording.text("enrolDialog.isIncludedSomeoneOnYour", { fullName: only.fullName })
+      : outreachWording.text("enrolDialog.isLeftOutSomeoneOn", { fullName: only.fullName });
   }
   const parts = [included > 0 && `${included} included`, leftOut > 0 && `${leftOut} left out`].filter(Boolean);
   const hint = leftOut > 0 ? ". Tick their rows on Choose to include them" : "";

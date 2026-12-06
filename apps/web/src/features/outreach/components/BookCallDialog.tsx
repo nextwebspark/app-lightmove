@@ -27,6 +27,7 @@ import { SlotPager } from "./BookCallTimes";
 import { WeekTimeGrid } from "./WeekTimeGrid";
 import { TimeInput } from "../../../components/ui/TimeInput";
 import { formatLongMonthYear, getDateTimePreferences } from "../../../lib/datetime";
+import { outreachWording } from "../wording";
 
 const LENGTHS: { value: string; label: string }[] = [
   { value: "15", label: "15 min" },
@@ -157,11 +158,14 @@ export function BookCallDialog({
     onSuccess: () => {
       const when = fields ? `${slotDayLabelOf(fields.date)}, ${fields.from}` : "";
       if (isRescheduling) {
-        toast(`Call with ${firstName} moved to ${when}. They've been sent the new time.`);
+        toast(outreachWording.text("bookCallDialog.callWithMovedToTheyveToast", { firstName, when }));
       } else {
         const movesForward = bookedTarget !== null && wouldMoveForward(catalog, candidateStatus, bookedTarget.id);
         toast(
-          `Invite sent to ${firstName} for ${when}.` + (movesForward ? ` They moved to ${bookedTarget.label}.` : ""),
+          outreachWording.text("bookCallDialog.inviteSentToForToast", {
+            firstName,
+            when,
+          }) + (movesForward ? ` They moved to ${bookedTarget.label}.` : ""),
         );
       }
       void queryClient.invalidateQueries({ queryKey: ["outreach", projectId] });
@@ -241,9 +245,9 @@ export function BookCallDialog({
   const missing = isRescheduling
     ? null
     : inviteAddress === ""
-      ? `Add an email for ${firstName} to send an invite`
+      ? outreachWording.text("bookCallDialog.addAnEmailForTo", { firstName })
       : title.trim() === ""
-        ? "Give the call a title"
+        ? outreachWording.text("bookCallDialog.giveTheCallATitle")
         : null;
   const status: { tone: "refused" | "warn" | "ok"; words: string } | null = choice
     ? refusal
@@ -251,8 +255,8 @@ export function BookCallDialog({
       : missing
         ? { tone: "warn", words: missing }
         : isOutsideWorkingHours
-          ? { tone: "warn", words: "Outside your working hours" }
-          : { tone: "ok", words: "Free on your calendar" }
+          ? { tone: "warn", words: outreachWording.text("bookCallDialog.outsideYourWorkingHours") }
+          : { tone: "ok", words: outreachWording.text("bookCallDialog.freeOnYourCalendar") }
     : null;
 
   const footer = (
@@ -411,7 +415,11 @@ export function BookCallDialog({
                     <span aria-hidden="true" className="h-0.5 w-2.5 rounded-full bg-u-offlimits" />
                     Now
                   </span>
-                  <span className="ms-auto hidden sm:inline">Drag to pick a time · click for {lengthLabelOf(minutes)}</span>
+                  <span className="ms-auto hidden sm:inline">
+                    {outreachWording.text("bookCallDialog.dragToPickATime", {
+                      lengthLabel: lengthLabelOf(minutes),
+                    })}
+                  </span>
                 </div>
               </div>
             )
@@ -498,10 +506,14 @@ export function BookCallDialog({
                       ))}
                     </Select>
                   </WithIcon>
-                  <p className="text-meta text-u-text3">{firstName} sees the title. Keep the business unit out of it.</p>
+                  <p className="text-meta text-u-text3">
+                    {outreachWording.text("bookCallDialog.seesTheTitleKeepThe", {
+                      firstName: firstName,
+                    })}
+                  </p>
                   {video === "MICROSOFT_TEAMS" && (
                     <p className="text-meta text-u-text3">
-                      Where your organisation doesn&apos;t offer Teams, the invite goes without a link.
+                      {outreachWording.text("bookCallDialog.whereYourOrganisationDoesntOffer")}
                     </p>
                   )}
                 </div>

@@ -20,6 +20,7 @@ import { TemplatePill } from "../components/TemplatePills";
 import { ACCENT_SWATCHES, contrastOnWhite, MIN_PRINT_CONTRAST, normalisedAccent } from "../lib/accentColour";
 import { REPORT_TEMPLATES_PATH } from "../lib/reportTemplates";
 import { usePrintLogoUrl } from "../lib/usePrintLogoUrl";
+import { confidentialReportsWording } from "../wording";
 
 const MAX_PRINT_LOGO_BYTES = 2 * 1024 * 1024;
 
@@ -88,7 +89,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
       setAccentDraft(null);
       setCreditLineDraft(null);
       setAttachDraft(null);
-      toast("Branding saved");
+      toast(confidentialReportsWording.text("standardBrandingPage.brandingSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -96,7 +97,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
     mutationFn: (file: File) => reportSettingsApi.uploadPrintLogo(file),
     onSuccess: (next) => {
       afterChange(next);
-      toast("Print logo uploaded");
+      toast(confidentialReportsWording.text("standardBrandingPage.printLogoUploadedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -104,7 +105,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
     mutationFn: () => reportSettingsApi.removePrintLogo(),
     onSuccess: (next) => {
       afterChange(next);
-      toast("Reports use the workspace logo again");
+      toast(confidentialReportsWording.text("standardBrandingPage.reportsUseTheWorkspaceLogoToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -139,18 +140,24 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
   const logoCopy = saved.printLogo
     ? {
         title: saved.printLogo.fileName,
-        line: `${saved.printLogo.widthPx} × ${saved.printLogo.heightPx} px · ${
-          saved.printLogo.contentType === "image/png" ? "PNG" : "JPEG"
-        } · used on confidential reports only`,
+        line: saved.printLogo.contentType === "image/png"
+          ? confidentialReportsWording.text("standardBrandingPage.pxPngUsedOnConfidential", {
+            widthPx: saved.printLogo.widthPx,
+            heightPx: saved.printLogo.heightPx,
+          })
+          : confidentialReportsWording.text("standardBrandingPage.pxJpegUsedOnConfidential", {
+            widthPx: saved.printLogo.widthPx,
+            heightPx: saved.printLogo.heightPx,
+          }),
       }
     : saved.workspaceLogo
       ? {
           title: "Your workspace logo",
-          line: "From General. If it looks soft on paper, upload a print-quality copy for reports.",
+          line: confidentialReportsWording.text("standardBrandingPage.fromGeneralIfItLooks"),
         }
       : {
           title: "No logo",
-          line: "The workspace name is set in your accent colour instead. Upload a logo here, or add one in General.",
+          line: confidentialReportsWording.text("standardBrandingPage.theWorkspaceNameIsSet"),
         };
 
   return (
@@ -164,8 +171,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
             {standardIsDefault && <TemplatePill tone="accent">Default</TemplatePill>}
           </div>
           <p className="mt-1 max-w-[620px] font-mono text-note text-u-text3">
-            Uncava's layout in your branding: the cover, candidate details, package, career, education, the evaluation,
-            competency ratings and the consultant's contact. A section with nothing to show is left out.
+            {confidentialReportsWording.text("standardBrandingPage.uncavasLayoutInYourBranding")}
           </p>
         </div>
         <Button
@@ -229,18 +235,22 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
             </div>
             {saved.printLogo?.belowPrintWidth && (
               <Warning>
-                This logo is {saved.printLogo.widthPx} px wide and may print blurred. Upload one at least 600 px wide.
+                {confidentialReportsWording.text("standardBrandingPage.thisLogoIsPxWide", {
+                  widthPx: saved.printLogo.widthPx,
+                })}
               </Warning>
             )}
             <div className="mt-2.5 font-mono text-meta text-u-text3">
-              PNG or JPEG, up to 2 MB. At least 600 px wide prints sharp.
+              {confidentialReportsWording.text("standardBrandingPage.pngOrJpegUpTo")}
             </div>
           </section>
 
           <section aria-label="Accent colour" className="rounded-u-card border border-u-border bg-u-raised p-4">
             <div className="flex items-baseline gap-2.5">
               <span className="type-heading text-u-text">Accent colour</span>
-              <span className="text-note text-u-text3">Headings, rules and the rating bars</span>
+              <span className="text-note text-u-text3">
+                {confidentialReportsWording.text("standardBrandingPage.headingsRulesAndTheRating")}
+              </span>
               <button
                 type="button"
                 onClick={() => setAccentDraft(saved.defaultAccentColour)}
@@ -294,13 +304,14 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
             </div>
             {!accent && (
               <p role="alert" className="mt-2 text-note text-u-offlimits">
-                Enter a colour as six hex digits, like #0F5C63.
+                {confidentialReportsWording.text("standardBrandingPage.enterAColourAsSix")}
               </p>
             )}
             {accent && contrast < MIN_PRINT_CONTRAST && (
               <Warning>
-                {contrast.toFixed(1)} : 1 against white. Headings and rating bars this light are hard to read in print:
-                pick a colour of at least 4.5 : 1.
+                {confidentialReportsWording.text("standardBrandingPage.againstWhiteHeadingsAndRating", {
+                  contrast: contrast.toFixed(1),
+                })}
               </Warning>
             )}
           </section>
@@ -316,11 +327,10 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
             />
             <span>
               <span className="block text-body font-medium text-u-text">
-                Show “Prepared with Uncava” on the last page
+                {confidentialReportsWording.text("standardBrandingPage.showPreparedWithUncavaOn")}
               </span>
               <span className="mt-0.5 block text-note text-u-text3">
-                A small line at the foot of the report's last page, before any attached documents. Only Standard carries
-                it; your own templates never do.
+                {confidentialReportsWording.text("standardBrandingPage.aSmallLineAtThe")}
               </span>
             </span>
           </section>
@@ -328,8 +338,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
           <section aria-label="Attach by default" className="rounded-u-card border border-u-border bg-u-raised p-4">
             <div className="type-heading text-u-text">Attach by default</div>
             <p className="mt-0.5 text-note text-u-text3">
-              Ticked on every new report; the researcher can untick them or tick more. They are added untouched at the
-              end of the PDF, never to the Word file.
+              {confidentialReportsWording.text("standardBrandingPage.tickedOnEveryNewReport")}
             </p>
             <div className="mt-3">
               <AttachmentCategoryTicks
@@ -382,8 +391,8 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
           </div>
           <p className="mt-3 text-note text-u-text3">
             {saved.pdfPreview
-              ? "The full preview is a PDF of every page, in the branding on screen."
-              : "The full preview downloads as a Word file, in the branding on screen."}
+              ? confidentialReportsWording.text("standardBrandingPage.theFullPreviewIsA")
+              : confidentialReportsWording.text("standardBrandingPage.theFullPreviewDownloadsAs")}
           </p>
         </section>
       </div>

@@ -30,6 +30,7 @@ import { CallMenu } from "./CallMenu";
 import { InterviewPlanDialog } from "./copilot/InterviewPlanDialog";
 import { TranscriptSheet } from "./TranscriptSheet";
 import { ZoomConnectControl } from "./ZoomConnectControl";
+import { outreachWording } from "../wording";
 
 const PAST_SHOWN = 3;
 
@@ -163,7 +164,7 @@ export function MeetingsSection({
   const cancel = useMutation({
     mutationFn: (meeting: Meeting) => meetingApi.cancelMeeting(projectId, candidateId, meeting.id),
     onSuccess: () => {
-      toast(`Call with ${firstName} cancelled. They've been told.`);
+      toast(outreachWording.text("meetingsSection.callWithCancelledTheyveBeenToast", { firstName }));
       void queryClient.invalidateQueries({ queryKey: ["outreach", projectId] });
       void queryClient.invalidateQueries({ queryKey: CANDIDATES_KEY_PREFIX(projectId) });
       setCancelling(null);
@@ -288,8 +289,10 @@ export function MeetingsSection({
       >
         {cancelling && (
           <p>
-            {meetingWhenOf(cancelling.startsAt, cancelling.endsAt)} comes off your calendar, and {firstName} is told the
-            call is cancelled. Their status stays where it is.
+            {outreachWording.text("meetingsSection.comesOffYourCalendarAnd", {
+              meetingWhen: meetingWhenOf(cancelling.startsAt, cancelling.endsAt),
+              firstName: firstName,
+            })}
           </p>
         )}
       </ConfirmDialog>
@@ -300,7 +303,9 @@ export function MeetingsSection({
     return (
       <section aria-label="Calls and contact" className="flex flex-col gap-5 py-4">
         {actions?.(canBook ? () => setIsBooking(true) : null)}
-        {meetings.isError && <p className="text-note text-u-text3">Meetings couldn&rsquo;t be loaded.</p>}
+        {meetings.isError && <p className="text-note text-u-text3">
+          {outreachWording.text("meetingsSection.meetingsCouldntBeLoaded")}
+        </p>}
         {upcoming.length > 0 && (
           <div role="group" aria-label="Upcoming calls" data-outreach-part="meetings">
             <div className="type-micro-label mb-1 text-u-text3">Upcoming</div>
@@ -337,9 +342,13 @@ export function MeetingsSection({
       </div>
 
       {meetings.isError ? (
-        <p className="text-[12.5px] text-u-text3">Meetings couldn't be loaded.</p>
+        <p className="text-[12.5px] text-u-text3">{outreachWording.text("meetingsSection.meetingsCouldntBeLoaded2")}</p>
       ) : meetings.isSuccess && count === 0 ? (
-        <p className="text-[12.5px]/[1.5] text-u-text3">No meetings with {firstName} on your team's calendars yet.</p>
+        <p className="text-[12.5px]/[1.5] text-u-text3">
+          {outreachWording.text("meetingsSection.noMeetingsWithOnYour", {
+            firstName: firstName,
+          })}
+        </p>
       ) : null}
 
       {upcoming.length > 0 && (
@@ -379,8 +388,9 @@ export function MeetingsSection({
       {canBook && <ZoomConnectControl className="mt-2" />}
 
       <p className="mt-2 font-mono text-[11px]/[1.5] text-u-text3">
-        From your team's connected calendars. Only meetings with {firstName}'s addresses are kept, never the rest of
-        anyone's calendar.
+        {outreachWording.text("meetingsSection.fromYourTeamsConnectedCalendars", {
+          firstName: firstName,
+        })}
       </p>
 
       {dialogs}

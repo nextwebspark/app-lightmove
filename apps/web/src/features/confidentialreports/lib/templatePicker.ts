@@ -1,5 +1,6 @@
 import { formatInstantDate } from "../../../lib/format";
 import type { ConfidentialReport, ReportTemplateSummary, StartConfidentialReportPayload } from "../api/types";
+import { confidentialReportsWording } from "../wording";
 
 /** Standard, or an uploaded template's id. */
 export type TemplateKey = string;
@@ -29,7 +30,7 @@ export function templateOptionsOf(templates: readonly ReportTemplateSummary[]): 
       name: template.name,
       meta: ready
         ? [template.fileName, `uploaded ${formatInstantDate(template.createdAt)}`].filter(Boolean).join(" · ")
-        : "Not ready yet · an admin is still reviewing its fields",
+        : confidentialReportsWording.text("templatePicker.notReadyYetAnAdmin"),
       ready,
       isDefault: ready && template.isDefault,
     };
@@ -37,7 +38,7 @@ export function templateOptionsOf(templates: readonly ReportTemplateSummary[]): 
   const standard: TemplateOption = {
     key: STANDARD_KEY,
     name: "Standard",
-    meta: "Built in · branded with your workspace",
+    meta: confidentialReportsWording.text("templatePicker.builtInBrandedWithYour"),
     ready: true,
     isDefault: !uploaded.some((option) => option.isDefault),
   };

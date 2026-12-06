@@ -8,6 +8,7 @@ import { failureWordsOf, isNotetakerLive } from "../lib/notetakerChip";
 import { meetingWhenOf, timeOfDayOf } from "../lib/meetingTimes";
 import { useNotetakerActions } from "../lib/useNotetakerActions";
 import { useQuestionsReady } from "../lib/useQuestionsReady";
+import { outreachWording } from "../wording";
 
 /** A scheduled bot due sooner than this is left to join on its own; the server draws the same line. */
 const JOIN_NOW_LEAD_MS = 2 * 60_000;
@@ -86,7 +87,9 @@ export function CallAssistantPanel({
           >
             {questionsReady === null && (
               <p className="text-note text-u-text3">
-                Questions for this call from the brief, and for what {firstName}&apos;s record is missing.
+                {outreachWording.text("callAssistantPanel.questionsForThisCallFrom", {
+                  firstName: firstName,
+                })}
               </p>
             )}
             <div>
@@ -102,11 +105,15 @@ export function CallAssistantPanel({
             {(!bot || scheduled) && (
               <>
                 <p className="text-note text-u-text3">
-                  Records the call and files the notes on {firstName}&apos;s record. Ask {firstName} first.
+                  {outreachWording.text("callAssistantPanel.recordsTheCallAndFiles", {
+                    firstName: firstName,
+                  })}
                 </p>
                 {!bot && recording?.status === "FAILED" && (
                   <p className="text-note text-u-text2">
-                    The last attempt didn&apos;t work: {failureWordsOf(recording.failureReason)}. You can send it again.
+                    {outreachWording.text("callAssistantPanel.theLastAttemptDidntWork", {
+                      failureWords: failureWordsOf(recording.failureReason),
+                    })}
                   </p>
                 )}
                 <SwitchRow
@@ -114,7 +121,9 @@ export function CallAssistantPanel({
                   checked={scheduled !== null}
                   disabled={isBusy || (!scheduled && !mayJoinAtStart)}
                   onChange={switchJoinAtStart}
-                  note={`Joins a minute before ${timeOfDayOf(meeting.startsAt)}.`}
+                  note={outreachWording.text("callAssistantPanel.joinsAMinuteBefore", {
+                    timeOfDay: timeOfDayOf(meeting.startsAt),
+                  })}
                 />
                 <SwitchRow
                   label="Live copilot"
@@ -123,8 +132,8 @@ export function CallAssistantPanel({
                   onChange={(enabled) => scheduled && actions.switchLive.mutate({ recordingId: scheduled.id, enabled })}
                   note={
                     scheduled && !scheduled.mayChangeCopilot
-                      ? "Only whoever sent the Notetaker can change it."
-                      : "Coverage and gaps, for you only, during the call."
+                      ? outreachWording.text("callAssistantPanel.onlyWhoeverSentTheNotetaker")
+                      : outreachWording.text("callAssistantPanel.coverageAndGapsForYou")
                   }
                 />
                 <div className="flex flex-wrap items-center gap-2">
@@ -135,13 +144,15 @@ export function CallAssistantPanel({
                   )}
                   <OpenMeetingLink meeting={meeting} />
                 </div>
-                {mayJoinAtStart && mayBringForward && <Hint>Call started early? Send the Notetaker now.</Hint>}
+                {mayJoinAtStart && mayBringForward && <Hint>
+                  {outreachWording.text("callAssistantPanel.callStartedEarlySendThe")}
+                </Hint>}
               </>
             )}
 
             {((bot?.status === "SCHEDULED" && bot.joinAt === null) || bot?.status === "JOINING") && (
               <>
-                <p className="text-note text-u-text3">On its way into the call. Let it in if it waits in the lobby.</p>
+                <p className="text-note text-u-text3">{outreachWording.text("callAssistantPanel.onItsWayIntoThe")}</p>
                 <CopilotLine recording={bot} onOpenCopilot={onOpenCopilot} />
                 <div>
                   <QuietButton disabled={isBusy} onClick={() => actions.remove.mutate(bot.id, { onSuccess: onClose })}>
@@ -153,7 +164,9 @@ export function CallAssistantPanel({
 
             {bot?.status === "RECORDING" &&
               (bot.endRequested ? (
-                <p className="text-note text-u-text3">Leaving the call. The notes follow in a minute or two.</p>
+                <p className="text-note text-u-text3">
+                  {outreachWording.text("callAssistantPanel.leavingTheCallTheNotes")}
+                </p>
               ) : (
                 <>
                   <div className="flex flex-wrap items-center gap-2">
@@ -190,8 +203,9 @@ export function CallAssistantPanel({
         onClose={() => setConfirming(null)}
       >
         <p>
-          This call is booked for {meetingWhenOf(meeting.startsAt, meeting.endsAt)}. The Notetaker joins the meeting link
-          now, and records whoever is there.
+          {outreachWording.text("callAssistantPanel.thisCallIsBookedFor", {
+            meetingWhen: meetingWhenOf(meeting.startsAt, meeting.endsAt),
+          })}
         </p>
       </ConfirmDialog>
 
@@ -212,7 +226,7 @@ export function CallAssistantPanel({
             }
             onClose={() => setConfirming(null)}
           >
-            <p>The Notetaker leaves the call now and writes up what it heard. It can&apos;t rejoin this call.</p>
+            <p>{outreachWording.text("callAssistantPanel.theNotetakerLeavesTheCall")}</p>
           </ConfirmDialog>
           <ConfirmDialog
             open={confirming === "remove"}
@@ -228,10 +242,7 @@ export function CallAssistantPanel({
             }
             onClose={() => setConfirming(null)}
           >
-            <p>
-              The Notetaker leaves the call, and nothing it recorded is kept or filed. To keep the notes, use End &amp;
-              file notes.
-            </p>
+            <p>{outreachWording.text("callAssistantPanel.theNotetakerLeavesTheCallAnd")}</p>
           </ConfirmDialog>
         </>
       )}
@@ -317,7 +328,7 @@ function CopilotLine({
   onOpenCopilot: (recordingId: string) => void;
 }) {
   if (!recording.liveCopilot) {
-    return <p className="text-meta text-u-text3">Live copilot is off for this call. It is chosen before it is sent.</p>;
+    return <p className="text-meta text-u-text3">{outreachWording.text("callAssistantPanel.liveCopilotIsOffFor")}</p>;
   }
   return (
     <div className="flex flex-wrap items-center gap-2">

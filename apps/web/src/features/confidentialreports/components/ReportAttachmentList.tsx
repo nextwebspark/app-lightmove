@@ -10,6 +10,7 @@ import { uploadDocument, type DocumentScope } from "../../candidates/api/documen
 import { categoryOf, DOCUMENT_ACCEPT, guessCategory } from "../../candidates/lib/documents";
 import { usePersonDocuments } from "../../candidates/lib/usePersonDocuments";
 import { attachLineOf, attachmentRowsOf, howAttachedOf, MOST_ATTACHMENTS, moved } from "../lib/reportAttachments";
+import { confidentialReportsWording } from "../wording";
 
 /**
  * Attach at the end (`PositionConfidentialReport.dc.html`): the person's documents the PDF carries after the report,
@@ -69,7 +70,7 @@ export function ReportAttachmentList({
   return (
     <>
       <p className="mt-2 text-meta text-u-text3">
-        Added untouched at the end of the PDF — each file's own pages, no retyping. The DOCX is the report alone.
+        {confidentialReportsWording.text("reportAttachmentList.addedUntouchedAtTheEnd")}
       </p>
       {documents.isPending ? (
         <div className="mt-2.5">
@@ -78,7 +79,9 @@ export function ReportAttachmentList({
       ) : documents.isError ? (
         <p className="mt-2.5 text-meta text-u-text3">{messageFor(documents.error)}</p>
       ) : rows.length === 0 ? (
-        <p className="mt-2.5 text-meta text-u-text3">No document on file can go into the PDF yet.</p>
+        <p className="mt-2.5 text-meta text-u-text3">
+          {confidentialReportsWording.text("reportAttachmentList.noDocumentOnFileCan")}
+        </p>
       ) : (
         <ul
           aria-label="Documents to attach"
@@ -135,7 +138,9 @@ export function ReportAttachmentList({
                     <span className={cn("rounded-sm px-1.5 py-px type-tag", category.className)}>{category.label}</span>
                   </span>
                   <span className="mt-0.5 block font-mono text-meta text-u-text3">
-                    {refused ? "Can't be added to the PDF — untick it to create the report" : howAttachedOf(document)}
+                    {refused
+                      ? confidentialReportsWording.text("reportAttachmentList.cantBeAddedToThe")
+                      : howAttachedOf(document)}
                   </span>
                 </span>
               </li>
@@ -145,7 +150,9 @@ export function ReportAttachmentList({
       )}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-meta text-u-text3">
-          {full ? `At most ${MOST_ATTACHMENTS} documents — untick one to add another` : attachLineOf(shown.length)}
+          {full ? confidentialReportsWording.text("reportAttachmentList.atMostDocumentsUntickOne", {
+            mostAttachments: MOST_ATTACHMENTS,
+          }) : attachLineOf(shown.length)}
         </span>
         <button
           type="button"

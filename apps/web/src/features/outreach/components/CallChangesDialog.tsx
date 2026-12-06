@@ -16,6 +16,7 @@ import { appliedOf, defaultChoiceOf, type SuggestionChoice, withKept } from "../
 import { meetingDayOf } from "../lib/meetingTimes";
 import { DecidedSuggestions } from "./callChanges/DecidedSuggestions";
 import { SuggestionRow } from "./callChanges/SuggestionRow";
+import { outreachWording } from "../wording";
 
 type Phase = "loading" | "failed" | "empty" | "review" | "reviewed";
 
@@ -135,7 +136,11 @@ export function CallChangesDialog({
         void queryClient.invalidateQueries({ queryKey: CANDIDATES_KEY_PREFIX(projectId) });
         void queryClient.invalidateQueries({ queryKey: TASKS_KEY_PREFIX });
         void queryClient.invalidateQueries({ queryKey: poolApi.PERSON_RECORD_KEY(personId) });
-        toast.success(`${apply.length === 1 ? "1 change" : `${apply.length} changes`} saved to ${firstName}'s record`);
+        toast.success(
+          apply.length === 1
+            ? outreachWording.text("callChangesDialog.oneChangeSavedToRecordToast", { firstName })
+            : outreachWording.text("callChangesDialog.changesSavedToRecordToast", { count: apply.length, firstName }),
+        );
       }
       onClose();
     },
@@ -199,7 +204,7 @@ export function CallChangesDialog({
       {phase === "failed" && (
         <p className="py-6 text-body text-u-text2" role="alert">
           {codeOf(askFailure ?? read.error) === "AI_UNAVAILABLE"
-            ? "Couldn't read the transcript just now."
+            ? outreachWording.text("callChangesDialog.couldntReadTheTranscriptJust")
             : messageFor(askFailure ?? read.error)}
         </p>
       )}
@@ -207,7 +212,11 @@ export function CallChangesDialog({
         <div className="py-8 text-center">
           <Icon d={ICONS.sparkle} size={22} className="mx-auto text-u-text3" />
           <div className="mt-2.5 text-subhead font-semibold">Nothing to change</div>
-          <p className="mt-1 text-note text-u-text2">The call didn't state anything new for {firstName}'s record.</p>
+          <p className="mt-1 text-note text-u-text2">
+            {outreachWording.text("callChangesDialog.theCallDidntStateAnything", {
+              firstName: firstName,
+            })}
+          </p>
         </div>
       )}
       {phase === "review" && (
@@ -269,7 +278,11 @@ export function CallChangesDialog({
             </span>
           </p>
           <DecidedSuggestions suggestions={decided} />
-          <p className="mt-3 text-meta text-u-text3">To change any of it, edit {firstName}'s record.</p>
+          <p className="mt-3 text-meta text-u-text3">
+            {outreachWording.text("callChangesDialog.toChangeAnyOfIt", {
+              firstName: firstName,
+            })}
+          </p>
         </div>
       )}
     </Modal>
@@ -342,7 +355,9 @@ function DialogFooter({
   }
   return (
     <div className="flex w-full items-center justify-end gap-2">
-      <span className="me-auto hidden text-meta text-u-text3 sm:inline">Nothing is saved until you apply.</span>
+      <span className="me-auto hidden text-meta text-u-text3 sm:inline">
+        {outreachWording.text("callChangesDialog.nothingIsSavedUntilYou")}
+      </span>
       <Button variant="secondary" disabled={pending} onClick={onClose}>
         Not now
       </Button>

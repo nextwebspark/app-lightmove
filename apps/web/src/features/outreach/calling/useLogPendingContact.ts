@@ -7,6 +7,7 @@ import { loggedToastOf } from "../../candidates/lib/noteOutcomes";
 import { invalidateNoteReadsOf } from "../../candidates/lib/invalidateNoteReads";
 import { usePendingContacts } from "./pendingContactsContext";
 import type { PendingContact } from "./pendingContactStore";
+import { outreachWording } from "../wording";
 
 export function kindOfCard(card: PendingContact): PersonNoteKind {
   return card.channel === "whatsapp" ? "whatsapp" : "call";
@@ -33,7 +34,7 @@ export function useLogPendingContact(card: PendingContact) {
     onSuccess: (_note, outcome) => {
       invalidateNoteReadsOf(queryClient, { projectId: card.projectId, candidateId: card.candidateId });
       if (outcome === "wrong_number") {
-        toast(`${loggedToastOf(kind)} · Wrong number`);
+        toast(outreachWording.text("useLogPendingContact.wrongNumberToast", { loggedToast: loggedToastOf(kind) }));
         tray?.markWrongNumber(card.id);
         return;
       }

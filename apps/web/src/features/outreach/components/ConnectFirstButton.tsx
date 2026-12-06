@@ -4,6 +4,7 @@ import { Popover } from "../../../components/ui/Popover";
 import { providerLabel, type MailboxState } from "../lib/mailboxState";
 import type { MailboxConnect } from "../lib/useMailboxConnect";
 import { MailboxProviderMark } from "./MailboxProviderMark";
+import { outreachWording } from "../wording";
 
 /** How an action that needs a mailbox looks while there is none to send from: present, quiet, not the call to make. */
 export const WAITING_ON_MAILBOX =
@@ -26,14 +27,16 @@ export function ConnectFirstButton({
   align?: "left" | "right";
   children: ReactNode;
 }) {
-  const reason = state.kind === "error" ? "Reconnect your mailbox first" : "Connect your mailbox first";
+  const reason = state.kind === "error"
+    ? outreachWording.text("connectFirstButton.reconnectYourMailboxFirst")
+    : outreachWording.text("connectFirstButton.connectYourMailboxFirst");
   const providers = state.kind === "error" ? [state.connection.provider] : state.providers;
   return (
     <Popover align={align} width={260} hasPopup="dialog" title={reason} triggerClassName={triggerClassName} trigger={() => children}>
       {(close) => (
         <div role="group" aria-label={reason} className="flex flex-col gap-2 p-1">
           <p className="text-note font-semibold text-u-text">{reason}</p>
-          <p className="text-meta text-u-text3">Emails go from your own address, and replies come back here.</p>
+          <p className="text-meta text-u-text3">{outreachWording.text("connectFirstButton.emailsGoFromYourOwn")}</p>
           {providers.map((provider) => (
             <Button
               key={provider}
