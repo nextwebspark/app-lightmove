@@ -175,6 +175,7 @@ export type ApiErrorCode =
   | "PRIVACY_NOTICE_VERSION_TAKEN"
   | "PRIVACY_NOTICE_LINK_VERSIONED"
   | "CONSENT_EVIDENCE_IN_USE"
+  | "CONSENT_PROOF_LOCKED"
   | "PRIVACY_NOTICE_NO_EMAIL"
   | "PRIVACY_NOTICE_RECENTLY_SENT"
   | "PRIVACY_NOTICE_DAILY_LIMIT"
@@ -522,6 +523,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   PRIVACY_NOTICE_VERSION_TAKEN: "That version of your privacy notice was published before. Give the new one its own name.",
   PRIVACY_NOTICE_LINK_VERSIONED: "Publish a new version of your notice to change its link.",
   CONSENT_EVIDENCE_IN_USE: "This file proves a consent, so it stays while the consent does.",
+  CONSENT_PROOF_LOCKED: "This note proves a consent answer, so it stays as written. Record a new answer to correct it.",
   PRIVACY_NOTICE_NO_EMAIL: "There's no email address on file for this person.",
   PRIVACY_NOTICE_RECENTLY_SENT: "This person was sent a privacy notice in the last 14 days.",
   PRIVACY_NOTICE_DAILY_LIMIT: "Your workspace has sent today's privacy emails. Try again tomorrow.",

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { cn } from "../../../lib/cn";
 import type { ClientHiddenReason } from "../api/types";
@@ -27,19 +28,24 @@ export function VisibilityToggle({ visible, name, onToggle }: { visible: boolean
 }
 
 /**
- * The switch locked off with the reason beside it (`PositionPipeline.dc.html`, #1488): a refusal, a withdrawal or a
- * restriction hides someone from the client whatever the team sets, until they say yes or it is lifted.
+ * The switch locked off with the reason beside it (`PositionPipeline.dc.html`, #1488): a Declined or a restriction
+ * hides someone from the client whatever the team sets. `mark` sits between the switch and the reason.
  */
 export function HiddenFromClient({
   reason,
   name,
   clientName,
+  why,
+  mark,
 }: {
-  reason: ClientHiddenReason;
+  reason: ClientHiddenReason | null;
   name: string;
   clientName: string;
+  /** Overrides the reason's own words, as a Declined on record does. */
+  why?: string;
+  mark?: ReactNode;
 }) {
-  const title = hiddenTitleOf(reason, clientName);
+  const title = why ?? (reason ? hiddenTitleOf(reason, clientName) : "");
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <button
@@ -54,6 +60,7 @@ export function HiddenFromClient({
       >
         <Icon d={ICONS.eyeOff} size={14} className="flex-none text-u-text3" />
       </button>
+      {mark}
       <span
         title={title}
         className="min-w-0 truncate rounded-u-control bg-u-offlimits-tint px-1.5 py-0.5 text-eyebrow font-semibold text-u-offlimits"
@@ -72,5 +79,7 @@ function hiddenTitleOf(reason: ClientHiddenReason, clientName: string): string {
       return `They withdrew their consent to be shared with ${clientName}. They stay hidden until they say yes.`;
     case "processing_restricted":
       return `Processing is restricted. They're hidden from ${clientName} until it's lifted.`;
+    case "objected":
+      return `They asked not to be contacted, so they're hidden from ${clientName}.`;
   }
 }

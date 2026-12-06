@@ -10,6 +10,7 @@ import app.lightmove.api.core.config.WebSettings;
 import app.lightmove.api.core.email.constant.EmailSenderIdentity;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
+import app.lightmove.api.core.email.render.EmailAction;
 import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -29,6 +30,10 @@ class EmailTemplatesTest {
     private static final String BASE_URL = "https://beta.uncava.com";
     private static final String LINK = BASE_URL + "/auth/verify?token=abc123";
     private static final String PROJECT_LINK = BASE_URL + "/projects/8f2c";
+    private static final List<EmailAction> POSITION_ANSWERS = List.of(
+            new EmailAction("Yes – this role and future roles", BASE_URL + "/privacy/t0k?answer=all_roles"),
+            new EmailAction("Yes – this role only", BASE_URL + "/privacy/t0k?answer=this_role"),
+            new EmailAction("No – please don't contact me", BASE_URL + "/privacy/t0k?answer=declined"));
 
     private final EmailTemplates templates = new EmailTemplates(new LightMoveProperties(
             TestAuthSettings.production().auth(), null, new WebSettings(BASE_URL, List.of(), "/auth/callback", 0, true, DataSize.ofMegabytes(2)),
@@ -125,12 +130,16 @@ class EmailTemplatesTest {
                 templates.buildPrivacyNoticeEmail("dana@x.ae", firm, replyTo, "LinkedIn", "legitimate interests",
                         LINK, notice),
                 templates.buildConsentRequestEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "LinkedIn",
+                        "Group CFO", List.of("This role: we would consider you."), POSITION_ANSWERS, notice,
+                        "12 December 2026"),
+                templates.buildPurposeConsentRequestEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "LinkedIn",
                         List.of("keep your details on file for future roles"), LINK, notice, "12 December 2026"),
                 templates.buildShareConsentRequestEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "LinkedIn",
                         "Group CFO", null, LINK, notice, "12 December 2026"),
                 templates.buildConsentRenewalEmail("dana@x.ae", firm, replyTo,
                         "Your consent to keep your details ends on 1 December 2026", "Dear Dana,\n\nIt ends soon.",
-                        LINK, notice, "1 December 2026"),
+                        List.of(new EmailAction("Yes, keep me", LINK + "&answer=all_roles"),
+                                new EmailAction("Let it end", LINK + "&answer=none")), notice, "1 December 2026"),
                 templates.buildConsentConfirmationEmail("dana@x.ae", "Dana Haddad", firm, replyTo,
                         "26 November 2026", List.of("Keep on file: yes"), LINK, "26 November 2027", notice));
 
@@ -141,6 +150,23 @@ class EmailTemplatesTest {
             assertThat(message.textBody()).contains(AiDisclosure.SENTENCE);
             assertThat(message.htmlBody()).contains(AiDisclosure.SENTENCE);
         });
+    }
+
+    @Test
+    @DisplayName("a consent request offers each answer as its own link, in the order given, none styled apart (V280)")
+    void consentRequestOffersEqualAnswers() {
+        EmailMessage request = templates.buildConsentRequestEmail("dana@x.ae", "Dana Haddad", "Meridian Search",
+                "privacy@firm.example", "LinkedIn", "Group CFO", List.of("This role: we would consider you."),
+                POSITION_ANSWERS, "https://firm.example/privacy", "12 December 2026");
+
+        assertThat(request.subject()).isEqualTo("May we consider you for a Group CFO role?");
+        assertThat(request.textBody()).containsSubsequence(
+                "Yes – this role and future roles:\n" + BASE_URL + "/privacy/t0k?answer=all_roles",
+                "Yes – this role only:\n" + BASE_URL + "/privacy/t0k?answer=this_role",
+                "No – please don't contact me:\n" + BASE_URL + "/privacy/t0k?answer=declined")
+                .contains("a no is as easy as a yes");
+        assertThat(request.htmlBody()).containsSubsequence("answer=all_roles", "answer=this_role", "answer=declined")
+                .doesNotContain("checked");
     }
 
     @Test

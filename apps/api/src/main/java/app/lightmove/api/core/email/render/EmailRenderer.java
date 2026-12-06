@@ -64,6 +64,7 @@ public class EmailRenderer {
                         """.formatted(EmailPalette.FONT, EmailPalette.BODY,
                         fill(paragraph.sentence(), paragraph.values(), true));
                 case EmailAction action -> button(action);
+                case EmailChoices choices -> choicesHtml(choices);
                 case EmailNote note -> """
                         <p style="margin:24px 0 0;font:400 12px/1.6 %s;color:%s">%s</p>
                         """.formatted(EmailPalette.FONT, EmailPalette.MUTED,
@@ -84,6 +85,8 @@ public class EmailRenderer {
             text.append(switch (block) {
                 case EmailParagraph paragraph -> fill(paragraph.sentence(), paragraph.values(), false);
                 case EmailAction action -> action.label() + ":\n" + action.href();
+                case EmailChoices choices -> String.join("\n\n", choices.choices().stream()
+                        .map(choice -> choice.label() + ":\n" + choice.href()).toList());
                 case EmailNote note -> fill(note.sentence(), note.values(), false);
                 case EmailChips chips -> chipsText(chips);
                 case EmailSectionTitle title -> title.label().toUpperCase(Locale.ROOT);
@@ -124,6 +127,23 @@ public class EmailRenderer {
                 </tr></table>
                 """.formatted(EmailPalette.ACCENT, escape(action.href()), EmailPalette.FONT,
                 EmailPalette.ON_ACCENT, escape(action.label()));
+    }
+
+    /** One full-width row per answer, so no label's length makes one button bigger than another. */
+    private String choicesHtml(EmailChoices choices) {
+        StringBuilder rows = new StringBuilder();
+        for (EmailAction choice : choices.choices()) {
+            rows.append("""
+                    <tr><td style="padding:0 0 10px">
+                      <a href="%s" style="display:block;border-radius:8px;background:%s;padding:11px 20px;text-align:center;font:600 14px %s;color:%s;text-decoration:none">%s</a>
+                    </td></tr>
+                    """.formatted(escape(choice.href()), EmailPalette.ACCENT, EmailPalette.FONT,
+                    EmailPalette.ON_ACCENT, escape(choice.label())));
+        }
+        return """
+                <table width="100%%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+                %s</table>
+                """.formatted(rows);
     }
 
     private String page(String content, String firm) {

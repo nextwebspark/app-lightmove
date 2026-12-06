@@ -23,6 +23,12 @@ export const DOCUMENTS_KEY = (scope: DocumentScope) =>
     ? ([...CANDIDATES_KEY_PREFIX(scope.projectId), "documents", scope.candidateId] as const)
     : ([...POOL_KEY, "documents", scope.personId] as const);
 
+/** Any position's document list, for a write that knows the person but not their row on each position. */
+export function isAnyPositionDocumentsRead(queryKey: readonly unknown[]): boolean {
+  const key = DOCUMENTS_KEY({ kind: "position", projectId: "", candidateId: "" });
+  return queryKey[0] === key[0] && queryKey[2] === key[2];
+}
+
 /** The timeline a document change adds a line to, under the same door. */
 export const DOCUMENT_TIMELINE_KEY = (scope: DocumentScope) =>
   scope.kind === "position"

@@ -130,11 +130,13 @@ export function Modal({
           // or -mt-3, and a negative margin past a scroll box's padding is clipped.
           // The thumb is drawn rather than overlaid: an overlay scrollbar (macOS, headless Chromium) stays
           // hidden until the user scrolls, which is exactly when they needed telling there was more.
+          // The stable gutter (global.css's 10px bar) is taken out of the end padding, or the content would sit 10px
+          // further from the right edge than from the left, and past the header's and footer's edge.
           className={cn(
-            "min-h-0 flex-1 px-5 pt-3 md:px-[22px]",
+            "min-h-0 flex-1 pt-3",
             fills
-              ? "flex flex-col overflow-y-auto"
-              : "overflow-y-auto [scrollbar-gutter:stable]",
+              ? "flex flex-col overflow-y-auto px-5 md:px-[22px]"
+              : "overflow-y-auto ps-5 pe-2.5 [scrollbar-gutter:stable] md:ps-[22px] md:pe-3",
             !footer && "pb-5 md:pb-[22px]",
           )}
         >

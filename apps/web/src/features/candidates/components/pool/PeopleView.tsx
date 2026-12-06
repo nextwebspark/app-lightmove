@@ -37,8 +37,8 @@ import { PeopleToolbar } from "./PeopleToolbar";
 import { SetOwnerDialog } from "./SetOwnerDialog";
 import { TagPeopleDialog } from "./TagPeopleDialog";
 import { SendPrivacyNoticeDialog } from "./SendPrivacyNoticeDialog";
-import { RequestConsentDialog } from "../consent/RequestConsentDialog";
-import { useConsentMode } from "../../lib/useConsentMode";
+import { AskConsentByEmailDialog } from "../consent/AskConsentByEmailDialog";
+import { useConsentTracking } from "../../lib/useConsentTracking";
 import { useDataProtection } from "../../lib/useDataProtection";
 import { withoutConsentOf } from "../../lib/consentStanding";
 
@@ -72,7 +72,7 @@ export function PeopleView({
   const lookups = usePoolLookups();
   const queryClient = useQueryClient();
   const { offered: dataProtection } = useDataProtection();
-  const consentMode = useConsentMode();
+  const tracking = useConsentTracking();
   const paging = useAddressedGridPaging("page", 50);
   const { catalog } = usePipelineCatalog();
   const [query, setQuery] = useState(filters.q);
@@ -144,9 +144,9 @@ export function PeopleView({
   const columns = useMemo(
     () =>
       poolColumnsFor(lookups.tagsById, lookups.membersByUserId).filter(
-        (column) => consentMode.on || !CONSENT_ONLY_POOL_COLUMNS.includes(column.id ?? ""),
+        (column) => tracking.on || !CONSENT_ONLY_POOL_COLUMNS.includes(column.id ?? ""),
       ),
-    [lookups.tagsById, lookups.membersByUserId, consentMode.on],
+    [lookups.tagsById, lookups.membersByUserId, tracking.on],
   );
   const table = useDataGridTable<typeof poolTableFeatures, PoolRow, PoolSortField>({
     features: poolTableFeatures,
@@ -171,7 +171,7 @@ export function PeopleView({
     countries: page.data?.countries ?? [],
     catalog,
     showsPrivacyViews: dataProtection,
-    showsConsentViews: consentMode.on,
+    showsConsent: tracking.on,
   });
 
   const tickedOnPage = rows.filter((row) => rowSelection[row.personId]).length;
@@ -193,7 +193,7 @@ export function PeopleView({
         columns={
           <ColumnPicker
             variant="toolbar"
-            columns={consentMode.on ? HIDEABLE_POOL_COLUMNS : HIDEABLE_POOL_COLUMNS.filter((column) => !CONSENT_ONLY_POOL_COLUMNS.includes(column.id))}
+            columns={tracking.on ? HIDEABLE_POOL_COLUMNS : HIDEABLE_POOL_COLUMNS.filter((column) => !CONSENT_ONLY_POOL_COLUMNS.includes(column.id))}
             visibility={columnVisibility}
             defaults={DEFAULT_POOL_COLUMN_VISIBILITY}
             onChange={setColumnVisibility}
@@ -288,7 +288,7 @@ export function PeopleView({
                     {dataProtection && (
                       <SelectionAction icon={ICONS.mail} label="Privacy notice" onClick={() => setDialog("notice")} />
                     )}
-                    {consentMode.on && (
+                    {tracking.canAsk && (
                       <SelectionAction icon={ICONS.shield} label="Ask for consent" onClick={() => setDialog("consent")} />
                     )}
                     <SelectionAction
@@ -321,7 +321,7 @@ export function PeopleView({
           targetName={selectedPeople === 1 ? (rows.find((row) => rowSelection[row.personId])?.fullName ?? null) : null}
           alreadyInByPosition={alreadyInByPositionOf(rows, rowSelection)}
           positions={lookups.workablePositions}
-          withoutConsent={consentMode.on ? withoutConsentOf(rows, rowSelection) : 0}
+          withoutConsent={tracking.on ? withoutConsentOf(rows, rowSelection) : 0}
           onDone={() => setRowSelection(NOTHING_SELECTED)}
         />
       )}
@@ -351,8 +351,8 @@ export function PeopleView({
           }}
         />
       )}
-      {dialog === "consent" && consentMode.firm && (
-        <RequestConsentDialog
+      {dialog === "consent" && tracking.canAsk && tracking.firm && (
+        <AskConsentByEmailDialog
           target={{
             kind: "selection",
             people: selectedIds.map((personId) => ({
@@ -360,7 +360,7 @@ export function PeopleView({
               fullName: rows.find((row) => row.personId === personId)?.fullName ?? "Someone",
             })),
           }}
-          firm={consentMode.firm}
+          firm={tracking.firm}
           onClose={() => setDialog(null)}
           onSent={() => {
             setRowSelection(NOTHING_SELECTED);

@@ -31,8 +31,8 @@ function filled(text: string, values: Record<string, string>): string {
 }
 
 /**
- * Candidate privacy's Renewal email (#1477, `SettingsDataRetention.dc.html`): the firm's own subject and words for the
- * renewal, previewed with sample values. The frame is Uncava's and drawn as fixed — the firm named as responsible,
+ * Candidate privacy's Reminder email (#1477, `SettingsDataRetention.dc.html`): the firm's own subject and words for the
+ * renewal, sent once 30 days before all-roles consent ends, previewed with sample values. The frame is Uncava's and drawn as fixed — the firm named as responsible,
  * the Choose your answer button, the notice and rights line, and the footer — so no edit can remove it.
  */
 export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: string; keepOnFileMonths: number }) {
@@ -55,7 +55,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
   };
   const save = useMutation({
     mutationFn: () => templateApi.putRenewalTemplate(subject.trim(), body.trim()),
-    onSuccess: (next) => onSaved(next, "Renewal email saved — recorded in the audit log"),
+    onSuccess: (next) => onSaved(next, "Reminder email saved — recorded in the audit log"),
     onError: (failure) =>
       setError(
         failure instanceof ApiRequestError && Object.values(failure.fieldErrors).length > 0
@@ -71,8 +71,8 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
 
   if (template.isError) {
     return (
-      <div role="group" aria-label="Renewal email" className="mt-3 border-t border-u-border pt-3">
-        <FormError message={`Renewal email: ${messageFor(template.error)}`} />
+      <div role="group" aria-label="Reminder email" className="mt-3 border-t border-u-border pt-3">
+        <FormError message={`Reminder email: ${messageFor(template.error)}`} />
       </div>
     );
   }
@@ -88,27 +88,27 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
     setEditing(true);
   };
 
-  const wording = saved.custom
-    ? `Your own wording${saved.updatedByName ? ` · edited ${formatInstantDate(saved.updatedAt)} by ${saved.updatedByName}` : ""}`
-    : "Uncava's default wording";
+  const edited = saved.updatedByName ? `, edited ${formatInstantDate(saved.updatedAt)} by ${saved.updatedByName}` : "";
+  const wording = saved.custom ? `Your own wording${edited}` : "Uncava's default wording";
+  const summary = `Sent once, 30 days before all-roles consent ends · ${saved.custom ? `your own wording${edited}` : wording}`;
   const pending = save.isPending || reset.isPending;
 
   return (
-    <div role="group" aria-label="Renewal email" className="mt-3 border-t border-u-border pt-3">
+    <div role="group" aria-label="Reminder email" className="mt-3 border-t border-u-border pt-3">
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="min-w-0 flex-1">
-          <span className="block text-note font-medium text-u-text">Renewal email</span>
-          <span className="mt-0.5 block font-mono text-meta text-u-text3">{wording}</span>
+          <span className="block text-note font-medium text-u-text">Reminder email</span>
+          <span className="mt-0.5 block font-mono text-meta text-u-text3">{summary}</span>
         </span>
-        <Button variant="secondary" size="sm" onClick={startEditing}>
-          Edit wording
-        </Button>
+        <button type="button" onClick={startEditing} className="text-note font-medium text-u-accent hover:underline">
+          Edit reminder email
+        </button>
       </div>
       <Modal
         open={editing}
         onClose={() => setEditing(false)}
         dismissible={!pending}
-        title="Renewal email"
+        title="Reminder email"
         subtitle={wording}
         closeButton
         className="md:w-[880px]"

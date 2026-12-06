@@ -74,6 +74,29 @@ class PrivacyJurisdictionIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("tracking consent is one switch, held on in the UAE, and renewal is always asked 30 days ahead")
+    void trackingIsHeldOnInTheUae() throws Exception {
+        found("apollo-dubai");
+        assertThat(body(call(get("/api/v1/workspace/candidate-privacy"), null)
+                .andExpect(status().isOk()).andReturn()).get("trackConsent").asBoolean()).isTrue();
+
+        assertThat(codeOf(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
+                ,"defaultLawfulBasis":"legitimate_interest","trackConsent":false}""")
+                .andExpect(status().isConflict()).andReturn())).isEqualTo("CONSENT_MODE_REQUIRED");
+
+        JsonNode saved = body(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
+                ,"defaultLawfulBasis":"legitimate_interest","trackConsent":true,"keepOnFileMonths":36,
+                "renewalDaysBefore":7}""").andExpect(status().isOk()).andReturn());
+        assertThat(saved.get("trackConsent").asBoolean()).isTrue();
+        assertThat(saved.get("privacyMode").asText()).as("the old field still reads for an older client")
+                .isEqualTo("consent");
+        assertThat(saved.get("keepOnFileMonths").asInt()).as("the firm's own choice of months stays").isEqualTo(36);
+        assertThat(saved.get("renewalDaysBefore").asInt()).isEqualTo(30);
+        assertThat(db.queryForObject("select privacy_mode from app_lm_workspace_candidate_privacy"
+                + " where workspace_id = ?::uuid", String.class, workspace)).isEqualTo("CONSENT");
+    }
+
+    @Test
     @DisplayName("the deployment's list is the rule: a held jurisdiction reads as consent mode whatever its row says")
     void heldOnRead() throws Exception {
         found("apollo-dubai");
@@ -116,8 +139,8 @@ class PrivacyJurisdictionIntegrationTest extends FlowTestSupport {
         assertThat(eu.get("consentRequired").asBoolean()).isFalse();
         assertThat(db.queryForList("select metadata ->> 'changed' from app_lm_audit_event where workspace_id = ?::uuid"
                 + " and metadata ->> 'section' = 'candidatePrivacy' order by id", String.class, workspace))
-                .containsExactly("defaultLawfulBasis,privacyMode,jurisdiction",
-                        "controllerName,privacyContactEmail,noticeUrl,defaultLawfulBasis,privacyMode,jurisdiction");
+                .containsExactly("defaultLawfulBasis,trackConsent,jurisdiction",
+                        "controllerName,privacyContactEmail,noticeUrl,defaultLawfulBasis,trackConsent,jurisdiction");
     }
 
     private void found(String apolloAccountId) throws Exception {

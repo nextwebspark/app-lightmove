@@ -50,7 +50,8 @@ public class NeverContactedErasure {
      * Over {@code p}, every value bound by {@link #parameters}. Told is contacted: a privacy notice, a footer, a
      * consent request or a colleague's mark all set {@code privacy_notified_at}. A call that rang out never reached
      * them. An admin's Keep is for good: this rule asks nobody, so it never overrides one, however long ago. A
-     * migrated person keeps their source's creation date, so their period runs from the import instead (F5).
+     * migrated person keeps their source's creation date, so their period runs from the import instead (F5). An
+     * answer on a consent now cleared as recorded by mistake (V280) was never an answer.
      */
     private static final String DUE_WHERE = """
             WHERE p.workspace_id = :workspaceId
@@ -69,8 +70,9 @@ public class NeverContactedErasure {
               AND NOT EXISTS (
                   SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.status = :consentGiven)
               AND NOT EXISTS (
-                  SELECT 1 FROM app_lm_person_consent_event e
-                  WHERE e.person_id = p.id AND e.action IN (:answeringConsentActions))
+                  SELECT 1 FROM app_lm_person_consent_event e JOIN app_lm_person_consent k ON k.id = e.consent_id
+                  WHERE e.person_id = p.id AND e.action IN (:answeringConsentActions)
+                    AND k.status <> :consentCleared)
               AND NOT EXISTS (
                   SELECT 1 FROM app_lm_outreach_message m
                   WHERE m.person_id = p.id
@@ -151,6 +153,7 @@ public class NeverContactedErasure {
                 .addValue("contactNoteKinds", CONTACT_NOTE_KINDS)
                 .addValue("unansweredOutcomes", UNANSWERED_OUTCOMES)
                 .addValue("consentGiven", ConsentStatus.GIVEN.name())
+                .addValue("consentCleared", ConsentStatus.CLEARED.name())
                 .addValue("answeringConsentActions", ANSWERING_CONSENT_ACTIONS)
                 .addValue("outbound", MessageDirection.OUTBOUND.name())
                 .addValue("inbound", MessageDirection.INBOUND.name())

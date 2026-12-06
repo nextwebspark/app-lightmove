@@ -24,7 +24,10 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 
-/** #1478: the Candidates page filters by a consent in force, and each row carries its consent colour (#1475). */
+/**
+ * V280: the Candidates page filters by where each person stands — yes to every role, to named roles only, asked, a
+ * no, or none — with #1478's per-purpose tokens kept for a release; each row carries its consent colour (#1475).
+ */
 @IntegrationTest
 class PoolConsentFilterIntegrationTest extends FlowTestSupport {
 
@@ -41,6 +44,10 @@ class PoolConsentFilterIntegrationTest extends FlowTestSupport {
     private String forPosition;
     private String declined;
     private String expired;
+    private String cleared;
+    private String asked;
+    private String objected;
+    private String flagged;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -59,17 +66,46 @@ class PoolConsentFilterIntegrationTest extends FlowTestSupport {
         record(expired, "{\"purpose\":\"keep_on_file\",\"answer\":\"given\"");
         db.update("update app_lm_person_consent set valid_until = now() - interval '1 day' where person_id = ?::uuid",
                 UUID.fromString(expired));
+
+        cleared = filed("Cleared Person", "cleared-person");
+        choose(cleared, """
+                {"choice":"all_roles","note":{"kind":"call","body":"Yes to any role."}}""");
+        choose(cleared, """
+                {"choice":"none","note":{"kind":"general","body":"Recorded on the wrong person."}}""");
+        asked = body(call(post("/api/v1/projects/" + position + "/candidates"), """
+                {"fullName":"Asked Person","linkedinUrl":"https://www.linkedin.com/in/asked-person/",
+                 "emails":[{"value":"asked.person@example.com"}]}""").andExpect(status().isCreated()).andReturn())
+                .get("personId").asText();
+        call(post("/api/v1/candidates/" + asked + "/consent-requests"), "{}").andExpect(status().isOk());
+        objected = filed("Objected Person", "objected-person");
+        db.update("update app_lm_person set do_not_contact = true, do_not_contact_source = 'OBJECTED_ON_PRIVACY_PAGE',"
+                + " do_not_contact_set_at = now() where id = ?::uuid", UUID.fromString(objected));
+        flagged = filed("Flagged Person", "flagged-person");
+        db.update("update app_lm_person set do_not_contact = true, do_not_contact_set_at = now() where id = ?::uuid",
+                UUID.fromString(flagged));
     }
 
     @Test
-    @DisplayName("a consent in force, for a purpose or none at all; one past its date is not in force")
-    void filtersByConsentInForce() throws Exception {
-        assertThat(idsOf("consent=keep_on_file")).containsExactly(kept);
-        assertThat(idsOf("consent=mandate")).containsExactly(forPosition);
-        assertThat(idsOf("consent=keep_on_file&consent=mandate")).containsExactlyInAnyOrder(kept, forPosition);
-        assertThat(idsOf("consent=none")).containsExactlyInAnyOrder(declined, expired);
+    @DisplayName("each standing is its own token; a yes cleared as a mistake, or run out, is none")
+    void filtersByStanding() throws Exception {
+        assertThat(idsOf("consent=all_roles")).containsExactly(kept);
+        assertThat(idsOf("consent=named_roles")).containsExactly(forPosition);
+        assertThat(idsOf("consent=asked")).containsExactly(asked);
+        assertThat(idsOf("consent=declined")).as("their objection alone").containsExactly(objected);
+        assertThat(idsOf("consent=none")).as("a no row with no objection behind it is no consent")
+                .containsExactlyInAnyOrder(expired, cleared, declined, flagged);
+        assertThat(idsOf("consent=all_roles&consent=asked")).containsExactlyInAnyOrder(kept, asked);
         assertThat(body(call(get("/api/v1/candidates?consent=forever"), null)
                 .andExpect(status().isBadRequest()).andReturn()).get("code").asText()).isEqualTo("VALIDATION_FAILED");
+    }
+
+    @Test
+    @DisplayName("#1478's per-purpose tokens still answer for a release, each read as the standing it became")
+    void olderTokensMapOntoStandings() throws Exception {
+        assertThat(idsOf("consent=keep_on_file")).containsExactly(kept);
+        assertThat(idsOf("consent=marketing")).containsExactly(kept);
+        assertThat(idsOf("consent=mandate")).containsExactly(forPosition);
+        assertThat(idsOf("consent=share_with_client")).containsExactly(forPosition);
     }
 
     @Test
@@ -81,7 +117,10 @@ class PoolConsentFilterIntegrationTest extends FlowTestSupport {
             tones.put(row.get("personId").asText(), row.get("consentTone").asText());
         }
         assertThat(tones).containsEntry(kept, "keep_on_file").containsEntry(forPosition, "for_a_position")
-                .containsEntry(declined, "no_consent").containsEntry(expired, "no_consent");
+                .containsEntry(declined, "no_consent").containsEntry(expired, "no_consent")
+                .containsEntry(objected, "do_not_contact");
+        assertThat(tones).as("a colleague's do not contact is no Declined, as the filter reads it")
+                .containsEntry(flagged, "no_consent");
     }
 
     @Test
@@ -108,6 +147,10 @@ class PoolConsentFilterIntegrationTest extends FlowTestSupport {
         call(post("/api/v1/candidates/" + person + "/consents/recorded"), opening
                 + ",\"answeredOn\":\"" + java.time.LocalDate.now(java.time.ZoneOffset.UTC) + "\",\"channel\":\"phone\"}")
                 .andExpect(status().isOk());
+    }
+
+    private void choose(String person, String json) throws Exception {
+        call(put("/api/v1/candidates/" + person + "/consent"), json).andExpect(status().isOk());
     }
 
     private String filed(String fullName, String slug) throws Exception {

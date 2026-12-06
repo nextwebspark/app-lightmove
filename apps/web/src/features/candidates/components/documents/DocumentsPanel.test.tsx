@@ -88,14 +88,14 @@ const reference: PersonDocument = {
   ],
 };
 
-function Harness({ onPreview = () => {}, noConsent }: { onPreview?: () => void; noConsent?: { onAsk: () => void } }) {
+function Harness({ onPreview = () => {}, noConsent }: { onPreview?: () => void; noConsent?: { onRecord: () => void } }) {
   const documents = usePersonDocuments(scope);
   return (
     <DocumentsPanel scope={scope} documents={documents} personName="Fatima" onPreview={onPreview} noConsent={noConsent} />
   );
 }
 
-function renderPanel(onPreview?: () => void, noConsent?: { onAsk: () => void }) {
+function renderPanel(onPreview?: () => void, noConsent?: { onRecord: () => void }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -135,10 +135,10 @@ describe("DocumentsPanel", () => {
     expect(screen.queryByRole("region", { name: "Ready to upload" })).not.toBeInTheDocument();
   });
 
-  it("warns, never blocks, when a CV goes up for someone with no consent in force (#1476)", async () => {
+  it("warns, never blocks, when a CV goes up for someone who has not agreed (#1476)", async () => {
     const user = userEvent.setup();
-    const onAsk = vi.fn();
-    renderPanel(undefined, { onAsk });
+    const onRecord = vi.fn();
+    renderPanel(undefined, { onRecord });
     await screen.findByText("Fatima Al Mazrouei CV");
 
     await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Board_presentation.pdf"));
@@ -147,8 +147,8 @@ describe("DocumentsPanel", () => {
 
     await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Fatima_CV_2026.pdf"));
     expect(within(tray).getByText("No consent yet.")).toBeInTheDocument();
-    await user.click(within(tray).getByRole("button", { name: "Ask for consent" }));
-    expect(onAsk).toHaveBeenCalled();
+    await user.click(within(tray).getByRole("button", { name: "Record their answer" }));
+    expect(onRecord).toHaveBeenCalled();
     expect(within(tray).getByRole("button", { name: /Upload 2 files/ })).toBeEnabled();
   });
 

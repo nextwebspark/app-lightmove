@@ -8,20 +8,15 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * The firm as controller of its candidates (#923): named in every privacy notice, its contact taking the replies, its
- * own notice linked. Nothing set is every field null and legitimate interest as the default basis. In consent mode
- * (#1267) it also says which purposes it asks about, how long a keep-on-file consent lasts, and how many days before
- * its end to ask again (0 never). Its jurisdiction (#1479) is null until chosen; whether it holds consent mode is the
- * deployment's call ({@code JurisdictionPolicy}), already applied to {@code mode} when the settings are read.
- * {@code noticeVersion} is the latest version of the firm's notice published (#1474), which every telling and every
- * answer records; null before the first.
+ * The firm as controller of its candidates (#923): who it is, its notice and version (#1474), its jurisdiction (#1479)
+ * and whether it tracks consent (V280), the deployment's {@code JurisdictionPolicy} already applied.
  */
 public record CandidatePrivacySettings(
         String controllerName,
         String privacyContactEmail,
         String noticeUrl,
         LawfulBasis defaultLawfulBasis,
-        CandidatePrivacyMode mode,
+        boolean trackConsent,
         boolean keepOnFile,
         int keepOnFileMonths,
         boolean shareWithClient,
@@ -32,11 +27,17 @@ public record CandidatePrivacySettings(
 ) {
 
     public static final CandidatePrivacySettings NOT_SET_UP = new CandidatePrivacySettings(null, null, null,
-            LawfulBasis.LEGITIMATE_INTEREST, CandidatePrivacyMode.NOTICES, true, 24, true, false, 30, null, null);
+            LawfulBasis.LEGITIMATE_INTEREST, false, true, 24, true, false, 30, null, null);
 
     public CandidatePrivacySettings withNoticeVersion(String version) {
-        return new CandidatePrivacySettings(controllerName, privacyContactEmail, noticeUrl, defaultLawfulBasis, mode,
-                keepOnFile, keepOnFileMonths, shareWithClient, marketing, renewalDaysBefore, jurisdiction, version);
+        return new CandidatePrivacySettings(controllerName, privacyContactEmail, noticeUrl, defaultLawfulBasis,
+                trackConsent, keepOnFile, keepOnFileMonths, shareWithClient, marketing, renewalDaysBefore, jurisdiction,
+                version);
+    }
+
+    /** The mode every gate not yet moved to {@link #trackConsent} reads, kept in step with it. */
+    public CandidatePrivacyMode mode() {
+        return trackConsent ? CandidatePrivacyMode.CONSENT : CandidatePrivacyMode.NOTICES;
     }
 
     /** A notice names the firm, says where to write and links its own notice; without all three none is sent. */
@@ -45,7 +46,7 @@ public record CandidatePrivacySettings(
     }
 
     public boolean isReadyForConsent() {
-        return isReadyForNotices() && mode == CandidatePrivacyMode.CONSENT && !offeredPurposes().isEmpty();
+        return isReadyForNotices() && trackConsent && !offeredPurposes().isEmpty();
     }
 
     public Set<ConsentPurpose> offeredPurposes() {

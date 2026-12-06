@@ -8,6 +8,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Marked } from "marked";
 import { mentionToken, parseNoteBody, type Mention as NoteMention } from "../../tasks/lib/mentions";
 import type { NoteFormat } from "./noteFormat";
+import { NoteEvidenceFileNode, NoteEvidencePictureNode } from "./noteEvidence";
 import { NotePictureNode } from "./notePicture";
 
 /**
@@ -98,9 +99,15 @@ export function mentionOf(id: string | null | undefined, label: string | null | 
     : { kind: "user", userId: id, name: label ?? "" };
 }
 
-/** Whether a surface keeps pictures Uncava hosts: a Custom signature does, and nothing else. */
+/**
+ * Whether a surface keeps pictures Uncava hosts (a Custom signature does, and nothing else), or a person's documents as
+ * evidence (a consent answer's note, and every reader). Never both: each keeps its pictures as an image token.
+ */
 export interface NoteSchemaOptions {
   pictures?: boolean;
+  evidence?: boolean;
+  /** The editor's own uploads, drawn from the file in hand; no part of the schema. */
+  evidencePreviews?: ReadonlyMap<string, Blob>;
 }
 
 /** The schema every note surface shares; the editor alone hands the mention its picker. */
@@ -125,23 +132,32 @@ export function noteExtensions(mention?: Partial<MentionOptions>, options: NoteS
     TaskItem.configure({ nested: true }),
     mention ? NoteMentionNode.configure(mention) : NoteMentionNode,
     ...(options.pictures ? [NotePictureNode] : []),
+    ...(options.evidence && !options.pictures
+      ? [NoteEvidencePictureNode.configure({ previews: options.evidencePreviews }), NoteEvidenceFileNode]
+      : []),
   ];
 }
 
-const managers = new Map<boolean, MarkdownManager>();
+const managers = new Map<string, MarkdownManager>();
 
 /**
  * A manager over its own Marked instance: the shared global one would carry every other manager's tokenizers. Read
- * without the picture node, a stored picture would be dropped on the next save, so a surface keeping them has its own.
+ * without the picture node, a stored picture would be dropped on the next save, so a surface keeping them has its own;
+ * so does one keeping evidence.
  */
 function markdownManager(options: NoteSchemaOptions): MarkdownManager {
   const pictures = options.pictures === true;
-  let manager = managers.get(pictures);
+  const evidence = options.evidence === true && !pictures;
+  const key = `${pictures}:${evidence}`;
+  let manager = managers.get(key);
   if (!manager) {
     manager = escapePlusRuns(
-      new MarkdownManager({ marked: new Marked() as never, extensions: noteExtensions(undefined, { pictures }) }),
+      new MarkdownManager({
+        marked: new Marked() as never,
+        extensions: noteExtensions(undefined, { pictures, evidence }),
+      }),
     );
-    managers.set(pictures, manager);
+    managers.set(key, manager);
   }
   return manager;
 }

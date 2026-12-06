@@ -7,7 +7,8 @@ import lombok.experimental.Accessors;
 
 /**
  * Why a client seat no longer sees someone whatever staff set (#1488, B12, D2): the firm restricted their processing,
- * or they said no to being shared with this position's client, or withdrew it. Kept by V246's triggers. Staff-only.
+ * they objected to being contacted (V280: hidden from every client), or their last answer on this position — to being
+ * shared, or to being considered for it — was a no or a withdrawal. Kept by V246's and V280's triggers. Staff-only.
  */
 @Getter
 @Accessors(fluent = true)
@@ -15,6 +16,7 @@ import lombok.experimental.Accessors;
 public enum ClientHiddenReason implements ApiValueEnum {
 
     PROCESSING_RESTRICTED("processing_restricted"),
+    OBJECTED("objected"),
     SHARE_DECLINED("share_declined"),
     SHARE_WITHDRAWN("share_withdrawn");
 

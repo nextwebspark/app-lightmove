@@ -10,6 +10,7 @@ import type { PhoneReach } from "../../contactlookup/components/PhoneActions";
 import type { Candidate, LastCall, PersonRecord } from "../api/types";
 import { CANDIDATE_SOURCE_STYLES } from "../lib/candidateVocabulary";
 import { pipelineSwatchClass } from "../lib/pipelineStatus";
+import { AlsoOnConsentMark } from "./consent/PositionConsentControls";
 import { PersonTagsSection } from "./PersonTagsSection";
 
 const BLOCK = "gap-1.5 pt-3.5";
@@ -122,6 +123,13 @@ export function RecordDetailsRail({
                         </Link>
                         {position.statusLabel && (
                           <span className="ms-auto flex-none text-meta text-u-text2">{position.statusLabel}</span>
+                        )}
+                        {person && (
+                          <AlsoOnConsentMark
+                            person={person}
+                            projectId={position.projectId}
+                            positionTitle={position.positionTitle ?? "Untitled position"}
+                          />
                         )}
                       </div>
                       <div className="ms-3 font-mono text-meta text-u-text3">

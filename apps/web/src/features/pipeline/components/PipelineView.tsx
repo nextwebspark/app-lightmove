@@ -1,14 +1,11 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { LinesSkeleton } from "../../../components/ui";
+import { LinesSkeleton, useToast } from "../../../components/ui";
 import { messageFor } from "../../../lib/errorCodes";
 import { useAddressedPanel } from "../../../lib/useAddressedPanel";
 import { CandidateDrawerById } from "../../candidates/components/CandidateDrawerById";
-import { AskShareConsentDialog } from "../../candidates/components/consent/AskShareConsentDialog";
-import { ShareConsentBadge } from "../../candidates/components/consent/ShareConsentBadge";
-import { ShareConsentPromptDialog } from "../../candidates/components/consent/ShareConsentPromptDialog";
-import { useShareConsents } from "../../candidates/lib/useShareConsents";
+import { markKindOf } from "../../candidates/lib/consentChoice";
 import { drawerSectionOf, OPEN_RECORD_COMPANIONS, POSITION_STAFF_TABS, type DrawerSection } from "../../candidates/lib/drawerTabs";
 import { EmailComposerDialog } from "../../outreach/components/EmailComposerDialog";
 import { NoteComposerModal } from "../../outreach/components/NoteComposerModal";
@@ -18,11 +15,17 @@ import type { Project } from "../../projects/api/types";
 import { isArchived } from "../../projects/lib/filtering";
 import { NextActionModal, type NextActionTarget } from "../../tasks/components/NextActionModal";
 import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
+import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import * as pipelineApi from "../api/pipelineApi";
 import type { PipelineRow } from "../api/types";
+import { cardConsentLinesOf, declinedHiddenTitleOf } from "../lib/positionConsent";
+import { useCardConsents } from "../lib/useCardConsents";
 import { useBoardMove, useClientVisibility } from "../lib/usePipelineWrites";
+import { ConsentPromptDialog } from "./ConsentPromptDialog";
 import { PipelineBoard } from "./PipelineBoard";
+import type { CardConsent } from "./PipelineCard";
 import type { CardActionKind, CardActionsUnavailable } from "./PipelineCardActions";
+import { PositionConsentPopup } from "../../candidates/components/consent/PositionConsentPopup";
 import { ScheduleCallLauncher } from "./ScheduleCallLauncher";
 
 /**
@@ -52,9 +55,11 @@ export function PipelineView({
   const openPanel = useAddressedPanel("candidate", OPEN_RECORD_COMPANIONS);
   const [nextActionFor, setNextActionFor] = useState<NextActionTarget | null>(null);
   const [cardAction, setCardAction] = useState<{ kind: CardActionKind; row: PipelineRow } | null>(null);
-  const [sharePrompt, setSharePrompt] = useState<PipelineRow | null>(null);
-  const [askShare, setAskShare] = useState<PipelineRow | null>(null);
-  const share = useShareConsents(project.id);
+  const [consentFor, setConsentFor] = useState<PipelineRow | null>(null);
+  const [consentPrompt, setConsentPrompt] = useState<PipelineRow | null>(null);
+  const consents = useCardConsents(project.id);
+  const vocabulary = useWorkspaceVocabulary();
+  const toast = useToast();
   const mailbox = useMailbox();
 
   const openCandidateId = openPanel.value;
@@ -89,12 +94,24 @@ export function PipelineView({
   const openContact = (row: PipelineRow) => openCandidate(row.candidateId, "contact");
   const showToClient = (row: PipelineRow, clientVisible: boolean) =>
     visibility.mutate({ candidateId: row.candidateId, clientVisible });
-  // Turning someone visible with no consent to share asks first (#1267); warn, never block.
+  const consentKindOf = (row: PipelineRow) => markKindOf(consents.rowOf(row.candidateId)?.standing);
+  // A UAE workspace warns before showing someone with no yes on record; it never refuses.
   const toggleVisible = (row: PipelineRow) => {
-    if (row.clientHiddenReason) return;
-    if (!row.clientVisible && share.needsPrompt(row.candidateId)) setSharePrompt(row);
+    if (row.clientHiddenReason || consentKindOf(row) === "declined") return;
+    if (!row.clientVisible && consents.asksBeforeShowing && consentKindOf(row) === "none") setConsentPrompt(row);
     else showToClient(row, !row.clientVisible);
   };
+  const consentOf = consents.on
+    ? (row: PipelineRow): CardConsent => {
+        const consentRow = consents.rowOf(row.candidateId);
+        const lines = cardConsentLinesOf(consentRow, project.positionTitle);
+        return {
+          lines,
+          declinedWhy: lines.kind === "declined" ? declinedHiddenTitleOf(consentRow) : null,
+          onOpen: () => setConsentFor(row),
+        };
+      }
+    : undefined;
 
   const openNextAction = (row: PipelineRow) =>
     setNextActionFor({
@@ -138,50 +155,44 @@ export function PipelineView({
             onToggleVisible={toggleVisible}
             onOpenNextAction={openNextAction}
             onAction={(kind, row) => setCardAction({ kind, row })}
-            shareBadgeOf={
-              share.on
-                ? (row) => (
-                    <ShareConsentBadge
-                      state={share.badgeOf(row.candidateId)}
-                      row={share.rowOf(row.candidateId)}
-                      clientName={project.clientName}
-                    />
-                  )
-                : undefined
-            }
-            onAskShare={share.on ? setAskShare : undefined}
+            consentOf={consentOf}
           />
         </>
       )}
 
       <NextActionModal target={nextActionFor} onClose={() => setNextActionFor(null)} />
 
-      {sharePrompt && (
-        <ShareConsentPromptDialog
-          fullName={sharePrompt.fullName}
-          clientName={project.clientName}
-          row={share.rowOf(sharePrompt.candidateId)}
-          onClose={() => setSharePrompt(null)}
+      {consentPrompt && (
+        <ConsentPromptDialog
+          projectId={project.id}
+          personId={consentPrompt.personId}
+          fullName={consentPrompt.fullName}
+          asked={consents.rowOf(consentPrompt.candidateId)?.standing === "asked"}
+          onClose={() => setConsentPrompt(null)}
           onShowAnyway={() => {
-            showToClient(sharePrompt, true);
-            setSharePrompt(null);
+            visibility.mutate(
+              { candidateId: consentPrompt.candidateId, clientVisible: true },
+              {
+                onSuccess: () =>
+                  toast.success(
+                    `Visible to the ${vocabulary.unitLower}, without consent on record. The audit log notes it`,
+                  ),
+              },
+            );
+            setConsentPrompt(null);
           }}
-          onAskFirst={() => {
-            setAskShare(sharePrompt);
-            setSharePrompt(null);
+          onRecordConsent={() => {
+            setConsentFor(consentPrompt);
+            setConsentPrompt(null);
           }}
         />
       )}
-      {askShare && (
-        <AskShareConsentDialog
-          projectId={project.id}
-          candidateId={askShare.candidateId}
-          fullName={askShare.fullName}
-          roleTitle={project.positionTitle}
-          clientName={project.clientName}
-          clientNamable={share.clientNamable}
-          row={share.rowOf(askShare.candidateId)}
-          onClose={() => setAskShare(null)}
+      {consentFor && consents.on && (
+        <PositionConsentPopup
+          position={{ projectId: project.id, title: project.positionTitle, context: project.clientName }}
+          personId={consentFor.personId}
+          onSaved={refreshPipeline}
+          onClose={() => setConsentFor(null)}
         />
       )}
 

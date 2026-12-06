@@ -1,6 +1,5 @@
 package app.lightmove.api.candidate.service;
 
-import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.ContactChannel;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.dto.BulkPeopleChangeResponse;
@@ -315,7 +314,7 @@ public class CandidatePoolService {
         Map<UUID, String> logos = employerResolver.logosOf(workspaceId, employers);
         // Only a workspace that asks for consent draws the colour (#1475): elsewhere it would say No consent of everyone.
         boolean drawsTone = properties.dataProtection().enabled()
-                && privacySettings.settingsOf(workspaceId).mode() == CandidatePrivacyMode.CONSENT;
+                && privacySettings.settingsOf(workspaceId).trackConsent();
         Map<UUID, List<PersonConsent>> consents = drawsTone ? consentStore.consentsOfEach(persons.keySet()) : Map.of();
         Instant now = clock.instant();
         return ids.stream().map(persons::get).filter(Objects::nonNull).map(person -> {
@@ -329,7 +328,7 @@ public class CandidatePoolService {
                     holds(person, ContactChannel.EMAIL), holds(person, ContactChannel.PHONE),
                     chipsOf(rows, mandates, named), List.copyOf(person.getTagIds()), person.getOwnerUserId(),
                     latest.get(person.getId()), !drawsTone ? null
-                            : ConsentStanding.toneOf(person.isDoNotContact(),
+                            : ConsentStanding.toneOf(person.getDoNotContactSource() != null,
                                     consents.getOrDefault(person.getId(), List.of()), now).value());
         }).toList();
     }

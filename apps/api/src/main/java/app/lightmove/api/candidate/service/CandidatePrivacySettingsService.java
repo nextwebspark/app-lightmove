@@ -30,29 +30,31 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The firm's own privacy details (#923), one row per workspace. Read by every notice and by the drawer; changed by an
- * admin, audited by the names of the fields that changed and never their values.
+ * admin, audited by the names of the fields that changed and never their values. Since V280 one switch, tracking
+ * consent, replaces the mode; {@code privacy_mode} is still written beside it until the next release drops it.
  */
 @Service
 @RequiredArgsConstructor
 public class CandidatePrivacySettingsService {
 
     private static final Set<Integer> KEEP_ON_FILE_MONTHS = Set.of(12, 24, 36);
-    private static final int MAX_RENEWAL_DAYS = 90;
+    /** Renewal is asked a fixed 30 days before a keep-on-file consent ends (V280); the card no longer offers it. */
+    static final int RENEWAL_DAYS_BEFORE = 30;
 
     private final NamedParameterJdbcTemplate jdbc;
     private final AuditService audit;
     private final JurisdictionPolicy jurisdictions;
 
     /**
-     * The settings in force, in one read. A jurisdiction the deployment holds in consent mode (B13) reads as consent
-     * mode whatever the row says, so a change to {@code consent-mode-jurisdictions} moves every workspace at once. Once a
-     * notice version is published, the link is that version's (#1474): a version always means one text.
+     * The settings in force, in one read. A jurisdiction the deployment holds in consent mode (B13) reads as tracking
+     * consent whatever the row says, so a change to {@code consent-mode-jurisdictions} moves every workspace at once.
+     * Once a notice version is published, the link is that version's (#1474): a version always means one text.
      */
     @Transactional(readOnly = true)
     public CandidatePrivacySettings settingsOf(UUID workspaceId) {
         return jdbc.query("""
                 SELECT s.workspace_id IS NOT NULL AS held, s.controller_name, s.privacy_contact_email, s.notice_url,
-                       s.default_lawful_basis, s.privacy_mode, s.consent_keep_on_file, s.keep_on_file_months,
+                       s.default_lawful_basis, s.track_consent, s.consent_keep_on_file, s.keep_on_file_months,
                        s.consent_share_with_client, s.consent_marketing, s.consent_renewal_days, s.jurisdiction,
                        v.version AS notice_version, v.notice_url AS version_url
                 FROM (SELECT CAST(:workspaceId AS uuid) AS workspace_id) w
@@ -67,12 +69,11 @@ public class CandidatePrivacySettingsService {
                     }
                     PrivacyJurisdiction jurisdiction = row.getString("jurisdiction") == null ? null
                             : PrivacyJurisdiction.valueOf(row.getString("jurisdiction"));
-                    CandidatePrivacyMode stored = CandidatePrivacyMode.valueOf(row.getString("privacy_mode"));
                     String noticeUrl = noticeVersion != null ? row.getString("version_url") : row.getString("notice_url");
                     return new CandidatePrivacySettings(row.getString("controller_name"),
                             row.getString("privacy_contact_email"), noticeUrl,
                             LawfulBasis.valueOf(row.getString("default_lawful_basis")),
-                            jurisdictions.requiresConsent(jurisdiction) ? CandidatePrivacyMode.CONSENT : stored,
+                            row.getBoolean("track_consent") || jurisdictions.requiresConsent(jurisdiction),
                             row.getBoolean("consent_keep_on_file"), row.getInt("keep_on_file_months"),
                             row.getBoolean("consent_share_with_client"), row.getBoolean("consent_marketing"),
                             row.getInt("consent_renewal_days"), jurisdiction, noticeVersion);
@@ -105,20 +106,18 @@ public class CandidatePrivacySettingsService {
         CandidatePrivacySettings wanted = new CandidatePrivacySettings(blankToNull(request.controllerName()),
                 blankToNull(request.privacyContactEmail()), noticeUrlOf(request.noticeUrl()),
                 ApiValueEnum.require(LawfulBasis.class, request.defaultLawfulBasis(), "lawful basis"),
-                request.privacyMode() == null ? held.mode()
-                        : ApiValueEnum.require(CandidatePrivacyMode.class, request.privacyMode(), "privacy mode"),
+                trackConsentOf(request, held),
                 orHeld(request.keepOnFile(), held.keepOnFile()),
                 keepOnFileMonthsOf(request.keepOnFileMonths(), held.keepOnFileMonths()),
                 orHeld(request.shareWithClient(), held.shareWithClient()),
                 orHeld(request.marketing(), held.marketing()),
-                renewalDaysOf(request.renewalDaysBefore(), held.renewalDaysBefore()),
-                jurisdiction, held.noticeVersion());
-        // A jurisdiction that requires consent mode (B13) holds it with or without the firm's details: nobody is asked
-        // anything until they are saved, since readyForConsent needs them. The default basis stays the firm's own.
-        if (consentRequired && wanted.mode() != CandidatePrivacyMode.CONSENT) {
+                RENEWAL_DAYS_BEFORE, jurisdiction, held.noticeVersion());
+        // A jurisdiction that requires consent (B13) keeps tracking on with or without the firm's details: nobody is
+        // asked anything until they are saved, since readyForConsent needs them. The default basis stays the firm's own.
+        if (consentRequired && !wanted.trackConsent()) {
             throw ApiException.of(ErrorCode.CONSENT_MODE_REQUIRED);
         }
-        if (!consentRequired && wanted.mode() == CandidatePrivacyMode.CONSENT && !wanted.isReadyForNotices()) {
+        if (!consentRequired && wanted.trackConsent() && !wanted.isReadyForNotices()) {
             throw ApiException.of(ErrorCode.CANDIDATE_PRIVACY_NOT_SET_UP);
         }
         // Once a version is published its link is the notice (#1474); a new link is a new version, never an edit.
@@ -133,9 +132,9 @@ public class CandidatePrivacySettingsService {
         jdbc.update("""
                 INSERT INTO app_lm_workspace_candidate_privacy
                     (workspace_id, controller_name, privacy_contact_email, notice_url, default_lawful_basis, privacy_mode,
-                     consent_keep_on_file, keep_on_file_months, consent_share_with_client, consent_marketing,
-                     consent_renewal_days, jurisdiction, updated_by)
-                VALUES (:workspaceId, :controllerName, :contact, :noticeUrl, :basis, :mode, :keepOnFile,
+                     track_consent, consent_keep_on_file, keep_on_file_months, consent_share_with_client,
+                     consent_marketing, consent_renewal_days, jurisdiction, updated_by)
+                VALUES (:workspaceId, :controllerName, :contact, :noticeUrl, :basis, :mode, :trackConsent, :keepOnFile,
                         :keepOnFileMonths, :shareWithClient, :marketing, :renewalDays, :jurisdiction, :actorId)
                 ON CONFLICT (workspace_id) DO UPDATE SET
                     controller_name = EXCLUDED.controller_name,
@@ -143,6 +142,7 @@ public class CandidatePrivacySettingsService {
                     notice_url = EXCLUDED.notice_url,
                     default_lawful_basis = EXCLUDED.default_lawful_basis,
                     privacy_mode = EXCLUDED.privacy_mode,
+                    track_consent = EXCLUDED.track_consent,
                     consent_keep_on_file = EXCLUDED.consent_keep_on_file,
                     keep_on_file_months = EXCLUDED.keep_on_file_months,
                     consent_share_with_client = EXCLUDED.consent_share_with_client,
@@ -156,6 +156,7 @@ public class CandidatePrivacySettingsService {
                 .addValue("noticeUrl", wanted.noticeUrl())
                 .addValue("basis", wanted.defaultLawfulBasis().name())
                 .addValue("mode", wanted.mode().name())
+                .addValue("trackConsent", wanted.trackConsent())
                 .addValue("keepOnFile", wanted.keepOnFile())
                 .addValue("keepOnFileMonths", wanted.keepOnFileMonths())
                 .addValue("shareWithClient", wanted.shareWithClient())
@@ -244,8 +245,8 @@ public class CandidatePrivacySettingsService {
         if (held.defaultLawfulBasis() != wanted.defaultLawfulBasis()) {
             changed.add("defaultLawfulBasis");
         }
-        if (held.mode() != wanted.mode()) {
-            changed.add("privacyMode");
+        if (held.trackConsent() != wanted.trackConsent()) {
+            changed.add("trackConsent");
         }
         if (held.keepOnFile() != wanted.keepOnFile()) {
             changed.add("keepOnFile");
@@ -303,15 +304,17 @@ public class CandidatePrivacySettingsService {
         return asked;
     }
 
-    private static int renewalDaysOf(Integer asked, int held) {
-        if (asked == null) {
-            return held;
+    /** The switch where sent, else an older client's mode, else what is held. */
+    private static boolean trackConsentOf(UpdateCandidatePrivacySettingsRequest request,
+                                          CandidatePrivacySettings held) {
+        if (request.trackConsent() != null) {
+            return request.trackConsent();
         }
-        if (asked < 0 || asked > MAX_RENEWAL_DAYS) {
-            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "renewalDaysBefore",
-                    "Enter a number of days from 0 to 90");
+        if (request.privacyMode() != null) {
+            return ApiValueEnum.require(CandidatePrivacyMode.class, request.privacyMode(), "privacy mode")
+                    == CandidatePrivacyMode.CONSENT;
         }
-        return asked;
+        return held.trackConsent();
     }
 
     private static String blankToNull(String value) {
@@ -326,6 +329,6 @@ public class CandidatePrivacySettingsService {
                 settings.isReadyForConsent(),
                 settings.jurisdiction() == null ? null : settings.jurisdiction().value(),
                 jurisdictions.requiresConsent(settings.jurisdiction()), jurisdictions.consentRequiredTokens(),
-                settings.noticeVersion());
+                settings.noticeVersion(), settings.trackConsent());
     }
 }

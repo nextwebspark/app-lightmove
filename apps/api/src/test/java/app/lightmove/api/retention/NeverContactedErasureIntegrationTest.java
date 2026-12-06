@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * #1490 (B2, E1): someone held without consent and never contacted is erased six months after they were added, or
  * after the last position they were on was archived — unless anything says they matter: a live position, a
  * restriction, do not contact, an admin's keep however old, a consent, a notice, an email either way, a meeting, a
- * call that reached them.
+ * call that reached them. An answer cleared as recorded by mistake (V280) was never an answer.
  */
 @IntegrationTest
 class NeverContactedErasureIntegrationTest extends FlowTestSupport {
@@ -52,6 +52,8 @@ class NeverContactedErasureIntegrationTest extends FlowTestSupport {
         String emailed = person(archived, "Emad Emailed", "emad-emailed");
         String called = person(archived, "Cyrus Called", "cyrus-called");
         String objected = person(archived, "Omar Objected", "omar-objected");
+        String cleared = person(archived, "Clara Cleared", "clara-cleared");
+        String declined = person(archived, "Dina Declined", "dina-declined");
         db.update("update app_lm_project set archived_at = now() - interval '7 months', archived_by = ?::uuid"
                 + " where id = ?::uuid", adminId, archived);
         db.update("update app_lm_project set archived_at = now() - interval '1 month', archived_by = ?::uuid"
@@ -70,6 +72,8 @@ class NeverContactedErasureIntegrationTest extends FlowTestSupport {
                 insert into app_lm_person_consent (workspace_id, person_id, purpose, status, answered_at, answered_via)
                 values (?::uuid, ?::uuid, 'KEEP_ON_FILE', 'GIVEN', now() - interval '7 months', 'BY_HAND')""",
                 workspaceId, consented);
+        answeredByHand(cleared, "GIVEN", "CLEARED");
+        answeredByHand(declined, "DECLINED");
         note(rangOut, "CALL", "NO_ANSWER");
         note(called, "CALL", "CONNECTED");
         String candidate = db.queryForObject("select id::text from app_lm_project_candidate where person_id = ?::uuid",
@@ -83,12 +87,13 @@ class NeverContactedErasureIntegrationTest extends FlowTestSupport {
         int erased = pass.eraseAt(Instant.now());
 
         assertThat(remaining(List.of(grey, rangOut))).as("grey and never reached").isEmpty();
+        assertThat(remaining(List.of(cleared))).as("a yes cleared as a mistake was never an answer").isEmpty();
         assertThat(remaining(List.of(young, onLive, onRecent, restricted, kept, consented, notified, emailed, called,
-                objected))).hasSize(10);
-        assertThat(erased).isEqualTo(2);
+                objected, declined))).hasSize(11);
+        assertThat(erased).isEqualTo(3);
         assertThat(db.queryForList("select metadata ->> 'reason' from app_lm_audit_event"
                 + " where event_type = 'PERSON_ERASED' and workspace_id = ?::uuid", String.class, workspaceId))
-                .containsOnly(PersonErasureReason.NEVER_CONTACTED.value()).hasSize(2);
+                .containsOnly(PersonErasureReason.NEVER_CONTACTED.value()).hasSize(3);
         assertThat(db.queryForObject("select count(*) from app_lm_audit_event where event_type = 'PERSON_ERASED'"
                 + " and workspace_id = ?::uuid and actor_user_id is not null", Long.class, workspaceId)).isZero();
         assertThat(db.queryForObject("select count(*) from app_lm_workspace_suppression where workspace_id = ?::uuid",
@@ -111,6 +116,22 @@ class NeverContactedErasureIntegrationTest extends FlowTestSupport {
         pass.eraseAt(Instant.now());
 
         assertThat(remaining(List.of(grey))).hasSize(1);
+    }
+
+    /** A keep-on-file answer recorded by hand, seven months ago, through each status in turn; the last one stands. */
+    private void answeredByHand(String personId, String... statuses) {
+        String consentId = db.queryForObject("""
+                insert into app_lm_person_consent (workspace_id, person_id, purpose, status, answered_at, answered_via)
+                values (?::uuid, ?::uuid, 'KEEP_ON_FILE', ?, now() - interval '7 months', 'BY_HAND')
+                returning id::text""", String.class, workspaceId, personId, statuses[statuses.length - 1]);
+        for (int at = 0; at < statuses.length; at++) {
+            db.update("""
+                    insert into app_lm_person_consent_event (workspace_id, person_id, consent_id, action, status, via,
+                        actor_user_id, occurred_at)
+                    values (?::uuid, ?::uuid, ?::uuid, 'RECORDED', ?, 'BY_HAND', ?::uuid,
+                            now() - interval '7 months' + ? * interval '1 day')""",
+                    workspaceId, personId, consentId, statuses[at], adminId, at);
+        }
     }
 
     private void note(String personId, String kind, String outcome) {

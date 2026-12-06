@@ -116,7 +116,7 @@ class PrivacyEmailTemplateIntegrationTest extends FlowTestSupport {
         assertThat(renewal.subject()).isEqualTo("Shall we keep your details, Noor?");
         assertThat(renewal.textBody()).contains("Dear Noor,")
                 .contains("<b>Meridian Search Partners FZ-LLC</b> would keep your details until")
-                .contains("Choose your answer").contains("https://meridian.example/privacy");
+                .contains("Yes, keep me:").contains("Let it end:").contains("https://meridian.example/privacy");
         assertThat(renewal.htmlBody()).contains("&lt;b&gt;Meridian Search Partners FZ-LLC&lt;/b&gt;")
                 .doesNotContain("<b>Meridian");
     }

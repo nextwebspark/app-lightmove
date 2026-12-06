@@ -1,6 +1,5 @@
 package app.lightmove.api.candidate.service;
 
-import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.ConsentPurpose;
 import app.lightmove.api.candidate.constant.LawfulBasis;
 import app.lightmove.api.candidate.dto.CandidateExitReasonResponse;
@@ -14,6 +13,7 @@ import app.lightmove.api.candidate.dto.PersonResearchDetailsDto;
 import app.lightmove.api.candidate.dto.ProcessingRestrictionResponse;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidatePrivacySettings;
+import app.lightmove.api.candidate.model.ConsentChoiceReading;
 import app.lightmove.api.candidate.model.ConsentStanding;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonConsent;
@@ -209,8 +209,10 @@ public class PersonRecordService {
         boolean consentInForce = held.stream().anyMatch(consent -> consent.isLiveAt(now)
                 && (consent.purpose() == ConsentPurpose.KEEP_ON_FILE || consent.purpose() == ConsentPurpose.MANDATE));
         // Only a workspace that asks for consent draws the standing, so only it pays for the last-touch read.
-        ConsentStanding standing = firm.mode() == CandidatePrivacyMode.CONSENT
-                ? ConsentStanding.of(person.isDoNotContact(), held, lastTouch.of(person.getId()), now) : null;
+        boolean objected = person.getDoNotContactSource() != null;
+        ConsentStanding standing = firm.trackConsent()
+                ? ConsentStanding.of(objected, held, lastTouch.of(person.getId()), now) : null;
+        ConsentChoiceReading choice = standing == null ? null : ConsentChoiceReading.of(objected, held, null, now);
         return new PersonPrivacyResponse(basis.value(),
                 person.getLawfulBasis() == null, setter == null ? null : setter.getFullName(),
                 person.getLawfulBasisSetAt(), person.getPrivacyNotifiedAt(),
@@ -220,7 +222,8 @@ public class PersonRecordService {
                 basis == LawfulBasis.CONSENT && !consentInForce,
                 standing == null ? null
                         : new ConsentStandingResponse(standing.tone().value(), standing.reviewFrom(),
-                                standing.heldWhileOpen()));
+                                standing.heldWhileOpen(), choice.standing().value(),
+                                ConsentChoiceReading.positionsForThisRole(held, now)));
     }
 
     private static PersonConsentResponse consentOf(PersonConsent consent, Map<UUID, User> askers, Instant now) {
@@ -231,7 +234,8 @@ public class PersonRecordService {
                 consent.answeredVia() == null ? null : consent.answeredVia().value(), consent.validUntil(),
                 consent.clientNamedAt(now),
                 consent.answeredChannel() == null ? null : consent.answeredChannel().value(),
-                consent.evidenceDocumentId(), consent.evidenceText(), consent.noticeVersion());
+                consent.evidenceDocumentId(), consent.evidenceText(), consent.noticeVersion(),
+                consent.evidenceNoteId(), consent.evidenceDocumentIds());
     }
 
     private Map<UUID, User> usersOf(Collection<UUID> ids) {

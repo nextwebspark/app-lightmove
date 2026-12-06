@@ -8,8 +8,6 @@ import * as candidatePrivacyApi from "../../candidates/api/candidatePrivacyApi";
 import type { CandidatePrivacySettings } from "../../candidates/api/candidatePrivacyApi";
 import { CandidatePrivacyCard } from "./CandidatePrivacyCard";
 
-vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { workspace: { mode: "AGENCY" } } }) }));
-
 vi.mock("../api/privacyEmailTemplateApi", () => ({
   RENEWAL_TEMPLATE_KEY: ["privacy-email-templates", "consent_renewal"],
   getRenewalTemplate: vi.fn(() => new Promise(() => {})),
@@ -40,6 +38,7 @@ const UNSET: CandidatePrivacySettings = {
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: null,
+  trackConsent: false,
 };
 
 const SAVED: CandidatePrivacySettings = {
@@ -59,7 +58,10 @@ const SAVED: CandidatePrivacySettings = {
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: null,
+  trackConsent: false,
 };
+
+const TRACKING: CandidatePrivacySettings = { ...SAVED, privacyMode: "consent", readyForConsent: true, trackConsent: true };
 
 function renderCard(saved: CandidatePrivacySettings) {
   return render(
@@ -70,6 +72,8 @@ function renderCard(saved: CandidatePrivacySettings) {
     </QueryClientProvider>,
   );
 }
+
+const trackSwitch = () => screen.getByRole("switch", { name: "Track consent" });
 
 describe("CandidatePrivacyCard", () => {
   beforeEach(() => vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockReset());
@@ -95,7 +99,7 @@ describe("CandidatePrivacyCard", () => {
           privacyContactEmail: "privacy@meridian.example",
           noticeUrl: "https://meridian.example/privacy",
           defaultLawfulBasis: "consent",
-          privacyMode: "notices",
+          trackConsent: false,
         }),
       ),
     );
@@ -129,81 +133,171 @@ describe("CandidatePrivacyCard", () => {
     expect(await screen.findByText("Enter an email address")).toBeInTheDocument();
   });
 
-  it("refuses an emptied renewal field rather than reading it as never ask again", async () => {
-    const user = userEvent.setup();
-    renderCard({ ...SAVED, privacyMode: "consent", readyForConsent: true });
+  it("offers one Track consent switch in place of the mode, the purposes and the ask-again days", () => {
+    renderCard(TRACKING);
 
-    expect(screen.getByText("Asked per position. The client stays unnamed unless you name it.")).toBeInTheDocument();
-    await user.clear(screen.getByRole("spinbutton", { name: "Days before consent ends" }));
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-
-    expect(await screen.findByText("Enter 0 to 90 days")).toBeInTheDocument();
-    expect(candidatePrivacyApi.putCandidatePrivacy).not.toHaveBeenCalled();
+    expect(trackSwitch()).toBeChecked();
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByText("Notices and consent requests")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Consent requests" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Keep my details on file for future roles")).not.toBeInTheDocument();
+    expect(screen.queryByText("Career and market updates")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Valid for" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download consent register" })).toBeInTheDocument();
   });
 
-  it("holds consent mode once a UAE jurisdiction is chosen, and leaves the basis to the firm (#1479)", async () => {
+  it("turns Track consent on and saves it", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(TRACKING);
+    const user = userEvent.setup();
+    renderCard(SAVED);
+
+    expect(trackSwitch()).not.toBeChecked();
+    expect(screen.getByText("Privacy notices still go with every first email.")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Consent for all roles lasts" })).not.toBeInTheDocument();
+
+    await user.click(trackSwitch());
+    expect(trackSwitch()).toBeChecked();
+    expect(
+      screen.getByText("Turning it off hides every consent chip, mark and filter. Answers already recorded are kept."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({ trackConsent: true, privacyMode: "consent", keepOnFileMonths: 24 }),
+      ),
+    );
+  });
+
+  it("turns Track consent off and saves it, hiding how long consent lasts", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(SAVED);
+    const user = userEvent.setup();
+    renderCard(TRACKING);
+
+    expect(trackSwitch()).toBeChecked();
+    await user.click(trackSwitch());
+    expect(screen.queryByRole("combobox", { name: "Consent for all roles lasts" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({ trackConsent: false, privacyMode: "notices" }),
+      ),
+    );
+  });
+
+  it("saves how long consent for all roles lasts, and the timing line follows the months chosen", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue({ ...TRACKING, keepOnFileMonths: 36 });
+    const user = userEvent.setup();
+    renderCard(TRACKING);
+
+    const months = screen.getByRole("combobox", { name: "Consent for all roles lasts" });
+    expect(months).toHaveValue("24");
+    expect([...(months as HTMLSelectElement).options].map((option) => option.text)).toEqual([
+      "12 months",
+      "24 months",
+      "36 months",
+    ]);
+    expect(
+      screen.getByText(
+        "Consent for all roles lasts 24 months from their last yes; for one role, while it is open and 12 months after. We ask again 30 days before all-roles consent ends.",
+      ),
+    ).toBeInTheDocument();
+
+    await user.selectOptions(months, "36");
+    expect(
+      screen.getByText(
+        "Consent for all roles lasts 36 months from their last yes; for one role, while it is open and 12 months after. We ask again 30 days before all-roles consent ends.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({ trackConsent: true, keepOnFileMonths: 36 }),
+      ),
+    );
+  });
+
+  it("keeps Track consent on and locked once a UAE jurisdiction is chosen, and leaves the basis to the firm (#1479)", async () => {
     vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(SAVED);
     const user = userEvent.setup();
     renderCard(SAVED);
 
     await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "uae_difc");
 
-    expect(screen.getByRole("radio", { name: "Notices" })).toBeDisabled();
+    expect(trackSwitch()).toBeChecked();
+    expect(trackSwitch()).toBeDisabled();
+    expect(screen.getByText("Required in the UAE, so it stays on.")).toBeInTheDocument();
     expect(screen.getByLabelText(/^Default lawful basis/)).toBeEnabled();
     expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
-    expect(screen.getByText("Your jurisdiction requires consent requests.")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Consent requests" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Consent for all roles lasts" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
         expect.objectContaining({
           jurisdiction: "uae_difc",
-          privacyMode: "consent",
+          trackConsent: true,
           defaultLawfulBasis: "legitimate_interest",
         }),
       ),
     );
   });
 
-  it("lets a UAE workspace with no details leave for the EU, sending the notices it shows", async () => {
-    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(UNSET);
-    const user = userEvent.setup();
-    renderCard({ ...UNSET, jurisdiction: "uae", consentRequired: true, privacyMode: "consent" });
-
-    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "eu");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-
-    await waitFor(() =>
-      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
-        expect.objectContaining({ jurisdiction: "eu", privacyMode: "notices" }),
-      ),
-    );
-  });
-
-  it("draws a held jurisdiction in consent mode on load, even should its row say notices", async () => {
+  it("draws a held jurisdiction tracking consent on load, even should its row say otherwise", async () => {
     vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(SAVED);
     const user = userEvent.setup();
-    renderCard({ ...SAVED, jurisdiction: "uae", consentRequired: true, privacyMode: "notices" });
+    renderCard({ ...SAVED, jurisdiction: "uae", consentRequired: true, privacyMode: "notices", trackConsent: false });
 
-    expect(screen.getByRole("radio", { name: "Notices and consent requests" })).toBeChecked();
+    expect(trackSwitch()).toBeChecked();
+    expect(trackSwitch()).toBeDisabled();
     await user.type(screen.getByLabelText(/^Firm's legal name/), " Ltd");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
       expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
-        expect.objectContaining({ privacyMode: "consent" }),
+        expect.objectContaining({ trackConsent: true }),
       ),
     );
   });
 
-  it("leaves the mode to the firm in a jurisdiction that does not require consent", async () => {
+  it("lets a UAE workspace with no details leave for the EU, sending the switch it shows", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(UNSET);
+    const user = userEvent.setup();
+    renderCard({ ...UNSET, jurisdiction: "uae", consentRequired: true, privacyMode: "consent", trackConsent: true });
+
+    expect(trackSwitch()).toBeChecked();
+    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "eu");
+    expect(trackSwitch()).not.toBeChecked();
+    expect(trackSwitch()).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({ jurisdiction: "eu", trackConsent: false }),
+      ),
+    );
+  });
+
+  it("leaves the switch to the firm in a jurisdiction that does not require consent", async () => {
     const user = userEvent.setup();
     renderCard(SAVED);
 
     await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "eu");
 
-    expect(screen.getByLabelText(/^Default lawful basis/)).toBeEnabled();
+    expect(trackSwitch()).toBeEnabled();
     expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
-    expect(screen.getByText("Candidates are told you hold their details.")).toBeInTheDocument();
+    expect(screen.getByText("Privacy notices still go with every first email.")).toBeInTheDocument();
+  });
+
+  it("locks the switch off until the firm's details are saved", () => {
+    renderCard(UNSET);
+
+    expect(trackSwitch()).not.toBeChecked();
+    expect(trackSwitch()).toBeDisabled();
+    expect(screen.getByText("Save your firm's details first.")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Consent for all roles lasts" })).not.toBeInTheDocument();
   });
 
   it("shows the current notice version, the rest behind History, and publishes a new one (#1474)", async () => {
@@ -230,51 +324,5 @@ describe("CandidatePrivacyCard", () => {
     await user.type(screen.getByLabelText(/^Version/), "2026-12");
     await user.click(screen.getByRole("button", { name: "Publish version" }));
     await waitFor(() => expect(publish).toHaveBeenCalledWith("2026-12", "https://meridian.example/privacy"));
-  });
-
-  it("locks the mode until the firm's details are saved", () => {
-    renderCard(UNSET);
-
-    expect(screen.getByRole("radio", { name: "Notices and consent requests" })).toBeDisabled();
-    expect(screen.getByText("Save your firm's details first.")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Consent requests" })).not.toBeInTheDocument();
-  });
-
-  it("offers the purposes in consent mode, and saves them with the mode", async () => {
-    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue({ ...SAVED, privacyMode: "consent" });
-    const user = userEvent.setup();
-    renderCard(SAVED);
-
-    await user.click(screen.getByRole("radio", { name: "Notices and consent requests" }));
-    const purposes = screen.getByRole("group", { name: "Consent requests" });
-    expect(purposes).toHaveTextContent("Kept past your retention period until the consent ends.");
-    expect(screen.getByRole("switch", { name: "Keep my details on file for future roles" })).toBeChecked();
-    expect(screen.getByRole("switch", { name: "Career and market updates" })).not.toBeChecked();
-    await user.click(screen.getByRole("switch", { name: "Career and market updates" }));
-    await user.selectOptions(screen.getByRole("combobox", { name: "Valid for" }), "36");
-    const days = screen.getByRole("spinbutton", { name: "Days before consent ends" });
-    await user.clear(days);
-    await user.type(days, "0");
-    expect(screen.getByText("0 never asks again.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-
-    await waitFor(() =>
-      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
-        expect.objectContaining({ privacyMode: "consent", marketing: true, keepOnFileMonths: 36, renewalDaysBefore: 0 }),
-      ),
-    );
-  });
-
-  it("refuses an ask-again period past 90 days before asking", async () => {
-    const user = userEvent.setup();
-    renderCard({ ...SAVED, privacyMode: "consent" });
-
-    const days = screen.getByRole("spinbutton", { name: "Days before consent ends" });
-    await user.clear(days);
-    await user.type(days, "120");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-
-    expect(await screen.findByText("Enter 0 to 90 days")).toBeInTheDocument();
-    expect(candidatePrivacyApi.putCandidatePrivacy).not.toHaveBeenCalled();
   });
 });

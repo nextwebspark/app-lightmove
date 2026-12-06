@@ -10,6 +10,8 @@ import type { User } from "../../auth/api/types";
 import * as projectsApi from "../../projects/api/projectsApi";
 import type { Project } from "../../projects/api/types";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
+import * as candidatePrivacyApi from "../api/candidatePrivacyApi";
+import type { CandidatePrivacySettings } from "../api/candidatePrivacyApi";
 import * as dataProtectionApi from "../api/dataProtectionApi";
 import * as poolApi from "../api/poolApi";
 import * as tasksApi from "../../tasks/api/tasksApi";
@@ -41,6 +43,10 @@ vi.mock("../api/poolApi", async (importOriginal) => ({
   getActivityFeed: vi.fn(),
   tagCatalog: vi.fn(),
   createTag: vi.fn(),
+}));
+vi.mock("../api/candidatePrivacyApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/candidatePrivacyApi")>()),
+  getCandidatePrivacy: vi.fn(),
 }));
 vi.mock("../api/dataProtectionApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/dataProtectionApi")>()),
@@ -165,9 +171,6 @@ const page = (people: PoolRow[]): PoolPage => ({
     active: 1,
     unplaced: 1,
     not_notified: 0,
-    consent_asked: 0,
-    consent_ending: 0,
-    consent_refused: 0,
     notice_outdated: 0,
   },
   poolSize: 2,
@@ -218,13 +221,33 @@ const record: PersonRecord = {
     optedOutAt: null,
     consents: [],
     consentWarning: false,
-    standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false },
+    standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false, choice: "none", thisRolePositionIds: [] },
   },
   tagIds: ["t1"],
   source: "manual",
   addedAt: "2026-09-01T10:00:00Z",
   addedByUserId: "u1",
   addedByName: "Alok Kumar",
+};
+
+const TRACKING_FIRM: CandidatePrivacySettings = {
+  controllerName: "Meridian Search Partners FZ-LLC",
+  privacyContactEmail: "privacy@meridian.example",
+  noticeUrl: "https://meridian.example/privacy",
+  defaultLawfulBasis: "legitimate_interest",
+  readyForNotices: true,
+  privacyMode: "consent",
+  keepOnFile: true,
+  keepOnFileMonths: 36,
+  shareWithClient: true,
+  marketing: false,
+  renewalDaysBefore: 30,
+  readyForConsent: true,
+  jurisdiction: null,
+  consentRequired: false,
+  consentRequiredJurisdictions: [],
+  noticeVersion: "2026-09",
+  trackConsent: true,
 };
 
 function Where() {
@@ -709,6 +732,70 @@ describe("CandidatesPage", () => {
 
     await waitFor(() => expect(dataProtectionApi.getDataProtectionConfig).toHaveBeenCalled());
     expect(screen.queryByRole("button", { name: "More for Fatima Al Mazrouei" })).not.toBeInTheDocument();
+  });
+
+  it("puts the consent chip in the drawer's header where the firm tracks consent, with no Privacy box or consent menu items", async () => {
+    vi.mocked(candidatePrivacyApi.getCandidatePrivacy).mockResolvedValue(TRACKING_FIRM);
+    vi.mocked(poolApi.getPerson).mockResolvedValue({
+      ...record,
+      positions: [{ ...record.positions[0], workable: true }],
+      privacy: {
+        ...record.privacy,
+        consents: [
+          {
+            id: "k1",
+            purpose: "keep_on_file",
+            projectId: null,
+            status: "given",
+            requestedAt: null,
+            requestedByName: null,
+            requestOpenUntil: null,
+            answeredAt: "2026-09-18T16:20:00Z",
+            answeredVia: "by_hand",
+            validUntil: "2029-09-18T16:20:00Z",
+            clientNamed: false,
+            channel: "phone",
+            evidenceDocumentId: null,
+            evidenceText: null,
+            noticeVersion: null,
+            evidenceNoteId: "n1",
+            evidenceDocumentIds: [],
+          },
+        ],
+        standing: { tone: "keep_on_file", reviewFrom: null, heldWhileOpen: false, choice: "all_roles", thisRolePositionIds: [] },
+      },
+    });
+    renderPage("/candidates?person=person-1");
+    await screen.findByRole("heading", { name: "Fatima Al Mazrouei" });
+
+    const chip = await screen.findByRole("button", { name: "Consent: Consent · all roles. Change or see the proof" });
+    expect(screen.queryByRole("group", { name: "Consent" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Lawful basis")).not.toBeInTheDocument();
+
+    await userEvent.click(chip);
+    const popup = await screen.findByRole("dialog", { name: "Consent from Fatima Al Mazrouei" });
+    expect(within(popup).getByRole("radio", { name: /Yes · all roles/ })).toHaveTextContent("now");
+    await userEvent.click(within(popup).getByRole("button", { name: "Cancel" }));
+
+    await userEvent.click(screen.getByRole("tab", { name: /^Positions/ }));
+    expect(
+      await screen.findByRole("button", { name: "Consent on Chief Financial Officer: Yes · all roles. Change or see the proof" }),
+    ).toHaveTextContent("All roles");
+
+    await userEvent.click(screen.getByRole("button", { name: "More for Fatima Al Mazrouei" }));
+    expect(await screen.findByRole("menuitem", { name: /Send privacy notice/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Mark as notified/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Ask for consent/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Record an answer/ })).not.toBeInTheDocument();
+  });
+
+  it("draws no consent chip where the firm does not track consent", async () => {
+    vi.mocked(candidatePrivacyApi.getCandidatePrivacy).mockResolvedValue({ ...TRACKING_FIRM, trackConsent: false });
+    renderPage("/candidates?person=person-1");
+    await screen.findByRole("heading", { name: "Fatima Al Mazrouei" });
+
+    await waitFor(() => expect(candidatePrivacyApi.getCandidatePrivacy).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: /^Consent:/ })).not.toBeInTheDocument();
   });
 
   it("draws the position drawer's tabs, less what only a position holds, with tags and contacts in the header", async () => {

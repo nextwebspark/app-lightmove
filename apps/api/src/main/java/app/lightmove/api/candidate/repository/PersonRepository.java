@@ -25,6 +25,8 @@ public interface PersonRepository extends JpaRepository<Person, UUID> {
 
     List<Person> findByWorkspaceIdAndIdIn(UUID workspaceId, Collection<UUID> ids);
 
+    List<Person> findByWorkspaceIdAndDoNotContactSourceIsNotNull(UUID workspaceId);
+
     /** A person of the caller's workspace, or the 404 a stranger's id gets too. */
     default Person requireInWorkspace(UUID id, UUID workspaceId) {
         return findByIdAndWorkspaceId(id, workspaceId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));

@@ -86,7 +86,7 @@ class PersonConsentIntegrationTest extends FlowTestSupport {
                 .isEqualTo("consent");
         assertThat(db.queryForList("select metadata ->> 'changed' from app_lm_audit_event where workspace_id = ?::uuid"
                 + " and metadata ->> 'section' = 'candidatePrivacy' order by id", String.class, workspace))
-                .containsExactly("controllerName,privacyContactEmail,noticeUrl,privacyMode,marketing");
+                .containsExactly("controllerName,privacyContactEmail,noticeUrl,trackConsent,marketing");
     }
 
     @Test

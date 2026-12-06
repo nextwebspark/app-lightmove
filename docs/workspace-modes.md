@@ -368,10 +368,10 @@ Each PR can ship on its own, and company mode never regresses.
 
 Agency or In-house is the firm's shape; where it is regulated is a separate setting, on Settings → Data & retention →
 Candidate privacy, stored beside the firm's privacy details (`app_lm_workspace_candidate_privacy.jurisdiction`, V267),
-never on `app_lm_workspace.mode`. A workspace founded from a company in the United Arab Emirates starts there, and so in
-consent mode (B13); its default lawful basis stays its own. Whether every UAE workspace shares one rule or each chooses
+never on `app_lm_workspace.mode`. A workspace founded from a company in the United Arab Emirates starts there, and so with
+Track consent on and locked (B13); its default lawful basis stays its own. Whether every UAE workspace shares one rule or each chooses
 its own regime is `lightmove.data-protection.consent-mode-jurisdictions`, applied whenever the settings are read; neither
 the mode nor any screen branches on a country. The jurisdiction is the firm's own declaration: an admin who picks
-another one leaves consent mode, and the change is audited. The same jurisdiction holds contact lookup off where
+another one may turn Track consent off, and the change is audited. The same jurisdiction holds contact lookup off where
 `lightmove.data-protection.contact-lookup-blocked-jurisdictions` lists it (#1480, the UAE's three by default).
 The details are in `gdpr/consent-requests-1267.md`.

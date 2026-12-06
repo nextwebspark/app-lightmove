@@ -1038,3 +1038,18 @@ walk, any draft in review or failed and unchanged since the cutoff, wider than i
 
 V279 turns V216's defaults back to `true` for `ai_draft_assessments` and `ai_enrich_automatically`: a workspace founded
 from here on starts with both on; existing workspaces keep what they have.
+
+V280 is consent as four answers a colleague records (all roles, this role, declined, none), proved by a note: both
+consent status checks allow `CLEARED` (a yes recorded by mistake, taken back; it hides nobody and unlocks its proof);
+`app_lm_person_consent` gains `evidence_note_id` (FK to the person's note, SET NULL) and `evidence_document_ids`
+(`uuid[]`, at most 10, the person's consent evidence files), and its event the same two with no foreign key (V223's
+trigger forbids the update a SET NULL would be), the ids GIN-indexed for the document delete's check. A note or file
+named by an event of a consent not cleared is locked (`CONSENT_PROOF_LOCKED`, `CONSENT_EVIDENCE_IN_USE`).
+`app_lm_workspace_candidate_privacy.track_consent` (default false, backfilled from `privacy_mode = 'CONSENT'`)
+replaces the mode, which is still written beside it until the next release drops it; `consent_renewal_days` is
+backfilled to a fixed 30, `keep_on_file_months` left as the admin chose. V246's client view widens:
+`client_hidden_reason` allows `OBJECTED`, an objection to contact hides the person from every client, and
+`app_lm_client_hidden_reason` reads the latest answer across the position's share and its consent for that position
+(the row's own status when answered, else its latest answering event); the person trigger also fires on
+`do_not_contact`/`do_not_contact_source`, the consent trigger on `MANDATE` rows and `answered_at`, and the backfill
+moves everyone the wider rule reaches.

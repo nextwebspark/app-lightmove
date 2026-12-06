@@ -7,9 +7,18 @@ import { CandidateAvatar } from "../../candidates/components/CandidateAvatar";
 import { pipelineSwatchClass } from "../../candidates/lib/pipelineStatus";
 import type { PipelineRow } from "../api/types";
 import { shortDate } from "../lib/pipelineView";
+import type { CardConsentLines } from "../lib/positionConsent";
+import { PipelineConsentMark } from "./PipelineConsentMark";
 import { HiddenFromClient, VisibilityToggle } from "./PipelineControls";
 import { BoardNextAction } from "./PipelineNextAction";
-import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+
+/** A card's consent, where the firm tracks it. */
+export interface CardConsent {
+  lines: CardConsentLines;
+  /** A Declined on record locks the switch off, whatever the pipeline read still says. */
+  declinedWhy: string | null;
+  onOpen: () => void;
+}
 
 export interface CardDrag {
   draggable: boolean;
@@ -19,7 +28,7 @@ export interface CardDrag {
 
 /**
  * One executive in process on the board (`Position.dc.html`): who they are, their next action, and the foot's
- * visibility switch and actions.
+ * visibility switch, consent mark and actions.
  */
 export function PipelineCard({
   projectId,
@@ -34,8 +43,7 @@ export function PipelineCard({
   onToggleSelected,
   onToggleVisible,
   onOpenNextAction,
-  shareBadge,
-  onAskShare,
+  consent,
 }: {
   projectId: string;
   clientName: string;
@@ -50,10 +58,8 @@ export function PipelineCard({
   onToggleSelected: (candidateId: string) => void;
   onToggleVisible: (row: PipelineRow) => void;
   onOpenNextAction: (row: PipelineRow) => void;
-  shareBadge?: ReactNode;
-  onAskShare?: (row: PipelineRow) => void;
+  consent?: CardConsent;
 }) {
-  const vocabulary = useWorkspaceVocabulary();
   return (
     <article
       aria-label={row.fullName}
@@ -86,7 +92,7 @@ export function PipelineCard({
           <span className="truncate text-meta text-u-text2">{row.title ?? "—"}</span>
           <span className="truncate text-meta text-u-text2">{row.companyName ?? "—"}</span>
         </span>
-        {onAskShare ? (
+        {consent ? (
           <span className="flex" onClick={(event) => event.stopPropagation()}>
             <ActionMenu label={`${row.fullName} options`} width={220} triggerClassName="h-[18px] w-[22px] size-auto">
               {(close) => (
@@ -104,10 +110,10 @@ export function PipelineCard({
                     icon={ICONS.shield}
                     onSelect={() => {
                       close();
-                      onAskShare(row);
+                      consent.onOpen();
                     }}
                   >
-                    Ask to share with {vocabulary.unitLower}…
+                    Consent…
                   </MenuItem>
                 </>
               )}
@@ -129,9 +135,8 @@ export function PipelineCard({
         )}
       </span>
       <BoardNextAction row={row} onOpen={onOpenNextAction} />
-      {shareBadge && <span className="flex min-w-0">{shareBadge}</span>}
-      <span className="flex items-center gap-2">
-        <CardVisibility row={row} clientName={clientName} onToggleVisible={onToggleVisible} />
+      <span className="relative flex items-center gap-2">
+        <CardVisibility row={row} clientName={clientName} consent={consent} onToggleVisible={onToggleVisible} />
         {actions}
       </span>
     </article>
@@ -148,7 +153,7 @@ export function OutOfProcessCard({
   actions,
   onOpen,
   onToggleVisible,
-  shareBadge,
+  consent,
 }: {
   projectId: string;
   clientName: string;
@@ -158,7 +163,7 @@ export function OutOfProcessCard({
   actions: ReactNode;
   onOpen: (candidateId: string) => void;
   onToggleVisible: (row: PipelineRow) => void;
-  shareBadge?: ReactNode;
+  consent?: CardConsent;
 }) {
   return (
     <article
@@ -186,33 +191,47 @@ export function OutOfProcessCard({
           </span>
         </span>
       </span>
-      {shareBadge && <span className="flex min-w-0">{shareBadge}</span>}
-      <span className="flex items-center gap-2">
-        <CardVisibility row={row} clientName={clientName} onToggleVisible={onToggleVisible} />
+      <span className="relative flex items-center gap-2">
+        <CardVisibility row={row} clientName={clientName} consent={consent} onToggleVisible={onToggleVisible} />
         {actions}
       </span>
     </article>
   );
 }
 
-/** The foot's switch, or, while a refusal or a restriction hides them from the client, the switch locked with why. */
+/**
+ * The foot's switch and consent mark, or, while a Declined or a restriction hides them from the client, the switch
+ * locked with why. A restriction names itself even beside a Declined: it is the one an admin lifts.
+ */
 function CardVisibility({
   row,
   clientName,
+  consent,
   onToggleVisible,
 }: {
   row: PipelineRow;
   clientName: string;
+  consent?: CardConsent;
   onToggleVisible: (row: PipelineRow) => void;
 }) {
-  if (row.clientHiddenReason) {
+  const mark = consent && <PipelineConsentMark lines={consent.lines} onOpen={consent.onOpen} />;
+  const declinedWhy = consent?.declinedWhy ?? null;
+  if (row.clientHiddenReason || declinedWhy) {
+    const restricted = row.clientHiddenReason === "processing_restricted";
     return (
       <HiddenFromClient
-        reason={row.clientHiddenReason}
+        reason={row.clientHiddenReason ?? null}
         name={row.fullName}
         clientName={clientName}
+        why={restricted ? undefined : (declinedWhy ?? undefined)}
+        mark={mark}
       />
     );
   }
-  return <VisibilityToggle visible={row.clientVisible} name={row.fullName} onToggle={() => onToggleVisible(row)} />;
+  return (
+    <>
+      <VisibilityToggle visible={row.clientVisible} name={row.fullName} onToggle={() => onToggleVisible(row)} />
+      {mark}
+    </>
+  );
 }

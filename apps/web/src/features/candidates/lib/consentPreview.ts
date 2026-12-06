@@ -1,184 +1,23 @@
-import type {
-  ConsentChannel,
-  ConsentPurpose,
-  ConsentRequestSkipReason,
-  PersonConsent,
-} from "../api/types";
+import type { ConsentRequestSkipReason } from "../api/types";
 import { skipReasonLabel } from "./candidatePrivacy";
 
 /**
- * The words the Candidates screens use for consent requests (#1267), as `Candidates.dc.html` draws them, and the request
- * email word for word with `EmailTemplates.buildConsentRequestEmail` and `ConsentWording.askingOf`, so the preview
- * never promises what the email does not say.
+ * The consent request email (V280) word for word with `EmailTemplates.buildConsentRequestEmail` and `ConsentWording`,
+ * so the Ask by email preview never promises what the email does not say.
  */
-
-/** The purposes a person is asked about from the Candidates screens; a share is asked from its position. */
-export const PERSONAL_PURPOSES = ["keep_on_file", "marketing"] as const satisfies readonly ConsentPurpose[];
-export type PersonalPurpose = (typeof PERSONAL_PURPOSES)[number];
-
-const ROW_LABELS: Record<ConsentPurpose, string> = {
-  keep_on_file: "Keep on file",
-  mandate: "Considered for",
-  share_with_client: "Share with client",
-  marketing: "Career and market updates",
-};
-
-/** The ways a colleague says an answer came (#1474), as Record an answer offers them. */
-export const CONSENT_CHANNELS: readonly { value: Exclude<ConsentChannel, "privacy_page">; label: string }[] = [
-  { value: "phone", label: "Phone call" },
-  { value: "email", label: "Email" },
-  { value: "meeting", label: "Meeting" },
-  { value: "message", label: "Message" },
-  { value: "in_writing", label: "In writing" },
-];
-
-const CHANNEL_LABELS: Record<ConsentChannel, string> = {
-  privacy_page: "Their privacy page",
-  phone: "Phone call",
-  email: "Email",
-  meeting: "Meeting",
-  message: "Message",
-  in_writing: "In writing",
-};
-
-/**
- * The proof line under an answered row (#1474): the hour for an answer recorded by hand, how it came, what proves it,
- * and the notice version, marked older when a newer one is in force. Empty for a row nobody answered.
- */
-export function consentProofOf(
-  consent: PersonConsent | null,
-  time: (instant: string) => string,
-  currentNoticeVersion: string | null,
-): string {
-  if (!consent || !consent.answeredAt || consent.status === "requested" || consent.status === "expired") return "";
-  const parts = [
-    consent.answeredVia === "by_hand" ? time(consent.answeredAt) : "",
-    consent.channel && consent.channel !== "privacy_page" ? CHANNEL_LABELS[consent.channel] : "",
-    consent.evidenceText
-      ? `“${consent.evidenceText}”`
-      : consent.evidenceDocumentId
-        ? "a file in their documents"
-        : consent.answeredVia === "by_hand"
-          ? "no evidence attached"
-          : "",
-    consent.noticeVersion
-      ? `notice ${consent.noticeVersion}${currentNoticeVersion && consent.noticeVersion !== currentNoticeVersion ? " (older)" : ""}`
-      : "",
-  ];
-  return parts.filter(Boolean).join(" · ");
-}
-
-function consentRowLabel(purpose: ConsentPurpose): string {
-  return ROW_LABELS[purpose];
-}
-
-export type ConsentTone = "idle" | "asked" | "given" | "refused" | "ended";
-
-export interface ConsentRow {
-  label: string;
-  pill: string;
-  tone: ConsentTone;
-  line: string;
-}
-
-/** One drawer row: its pill and the line under the label. `day` formats an instant as the app's date. */
-export function consentRowOf(
-  purpose: ConsentPurpose,
-  consent: PersonConsent | null,
-  day: (instant: string | null) => string,
-): ConsentRow {
-  const label = consentRowLabel(purpose);
-  if (!consent) return { label, pill: "Not asked", tone: "idle", line: "Never asked" };
-  const via = consent.answeredVia === "by_hand" ? "recorded by hand" : "on their privacy page";
-  switch (consent.status) {
-    case "requested":
-      return {
-        label,
-        pill: "Asked",
-        tone: "asked",
-        line: `Asked on ${day(consent.requestedAt)}${consent.requestedByName ? ` by ${consent.requestedByName}` : ""} · answer by ${day(consent.requestOpenUntil)}`,
-      };
-    case "given": {
-      const renewing = !!consent.requestOpenUntil;
-      const base = consent.validUntil
-        ? `Until ${day(consent.validUntil)} · ${via}`
-        : purpose === "mandate"
-          ? `While the position is open, then 12 months · ${via}`
-          : `Since ${day(consent.answeredAt)} · ${via}`;
-      return {
-        label,
-        pill: renewing ? "Renewal asked" : "Given",
-        tone: "given",
-        line: renewing ? `${base} · renewal asked on ${day(consent.requestedAt)}` : base,
-      };
-    }
-    case "declined":
-      return { label, pill: "Declined", tone: "refused", line: `On ${day(consent.answeredAt)} · ${via}` };
-    case "withdrawn":
-      return { label, pill: "Withdrawn", tone: "refused", line: `On ${day(consent.answeredAt)} · ${via}` };
-    case "expired":
-      return {
-        label,
-        pill: "Expired",
-        tone: "ended",
-        line:
-          consent.validUntil && !consent.requestOpenUntil && consent.answeredAt
-            ? `Ended on ${day(consent.validUntil)}`
-            : `Asked on ${day(consent.requestedAt)} · no answer in 30 days`,
-      };
-  }
-}
 
 const SKIPS: Record<ConsentRequestSkipReason, string> = {
   no_email: skipReasonLabel("no_email"),
   do_not_contact: skipReasonLabel("do_not_contact"),
   processing_restricted: skipReasonLabel("processing_restricted"),
   suppressed: skipReasonLabel("suppressed"),
-  already_given: "Already agreed",
+  already_given: "Already agreed to all roles",
   recently_asked: "Asked or declined in the last 14 days",
   daily_cap: "Over today's limit",
 };
 
 export function consentSkipLabel(reason: ConsentRequestSkipReason): string {
   return SKIPS[reason];
-}
-
-/** The dialog's checkbox for each purpose: what is asked, and how long it lasts. */
-export function askedPurposeOf(
-  purpose: PersonalPurpose,
-  months: number,
-  renewalDaysBefore: number,
-): { label: string; sub: string } {
-  if (purpose === "keep_on_file") {
-    return {
-      label: "Keep their details on file for future roles",
-      sub:
-        renewalDaysBefore > 0
-          ? `For ${months} months, then asked again ${renewalDaysBefore} days before it ends`
-          : `For ${months} months`,
-    };
-  }
-  return { label: "Career and market updates", sub: "Recorded only: Uncava sends no updates" };
-}
-
-/** `ConsentWording.askingOf`: one bullet after "We'd like your permission to:". */
-function askingOf(purpose: PersonalPurpose, months: number): string {
-  return purpose === "keep_on_file"
-    ? `keep your details on file for future roles, for ${months} months`
-    : "send you career and market updates";
-}
-
-export interface ConsentRequestPreview {
-  subject: string;
-  intro: string;
-  asking: string[];
-  closing: string;
-}
-
-/** A share asked about with the request: the role, and the client by name only when the firm names it. */
-export interface SharePreview {
-  roleTitle: string;
-  clientName: string | null;
 }
 
 const VOWEL_SOUNDING_LETTERS = "AEFHILMNORSX";
@@ -198,34 +37,63 @@ export function withArticle(noun: string): string {
   return `${vowelSound ? "an" : "a"} ${trimmed}`;
 }
 
-/** `ConsentWording.askingOf` for a share: "a confidential client" unless the client is named. */
-export function shareAskingOf(share: SharePreview): string {
-  return `share your profile with ${share.clientName ?? "a confidential client"} for ${withArticle(share.roleTitle)} role`;
+interface ConsentAskPreview {
+  subject: string;
+  /** Before "What a yes means:". */
+  opening: string[];
+  covers: string[];
+  choice: string;
+  /** One button per answer, broadest first, none pre-selected. */
+  answers: string[];
+  close: string;
 }
 
-/**
- * `EmailTemplates.buildConsentRequestEmail`'s subject and paragraphs, in order; a share asked on its own is
- * `buildShareConsentRequestEmail`'s.
- */
-export function consentRequestPreview(
-  firm: string,
-  sourcePhrase: string,
-  purposes: readonly PersonalPurpose[],
-  months: number,
-  share: SharePreview | null = null,
-): ConsentRequestPreview {
-  if (share && purposes.length === 0) {
-    return {
-      subject: `May we share your profile for ${withArticle(share.roleTitle)} role?`,
-      intro: `${firm} is searching for ${withArticle(share.roleTitle)} for ${share.clientName ?? "a confidential client"}. We hold some of your professional details, which came from ${sourcePhrase}.`,
-      asking: [],
-      closing: `We think your experience fits, and we'd like your permission to share your profile with ${share.clientName ?? "the client"}. It's your choice. If you don't answer, nothing changes.`,
-    };
-  }
+/** `ConsentWording.futureRolesSentenceOf`. */
+function futureRolesSentenceOf(months: number): string {
+  return `We would keep your details on file for ${months} months and contact you about other roles that may suit you.`;
+}
+
+/** `ConsentWording.thisRoleSentenceOf`; the request never names the client, so it says "a confidential client". */
+function thisRoleSentenceOf(roleTitle: string): string {
+  return `We would consider you for ${withArticle(roleTitle)} role and share your profile with a confidential client for it, while the search is open and for 12 months after it closes.`;
+}
+
+/** The request about a named role, or about future roles when `roleTitle` is null (always so for a selection). */
+export function consentAskPreview({
+  firm,
+  firstName,
+  sourcePhrase,
+  roleTitle,
+  months,
+  linkUntil,
+  noticeUrl,
+  replyTo,
+}: {
+  firm: string;
+  firstName: string;
+  sourcePhrase: string;
+  roleTitle: string | null;
+  months: number;
+  linkUntil: string;
+  noticeUrl: string;
+  replyTo: string;
+}): ConsentAskPreview {
+  const futureRoles = futureRolesSentenceOf(months);
   return {
-    subject: `${firm} would like your permission`,
-    intro: `${firm} holds some of your professional details, which came from ${sourcePhrase}.`,
-    asking: [...purposes.map((purpose) => askingOf(purpose, months)), ...(share ? [shareAskingOf(share)] : [])],
-    closing: "Each is a separate choice, and you can say no to any of them. If you don't answer, nothing changes.",
+    subject: roleTitle ? `May we consider you for ${withArticle(roleTitle)} role?` : `${firm} would like your permission`,
+    opening: [
+      `Dear ${firstName},`,
+      `${firm} holds some of your professional details, which came from ${sourcePhrase}.`,
+      roleTitle
+        ? `We're searching for ${withArticle(roleTitle)} and think your experience fits. We'd like to know whether we may consider you.`
+        : "We'd like to keep you in mind for future roles, if you agree.",
+    ],
+    covers: roleTitle ? [`This role: ${thisRoleSentenceOf(roleTitle)}`, `Future roles as well: ${futureRoles}`] : [futureRoles],
+    choice:
+      "It's your choice, and a no is as easy as a yes: if you say no, we won't contact you again. You can change your mind at any time. If you don't answer, nothing changes.",
+    answers: roleTitle
+      ? ["Yes – this role and future roles", "Yes – this role only", "No – please don't contact me"]
+      : ["Yes – keep me for future roles", "No – please don't contact me"],
+    close: `This link works until ${linkUntil}. Our privacy notice at ${noticeUrl} explains how we use your details. Questions go to ${replyTo}, or reply to this email.`,
   };
 }

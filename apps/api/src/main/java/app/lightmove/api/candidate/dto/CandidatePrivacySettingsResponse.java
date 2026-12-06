@@ -9,6 +9,8 @@ import java.util.List;
  * PrivacyJurisdiction} token or null; {@code consentRequired} says it holds consent mode (#1479),
  * and {@code consentRequiredJurisdictions} names every jurisdiction that would, so the card can lock on a choice.
  * {@code noticeVersion} is the firm's notice version in force (#1474), null before the first is published.
+ * {@code trackConsent} (V280) is whether the firm tracks consent, already on wherever {@code consentRequired} holds it;
+ * {@code privacyMode} follows it until the older screens are gone.
  */
 public record CandidatePrivacySettingsResponse(
         String controllerName,
@@ -26,5 +28,6 @@ public record CandidatePrivacySettingsResponse(
         String jurisdiction,
         boolean consentRequired,
         List<String> consentRequiredJurisdictions,
-        String noticeVersion
+        String noticeVersion,
+        boolean trackConsent
 ) {}

@@ -1,8 +1,9 @@
 # GDPR: candidate privacy notices and the lawful basis (#923, #1267 phase 1)
 
 Step 6 of epic #917. Every person a workspace holds was sourced, never asked, so the firm (the controller) owes them
-an Art. 14 notice within a month, or at the first contact, and a recorded lawful basis. This piece lets a firm record
-both and send the notice through Uncava in its own name. #924 adds the footer every outreach email ends with, its
+an Art. 14 notice within a month, or at the first contact, and a recorded lawful basis, which is always the firm's
+default (the 2026-12 simplification removed the per-person picker: the ICO expects the basis fixed, never switched).
+This piece lets a firm record both and send the notice through Uncava in its own name. #924 adds the footer every outreach email ends with, its
 link to stop emails and the one-click `List-Unsubscribe` header (below, "Outreach footer and opt-out").
 
 Everything here sits behind `DATA_PROTECTION_ENABLED` (`lightmove.data-protection.enabled`) like the other people
@@ -11,9 +12,8 @@ controls, and is staff-only: it never reaches `CandidateResponse`, the talent ma
 | Piece | Where | Migration |
 |---|---|---|
 | The firm's privacy details | Settings → Data & retention → Candidate privacy | V218 |
-| A lawful basis per person | Candidates drawer → Contact → Privacy | V218 |
 | Send privacy notice, one or many | the drawer's ⋯, the Candidates selection bar | V218 |
-| Mark as notified | the drawer's ⋯ and Privacy block | V218 |
+| Mark as notified | the drawer's ⋯ | V218 |
 | The public page a notice links to | `/privacy/:token` | V218 |
 | Not notified view (Filter → Show) | Candidates | V218 |
 | The outreach footer, its stop link and one-click unsubscribe (#924) | every sequence step and consultant's own email | V220 |
@@ -36,11 +36,12 @@ admin picks `CONSENT` or `CONTRACT`).
 
 | Column | Meaning |
 |---|---|
-| `lawful_basis` | the basis a colleague recorded; null follows the workspace's default |
+| `lawful_basis` | null, the workspace's default; no screen sets it since the 2026-12 simplification (a value recorded before still reads, until the follow-up release drops the column) |
 | `lawful_basis_set_by`, `_set_at` | who and when, kept only while a basis is recorded |
 | `privacy_notified_at`, `privacy_notice_channel` | when the person was last told, and how: `PRIVACY_EMAIL`, `OUTREACH_EMAIL` (#924), `MARKED_BY_HAND` |
 
-- `PUT /api/v1/candidates/{id}/lawful-basis` `{"lawfulBasis":"consent"}`, or `null` for the default.
+- `PUT /api/v1/candidates/{id}/lawful-basis` `{"lawfulBasis":"consent"}`, or `null` for the default: no screen calls it
+  since the 2026-12 simplification; removed with the column.
 - `POST /api/v1/candidates/{id}/privacy-notice/marked` `{"notifiedOn":"2026-03-03"}`: told another way. Only the day is
   kept, never what was said. A later telling never winds the date back.
 - Each is a timeline line (`LAWFUL_BASIS_CHANGED`, `PRIVACY_NOTICE_MARKED`) and an audit event by id.

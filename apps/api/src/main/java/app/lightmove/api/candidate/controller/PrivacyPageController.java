@@ -49,7 +49,7 @@ public class PrivacyPageController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void answer(@PathVariable String token, @Valid @RequestBody ConsentAnswersRequest body,
                        HttpServletRequest request) {
-        pages.answer(token, body.answers(), request);
+        pages.answer(token, body, request);
     }
 
     @PostMapping("/requests")

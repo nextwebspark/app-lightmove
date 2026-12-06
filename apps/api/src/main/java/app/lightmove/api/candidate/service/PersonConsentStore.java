@@ -2,6 +2,7 @@ package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.ConsentAnsweredVia;
 import app.lightmove.api.candidate.constant.ConsentChannel;
+import app.lightmove.api.candidate.constant.ConsentChoiceStanding;
 import app.lightmove.api.candidate.constant.ConsentEventAction;
 import app.lightmove.api.candidate.constant.ConsentEventVia;
 import app.lightmove.api.candidate.constant.ConsentPurpose;
@@ -12,23 +13,27 @@ import app.lightmove.api.candidate.model.ConsentProof;
 import app.lightmove.api.candidate.model.ConsentRegisterRow;
 import app.lightmove.api.candidate.model.ObjectionRegisterRow;
 import app.lightmove.api.candidate.model.PersonConsent;
+import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Reads and writes a person's consents and their append-only history (V223). */
+/** Reads and writes a person's consents and their append-only history (V223), and what a recorded proof holds (V280). */
 @Component
 @RequiredArgsConstructor
 class PersonConsentStore {
@@ -37,7 +42,11 @@ class PersonConsentStore {
             id, person_id, purpose, project_id, status, requested_at, requested_by, request_link_id,
             request_expires_at, answered_at, answered_via, valid_until, client_named, wording_version, wording,
             request_wording_version, request_wording, request_client_named, request_months, answered_channel,
-            evidence_document_id, evidence_text, notice_version""";
+            evidence_document_id, evidence_text, notice_version, evidence_note_id, evidence_document_ids""";
+
+    /** A yes, or a no while their objection stands. */
+    private static final String STANDING_ANSWER = """
+            (c.status = 'GIVEN' OR c.status IN ('DECLINED', 'WITHDRAWN') AND p.do_not_contact_source IS NOT NULL)""";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -58,7 +67,10 @@ class PersonConsentStore {
         return byPerson;
     }
 
-    /** The register's lines, at most {@code limit}; a position narrows it to the shares asked for there. */
+    /**
+     * The register's lines, at most {@code limit}; a position narrows it to the consents for it. Who recorded an answer
+     * given another way is the colleague named on its latest recording.
+     */
     List<ConsentRegisterRow> registerOf(UUID workspaceId, UUID projectId, int limit) {
         MapSqlParameterSource parameters = new MapSqlParameterSource("workspaceId", workspaceId)
                 .addValue("projectId", projectId)
@@ -71,11 +83,16 @@ class PersonConsentStore {
                        c.valid_until, COALESCE(c.wording_version, c.request_wording_version) AS wording_version,
                        COALESCE(c.wording, c.request_wording) AS wording, c.answered_channel, c.notice_version,
                        c.evidence_document_id IS NOT NULL AS evidence_document, c.evidence_text IS NOT NULL
-                           AS evidence_words
+                           AS evidence_words, c.evidence_note_id IS NOT NULL AS evidence_note,
+                       cardinality(c.evidence_document_ids) AS evidence_files, recorder.full_name AS recorded_by_name
                 FROM app_lm_person_consent c
                 JOIN app_lm_person p ON p.id = c.person_id
                 LEFT JOIN app_lm_project pr ON pr.id = c.project_id
                 LEFT JOIN app_lm_user u ON u.id = c.requested_by
+                LEFT JOIN LATERAL (SELECT e.actor_user_id FROM app_lm_person_consent_event e
+                                   WHERE e.consent_id = c.id AND e.action = 'RECORDED'
+                                   ORDER BY e.occurred_at DESC LIMIT 1) recording ON c.answered_via = 'BY_HAND'
+                LEFT JOIN app_lm_user recorder ON recorder.id = recording.actor_user_id
                 WHERE c.workspace_id = :workspaceId
                   AND (CAST(:projectId AS uuid) IS NULL OR c.project_id = :projectId)
                 ORDER BY p.full_name, p.id, c.purpose, pr.position_title
@@ -90,7 +107,8 @@ class PersonConsentStore {
                     via == null ? null : ConsentAnsweredVia.valueOf(via), instantOf(row, "valid_until"),
                     row.getString("wording_version"), row.getString("wording"),
                     channel == null ? null : ConsentChannel.valueOf(channel), row.getBoolean("evidence_document"),
-                    row.getBoolean("evidence_words"), row.getString("notice_version"));
+                    row.getBoolean("evidence_words"), row.getBoolean("evidence_note"), row.getInt("evidence_files"),
+                    row.getString("recorded_by_name"), row.getString("notice_version"));
         });
     }
 
@@ -137,12 +155,70 @@ class PersonConsentStore {
         return byPerson;
     }
 
-    /** Whether any consent, or any answer in its history, names the document as its proof. */
+    /**
+     * Whether a consent, or an answer in its history, names the document as its only proof (before V280), or a
+     * standing answer names it among its files.
+     */
     boolean isEvidence(UUID documentId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM app_lm_person_consent WHERE evidence_document_id = :documentId)
                     OR EXISTS (SELECT 1 FROM app_lm_person_consent_event WHERE evidence_document_id = :documentId)
-                """, new MapSqlParameterSource("documentId", documentId), Boolean.class));
+                    OR EXISTS (SELECT 1 FROM app_lm_person_consent c JOIN app_lm_person p ON p.id = c.person_id
+                               WHERE c.evidence_document_ids @> ARRAY[CAST(:documentId AS uuid)]
+                                 AND %s)
+                """.formatted(STANDING_ANSWER), new MapSqlParameterSource("documentId", documentId), Boolean.class));
+    }
+
+    /**
+     * The notes among these that prove an answer standing now (V280), each with that answer: the note a consent holds
+     * today, so a later answer or a clearing frees the one before it.
+     */
+    Map<UUID, ConsentChoiceStanding> answersProvedBy(Collection<UUID> noteIds) {
+        if (noteIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, ConsentChoiceStanding> proved = new LinkedHashMap<>();
+        jdbc.query("""
+                SELECT c.evidence_note_id AS note_id,
+                       CASE WHEN bool_or(c.purpose = 'KEEP_ON_FILE' AND c.status = 'GIVEN') THEN 'ALL_ROLES'
+                            WHEN bool_or(c.status = 'GIVEN') THEN 'THIS_ROLE'
+                            ELSE 'DECLINED' END AS answer
+                FROM app_lm_person_consent c
+                JOIN app_lm_person p ON p.id = c.person_id
+                WHERE c.evidence_note_id IN (:noteIds) AND %s
+                GROUP BY c.evidence_note_id
+                """.formatted(STANDING_ANSWER), new MapSqlParameterSource("noteIds", noteIds), row -> {
+            proved.put(row.getObject("note_id", UUID.class), ConsentChoiceStanding.valueOf(row.getString("answer")));
+        });
+        return proved;
+    }
+
+    /** Which of these are the person's own consent evidence files: the ids are the client's to send. */
+    Set<UUID> consentEvidenceAmong(UUID workspaceId, UUID personId, Collection<UUID> documentIds) {
+        if (documentIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.queryForList("""
+                SELECT id FROM app_lm_person_document
+                WHERE workspace_id = :workspaceId AND person_id = :personId AND id IN (:documentIds)
+                  AND category = 'CONSENT_EVIDENCE'
+                """, new MapSqlParameterSource("workspaceId", workspaceId).addValue("personId", personId)
+                .addValue("documentIds", documentIds), UUID.class));
+    }
+
+    /** The people on a position whose objection to contact stands (B16), with when it was set. */
+    Map<UUID, Instant> objectionsOnPosition(UUID workspaceId, UUID projectId) {
+        Map<UUID, Instant> byPerson = new LinkedHashMap<>();
+        jdbc.query("""
+                SELECT p.id, p.do_not_contact_set_at FROM app_lm_person p
+                JOIN app_lm_project_candidate pc ON pc.person_id = p.id
+                WHERE pc.workspace_id = :workspaceId AND pc.project_id = :projectId
+                  AND p.do_not_contact_source IS NOT NULL
+                """, new MapSqlParameterSource("workspaceId", workspaceId).addValue("projectId", projectId),
+                row -> {
+                    byPerson.put(row.getObject("id", UUID.class), instantOf(row, "do_not_contact_set_at"));
+                });
+        return byPerson;
     }
 
     /** When a position was archived (#1475); null while it is open. */
@@ -163,6 +239,18 @@ class PersonConsentStore {
     List<PersonConsent> askedOnLink(UUID linkId) {
         return jdbc.query("SELECT " + COLUMNS + " FROM app_lm_person_consent WHERE request_link_id = :linkId"
                 + " ORDER BY purpose", new MapSqlParameterSource("linkId", linkId), this::consentOf);
+    }
+
+    /**
+     * Whether the request on the link was the daily scan's renewal (V280): the one request nobody sends, so its page
+     * offers to renew or to let the consent end.
+     */
+    boolean isRenewal(UUID consentId, UUID linkId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM app_lm_person_consent_event
+                               WHERE consent_id = :consentId AND link_id = :linkId AND action = 'REQUESTED'
+                                 AND via = 'SYSTEM')
+                """, new MapSqlParameterSource("consentId", consentId).addValue("linkId", linkId), Boolean.class));
     }
 
     /** The answers the history records on the link, by consent: what a reopened request page says was answered. */
@@ -250,7 +338,7 @@ class PersonConsentStore {
                     valid_until = :validUntil, request_expires_at = NULL, wording = request_wording,
                     wording_version = request_wording_version, client_named = request_client_named,
                     answered_channel = 'PRIVACY_PAGE', evidence_document_id = NULL, evidence_text = NULL,
-                    notice_version = :noticeVersion
+                    evidence_note_id = NULL, evidence_document_ids = '{}', notice_version = :noticeVersion
                 WHERE id = :id AND request_link_id = :linkId AND request_expires_at > :now
                 """, new MapSqlParameterSource("id", consentId)
                 .addValue("linkId", linkId)
@@ -274,7 +362,8 @@ class PersonConsentStore {
         return jdbc.update("""
                 UPDATE app_lm_person_consent SET status = 'WITHDRAWN', answered_at = :now, answered_via = 'PAGE',
                     valid_until = NULL, request_expires_at = NULL, answered_channel = 'PRIVACY_PAGE',
-                    evidence_document_id = NULL, evidence_text = NULL, notice_version = :noticeVersion
+                    evidence_document_id = NULL, evidence_text = NULL, evidence_note_id = NULL,
+                    evidence_document_ids = '{}', notice_version = :noticeVersion
                 WHERE id = :id AND person_id = :personId AND status = 'GIVEN'
                 """, new MapSqlParameterSource("id", consentId)
                 .addValue("personId", personId)
@@ -292,20 +381,25 @@ class PersonConsentStore {
         return jdbc.queryForObject("""
                 INSERT INTO app_lm_person_consent (workspace_id, person_id, purpose, project_id, status, answered_at,
                                                    answered_via, valid_until, answered_channel, evidence_document_id,
-                                                   evidence_text, notice_version)
+                                                   evidence_text, notice_version, evidence_note_id,
+                                                   evidence_document_ids)
                 VALUES (:workspaceId, :personId, :purpose, :projectId, :status, :answeredAt, 'BY_HAND', :validUntil,
-                        :channel, :evidenceDocumentId, :evidenceText, :noticeVersion)
+                        :channel, :evidenceDocumentId, :evidenceText, :noticeVersion, :evidenceNoteId,
+                        CAST(:evidenceDocumentIds AS uuid[]))
                 ON CONFLICT (person_id, purpose, project_id) DO UPDATE SET status = EXCLUDED.status,
                     answered_at = EXCLUDED.answered_at, answered_via = 'BY_HAND', valid_until = EXCLUDED.valid_until,
                     request_expires_at = NULL, requested_at = NULL, answered_channel = EXCLUDED.answered_channel,
                     evidence_document_id = EXCLUDED.evidence_document_id, evidence_text = EXCLUDED.evidence_text,
-                    notice_version = EXCLUDED.notice_version
+                    notice_version = EXCLUDED.notice_version, evidence_note_id = EXCLUDED.evidence_note_id,
+                    evidence_document_ids = EXCLUDED.evidence_document_ids
                 RETURNING id
                 """, new MapSqlParameterSource("workspaceId", workspaceId)
                 .addValue("channel", proof.channel() == null ? null : proof.channel().name())
                 .addValue("evidenceDocumentId", proof.evidenceDocumentId())
                 .addValue("evidenceText", proof.evidenceText())
                 .addValue("noticeVersion", proof.noticeVersion())
+                .addValue("evidenceNoteId", proof.evidenceNoteId())
+                .addValue("evidenceDocumentIds", proof.evidenceDocumentIdsLiteral())
                 .addValue("personId", personId)
                 .addValue("purpose", purpose.name())
                 .addValue("projectId", projectId)
@@ -346,7 +440,8 @@ class PersonConsentStore {
 
     /**
      * Requests past their date close: an unanswered one becomes expired, an unanswered renewal leaves the consent as
-     * given. Answers every row it closed.
+     * given. A cleared answer (V280) was never given and holds no request, so it is never touched. Answers every row it
+     * closed.
      */
     List<PersonConsent> closeLapsedRequests(UUID workspaceId, Instant now, int limit) {
         return jdbc.query("""
@@ -355,6 +450,7 @@ class PersonConsentStore {
                        request_expires_at = NULL
                  WHERE id IN (SELECT id FROM app_lm_person_consent
                                WHERE workspace_id = :workspaceId AND request_expires_at <= :now
+                                 AND status <> 'CLEARED'
                                ORDER BY request_expires_at LIMIT :limit FOR UPDATE SKIP LOCKED)
                 RETURNING""" + " " + COLUMNS, new MapSqlParameterSource("workspaceId", workspaceId)
                 .addValue("now", Timestamp.from(now))
@@ -406,14 +502,17 @@ class PersonConsentStore {
         jdbc.update("""
                 INSERT INTO app_lm_person_consent_event (workspace_id, person_id, consent_id, action, status, via,
                     link_id, actor_user_id, wording_version, wording, occurred_at, channel, evidence_document_id,
-                    evidence_text, notice_version)
+                    evidence_text, notice_version, evidence_note_id, evidence_document_ids)
                 VALUES (:workspaceId, :personId, :consentId, :action, :status, :via, :linkId, :actor, :wordingVersion,
-                        :wording, :at, :channel, :evidenceDocumentId, :evidenceText, :noticeVersion)
+                        :wording, :at, :channel, :evidenceDocumentId, :evidenceText, :noticeVersion, :evidenceNoteId,
+                        CAST(:evidenceDocumentIds AS uuid[]))
                 """, new MapSqlParameterSource("workspaceId", workspaceId)
                 .addValue("channel", proof.channel() == null ? null : proof.channel().name())
                 .addValue("evidenceDocumentId", proof.evidenceDocumentId())
                 .addValue("evidenceText", proof.evidenceText())
                 .addValue("noticeVersion", proof.noticeVersion())
+                .addValue("evidenceNoteId", proof.evidenceNoteId())
+                .addValue("evidenceDocumentIds", proof.evidenceDocumentIdsLiteral())
                 .addValue("personId", personId)
                 .addValue("consentId", consentId)
                 .addValue("action", action.name())
@@ -440,7 +539,16 @@ class PersonConsentStore {
                 row.getString("answered_channel") == null ? null
                         : ConsentChannel.valueOf(row.getString("answered_channel")),
                 row.getObject("evidence_document_id", UUID.class), row.getString("evidence_text"),
-                row.getString("notice_version"));
+                row.getString("notice_version"), row.getObject("evidence_note_id", UUID.class),
+                uuidsOf(row, "evidence_document_ids"));
+    }
+
+    private static List<UUID> uuidsOf(ResultSet row, String column) throws SQLException {
+        Array array = row.getArray(column);
+        if (array == null) {
+            return List.of();
+        }
+        return Arrays.stream((Object[]) array.getArray()).map(value -> UUID.fromString(value.toString())).toList();
     }
 
     private static Instant instantOf(ResultSet row, String column) throws SQLException {

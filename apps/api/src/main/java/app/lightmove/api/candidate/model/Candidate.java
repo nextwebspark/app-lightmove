@@ -102,7 +102,7 @@ public class Candidate extends BaseEntity {
 
     /**
      * Why a client seat cannot see them whatever {@link #clientVisible} says (V246, #1488): written by the database
-     * from the person's restriction and their share answer on this position, never by the application.
+     * from the person's restriction or objection and their answer on this position (V280), never by the application.
      */
     @Enumerated(EnumType.STRING)
     @Generated(event = {EventType.INSERT, EventType.UPDATE})

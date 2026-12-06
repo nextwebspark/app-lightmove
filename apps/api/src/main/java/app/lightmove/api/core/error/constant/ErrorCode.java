@@ -617,6 +617,9 @@ public enum ErrorCode {
     PRIVACY_NOTICE_LINK_VERSIONED(HttpStatus.CONFLICT, "Publish a new version of your notice to change its link"),
     /** A consent's proof stays while the consent it proves does (#1474). */
     CONSENT_EVIDENCE_IN_USE(HttpStatus.CONFLICT, "This file proves a consent, so it stays while the consent does"),
+    /** A note written as an answer's proof stays as written while the answer stands (V280); a correction is a new one. */
+    CONSENT_PROOF_LOCKED(HttpStatus.CONFLICT,
+            "This note proves a consent answer, so it stays as written. Record a new answer to correct it"),
     PRIVACY_NOTICE_NO_EMAIL(HttpStatus.CONFLICT, "There's no email address on file for this person"),
     PRIVACY_NOTICE_RECENTLY_SENT(HttpStatus.CONFLICT, "This person was sent a privacy notice in the last 14 days"),
     /** The workspace's day of privacy notices is spent; the deployment sets how many. */

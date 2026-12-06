@@ -1,6 +1,6 @@
 package app.lightmove.api.candidate.service;
 
-import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
+import app.lightmove.api.candidate.constant.ConsentAsk;
 import app.lightmove.api.candidate.constant.ConsentChannel;
 import app.lightmove.api.candidate.constant.ConsentEventAction;
 import app.lightmove.api.candidate.constant.ConsentEventVia;
@@ -41,6 +41,7 @@ import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.model.EmailMessage;
+import app.lightmove.api.core.email.render.EmailAction;
 import app.lightmove.api.core.email.service.EmailTemplates;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
@@ -73,16 +74,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Asking a person for consent per purpose (#1267), recording an answer they gave another way, and the daily close of
- * what lapsed. A request carries the privacy notice's facts, so it also tells them; it spends the same daily budget as
- * notices. Silence is never consent: a request nobody answers closes as expired and changes nothing else.
+ * Asking a person for consent (#1267; since V280 one request, about a position or future roles), recording an answer
+ * they gave another way, and the daily close of what lapsed. A request carries the privacy notice's facts, so it also
+ * tells them; it spends the same daily budget as notices. Silence is never consent: a request nobody answers closes as
+ * expired and changes nothing else.
  */
 @Service
 public class PersonConsentService {
 
     static final Duration REQUEST_LIFETIME = Duration.ofDays(30);
     /** A browser clock a little ahead of ours is still now. */
-    private static final Duration ANSWER_CLOCK_SLACK = Duration.ofMinutes(5);
+    static final Duration ANSWER_CLOCK_SLACK = Duration.ofMinutes(5);
     private static final Duration RECENTLY = Duration.ofDays(14);
     /** A person's objection sits beside their consents, after them. */
     private static final Comparator<ConsentRegisterLine> REGISTER_ORDER = Comparator
@@ -141,15 +143,25 @@ public class PersonConsentService {
         this.baseUrl = properties.web().baseUrl();
     }
 
+    /**
+     * With no purposes named (V280) this is the one request: about the position named — this role, and future roles —
+     * or about future roles alone. An older client's purposes still ask per purpose, for one release.
+     */
     @Transactional
     public PersonRecordResponse request(UUID userId, UUID workspaceId, UUID personId, List<String> wirePurposes,
                                         UUID projectId, Boolean nameClient, HttpServletRequest httpRequest) {
         CandidatePrivacySettings firm = requireConsentMode(workspaceId);
-        Set<ConsentPurpose> asked = purposesOf(wirePurposes, firm, true);
         Person person = people.requireInWorkspace(personId, workspaceId);
+        if (wirePurposes == null || wirePurposes.isEmpty()) {
+            ShareRequest position = projectId == null ? null
+                    : shareFromPoolOf(userId, workspaceId, projectId, person, nameClient);
+            askOne(userId, workspaceId, person, choicePurposesOf(position), position, true, firm, httpRequest);
+            return records.toRecord(userId, person);
+        }
+        Set<ConsentPurpose> asked = purposesOf(wirePurposes, firm, true);
         ShareRequest share = asked.contains(ConsentPurpose.SHARE_WITH_CLIENT)
                 ? shareFromPoolOf(userId, workspaceId, projectId, person, nameClient) : null;
-        askOne(userId, workspaceId, person, asked, share, firm, httpRequest);
+        askOne(userId, workspaceId, person, asked, share, false, firm, httpRequest);
         return records.toRecord(userId, person);
     }
 
@@ -167,7 +179,8 @@ public class PersonConsentService {
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
         Person person = people.requireInWorkspace(candidate.getPerson().getId(), workspaceId);
         ShareRequest share = shareRequestOf(shareTargets.require(workspaceId, projectId), nameClient);
-        askOne(userId, workspaceId, person, EnumSet.of(ConsentPurpose.SHARE_WITH_CLIENT), share, firm, httpRequest);
+        askOne(userId, workspaceId, person, EnumSet.of(ConsentPurpose.SHARE_WITH_CLIENT), share, false, firm,
+                httpRequest);
         return shareRowOf(candidateId, now(), consents.consentsOf(person.getId()).stream()
                 .filter(consent -> isShareOn(consent, projectId)).findFirst().orElse(null));
     }
@@ -209,38 +222,41 @@ public class PersonConsentService {
         return rows;
     }
 
-    /** Whether turning on client visibility for this person should warn: consent mode, and no live share consent. */
+    /**
+     * Whether turning on client visibility for this person should warn: the firm tracks consent, and no yes to this role
+     * stands — since V280 it covers being shown to the position's client, as an older yes to sharing did.
+     */
     @Transactional(readOnly = true)
     public boolean showsWithoutShareConsent(UUID workspaceId, UUID projectId, UUID personId) {
         CandidatePrivacySettings firm = settings.settingsOf(workspaceId);
-        if (!firm.isReadyForConsent() || !firm.offeredPurposes().contains(ConsentPurpose.SHARE_WITH_CLIENT)) {
+        if (!firm.isReadyForNotices() || !firm.trackConsent()) {
             return false;
         }
         Instant now = clock.instant();
         return consents.consentsOf(personId).stream()
-                .noneMatch(consent -> isShareOn(consent, projectId) && consent.isLiveAt(now));
+                .noneMatch(consent -> isForPosition(consent, projectId) && consent.isLiveAt(now));
     }
 
     private void askOne(UUID userId, UUID workspaceId, Person person, Set<ConsentPurpose> asked, ShareRequest share,
-                        CandidatePrivacySettings firm, HttpServletRequest httpRequest) {
+                        boolean asChoices, CandidatePrivacySettings firm, HttpServletRequest httpRequest) {
         budget.hold(workspaceId);
         Instant now = now();
         Set<ConsentPurpose> askable = EnumSet.noneOf(ConsentPurpose.class);
         ConsentRequestSkipReason skip = skipReasonOf(person,
                 suppression.suppressedPeopleOf(workspaceId, List.of(person)), consents.consentsOf(person.getId()),
-                asked, share, firm, now, askable);
+                asked, share, asChoices, firm, now, askable);
         if (skip == null && budget.remainingToday(workspaceId) <= 0) {
             skip = ConsentRequestSkipReason.DAILY_CAP;
         }
         if (skip != null) {
             throw refusalOf(skip);
         }
-        queue(userId, workspaceId, Map.of(person, askable), share, Map.of(), firm, now, httpRequest);
+        queue(userId, workspaceId, Map.of(person, askable), share, Map.of(), asChoices, firm, now, httpRequest);
     }
 
     /**
-     * A share asked or recorded from the person's own record, whose door is the pool's: the position named in the
-     * body must be one the caller works, as the position's own door requires.
+     * A position asked about, or a share asked or recorded, from the person's own record, whose door is the pool's: the
+     * position named in the body must be one the caller works, as the position's own door requires.
      */
     private ShareRequest shareFromPoolOf(UUID userId, UUID workspaceId, UUID projectId, Person person,
                                          Boolean nameClient) {
@@ -263,12 +279,16 @@ public class PersonConsentService {
         return new ShareRequest(target, named);
     }
 
-    /** Everyone it can, in the order asked; who is skipped is answered with why, never dropped silently. */
+    /**
+     * Everyone it can, in the order asked; who is skipped is answered with why, never dropped silently. With no purposes
+     * named (V280) it asks about future roles alone; an older client's purposes still ask per purpose, for one release.
+     */
     @Transactional
     public BulkConsentRequestResponse requestEach(UUID userId, UUID workspaceId, List<UUID> personIds,
                                                   List<String> wirePurposes, HttpServletRequest httpRequest) {
         CandidatePrivacySettings firm = requireConsentMode(workspaceId);
-        Set<ConsentPurpose> asked = purposesOf(wirePurposes, firm, false);
+        boolean asChoices = wirePurposes == null || wirePurposes.isEmpty();
+        Set<ConsentPurpose> asked = asChoices ? choicePurposesOf(null) : purposesOf(wirePurposes, firm, false);
         budget.hold(workspaceId);
         Set<UUID> ordered = new LinkedHashSet<>(personIds);
         Map<UUID, Person> found = people.findByWorkspaceIdAndIdIn(workspaceId, ordered).stream()
@@ -285,8 +305,8 @@ public class PersonConsentService {
                 throw ApiException.of(ErrorCode.NOT_FOUND);
             }
             Set<ConsentPurpose> askable = EnumSet.noneOf(ConsentPurpose.class);
-            ConsentRequestSkipReason skip = skipReasonOf(person, suppressed, held.get(personId), asked, null, firm,
-                    now, askable);
+            ConsentRequestSkipReason skip = skipReasonOf(person, suppressed, held.get(personId), asked, null,
+                    asChoices, firm, now, askable);
             if (skip == null && asking.size() >= capacity) {
                 skip = ConsentRequestSkipReason.DAILY_CAP;
             }
@@ -296,7 +316,7 @@ public class PersonConsentService {
             }
             asking.put(person, askable);
         }
-        queue(userId, workspaceId, asking, null, Map.of(), firm, now, httpRequest);
+        queue(userId, workspaceId, asking, null, Map.of(), asChoices, firm, now, httpRequest);
         return new BulkConsentRequestResponse(asking.size(), skipped);
     }
 
@@ -315,7 +335,7 @@ public class PersonConsentService {
         }
         Instant answeredAt = answeredAtOf(request);
         Person person = people.requireInWorkspace(personId, workspaceId);
-        ConsentProof proof = new ConsentProof(channelOf(request.channel()),
+        ConsentProof proof = ConsentProof.byHand(channelOf(request.channel()),
                 evidenceDocumentOf(workspaceId, personId, request.evidence()), evidenceTextOf(request.evidence()),
                 firm.noticeVersion());
         for (ShareTarget position : positionsOf(userId, workspaceId, purpose, request, person)) {
@@ -394,7 +414,7 @@ public class PersonConsentService {
     }
 
     /** Worked by the caller, and the person on it: what recording an answer for that position asks. */
-    private void requirePositionOf(UUID userId, UUID workspaceId, UUID projectId, Person person) {
+    void requirePositionOf(UUID userId, UUID workspaceId, UUID projectId, Person person) {
         projectAccess.requireAction(userId, workspaceId, projectId, ProjectAction.WORK_EXECUTE);
         if (candidates.findByProjectIdAndPersonId(projectId, person.getId()).isEmpty()) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "projectIds", "They are not on that position");
@@ -405,8 +425,8 @@ public class PersonConsentService {
      * Keep on file lasts the firm's months; a consent for a position lasts while it is open and 12 months after it
      * closes (E1), so one recorded on a position already archived runs from that day. Anything else has no date.
      */
-    private static Instant validUntilByHand(ConsentPurpose purpose, ConsentStatus answer, Instant answeredAt,
-                                            CandidatePrivacySettings firm, ShareTarget position) {
+    static Instant validUntilByHand(ConsentPurpose purpose, ConsentStatus answer, Instant answeredAt,
+                                    CandidatePrivacySettings firm, ShareTarget position) {
         if (answer != ConsentStatus.GIVEN) {
             return null;
         }
@@ -490,11 +510,14 @@ public class PersonConsentService {
         return expired.size();
     }
 
-    /** Keep-on-file consents ending within the firm's window are asked about once more, within the day's budget. */
+    /**
+     * A yes to future roles still in force and ending within the fixed 30 days (V280) is asked about once more, within
+     * the day's budget: renew it, or let it end on its date.
+     */
     @Transactional
     public int requestRenewals(UUID workspaceId, Instant now) {
         CandidatePrivacySettings firm = settings.settingsOf(workspaceId);
-        if (!firm.isReadyForConsent() || !firm.keepOnFile() || firm.renewalDaysBefore() == 0) {
+        if (!firm.isReadyForNotices() || !firm.trackConsent()) {
             return 0;
         }
         budget.hold(workspaceId);
@@ -527,17 +550,18 @@ public class PersonConsentService {
                 break;
             }
         }
-        queue(null, workspaceId, asking, null, renewing, firm, now.truncatedTo(ChronoUnit.MICROS), null);
+        queue(null, workspaceId, asking, null, renewing, true, firm, now.truncatedTo(ChronoUnit.MICROS), null);
         return asking.size();
     }
 
     /**
      * Records every request as sent and hands the emails to the mailer for after the commit: a rolled-back request
-     * must not reach anyone, and a refused one is undone there.
+     * must not reach anyone, and a refused one is undone there. {@code asChoices} asks in V280's words, offering the
+     * answers as buttons; otherwise each purpose is asked in the older words.
      */
     private void queue(UUID senderId, UUID workspaceId, Map<Person, Set<ConsentPurpose>> asking, ShareRequest share,
-                       Map<UUID, PersonConsent> renewals, CandidatePrivacySettings firm, Instant now,
-                       HttpServletRequest httpRequest) {
+                       Map<UUID, PersonConsent> renewals, boolean asChoices, CandidatePrivacySettings firm,
+                       Instant now, HttpServletRequest httpRequest) {
         if (asking.isEmpty()) {
             return;
         }
@@ -556,49 +580,56 @@ public class PersonConsentService {
             PersonConsent renewing = renewals.get(person.getId());
             boolean renewal = renewing != null;
             for (ConsentPurpose purpose : purposes) {
-                boolean shared = purpose == ConsentPurpose.SHARE_WITH_CLIENT;
-                String clientName = shared ? share.clientNameOrNull() : null;
-                String roleTitle = shared ? share.target().roleTitle() : null;
+                boolean perPosition = isPerPosition(purpose);
+                String clientName = perPosition ? share.clientNameOrNull() : null;
+                String roleTitle = perPosition ? share.target().roleTitle() : null;
                 Integer promisedMonths = purpose == ConsentPurpose.KEEP_ON_FILE ? months : null;
                 String sentence = renewal
                         ? ConsentWording.renewalSentenceOf(renewing.answeredAt(), renewedUntil(renewing, months))
+                        : asChoices ? choiceSentenceOf(purpose, months, clientName, roleTitle)
                         : ConsentWording.sentenceOf(purpose, months, clientName, roleTitle);
-                if (!renewal) {
+                if (!renewal && !asChoices) {
                     asks.add(ConsentWording.askingOf(purpose, months, clientName, roleTitle));
                 }
                 priors.add(consents.openRequest(workspaceId, person.getId(), purpose,
-                        shared ? share.target().projectId() : null, senderId, link.id(), now, expiresAt,
-                        shared && share.named(), ConsentWording.VERSION, sentence, promisedMonths));
+                        perPosition ? share.target().projectId() : null, senderId, link.id(), now, expiresAt,
+                        perPosition && share.named(),
+                        asChoices ? ConsentWording.VERSION : ConsentWording.PURPOSE_VERSION, sentence,
+                        promisedMonths));
             }
             Instant previouslyNotifiedAt = person.getPrivacyNotifiedAt();
             PrivacyNoticeChannel previousChannel = person.getPrivacyNoticeChannel();
             String previousNoticeVersion = person.getPrivacyNoticeVersion();
             person.recordNotified(now, PrivacyNoticeChannel.PRIVACY_EMAIL, firm.noticeVersion());
             String purposeTokens = purposes.stream().map(ConsentPurpose::value).collect(Collectors.joining(","));
-            UUID sharedProjectId = share != null && purposes.contains(ConsentPurpose.SHARE_WITH_CLIENT)
-                    ? share.target().projectId() : null;
-            activity.record(person, sharedProjectId, senderId, PersonActivityKind.CONSENT_REQUESTED,
+            boolean aboutPosition = share != null && purposes.stream().anyMatch(PersonConsentService::isPerPosition);
+            UUID positionId = aboutPosition ? share.target().projectId() : null;
+            activity.record(person, positionId, senderId, PersonActivityKind.CONSENT_REQUESTED,
                     PersonActivityDetails.of("purposes", purposeTokens).and("renewal", renewal ? true : null));
             audit.event(ProjectEventType.PERSON_CONSENT_REQUESTED)
                     .actor(senderId).workspace(workspaceId).target(PERSON_TARGET, person.getId()).from(httpRequest)
                     .detail("purposes", purposeTokens)
                     .detail("renewal", renewal)
-                    .detailIfPresent("projectId", sharedProjectId == null ? null : sharedProjectId.toString())
-                    .detailIfPresent("clientIdentified", sharedProjectId == null ? null : share.named())
+                    .detailIfPresent("projectId", positionId == null ? null : positionId.toString())
+                    .detailIfPresent("clientIdentified", positionId == null ? null : share.named())
                     .record();
             String recipient = person.emailContacts().getFirst().getValue();
             String pageLink = baseUrl + "/privacy/" + link.token();
             boolean shareOnly = purposes.equals(EnumSet.of(ConsentPurpose.SHARE_WITH_CLIENT));
-            EmailMessage email = shareOnly
+            EmailMessage email = renewal
+                    ? renewalEmailOf(renewalWords, recipient, person, firm, renewing, months, pageLink, expiresAt)
+                    : asChoices
+                    ? choiceRequestEmailOf(recipient, person, firm, aboutPosition ? share : null, months, pageLink,
+                            expiresAt)
+                    : shareOnly
                     ? templates.buildShareConsentRequestEmail(recipient, person.getFullName(), firm.controllerName(),
                             firm.privacyContactEmail(), PrivacyNoticeWording.sourceOf(person.getSource()),
                             share.target().roleTitle(), share.clientNameOrNull(), pageLink, firm.noticeUrl(),
                             ConsentWording.dayOf(expiresAt))
-                    : renewal
-                    ? renewalEmailOf(renewalWords, recipient, person, firm, renewing, months, pageLink, expiresAt)
-                    : templates.buildConsentRequestEmail(recipient, person.getFullName(), firm.controllerName(),
-                            firm.privacyContactEmail(), PrivacyNoticeWording.sourceOf(person.getSource()), asks,
-                            pageLink, firm.noticeUrl(), ConsentWording.dayOf(expiresAt));
+                    : templates.buildPurposeConsentRequestEmail(recipient, person.getFullName(),
+                            firm.controllerName(), firm.privacyContactEmail(),
+                            PrivacyNoticeWording.sourceOf(person.getSource()), asks, pageLink, firm.noticeUrl(),
+                            ConsentWording.dayOf(expiresAt));
             queued.add(new QueuedConsentRequest(link.id(), person.getId(), now, previouslyNotifiedAt,
                     previousChannel, previousNoticeVersion, List.copyOf(priors), email));
         });
@@ -616,7 +647,49 @@ public class PersonConsentService {
                 "endsOn", ConsentWording.dayOf(renewing.validUntil()),
                 "months", String.valueOf(months)));
         return templates.buildConsentRenewalEmail(recipient, firm.controllerName(), firm.privacyContactEmail(),
-                words.subject(), words.body(), pageLink, firm.noticeUrl(), ConsentWording.dayOf(expiresAt));
+                words.subject(), words.body(), answersOf(ConsentAsk.RENEWAL, pageLink), firm.noticeUrl(),
+                ConsentWording.dayOf(expiresAt));
+    }
+
+    /** The one request (V280): what each yes covers, and every answer the ask offers as its own link. */
+    private EmailMessage choiceRequestEmailOf(String recipient, Person person, CandidatePrivacySettings firm,
+                                              ShareRequest position, int months, String pageLink, Instant expiresAt) {
+        String futureRoles = ConsentWording.futureRolesSentenceOf(months);
+        List<String> covers = position == null ? List.of(futureRoles) : List.of(
+                "This role: " + ConsentWording.thisRoleSentenceOf(position.clientNameOrNull(),
+                        position.target().roleTitle()),
+                "Future roles as well: " + futureRoles);
+        ConsentAsk ask = position == null ? ConsentAsk.FUTURE_ROLES : ConsentAsk.POSITION;
+        return templates.buildConsentRequestEmail(recipient, person.getFullName(), firm.controllerName(),
+                firm.privacyContactEmail(), PrivacyNoticeWording.sourceOf(person.getSource()),
+                position == null ? null : position.target().roleTitle(), covers, answersOf(ask, pageLink),
+                firm.noticeUrl(), ConsentWording.dayOf(expiresAt));
+    }
+
+    /**
+     * One link per answer, each opening the page with that answer shown. Nothing is recorded until the page confirms
+     * it: a mail scanner opens every link in an email.
+     */
+    private static List<EmailAction> answersOf(ConsentAsk ask, String pageLink) {
+        return ask.choices().stream()
+                .map(choice -> new EmailAction(ConsentWording.choiceLabelOf(ask, choice),
+                        pageLink + "?answer=" + choice.value()))
+                .toList();
+    }
+
+    /** The words a choice request asks a purpose in: what a yes to future roles, or to this role, covers. */
+    private static String choiceSentenceOf(ConsentPurpose purpose, int months, String clientName, String roleTitle) {
+        return switch (purpose) {
+            case KEEP_ON_FILE -> ConsentWording.futureRolesSentenceOf(months);
+            case MANDATE -> ConsentWording.thisRoleSentenceOf(clientName, roleTitle);
+            case SHARE_WITH_CLIENT, MARKETING -> throw new IllegalArgumentException("Not asked as a choice: " + purpose);
+        };
+    }
+
+    /** Future roles always; this role too when the request is about a position. */
+    private static Set<ConsentPurpose> choicePurposesOf(ShareRequest position) {
+        return position == null ? EnumSet.of(ConsentPurpose.KEEP_ON_FILE)
+                : EnumSet.of(ConsentPurpose.KEEP_ON_FILE, ConsentPurpose.MANDATE);
     }
 
     /** A renewal extends from the day the consent ends, so answering early loses nothing. */
@@ -626,10 +699,11 @@ public class PersonConsentService {
 
     /**
      * Fills {@code askable} with the purposes still worth asking: not already given beyond the renewal window, not
-     * asked within the last 14 days, and not declined or withdrawn within them. Answers why nothing is, or null.
+     * asked within the last 14 days, and not declined or withdrawn within them. Answers why nothing is, or null. A
+     * choice request ({@code asChoices}) asks all of its purposes or none: its answers cover them together.
      */
     private ConsentRequestSkipReason skipReasonOf(Person person, Set<UUID> suppressed, List<PersonConsent> held,
-                                                  Set<ConsentPurpose> asked, ShareRequest share,
+                                                  Set<ConsentPurpose> asked, ShareRequest share, boolean asChoices,
                                                   CandidatePrivacySettings firm, Instant now,
                                                   Set<ConsentPurpose> askable) {
         PrivacyNoticeSkipReason unreachable = PrivacyEmailBudget.unreachableReasonOf(person, suppressed);
@@ -646,7 +720,7 @@ public class PersonConsentService {
         Instant renewalWindowEnd = now.plus(Duration.ofDays(firm.renewalDaysBefore()));
         boolean anyRecentlyAsked = false;
         for (ConsentPurpose purpose : asked) {
-            UUID projectId = purpose == ConsentPurpose.SHARE_WITH_CLIENT ? share.target().projectId() : null;
+            UUID projectId = isPerPosition(purpose) ? share.target().projectId() : null;
             PersonConsent consent = held.stream()
                     .filter(candidate -> candidate.purpose() == purpose
                             && Objects.equals(candidate.projectId(), projectId))
@@ -661,9 +735,10 @@ public class PersonConsentService {
             }
             askable.add(purpose);
         }
-        if (!askable.isEmpty()) {
+        if (asChoices ? askable.size() == asked.size() : !askable.isEmpty()) {
             return null;
         }
+        askable.clear();
         return anyRecentlyAsked ? ConsentRequestSkipReason.RECENTLY_ASKED : ConsentRequestSkipReason.ALREADY_GIVEN;
     }
 
@@ -691,7 +766,7 @@ public class PersonConsentService {
         if (!firm.isReadyForNotices()) {
             throw ApiException.of(ErrorCode.CANDIDATE_PRIVACY_NOT_SET_UP);
         }
-        if (firm.mode() != CandidatePrivacyMode.CONSENT) {
+        if (!firm.trackConsent()) {
             throw ApiException.of(ErrorCode.CONSENT_REQUESTS_OFF);
         }
         return firm;
@@ -713,6 +788,14 @@ public class PersonConsentService {
         return consent.purpose() == ConsentPurpose.SHARE_WITH_CLIENT && projectId.equals(consent.projectId());
     }
 
+    private static boolean isForPosition(PersonConsent consent, UUID projectId) {
+        return isPerPosition(consent.purpose()) && projectId.equals(consent.projectId());
+    }
+
+    private static boolean isPerPosition(ConsentPurpose purpose) {
+        return purpose == ConsentPurpose.SHARE_WITH_CLIENT || purpose == ConsentPurpose.MANDATE;
+    }
+
     private static ShareConsentRowResponse shareRowOf(UUID candidateId, Instant now, PersonConsent consent) {
         if (consent == null) {
             return new ShareConsentRowResponse(candidateId, null, null, null, null, false);
@@ -722,7 +805,7 @@ public class PersonConsentService {
                 consent.clientNamedAt(now));
     }
 
-    /** A share asked about: the position it is for, and whether the email names the client. */
+    /** A position asked about, or a share: the position it is for, and whether the email names the client. */
     private record ShareRequest(ShareTarget target, boolean named) {
 
         String clientNameOrNull() {

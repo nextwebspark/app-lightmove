@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, LinesSkeleton, Select, useToast } from "../../../../components/ui";
 import { messageFor } from "../../../../lib/errorCodes";
 import * as poolApi from "../../api/poolApi";
 import type { PersonNote, PersonRecord } from "../../api/types";
 import { isContactNote, notePlaceholderOf, PLAIN_NOTE_KIND } from "../../lib/noteKinds";
 import { useNoteCardActions } from "../../lib/useNoteCardActions";
-import { NoteCard } from "../NoteParts";
-import { taskNoteOf } from "../PersonSections";
+import { NoteCard, noteAnchorOf } from "../NoteParts";
+import { taskNoteOf, type NoteFocus } from "../PersonSections";
 import { NoteEditor } from "../../../notes/components/NoteEditor";
 import { NextActionModal, type NextActionTarget } from "../../../tasks/components/NextActionModal";
 import { NOTE_MAX_STORED, NOTE_TOO_LONG, withoutMentionTokens } from "../../../tasks/lib/mentions";
@@ -22,9 +22,12 @@ import { invalidateNoteReadsOf } from "../../lib/invalidateNoteReads";
 export function PersonNotesTab({
   person,
   notes,
+  focus = null,
 }: {
   person: PersonRecord;
   notes: UseQueryResult<PersonNote[]>;
+  /** A note to bring into view, such as a consent answer's proof. */
+  focus?: NoteFocus | null;
 }) {
   const toast = useToast();
   const refresh = useNoteRefresh(person.personId);
@@ -70,6 +73,14 @@ export function PersonNotesTab({
   // Logged calls, meetings and LinkedIn or WhatsApp messages stay readable here whatever positions the person is on: one about a
   // position they have left, or written before Notes became plain, shows on no position's Outreach.
   const contactLog = (notes.data ?? []).filter((note) => isContactNote(note.kind));
+  const loaded = notes.isSuccess;
+
+  useEffect(() => {
+    if (!focus || !loaded) return;
+    const card = document.getElementById(noteAnchorOf(focus.noteId));
+    card?.scrollIntoView({ block: "center", behavior: "smooth" });
+    card?.focus({ preventScroll: true });
+  }, [focus, loaded]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -142,7 +153,7 @@ export function PersonNotesTab({
       ) : (
         <ul className="flex flex-col gap-2">
           {list.map((note) => (
-            <PoolNoteCard key={note.id} personId={person.personId} note={note} />
+            <PoolNoteCard key={note.id} personId={person.personId} note={note} flashAt={flashOf(focus, note)} />
           ))}
         </ul>
       )}
@@ -151,7 +162,7 @@ export function PersonNotesTab({
           <h3 className="type-micro-label text-u-text3">Calls, meetings and messages</h3>
           <ul className="flex flex-col gap-2">
             {contactLog.map((note) => (
-              <PoolNoteCard key={note.id} personId={person.personId} note={note} />
+              <PoolNoteCard key={note.id} personId={person.personId} note={note} flashAt={flashOf(focus, note)} />
             ))}
           </ul>
         </section>
@@ -161,7 +172,11 @@ export function PersonNotesTab({
   );
 }
 
-function PoolNoteCard({ personId, note }: { personId: string; note: PersonNote }) {
+function flashOf(focus: NoteFocus | null, note: PersonNote): number | null {
+  return focus?.noteId === note.id ? focus.at : null;
+}
+
+function PoolNoteCard({ personId, note, flashAt }: { personId: string; note: PersonNote; flashAt: number | null }) {
   const actions = useNoteCardActions(
     note,
     {
@@ -179,7 +194,15 @@ function PoolNoteCard({ personId, note }: { personId: string; note: PersonNote }
     useNoteRefresh(personId),
   );
   const team = usePositionTeam(note.projectId);
-  return <NoteCard note={note} actions={actions} teammates={note.projectId ? team.teammates : null} takesOutcome />;
+  return (
+    <NoteCard
+      note={note}
+      actions={actions}
+      teammates={note.projectId ? team.teammates : null}
+      flashAt={flashAt}
+      takesOutcome
+    />
+  );
 }
 
 /** A note changes the notes, the timeline, the feed and, through Last call, every position's conversation. */
