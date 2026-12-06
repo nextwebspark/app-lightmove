@@ -73,7 +73,8 @@ public class WordingTextRules {
                     ? "This text fills nothing in. Take the word in braces out."
                     : "This text can only fill " + named(required) + ". Take the other word in braces out.");
         }
-        if (WordingPlaceholders.hasStrayBrace(edited)) {
+        // A text that ships with literal braces (a template's {{#tags}}) keeps the right to them.
+        if (WordingPlaceholders.hasStrayBrace(edited) && !WordingPlaceholders.hasStrayBrace(entry.shippedText())) {
             throw placeholders("Braces are only for the words filled in for each reader. Take the other brace out.");
         }
     }

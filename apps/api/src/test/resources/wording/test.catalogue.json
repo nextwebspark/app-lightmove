@@ -8,6 +8,8 @@
       "text": "No {units} yet. Add one to start a position for it.", "maxLength": 80 },
     { "key": "test.privacy.contactHelp", "page": "Privacy", "area": "Your rights", "kind": "help",
       "text": "Write to privacy@uncava.example if anything here is wrong." },
+    { "key": "test.templates.tagsUnpaired", "page": "Errors", "area": "TEMPLATE_TAGS_UNPAIRED", "kind": "error",
+      "text": "The template's tags don't pair up. Check each {{#…}} has its {{/…}}." },
     { "key": "test.email.invitationBody", "page": "Emails", "area": "Invitation", "kind": "email",
       "surface": "EMAILS", "text": "{inviter} added you to {workspace} on Uncava." }
   ],

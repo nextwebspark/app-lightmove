@@ -240,6 +240,8 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
         expect(200, putJson(admin, draftOf(CONTACT),
                 DRAFT.formatted("\"If anything here is wrong, write to privacy@uncava.example and we will fix it.\"", "")));
         expect(200, putJson(admin, draftOf(EMPTY), DRAFT.formatted("\"Nothing here yet, e.g. no positions.\"", "")));
+        expect(200, putJson(admin, draftOf("test.templates.tagsUnpaired"),
+                DRAFT.formatted("\"Every {{#…}} needs its {{/…}}. Fix the tags and upload it again.\"", "")));
     }
 
     @Test
