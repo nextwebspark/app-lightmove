@@ -229,23 +229,23 @@ export function PipelineView({
 function cardActionsUnavailableOf(mailbox: MailboxState, archived: boolean): CardActionsUnavailable {
   if (archived) {
     return {
-      email: pipelineWording.text("pipelineView.thisPositionIsArchived"),
-      schedule: pipelineWording.text("pipelineView.thisPositionIsArchived"),
+      email: "This position is archived",
+      schedule: "This position is archived",
     };
   }
   if (mailbox.kind === "unavailable") {
-    const off = pipelineWording.text("pipelineView.outreachEmailIsntSwitchedOn");
+    const off = "Outreach email isn't switched on for your workspace";
     return { email: off, schedule: off };
   }
   const schedule =
     mailbox.kind === "loading"
       ? "Checking your mailbox…"
       : mailbox.kind === "refused"
-        ? pipelineWording.text("pipelineView.yourMailboxCouldntBeRead")
+        ? "Your mailbox couldn't be read just now"
         : mailbox.kind === "none"
-          ? pipelineWording.text("pipelineView.connectYourMailboxToBook")
+          ? "Connect your mailbox to book a call"
           : mailbox.kind === "error"
-            ? pipelineWording.text("pipelineView.yourMailboxNeedsReconnectingBefore")
+            ? "Your mailbox needs reconnecting before a call can be booked"
             : null;
   return { email: null, schedule };
 }

@@ -35,31 +35,6 @@ export const pipelineWording = defineWording(
       area: "Pipeline view",
       text: "No executives on this position yet. Add one, or find executives from Table.",
     },
-    "pipelineView.thisPositionIsArchived": {
-      kind: "description",
-      area: "Pipeline view",
-      text: "This position is archived",
-    },
-    "pipelineView.outreachEmailIsntSwitchedOn": {
-      kind: "description",
-      area: "Pipeline view",
-      text: "Outreach email isn't switched on for your workspace",
-    },
-    "pipelineView.yourMailboxCouldntBeRead": {
-      kind: "description",
-      area: "Pipeline view",
-      text: "Your mailbox couldn't be read just now",
-    },
-    "pipelineView.connectYourMailboxToBook": {
-      kind: "description",
-      area: "Pipeline view",
-      text: "Connect your mailbox to book a call",
-    },
-    "pipelineView.yourMailboxNeedsReconnectingBefore": {
-      kind: "description",
-      area: "Pipeline view",
-      text: "Your mailbox needs reconnecting before a call can be booked",
-    },
     "scheduleCallLauncher.isMarkedDoNotContact": {
       kind: "description",
       area: "Schedule call launcher",

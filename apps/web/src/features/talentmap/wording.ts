@@ -5,17 +5,12 @@ export const talentMapWording = defineWording(
   "talentMap",
   { page: "Talent map" },
   {
-    "talentMapGlobe.arialUnicodeMsRegular": {
-      kind: "description",
-      area: "Talent map globe",
-      text: "Arial Unicode MS Regular",
-    },
     "talentMapView.nothingMatchesThatSearch": {
-      kind: "description",
+      kind: "empty-state",
       area: "Talent map view",
       text: "Nothing matches that search.",
     },
-    "talentMapView.nothingMappedYet": { kind: "description", area: "Talent map view", text: "Nothing mapped yet." },
+    "talentMapView.nothingMappedYet": { kind: "empty-state", area: "Talent map view", text: "Nothing mapped yet." },
     "talentMapView.withoutALocationOnThe": {
       kind: "description",
       area: "Talent map view",
@@ -27,12 +22,12 @@ export const talentMapWording = defineWording(
       text: "Showing {companiesCount} of {totalCompanies} companies and {candidatesCount} of {totalCandidates} executives.",
     },
     "talentMapView.theMappingCouldNotBe": {
-      kind: "empty-state",
+      kind: "error",
       area: "Talent map view",
       text: "The mapping could not be read. Switch back to the table, or try again in a moment.",
     },
     "talentMapView.theMapNeedsWebglWhich": {
-      kind: "empty-state",
+      kind: "error",
       area: "Talent map view",
       text: "The map needs WebGL, which this browser has turned off or does not support. The table shows the same mapping.",
     },
@@ -42,12 +37,12 @@ export const talentMapWording = defineWording(
       text: "Nothing to place on the map yet",
     },
     "talentMapView.ofTheMandatesRowsHave": {
-      kind: "description",
+      kind: "empty-state",
       area: "Talent map view",
       text: "{unlocated} of the mandate's rows have no city or country the map can use.",
     },
     "talentMapView.addACompanyWithA": {
-      kind: "description",
+      kind: "empty-state",
       area: "Talent map view",
       text: "Add a company with a city or country and it will appear here.",
     },

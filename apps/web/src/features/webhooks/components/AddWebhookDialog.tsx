@@ -77,9 +77,7 @@ export function AddWebhookDialog({
         </Field>
 
         <div className="mb-4">
-          <span className="type-micro-label mb-1.5 block font-mono text-u-text3">
-            {webhooksWording.text("addWebhookDialog.whatItHearsAbout")}
-          </span>
+          <span className="type-micro-label mb-1.5 block font-mono text-u-text3">What it hears about</span>
           <div className="divide-y divide-u-border rounded-lg border border-u-border bg-u-raised">
             {WEBHOOK_EVENTS.map((event) => {
               const checked = events.includes(event.type);

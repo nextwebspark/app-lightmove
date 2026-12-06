@@ -6,16 +6,6 @@ export const contactLookupWording = defineWording(
   { page: "Contact lookup" },
   {
     "contactDetailsDialog.contactSavedToast": { kind: "toast", area: "Contact details dialog", text: "Contact saved" },
-    "contactDetailsDialog.addTheirLinkedinProfileUrl": {
-      kind: "description",
-      area: "Contact details dialog",
-      text: "Add their LinkedIn profile URL so Uncava can find contacts",
-    },
-    "contactDetailsDialog.saveOrCancelYourChanges": {
-      kind: "description",
-      area: "Contact details dialog",
-      text: "Save or cancel your changes first",
-    },
     "contactDetailsDialog.aLookupFoundNoneType": {
       kind: "description",
       area: "Contact details dialog",
@@ -37,14 +27,16 @@ export const contactLookupWording = defineWording(
       area: "Contact details dialog",
       text: "Type one in, or find it with Uncava.",
     },
-    "contactPanel.primarySetToast": { kind: "toast", area: "Contact panel", text: "Primary {channel} set" },
+    "contactPanel.primaryEmailSetToast": { kind: "toast", area: "Contact panel", text: "Primary email set" },
+    "contactPanel.primaryPhoneSetToast": { kind: "toast", area: "Contact panel", text: "Primary phone set" },
     "contactPanel.contactSavedToast": { kind: "toast", area: "Contact panel", text: "Contact saved" },
     "contactPanel.addTheirLinkedinProfileUrl": {
       kind: "description",
       area: "Contact panel",
       text: "Add their LinkedIn profile URL so Uncava can find contacts",
     },
-    "copyContactButton.copiedToast": { kind: "toast", area: "Copy contact button", text: "{what} copied" },
+    "copyContactButton.emailCopiedToast": { kind: "toast", area: "Copy contact button", text: "Email copied" },
+    "copyContactButton.phoneCopiedToast": { kind: "toast", area: "Copy contact button", text: "Phone copied" },
     "copyContactButton.couldntCopyToast": { kind: "toast", area: "Copy contact button", text: "Couldn't copy" },
     "phoneActions.addedFromSLocation": {
       kind: "description",
@@ -56,10 +48,15 @@ export const contactLookupWording = defineWording(
       area: "Phone actions",
       text: "{code} added from your firm's country",
     },
-    "useContactLookup.noOnRecordForToast": {
+    "useContactLookup.noEmailOnRecordForToast": {
       kind: "toast",
       area: "Contact lookup",
-      text: "No {channel} on record for {fullName}",
+      text: "No email on record for {fullName}",
+    },
+    "useContactLookup.noPhoneOnRecordForToast": {
+      kind: "toast",
+      area: "Contact lookup",
+      text: "No phone on record for {fullName}",
     },
   },
 );

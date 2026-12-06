@@ -5,7 +5,6 @@ export const webhooksWording = defineWording(
   "webhooks",
   { page: "Webhooks" },
   {
-    "addWebhookDialog.whatItHearsAbout": { kind: "dialog", area: "Add webhook dialog", text: "What it hears about" },
     "addWebhookDialog.itHearsAboutEveryPosition": {
       kind: "dialog",
       area: "Add webhook dialog",
@@ -22,7 +21,7 @@ export const webhooksWording = defineWording(
       text: "{url} · the last 30 days",
     },
     "webhookDeliveriesDialog.nothingSentInTheLast": {
-      kind: "dialog",
+      kind: "empty-state",
       area: "Webhook deliveries dialog",
       text: "Nothing sent in the last 30 days.",
     },
@@ -37,8 +36,6 @@ export const webhooksWording = defineWording(
       area: "Webhook secret dialog",
       text: "Uncava signs every message to {url} with this secret. Paste it where the endpoint checks signatures.",
     },
-    "webhooks.retryingLastAnswer": { kind: "description", area: "Webhooks", text: "Retrying · last answer {answer}" },
-    "webhooks.sending": { kind: "description", area: "Webhooks", text: "Sending" },
     "settingsWebhooksPage.testEventSentItAppearsToast": {
       kind: "toast",
       area: "Settings webhooks page",

@@ -6,17 +6,22 @@ export const dashboardsWording = defineWording(
   { page: "Dashboards" },
   {
     "chartCard.thisChartIsNoLonger": {
-      kind: "description",
+      kind: "error",
       area: "Chart card",
       text: "This chart is no longer available. Remove it, or pick a replacement from the library.",
     },
-    "chartCard.couldntLoadThisChartReload": {
-      kind: "description",
+    "chartCard.couldntLoadThisChartAskTheLead": {
+      kind: "error",
       area: "Chart card",
-      text: "Couldn't load this chart. Reload the page, and ask {askWhom} if it keeps happening.",
+      text: "Couldn't load this chart. Reload the page, and ask the position's lead if it keeps happening.",
+    },
+    "chartCard.couldntLoadThisChartAskAnAdmin": {
+      kind: "error",
+      area: "Chart card",
+      text: "Couldn't load this chart. Reload the page, and ask an admin if it keeps happening.",
     },
     "chartCard.thisDataNoLongerFits": {
-      kind: "description",
+      kind: "error",
       area: "Chart card",
       text: "This data no longer fits the {chartLabels} chart type. Use the pencil to pick another way to show it.",
     },
@@ -45,7 +50,7 @@ export const dashboardsWording = defineWording(
       area: "Dashboard chart",
       text: "Showing the largest groups only.",
     },
-    "dashboardChart.nothingToShowYet": { kind: "description", area: "Dashboard chart", text: "Nothing to show yet." },
+    "dashboardChart.nothingToShowYet": { kind: "empty-state", area: "Dashboard chart", text: "Nothing to show yet." },
     "dashboardChart.fewerThanRecorded": { kind: "description", area: "Dashboard chart", text: "Fewer than 3 recorded" },
     "dashboardGrid.thereIsntRoomHereTo": {
       kind: "description",
@@ -65,11 +70,6 @@ export const dashboardsWording = defineWording(
       area: "Dashboard view",
       text: "Shared by a teammate — read only · {liveNote}",
     },
-    "dashboardView.sharedWith": {
-      kind: "description",
-      area: "Dashboard view",
-      text: "Shared with {sharedWith} · {liveNote}",
-    },
     "dashboardView.onlyYouCanSeeThis": {
       kind: "description",
       area: "Dashboard view",
@@ -80,7 +80,6 @@ export const dashboardsWording = defineWording(
       area: "Dashboard view",
       text: "Only you can see this dashboard now",
     },
-    "dashboardView.sharedWithToast": { kind: "toast", area: "Dashboard view", text: "Shared with {sharedWith}" },
     "dashboardView.dragAChartAnywhereTo": {
       kind: "description",
       area: "Dashboard view",
@@ -98,7 +97,7 @@ export const dashboardsWording = defineWording(
     },
     "dashboardView.dashboardRenamedToast": { kind: "toast", area: "Dashboard view", text: "Dashboard renamed" },
     "dashboardView.onlyThisArrangementGoesNo": {
-      kind: "description",
+      kind: "dialog",
       area: "Dashboard view",
       text: "Only this arrangement goes. No data is touched. Anyone it was shared with loses it too.",
     },
@@ -125,7 +124,7 @@ export const dashboardsWording = defineWording(
       text: "Dashboard created",
     },
     "workspaceDashboardsPage.youMayNoLongerHave": {
-      kind: "empty-state",
+      kind: "error",
       area: "Workspace dashboards page",
       text: "You may no longer have access to them, or the request failed. Reload the page, and ask an admin if it keeps happening.",
     },

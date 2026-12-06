@@ -151,7 +151,7 @@ export function DashboardView({
       {!dashboard.owned
         ? dashboardsWording.text("dashboardView.sharedByATeammateRead", { liveNote })
         : dashboard.shared
-          ? dashboardsWording.text("dashboardView.sharedWith", { sharedWith, liveNote })
+          ? `Shared with ${sharedWith} · ${liveNote}`
           : dashboardsWording.text("dashboardView.onlyYouCanSeeThis", { liveNote })}
     </p>
   );
@@ -172,9 +172,7 @@ export function DashboardView({
                   save.mutate({ id: dashboard.id, body: bodyOf(dashboard, { shared: !dashboard.shared }) }, {
                     onSuccess: () => toast.success(dashboard.shared
                       ? dashboardsWording.text("dashboardView.onlyYouCanSeeThisToast")
-                      : dashboardsWording.text("dashboardView.sharedWithToast", {
-                        sharedWith,
-                      })),
+                      : `Shared with ${sharedWith}`),
                   });
                 }}>
                   {dashboard.shared ? "Stop sharing" : "Share with team"}

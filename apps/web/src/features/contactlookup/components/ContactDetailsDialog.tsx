@@ -113,9 +113,9 @@ export function ContactDetailsDialog({
       reason: lookupOffReason
         ? lookupOffReason
         : !hasProfile
-        ? contactLookupWording.text("contactDetailsDialog.addTheirLinkedinProfileUrl")
+        ? "Add their LinkedIn profile URL so Uncava can find contacts"
         : editing
-          ? contactLookupWording.text("contactDetailsDialog.saveOrCancelYourChanges")
+          ? "Save or cancel your changes first"
           : undefined,
       onFind: lookup.find,
     };

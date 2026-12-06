@@ -2,7 +2,6 @@ import { ApiRequestError } from "../../../lib/apiClient";
 import { formatNumber } from "../../../lib/format";
 import type { Billing, BillingInterval, BillingPlanOffer, FairUseKind } from "../api/types";
 import { formatDate, formatShortDate } from "../../../lib/datetime";
-import { billingWording } from "../wording";
 
 export type CreditTone = "warn" | "out";
 
@@ -239,9 +238,7 @@ export function billingBannerOf(billing: Billing, isAdmin: boolean): BillingBann
     return {
       tone: "red",
       title: "We couldn't take this month's payment",
-      body: isAdmin
-        ? billingWording.text("billingView.theCardWillBeTried")
-        : billingWording.text("billingView.theCardWillBeTriedAgain"),
+      body: `The card will be tried again. Everything keeps working until then.${isAdmin ? "" : " An admin can update the card."}`,
       action: null,
     };
   }
@@ -259,7 +256,7 @@ export function billingBannerOf(billing: Billing, isAdmin: boolean): BillingBann
     return {
       tone: "red",
       title: "Your trial's contact credits are used up",
-      body: billingWording.text("billingView.chooseAPlanToGet", { resetDate: formatResetDate(trial.endsAt) }),
+      body: `Choose a plan to get a month of credits at once. Search and AI keep working until ${formatResetDate(trial.endsAt)}.`,
       action: buyOptionOf(billing, isAdmin),
     };
   }
@@ -277,7 +274,7 @@ export function billingBannerOf(billing: Billing, isAdmin: boolean): BillingBann
     return {
       tone: "warn",
       title: `${credits.usedPercent}% of this month's contact credits used`,
-      body: billingWording.text("billingView.leftUntilTheyResetOn", { number: formatNumber(credits.left), resets }),
+      body: `${formatNumber(credits.left)} left until they reset on ${resets}.`,
       action: buyOptionOf(billing, isAdmin),
     };
   }
@@ -288,8 +285,8 @@ export function billingBannerOf(billing: Billing, isAdmin: boolean): BillingBann
       body:
         `Your trial ends on ${formatResetDate(trial.endsAt)}. ` +
         (isAdmin
-          ? billingWording.text("billingView.chooseAPlanAnyTime")
-          : billingWording.text("billingView.anAdminCanChooseA")),
+          ? "Choose a plan any time to keep finding contacts, searching and using AI after that."
+          : "An admin can choose a plan to keep everything working after that."),
       action: buyOptionOf(billing, isAdmin),
     };
   }
@@ -297,7 +294,7 @@ export function billingBannerOf(billing: Billing, isAdmin: boolean): BillingBann
     return {
       tone: "info",
       title: "Paid by invoice",
-      body: billingWording.text("billingView.uncavaInvoicesThisWorkspaceEach", { contactEmail: billing.contactEmail }),
+      body: `Uncava invoices this workspace each month. Write to ${billing.contactEmail} to change the plan or add credits.`,
       action: null,
     };
   }

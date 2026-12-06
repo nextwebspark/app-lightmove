@@ -25,11 +25,15 @@ export function SeatChargeConfirm({ email, roleLabel, charge }: { email: string;
         )}
       </ul>
       <p>
-        {billingWording.text("seatChargeConfirm.thisSeatTakesYourBill", {
-          seatsAfter: charge.seatsAfter,
-          aed: formatAed(charge.monthlyTotalFils),
-          billedYearly,
-        })}
+        {charge.annual
+          ? billingWording.text("seatChargeConfirm.thisSeatTakesYourBillYearly", {
+            seatsAfter: charge.seatsAfter,
+            aed: formatAed(charge.monthlyTotalFils),
+          })
+          : billingWording.text("seatChargeConfirm.thisSeatTakesYourBillMonthly", {
+            seatsAfter: charge.seatsAfter,
+            aed: formatAed(charge.monthlyTotalFils),
+          })}
       </p>
     </div>
   );

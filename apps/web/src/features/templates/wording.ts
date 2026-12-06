@@ -5,11 +5,6 @@ export const templatesWording = defineWording(
   "templates",
   { page: "Templates" },
   {
-    "benefitLines.benefitsAllowancesLinesOnlyThe": {
-      kind: "description",
-      area: "Benefit lines",
-      text: "Benefits & allowances — lines only, the amount is each mandate's",
-    },
     "chipListField.isAlreadyInTheList": {
       kind: "description",
       area: "Chip list field",
@@ -41,7 +36,7 @@ export const templatesWording = defineWording(
       text: "AI prompt copied — paste it with the schema into ChatGPT or Claude",
     },
     "importTemplatesDialog.yourBrowserWouldNotCopy": {
-      kind: "description",
+      kind: "error",
       area: "Import templates dialog",
       text: "Your browser would not copy to the clipboard.",
     },
@@ -71,31 +66,31 @@ export const templatesWording = defineWording(
       text: "No templates match. Clear the search or pick another filter.",
     },
     "templateDraft.giveTheTemplateATitle": {
-      kind: "description",
+      kind: "error",
       area: "Template draft",
       text: "Give the template a title.",
     },
     "templateDraft.technicalCompetencyWeightsMustTotal": {
-      kind: "description",
+      kind: "error",
       area: "Template draft",
       text: "Technical competency weights must total 100.",
     },
     "templateDraft.behaviouralCompetencyWeightsMustTotal": {
-      kind: "description",
+      kind: "error",
       area: "Template draft",
       text: "Behavioural competency weights must total 100.",
     },
     "templateDraft.nameEveryCompetency": {
-      kind: "description",
+      kind: "error",
       area: "Template draft",
       text: "Name every competency.",
     },
     "templateDraft.everyCriterionNeedsItsText": {
-      kind: "description",
+      kind: "error",
       area: "Template draft",
       text: "Every criterion needs its text.",
     },
-    "templateDraft.nameEveryBenefit": { kind: "description", area: "Template draft", text: "Name every benefit." },
+    "templateDraft.nameEveryBenefit": { kind: "error", area: "Template draft", text: "Name every benefit." },
     "templateEditorPage.templateDeletedToast": {
       kind: "toast",
       area: "Template editor page",
@@ -142,65 +137,110 @@ export const templatesWording = defineWording(
       text: "What you changed since the last save will be lost.",
     },
     "templateEditorPage.savedLiveForEveryWorkspace": {
-      kind: "description",
+      kind: "toast",
       area: "Template editor page",
       text: "Saved — live for every workspace without its own copy",
     },
     "templateEditorPage.savedAsYourFirmsCopy": {
-      kind: "description",
+      kind: "toast",
       area: "Template editor page",
       text: "Saved as your firm's copy",
     },
-    "templateEditorPage.saved": { kind: "description", area: "Template editor page", text: "Saved" },
+    "templateEditorPage.saved": { kind: "toast", area: "Template editor page", text: "Saved" },
     "templateEditorPage.archivedNoWorkspaceCanPick": {
-      kind: "description",
+      kind: "toast",
       area: "Template editor page",
       text: "Archived — no workspace can pick it now",
     },
     "templateEditorPage.restoredToTheLibrary": {
-      kind: "description",
+      kind: "toast",
       area: "Template editor page",
       text: "Restored to the library",
     },
     "templateEditorPage.hiddenFromYourFirmsPicker": {
-      kind: "description",
+      kind: "toast",
       area: "Template editor page",
       text: "Hidden from your firm's picker",
     },
     "templateEditorPage.backInYourFirmsPicker": {
-      kind: "description",
+      kind: "toast",
       area: "Template editor page",
       text: "Back in your firm's picker",
     },
     "templateEditorPage.resetToTheLibraryVersion": {
-      kind: "description",
+      kind: "toast",
       area: "Template editor page",
       text: "Reset to the library version",
     },
-    "templateEditorPage.uncavaLibraryUpdated": {
-      kind: "description",
-      area: "Template editor page",
-      text: "{code} · Uncava library · updated {date}",
-    },
     "templateListPage.archivedNoWorkspaceCanPick": {
-      kind: "description",
+      kind: "toast",
       area: "Template list page",
       text: "Archived — no workspace can pick it now",
     },
     "templateListPage.restoredToTheLibrary": {
-      kind: "description",
+      kind: "toast",
       area: "Template list page",
       text: "Restored to the library",
     },
     "templateListPage.backInYourFirmsPicker": {
-      kind: "description",
+      kind: "toast",
       area: "Template list page",
       text: "Back in your firm's picker",
     },
     "templateListPage.hiddenFromYourFirmsPicker": {
-      kind: "description",
+      kind: "toast",
       area: "Template list page",
       text: "Hidden from your firm's picker",
+    },
+    "templateEditorPage.templateCreatedToast": {
+      kind: "toast",
+      area: "Template editor page",
+      text: "Template created",
+    },
+    "templateEditorPage.aNewLibraryTemplateBanner": {
+      kind: "banner",
+      area: "Template editor page",
+      text: "A new library template. Once saved, every workspace sees it in the picker.",
+    },
+    "templateEditorPage.aNewTemplateForYourFirmBanner": {
+      kind: "banner",
+      area: "Template editor page",
+      text: "A new template for your firm only.",
+    },
+    "templateEditorPage.uncavaLibraryAndTheFallbackBanner": {
+      kind: "banner",
+      area: "Template editor page",
+      text: "Uncava library — and the fallback: a role title no keyword matches is drafted from this template, so it can't be archived.",
+    },
+    "templateEditorPage.archivedNoWorkspaceSeesItBanner": {
+      kind: "banner",
+      area: "Template editor page",
+      text: "Archived. No workspace sees it in the picker or matches a title against it until it is restored. Workspace copies are unaffected.",
+    },
+    "templateEditorPage.yourFirmsCopyLibraryUpdatedBanner": {
+      kind: "banner",
+      area: "Template editor page",
+      text: "Your firm's copy. Uncava has updated the library version since you customised it. Reset to take the new version, or keep yours.",
+    },
+    "templateEditorPage.yourFirmsCopyOfALibraryTemplateBanner": {
+      kind: "banner",
+      area: "Template editor page",
+      text: "Your firm's copy of a library template. Library updates don't reach it until you reset.",
+    },
+    "templateEditorPage.yourFirmsOwnTemplateBanner": {
+      kind: "banner",
+      area: "Template editor page",
+      text: "Your firm's own template — it isn't in the Uncava library.",
+    },
+    "templateEditorPage.hiddenFromYourFirmsPickerBanner": {
+      kind: "banner",
+      area: "Template editor page",
+      text: "Hidden from your firm's picker and title matching. Saving an edit makes it your firm's own copy.",
+    },
+    "templateEditorPage.youreViewingTheLibraryVersionBanner": {
+      kind: "banner",
+      area: "Template editor page",
+      text: "You're viewing the Uncava library version. Saving creates your firm's own copy; library updates stop reaching it until you reset.",
     },
   },
 );

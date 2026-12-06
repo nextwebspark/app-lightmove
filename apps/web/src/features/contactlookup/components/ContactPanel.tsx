@@ -122,7 +122,11 @@ function ContactReadView({
     mutationFn: ({ channel, value }: { channel: "email" | "phone"; value: string }) =>
       candidatesApi.replaceContacts(projectId, candidate.id, contactsWithPrimary(contacts, channel, value)),
     onSuccess: (saved, { channel }) => {
-      toast(contactLookupWording.text("contactPanel.primarySetToast", { channel }));
+      toast(
+        channel === "email"
+          ? contactLookupWording.text("contactPanel.primaryEmailSetToast")
+          : contactLookupWording.text("contactPanel.primaryPhoneSetToast"),
+      );
       onSaved(saved);
     },
     onError: (error) => toast.error(messageFor(error)),

@@ -31,10 +31,15 @@ export function useContactLookup(
       onSaved(result.candidate);
       if (result.creditsSpent > 0) void queryClient.invalidateQueries({ queryKey: BILLING_KEY });
       if (result.outcome === "none") {
-        toast(contactLookupWording.text("useContactLookup.noOnRecordForToast", {
-          channel,
-          fullName: result.candidate.fullName,
-        }));
+        toast(
+          channel === "email"
+            ? contactLookupWording.text("useContactLookup.noEmailOnRecordForToast", {
+              fullName: result.candidate.fullName,
+            })
+            : contactLookupWording.text("useContactLookup.noPhoneOnRecordForToast", {
+              fullName: result.candidate.fullName,
+            }),
+        );
       }
     },
     onError: (error) => {

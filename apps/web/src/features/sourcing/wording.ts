@@ -88,28 +88,16 @@ export const sourcingWording = defineWording(
       area: "Search bar",
       text: "Enter adds a word. A C-suite title such as CFO is searched on its own; any other word with a level.",
     },
-    "searchBar.suggestedForThisRole": { kind: "description", area: "Search bar", text: "Suggested for this role" },
     "searchBar.eachCountIsHowMany": {
       kind: "description",
       area: "Search bar",
       text: "Each count is how many people at these companies hold that word and one of your levels in their current title.",
     },
-    "searchBar.wordsAtMost": { kind: "description", area: "Search bar", text: "{hint} {max} words at most." },
-    "searchBar.wherePeopleMayLive": { kind: "description", area: "Search bar", text: "Where people may live" },
+    "searchBar.maxWordsAtMost": { kind: "help", area: "Search bar", text: "{max} words at most." },
     "searchBar.eachCompanysOwnCountryIs": {
       kind: "description",
       area: "Search bar",
       text: "Each company's own country is searched too. With no country, people are searched anywhere.",
-    },
-    "searchBar.noLinkedinPageAddIt": {
-      kind: "description",
-      area: "Search bar",
-      text: "— no LinkedIn page; add it with Edit company",
-    },
-    "searchBar.profilesBoughtPerCompany": {
-      kind: "description",
-      area: "Search bar",
-      text: "Profiles bought per company",
     },
     "searchBar.aCreditAProfileThe": {
       kind: "description",
@@ -120,11 +108,6 @@ export const sourcingWording = defineWording(
       kind: "description",
       area: "Search status",
       text: "Couldn't draft the search from the brief",
-    },
-    "searchStatus.countingWhoMatchesAtEach": {
-      kind: "description",
-      area: "Search status",
-      text: "Counting who matches at each company",
     },
     "searchStatus.searchingOfDone": {
       kind: "description",
@@ -182,26 +165,10 @@ export const sourcingWording = defineWording(
       area: "Sourcing run",
       text: "Search stopped — {people} found before it did",
     },
-    "useSuggestions.addedToInUniverse": {
+    "companyResults.liveProfilesMatchBought": {
       kind: "description",
-      area: "Suggestions",
-      text: "Added {people} to In universe",
-    },
-    "useSuggestions.nobodyWasAdded": { kind: "description", area: "Suggestions", text: "Nobody was added" },
-    "useSuggestions.alreadyOnThisPosition": {
-      kind: "description",
-      area: "Suggestions",
-      text: "{alreadyOnPosition} already on this position",
-    },
-    "useSuggestions.expiredSearchAgain": {
-      kind: "description",
-      area: "Suggestions",
-      text: "{expired} expired — search again",
-    },
-    "useSuggestions.onTheSuppressionListOr": {
-      kind: "description",
-      area: "Suggestions",
-      text: "{withheld} on the suppression list or restricted",
+      area: "Company results",
+      text: "Live profiles — {matched} match; {bought} bought, the role's own level first; {cached} already on file",
     },
   },
 );

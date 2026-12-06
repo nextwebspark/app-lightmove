@@ -19,7 +19,7 @@ export const signaturesWording = defineWording(
       text: "A signature holds up to {maxPictures} pictures",
     },
     "signatureEditor.keepItToCharacters": {
-      kind: "description",
+      kind: "error",
       area: "Signature editor",
       text: "Keep it to {customBodyMaxLength} characters",
     },
@@ -43,13 +43,8 @@ export const signaturesWording = defineWording(
       area: "Signature editor",
       text: "Only on this signature · optional",
     },
-    "signatureEditor.anythingElseOptional": {
-      kind: "description",
-      area: "Signature editor",
-      text: "Anything else · optional",
-    },
     "signatureEditor.turnThisIntoACustom": {
-      kind: "description",
+      kind: "dialog",
       area: "Signature editor",
       text: "Turn this into a Custom signature you can edit freely? Your details become words you edit, and stop following your profile.",
     },

@@ -68,7 +68,7 @@ function PhaseLine({ phase }: { phase: SearchPhase }) {
     case "counting":
       return (
         <span className="text-u-text2">
-          <span className="font-medium">{sourcingWording.text("searchStatus.countingWhoMatchesAtEach")}</span>
+          <span className="font-medium">Counting who matches at each company</span>
           <span className="text-u-text3"> · free, nothing is bought</span>
           {elapsed >= 3 && <span className="font-mono tabular-nums text-u-text3"> · {elapsed}s</span>}
           {elapsed >= 20 && <span className="text-u-text3"> · still working</span>}

@@ -228,19 +228,17 @@ function PlanCard({ billing, isAdmin, onPlans }: { billing: Billing; isAdmin: bo
     : status === "PAST_DUE"
       ? "Payment due"
       : status === "INVOICED"
-        ? billingWording.text("settingsBillingPage.invoicedMonthlyByUncava")
+        ? "Invoiced monthly by Uncava"
         : renewsAt
           ? `Renews ${formatBillingDate(renewsAt)}`
           : null;
   const planOption = planOptionOf(billing, isAdmin);
   const includes = [
-    billingWording.text("settingsBillingPage.searchAndAiIncluded"),
+    "Search and AI included",
     ...(credits.monthly > 0
       ? [trial
-        ? billingWording.text("settingsBillingPage.contactCreditsForTheTrial", {
-          number: formatNumber(credits.monthly),
-        })
-        : billingWording.text("settingsBillingPage.contactCreditsAMonth", { number: formatNumber(credits.monthly) })]
+        ? `${formatNumber(credits.monthly)} contact credits for the trial`
+        : `${formatNumber(credits.monthly)} contact credits a month`]
       : []),
     "Client contacts free",
   ];

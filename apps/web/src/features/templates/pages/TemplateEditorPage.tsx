@@ -646,7 +646,7 @@ function saveLabelOf(scope: TemplateScope, detail: TemplateDetail | null): strin
 }
 
 function savedMessage(scope: TemplateScope, detail: TemplateDetail | null): string {
-  if (!detail) return "Template created";
+  if (!detail) return templatesWording.text("templateEditorPage.templateCreatedToast");
   if (scope === "library") return templatesWording.text("templateEditorPage.savedLiveForEveryWorkspace");
   return isLibraryVersion(scope, detail)
     ? templatesWording.text("templateEditorPage.savedAsYourFirmsCopy")
@@ -666,7 +666,7 @@ function lifecycleMessage(action: Lifecycle): string {
     case "reset":
       return templatesWording.text("templateEditorPage.resetToTheLibraryVersion");
     case "delete":
-      return "Template deleted";
+      return templatesWording.text("templateEditorPage.templateDeletedToast");
   }
 }
 
@@ -674,7 +674,7 @@ function metaLineOf(scope: TemplateScope, detail: TemplateDetail | null): string
   if (!detail) return "Not saved yet";
   const date = formatInstantDate(detail.revisedAt) ?? "—";
   if (isLibraryVersion(scope, detail)) {
-    return templatesWording.text("templateEditorPage.uncavaLibraryUpdated", { code: detail.code, date });
+    return `${detail.code} · Uncava library · updated ${date}`;
   }
   return `${detail.code} · last saved${detail.revisedByName ? ` by ${detail.revisedByName}` : ""}, ${date}`;
 }
@@ -685,20 +685,20 @@ function bannerOf(
 ): { tone: keyof typeof BANNER_TONES; text: string } {
   if (!detail) {
     return scope === "library"
-      ? { tone: "accent", text: "A new library template. Once saved, every workspace sees it in the picker." }
-      : { tone: "plain", text: "A new template for your firm only." };
+      ? { tone: "accent", text: templatesWording.text("templateEditorPage.aNewLibraryTemplateBanner") }
+      : { tone: "plain", text: templatesWording.text("templateEditorPage.aNewTemplateForYourFirmBanner") };
   }
   if (scope === "library") {
     if (detail.fallback) {
       return {
         tone: "accent",
-        text: "Uncava library — and the fallback: a role title no keyword matches is drafted from this template, so it can't be archived.",
+        text: templatesWording.text("templateEditorPage.uncavaLibraryAndTheFallbackBanner"),
       };
     }
     if (!detail.active) {
       return {
         tone: "plain",
-        text: "Archived. No workspace sees it in the picker or matches a title against it until it is restored. Workspace copies are unaffected.",
+        text: templatesWording.text("templateEditorPage.archivedNoWorkspaceSeesItBanner"),
       };
     }
     const copies = detail.customisedByWorkspaces ?? 0;
@@ -714,20 +714,20 @@ function bannerOf(
       return detail.libraryChangedSinceCustomised
         ? {
             tone: "signal",
-            text: "Your firm's copy. Uncava has updated the library version since you customised it. Reset to take the new version, or keep yours.",
+            text: templatesWording.text("templateEditorPage.yourFirmsCopyLibraryUpdatedBanner"),
           }
-        : { tone: "plain", text: "Your firm's copy of a library template. Library updates don't reach it until you reset." };
+        : { tone: "plain", text: templatesWording.text("templateEditorPage.yourFirmsCopyOfALibraryTemplateBanner") };
     case "OWN":
-      return { tone: "plain", text: "Your firm's own template — it isn't in the Uncava library." };
+      return { tone: "plain", text: templatesWording.text("templateEditorPage.yourFirmsOwnTemplateBanner") };
     case "HIDDEN":
       return {
         tone: "plain",
-        text: "Hidden from your firm's picker and title matching. Saving an edit makes it your firm's own copy.",
+        text: templatesWording.text("templateEditorPage.hiddenFromYourFirmsPickerBanner"),
       };
     default:
       return {
         tone: "accent",
-        text: "You're viewing the Uncava library version. Saving creates your firm's own copy; library updates stop reaching it until you reset.",
+        text: templatesWording.text("templateEditorPage.youreViewingTheLibraryVersionBanner"),
       };
   }
 }

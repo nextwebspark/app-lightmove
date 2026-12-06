@@ -35,7 +35,6 @@ export function ChartCard({
 }) {
   const relabel = useRelabel();
   const result = answer?.result ?? undefined;
-  const askWhom = scope.kind === "project" ? "the position's lead" : "an admin";
   const title = widget.title || (query ? relabel(defaultTitle(query, widget.options)) : "Chart");
   const caption = query ? relabel(optionSummary(query, widget.options)) : "";
   const fits = result?.allowedCharts.includes(widget.chart) ?? true;
@@ -58,7 +57,11 @@ export function ChartCard({
           <LinesSkeleton lines={4} />
         </div>
       ) : isError || !result ? (
-        <Unavailable>{dashboardsWording.text("chartCard.couldntLoadThisChartReload", { askWhom })}</Unavailable>
+        <Unavailable>
+          {scope.kind === "project"
+            ? dashboardsWording.text("chartCard.couldntLoadThisChartAskTheLead")
+            : dashboardsWording.text("chartCard.couldntLoadThisChartAskAnAdmin")}
+        </Unavailable>
       ) : !fits ? (
         <Unavailable>{dashboardsWording.text("chartCard.thisDataNoLongerFits", {
           chartLabels: CHART_LABELS[widget.chart],

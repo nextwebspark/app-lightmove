@@ -2,7 +2,6 @@ import { formatInstantDateTime, formatInstantTime } from "../../../lib/format";
 import { noteWordsOf } from "../../tasks/lib/linkedNote";
 import type { NotificationResponse } from "../api/types";
 import { dayKeyOf } from "../../../lib/datetime";
-import { notificationsWording } from "../wording";
 
 export interface SentencePart {
   text: string;
@@ -30,11 +29,7 @@ export function sentenceOf(notification: NotificationResponse, now: Date = new D
   const where = notification.projectTitle;
   const strong = (text: string): SentencePart => ({ text, strong: true });
   const plain = (text: string): SentencePart => ({ text });
-  const onYourTasks = notification.taskId
-    ? taskSubLine(notificationsWording.text("notificationSentence.isOnYourTasks", {
-      task,
-    }))
-    : null;
+  const onYourTasks = notification.taskId ? taskSubLine(`${task} is on your tasks`) : null;
 
   switch (notification.kind) {
     case "task_assigned": {
@@ -98,11 +93,7 @@ export function sentenceOf(notification: NotificationResponse, now: Date = new D
       return {
         parts: [strong(person), plain(" booked a call")],
         where,
-        sub: notification.taskId
-          ? taskSubLine(due ? notificationsWording.text("notificationSentence.debriefIsOnYourTasks", {
-            due,
-          }) : notificationsWording.text("notificationSentence.debriefIsOnYourTasks2"))
-          : null,
+        sub: notification.taskId ? taskSubLine(due ? `Debrief is on your tasks · ${due}` : "Debrief is on your tasks") : null,
       };
     }
     case "added_to_team":

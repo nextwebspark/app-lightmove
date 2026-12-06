@@ -147,8 +147,11 @@ export function CompanyResults({
       {howOpen && result && (
         <div className="flex flex-col gap-1 border-t border-u-border py-2.5 pl-12 pr-3 font-mono text-note text-u-text2">
           <span>
-            Live profiles — {result.matched ?? 0} match; {result.bought} bought, the role&apos;s own level first;{" "}
-            {result.cached} already on file
+            {sourcingWording.text("companyResults.liveProfilesMatchBought", {
+              matched: result.matched ?? 0,
+              bought: result.bought,
+              cached: result.cached,
+            })}
           </span>
           <span>
             {sourcingWording.text("companyResults.profileIndexHereMentionThe", {

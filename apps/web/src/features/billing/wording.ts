@@ -5,21 +5,6 @@ export const billingWording = defineWording(
   "billing",
   { page: "Billing" },
   {
-    "billingRefusalSheets.contactCreditsAreUsedUp": {
-      kind: "description",
-      area: "Billing refusal sheets",
-      text: "Contact credits are used up",
-    },
-    "billingRefusalSheets.ourUncavaTrialHasEnded": {
-      kind: "description",
-      area: "Billing refusal sheets",
-      text: "Our Uncava trial has ended",
-    },
-    "billingRefusalSheets.moreFairUseFor": {
-      kind: "description",
-      area: "Billing refusal sheets",
-      text: "More fair use for {feature}",
-    },
     "buyCreditsDialog.usedAfterThisMonthsCredits": {
       kind: "description",
       area: "Buy credits dialog",
@@ -35,45 +20,15 @@ export const billingWording = defineWording(
       area: "Seat charge confirm",
       text: "About {aed} at once for the rest of this period, to {resetDate}",
     },
-    "seatChargeConfirm.thisSeatTakesYourBill": {
-      kind: "description",
+    "seatChargeConfirm.thisSeatTakesYourBillYearly": {
+      kind: "dialog",
       area: "Seat charge confirm",
-      text: "This seat takes your bill to {seatsAfter} seats · {aed} a month{billedYearly}, and each other invitation accepted adds one more. Removing them later refunds nothing.",
+      text: "This seat takes your bill to {seatsAfter} seats · {aed} a month, billed yearly, and each other invitation accepted adds one more. Removing them later refunds nothing.",
     },
-    "billingView.theCardWillBeTried": {
-      kind: "description",
-      area: "Billing view",
-      text: "The card will be tried again. Everything keeps working until then.",
-    },
-    "billingView.theCardWillBeTriedAgain": {
-      kind: "description",
-      area: "Billing view",
-      text: "The card will be tried again. Everything keeps working until then. An admin can update the card.",
-    },
-    "billingView.chooseAPlanToGet": {
-      kind: "description",
-      area: "Billing view",
-      text: "Choose a plan to get a month of credits at once. Search and AI keep working until {resetDate}.",
-    },
-    "billingView.leftUntilTheyResetOn": {
-      kind: "description",
-      area: "Billing view",
-      text: "{number} left until they reset on {resets}.",
-    },
-    "billingView.chooseAPlanAnyTime": {
-      kind: "description",
-      area: "Billing view",
-      text: "Choose a plan any time to keep finding contacts, searching and using AI after that.",
-    },
-    "billingView.anAdminCanChooseA": {
-      kind: "description",
-      area: "Billing view",
-      text: "An admin can choose a plan to keep everything working after that.",
-    },
-    "billingView.uncavaInvoicesThisWorkspaceEach": {
-      kind: "description",
-      area: "Billing view",
-      text: "Uncava invoices this workspace each month. Write to {contactEmail} to change the plan or add credits.",
+    "seatChargeConfirm.thisSeatTakesYourBillMonthly": {
+      kind: "dialog",
+      area: "Seat charge confirm",
+      text: "This seat takes your bill to {seatsAfter} seats · {aed} a month, and each other invitation accepted adds one more. Removing them later refunds nothing.",
     },
     "settingsBillingPage.yourPlanAndThisMonths": {
       kind: "description",
@@ -111,26 +66,6 @@ export const billingWording = defineWording(
       area: "Settings billing page",
       text: "Payment received — waiting for Stripe to confirm the credits…",
     },
-    "settingsBillingPage.invoicedMonthlyByUncava": {
-      kind: "description",
-      area: "Settings billing page",
-      text: "Invoiced monthly by Uncava",
-    },
-    "settingsBillingPage.searchAndAiIncluded": {
-      kind: "description",
-      area: "Settings billing page",
-      text: "Search and AI included",
-    },
-    "settingsBillingPage.contactCreditsForTheTrial": {
-      kind: "description",
-      area: "Settings billing page",
-      text: "{number} contact credits for the trial",
-    },
-    "settingsBillingPage.contactCreditsAMonth": {
-      kind: "description",
-      area: "Settings billing page",
-      text: "{number} contact credits a month",
-    },
     "settingsBillingPage.aMonthBeforeVat": {
       kind: "description",
       area: "Settings billing page",
@@ -167,7 +102,7 @@ export const billingWording = defineWording(
       text: "Includes {number} credits from Uncava",
     },
     "settingsBillingPage.thisMonthsUseCouldNot": {
-      kind: "description",
+      kind: "error",
       area: "Settings billing page",
       text: "This month's use could not be loaded.",
     },

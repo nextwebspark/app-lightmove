@@ -21,7 +21,7 @@ export const tasksWording = defineWording(
       text: "No next action for {firstName}",
     },
     "nextActionBar.nothingOpenEveryExecutiveIn": {
-      kind: "description",
+      kind: "empty-state",
       area: "Next action bar",
       text: "Nothing open. Every executive in play should have a next action.",
     },

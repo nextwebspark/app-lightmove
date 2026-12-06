@@ -322,7 +322,7 @@ function TitlesField({
           {suggestions.length > 0 && (
             <>
               <div className={cn(POPOVER_HEADING, "mt-2.5 border-t border-u-border pt-2.5")}>
-                {sourcingWording.text("searchBar.suggestedForThisRole")}
+                Suggested for this role
               </div>
               <div className="flex flex-wrap gap-1.5 px-1">
                 {suggestions.map((word) => (
@@ -395,7 +395,7 @@ function WordListField({
             placeholder={placeholder}
           />
           <p className="mt-1.5 px-1 text-note text-u-text3">
-            {sourcingWording.text("searchBar.wordsAtMost", { hint, max })}
+            {hint} {sourcingWording.text("searchBar.maxWordsAtMost", { max })}
           </p>
         </div>
       )}
@@ -425,7 +425,7 @@ function WhereField({
       {() => (
         <div className="p-1">
           <div className={POPOVER_HEADING}>
-            <span className="flex-1">{sourcingWording.text("searchBar.wherePeopleMayLive")}</span>
+            <span className="flex-1">Where people may live</span>
             {criteria.countryCodes.length > 0 && (
               <button
                 type="button"
@@ -524,7 +524,7 @@ function CompaniesField({
             ) : (
               <p key={company.triageCompanyId} className="px-2 py-1.5 text-note text-u-text3">
                 {company.companyName}{" "}
-                <span className="text-u-signal">{sourcingWording.text("searchBar.noLinkedinPageAddIt")}</span>
+                <span className="text-u-signal">— no LinkedIn page; add it with Edit company</span>
               </p>
             ),
           )}
@@ -553,7 +553,7 @@ function PerCompanyField({
     >
       {(close) => (
         <div className="p-1">
-          <div className={POPOVER_HEADING}>{sourcingWording.text("searchBar.profilesBoughtPerCompany")}</div>
+          <div className={POPOVER_HEADING}>Profiles bought per company</div>
           <div role="listbox" aria-label="Profiles bought per company">
             {choices.map((choice) => (
               <button

@@ -6,7 +6,7 @@ export const emailTemplatesWording = defineWording(
   { page: "Email templates" },
   {
     "emailTemplateEditor.tooLongShortenItTo": {
-      kind: "description",
+      kind: "error",
       area: "Email template editor",
       text: "Too long. Shorten it to {bodyMaxLength} characters.",
     },
@@ -58,7 +58,7 @@ export const emailTemplatesWording = defineWording(
       text: "Sequence emails are plain text: bold, lists and links come in as plain words.",
     },
     "stepTemplatePicker.noTemplateMatches": {
-      kind: "description",
+      kind: "empty-state",
       area: "Step template picker",
       text: "No template matches “{query}”.",
     },
@@ -73,7 +73,7 @@ export const emailTemplatesWording = defineWording(
       text: "Follow-ups reply in the thread, so a template's subject is left out. A copy: editing the template later changes no step.",
     },
     "templatePicker.noTemplateMatches": {
-      kind: "description",
+      kind: "empty-state",
       area: "Template picker",
       text: "No template matches “{query}”.",
     },
@@ -88,17 +88,17 @@ export const emailTemplatesWording = defineWording(
       text: "Pick a template to read it with this executive's details.",
     },
     "stepTemplates.charactersAsPlainTextA": {
-      kind: "description",
+      kind: "error",
       area: "Step templates",
       text: "{length} characters as plain text: a sequence email holds {stepBodyLimit}.",
     },
     "stepTemplates.thisStepHasNoWords": {
-      kind: "description",
+      kind: "error",
       area: "Step templates",
       text: "This step has no words of its own to save.",
     },
     "templateVariables.aBookingLinkCannotHave": {
-      kind: "description",
+      kind: "error",
       area: "Template variables",
       text: "A booking link cannot have a fallback.",
     },
@@ -168,7 +168,7 @@ export const emailTemplatesWording = defineWording(
       text: "A colleague's. Duplicate it to make a copy of your own.",
     },
     "settingsEmailTemplatesPage.noTemplateMatches": {
-      kind: "description",
+      kind: "empty-state",
       area: "Settings email templates page",
       text: "No template matches “{query}”.",
     },

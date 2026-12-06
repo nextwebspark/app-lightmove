@@ -3,7 +3,6 @@ import type { BenefitFrequency } from "../../position/api/types";
 import { AddRowButton, InlineInput, RemoveRowButton } from "./fields";
 import { BENEFIT_FREQUENCY_LABELS } from "../../position/lib/labels";
 import type { DraftBenefit } from "../lib/templateDraft";
-import { templatesWording } from "../wording";
 
 const MAX_BENEFITS = 20;
 
@@ -21,7 +20,7 @@ export function BenefitLines({
   return (
     <div>
       <span className="mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-u-text3">
-        {templatesWording.text("benefitLines.benefitsAllowancesLinesOnlyThe")}
+        Benefits &amp; allowances — lines only, the amount is each mandate&apos;s
       </span>
       <div className="rounded-[10px] border border-u-border bg-u-surface px-3.5 pb-3 pt-1">
         {benefits.map((benefit, index) => (

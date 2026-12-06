@@ -19,9 +19,11 @@ export function CopyContactButton({
   onPress?: (copy: () => void) => void;
 }) {
   const toast = useToast();
-  const copy = async () => toast((await copyText(value)) ? contactLookupWording.text("copyContactButton.copiedToast", {
-    what,
-  }) : contactLookupWording.text("copyContactButton.couldntCopyToast"));
+  const copy = async () => {
+    if (!(await copyText(value))) toast(contactLookupWording.text("copyContactButton.couldntCopyToast"));
+    else if (what === "Email") toast(contactLookupWording.text("copyContactButton.emailCopiedToast"));
+    else toast(contactLookupWording.text("copyContactButton.phoneCopiedToast"));
+  };
   return (
     <button
       type="button"

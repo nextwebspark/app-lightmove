@@ -293,9 +293,7 @@ export function SignatureEditor({
               </DetailRow>
             </RowGroup>
             <div className="mb-4">
-              <span className="type-micro-label mb-1.5 block font-mono text-u-text3">
-                {signaturesWording.text("signatureEditor.anythingElseOptional")}
-              </span>
+              <span className="type-micro-label mb-1.5 block font-mono text-u-text3">Anything else · optional</span>
               <div className="rounded-u-card border border-u-border-strong bg-u-surface px-3 py-2 transition focus-within:border-u-accent">
                 <NoteEditor
                   value={draft.extras}

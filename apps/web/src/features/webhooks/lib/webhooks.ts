@@ -1,6 +1,5 @@
 import { formatInstantDate, formatTimeAgo } from "../../../lib/format";
 import type { WebhookDelivery, WebhookEndpoint, WebhookEventType } from "../api/types";
-import { webhooksWording } from "../wording";
 
 /** What an endpoint may hear about, in `SettingsWebhooks.dc.html`'s order and words. */
 export const WEBHOOK_EVENTS: readonly { type: WebhookEventType; note: string }[] = [
@@ -68,9 +67,7 @@ export function lastLineOf(endpoint: WebhookEndpoint, now: Date = new Date()): s
   const when = formatTimeAgo(endpoint.lastDeliveryAt, now);
   if (endpoint.lastDeliveryStatus === "DELIVERED") return ["Delivered " + when, answer].filter(Boolean).join(" · ");
   if (endpoint.lastDeliveryStatus === "FAILED") return ["Failed " + when, answer].filter(Boolean).join(" · ");
-  return answer
-    ? webhooksWording.text("webhooks.retryingLastAnswer", { answer })
-    : webhooksWording.text("webhooks.sending");
+  return answer ? `Retrying · last answer ${answer}` : "Sending";
 }
 
 /** "12 minutes ago · 6 tries · timed out after 10 seconds". */

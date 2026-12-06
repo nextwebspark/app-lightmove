@@ -21,21 +21,6 @@ export const notificationsWording = defineWording(
       area: "Notification panel",
       text: "Tasks, mentions and replies on your positions show up here.",
     },
-    "notificationSentence.isOnYourTasks": {
-      kind: "description",
-      area: "Notification sentence",
-      text: "{task} is on your tasks",
-    },
-    "notificationSentence.debriefIsOnYourTasks": {
-      kind: "description",
-      area: "Notification sentence",
-      text: "Debrief is on your tasks · {due}",
-    },
-    "notificationSentence.debriefIsOnYourTasks2": {
-      kind: "description",
-      area: "Notification sentence",
-      text: "Debrief is on your tasks",
-    },
     "useNotificationActions.snoozedUntilToast": {
       kind: "toast",
       area: "Notification actions",
