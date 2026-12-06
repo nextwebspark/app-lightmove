@@ -2276,13 +2276,6 @@
       "text": "Recall isn't available for your workspace yet, so calendars are read directly whichever you choose."
     },
     {
-      "key": "settings.calendarSyncCard.theAppsClientIdAnd",
-      "page": "Settings",
-      "area": "Calendar sync card",
-      "kind": "description",
-      "text": "the app's client ID and secret and each person's calendar refresh token are shared with Recall.ai"
-    },
-    {
       "key": "settings.candidatePrivacyCard.askedForOnePositionAt",
       "page": "Settings",
       "area": "Candidate privacy card",
@@ -2297,14 +2290,14 @@
       "text": "Candidate privacy saved"
     },
     {
-      "key": "settings.candidatePrivacyCard.candidatesAreToldYouHold",
+      "key": "settings.candidatePrivacyCard.candidatesAreToldAndAsked",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
       "text": "Candidates are told you hold their details, and can be asked to agree to the uses below, one at a time."
     },
     {
-      "key": "settings.candidatePrivacyCard.candidatesAreToldYouHoldTheir",
+      "key": "settings.candidatePrivacyCard.candidatesAreToldNotAsked",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
@@ -2335,21 +2328,21 @@
       "key": "settings.candidatePrivacyCard.enterALinkStartingWith",
       "page": "Settings",
       "area": "Candidate privacy card",
-      "kind": "description",
+      "kind": "error",
       "text": "Enter a link starting with https://"
     },
     {
       "key": "settings.candidatePrivacyCard.enterAnEmailAddress",
       "page": "Settings",
       "area": "Candidate privacy card",
-      "kind": "description",
+      "kind": "error",
       "text": "Enter an email address"
     },
     {
       "key": "settings.candidatePrivacyCard.enterToDays",
       "page": "Settings",
       "area": "Candidate privacy card",
-      "kind": "description",
+      "kind": "error",
       "text": "Enter 0 to 90 days"
     },
     {
@@ -2479,13 +2472,6 @@
       "text": "Your jurisdiction asks for consent. The uses below are what candidates are asked to agree to."
     },
     {
-      "key": "settings.candidateRetentionCard.afterTheirLastActivityOnce",
-      "page": "Settings",
-      "area": "Candidate retention card",
-      "kind": "description",
-      "text": "after their last activity, once they're in no live position."
-    },
-    {
       "key": "settings.candidateRetentionCard.howLongACandidateStays",
       "page": "Settings",
       "area": "Candidate retention card",
@@ -2500,13 +2486,6 @@
       "text": "In consent mode each candidate is listed for review by their consent:"
     },
     {
-      "key": "settings.candidateRetentionCard.keepCandidatesUntouchedFor",
-      "page": "Settings",
-      "area": "Candidate retention card",
-      "kind": "description",
-      "text": "Keep candidates untouched for"
-    },
-    {
       "key": "settings.candidateRetentionCard.theLongestClockWinsThe",
       "page": "Settings",
       "area": "Candidate retention card",
@@ -2517,7 +2496,7 @@
       "key": "settings.changePasswordForm.couldNotReachUncavaCheck",
       "page": "Settings",
       "area": "Change password form",
-      "kind": "description",
+      "kind": "error",
       "text": "Could not reach Uncava. Check your connection and try again."
     },
     {
@@ -2581,14 +2560,7 @@
       "page": "Settings",
       "area": "Create API key modal",
       "kind": "help",
-      "text": "Stops working on {expiryDateAfter}. Create a new key before then to keep a tool connected."
-    },
-    {
-      "key": "settings.createApiKeyModal.whatItCanDo",
-      "page": "Settings",
-      "area": "Create API key modal",
-      "kind": "dialog",
-      "text": "What it can do"
+      "text": "Stops working on {expiryDate}. Create a new key before then to keep a tool connected."
     },
     {
       "key": "settings.createApiKeyModal.whatWillUseItSo",
@@ -2596,13 +2568,6 @@
       "area": "Create API key modal",
       "kind": "help",
       "text": "What will use it, so whoever revokes it later knows what stops."
-    },
-    {
-      "key": "settings.dataRetention.addedByAnAdmin",
-      "page": "Settings",
-      "area": "Data retention",
-      "kind": "description",
-      "text": "Added by an admin"
     },
     {
       "key": "settings.dataRetention.anyoneCanThenAddThis",
@@ -2615,7 +2580,7 @@
       "key": "settings.dataRetention.candidatesAreNowKeptFor",
       "page": "Settings",
       "area": "Data retention",
-      "kind": "description",
+      "kind": "toast",
       "text": "Candidates are now kept for {months} months untouched"
     },
     {
@@ -2624,20 +2589,6 @@
       "area": "Data retention",
       "kind": "description",
       "text": "Candidates untouched for {savedMonths} months and in no live position appear here for you to review. Nothing is deleted until you say so."
-    },
-    {
-      "key": "settings.dataRetention.deleteCandidatePermanently",
-      "page": "Settings",
-      "area": "Data retention",
-      "kind": "description",
-      "text": "Delete 1 candidate permanently?"
-    },
-    {
-      "key": "settings.dataRetention.deleteCandidatesPermanently",
-      "page": "Settings",
-      "area": "Data retention",
-      "kind": "description",
-      "text": "Delete {count} candidates permanently?"
     },
     {
       "key": "settings.dataRetention.nobodyIsDeletedWithoutReview",
@@ -2650,7 +2601,7 @@
       "key": "settings.dataRetention.pasteALinkedinProfileLink",
       "page": "Settings",
       "area": "Data retention",
-      "kind": "description",
+      "kind": "error",
       "text": "Paste a LinkedIn profile link, such as linkedin.com/in/name"
     },
     {
@@ -2678,7 +2629,7 @@
       "key": "settings.dataRetention.retentionTurnedOff",
       "page": "Settings",
       "area": "Data retention",
-      "kind": "description",
+      "kind": "toast",
       "text": "Retention turned off"
     },
     {
@@ -2701,6 +2652,20 @@
       "area": "Data retention",
       "kind": "description",
       "text": "Untouched for {period} and in no live position. Delete them, or keep them for another {period}."
+    },
+    {
+      "key": "settings.deleteAccountModal.onlyAdminOfOneWorkspace",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "description",
+      "text": "You're the only admin of the workspace below. Make someone else an admin there, or delete the workspace, then come back."
+    },
+    {
+      "key": "settings.deleteAccountModal.onlyAdminOfSeveralWorkspaces",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "description",
+      "text": "You're the only admin of the workspaces below. Make someone else an admin in each, or delete it, then come back."
     },
     {
       "key": "settings.deleteAccountModal.signInWithTheAccount",
@@ -2735,7 +2700,7 @@
       "page": "Settings",
       "area": "Delete account modal",
       "kind": "dialog",
-      "text": "You leave {listOfNames} now, and are signed out everywhere."
+      "text": "You leave {workspaces} now, and are signed out everywhere."
     },
     {
       "key": "settings.deleteAccountModal.youreItsOnlyAdmin",
@@ -2743,20 +2708,6 @@
       "area": "Delete account modal",
       "kind": "description",
       "text": "You're its only admin"
-    },
-    {
-      "key": "settings.deleteAccountModal.youreTheOnlyAdminOf",
-      "page": "Settings",
-      "area": "Delete account modal",
-      "kind": "description",
-      "text": "You're the only admin of the workspace below. Make someone else an admin there, or delete the workspace, then come back."
-    },
-    {
-      "key": "settings.deleteAccountModal.youreTheOnlyAdminOfThe",
-      "page": "Settings",
-      "area": "Delete account modal",
-      "kind": "description",
-      "text": "You're the only admin of the workspaces below. Make someone else an admin in each, or delete it, then come back."
     },
     {
       "key": "settings.deleteAccountModal.yourSignInProfileSessions",
@@ -2770,14 +2721,21 @@
       "page": "Settings",
       "area": "Delete account modal",
       "kind": "description",
-      "text": "You sign in with {listOfNames}, so there is no password to type. Sign in again to show it's you."
+      "text": "You sign in with {providers}, so there is no password to type. Sign in again to show it's you."
     },
     {
-      "key": "settings.disconnectAiAppModal.losesAccessAtOnceIts",
+      "key": "settings.disconnectAiAppModal.theirAppLosesAccessAtOnce",
       "page": "Settings",
       "area": "Disconnect AI app modal",
       "kind": "dialog",
-      "text": "{whose} loses access at once; its next request is refused. What it already read cannot be taken back. It can ask to connect again, and {asked} the consent screen."
+      "text": "{ownerName}'s {clientName} loses access at once; its next request is refused. What it already read cannot be taken back. It can ask to connect again, and {ownerName} will see the consent screen."
+    },
+    {
+      "key": "settings.disconnectAiAppModal.yourAppLosesAccessAtOnce",
+      "page": "Settings",
+      "area": "Disconnect AI app modal",
+      "kind": "dialog",
+      "text": "{clientName} loses access at once; its next request is refused. What it already read cannot be taken back. It can ask to connect again, and you will see the consent screen."
     },
     {
       "key": "settings.dueForDeletionCard.keptForAnotherMonthsToast",
@@ -2839,22 +2797,8 @@
       "key": "settings.exitReasonsCard.aNoteIsAskedFor",
       "page": "Settings",
       "area": "Exit reasons card",
-      "kind": "error",
+      "kind": "toast",
       "text": "A note is asked for beside it"
-    },
-    {
-      "key": "settings.exitReasonsCard.askForANote",
-      "page": "Settings",
-      "area": "Exit reasons card",
-      "kind": "description",
-      "text": "Ask for a note"
-    },
-    {
-      "key": "settings.exitReasonsCard.asksForANote",
-      "page": "Settings",
-      "area": "Exit reasons card",
-      "kind": "description",
-      "text": "Asks for a note"
     },
     {
       "key": "settings.exitReasonsCard.candidatesGivenItKeepIt",
@@ -2867,7 +2811,7 @@
       "key": "settings.exitReasonsCard.noNoteAskedFor",
       "page": "Settings",
       "area": "Exit reasons card",
-      "kind": "error",
+      "kind": "toast",
       "text": "No note asked for"
     },
     {
@@ -2881,36 +2825,22 @@
       "key": "settings.exitReasonsCard.reasonAddedTickWhereIt",
       "page": "Settings",
       "area": "Exit reasons card",
-      "kind": "description",
+      "kind": "toast",
       "text": "Reason added. Tick where it is offered"
-    },
-    {
-      "key": "settings.exitReasonsCard.reasonsForLeavingTheProcess",
-      "page": "Settings",
-      "area": "Exit reasons card",
-      "kind": "description",
-      "text": "Reasons for leaving the process"
     },
     {
       "key": "settings.exitReasonsCard.renamedEverywhereItIsOffered",
       "page": "Settings",
       "area": "Exit reasons card",
-      "kind": "error",
+      "kind": "toast",
       "text": "Renamed everywhere it is offered"
     },
     {
       "key": "settings.exitReasonsCard.retiredCandidatesGivenItKeep",
       "page": "Settings",
       "area": "Exit reasons card",
-      "kind": "error",
+      "kind": "toast",
       "text": "Retired. Candidates given it keep it"
-    },
-    {
-      "key": "settings.exitReasonsCard.stopAskingForANote",
-      "page": "Settings",
-      "area": "Exit reasons card",
-      "kind": "description",
-      "text": "Stop asking for a note"
     },
     {
       "key": "settings.exitReasonsCard.whenSomeoneIsMovedTo",
@@ -2923,7 +2853,7 @@
       "key": "settings.integrationCard.secretReplacedAcceptedIt",
       "page": "Settings",
       "area": "Integration card",
-      "kind": "description",
+      "kind": "toast",
       "text": "Secret replaced. {short} accepted it"
     },
     {
@@ -2945,7 +2875,14 @@
       "page": "Settings",
       "area": "Integration card",
       "kind": "toast",
-      "text": "{title} uses the shared app. {reconnectsAsked}"
+      "text": "{title} uses the shared app. {accountsAskedToReconnect}"
+    },
+    {
+      "key": "settings.integrationCard.usesYourOwnAppToast",
+      "page": "Settings",
+      "area": "Integration card",
+      "kind": "toast",
+      "text": "{title} uses your own app. {short} accepted the keys"
     },
     {
       "key": "settings.integrationStatus.notConnectedYetUncavasShared",
@@ -2953,13 +2890,6 @@
       "area": "Integration status",
       "kind": "description",
       "text": "Not connected yet. Uncava's shared app isn't available here, so use your own."
-    },
-    {
-      "key": "settings.integrationStatus.ownAppVerified",
-      "page": "Settings",
-      "area": "Integration status",
-      "kind": "description",
-      "text": "Own app · Verified"
     },
     {
       "key": "settings.integrationStatus.yourOwnAppNotSaved",
@@ -2987,7 +2917,7 @@
       "page": "Settings",
       "area": "Notice versions block",
       "kind": "toast",
-      "text": "Notice {value} published — recorded in the audit log"
+      "text": "Notice {version} published — recorded in the audit log"
     },
     {
       "key": "settings.noticeVersionsBlock.noVersionPublishedYetTellings",
@@ -3007,112 +2937,119 @@
       "key": "settings.ownAppSchema.aGoogleClientIdEnds",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "A Google client ID ends in .apps.googleusercontent.com"
     },
     {
       "key": "settings.ownAppSchema.anApplicationClientIdIs",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "An application (client) ID is a GUID, as Overview shows it"
     },
     {
       "key": "settings.ownAppSchema.aSecretHasNoSpaces",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "A secret has no spaces. Check you copied the value alone"
     },
     {
       "key": "settings.ownAppSchema.enterWhenTheSecretExpires",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "Enter when the secret expires"
     },
     {
-      "key": "settings.ownAppSchema.enterYourApps",
+      "key": "settings.ownAppSchema.enterYourAppsApplicationClientId",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
-      "text": "Enter your app's {applicationClientId}"
+      "kind": "error",
+      "text": "Enter your app's application (client) ID"
+    },
+    {
+      "key": "settings.ownAppSchema.enterYourAppsClientId",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "error",
+      "text": "Enter your app's client ID"
     },
     {
       "key": "settings.ownAppSchema.enterYourAppsClientSecret",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "Enter your app's client secret"
     },
     {
       "key": "settings.ownAppSchema.enterYourDirectorysTenantId",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "Enter your directory's tenant ID"
     },
     {
       "key": "settings.ownAppSchema.entraSecretsLastMonthsAt",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "Entra secrets last 24 months at most. Check the date"
     },
     {
       "key": "settings.ownAppSchema.thatClientIdIsToo",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "That client ID is too long"
     },
     {
       "key": "settings.ownAppSchema.thatDateHasPassed",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "That date has passed"
     },
     {
       "key": "settings.ownAppSchema.thatDoesntLookLikeA",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "That doesn't look like a client ID"
     },
     {
       "key": "settings.ownAppSchema.thatDoesntLookLikeATenant",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "That doesn't look like a tenant ID or domain"
     },
     {
       "key": "settings.ownAppSchema.thatSecretIsTooLong",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "That secret is too long"
     },
     {
       "key": "settings.ownAppSchema.thatsTheSecretIdPaste",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "That's the Secret ID. Paste the Value column instead"
     },
     {
       "key": "settings.ownAppSchema.thatTenantIdIsToo",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "That tenant ID is too long"
     },
     {
       "key": "settings.ownAppSchema.useYourOwnDirectoryNot",
       "page": "Settings",
       "area": "Own app schema",
-      "kind": "description",
+      "kind": "error",
       "text": "Use your own directory, not {tenantId}"
     },
     {
@@ -3151,17 +3088,10 @@
       "text": "It won't be offered again. Nothing is deleted."
     },
     {
-      "key": "settings.pipelineStageCard.notOnTheBoard",
-      "page": "Settings",
-      "area": "Pipeline stage card",
-      "kind": "description",
-      "text": "Not on the board"
-    },
-    {
       "key": "settings.pipelineStageCard.renamedOnEveryPosition",
       "page": "Settings",
       "area": "Pipeline stage card",
-      "kind": "description",
+      "kind": "toast",
       "text": "Renamed on every position"
     },
     {
@@ -3210,7 +3140,7 @@
       "key": "settings.pipelineStatusList.backInProcessWhoeverHolds",
       "page": "Settings",
       "area": "Pipeline status list",
-      "kind": "description",
+      "kind": "toast",
       "text": "Back in process; whoever holds it returns to its stage"
     },
     {
@@ -3224,14 +3154,14 @@
       "key": "settings.pipelineStatusList.outOfProcessWhoeverHolds",
       "page": "Settings",
       "area": "Pipeline status list",
-      "kind": "description",
+      "kind": "toast",
       "text": "Out of process; whoever holds it leaves the board's columns"
     },
     {
       "key": "settings.pipelineStatusList.renamedOnEveryPosition",
       "page": "Settings",
       "area": "Pipeline status list",
-      "kind": "description",
+      "kind": "toast",
       "text": "Renamed on every position"
     },
     {
@@ -3245,7 +3175,7 @@
       "key": "settings.pipelineStatusList.statusRetiredCandidatesWhoHold",
       "page": "Settings",
       "area": "Pipeline status list",
-      "kind": "description",
+      "kind": "toast",
       "text": "Status retired; candidates who hold it keep it"
     },
     {
@@ -3287,7 +3217,7 @@
       "key": "settings.profileForm.couldNotReachUncavaCheck",
       "page": "Settings",
       "area": "Profile form",
-      "kind": "description",
+      "kind": "error",
       "text": "Could not reach Uncava. Check your connection and try again."
     },
     {
@@ -3455,7 +3385,7 @@
       "key": "settings.renewalEmailBlock.backToUncavasWording",
       "page": "Settings",
       "area": "Renewal email block",
-      "kind": "description",
+      "kind": "toast",
       "text": "Back to Uncava's wording"
     },
     {
@@ -3470,13 +3400,13 @@
       "page": "Settings",
       "area": "Renewal email block",
       "kind": "description",
-      "text": "Not a variable: {map}. Use one of those offered."
+      "text": "Not a variable: {variables}. Use one of those offered."
     },
     {
       "key": "settings.renewalEmailBlock.renewalEmailSavedRecordedIn",
       "page": "Settings",
       "area": "Renewal email block",
-      "kind": "description",
+      "kind": "toast",
       "text": "Renewal email saved — recorded in the audit log"
     },
     {
@@ -3501,18 +3431,18 @@
       "text": "Key copied"
     },
     {
-      "key": "settings.revokeApiKeyModal.anythingUsingSKey",
+      "key": "settings.revokeApiKeyModal.anythingUsingTheirKeyStops",
       "page": "Settings",
       "area": "Revoke API key modal",
       "kind": "description",
-      "text": "Anything using {ownerName}'s key"
+      "text": "Anything using {ownerName}'s key stops at once. This cannot be undone; create a new key to reconnect it."
     },
     {
-      "key": "settings.revokeApiKeyModal.anythingUsingThisKey",
+      "key": "settings.revokeApiKeyModal.anythingUsingThisKeyStops",
       "page": "Settings",
       "area": "Revoke API key modal",
       "kind": "description",
-      "text": "Anything using this key"
+      "text": "Anything using this key stops at once. This cannot be undone; create a new key to reconnect it."
     },
     {
       "key": "settings.revokeApiKeyModal.everyIntegrationUsingThisWorkspace",
@@ -3520,13 +3450,6 @@
       "area": "Revoke API key modal",
       "kind": "description",
       "text": "Every integration using this workspace key stops at once. This cannot be undone; create a new key to reconnect them."
-    },
-    {
-      "key": "settings.revokeApiKeyModal.stopsAtOnceThisCannot",
-      "page": "Settings",
-      "area": "Revoke API key modal",
-      "kind": "description",
-      "text": "{whoseUse} stops at once. This cannot be undone; create a new key to reconnect it."
     },
     {
       "key": "settings.savedOwnApp.acceptedTheseKeysChecked",
@@ -3569,6 +3492,13 @@
       "area": "Saved own app",
       "kind": "description",
       "text": "Mail, calendars and links through this app stop until a new secret is saved. Replace it below."
+    },
+    {
+      "key": "settings.savedOwnApp.refusedTheseKeysTheSecret",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "{short} refused these keys ({refusal}: the secret is wrong, or was deleted in {secretHome}). Replace it with a current one; until then mail and calendars through this app wait."
     },
     {
       "key": "settings.savedOwnApp.refusedTheseKeysToast",
@@ -3749,7 +3679,7 @@
       "key": "settings.settingsAvailabilityPage.chooseALimitFromTo",
       "page": "Settings",
       "area": "Settings availability page",
-      "kind": "description",
+      "kind": "error",
       "text": "Choose a limit from 1 to your workspace's {workspaceDailyEmailCap}."
     },
     {
@@ -3875,7 +3805,7 @@
       "key": "settings.settingsIntegrationsPage.microsoftDidNotApproveUncava",
       "page": "Settings",
       "area": "Settings integrations page",
-      "kind": "description",
+      "kind": "error",
       "text": "Microsoft did not approve Uncava for your organisation. Your IT department can try the link again."
     },
     {
@@ -3903,14 +3833,14 @@
       "key": "settings.settingsMeetingsPage.chooseALimitFromTo",
       "page": "Settings",
       "area": "Settings meetings page",
-      "kind": "description",
+      "kind": "error",
       "text": "Choose a limit from 1 to {maxDailyEmailCap}."
     },
     {
       "key": "settings.settingsMeetingsPage.chooseFromToDays",
       "page": "Settings",
       "area": "Settings meetings page",
-      "kind": "description",
+      "kind": "error",
       "text": "Choose from 0 to {maxApproachDays} days."
     },
     {
@@ -3933,13 +3863,6 @@
       "area": "Settings meetings page",
       "kind": "description",
       "text": "Your team's default working hours and sending limit. Each consultant can set their own."
-    },
-    {
-      "key": "settings.settingsNotificationsPage.automaticTasksForTheWorkspace",
-      "page": "Settings",
-      "area": "Settings notifications page",
-      "kind": "description",
-      "text": "Automatic tasks for the workspace"
     },
     {
       "key": "settings.settingsNotificationsPage.everyWeekdayAt",
@@ -4045,20 +3968,6 @@
       "area": "Settings task presets page",
       "kind": "description",
       "text": "A retired preset stays on the tasks that already use it, but is no longer offered. Changing a preset never changes a task already set from it."
-    },
-    {
-      "key": "settings.settingsTaskPresetsPage.mostTypedNotAPreset",
-      "page": "Settings",
-      "area": "Settings task presets page",
-      "kind": "description",
-      "text": "Most typed, not a preset"
-    },
-    {
-      "key": "settings.settingsTaskPresetsPage.newPresetEGCheck",
-      "page": "Settings",
-      "area": "Settings task presets page",
-      "kind": "description",
-      "text": "New preset, e.g. Check notice period"
     },
     {
       "key": "settings.settingsTaskPresetsPage.noPresetsAreOfferedAdd",
@@ -4309,21 +4218,21 @@
       "key": "settings.twoFactorChangeModal.couldNotReachUncavaCheck",
       "page": "Settings",
       "area": "Two factor change modal",
-      "kind": "description",
+      "kind": "error",
       "text": "Could not reach Uncava. Check your connection and try again."
     },
     {
       "key": "settings.weeklyHours.aWorkingDayHasTo",
       "page": "Settings",
       "area": "Weekly hours",
-      "kind": "description",
+      "kind": "error",
       "text": "A working day has to end after it starts."
     },
     {
       "key": "settings.weeklyHours.chooseAtLeastOneWorking",
       "page": "Settings",
       "area": "Weekly hours",
-      "kind": "description",
+      "kind": "error",
       "text": "Choose at least one working day."
     },
     {

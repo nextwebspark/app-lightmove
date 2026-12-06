@@ -146,7 +146,9 @@ function StageHeader({
               <span
                 title="Every status here is out of process, so the board draws no column for it"
                 className="flex-none rounded-full bg-u-raised px-2 py-0.5 font-mono text-meta font-medium text-u-text3"
-              >{settingsWording.text("pipelineStageCard.notOnTheBoard")}</span>
+              >
+                Not on the board
+              </span>
             )}{" "}
             {/* Shrinks on a phone rather than running under the ⋯. */}
             <span className="min-w-0 truncate font-mono text-meta text-u-text3 sm:shrink-0">

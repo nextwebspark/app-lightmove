@@ -207,7 +207,7 @@ export function SettingsTaskPresetsPage() {
             )}
             {editor?.presetId === null && (
               <div className={cn(live.length > 0 && "border-t border-u-border")}>
-                {editorFor(settingsWording.text("settingsTaskPresetsPage.newPresetEGCheck"))}
+                {editorFor("New preset, e.g. Check notice period")}
               </div>
             )}
           </div>
@@ -252,9 +252,7 @@ export function SettingsTaskPresetsPage() {
               aria-label="Most typed, not a preset"
               className="mt-5 rounded-u-card border border-dashed border-u-border-strong bg-u-raised px-[18px] py-4"
             >
-              <div className="text-body font-semibold text-u-text">
-                {settingsWording.text("settingsTaskPresetsPage.mostTypedNotAPreset")}
-              </div>
+              <div className="text-body font-semibold text-u-text">Most typed, not a preset</div>
               <div className="mt-0.5 font-mono text-meta text-u-text3">
                 {settingsWording.text("settingsTaskPresetsPage.titlesYourTeamTypedBy")}
               </div>

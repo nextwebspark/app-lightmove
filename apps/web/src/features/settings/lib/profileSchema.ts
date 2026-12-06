@@ -49,7 +49,9 @@ export function profileSchemaFor(savedTimezone: string | null) {
       .string()
       .trim()
       .max(40, settingsWording.text("profileSchema.thatPhoneNumberIsToo"))
-      .refine((value) => value === "" || isPhoneNumber(value), { message: settingsWording.text("profileSchema.enterAPhoneNumber") }),
+      .refine((value) => value === "" || isPhoneNumber(value), {
+        message: settingsWording.text("profileSchema.enterAPhoneNumber"),
+      }),
 
     linkedinUrl: z
       .string()

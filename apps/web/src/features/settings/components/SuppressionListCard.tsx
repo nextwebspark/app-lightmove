@@ -179,7 +179,9 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
       }),
     onSuccess: (added) => {
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.SUPPRESSIONS_KEY });
-      toast(added.length === 2 ? settingsWording.text("suppressionListCard.addedTheProfileAndTheToast") : settingsWording.text("suppressionListCard.addedToTheSuppressionListToast"));
+      toast(added.length === 2
+        ? settingsWording.text("suppressionListCard.addedTheProfileAndTheToast")
+        : settingsWording.text("suppressionListCard.addedToTheSuppressionListToast"));
       onClose();
     },
     onError: (error) => {

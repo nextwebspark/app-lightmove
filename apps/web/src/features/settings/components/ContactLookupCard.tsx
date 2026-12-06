@@ -21,7 +21,9 @@ export function ContactLookupCard() {
     mutationFn: (enabled: boolean) => contactLookupApi.updateContactLookup(enabled),
     onSuccess: (saved) => {
       queryClient.setQueryData(contactLookupApi.CONTACT_LOOKUP_CONFIG_KEY, saved);
-      toast(saved.enabled ? settingsWording.text("contactLookupCard.contactLookupTurnedOnToast") : settingsWording.text("contactLookupCard.contactLookupTurnedOffToast"));
+      toast(saved.enabled
+        ? settingsWording.text("contactLookupCard.contactLookupTurnedOnToast")
+        : settingsWording.text("contactLookupCard.contactLookupTurnedOffToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });

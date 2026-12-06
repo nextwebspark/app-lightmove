@@ -137,7 +137,11 @@ export function ProfileForm({
           />
         </Field>
 
-        <Field label="Phone" error={errors.phone?.message} hint={settingsWording.text("profileForm.shownInYourEmailSignature")}>
+        <Field
+          label="Phone"
+          error={errors.phone?.message}
+          hint={settingsWording.text("profileForm.shownInYourEmailSignature")}
+        >
           <Input
             type="tel"
             autoComplete="tel"
@@ -148,7 +152,11 @@ export function ProfileForm({
           />
         </Field>
 
-        <Field label="LinkedIn" error={errors.linkedinUrl?.message} hint={settingsWording.text("profileForm.yourOwnProfilePage")}>
+        <Field
+          label="LinkedIn"
+          error={errors.linkedinUrl?.message}
+          hint={settingsWording.text("profileForm.yourOwnProfilePage")}
+        >
           <Input
             type="url"
             placeholder="linkedin.com/in/…"

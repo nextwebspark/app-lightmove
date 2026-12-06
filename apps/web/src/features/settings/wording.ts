@@ -66,11 +66,6 @@ export const settingsWording = defineWording(
       area: "Calendar sync card",
       text: "How meetings with candidates reach their drawer.",
     },
-    "calendarSyncCard.theAppsClientIdAnd": {
-      kind: "description",
-      area: "Calendar sync card",
-      text: "the app's client ID and secret and each person's calendar refresh token are shared with Recall.ai",
-    },
     "calendarSyncCard.recallIsntAvailableForYour": {
       kind: "description",
       area: "Calendar sync card",
@@ -86,12 +81,12 @@ export const settingsWording = defineWording(
       area: "Candidate privacy card",
       text: "Save your firm's name, privacy contact and notice link to choose a mode.",
     },
-    "candidatePrivacyCard.candidatesAreToldYouHold": {
+    "candidatePrivacyCard.candidatesAreToldAndAsked": {
       kind: "description",
       area: "Candidate privacy card",
       text: "Candidates are told you hold their details, and can be asked to agree to the uses below, one at a time.",
     },
-    "candidatePrivacyCard.candidatesAreToldYouHoldTheir": {
+    "candidatePrivacyCard.candidatesAreToldNotAsked": {
       kind: "description",
       area: "Candidate privacy card",
       text: "Candidates are told you hold their details. Nobody is asked for consent.",
@@ -112,17 +107,17 @@ export const settingsWording = defineWording(
       text: "The candidate gets one email {days} days before their consent ends. 0 never asks again.",
     },
     "candidatePrivacyCard.enterAnEmailAddress": {
-      kind: "description",
+      kind: "error",
       area: "Candidate privacy card",
       text: "Enter an email address",
     },
     "candidatePrivacyCard.enterALinkStartingWith": {
-      kind: "description",
+      kind: "error",
       area: "Candidate privacy card",
       text: "Enter a link starting with https://",
     },
     "candidatePrivacyCard.enterToDays": {
-      kind: "description",
+      kind: "error",
       area: "Candidate privacy card",
       text: "Enter 0 to 90 days",
     },
@@ -221,16 +216,6 @@ export const settingsWording = defineWording(
       area: "Candidate retention card",
       text: "How long a candidate stays once nobody is working with them.",
     },
-    "candidateRetentionCard.keepCandidatesUntouchedFor": {
-      kind: "description",
-      area: "Candidate retention card",
-      text: "Keep candidates untouched for",
-    },
-    "candidateRetentionCard.afterTheirLastActivityOnce": {
-      kind: "description",
-      area: "Candidate retention card",
-      text: "after their last activity, once they're in no live position.",
-    },
     "candidateRetentionCard.inConsentModeEachCandidate": {
       kind: "description",
       area: "Candidate retention card",
@@ -242,7 +227,7 @@ export const settingsWording = defineWording(
       text: "The longest clock wins. The period above applies only while you send notices without asking for consent.",
     },
     "changePasswordForm.couldNotReachUncavaCheck": {
-      kind: "description",
+      kind: "error",
       area: "Change password form",
       text: "Could not reach Uncava. Check your connection and try again.",
     },
@@ -287,18 +272,17 @@ export const settingsWording = defineWording(
       area: "Create API key modal",
       text: "What will use it, so whoever revokes it later knows what stops.",
     },
-    "createApiKeyModal.whatItCanDo": { kind: "dialog", area: "Create API key modal", text: "What it can do" },
     "createApiKeyModal.stopsWorkingOnCreateA": {
       kind: "help",
       area: "Create API key modal",
-      text: "Stops working on {expiryDateAfter}. Create a new key before then to keep a tool connected.",
+      text: "Stops working on {expiryDate}. Create a new key before then to keep a tool connected.",
     },
-    "deleteAccountModal.youreTheOnlyAdminOf": {
+    "deleteAccountModal.onlyAdminOfOneWorkspace": {
       kind: "description",
       area: "Delete account modal",
       text: "You're the only admin of the workspace below. Make someone else an admin there, or delete the workspace, then come back.",
     },
-    "deleteAccountModal.youreTheOnlyAdminOfThe": {
+    "deleteAccountModal.onlyAdminOfSeveralWorkspaces": {
       kind: "description",
       area: "Delete account modal",
       text: "You're the only admin of the workspaces below. Make someone else an admin in each, or delete it, then come back.",
@@ -311,7 +295,7 @@ export const settingsWording = defineWording(
     "deleteAccountModal.youLeaveNowAndAre": {
       kind: "dialog",
       area: "Delete account modal",
-      text: "You leave {listOfNames} now, and are signed out everywhere.",
+      text: "You leave {workspaces} now, and are signed out everywhere.",
     },
     "deleteAccountModal.youAreSignedOutEverywhere": {
       kind: "dialog",
@@ -341,12 +325,17 @@ export const settingsWording = defineWording(
     "deleteAccountModal.youSignInWithSo": {
       kind: "description",
       area: "Delete account modal",
-      text: "You sign in with {listOfNames}, so there is no password to type. Sign in again to show it's you.",
+      text: "You sign in with {providers}, so there is no password to type. Sign in again to show it's you.",
     },
-    "disconnectAiAppModal.losesAccessAtOnceIts": {
+    "disconnectAiAppModal.yourAppLosesAccessAtOnce": {
       kind: "dialog",
       area: "Disconnect AI app modal",
-      text: "{whose} loses access at once; its next request is refused. What it already read cannot be taken back. It can ask to connect again, and {asked} the consent screen.",
+      text: "{clientName} loses access at once; its next request is refused. What it already read cannot be taken back. It can ask to connect again, and you will see the consent screen.",
+    },
+    "disconnectAiAppModal.theirAppLosesAccessAtOnce": {
+      kind: "dialog",
+      area: "Disconnect AI app modal",
+      text: "{ownerName}'s {clientName} loses access at once; its next request is refused. What it already read cannot be taken back. It can ask to connect again, and {ownerName} will see the consent screen.",
     },
     "dueForDeletionCard.keptForAnotherMonthsToast": {
       kind: "toast",
@@ -389,40 +378,28 @@ export const settingsWording = defineWording(
       text: "Scan the QR code with your authenticator app, then enter the 6-digit code it shows.",
     },
     "exitReasonsCard.reasonAddedTickWhereIt": {
-      kind: "description",
+      kind: "toast",
       area: "Exit reasons card",
       text: "Reason added. Tick where it is offered",
     },
     "exitReasonsCard.renamedEverywhereItIsOffered": {
-      kind: "error",
+      kind: "toast",
       area: "Exit reasons card",
       text: "Renamed everywhere it is offered",
-    },
-    "exitReasonsCard.reasonsForLeavingTheProcess": {
-      kind: "description",
-      area: "Exit reasons card",
-      text: "Reasons for leaving the process",
     },
     "exitReasonsCard.whenSomeoneIsMovedTo": {
       kind: "description",
       area: "Exit reasons card",
       text: "When someone is moved to a status out of process, Uncava asks why, from the reasons ticked for that status. A status with no reasons asks for none. Reasons are seen by your team only, never by a client.",
     },
-    "exitReasonsCard.asksForANote": { kind: "description", area: "Exit reasons card", text: "Asks for a note" },
-    "exitReasonsCard.noNoteAskedFor": { kind: "error", area: "Exit reasons card", text: "No note asked for" },
+    "exitReasonsCard.noNoteAskedFor": { kind: "toast", area: "Exit reasons card", text: "No note asked for" },
     "exitReasonsCard.aNoteIsAskedFor": {
-      kind: "error",
+      kind: "toast",
       area: "Exit reasons card",
       text: "A note is asked for beside it",
     },
-    "exitReasonsCard.stopAskingForANote": {
-      kind: "description",
-      area: "Exit reasons card",
-      text: "Stop asking for a note",
-    },
-    "exitReasonsCard.askForANote": { kind: "description", area: "Exit reasons card", text: "Ask for a note" },
     "exitReasonsCard.retiredCandidatesGivenItKeep": {
-      kind: "error",
+      kind: "toast",
       area: "Exit reasons card",
       text: "Retired. Candidates given it keep it",
     },
@@ -439,7 +416,7 @@ export const settingsWording = defineWording(
     "integrationCard.usesTheSharedAppToast": {
       kind: "toast",
       area: "Integration card",
-      text: "{title} uses the shared app. {reconnectsAsked}",
+      text: "{title} uses the shared app. {accountsAskedToReconnect}",
     },
     "integrationCard.titleUsesTheSharedAppToast": {
       kind: "toast",
@@ -447,9 +424,14 @@ export const settingsWording = defineWording(
       text: "{title} uses the shared app",
     },
     "integrationCard.secretReplacedAcceptedIt": {
-      kind: "description",
+      kind: "toast",
       area: "Integration card",
       text: "Secret replaced. {short} accepted it",
+    },
+    "integrationCard.usesYourOwnAppToast": {
+      kind: "toast",
+      area: "Integration card",
+      text: "{title} uses your own app. {short} accepted the keys",
     },
     "integrationCard.uncavasSharedAppIsntAvailable": {
       kind: "description",
@@ -459,7 +441,7 @@ export const settingsWording = defineWording(
     "noticeVersionsBlock.noticePublishedRecordedInTheToast": {
       kind: "toast",
       area: "Notice versions block",
-      text: "Notice {value} published — recorded in the audit log",
+      text: "Notice {version} published — recorded in the audit log",
     },
     "noticeVersionsBlock.noVersionPublishedYetTellings": {
       kind: "empty-state",
@@ -502,9 +484,8 @@ export const settingsWording = defineWording(
       area: "Pipeline retire dialog",
       text: "It won't be offered again. Nothing is deleted.",
     },
-    "pipelineStageCard.notOnTheBoard": { kind: "description", area: "Pipeline stage card", text: "Not on the board" },
     "pipelineStageCard.renamedOnEveryPosition": {
-      kind: "description",
+      kind: "toast",
       area: "Pipeline stage card",
       text: "Renamed on every position",
     },
@@ -515,22 +496,22 @@ export const settingsWording = defineWording(
       text: "No statuses yet. The first one you add becomes the default.",
     },
     "pipelineStatusList.statusRetiredCandidatesWhoHold": {
-      kind: "description",
+      kind: "toast",
       area: "Pipeline status list",
       text: "Status retired; candidates who hold it keep it",
     },
     "pipelineStatusList.outOfProcessWhoeverHolds": {
-      kind: "description",
+      kind: "toast",
       area: "Pipeline status list",
       text: "Out of process; whoever holds it leaves the board's columns",
     },
     "pipelineStatusList.backInProcessWhoeverHolds": {
-      kind: "description",
+      kind: "toast",
       area: "Pipeline status list",
       text: "Back in process; whoever holds it returns to its stage",
     },
     "pipelineStatusList.renamedOnEveryPosition": {
-      kind: "description",
+      kind: "toast",
       area: "Pipeline status list",
       text: "Renamed on every position",
     },
@@ -560,7 +541,7 @@ export const settingsWording = defineWording(
       text: "They move out of process on every position, and any live sequence stops before its next email. Nothing is deleted, and you can bring the status back into the process at any time.",
     },
     "profileForm.couldNotReachUncavaCheck": {
-      kind: "description",
+      kind: "error",
       area: "Profile form",
       text: "Could not reach Uncava. Check your connection and try again.",
     },
@@ -612,19 +593,19 @@ export const settingsWording = defineWording(
       text: "If you lose your phone, sign in with one of these instead of a code. Each works once.",
     },
     "renewalEmailBlock.renewalEmailSavedRecordedIn": {
-      kind: "description",
+      kind: "toast",
       area: "Renewal email block",
       text: "Renewal email saved — recorded in the audit log",
     },
     "renewalEmailBlock.backToUncavasWording": {
-      kind: "description",
+      kind: "toast",
       area: "Renewal email block",
       text: "Back to Uncava's wording",
     },
     "renewalEmailBlock.notAVariableUseOne": {
       kind: "description",
       area: "Renewal email block",
-      text: "Not a variable: {map}. Use one of those offered.",
+      text: "Not a variable: {variables}. Use one of those offered.",
     },
     "renewalEmailBlock.fromViaUncava": {
       kind: "description",
@@ -652,20 +633,15 @@ export const settingsWording = defineWording(
       area: "Revoke API key modal",
       text: "Every integration using this workspace key stops at once. This cannot be undone; create a new key to reconnect them.",
     },
-    "revokeApiKeyModal.stopsAtOnceThisCannot": {
+    "revokeApiKeyModal.anythingUsingThisKeyStops": {
       kind: "description",
       area: "Revoke API key modal",
-      text: "{whoseUse} stops at once. This cannot be undone; create a new key to reconnect it.",
+      text: "Anything using this key stops at once. This cannot be undone; create a new key to reconnect it.",
     },
-    "revokeApiKeyModal.anythingUsingThisKey": {
+    "revokeApiKeyModal.anythingUsingTheirKeyStops": {
       kind: "description",
       area: "Revoke API key modal",
-      text: "Anything using this key",
-    },
-    "revokeApiKeyModal.anythingUsingSKey": {
-      kind: "description",
-      area: "Revoke API key modal",
-      text: "Anything using {ownerName}'s key",
+      text: "Anything using {ownerName}'s key stops at once. This cannot be undone; create a new key to reconnect it.",
     },
     "savedOwnApp.replacingItKeepsWorkingUntil": {
       kind: "description",
@@ -714,6 +690,11 @@ export const settingsWording = defineWording(
       kind: "description",
       area: "Saved own app",
       text: "Checking these keys with {short}…",
+    },
+    "savedOwnApp.refusedTheseKeysTheSecret": {
+      kind: "description",
+      area: "Saved own app",
+      text: "{short} refused these keys ({refusal}: the secret is wrong, or was deleted in {secretHome}). Replace it with a current one; until then mail and calendars through this app wait.",
     },
     "savedOwnApp.acceptedTheseKeysChecked": {
       kind: "description",
@@ -876,7 +857,7 @@ export const settingsWording = defineWording(
       text: "Your current recovery codes will stop working, including any you have left.",
     },
     "twoFactorChangeModal.couldNotReachUncavaCheck": {
-      kind: "description",
+      kind: "error",
       area: "Two factor change modal",
       text: "Could not reach Uncava. Check your connection and try again.",
     },
@@ -1010,23 +991,12 @@ export const settingsWording = defineWording(
       area: "Data retention",
       text: "Candidates untouched for {savedMonths} months and in no live position appear here for you to review. Nothing is deleted until you say so.",
     },
-    "dataRetention.retentionTurnedOff": { kind: "description", area: "Data retention", text: "Retention turned off" },
+    "dataRetention.retentionTurnedOff": { kind: "toast", area: "Data retention", text: "Retention turned off" },
     "dataRetention.candidatesAreNowKeptFor": {
-      kind: "description",
+      kind: "toast",
       area: "Data retention",
       text: "Candidates are now kept for {months} months untouched",
     },
-    "dataRetention.deleteCandidatePermanently": {
-      kind: "description",
-      area: "Data retention",
-      text: "Delete 1 candidate permanently?",
-    },
-    "dataRetention.deleteCandidatesPermanently": {
-      kind: "description",
-      area: "Data retention",
-      text: "Delete {count} candidates permanently?",
-    },
-    "dataRetention.addedByAnAdmin": { kind: "description", area: "Data retention", text: "Added by an admin" },
     "dataRetention.thisEntryCameFromA": {
       kind: "description",
       area: "Data retention",
@@ -1038,7 +1008,7 @@ export const settingsWording = defineWording(
       text: "Anyone can then add this person again — from the browser plugin, an import or by hand.",
     },
     "dataRetention.pasteALinkedinProfileLink": {
-      kind: "description",
+      kind: "error",
       area: "Data retention",
       text: "Paste a LinkedIn profile link, such as linkedin.com/in/name",
     },
@@ -1052,80 +1022,80 @@ export const settingsWording = defineWording(
       area: "Integration status",
       text: "Not connected yet. Uncava's shared app isn't available here, so use your own.",
     },
-    "integrationStatus.ownAppVerified": { kind: "description", area: "Integration status", text: "Own app · Verified" },
-    "ownAppSchema.enterYourApps": {
-      kind: "description",
+    "ownAppSchema.enterYourAppsApplicationClientId": {
+      kind: "error",
       area: "Own app schema",
-      text: "Enter your app's {applicationClientId}",
+      text: "Enter your app's application (client) ID",
     },
+    "ownAppSchema.enterYourAppsClientId": { kind: "error", area: "Own app schema", text: "Enter your app's client ID" },
     "ownAppSchema.thatClientIdIsToo": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "That client ID is too long",
     },
     "ownAppSchema.thatDoesntLookLikeA": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "That doesn't look like a client ID",
     },
     "ownAppSchema.aGoogleClientIdEnds": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "A Google client ID ends in .apps.googleusercontent.com",
     },
     "ownAppSchema.anApplicationClientIdIs": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "An application (client) ID is a GUID, as Overview shows it",
     },
     "ownAppSchema.enterYourDirectorysTenantId": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "Enter your directory's tenant ID",
     },
     "ownAppSchema.useYourOwnDirectoryNot": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "Use your own directory, not {tenantId}",
     },
     "ownAppSchema.thatTenantIdIsToo": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "That tenant ID is too long",
     },
     "ownAppSchema.thatDoesntLookLikeATenant": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "That doesn't look like a tenant ID or domain",
     },
     "ownAppSchema.enterYourAppsClientSecret": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "Enter your app's client secret",
     },
     "ownAppSchema.thatSecretIsTooLong": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "That secret is too long",
     },
     "ownAppSchema.aSecretHasNoSpaces": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "A secret has no spaces. Check you copied the value alone",
     },
     "ownAppSchema.thatsTheSecretIdPaste": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "That's the Secret ID. Paste the Value column instead",
     },
     "ownAppSchema.enterWhenTheSecretExpires": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "Enter when the secret expires",
     },
-    "ownAppSchema.thatDateHasPassed": { kind: "description", area: "Own app schema", text: "That date has passed" },
+    "ownAppSchema.thatDateHasPassed": { kind: "error", area: "Own app schema", text: "That date has passed" },
     "ownAppSchema.entraSecretsLastMonthsAt": {
-      kind: "description",
+      kind: "error",
       area: "Own app schema",
       text: "Entra secrets last 24 months at most. Check the date",
     },
@@ -1165,12 +1135,12 @@ export const settingsWording = defineWording(
       text: "Enter your LinkedIn profile address, like linkedin.com/in/your-name",
     },
     "weeklyHours.chooseAtLeastOneWorking": {
-      kind: "description",
+      kind: "error",
       area: "Weekly hours",
       text: "Choose at least one working day.",
     },
     "weeklyHours.aWorkingDayHasTo": {
-      kind: "description",
+      kind: "error",
       area: "Weekly hours",
       text: "A working day has to end after it starts.",
     },
@@ -1281,7 +1251,7 @@ export const settingsWording = defineWording(
       text: "When your booking link offers times, and how much you send a day",
     },
     "settingsAvailabilityPage.chooseALimitFromTo": {
-      kind: "description",
+      kind: "error",
       area: "Settings availability page",
       text: "Choose a limit from 1 to your workspace's {workspaceDailyEmailCap}.",
     },
@@ -1371,7 +1341,7 @@ export const settingsWording = defineWording(
       text: "Uncava is approved for your organisation",
     },
     "settingsIntegrationsPage.microsoftDidNotApproveUncava": {
-      kind: "description",
+      kind: "error",
       area: "Settings integrations page",
       text: "Microsoft did not approve Uncava for your organisation. Your IT department can try the link again.",
     },
@@ -1381,12 +1351,12 @@ export const settingsWording = defineWording(
       text: "Your team's default working hours and sending limit. Each consultant can set their own.",
     },
     "settingsMeetingsPage.chooseALimitFromTo": {
-      kind: "description",
+      kind: "error",
       area: "Settings meetings page",
       text: "Choose a limit from 1 to {maxDailyEmailCap}.",
     },
     "settingsMeetingsPage.chooseFromToDays": {
-      kind: "description",
+      kind: "error",
       area: "Settings meetings page",
       text: "Choose from 0 to {maxApproachDays} days.",
     },
@@ -1425,11 +1395,6 @@ export const settingsWording = defineWording(
       kind: "toast",
       area: "Settings notifications page",
       text: "Saved for the whole workspace",
-    },
-    "settingsNotificationsPage.automaticTasksForTheWorkspace": {
-      kind: "description",
-      area: "Settings notifications page",
-      text: "Automatic tasks for the workspace",
     },
     "settingsNotificationsPage.whenOutreachNeedsAPerson": {
       kind: "description",
@@ -1507,20 +1472,10 @@ export const settingsWording = defineWording(
       area: "Settings task presets page",
       text: "No presets are offered. Add one, or restore a retired one.",
     },
-    "settingsTaskPresetsPage.newPresetEGCheck": {
-      kind: "description",
-      area: "Settings task presets page",
-      text: "New preset, e.g. Check notice period",
-    },
     "settingsTaskPresetsPage.aRetiredPresetStaysOn": {
       kind: "description",
       area: "Settings task presets page",
       text: "A retired preset stays on the tasks that already use it, but is no longer offered. Changing a preset never changes a task already set from it.",
-    },
-    "settingsTaskPresetsPage.mostTypedNotAPreset": {
-      kind: "description",
-      area: "Settings task presets page",
-      text: "Most typed, not a preset",
     },
     "settingsTaskPresetsPage.titlesYourTeamTypedBy": {
       kind: "description",

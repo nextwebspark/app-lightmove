@@ -72,8 +72,8 @@ function HandOverFirst({ preview, onClose }: { preview: AccountDeletionPreview; 
 
   const onlyAdminLine =
     preview.soleAdminOf.length === 1
-      ? settingsWording.text("deleteAccountModal.youreTheOnlyAdminOf")
-      : settingsWording.text("deleteAccountModal.youreTheOnlyAdminOfThe");
+      ? settingsWording.text("deleteAccountModal.onlyAdminOfOneWorkspace")
+      : settingsWording.text("deleteAccountModal.onlyAdminOfSeveralWorkspaces");
 
   return (
     <Modal
@@ -238,7 +238,7 @@ function ConfirmDeletion({
         <li>
           {preview.workspaces.length > 0
             ? settingsWording.text("deleteAccountModal.youLeaveNowAndAre", {
-              listOfNames: listOfNames(preview.workspaces.map((workspace) => workspace.name)),
+              workspaces: listOfNames(preview.workspaces.map((workspace) => workspace.name)),
             })
             : settingsWording.text("deleteAccountModal.youAreSignedOutEverywhere")}
         </li>
@@ -390,7 +390,7 @@ function SignInAgain({
         <>
           <p className="text-note text-u-text2">
             {settingsWording.text("deleteAccountModal.youSignInWithSo", {
-              listOfNames: listOfNames(preview.signInProviders.map(providerLabel), "or"),
+              providers: listOfNames(preview.signInProviders.map(providerLabel), "or"),
             })}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">

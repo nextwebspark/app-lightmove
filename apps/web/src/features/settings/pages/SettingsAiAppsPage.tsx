@@ -85,7 +85,9 @@ export function SettingsAiAppsPage() {
             <Icon d={ICONS.sparkle} size={18} />
           </span>
           <div className="text-[14px] font-semibold">
-            {all ? settingsWording.text("settingsAiAppsPage.noAiAppsConnected") : settingsWording.text("settingsAiAppsPage.youHaventConnectedAnAi")}
+            {all
+              ? settingsWording.text("settingsAiAppsPage.noAiAppsConnected")
+              : settingsWording.text("settingsAiAppsPage.youHaventConnectedAnAi")}
           </div>
           <div className="mx-auto mt-1.5 max-w-[440px] font-mono text-[12px]/[1.55] text-u-text3">
             {all || !isAdmin

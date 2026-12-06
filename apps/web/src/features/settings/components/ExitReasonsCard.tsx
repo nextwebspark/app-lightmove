@@ -75,7 +75,11 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
     const label = draft.trim();
     if (!label) return;
     update.mutate(
-      { id: reason.id, change: { label }, message: settingsWording.text("exitReasonsCard.renamedEverywhereItIsOffered") },
+      {
+        id: reason.id,
+        change: { label },
+        message: settingsWording.text("exitReasonsCard.renamedEverywhereItIsOffered"),
+      },
       { onSuccess: () => setRenamingId(null) },
     );
   };
@@ -96,9 +100,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
       className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-body font-semibold text-u-text">
-          {settingsWording.text("exitReasonsCard.reasonsForLeavingTheProcess")}
-        </span>
+        <span className="text-body font-semibold text-u-text">Reasons for leaving the process</span>
         {!isAdmin && (
           <span className="rounded bg-u-surface px-1.5 py-px font-mono text-meta font-medium text-u-text3">Admin</span>
         )}
@@ -133,7 +135,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                 )}
                 {reason.requiresNote && (
                   <span className="flex-none rounded bg-u-accent-tint px-1.5 py-px font-mono text-meta font-medium text-u-accent">
-                    {settingsWording.text("exitReasonsCard.asksForANote")}
+                    Asks for a note
                   </span>
                 )}
                 <span
@@ -176,11 +178,13 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                               update.mutate({
                                 id: reason.id,
                                 change: { requiresNote: !reason.requiresNote },
-                                message: reason.requiresNote ? settingsWording.text("exitReasonsCard.noNoteAskedFor") : settingsWording.text("exitReasonsCard.aNoteIsAskedFor"),
+                                message: reason.requiresNote
+                                  ? settingsWording.text("exitReasonsCard.noNoteAskedFor")
+                                  : settingsWording.text("exitReasonsCard.aNoteIsAskedFor"),
                               });
                             }}
                           >
-                            {reason.requiresNote ? settingsWording.text("exitReasonsCard.stopAskingForANote") : settingsWording.text("exitReasonsCard.askForANote")}
+                            {reason.requiresNote ? "Stop asking for a note" : "Ask for a note"}
                           </MenuItem>
                           <MenuSeparator />
                           <MenuItem

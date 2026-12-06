@@ -22,7 +22,9 @@ export function CalendarSyncCard({ calendarSync, recallOffered }: { calendarSync
     mutationFn: (next: CalendarSync) => workspaceApi.changeCalendarSync(next),
     onSuccess: (saved) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, saved);
-      toast(saved.calendarSync === "RECALL" ? settingsWording.text("calendarSyncCard.calendarsSyncThroughRecallToast") : settingsWording.text("calendarSyncCard.calendarsAreReadDirectlyToast"));
+      toast(saved.calendarSync === "RECALL"
+        ? settingsWording.text("calendarSyncCard.calendarsSyncThroughRecallToast")
+        : settingsWording.text("calendarSyncCard.calendarsAreReadDirectlyToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -47,7 +49,7 @@ export function CalendarSyncCard({ calendarSync, recallOffered }: { calendarSync
           <>
             Calendar changes arrive as they happen, through Recall.ai. To do that,{" "}
             <strong className="font-semibold text-u-text">
-              {settingsWording.text("calendarSyncCard.theAppsClientIdAnd")}
+              the app's client ID and secret and each person's calendar refresh token are shared with Recall.ai
             </strong>
             . Choose Direct to keep them here.
           </>

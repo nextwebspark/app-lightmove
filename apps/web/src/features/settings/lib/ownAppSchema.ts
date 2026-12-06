@@ -51,9 +51,12 @@ export function replaceSecretSchema({ provider, today }: OwnAppRules) {
 
 function checkClientId(provider: IntegrationProvider, clientId: string, refuse: Refuse) {
   if (!clientId) {
-    refuse("clientId", settingsWording.text("ownAppSchema.enterYourApps", {
-      applicationClientId: provider === "MICROSOFT" ? "application (client) ID" : "client ID",
-    }));
+    refuse(
+      "clientId",
+      provider === "MICROSOFT"
+        ? settingsWording.text("ownAppSchema.enterYourAppsApplicationClientId")
+        : settingsWording.text("ownAppSchema.enterYourAppsClientId"),
+    );
   } else if (clientId.length > 255) {
     refuse("clientId", settingsWording.text("ownAppSchema.thatClientIdIsToo"));
   } else if (!CLIENT_ID_CHARACTERS.test(clientId)) {

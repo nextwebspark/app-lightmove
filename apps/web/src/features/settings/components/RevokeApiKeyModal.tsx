@@ -18,7 +18,9 @@ export function RevokeApiKeyModal({
   const whatStops =
     apiKey.kind === "SERVICE"
       ? settingsWording.text("revokeApiKeyModal.everyIntegrationUsingThisWorkspace")
-      : settingsWording.text("revokeApiKeyModal.stopsAtOnceThisCannot", { whoseUse: whoseUse(apiKey, ownKey) });
+      : ownKey || !apiKey.ownerName
+        ? settingsWording.text("revokeApiKeyModal.anythingUsingThisKeyStops")
+        : settingsWording.text("revokeApiKeyModal.anythingUsingTheirKeyStops", { ownerName: apiKey.ownerName });
 
   return (
     <Modal
@@ -43,9 +45,4 @@ export function RevokeApiKeyModal({
       <p className="text-[13px] text-u-text2">{whatStops}</p>
     </Modal>
   );
-}
-
-function whoseUse(apiKey: ApiKey, ownKey: boolean): string {
-  if (ownKey || !apiKey.ownerName) return settingsWording.text("revokeApiKeyModal.anythingUsingThisKey");
-  return settingsWording.text("revokeApiKeyModal.anythingUsingSKey", { ownerName: apiKey.ownerName });
 }

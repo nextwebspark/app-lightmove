@@ -42,9 +42,11 @@ export function dueEmptyBody(savedMonths: number | null): string {
 }
 
 export function savedToast(months: number | null): string {
-  return months === null ? settingsWording.text("dataRetention.retentionTurnedOff") : settingsWording.text("dataRetention.candidatesAreNowKeptFor", {
-    months,
-  });
+  return months === null
+    ? settingsWording.text("dataRetention.retentionTurnedOff")
+    : settingsWording.text("dataRetention.candidatesAreNowKeptFor", {
+      months,
+    });
 }
 
 export function peopleCount(count: number): string {
@@ -58,9 +60,7 @@ export function namesSentence(names: readonly string[]): string {
 }
 
 export function deleteTitle(count: number): string {
-  return count === 1 ? settingsWording.text("dataRetention.deleteCandidatePermanently") : settingsWording.text("dataRetention.deleteCandidatesPermanently", {
-    count,
-  });
+  return count === 1 ? "Delete 1 candidate permanently?" : `Delete ${count} candidates permanently?`;
 }
 
 /** What a delete did, including who it left for the next review and why. */
@@ -123,7 +123,7 @@ export function suppressionReasonLabel(reason: SuppressionReason): string {
     case "objected":
       return "Objected";
     case "manual":
-      return settingsWording.text("dataRetention.addedByAnAdmin");
+      return "Added by an admin";
   }
 }
 

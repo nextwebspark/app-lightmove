@@ -59,7 +59,9 @@ export function SettingsProfilePage() {
     try {
       await authApi.removeAvatar();
     } catch {
-      toast.error(settingsWording.text("settingsProfilePage.couldNotRemoveYourPhotoToast"), { retry: () => void handleRemovePhoto() });
+      toast.error(settingsWording.text("settingsProfilePage.couldNotRemoveYourPhotoToast"), {
+        retry: () => void handleRemovePhoto(),
+      });
       return;
     }
     afterPhotoChange("Profile photo removed");

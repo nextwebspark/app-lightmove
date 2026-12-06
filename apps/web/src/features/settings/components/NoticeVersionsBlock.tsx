@@ -35,7 +35,7 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       setPublishing(false);
       setVersion("");
       toast.success(settingsWording.text("noticeVersionsBlock.noticePublishedRecordedInTheToast", {
-        value: next.versions[0]?.version ?? "",
+        version: next.versions[0]?.version ?? "",
       }));
     },
     onError: (failure) =>

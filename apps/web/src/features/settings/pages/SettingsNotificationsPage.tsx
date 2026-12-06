@@ -80,7 +80,10 @@ export function SettingsNotificationsPage() {
 
   return (
     <>
-      <PageHeader title="Notifications" subtitle={settingsWording.text("settingsNotificationsPage.whatReachesYouAndWhere")} />
+      <PageHeader
+        title="Notifications"
+        subtitle={settingsWording.text("settingsNotificationsPage.whatReachesYouAndWhere")}
+      />
 
       {preferences.isError ? (
         <p className="text-note text-u-text3">{messageFor(preferences.error)}</p>
@@ -199,9 +202,7 @@ function AutomaticTasksCard() {
   return (
     <section aria-label="Automatic tasks for the workspace" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-body font-semibold text-u-text">
-          {settingsWording.text("settingsNotificationsPage.automaticTasksForTheWorkspace")}
-        </span>
+        <span className="text-body font-semibold text-u-text">Automatic tasks for the workspace</span>
         <span className="rounded bg-u-surface px-1.5 py-px font-mono text-meta font-medium text-u-text3">Admin</span>
       </div>
       <div className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">

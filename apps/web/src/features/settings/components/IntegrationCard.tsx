@@ -92,7 +92,7 @@ export function IntegrationCard({
         connections > 0
           ? settingsWording.text("integrationCard.usesTheSharedAppToast", {
             title: copy.title,
-            reconnectsAsked: reconnectsAsked(integration.provider, connections),
+            accountsAskedToReconnect: reconnectsAsked(integration.provider, connections),
           })
           : settingsWording.text("integrationCard.titleUsesTheSharedAppToast", { title: copy.title }),
       );
@@ -125,7 +125,7 @@ export function IntegrationCard({
         tenantId: values.tenantId || undefined,
         secretExpiresOn: integration.provider === "MICROSOFT" ? values.secretExpiresOn : null,
       },
-      `${copy.title} uses your own app. ${copy.short} accepted the keys`,
+      settingsWording.text("integrationCard.usesYourOwnAppToast", { title: copy.title, short: copy.short }),
     );
     setSettingUp(false);
   };

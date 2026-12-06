@@ -150,7 +150,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
               {unknown.length > 0 && (
                 <p role="alert" className="mt-2 font-mono text-meta text-u-offlimits">
                   {settingsWording.text("renewalEmailBlock.notAVariableUseOne", {
-                    map: unknown.map((name) => `{{${name}}}`).join(", "),
+                    variables: unknown.map((name) => `{{${name}}}`).join(", "),
                   })}
                 </p>
               )}

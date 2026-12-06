@@ -33,7 +33,7 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
         {settingsWording.text("candidateRetentionCard.howLongACandidateStays")}
       </p>
       <label className="mt-3.5 flex flex-wrap items-center gap-2.5 text-note text-u-text2">
-        <span>{settingsWording.text("candidateRetentionCard.keepCandidatesUntouchedFor")}</span>
+        <span>Keep candidates untouched for</span>
         <Select
           aria-label="Retention period"
           density="compact"
@@ -48,7 +48,7 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
           ))}
           <option value={NEVER}>{periodLabel(null)}</option>
         </Select>
-        <span>{settingsWording.text("candidateRetentionCard.afterTheirLastActivityOnce")}</span>
+        <span>after their last activity, once they're in no live position.</span>
       </label>
       {saved.consentClocks && (
         <div

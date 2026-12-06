@@ -15,8 +15,6 @@ export function DisconnectAiAppModal({
   onConfirm: () => void;
   onClose: () => void;
 }) {
-  const whose = ownGrant ? grant.clientName : `${grant.ownerName}'s ${grant.clientName}`;
-  const asked = ownGrant ? "you will see" : `${grant.ownerName} will see`;
   return (
     <Modal
       open
@@ -38,10 +36,12 @@ export function DisconnectAiAppModal({
       }
     >
       <p className="text-[13px] text-u-text2">
-        {settingsWording.text("disconnectAiAppModal.losesAccessAtOnceIts", {
-          whose: whose ?? "",
-          asked: asked ?? "",
-        })}
+        {ownGrant
+          ? settingsWording.text("disconnectAiAppModal.yourAppLosesAccessAtOnce", { clientName: grant.clientName })
+          : settingsWording.text("disconnectAiAppModal.theirAppLosesAccessAtOnce", {
+            ownerName: grant.ownerName,
+            clientName: grant.clientName,
+          })}
       </p>
     </Modal>
   );

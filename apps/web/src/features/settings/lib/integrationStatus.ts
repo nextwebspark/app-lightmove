@@ -22,7 +22,10 @@ export function integrationStatus(
   { openedOwn = false }: { openedOwn?: boolean } = {},
 ): IntegrationStatus {
   if (integration.mode === "SHARED") {
-    if (openedOwn) return { pill: "Not saved yet", tone: "neutral", summary: settingsWording.text("integrationStatus.yourOwnAppNotSaved") };
+    if (openedOwn) {
+      const summary = settingsWording.text("integrationStatus.yourOwnAppNotSaved");
+      return { pill: "Not saved yet", tone: "neutral", summary };
+    }
     return integration.sharedOffered
       ? { pill: "Shared app", tone: "neutral", summary: "Uncava's shared app" }
       : {
@@ -40,7 +43,7 @@ export function integrationStatus(
     return { pill: daysLeft === 0 ? "Expires today" : `Expires in ${dayCount(daysLeft)}`, tone: "warning", summary };
   }
   return integration.keysCheckedAt
-    ? { pill: settingsWording.text("integrationStatus.ownAppVerified"), tone: "ok", summary }
+    ? { pill: "Own app · Verified", tone: "ok", summary }
     : { pill: "Own app", tone: "neutral", summary };
 }
 

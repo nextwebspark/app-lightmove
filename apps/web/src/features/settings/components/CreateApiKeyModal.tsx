@@ -106,9 +106,7 @@ export function CreateApiKeyModal({
         )}
 
         <div className="mb-4">
-          <span className="type-micro-label mb-1.5 block font-mono text-u-text3">
-            {settingsWording.text("createApiKeyModal.whatItCanDo")}
-          </span>
+          <span className="type-micro-label mb-1.5 block font-mono text-u-text3">What it can do</span>
           <div className="divide-y divide-u-border rounded-lg border border-u-border bg-u-raised">
             {API_KEY_SCOPES.map((choice) => (
               <ScopeCheckRow
@@ -124,7 +122,7 @@ export function CreateApiKeyModal({
         <Field
           label="Expires"
           hint={settingsWording.text("createApiKeyModal.stopsWorkingOnCreateA", {
-            expiryDateAfter: expiryDateAfter(expiresInDays),
+            expiryDate: expiryDateAfter(expiresInDays),
           })}
         >
           <Select value={expiresInDays} onChange={(event) => setExpiresInDays(Number(event.target.value))}>

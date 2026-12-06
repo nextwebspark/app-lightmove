@@ -13,7 +13,9 @@ export function RecoveryCodesModal({ codes, onDone }: { codes: string[]; onDone:
   const asText = codes.join("\n");
 
   const handleCopy = async () => {
-    toast((await copyText(asText)) ? settingsWording.text("recoveryCodesModal.recoveryCodesCopiedToast") : settingsWording.text("recoveryCodesModal.couldntCopySelectThemAndToast"));
+    toast((await copyText(asText))
+      ? settingsWording.text("recoveryCodesModal.recoveryCodesCopiedToast")
+      : settingsWording.text("recoveryCodesModal.couldntCopySelectThemAndToast"));
   };
 
   const handleDownload = () =>

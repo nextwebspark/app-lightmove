@@ -100,9 +100,11 @@ export function DueForDeletionCard({ savedMonths }: { savedMonths: number | null
         {hasRows && (
           <div className="flex flex-none items-center gap-2">
             <span className="font-mono text-meta text-u-text3">
-              {chosen.length === 0 ? settingsWording.text("dueForDeletionCard.selectPeopleToActOn") : settingsWording.text("dueForDeletionCard.selected", {
-                chosenCount: chosen.length,
-              })}
+              {chosen.length === 0
+                ? settingsWording.text("dueForDeletionCard.selectPeopleToActOn")
+                : settingsWording.text("dueForDeletionCard.selected", {
+                  chosenCount: chosen.length,
+                })}
             </span>
             <Button
               variant="secondary"

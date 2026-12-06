@@ -263,7 +263,11 @@ function KeysCheck({ integration, copy }: { integration: WorkspaceIntegration; c
         {verify.isPending
           ? settingsWording.text("savedOwnApp.checkingTheseKeysWith", { short: copy.short })
           : refusedWith
-            ? `${copy.short} refused these keys (${refusedWith}: the secret is wrong, or was deleted in ${copy.secretHome}). Replace it with a current one; until then mail and calendars through this app wait.`
+            ? settingsWording.text("savedOwnApp.refusedTheseKeysTheSecret", {
+              short: copy.short,
+              refusal: refusedWith,
+              secretHome: copy.secretHome,
+            })
             : checkedAt
               ? settingsWording.text("savedOwnApp.acceptedTheseKeysChecked", {
                 short: copy.short,

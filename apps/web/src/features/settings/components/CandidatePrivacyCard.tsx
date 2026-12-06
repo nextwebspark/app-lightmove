@@ -66,8 +66,8 @@ function modeHintOf(locked: boolean, required: boolean, mode: CandidatePrivacyMo
   if (required) return settingsWording.text("candidatePrivacyCard.yourJurisdictionAsksForConsent");
   if (locked) return settingsWording.text("candidatePrivacyCard.saveYourFirmsNamePrivacy");
   return mode === "consent"
-    ? settingsWording.text("candidatePrivacyCard.candidatesAreToldYouHold")
-    : settingsWording.text("candidatePrivacyCard.candidatesAreToldYouHoldTheir");
+    ? settingsWording.text("candidatePrivacyCard.candidatesAreToldAndAsked")
+    : settingsWording.text("candidatePrivacyCard.candidatesAreToldNotAsked");
 }
 
 function renewalHintOf(days: number): string {
@@ -218,7 +218,11 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             onChange={(event) => set("controllerName", event.target.value)}
           />
         </Field>
-        <Field label="Privacy contact email" error={errors.privacyContactEmail} hint={settingsWording.text("candidatePrivacyCard.repliesToAPrivacyNotice")}>
+        <Field
+          label="Privacy contact email"
+          error={errors.privacyContactEmail}
+          hint={settingsWording.text("candidatePrivacyCard.repliesToAPrivacyNotice")}
+        >
           <Input
             type="email"
             value={draft.privacyContactEmail}

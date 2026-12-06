@@ -150,8 +150,10 @@ function StatusRow({
     rename,
   );
   const renameFormId = `rename-status-${status.id}`;
-  const retire = () => change({ retired: true }, settingsWording.text("pipelineStatusList.statusRetiredCandidatesWhoHold"));
-  const markOut = () => change({ outOfProcess: true }, settingsWording.text("pipelineStatusList.outOfProcessWhoeverHolds"));
+  const retire = () =>
+    change({ retired: true }, settingsWording.text("pipelineStatusList.statusRetiredCandidatesWhoHold"));
+  const markOut = () =>
+    change({ outOfProcess: true }, settingsWording.text("pipelineStatusList.outOfProcessWhoeverHolds"));
 
   const handleOutOfProcess = async (out: boolean) => {
     if (!out) {
@@ -271,7 +273,9 @@ function StatusRow({
                     ) : (
                       <MenuItem
                         icon={ICONS.ban}
-                        note={isDefault ? settingsWording.text("pipelineStatusList.theDefaultStaysInProcess") : settingsWording.text("pipelineStatusList.whoeverHoldsItMovesOut")}
+                        note={isDefault
+                          ? settingsWording.text("pipelineStatusList.theDefaultStaysInProcess")
+                          : settingsWording.text("pipelineStatusList.whoeverHoldsItMovesOut")}
                         disabled={isDefault || isPending || checking}
                         onSelect={choose(() => void handleOutOfProcess(true))}
                       >

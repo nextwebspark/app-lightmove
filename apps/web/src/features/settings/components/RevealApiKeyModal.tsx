@@ -8,7 +8,9 @@ export function RevealApiKeyModal({ name, secret, onDone }: { name: string; secr
   const toast = useToast();
 
   const handleCopy = async () => {
-    toast((await copyText(secret)) ? settingsWording.text("revealApiKeyModal.keyCopiedToast") : settingsWording.text("revealApiKeyModal.couldntCopySelectItAndToast"));
+    toast((await copyText(secret))
+      ? settingsWording.text("revealApiKeyModal.keyCopiedToast")
+      : settingsWording.text("revealApiKeyModal.couldntCopySelectItAndToast"));
   };
 
   return (
