@@ -13,6 +13,7 @@ import { CountryField } from "../../../components/ui/CountryField";
 import { FacetCombobox } from "../../../components/ui/FacetCombobox";
 import type { FacetCount, FacetOption } from "../../strategy/api/types";
 import type { CaptureCompanyPayload, EditCompanyPayload, TriageCompany } from "../api/types";
+import { companiesWording } from "../wording";
 
 /**
  * Only the name is required, matching the server. The plugin reads whatever a page publishes and a
@@ -220,7 +221,7 @@ export function CompanyFactsForm({
         {isCapture && (
           <Field
             label="Note"
-            hint="Your own remark on this company, for this mandate."
+            hint={companiesWording.text("companyFactsForm.yourOwnRemarkOnThis")}
             error={errors.note?.message}
           >
             <TextArea {...register("note")} rows={3} placeholder="Why this one is worth a look…" />

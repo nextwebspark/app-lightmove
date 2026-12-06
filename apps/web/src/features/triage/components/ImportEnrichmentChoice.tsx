@@ -10,6 +10,7 @@ import type {
   ImportPreview,
   ProposedColumnMapping,
 } from "../api/importTypes";
+import { companiesWording } from "../wording";
 
 const PROGRESS_EVERY_MS = 3000;
 
@@ -93,8 +94,9 @@ export function ImportEnrichmentChoice({
       </label>
       {isOverAllowance && !error && (
         <p className="ml-6.5 mt-1.5 font-mono text-meta text-u-offlimits">
-          Only {(offer.allowanceLeft ?? 0).toLocaleString()} lookups are left this month — untick enrichment or import fewer
-          rows.
+          {companiesWording.text("importEnrichmentChoice.onlyLookupsAreLeftThis", {
+            allowanceLeft: (offer.allowanceLeft ?? 0).toLocaleString(),
+          })}
         </p>
       )}
       {error && (
@@ -107,11 +109,13 @@ export function ImportEnrichmentChoice({
 }
 
 function hintOf(block: EnrichmentBlock, links: EnrichmentLinks, offer: ImportEnrichmentOffer): string {
-  if (block === "noLinks") return "Map a LinkedIn column to enrich.";
+  if (block === "noLinks") return companiesWording.text("importEnrichmentChoice.mapALinkedinColumnTo");
   if (block === "tooMany") {
-    return `Files with more than ${offer.autoEnrichLimit} LinkedIn links aren't enriched automatically.`;
+    return companiesWording.text("importEnrichmentChoice.filesWithMoreThanLinkedin", {
+      autoEnrichLimit: offer.autoEnrichLimit,
+    });
   }
-  return `Fills empty fields only — what your file says is kept. Looks up ${lookupsOf(links)}. Your workspace is responsible for telling these people their profile was looked up.`;
+  return companiesWording.text("importEnrichmentChoice.fillsEmptyFieldsOnlyWhat", { lookups: lookupsOf(links) });
 }
 
 function lookupsOf(links: EnrichmentLinks): string {

@@ -342,7 +342,9 @@ export function MeetingsSection({
       </div>
 
       {meetings.isError ? (
-        <p className="text-[12.5px] text-u-text3">{outreachWording.text("meetingsSection.meetingsListCouldntBeLoaded")}</p>
+        <p className="text-[12.5px] text-u-text3">
+          {outreachWording.text("meetingsSection.meetingsListCouldntBeLoaded")}
+        </p>
       ) : meetings.isSuccess && count === 0 ? (
         <p className="text-[12.5px]/[1.5] text-u-text3">
           {outreachWording.text("meetingsSection.noMeetingsWithOnYour", {

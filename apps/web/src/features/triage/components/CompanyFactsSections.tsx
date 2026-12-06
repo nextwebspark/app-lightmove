@@ -1,6 +1,7 @@
 import { DetailGrid, DetailTile, DrawerSection } from "../../../components/ui/DetailList";
 import { ExpandableText } from "../../../components/ui/ExpandableText";
 import { formatMoney } from "../../../lib/format";
+import { companiesWording } from "../wording";
 
 /**
  * The facts about a company itself, as opposed to what a mandate has decided about it. Structural
@@ -24,7 +25,7 @@ export interface CompanyFacts {
  */
 export function CompanyFactsSections({
   company,
-  emptyDescription = "No description was captured for this company.",
+  emptyDescription = companiesWording.text("companyFactsSections.noDescriptionWasCapturedFor"),
 }: {
   company: CompanyFacts;
   /** What stands in for a company nobody has described. */

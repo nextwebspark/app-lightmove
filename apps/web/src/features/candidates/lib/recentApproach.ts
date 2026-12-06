@@ -1,6 +1,7 @@
 import { formatTimeAgo } from "../../../lib/format";
 import type { ApproachKind, ApproachPosition, ApproachTouch, RecentApproach } from "../api/types";
 import { outcomeLabel } from "./noteOutcomes";
+import { candidatesWording } from "../wording";
 
 /** One thing a screen says, and the position it opens when the reader may open it. */
 export interface ApproachLine {
@@ -60,8 +61,8 @@ export function touchLine(touch: ApproachTouch, now: Date = new Date()): Approac
 export function positionLine(position: ApproachPosition): ApproachLine {
   if (!position.visible) {
     const text = position.inProcess
-      ? `In process on another position · ${position.stageLabel}`
-      : "Out of process on another position";
+      ? candidatesWording.text("recentApproach.inProcessOnAnotherPosition", { stageLabel: position.stageLabel })
+      : candidatesWording.text("recentApproach.outOfProcessOnAnother");
     return { text, href: null };
   }
   const title = position.positionTitle ?? "another position";

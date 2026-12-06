@@ -3,6 +3,7 @@ import { DetailPill } from "../../../components/ui/DetailList";
 import { cn } from "../../../lib/cn";
 import type { CandidateCareerEntry } from "../api/types";
 import { groupCareer, isCurrent, parsePeriod, tenureOf } from "../lib/careerTimeline";
+import { candidatesWording } from "../wording";
 
 const VISIBLE_POSTS = 4;
 
@@ -15,7 +16,9 @@ const VISIBLE_POSTS = 4;
 export function CareerTimeline({ career }: { career: readonly CandidateCareerEntry[] }) {
   const [showAll, setShowAll] = useState(false);
   if (career.length === 0) {
-    return <p className="font-mono text-[12.5px] text-u-text3">No history captured yet.</p>;
+    return <p className="font-mono text-[12.5px] text-u-text3">
+      {candidatesWording.text("careerTimeline.noHistoryCapturedYet")}
+    </p>;
   }
   const shown = showAll ? career : career.slice(0, VISIBLE_POSTS);
   const groups = groupCareer(shown);

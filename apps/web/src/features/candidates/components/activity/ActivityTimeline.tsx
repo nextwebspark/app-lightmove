@@ -30,6 +30,7 @@ import { ActivityDetailDialog, type ActivityDestinations } from "./ActivityDetai
 import { ActivityFilterMenu, type FilterMenuOption } from "./ActivityFilterMenu";
 import { ActivityCard, ActivityFold } from "./ActivityItems";
 import { ActorFace, KindTile } from "./ActivityVisuals";
+import { candidatesWording } from "../../wording";
 
 /**
  * A person's Activity tab, newest first under day headers, each entry a card with a face, a name and a time that
@@ -85,7 +86,9 @@ export function ActivityTimeline({
   if (history.isError) {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border border-u-border bg-u-bg p-4 text-note text-u-text2">
-        <span>Couldn't load the activity. {messageFor(history.error)}</span>
+        <span>
+          {candidatesWording.text("activityTimeline.couldntLoadTheActivity")} {messageFor(history.error)}
+        </span>
         <button
           type="button"
           onClick={() => void history.refetch()}
@@ -99,7 +102,9 @@ export function ActivityTimeline({
   if (entries.length === 0) {
     return (
       <p className="text-note text-u-text3">
-        {onPosition ? "Nothing recorded on this position yet." : "Nothing recorded for this person yet."}
+        {onPosition
+          ? candidatesWording.text("activityTimeline.nothingRecordedOnThisPosition")
+          : candidatesWording.text("activityTimeline.nothingRecordedForThisPerson")}
       </p>
     );
   }
@@ -152,7 +157,7 @@ export function ActivityTimeline({
           selected={families}
           onChange={setFamilies}
           summary={<FamilySummary selected={families} options={familyOptions} />}
-          footnote="Tick several to combine, or choose Only."
+          footnote={candidatesWording.text("activityTimeline.tickSeveralToCombineOr")}
         />
         <ActivityFilterMenu
           label="Filter by person"
@@ -192,7 +197,9 @@ export function ActivityTimeline({
 
       {shown.length === 0 ? (
         <div className="mt-6 rounded-xl border border-dashed border-u-border-strong p-5 text-center text-note text-u-text3">
-          {onPosition ? "Nothing matches these filters on this position." : "Nothing matches these filters."}
+          {onPosition
+            ? candidatesWording.text("activityTimeline.nothingMatchesTheseFiltersOn")
+            : candidatesWording.text("activityTimeline.nothingMatchesTheseFilters")}
           <button type="button" onClick={clearFilters} className="mt-2 block w-full font-medium text-u-accent hover:underline">
             Clear filters
           </button>
@@ -229,12 +236,12 @@ export function ActivityTimeline({
           ))}
           <p className="flex items-center gap-2 ps-[42px] pt-4 font-mono text-meta text-u-text3">
             {history.data.truncated
-              ? `Showing the latest ${entries.length} events. Older ones are kept but not shown here.`
+              ? candidatesWording.text("activityTimeline.showingTheLatestEventsOlder", { entriesCount: entries.length })
               : isFiltering
-                ? "End of the matching activity"
+                ? candidatesWording.text("activityTimeline.endOfTheMatchingActivity")
                 : onPosition
-                  ? "Start of this position's history"
-                  : "Start of this person's history"}
+                  ? candidatesWording.text("activityTimeline.startOfThisPositionsHistory")
+                  : candidatesWording.text("activityTimeline.startOfThisPersonsHistory")}
           </p>
         </div>
       )}
