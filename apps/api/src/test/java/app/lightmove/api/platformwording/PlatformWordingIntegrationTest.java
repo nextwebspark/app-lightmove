@@ -263,6 +263,9 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(body).contains("{{#details}}Profile<").doesNotContain("Candidate details");
         assertThat(reportLabels.text(ReportLabel.DETAIL_LOCATION)).isEqualTo("Based in");
         assertThat(bundle().get("texts").has(DETAILS_HEADING)).isFalse();
+    }
+
+    @Test
     @DisplayName("a published email edit is in the next email sent, its placeholder filled and its words escaped")
     void aPublishedEmailEditReachesTheEmailSent() throws Exception {
         String admin = superAdmin();
