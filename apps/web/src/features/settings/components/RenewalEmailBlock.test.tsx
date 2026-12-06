@@ -42,14 +42,15 @@ describe("RenewalEmailBlock", () => {
     vi.mocked(templateApi.putRenewalTemplate).mockReset();
   });
 
-  it("previews the firm's words filled, refuses a variable it cannot fill, and saves (#1477)", async () => {
+  it("previews the firm's words filled in a dialog, refuses a variable it cannot fill, and saves (#1477)", async () => {
     vi.mocked(templateApi.putRenewalTemplate).mockResolvedValue({ ...DEFAULT, custom: true });
     const user = userEvent.setup();
     renderBlock();
 
     expect(await screen.findByText("Uncava's default wording")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Edit wording" }));
-    const preview = screen.getByRole("region", { name: "Renewal preview" });
+    const dialog = screen.getByRole("dialog", { name: "Renewal email" });
+    const preview = within(dialog).getByRole("region", { name: "Renewal preview" });
     expect(within(preview).getByText("Your consent to keep your details ends on 14 Oct 2026")).toBeInTheDocument();
     expect(within(preview).getByText(/Always added: the Choose your answer button, how we use AI/)).toBeInTheDocument();
 
@@ -67,6 +68,21 @@ describe("RenewalEmailBlock", () => {
         "Dear {{firstName}}, shall we keep your details?",
       ),
     );
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("drops the draft on Cancel without saving", async () => {
+    const user = userEvent.setup();
+    renderBlock();
+
+    await user.click(await screen.findByRole("button", { name: "Edit wording" }));
+    await user.type(screen.getByLabelText(/^Message/), " Thank you.");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(templateApi.putRenewalTemplate).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Edit wording" }));
+    expect(screen.getByLabelText(/^Message/)).toHaveValue(DEFAULT.body);
   });
 
   it("refuses any braced name it cannot fill and inserts a variable where the cursor is", async () => {
