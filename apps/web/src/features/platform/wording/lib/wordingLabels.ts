@@ -108,6 +108,9 @@ const PLACEHOLDER_HINTS: Record<string, string> = {
   files: "Files, with unit",
   certificateId: "Certificate's number",
   sha256: "Certificate's fingerprint",
+  currency: "Pay's currency",
+  share: "Group's share",
+  candidateName: "Candidate's name",
 };
 
 export function placeholderHint(name: string): string {
@@ -149,6 +152,9 @@ const SAMPLE_VALUES: Record<string, string> = {
   files: "37 files",
   certificateId: "DEL-2027-0412",
   sha256: "9f86d081884c7d65",
+  currency: "GBP",
+  share: "60",
+  candidateName: "Alex Morgan",
 };
 
 /** The preview's two readers: the same text in a company workspace and an agency one. */

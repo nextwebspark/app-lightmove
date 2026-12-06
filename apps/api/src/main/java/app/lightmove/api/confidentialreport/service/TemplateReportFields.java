@@ -7,7 +7,9 @@ import static app.lightmove.api.confidentialreport.constant.ReportTemplateField.
 import static app.lightmove.api.confidentialreport.constant.ReportTemplateField.CANDIDATE_MOBILITY;
 import static app.lightmove.api.confidentialreport.constant.ReportTemplateField.CANDIDATE_NOTICE_PERIOD;
 
+import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.ReportAccent;
+import app.lightmove.api.confidentialreport.constant.ReportLabel;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
@@ -45,7 +47,6 @@ import org.jspecify.annotations.Nullable;
 final class TemplateReportFields {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK);
-    private static final String NOT_DISCLOSED = "Not disclosed";
     private static final String CONTACT_SEPARATOR = "·";
     private static final ReportBranding PROBE_BRANDING = new ReportBranding("Firm", ReportLogo.NONE,
             ReportAccent.DEFAULT, false);
@@ -58,26 +59,27 @@ final class TemplateReportFields {
     /** Every field filled, every repeat with items: what a tagged copy is test-drawn with before it is kept. */
     static TemplateFields probe(TemplateMapping mapping, Map<String, String> customTags) {
         return sample(mapping, customTags, SampleConfidentialReport.of(LocalDate.of(2026, 1, 1), "Client",
-                PROBE_CONSULTANT), PROBE_BRANDING);
+                PROBE_CONSULTANT), PROBE_BRANDING, ReportLabels.shipped());
     }
 
     /** The fictional report, each custom part ({@code customTags}: part id → tag) saying what it would be asked. */
     static TemplateFields sample(TemplateMapping mapping, Map<String, String> customTags, ConfidentialReport report,
-                                 ReportBranding branding) {
+                                 ReportBranding branding, ReportLabels labels) {
         Map<String, String> asked = new LinkedHashMap<>();
         customTags.forEach((partId, tag) -> asked.put(tag, mapping.parts().stream()
                 .filter(part -> part.id().equals(partId)).findFirst().map(TemplateReportFields::askedOf).orElse("")));
-        return fieldsOf(mapping, report, branding, asked);
+        return fieldsOf(mapping, report, branding, labels, asked);
     }
 
     /** A created report, each custom part what its draft wrote for it. */
-    static TemplateFields of(TemplateMapping mapping, ConfidentialReport report, ReportBranding branding) {
-        return fieldsOf(mapping, report, branding, null);
+    static TemplateFields of(TemplateMapping mapping, ConfidentialReport report, ReportBranding branding,
+                             ReportLabels labels) {
+        return fieldsOf(mapping, report, branding, labels, null);
     }
 
     /** {@code asked} null for a created report: its written parts are the report's own, item by item. */
     private static TemplateFields fieldsOf(TemplateMapping mapping, ConfidentialReport report, ReportBranding branding,
-                                           @Nullable Map<String, String> asked) {
+                                           ReportLabels labels, @Nullable Map<String, String> asked) {
         Map<String, String> custom = asked == null ? report.written() : asked;
         Items items = new Items(asked, mapping.rating(), branding.accentColour());
         Map<String, Object> tree = new LinkedHashMap<>();
@@ -100,19 +102,19 @@ final class TemplateReportFields {
         put(tree, ReportTemplateField.CANDIDATE_CURRENT_EMPLOYER, current.map(ReportEmployer::name).orElse(null));
         put(tree, ReportTemplateField.CANDIDATE_CURRENT_TITLE, current.flatMap(employer -> employer.roles().stream()
                 .findFirst()).map(ReportRole::title).orElse(null));
-        put(tree, CANDIDATE_LOCATION, factOf(report, "Location"));
-        put(tree, CANDIDATE_LANGUAGES, factOf(report, "Languages"));
-        put(tree, CANDIDATE_NOTICE_PERIOD, factOf(report, "Notice period"));
-        put(tree, CANDIDATE_AVAILABLE_FROM, factOf(report, "Available from"));
-        put(tree, CANDIDATE_MOBILITY, factOf(report, "Mobility"));
-        String contact = factOf(report, "Contact");
+        put(tree, CANDIDATE_LOCATION, factOf(report, DraftFieldKey.LOCATION));
+        put(tree, CANDIDATE_LANGUAGES, factOf(report, DraftFieldKey.LANGUAGES));
+        put(tree, CANDIDATE_NOTICE_PERIOD, factOf(report, DraftFieldKey.NOTICE_PERIOD));
+        put(tree, CANDIDATE_AVAILABLE_FROM, factOf(report, DraftFieldKey.AVAILABLE_FROM));
+        put(tree, CANDIDATE_MOBILITY, factOf(report, DraftFieldKey.MOBILITY));
+        String contact = factOf(report, DraftFieldKey.CONTACT);
         put(tree, CANDIDATE_CONTACT, contact);
         put(tree, ReportTemplateField.CANDIDATE_EMAIL, emailIn(contact));
         put(tree, ReportTemplateField.CANDIDATE_PHONE, phoneIn(contact));
-        put(tree, ReportTemplateField.CANDIDATE_NATIONALITY, asked == null ? factOf(report, "Nationality") : null);
+        put(tree, ReportTemplateField.CANDIDATE_NATIONALITY, asked == null ? factOf(report, DraftFieldKey.NATIONALITY) : null);
         for (ReportTemplateField sensitive : ReportTemplateField.values()) {
             if (sensitive.sensitive() && saysNotDisclosed(mapping, sensitive) && !holds(tree, sensitive)) {
-                put(tree, sensitive, NOT_DISCLOSED);
+                put(tree, sensitive, labels.text(ReportLabel.NOT_DISCLOSED));
             }
         }
         if (report.pay() != null) {
@@ -197,8 +199,8 @@ final class TemplateReportFields {
         return true;
     }
 
-    private static @Nullable String factOf(ConfidentialReport report, String label) {
-        return report.details().stream().filter(fact -> fact.label().equals(label)).findFirst()
+    private static @Nullable String factOf(ConfidentialReport report, DraftFieldKey field) {
+        return report.details().stream().filter(fact -> fact.field() == field).findFirst()
                 .map(ReportFact::value).orElse(null);
     }
 

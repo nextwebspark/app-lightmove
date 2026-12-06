@@ -1,6 +1,5 @@
 package app.lightmove.api.confidentialreport.service;
 
-import app.lightmove.api.confidentialreport.constant.ReportAccent;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.constant.TemplateFieldShape;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
@@ -50,7 +49,7 @@ class TaggedTemplateReader {
 
     TaggedTemplateReader(DocxTemplateRenderer renderer, StandardReportTemplate standard) {
         this.renderer = renderer;
-        this.standardTags = pathsOf(DocxOutline.of(DocxPackage.read(standard.branded(ReportAccent.DEFAULT)))
+        this.standardTags = pathsOf(DocxOutline.of(DocxPackage.read(standard.shipped()))
                 .tags());
     }
 

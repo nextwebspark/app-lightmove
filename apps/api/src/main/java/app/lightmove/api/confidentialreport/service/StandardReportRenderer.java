@@ -17,10 +17,11 @@ public class StandardReportRenderer {
 
     private final StandardReportTemplate template;
     private final DocxTemplateRenderer renderer;
+    private final ReportLabels labels;
 
     public byte[] render(ConfidentialReport report, ReportBranding branding) {
         DocxRendering rendering = renderer.render(template.branded(branding.accentColour()),
-                StandardReportFields.of(report, branding),
+                StandardReportFields.of(report, branding, labels),
                 propertiesOf(report, branding));
         if (!rendering.unresolvedPaths().isEmpty()) {
             log.warn("The Standard report template named fields the report did not fill: {}",

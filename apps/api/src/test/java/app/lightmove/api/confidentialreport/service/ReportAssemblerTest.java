@@ -6,6 +6,7 @@ import app.lightmove.api.candidate.dto.CandidateScorecardResponse;
 import app.lightmove.api.candidate.dto.ScorecardCriterionResponse;
 import app.lightmove.api.candidate.dto.ScorecardPanelResponse;
 import app.lightmove.api.candidate.dto.ScorecardReportDto;
+import app.lightmove.api.confidentialreport.constant.ReportLabel;
 import app.lightmove.api.confidentialreport.constant.ReportSource;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
 import app.lightmove.api.confidentialreport.model.CvFacts;
@@ -30,6 +31,13 @@ class ReportAssemblerTest {
             "Group Finance");
     private static final ReportConsultant CREATOR = new ReportConsultant("Yara Haddad", "Partner",
             "yara@firm.example", "+971 4 555 0142");
+
+    @Test
+    @DisplayName("every detail row a report lists has a label of its own")
+    void everyDetailRowHasItsLabel() {
+        assertThat(ReportAssembler.DETAIL_ROWS.stream().map(ReportLabel::detailOf)).doesNotHaveDuplicates()
+                .hasSameSizeAs(ReportAssembler.DETAIL_ROWS);
+    }
 
     @Test
     @DisplayName("the package and the competency scores are read as they are now, never from the draft")
