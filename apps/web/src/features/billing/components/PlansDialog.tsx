@@ -7,6 +7,7 @@ import * as billingApi from "../api/billingApi";
 import type { Billing, BillingInterval, BillingPlanOffer, PlanCode } from "../api/types";
 import { formatAed, planChoiceOf, type PlanChoice } from "../lib/billingView";
 import { useStripeRedirect } from "../lib/useStripeRedirect";
+import { billingWording } from "../wording";
 
 const INTERVALS = [
   { value: "MONTHLY", label: "Monthly" },
@@ -50,8 +51,7 @@ export function PlansDialog({ billing, onClose }: { billing: Billing; onClose: (
         ))}
       </div>
       <p className="mx-0.5 mt-4 font-mono text-[11.5px]/[1.55] text-u-text3">
-        Prices in AED per staff seat, before 5% VAT. Client contacts are free. You confirm a change on Stripe's page; a
-        move down starts at the end of the month.
+        {billingWording.text("plansDialog.pricesInAedPerStaff")}
       </p>
     </Modal>
   );

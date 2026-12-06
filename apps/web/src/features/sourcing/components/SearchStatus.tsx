@@ -3,6 +3,7 @@ import { cn } from "../../../lib/cn";
 import type { SourcingRun } from "../api/sourcingApi";
 import { consideredOf, secondsLeftOf, timeLeftLine } from "../lib/searchProgress";
 import { peopleOf } from "../lib/sourcingSummary";
+import { sourcingWording } from "../wording";
 
 /** What the panel is doing now, in the order it happens. */
 export type SearchPhase =
@@ -52,7 +53,9 @@ function PhaseLine({ phase }: { phase: SearchPhase }) {
     case "draftFailed":
       return (
         <>
-          <span className="font-medium text-u-signal">Couldn&apos;t draft the search from the brief</span>
+          <span className="font-medium text-u-signal">
+            {sourcingWording.text("searchStatus.couldntDraftTheSearchFrom")}
+          </span>
           <button
             type="button"
             onClick={phase.onRetry}
@@ -112,7 +115,9 @@ function PhaseLine({ phase }: { phase: SearchPhase }) {
     case "ready":
       return (
         <span className="font-mono text-u-text3">
-          Counting is free · Search buys at most {phase.perCompany} profiles a company
+          {sourcingWording.text("searchStatus.countingIsFreeSearchBuys", {
+            perCompany: phase.perCompany,
+          })}
         </span>
       );
   }

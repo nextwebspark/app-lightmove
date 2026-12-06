@@ -24,6 +24,7 @@ import { useBoardMove, useClientVisibility } from "../lib/usePipelineWrites";
 import { PipelineBoard } from "./PipelineBoard";
 import type { CardActionKind, CardActionsUnavailable } from "./PipelineCardActions";
 import { ScheduleCallLauncher } from "./ScheduleCallLauncher";
+import { pipelineWording } from "../wording";
 
 /**
  * In universe read as the position's pipeline (`Position.dc.html`, `view=pipeline`): every executive on the position
@@ -120,8 +121,8 @@ export function PipelineView({
           {rows.length === 0 && (
             <p role="status" className="px-5 pt-3 text-note text-u-text3">
               {search.trim()
-                ? "No executives match that search."
-                : "No executives on this position yet. Add one, or find executives from Table."}
+                ? pipelineWording.text("pipelineView.noExecutivesMatchThatSearch")
+                : pipelineWording.text("pipelineView.noExecutivesOnThisPosition")}
             </p>
           )}
           <PipelineBoard

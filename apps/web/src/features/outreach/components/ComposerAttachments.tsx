@@ -13,6 +13,7 @@ import {
   withAttachment,
   type ComposerAttachment,
 } from "../lib/composerAttachments";
+import { outreachWording } from "../wording";
 
 /**
  * The composer's Attach control and the files it holds: one of the person's own documents, or a file from this
@@ -115,9 +116,13 @@ function AttachChoices({
       {documents.isPending ? (
         <p className="px-2 py-1.5 text-note text-u-text3">Reading their documents…</p>
       ) : documents.isError ? (
-        <p className="px-2 py-1.5 text-note text-u-text3">Their documents couldn&rsquo;t be read just now.</p>
+        <p className="px-2 py-1.5 text-note text-u-text3">
+          {outreachWording.text("composerAttachments.theirDocumentsCouldntBeRead")}
+        </p>
       ) : latestVersions.length === 0 ? (
-        <p className="px-2 py-1.5 text-note text-u-text3">No documents on file for them yet.</p>
+        <p className="px-2 py-1.5 text-note text-u-text3">
+          {outreachWording.text("composerAttachments.noDocumentsOnFileFor")}
+        </p>
       ) : (
         <ul aria-labelledby="attach-their-documents" className="flex flex-col">
           {latestVersions.map(({ document, version }) => {

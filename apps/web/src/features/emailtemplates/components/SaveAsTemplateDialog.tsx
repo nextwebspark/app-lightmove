@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button, Field, Input, Modal, Toggle, useToast } from "../../../components/ui";
 import { messageFor } from "../../../lib/errorCodes";
 import * as emailTemplatesApi from "../api/emailTemplatesApi";
+import { emailTemplatesWording } from "../wording";
 
 const NAME_MAX_LENGTH = 80;
 
@@ -16,7 +17,7 @@ export function SaveAsTemplateDialog({
   subject,
   buildBody,
   title = "Save as template",
-  subtitle = "The words as written, variables included. Your signature is never part of a template.",
+  subtitle = emailTemplatesWording.text("saveAsTemplateDialog.theWordsAsWrittenVariables"),
   refusal = null,
   onClose,
 }: {
@@ -52,7 +53,7 @@ export function SaveAsTemplateDialog({
       }),
     onSuccess: (template) => {
       void queryClient.invalidateQueries({ queryKey: emailTemplatesApi.EMAIL_TEMPLATES_KEY });
-      toast(`Saved as ${template.name}`);
+      toast(emailTemplatesWording.text("saveAsTemplateDialog.savedAsToast", { name: template.name }));
       close();
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -101,8 +102,7 @@ export function SaveAsTemplateDialog({
             <span>
               <span className="block text-body font-medium text-u-text">Share with workspace</span>
               <span className="mt-0.5 block text-note text-u-text3">
-                Everyone on the team can use it, filled with their own name and booking link. Only you and admins can
-                change or delete it.
+                {emailTemplatesWording.text("saveAsTemplateDialog.everyoneOnTheTeamCan")}
               </span>
             </span>
           </div>

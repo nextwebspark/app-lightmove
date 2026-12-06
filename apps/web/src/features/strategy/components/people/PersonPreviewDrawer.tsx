@@ -28,6 +28,7 @@ import type { TriageCompanyStatus } from "../../../triage/api/types";
 import { PERSON_FILING_STAGES } from "../../../triage/lib/triageStages";
 import type { PersonDetails, PersonResult } from "../../api/types";
 import { PersonLinks } from "./PersonLinks";
+import { strategyWording } from "../../wording";
 
 /**
  * A search hit read in the candidate drawer's own shape, from the page already bought, so opening it
@@ -112,7 +113,8 @@ function PersonProfile({
             <p className="mt-0.5 font-mono text-[12.5px] text-u-text2">{person.title ?? "—"}</p>
             {headline && <p className="mt-0.5 text-[12.5px] text-u-text2">{headline}</p>}
             <p className="mt-1 font-mono text-[11.5px] text-u-text3">
-              {[person.companyName, person.location].filter(Boolean).join(" · ") || "No employer or location recorded"}
+              {[person.companyName, person.location].filter(Boolean).join(" · ") ||
+                strategyWording.text("personPreviewDrawer.noEmployerOrLocationRecorded")}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <DetailPill label={source.label} className={source.className} />
@@ -205,7 +207,9 @@ function PersonProfile({
 
       <div className="flex flex-none flex-wrap items-center gap-2 border-t border-u-border px-5 py-3">
         {person.held ? (
-          <p className="font-mono text-[12px] text-u-text3">Already mapped in this mandate.</p>
+          <p className="font-mono text-[12px] text-u-text3">
+            {strategyWording.text("personPreviewDrawer.alreadyMappedInThisMandate")}
+          </p>
         ) : (
           PERSON_FILING_STAGES.map((stage) => (
             <Button
@@ -262,7 +266,7 @@ function ContactSection({ projectId, person, fold }: { projectId: string; person
   } else {
     body = (
       <p className="font-mono text-[12px] text-u-text3">
-        {candidate.isError ? "Their contacts could not be loaded." : "Loading contacts…"}
+        {candidate.isError ? strategyWording.text("personPreviewDrawer.theirContactsCouldNotBe") : "Loading contacts…"}
       </p>
     );
   }

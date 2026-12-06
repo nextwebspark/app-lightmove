@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Select } from "../../../components/ui";
 import type { SignatureChoice } from "../lib/useSignatureChoice";
 import { SignaturePreviewFrame } from "./SignaturePreviewFrame";
+import { signaturesWording } from "../wording";
 
 /**
  * The composer's Include signature (`Outreach.dc.html`, `signature`): ticked for the sender's default, a picker where
@@ -11,7 +12,7 @@ import { SignaturePreviewFrame } from "./SignaturePreviewFrame";
 export function SignatureChooser({
   choice,
   disabled = false,
-  unreadableNote = "Your signatures could not be read, so this email goes without one.",
+  unreadableNote = signaturesWording.text("signatureChooser.yourSignaturesCouldNotBe"),
 }: {
   choice: SignatureChoice;
   disabled?: boolean;

@@ -8,6 +8,7 @@ import * as sequenceApi from "../api/sequenceApi";
 import type { Sequence } from "../api/sequenceApi";
 import { scheduleLabelOf } from "../lib/sendSchedule";
 import { SequenceStatePill } from "./SequenceStatePill";
+import { outreachWording } from "../wording";
 
 /** A position's sequences as cards, each opening its editor; the first one is written from here. */
 export function SequenceCards({ projectId }: { projectId: string }) {
@@ -34,8 +35,8 @@ export function SequenceCards({ projectId }: { projectId: string }) {
         title="No sequences on this position yet"
         body={
           SHORTLIST_OFFERED
-            ? "Write one, then add people to it from In universe, Shortlisted or a conversation."
-            : "Write one, then add people to it from In universe or a conversation."
+            ? outreachWording.text("sequenceCards.writeOneThenAddPeople")
+            : outreachWording.text("sequenceCards.writeOneThenAddPeopleTo")
         }
       >
         <Link to={newSequencePath} className={buttonClassName("primary", "px-3.5 py-2 text-body")}>

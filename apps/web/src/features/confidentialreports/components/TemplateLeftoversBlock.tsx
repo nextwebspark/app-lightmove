@@ -3,6 +3,7 @@ import { cn } from "../../../lib/cn";
 import type { TemplateLeftover, TemplateLeftoverDecision } from "../api/types";
 import { countOfLines } from "../lib/reportTemplates";
 import { TemplatePill } from "./TemplatePills";
+import { confidentialReportsWording } from "../wording";
 
 /**
  * Lines no part fills that read like the template's own examples: a sample name, "xxx", a consultant's contact. Each
@@ -39,8 +40,7 @@ export function TemplateLeftoversBlock({
         )}
       </div>
       <p className="mt-1 text-note text-u-text3">
-        No part fills these lines, and they read like the template's own examples. A line you keep prints in every
-        report word for word; one you remove is taken out.
+        {confidentialReportsWording.text("templateLeftoversBlock.noPartFillsTheseLines")}
       </p>
       <ul className="mt-3 flex flex-col gap-1.5">
         {leftovers.map((leftover) => (

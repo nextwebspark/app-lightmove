@@ -4,6 +4,7 @@ import { cn } from "../../../lib/cn";
 import { FacetsUnavailable } from "./FacetsUnavailable";
 import { FilterCheckRow } from "../../../components/ui/FilterCheckRow";
 import { isInverted } from "../lib/filterRanges";
+import { strategyWording } from "../wording";
 
 /**
  * The Employees and Revenue panels. The mode is derived, never stored (a non-null `range` is Custom), and switching
@@ -72,7 +73,7 @@ export function RangeFilter({
           </div>
           {isRangeInverted && (
             <p id={invertedMessageId} role="alert" className="font-sans text-meta text-u-signal">
-              The minimum is above the maximum, so this range is not applied.
+              {strategyWording.text("rangeFilter.theMinimumIsAboveThe")}
             </p>
           )}
         </div>

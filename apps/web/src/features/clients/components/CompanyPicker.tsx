@@ -14,6 +14,7 @@ import {
   pickedCompanyName,
   type CompanyPick,
 } from "../lib/companyPick";
+import { unitsWording } from "../wording";
 
 /** How many characters the box waits for before it asks the universe anything. */
 const MIN_QUERY_LENGTH = 2;
@@ -151,7 +152,9 @@ export function CompanyPicker({
 
       {trimmed.length < MIN_QUERY_LENGTH ? (
         <p className="font-mono text-[11.5px] text-u-text3">
-          Type at least {MIN_QUERY_LENGTH} characters to search the company database.
+          {unitsWording.text("companyPicker.typeAtLeastCharactersTo", {
+            min: MIN_QUERY_LENGTH,
+          })}
         </p>
       ) : (
         <div className="max-h-[280px] overflow-y-auto rounded-lg border border-u-border">
@@ -174,12 +177,14 @@ export function CompanyPicker({
               which is the exact bug this picker exists to close. */}
           {isError && (
             <p role="alert" className="px-3 py-3 font-mono text-[11.5px] text-u-offlimits">
-              Couldn't reach the company database. Try again.
+              {unitsWording.text("companyPicker.couldntReachTheCompanyDatabase")}
             </p>
           )}
           {isAnswered && hits.length === 0 && (
             <p className="px-3 py-3 font-mono text-[11.5px] text-u-text3">
-              No company found for “{debounced}”.
+              {unitsWording.text("companyPicker.noCompanyFoundFor", {
+                query: debounced,
+              })}
             </p>
           )}
           {/* The add-a-company escape hatch waits for the search to settle, so it never sits under the
@@ -263,7 +268,7 @@ function NewCompanyForm({
 
   const handleConfirm = () => {
     if (!name.trim()) {
-      setError("Enter the company name");
+      setError(unitsWording.text("companyPicker.enterTheCompanyName"));
       return;
     }
     onConfirm(name.trim(), domain.trim(), hqCountry.trim());

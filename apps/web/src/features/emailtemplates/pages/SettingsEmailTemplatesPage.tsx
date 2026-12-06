@@ -11,6 +11,7 @@ import * as emailTemplatesApi from "../api/emailTemplatesApi";
 import type { EmailTemplate, EmailTemplates } from "../api/emailTemplatesApi";
 import { EmailTemplateEditor } from "../components/EmailTemplateEditor";
 import { matchesTemplateSearch } from "../lib/templateSearch";
+import { emailTemplatesWording } from "../wording";
 
 type Tab = "all" | "mine" | "shared";
 type View = { kind: "list" } | { kind: "editor"; templateId: string | null };
@@ -35,7 +36,7 @@ export function SettingsEmailTemplatesPage() {
     onSuccess: () => {
       void refresh();
       setView({ kind: "list" });
-      toast("Duplicated as a personal template");
+      toast(emailTemplatesWording.text("settingsEmailTemplatesPage.duplicatedAsAPersonalTemplateToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -45,7 +46,7 @@ export function SettingsEmailTemplatesPage() {
       void refresh();
       setDeleting(null);
       setView({ kind: "list" });
-      toast(`${template.name} deleted`);
+      toast(emailTemplatesWording.text("settingsEmailTemplatesPage.deletedToast", { name: template.name }));
     },
     onError: (error) => {
       setDeleting(null);
@@ -73,8 +74,8 @@ export function SettingsEmailTemplatesPage() {
         title={view.kind === "editor" ? (editing?.name ?? "New template") : "Email templates"}
         subtitle={
           view.kind === "editor"
-            ? "Variables fill in for each executive when you write the email, as in a sequence. Apply it from Templates in any email or reply."
-            : "Emails and replies you send again and again. Apply one from Templates in the composer, or copy one into a sequence step."
+            ? emailTemplatesWording.text("settingsEmailTemplatesPage.variablesFillInForEach")
+            : emailTemplatesWording.text("settingsEmailTemplatesPage.emailsAndRepliesYouSend")
         }
         action={
           view.kind === "list" && data && data.templates.length > 0 ? (
@@ -124,10 +125,14 @@ export function SettingsEmailTemplatesPage() {
         onClose={() => setDeleting(null)}
       >
         {deleting?.shared
-          ? `It is shared with the workspace: everyone loses it, not only you.${
-              deleting.mine ? "" : ` It is ${deleting.owner.fullName ?? "a colleague"}'s.`
-            } Emails already sent from it are kept.`
-          : "It can't be brought back. Emails already sent from it are kept."}
+          ? deleting.mine
+            ? emailTemplatesWording.text("settingsEmailTemplatesPage.yourSharedTemplateEveryoneLosesIt")
+            : deleting.owner.fullName != null
+              ? emailTemplatesWording.text("settingsEmailTemplatesPage.ownersSharedTemplateEveryoneLosesIt", {
+                fullName: deleting.owner.fullName,
+              })
+              : emailTemplatesWording.text("settingsEmailTemplatesPage.colleaguesSharedTemplateEveryoneLosesIt")
+          : emailTemplatesWording.text("settingsEmailTemplatesPage.itCantBeBroughtBack")}
       </ConfirmDialog>
     </>
   );
@@ -210,7 +215,13 @@ function TemplateList({
               onClick={() =>
                 template.canEdit
                   ? onEdit(template)
-                  : toast(`${template.owner.fullName ?? "A colleague"}'s template: duplicate it to change a copy of your own`)
+                  : toast(
+                    template.owner.fullName != null
+                      ? emailTemplatesWording.text("settingsEmailTemplatesPage.ownersTemplateDuplicateItToast", {
+                        fullName: template.owner.fullName,
+                      })
+                      : emailTemplatesWording.text("settingsEmailTemplatesPage.colleaguesTemplateDuplicateItToast"),
+                  )
               }
               className="min-w-0 flex-[1_1_240px] text-left"
             >
@@ -252,10 +263,16 @@ function TemplateList({
                     disabled={atLimit}
                     note={
                       atLimit
-                        ? `You keep ${data.limit}, the most there can be.`
+                        ? emailTemplatesWording.text("settingsEmailTemplatesPage.youKeepTheMostThere", {
+                          limit: data.limit,
+                        })
                         : template.canEdit
                           ? undefined
-                          : `${template.owner.fullName ?? "A colleague"}'s. Duplicate it to make a copy of your own.`
+                          : template.owner.fullName != null
+                            ? emailTemplatesWording.text("settingsEmailTemplatesPage.ownersDuplicateItToMake", {
+                              fullName: template.owner.fullName,
+                            })
+                            : emailTemplatesWording.text("settingsEmailTemplatesPage.colleaguesDuplicateItToMake")
                     }
                     onSelect={() => {
                       close();
@@ -283,13 +300,17 @@ function TemplateList({
         ))}
         {rows.length === 0 && (
           <li className="px-3.5 py-5 text-note text-u-text3">
-            {needle ? `No template matches “${query.trim()}”.` : "None here yet."}
+            {needle ? emailTemplatesWording.text("settingsEmailTemplatesPage.noTemplateMatches", {
+              query: query.trim(),
+            }) : emailTemplatesWording.text("settingsEmailTemplatesPage.noneHereYet")}
           </li>
         )}
       </ul>
       {atLimit && (
         <p className="mt-3 font-mono text-meta text-u-text3">
-          You keep {data.limit} templates, the most there can be. Delete one to make another.
+          {emailTemplatesWording.text("settingsEmailTemplatesPage.youKeepTemplatesTheMost", {
+            limit: data.limit,
+          })}
         </p>
       )}
     </>

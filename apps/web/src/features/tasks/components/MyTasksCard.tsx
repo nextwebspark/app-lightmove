@@ -22,6 +22,7 @@ import { useTasksChanged } from "../lib/useTasksChanged";
 import { NextActionModal, type NextActionTarget } from "./NextActionModal";
 import { AutoPill, DuePill } from "./TaskBits";
 import { positionPipelinePath } from "../../pipeline/lib/pipelinePath";
+import { tasksWording } from "../wording";
 
 type Counts = MyTasksResponse["counts"];
 
@@ -143,7 +144,7 @@ export function MyTasksCard({ page = false }: {
             : current,
       );
       tasksChanged(saved.projectId, { keepMyTasks: true });
-      if (saved.status === "cancelled") toast("Someone already deleted this task");
+      if (saved.status === "cancelled") toast(tasksWording.text("myTasksCard.someoneAlreadyDeletedThisTaskToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });

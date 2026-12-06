@@ -29,6 +29,7 @@ import {
   TEMPLATE_SORT_FIELDS,
   type TemplateSortField,
 } from "../lib/templateColumns";
+import { templatesWording } from "../wording";
 
 const GRID_NAMESPACES: Record<TemplateScope, string> = {
   library: "template-library",
@@ -226,7 +227,11 @@ function isOffered(scope: TemplateScope, template: TemplateOverview): boolean {
 
 function visibilityMessage(scope: TemplateScope, template: TemplateOverview): string {
   if (scope === "library") {
-    return template.active ? "Archived — no workspace can pick it now" : "Restored to the library";
+    return template.active
+      ? templatesWording.text("templateListPage.archivedNoWorkspaceCanPick")
+      : templatesWording.text("templateListPage.restoredToTheLibrary");
   }
-  return template.origin === "HIDDEN" ? "Back in your firm's picker" : "Hidden from your firm's picker";
+  return template.origin === "HIDDEN"
+    ? templatesWording.text("templateListPage.backInYourFirmsPicker")
+    : templatesWording.text("templateListPage.hiddenFromYourFirmsPicker");
 }

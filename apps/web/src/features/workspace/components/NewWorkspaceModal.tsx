@@ -6,6 +6,7 @@ import type { CreateWorkspaceRequest, User } from "../../auth/api/types";
 import * as workspaceApi from "../api/workspaceApi";
 import { InviteTeamForm } from "./InviteTeamForm";
 import { OrganisationForm } from "./OrganisationForm";
+import { workspaceWording } from "../wording";
 
 /**
  * A further workspace, founded from inside the app — the wizard's two last steps in a dialog. The
@@ -33,7 +34,7 @@ export function NewWorkspaceModal({ onClose }: { onClose: () => void }) {
       {stage === "organisation" ? (
         <OrganisationForm
           editing={null}
-          subtitle="A separate workspace with its own positions and team — you'll be its admin"
+          subtitle={workspaceWording.text("newWorkspaceModal.aSeparateWorkspaceWithIts")}
           submit={createOnce}
           onDone={async (answer) => {
             if (!answer.workspace) {
@@ -50,7 +51,7 @@ export function NewWorkspaceModal({ onClose }: { onClose: () => void }) {
         />
       ) : (
         <InviteTeamForm
-          subtitle="Optional — invite people later from Team"
+          subtitle={workspaceWording.text("newWorkspaceModal.optionalInvitePeopleLaterFrom")}
           submit={workspaceApi.invite}
           onDone={finish}
           onSkip={finish}

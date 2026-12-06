@@ -11,6 +11,7 @@ import { DashboardNameDialog } from "../components/DashboardNameDialog";
 import { DASHBOARD_PARAM } from "../components/DashboardRailSection";
 import { DashboardView } from "../components/DashboardView";
 import { useDashboardWrites } from "../lib/useDashboardWrites";
+import { dashboardsWording } from "../wording";
 
 const SCOPE: DashboardScope = { kind: "workspace" };
 /** The page runs edge to edge under a fixed tab row, as Strategy does; the states without one keep the usual gutter. */
@@ -36,7 +37,7 @@ export function WorkspaceDashboardsPage() {
   const dialog = naming && (
     <DashboardNameDialog
       title="New dashboard"
-      subtitle="Only you see it until you share it with the workspace team."
+      subtitle={dashboardsWording.text("workspaceDashboardsPage.onlyYouSeeItUntil")}
       submitLabel="Create and add charts"
       pending={create.isPending}
       onClose={() => setNaming(false)}
@@ -44,7 +45,7 @@ export function WorkspaceDashboardsPage() {
         create.mutate({ name, shared: false, widgets: [], version: null }, {
           onSuccess: (created) => {
             setNaming(false);
-            toast.success("Dashboard created");
+            toast.success(dashboardsWording.text("workspaceDashboardsPage.dashboardCreatedToast"));
             open(created.id);
           },
         })
@@ -67,7 +68,7 @@ export function WorkspaceDashboardsPage() {
         <EmptyState
           icon={<Icon d={ICONS.lock} size={24} />}
           title="Couldn't load your dashboards"
-          body="You may no longer have access to them, or the request failed. Reload the page, and ask an admin if it keeps happening."
+          body={dashboardsWording.text("workspaceDashboardsPage.youMayNoLongerHave")}
         />
       </div>
     );
@@ -80,7 +81,7 @@ export function WorkspaceDashboardsPage() {
         <EmptyState
           icon={<Icon d={ICONS.dashboard} size={24} />}
           title="No dashboards yet"
-          body="Build one from figures across every open position: pipeline by stage, research pace, positions at risk."
+          body={dashboardsWording.text("workspaceDashboardsPage.buildOneFromFiguresAcross")}
         >
           <Button onClick={() => setNaming(true)}>
             <Icon d={ICONS.plus} size={15} />
