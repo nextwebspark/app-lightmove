@@ -20,10 +20,10 @@ export function PrivacyFooterPreview({ statement }: { statement: string }) {
           <span className="text-u-accent underline">{UNCAVA_NOTICE_LABEL}</span> ·{" "}
         </>
       )}
-      <span className="text-u-accent underline">{outreachWording.text("privacyFooterPreview.stopEmailsFromUs")}</span>
+      <span className="text-u-accent underline">Stop emails from us</span>
       <div className="mt-1 flex items-center gap-1.5 font-mono text-meta text-u-text3">
         <Icon d={ICONS.lock} size={11} />
-        Added to every email. It can&apos;t be removed.
+        {outreachWording.text("privacyFooterPreview.addedToEveryEmail")}
       </div>
     </div>
   );
@@ -34,7 +34,7 @@ export function PrivacyFooterNote() {
   return (
     <div className="flex items-center gap-1.5 font-mono text-meta text-u-text3">
       <Icon d={ICONS.lock} size={11} />
-      Your firm&apos;s privacy footer and a link to stop emails are added when it&apos;s sent.
+      {outreachWording.text("privacyFooterPreview.yourFirmsPrivacyFooterIsAdded")}
     </div>
   );
 }

@@ -327,7 +327,7 @@ function BrandingForm({ saved }: { saved: ReportSettings }) {
             />
             <span>
               <span className="block text-body font-medium text-u-text">
-                {confidentialReportsWording.text("standardBrandingPage.showPreparedWithUncavaOn")}
+                Show “Prepared with Uncava” on the last page
               </span>
               <span className="mt-0.5 block text-note text-u-text3">
                 {confidentialReportsWording.text("standardBrandingPage.aSmallLineAtThe")}

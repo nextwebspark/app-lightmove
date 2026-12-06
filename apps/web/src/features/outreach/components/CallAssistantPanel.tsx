@@ -88,7 +88,7 @@ export function CallAssistantPanel({
             {questionsReady === null && (
               <p className="text-note text-u-text3">
                 {outreachWording.text("callAssistantPanel.questionsForThisCallFrom", {
-                  firstName: firstName,
+                  firstName,
                 })}
               </p>
             )}
@@ -106,14 +106,12 @@ export function CallAssistantPanel({
               <>
                 <p className="text-note text-u-text3">
                   {outreachWording.text("callAssistantPanel.recordsTheCallAndFiles", {
-                    firstName: firstName,
+                    firstName,
                   })}
                 </p>
                 {!bot && recording?.status === "FAILED" && (
                   <p className="text-note text-u-text2">
-                    {outreachWording.text("callAssistantPanel.theLastAttemptDidntWork", {
-                      failureWords: failureWordsOf(recording.failureReason),
-                    })}
+                    The last attempt didn't work: {failureWordsOf(recording.failureReason)}. You can send it again.
                   </p>
                 )}
                 <SwitchRow

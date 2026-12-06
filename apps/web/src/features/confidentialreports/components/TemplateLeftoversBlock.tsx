@@ -23,9 +23,7 @@ export function TemplateLeftoversBlock({
   return (
     <section aria-label="Left as the template has it" className="rounded-u-card border border-u-border bg-u-raised p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="type-heading text-u-text">
-          {confidentialReportsWording.text("templateLeftoversBlock.leftAsTheTemplateHas")}
-        </span>
+        <span className="type-heading text-u-text">Left as the template has it</span>
         {undecided.length > 0 && (
           <TemplatePill tone="inferred">{countOfLines(undecided.length)} to decide</TemplatePill>
         )}

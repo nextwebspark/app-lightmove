@@ -370,7 +370,7 @@ function menuHeadOf(carried: readonly string[], gone: readonly string[]): string
     return `${joinNames(gone)} ${one ? "was" : "were"} deleted. The PDF now leaves ${one ? "it" : "them"} out.`;
   }
   const carries = carried.length > 0 ? countOf(carried.length, "attachment") : "no attachments";
-  return confidentialReportsWording.text("confidentialReportCard.thePdfCarriesTheDocx", { carries });
+  return `The PDF carries ${carries}; the DOCX is the report alone.`;
 }
 
 /** A retry offers the CV the failed draft read, except the one that could not be read; otherwise the primary CV. */

@@ -105,10 +105,7 @@ export function ReportTemplatesPage() {
     if (!file || !replacing) return;
     const refusal = templateFileRefusal(file);
     if (refusal) {
-      toast.error(confidentialReportsWording.text("reportTemplatesPage.textToast", {
-        title: refusal.title,
-        line: refusal.line,
-      }));
+      toast.error(`${refusal.title}. ${refusal.line}`);
       return;
     }
     replace.mutate({ template: replacing, file });
@@ -324,8 +321,7 @@ export function ReportTemplatesPage() {
             {confidentialReportsWording.text("reportTemplatesPage.itsTheDefaultNewReports")}
           </span>
         )}
-        Researchers can no longer create reports in it. Reports already created from it stay in each candidate's
-        Documents, unchanged. This can't be undone.
+        {confidentialReportsWording.text("reportTemplatesPage.researchersCanNoLongerCreate")}
       </ConfirmDialog>
     </>
   );
@@ -333,16 +329,14 @@ export function ReportTemplatesPage() {
 
 function menuHeadOf(template: ReportTemplateSummary): string {
   if (template.status !== "draft") {
-    return confidentialReportsWording.text("reportTemplatesPage.theDefaultForNewReports");
+    return "The default for new reports";
   }
   if (isBeingRead(template.readStatus)) return "Draft: being read";
   if (template.readStatus === "failed") {
-    return confidentialReportsWording.text("reportTemplatesPage.draftReadItAgainOr");
+    return "Draft: read it again, or replace the file";
   }
   return template.unconfirmed > 0
-    ? confidentialReportsWording.text("reportTemplatesPage.draftConfirmBeforeResearchersCan", {
-      countOfParts: countOfParts(template.unconfirmed),
-    })
+    ? `Draft: confirm ${countOfParts(template.unconfirmed)} before researchers can use it`
     : confidentialReportsWording.text("reportTemplatesPage.draftReadyToPublish");
 }
 

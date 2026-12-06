@@ -579,13 +579,9 @@ function EndedSummary({ copilot }: { copilot: Copilot }) {
   }
   return (
     <div className="rounded-u-control bg-u-raised px-2.5 py-2 text-note text-u-text2">
-      <b className="font-semibold text-u-text">{outreachWording.text("copilotPanel.callEnded")}</b>{" "}
-      {copilot.status === "PROCESSING"
-        ? outreachWording.text("copilotPanel.notesOnTheWay")
-        : outreachWording.text("copilotPanel.notesAreFiledFromThe")}{" "}
-      {open.length > 0 ? outreachWording.text("copilotPanel.notCovered", {
-        open: open.join(" · "),
-      }) : outreachWording.text("copilotPanel.everythingWasCovered")}
+      <b className="font-semibold text-u-text">Call ended.</b>{" "}
+      {copilot.status === "PROCESSING" ? "Notes on the way." : "Notes are filed from the recording."}{" "}
+      {open.length > 0 ? `Not covered: ${open.join(" · ")}` : "Everything was covered."}
     </div>
   );
 }

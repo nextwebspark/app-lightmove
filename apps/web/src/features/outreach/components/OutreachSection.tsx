@@ -343,29 +343,21 @@ interface Ending {
 /** Why the rest of the sequence never went, said once rather than under every step. */
 function endingOf(run: OutreachRun, steps: readonly OutreachStep[], firstName: string): Ending | null {
   const unsent = steps.filter((step) => step.state === "NOT_SENT").map((step) => step.number);
-  const rest = unsent.length === 0
-    ? outreachWording.text("outreachSection.theirSequenceStopped")
-    : outreachWording.text("outreachSection.notSent", {
-      unsentPhrase: unsentPhraseOf(unsent),
-    });
+  const rest = unsent.length === 0 ? "Their sequence stopped." : `${unsentPhraseOf(unsent)} not sent.`;
   const when = run.endedAt ? ` ${sendTimeOf(run.endedAt)}.` : ".";
   switch (run.status) {
     case "BOOKED":
       return {
         tone: "bg-u-direct-tint",
         leadClassName: "text-u-direct",
-        lead: `${run.bookedViaLink ? outreachWording.text("outreachSection.bookedACallThroughYour", {
-          firstName,
-        }) : outreachWording.text("outreachSection.aCallWasBookedWith", {
-          firstName,
-        })}${when}`,
+        lead: `${run.bookedViaLink ? `${firstName} booked a call through your link` : `A call was booked with ${firstName}`}${when}`,
         rest,
       };
     case "BOUNCED":
       return {
         tone: "bg-u-offlimits-tint",
         leadClassName: "text-u-offlimits",
-        lead: outreachWording.text("outreachSection.theAddressBounced"),
+        lead: "The address bounced.",
         rest,
       };
     case "STOPPED":

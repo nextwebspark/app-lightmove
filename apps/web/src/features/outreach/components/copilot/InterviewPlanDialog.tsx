@@ -252,9 +252,7 @@ export function InterviewPlanDialog({
 
 /** Drafting is one model call with no progress of its own; the steps say what it is doing, paced on a clock. */
 function DraftingProgress({ firstName }: { firstName: string }) {
-  const steps = ["Reading the brief", outreachWording.text("interviewPlanDialog.checkingSRecordForGaps", {
-    firstName,
-  }), "Writing the questions"];
+  const steps = ["Reading the brief", `Checking ${firstName}'s record for gaps`, "Writing the questions"];
   const [current, setCurrent] = useState(0);
   useEffect(() => {
     const timers = [setTimeout(() => setCurrent(1), 2_500), setTimeout(() => setCurrent(2), 6_000)];
@@ -264,7 +262,7 @@ function DraftingProgress({ firstName }: { firstName: string }) {
     <div className="flex flex-col gap-4 py-6" aria-live="polite">
       <p className="text-body text-u-text2">
         {outreachWording.text("interviewPlanDialog.preparingQuestionsForThisTakes", {
-          firstName: firstName,
+          firstName,
         })}
       </p>
       <ol className="flex flex-col gap-2.5">
@@ -411,9 +409,7 @@ function FitQuestions({
             <p className="flex items-baseline gap-2 text-note font-medium text-u-text2">
               {competency.name}
               <span className="font-mono text-meta font-normal text-u-text3">{competency.weight}%</span>
-              {competency.evidenced && <span className="font-normal text-u-text3">
-                {outreachWording.text("interviewPlanDialog.alreadyInNotes")}
-              </span>}
+              {competency.evidenced && <span className="font-normal text-u-text3">· already in notes</span>}
             </p>
             {rows(under)}
           </div>

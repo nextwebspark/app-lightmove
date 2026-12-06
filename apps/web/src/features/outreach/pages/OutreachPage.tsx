@@ -278,7 +278,7 @@ function NobodyOpen({
     return (
       <EmptyState
         icon={<Icon d={ICONS.mail} size={22} />}
-        title="Outreach email is off for your workspace"
+        title={outreachWording.text("outreachPage.outreachEmailIsOffTitle")}
         body={outreachWording.text("outreachPage.askUncavaSupportToTurn")}
       />
     );
@@ -287,7 +287,7 @@ function NobodyOpen({
     return (
       <EmptyState
         icon={<Icon d={ICONS.searchX} size={22} />}
-        title={`No one matches “${query.trim()}”`}
+        title={outreachWording.text("outreachPage.noOneMatchesTitle", { query: query.trim() })}
         body={outreachWording.text("outreachPage.tryANameOrAn")}
       >
         <button type="button" onClick={onClearSearch} className={buttonClassName("secondary")}>
@@ -300,7 +300,7 @@ function NobodyOpen({
     return (
       <EmptyState
         icon={<Icon d={ICONS.outreach} size={22} />}
-        title="Nothing of yours yet"
+        title={outreachWording.text("outreachPage.nothingOfYoursYetTitle")}
         body={outreachWording.text("outreachPage.conversationsYouStartShowUp")}
       >
         <button type="button" onClick={onShowTeam} className={buttonClassName("secondary")}>
@@ -313,7 +313,7 @@ function NobodyOpen({
     return (
       <EmptyState
         icon={<Icon d={ICONS.outreach} size={22} />}
-        title="No conversations yet"
+        title={outreachWording.text("outreachPage.noConversationsYetTitle")}
         body={outreachWording.text("outreachPage.writeToSomeoneWithNew")}
       >
         <div className="flex gap-2">

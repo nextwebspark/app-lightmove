@@ -55,7 +55,7 @@ export function TemplateRatingBlock({
       <div role="table" aria-label="Score bands" className="mt-3 flex flex-col gap-1">
         <div role="row" className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 type-summary-label text-u-text3">
           <span role="columnheader">Level</span>
-          <span role="columnheader">{confidentialReportsWording.text("templateRatingBlock.scoreOutOf")}</span>
+          <span role="columnheader">Score out of 10</span>
         </div>
         {rating.levels.map((_, index) => {
           const from = index === 0 ? "0" : (bandDrafts[index - 1] ?? "");

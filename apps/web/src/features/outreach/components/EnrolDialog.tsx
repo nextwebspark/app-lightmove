@@ -523,7 +523,7 @@ function ChooseStep({
   const byCompany = useMemo(() => {
     const groups = new Map<string, EnrollmentCandidate[]>();
     for (const person of everyone) {
-      const company = person.companyName ?? outreachWording.text("enrolDialog.noCompanyOnFile");
+      const company = person.companyName ?? "No company on file";
       groups.set(company, [...(groups.get(company) ?? []), person]);
     }
     return [...groups.entries()];
@@ -781,10 +781,7 @@ function ReviewStep({
         <TokenGapLine gaps={gapsById.get(reviewing.candidateId) ?? NO_GAPS} firstName={firstName} />
         {sequence.steps.length > 1 && (
           <p className="mt-3 border-t border-u-border pt-2.5 font-mono text-[11.5px] text-u-text3">
-            {outreachWording.text("enrolDialog.eachOnlyIfHasntReplied", {
-              followUpLine: followUpLine(sequence),
-              firstName: firstName,
-            })}
+            {followUpLine(sequence)}, each only if {firstName} hasn't replied.
           </p>
         )}
       </div>
@@ -913,9 +910,7 @@ function StartStep({
                 ? `${followUps
                     .map((due, index) => `${index === 0 ? "Step" : "step"} ${index + 2} on ${whenLabelOf(due, timeZone)}`)
                     .join(", ")}, for anyone who hasn't replied`
-                : outreachWording.text("enrolDialog.followuplineForAnyoneWhoHasntReplied", {
-                  followUpLine: followUpLine(sequence),
-                })}
+                : `${followUpLine(sequence)}, for anyone who hasn't replied`}
             </dd>
           </>
         )}
@@ -958,21 +953,13 @@ function firstSendLineOf(mode: StartMode, firstSend: Date | null, people: number
 
 function startedToastOf(started: StartedSequence, mode: StartMode, timeZone: string): string {
   const emails = started.enrolled === 1 ? "first email" : "first emails";
-  if (mode === "NOW") return outreachWording.text("enrolDialog.startedGoingOutNow", {
-    enrolled: started.enrolled,
-    emails,
-  });
+  if (mode === "NOW") return `Started. ${started.enrolled} ${emails} going out now.`;
   const first = new Date(started.firstSendAt);
   const when =
     wallClockOf(first, timeZone).date === wallClockOf(new Date(), timeZone).date
       ? `today at ${wallClockOf(first, timeZone).time}`
       : `on ${dayLabelOf(first, timeZone)} at ${wallClockOf(first, timeZone).time}`;
-  return outreachWording.text("enrolDialog.startedFromTime", {
-    enrolled: started.enrolled,
-    emails,
-    when,
-    zoneCity: zoneCityOf(timeZone),
-  });
+  return `Started. ${started.enrolled} ${emails} from ${when} ${zoneCityOf(timeZone)} time.`;
 }
 
 /** The texts a sequence fills for each person: its subject and every step. */

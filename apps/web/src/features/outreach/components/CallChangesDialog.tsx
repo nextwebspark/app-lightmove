@@ -211,10 +211,12 @@ export function CallChangesDialog({
       {phase === "empty" && (
         <div className="py-8 text-center">
           <Icon d={ICONS.sparkle} size={22} className="mx-auto text-u-text3" />
-          <div className="mt-2.5 text-subhead font-semibold">Nothing to change</div>
+          <div className="mt-2.5 text-subhead font-semibold">
+            {outreachWording.text("callChangesDialog.nothingToChange")}
+          </div>
           <p className="mt-1 text-note text-u-text2">
             {outreachWording.text("callChangesDialog.theCallDidntStateAnything", {
-              firstName: firstName,
+              firstName,
             })}
           </p>
         </div>
@@ -280,7 +282,7 @@ export function CallChangesDialog({
           <DecidedSuggestions suggestions={decided} />
           <p className="mt-3 text-meta text-u-text3">
             {outreachWording.text("callChangesDialog.toChangeAnyOfIt", {
-              firstName: firstName,
+              firstName,
             })}
           </p>
         </div>

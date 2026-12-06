@@ -259,11 +259,7 @@ function ReadSummary({
   return (
     <div className="mt-4">
       <div className="type-heading text-u-text">
-        {template.standardTags
-          ? confidentialReportsWording.text("uploadTemplateDialog.readFromStandardsOwnTags")
-          : confidentialReportsWording.text("uploadTemplateDialog.wellFill", {
-            countOfParts: countOfParts(template.filled),
-          })}
+        {template.standardTags ? "Read from Standard's own tags" : `We'll fill ${countOfParts(template.filled)}`}
       </div>
       <TemplateSummaryLines template={template} showToConfirm={false} className="mt-2 flex-col" />
       {template.unconfirmed > 0 && (

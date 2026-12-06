@@ -162,10 +162,13 @@ export function BookCallDialog({
       } else {
         const movesForward = bookedTarget !== null && wouldMoveForward(catalog, candidateStatus, bookedTarget.id);
         toast(
-          outreachWording.text("bookCallDialog.inviteSentToForToast", {
-            firstName,
-            when,
-          }) + (movesForward ? ` They moved to ${bookedTarget.label}.` : ""),
+          movesForward
+            ? outreachWording.text("bookCallDialog.inviteSentToForTheyMovedToast", {
+              firstName,
+              when,
+              stage: bookedTarget.label,
+            })
+            : outreachWording.text("bookCallDialog.inviteSentToForToast", { firstName, when }),
         );
       }
       void queryClient.invalidateQueries({ queryKey: ["outreach", projectId] });
@@ -508,7 +511,7 @@ export function BookCallDialog({
                   </WithIcon>
                   <p className="text-meta text-u-text3">
                     {outreachWording.text("bookCallDialog.seesTheTitleKeepThe", {
-                      firstName: firstName,
+                      firstName,
                     })}
                   </p>
                   {video === "MICROSOFT_TEAMS" && (

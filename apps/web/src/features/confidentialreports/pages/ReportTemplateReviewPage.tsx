@@ -194,10 +194,7 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
     if (!file) return;
     const refusal = templateFileRefusal(file);
     if (refusal) {
-      toast.error(confidentialReportsWording.text("reportTemplateReviewPage.textToast", {
-        title: refusal.title,
-        line: refusal.line,
-      }));
+      toast.error(`${refusal.title}. ${refusal.line}`);
       return;
     }
     replace.mutate(file);
@@ -426,9 +423,7 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
           aria-label="Something read wrong"
           className="mt-4 rounded-u-card border border-u-border bg-u-raised p-4"
         >
-          <div className="type-heading text-u-text">
-            {confidentialReportsWording.text("reportTemplateReviewPage.somethingReadWrong")}
-          </div>
+          <div className="type-heading text-u-text">Something read wrong?</div>
           <div className="mt-2 flex flex-wrap gap-2">
             <Input
               value={hint}

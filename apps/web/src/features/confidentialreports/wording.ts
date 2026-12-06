@@ -31,7 +31,7 @@ export const confidentialReportsWording = defineWording(
       text: "Confidential report created. It is in Documents.",
     },
     "confidentialReportCard.theValuesAndYourChanges": {
-      kind: "description",
+      kind: "dialog",
       area: "Confidential report card",
       text: "The values and your changes to them go. Nothing in the record changes.",
     },
@@ -64,11 +64,6 @@ export const confidentialReportsWording = defineWording(
       kind: "description",
       area: "Confidential report card",
       text: "A new draft for the same person, laid out in another of your templates",
-    },
-    "confidentialReportCard.thePdfCarriesTheDocx": {
-      kind: "description",
-      area: "Confidential report card",
-      text: "The PDF carries {carries}; the DOCX is the report alone.",
     },
     "confidentialReportReview.isStillEmptyOnThe": {
       kind: "description",
@@ -195,11 +190,6 @@ export const confidentialReportsWording = defineWording(
       area: "Template choice block",
       text: "The reading kept “{options}”. The other is removed from each report.",
     },
-    "templateLeftoversBlock.leftAsTheTemplateHas": {
-      kind: "description",
-      area: "Template leftovers block",
-      text: "Left as the template has it",
-    },
     "templateLeftoversBlock.noPartFillsTheseLines": {
       kind: "description",
       area: "Template leftovers block",
@@ -250,19 +240,18 @@ export const confidentialReportsWording = defineWording(
       area: "Template part row",
       text: "Say what the AI should write here.",
     },
-    "templateRatingBlock.scoreOutOf": { kind: "description", area: "Template rating block", text: "Score out of 10" },
     "templateRatingBlock.eachBandMustEndAbove": {
-      kind: "description",
+      kind: "error",
       area: "Template rating block",
       text: "Each band must end above the one before it, and below 10.",
     },
     "templateRatingBlock.nameEachLevelAReport": {
-      kind: "description",
+      kind: "error",
       area: "Template rating block",
       text: "Name each level: a report writes its name.",
     },
     "templateRatingBlock.nameTheLevelsAsThe": {
-      kind: "description",
+      kind: "error",
       area: "Template rating block",
       text: "Name the levels, as the template's legend does.",
     },
@@ -310,16 +299,6 @@ export const confidentialReportsWording = defineWording(
       kind: "description",
       area: "Upload template dialog",
       text: "Usually under a minute. You can close this: the template waits in the list as a Draft.",
-    },
-    "uploadTemplateDialog.readFromStandardsOwnTags": {
-      kind: "description",
-      area: "Upload template dialog",
-      text: "Read from Standard's own tags",
-    },
-    "uploadTemplateDialog.wellFill": {
-      kind: "description",
-      area: "Upload template dialog",
-      text: "We'll fill {countOfParts}",
     },
     "uploadTemplateDialog.toConfirmBeforeResearchersCan": {
       kind: "description",
@@ -456,11 +435,6 @@ export const confidentialReportsWording = defineWording(
       area: "Report template review page",
       text: "The new file is being read. What you confirmed carries over where the same part is found.",
     },
-    "reportTemplateReviewPage.textToast": {
-      kind: "toast",
-      area: "Report template review page",
-      text: "{title}. {line}",
-    },
     "reportTemplateReviewPage.readingTheTemplateUsuallyUnder": {
       kind: "description",
       area: "Report template review page",
@@ -470,11 +444,6 @@ export const confidentialReportsWording = defineWording(
       kind: "description",
       area: "Report template review page",
       text: "This file carries Standard's own tags, so it is filled as Standard is: nothing here to confirm.",
-    },
-    "reportTemplateReviewPage.somethingReadWrong": {
-      kind: "description",
-      area: "Report template review page",
-      text: "Something read wrong?",
     },
     "reportTemplateReviewPage.partsYouConfirmedStayAs": {
       kind: "description",
@@ -501,7 +470,6 @@ export const confidentialReportsWording = defineWording(
       area: "Report templates page",
       text: "{name} deleted. Reports already created from it stay in Documents.",
     },
-    "reportTemplatesPage.textToast": { kind: "toast", area: "Report templates page", text: "{title}. {line}" },
     "reportTemplatesPage.theWordLayoutsYourConfidential": {
       kind: "description",
       area: "Report templates page",
@@ -521,21 +489,6 @@ export const confidentialReportsWording = defineWording(
       kind: "dialog",
       area: "Report templates page",
       text: "It's the default. New reports go back to Standard.",
-    },
-    "reportTemplatesPage.theDefaultForNewReports": {
-      kind: "description",
-      area: "Report templates page",
-      text: "The default for new reports",
-    },
-    "reportTemplatesPage.draftReadItAgainOr": {
-      kind: "description",
-      area: "Report templates page",
-      text: "Draft: read it again, or replace the file",
-    },
-    "reportTemplatesPage.draftConfirmBeforeResearchersCan": {
-      kind: "description",
-      area: "Report templates page",
-      text: "Draft: confirm {countOfParts} before researchers can use it",
     },
     "reportTemplatesPage.draftReadyToPublish": {
       kind: "description",
@@ -607,11 +560,6 @@ export const confidentialReportsWording = defineWording(
       area: "Standard branding page",
       text: "{contrast} : 1 against white. Headings and rating bars this light are hard to read in print: pick a colour of at least 4.5 : 1.",
     },
-    "standardBrandingPage.showPreparedWithUncavaOn": {
-      kind: "description",
-      area: "Standard branding page",
-      text: "Show “Prepared with Uncava” on the last page",
-    },
     "standardBrandingPage.aSmallLineAtThe": {
       kind: "description",
       area: "Standard branding page",
@@ -631,6 +579,11 @@ export const confidentialReportsWording = defineWording(
       kind: "description",
       area: "Standard branding page",
       text: "The full preview downloads as a Word file, in the branding on screen.",
+    },
+    "reportTemplatesPage.researchersCanNoLongerCreate": {
+      kind: "dialog",
+      area: "Report templates page",
+      text: "Researchers can no longer create reports in it. Reports already created from it stay in each candidate's Documents, unchanged. This can't be undone.",
     },
   },
 );

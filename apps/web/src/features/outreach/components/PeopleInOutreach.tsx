@@ -144,9 +144,7 @@ function OutreachCounts({ overview }: { overview: OutreachOverview }) {
   const tiles = [
     { label: "Enrolled", value: counts.enrolled, sub: "on this position" },
     { label: "Emails sent", value: counts.emailsSent, sub: `${counts.reached} people reached` },
-    { label: "Replied or booked", value: answered, sub: outreachWording.text("peopleInOutreach.ofPeopleReached", {
-      replyShare,
-    }), isGood: true },
+    { label: "Replied or booked", value: answered, sub: `${replyShare}% of people reached`, isGood: true },
     { label: "In flight", value: counts.inFlight, sub: nextSendAt ? `next send ${sendTimeOf(nextSendAt)}` : "nothing due" },
     { label: "Bounced", value: counts.bounced, sub: "fix the address and re-add" },
   ];

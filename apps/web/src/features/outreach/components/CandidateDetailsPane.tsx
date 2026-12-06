@@ -211,10 +211,5 @@ function sendStatusOf(run: NonNullable<Conversation["currentRun"]["run"]>): stri
     }) : outreachWording.text("candidateDetailsPane.waitingForItsSendingHours");
   }
   const note = runNoteOf(run);
-  return note ? outreachWording.text("candidateDetailsPane.noSendsScheduled", {
-    label: RUN_STATES[run.status].label,
-    note,
-  }) : outreachWording.text("candidateDetailsPane.labelNoSendsScheduled", {
-    label: RUN_STATES[run.status].label,
-  });
+  return note ? `${RUN_STATES[run.status].label} · ${note}. No sends scheduled.` : `${RUN_STATES[run.status].label}. No sends scheduled.`;
 }

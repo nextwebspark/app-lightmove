@@ -10,11 +10,6 @@ export const outreachWording = defineWording(
       area: "Pending contact tray",
       text: "Logged as Wrong number.",
     },
-    "useLogPendingContact.wrongNumberToast": {
-      kind: "toast",
-      area: "Use log pending contact",
-      text: "{loggedToast} · Wrong number",
-    },
     "bookCallDialog.callWithMovedToTheyveToast": {
       kind: "toast",
       area: "Book call dialog",
@@ -69,11 +64,6 @@ export const outreachWording = defineWording(
       kind: "dialog",
       area: "Call assistant panel",
       text: "Records the call and files the notes on {firstName}'s record. Ask {firstName} first.",
-    },
-    "callAssistantPanel.theLastAttemptDidntWork": {
-      kind: "dialog",
-      area: "Call assistant panel",
-      text: "The last attempt didn't work: {failureWords}. You can send it again.",
     },
     "callAssistantPanel.joinsAMinuteBefore": {
       kind: "dialog",
@@ -141,7 +131,7 @@ export const outreachWording = defineWording(
       text: "Couldn't read the transcript just now.",
     },
     "callChangesDialog.theCallDidntStateAnything": {
-      kind: "dialog",
+      kind: "empty-state",
       area: "Call changes dialog",
       text: "The call didn't state anything new for {firstName}'s record.",
     },
@@ -170,18 +160,8 @@ export const outreachWording = defineWording(
       area: "Candidate details pane",
       text: "Waiting for its sending hours.",
     },
-    "candidateDetailsPane.noSendsScheduled": {
-      kind: "description",
-      area: "Candidate details pane",
-      text: "{label} · {note}. No sends scheduled.",
-    },
-    "candidateDetailsPane.labelNoSendsScheduled": {
-      kind: "description",
-      area: "Candidate details pane",
-      text: "{label}. No sends scheduled.",
-    },
     "composerAttachments.theirDocumentsCouldntBeRead": {
-      kind: "description",
+      kind: "error",
       area: "Composer attachments",
       text: "Their documents couldn’t be read just now.",
     },
@@ -189,21 +169,6 @@ export const outreachWording = defineWording(
       kind: "empty-state",
       area: "Composer attachments",
       text: "No documents on file for them yet.",
-    },
-    "connectFirstButton.reconnectYourMailboxFirst": {
-      kind: "description",
-      area: "Connect first button",
-      text: "Reconnect your mailbox first",
-    },
-    "connectFirstButton.connectYourMailboxFirst": {
-      kind: "description",
-      area: "Connect first button",
-      text: "Connect your mailbox first",
-    },
-    "connectFirstButton.emailsGoFromYourOwn": {
-      kind: "description",
-      area: "Connect first button",
-      text: "Emails go from your own address, and replies come back here.",
     },
     "conversationEventCard.theRecipientsServerRejectedThe": {
       kind: "description",
@@ -225,20 +190,20 @@ export const outreachWording = defineWording(
       area: "Conversation list pane",
       text: "Only the first 500 are listed. Search to narrow them.",
     },
-    "conversationListPane.noMatches": { kind: "description", area: "Conversation list pane", text: "No matches." },
+    "conversationListPane.noMatches": { kind: "empty-state", area: "Conversation list pane", text: "No matches." },
     "conversationListPane.noConversationsYet": {
       kind: "empty-state",
       area: "Conversation list pane",
       text: "No conversations yet.",
     },
-    "conversationListPane.nothingToDo": { kind: "description", area: "Conversation list pane", text: "Nothing to do." },
+    "conversationListPane.nothingToDo": { kind: "empty-state", area: "Conversation list pane", text: "Nothing to do." },
     "conversationListPane.nothingScheduled": {
-      kind: "description",
+      kind: "empty-state",
       area: "Conversation list pane",
       text: "Nothing scheduled.",
     },
     "conversationListPane.nothingSentYet": {
-      kind: "description",
+      kind: "empty-state",
       area: "Conversation list pane",
       text: "Nothing sent yet.",
     },
@@ -253,23 +218,23 @@ export const outreachWording = defineWording(
       text: "{minutes} min · times in {timeZone}",
     },
     "directBookingForm.noFreeTimeOnPick": {
-      kind: "description",
+      kind: "error",
       area: "Direct booking form",
       text: "No free time on {slotDayLabel}. Pick another day, or page ahead.",
     },
     "directBookingForm.theInviteGoesHere": { kind: "help", area: "Direct booking form", text: "The invite goes here." },
     "directBookingForm.thisBookingLinkIsNo": {
-      kind: "description",
+      kind: "error",
       area: "Direct booking form",
       text: "This booking link is no longer available.",
     },
     "directBookingForm.tooManyTriesJustNow": {
-      kind: "description",
+      kind: "error",
       area: "Direct booking form",
       text: "Too many tries just now. Wait a few minutes, then reload.",
     },
     "directBookingForm.theCalendarCouldntBeRead": {
-      kind: "description",
+      kind: "error",
       area: "Direct booking form",
       text: "The calendar couldn't be read just now. Try again in a moment.",
     },
@@ -279,7 +244,7 @@ export const outreachWording = defineWording(
       text: "That time was just taken. Pick another.",
     },
     "directBookingForm.tooManyBookingsFromHere": {
-      kind: "description",
+      kind: "error",
       area: "Direct booking form",
       text: "Too many bookings from here just now. Try again later.",
     },
@@ -334,7 +299,6 @@ export const outreachWording = defineWording(
       text: "Nothing is sent until you press Start.",
     },
     "enrolDialog.openerRedraftedToast": { kind: "toast", area: "Enrol dialog", text: "Opener redrafted." },
-    "enrolDialog.noCompanyOnFile": { kind: "description", area: "Enrol dialog", text: "No company on file" },
     "enrolDialog.nobodyIsMappedHereYet": {
       kind: "description",
       area: "Enrol dialog",
@@ -354,11 +318,6 @@ export const outreachWording = defineWording(
       kind: "description",
       area: "Enrol dialog",
       text: "on every email of the sequence",
-    },
-    "enrolDialog.eachOnlyIfHasntReplied": {
-      kind: "description",
-      area: "Enrol dialog",
-      text: "{followUpLine}, each only if {firstName} hasn't replied.",
     },
     "enrolDialog.theFirstGoesAtOnce": {
       kind: "description",
@@ -380,11 +339,6 @@ export const outreachWording = defineWording(
       area: "Enrol dialog",
       text: "That is outside this sequence's sending schedule ({scheduleLabel}). The first emails still go then; follow-ups keep to the schedule.",
     },
-    "enrolDialog.followuplineForAnyoneWhoHasntReplied": {
-      kind: "description",
-      area: "Enrol dialog",
-      text: "{followUpLine}, for anyone who hasn't replied",
-    },
     "enrolDialog.anyoneStillIdentifiedMovesTo": {
       kind: "description",
       area: "Enrol dialog",
@@ -400,16 +354,6 @@ export const outreachWording = defineWording(
       kind: "error",
       area: "Enrol dialog",
       text: "Choose a time within the next {startHorizonDays} days.",
-    },
-    "enrolDialog.startedGoingOutNow": {
-      kind: "description",
-      area: "Enrol dialog",
-      text: "Started. {enrolled} {emails} going out now.",
-    },
-    "enrolDialog.startedFromTime": {
-      kind: "description",
-      area: "Enrol dialog",
-      text: "Started. {enrolled} {emails} from {when} {zoneCity} time.",
     },
     "enrolDialog.isIncludedSomeoneOnYour": {
       kind: "description",
@@ -446,7 +390,7 @@ export const outreachWording = defineWording(
       area: "Meetings section",
       text: "Meetings couldn’t be loaded.",
     },
-    "meetingsSection.meetingsCouldntBeLoaded2": {
+    "meetingsSection.meetingsListCouldntBeLoaded": {
       kind: "description",
       area: "Meetings section",
       text: "Meetings couldn't be loaded.",
@@ -491,42 +435,11 @@ export const outreachWording = defineWording(
       area: "Outreach section",
       text: "Follow-up in the same thread",
     },
-    "outreachSection.theirSequenceStopped": {
-      kind: "description",
-      area: "Outreach section",
-      text: "Their sequence stopped.",
-    },
-    "outreachSection.notSent": { kind: "description", area: "Outreach section", text: "{unsentPhrase} not sent." },
-    "outreachSection.bookedACallThroughYour": {
-      kind: "description",
-      area: "Outreach section",
-      text: "{firstName} booked a call through your link",
-    },
-    "outreachSection.aCallWasBookedWith": {
-      kind: "description",
-      area: "Outreach section",
-      text: "A call was booked with {firstName}",
-    },
-    "outreachSection.theAddressBounced": {
-      kind: "description",
-      area: "Outreach section",
-      text: "The address bounced.",
-    },
     "peopleInOutreach.nobodyHere": { kind: "description", area: "People in outreach", text: "Nobody here." },
-    "peopleInOutreach.ofPeopleReached": {
-      kind: "description",
-      area: "People in outreach",
-      text: "{replyShare}% of people reached",
-    },
     "peopleInOutreach.someoneNoLongerOnThis": {
       kind: "description",
       area: "People in outreach",
       text: "Someone no longer on this position",
-    },
-    "privacyFooterPreview.stopEmailsFromUs": {
-      kind: "description",
-      area: "Privacy footer preview",
-      text: "Stop emails from us",
     },
     "replyComposer.scheduledForToast": { kind: "toast", area: "Reply composer", text: "Scheduled for {whenLabel}." },
     "replyComposer.goesToWithinAMinuteToast": {
@@ -540,7 +453,7 @@ export const outreachWording = defineWording(
       text: "Every step of this sequence has gone.",
     },
     "replyComposer.tooLongToSendShorten": {
-      kind: "description",
+      kind: "error",
       area: "Reply composer",
       text: "Too long to send. Shorten it to {bodyMaxLength} characters.",
     },
@@ -718,19 +631,6 @@ export const outreachWording = defineWording(
       area: "Copilot panel",
       text: "No questions were prepared for this call. Prepare questions from the call's row before the next one.",
     },
-    "copilotPanel.callEnded": { kind: "description", area: "Copilot panel", text: "Call ended." },
-    "copilotPanel.notesOnTheWay": { kind: "description", area: "Copilot panel", text: "Notes on the way." },
-    "copilotPanel.notesAreFiledFromThe": {
-      kind: "description",
-      area: "Copilot panel",
-      text: "Notes are filed from the recording.",
-    },
-    "copilotPanel.notCovered": { kind: "description", area: "Copilot panel", text: "Not covered: {open}" },
-    "copilotPanel.everythingWasCovered": {
-      kind: "description",
-      area: "Copilot panel",
-      text: "Everything was covered.",
-    },
     "copilotPanel.notetakerLeftNothingRecorded": {
       kind: "description",
       area: "Copilot panel",
@@ -787,11 +687,6 @@ export const outreachWording = defineWording(
       area: "Interview plan dialog",
       text: "The questions you ticked, reworded or added since the last save are lost.",
     },
-    "interviewPlanDialog.checkingSRecordForGaps": {
-      kind: "description",
-      area: "Interview plan dialog",
-      text: "Checking {firstName}'s record for gaps",
-    },
     "interviewPlanDialog.preparingQuestionsForThisTakes": {
       kind: "description",
       area: "Interview plan dialog",
@@ -822,23 +717,18 @@ export const outreachWording = defineWording(
       area: "Interview plan dialog",
       text: "The record holds every fact a call usually fills.",
     },
-    "interviewPlanDialog.alreadyInNotes": {
-      kind: "description",
-      area: "Interview plan dialog",
-      text: "· already in notes",
-    },
     "composerAttachments.oneEmailCanCarryUp": {
-      kind: "description",
+      kind: "error",
       area: "Composer attachments",
       text: "One email can carry up to {maxFiles} files.",
     },
     "composerAttachments.isLargerThanTheMost": {
-      kind: "description",
+      kind: "error",
       area: "Composer attachments",
       text: "{fileName} is larger than {bytes}, the most one file can be.",
     },
     "composerAttachments.theseFilesComeToKeep": {
-      kind: "description",
+      kind: "error",
       area: "Composer attachments",
       text: "These files come to {bytes}. Keep them to {bytes2} together.",
     },
@@ -928,22 +818,22 @@ export const outreachWording = defineWording(
       text: "Notetaker removed. Nothing more is recorded.",
     },
     "useNotetakerActions.theNotetakerIsJoiningThe": {
-      kind: "description",
+      kind: "toast",
       area: "Use notetaker actions",
       text: "The Notetaker is joining the call with {firstName}, and the live copilot will follow it. Let it in if it waits in the lobby.",
     },
     "useNotetakerActions.theNotetakerIsJoiningTheCall": {
-      kind: "description",
+      kind: "toast",
       area: "Use notetaker actions",
       text: "The Notetaker is joining the call with {firstName}. Let it in if it waits in the lobby.",
     },
     "useNotetakerActions.theNotetakerWillJoinThe": {
-      kind: "description",
+      kind: "toast",
       area: "Use notetaker actions",
       text: "The Notetaker will join the call with {firstName} at its start, and the live copilot will follow it for you.",
     },
     "useNotetakerActions.theNotetakerWillJoinTheCall": {
-      kind: "description",
+      kind: "toast",
       area: "Use notetaker actions",
       text: "The Notetaker will join the call with {firstName} at its start and file its notes afterwards.",
     },
@@ -965,11 +855,11 @@ export const outreachWording = defineWording(
       text: "That time has passed. Pick a later one.",
     },
     "weekGrid.thatsFurtherAheadThanCalls": {
-      kind: "description",
+      kind: "error",
       area: "Week grid",
       text: "That's further ahead than calls can be booked.",
     },
-    "weekGrid.yourCalendarIsBusyThen": { kind: "description", area: "Week grid", text: "Your calendar is busy then." },
+    "weekGrid.yourCalendarIsBusyThen": { kind: "error", area: "Week grid", text: "Your calendar is busy then." },
     "bookingPage.thisBookingLinkIsNo": {
       kind: "description",
       area: "Booking page",
@@ -1058,12 +948,12 @@ export const outreachWording = defineWording(
       text: "Choose at least one day to send on.",
     },
     "sequenceEditorPage.sendingHasToStopAfter": {
-      kind: "description",
+      kind: "error",
       area: "Sequence editor page",
       text: "Sending has to stop after it starts.",
     },
     "sequenceEditorPage.aFollowUpsTimeIs": {
-      kind: "description",
+      kind: "error",
       area: "Sequence editor page",
       text: "A follow-up's time is outside these hours. Change its time or the hours.",
     },
@@ -1112,6 +1002,38 @@ export const outreachWording = defineWording(
       kind: "dialog",
       area: "Mailbox chip",
       text: "You can reconnect later, but sequences that stop don’t restart.",
+    },
+    "outreachPage.outreachEmailIsOffTitle": {
+      kind: "empty-state",
+      area: "Outreach page",
+      text: "Outreach email is off for your workspace",
+    },
+    "outreachPage.noOneMatchesTitle": { kind: "empty-state", area: "Outreach page", text: "No one matches “{query}”" },
+    "outreachPage.nothingOfYoursYetTitle": { kind: "empty-state", area: "Outreach page", text: "Nothing of yours yet" },
+    "outreachPage.noConversationsYetTitle": {
+      kind: "empty-state",
+      area: "Outreach page",
+      text: "No conversations yet",
+    },
+    "callChangesDialog.nothingToChange": {
+      kind: "empty-state",
+      area: "Call changes dialog",
+      text: "Nothing to change",
+    },
+    "bookCallDialog.inviteSentToForTheyMovedToast": {
+      kind: "toast",
+      area: "Book call dialog",
+      text: "Invite sent to {firstName} for {when}. They moved to {stage}.",
+    },
+    "privacyFooterPreview.addedToEveryEmail": {
+      kind: "description",
+      area: "Privacy footer preview",
+      text: "Added to every email. It can't be removed.",
+    },
+    "privacyFooterPreview.yourFirmsPrivacyFooterIsAdded": {
+      kind: "description",
+      area: "Privacy footer preview",
+      text: "Your firm's privacy footer and a link to stop emails are added when it's sent.",
     },
   },
 );

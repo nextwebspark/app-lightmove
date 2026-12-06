@@ -291,7 +291,7 @@ export function MeetingsSection({
           <p>
             {outreachWording.text("meetingsSection.comesOffYourCalendarAnd", {
               meetingWhen: meetingWhenOf(cancelling.startsAt, cancelling.endsAt),
-              firstName: firstName,
+              firstName,
             })}
           </p>
         )}
@@ -342,11 +342,11 @@ export function MeetingsSection({
       </div>
 
       {meetings.isError ? (
-        <p className="text-[12.5px] text-u-text3">{outreachWording.text("meetingsSection.meetingsCouldntBeLoaded2")}</p>
+        <p className="text-[12.5px] text-u-text3">{outreachWording.text("meetingsSection.meetingsListCouldntBeLoaded")}</p>
       ) : meetings.isSuccess && count === 0 ? (
         <p className="text-[12.5px]/[1.5] text-u-text3">
           {outreachWording.text("meetingsSection.noMeetingsWithOnYour", {
-            firstName: firstName,
+            firstName,
           })}
         </p>
       ) : null}
@@ -389,7 +389,7 @@ export function MeetingsSection({
 
       <p className="mt-2 font-mono text-[11px]/[1.5] text-u-text3">
         {outreachWording.text("meetingsSection.fromYourTeamsConnectedCalendars", {
-          firstName: firstName,
+          firstName,
         })}
       </p>
 
