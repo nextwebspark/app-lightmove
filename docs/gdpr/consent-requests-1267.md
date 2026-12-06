@@ -43,7 +43,7 @@ _Superseded by the 2026-12 simplification for asking, answering and the views; t
   last 14 days (`recently_asked`) — whether or not that request is still open. Requests and privacy notices share one daily budget and one lock (`PrivacyEmailBudget`).
   The email carries the notice's facts, so it marks the person told (`PRIVACY_EMAIL`).
   Every consent email (request, share request, renewal, confirmation) leaves from the privacy sending address,
-  `EMAIL_PRIVACY_FROM` (#1493). That is blank, so today it is `noreply@uncava.com`, the account address (B15).
+  `EMAIL_PRIVACY_FROM` (#1493): `privacy@uncava.com` in production, on the account address's domain (B15).
 - **A refused send** is undone by `ConsentRequestMailer`: a purpose the request created is deleted, any other put back
   as it stood (only while the row is still that request's: an answer recorded by hand or a newer request since stands), the person no longer marked told, `CONSENT_REQUEST_FAILED` on the timeline and a failed audit event.
 - **Answering** (`PrivacyPageService.answer`): on a `CONSENT` link, `given` or `declined` while the request is open; on
