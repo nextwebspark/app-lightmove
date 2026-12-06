@@ -9,6 +9,7 @@ import type { Candidate, LookedUpProfile, ProfileLookupResult } from "../api/typ
 import type { CandidateForm, ParsedCandidateForm } from "../lib/candidateForm";
 import { isLinkedInProfileUrl } from "../../../lib/linkedinUrls";
 import { emptyValueOf, isBlankValue, lookupFillOf, type LookupFill } from "../lib/profileLookup";
+import { candidatesWording } from "../wording";
 
 /**
  * The Add form's first step: paste a LinkedIn profile and research fills the form below, photo and employer included,
@@ -84,7 +85,7 @@ export function ProfileLookupStep({
       <Field
         label="LinkedIn profile"
         error={error}
-        hint={lookup.isIdle ? "Paste their profile and Uncava fills in the rest — or skip it and type them in below." : undefined}
+        hint={lookup.isIdle ? candidatesWording.text("profileLookupStep.pasteTheirProfileAndUncava") : undefined}
       >
         <div className="flex gap-2">
           <Input
@@ -153,7 +154,7 @@ function LookupAnswer({
           </Button>
         }
       >
-        {`${candidate.fullName} is already on this position.`}
+        {candidatesWording.text("profileLookupStep.isAlreadyOnThisPosition", { fullName: candidate.fullName })}
       </LookupMessage>
     );
   }
@@ -161,9 +162,9 @@ function LookupAnswer({
     return <FoundProfile profile={result.profile} employerLocked={employerLocked} />;
   }
   if (result.outcome === "unavailable") {
-    return <LookupMessage>Profile lookup isn't switched on for this workspace — fill in their details below.</LookupMessage>;
+    return <LookupMessage>{candidatesWording.text("profileLookupStep.profileLookupIsntSwitchedOn")}</LookupMessage>;
   }
-  return <LookupMessage>We couldn't read that profile — check the link, or fill in their details below.</LookupMessage>;
+  return <LookupMessage>{candidatesWording.text("profileLookupStep.weCouldntReadThatProfile")}</LookupMessage>;
 }
 
 function FoundProfile({ profile, employerLocked }: { profile: LookedUpProfile; employerLocked: boolean }) {
@@ -190,9 +191,11 @@ function FoundProfile({ profile, employerLocked }: { profile: LookedUpProfile; e
       <p className="mt-2.5 text-note text-u-text3">
         {filesEmployer
           ? profile.employerTriageCompanyId
-            ? `Details filled in below. ${profile.employerName} is already in this position's universe.`
-            : `Details filled in below. Saving adds ${profile.employerName} to this position's universe.`
-          : "Details filled in below — check them and add anything else you know."}
+            ? candidatesWording.text("profileLookupStep.detailsFilledInBelowIs", { employerName: profile.employerName })
+            : candidatesWording.text("profileLookupStep.detailsFilledInBelowSaving", {
+              employerName: profile.employerName,
+            })
+          : candidatesWording.text("profileLookupStep.detailsFilledInBelowCheck")}
       </p>
     </div>
   );

@@ -11,15 +11,21 @@ import * as shareConsentApi from "../../api/shareConsentApi";
 import type { ShareConsentRow } from "../../api/shareConsentApi";
 import { recentAnswerOrAskOf } from "../../lib/consentRecency";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
+import { candidatesWording } from "../../wording";
 
 /** Why this person cannot be asked again now, as the dialog says it; null when they can. */
 function blockOf(firstName: string, row: ShareConsentRow | undefined): string | null {
   if (!row) return null;
-  if (row.status === "given") return `${firstName} already agreed on ${formatInstantDate(row.answeredAt) ?? ""}.`;
+  if (row.status === "given") return candidatesWording.text("askShareConsentDialog.alreadyAgreedOn", {
+    firstName,
+    agreedOn: formatInstantDate(row.answeredAt) ?? "",
+  });
   const held = recentAnswerOrAskOf(row, Date.now());
   if (!held) return null;
-  const did = held.kind === "asked" ? "was asked" : held.kind === "declined" ? "declined" : "withdrew";
-  return `${firstName} ${did} on ${held.on}. You can ask again from ${held.againFrom}.`;
+  const values = { firstName, date: held.on, againFrom: held.againFrom };
+  if (held.kind === "asked") return candidatesWording.text("askShareConsentDialog.wasAskedOnYouCanAskAgain", values);
+  if (held.kind === "declined") return candidatesWording.text("askShareConsentDialog.declinedOnYouCanAskAgain", values);
+  return candidatesWording.text("askShareConsentDialog.withdrewOnYouCanAskAgain", values);
 }
 
 /**
@@ -56,7 +62,7 @@ export function AskShareConsentDialog({
     mutationFn: () => shareConsentApi.requestShareConsent(projectId, candidateId, clientNamable && nameClient),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: shareConsentApi.SHARE_CONSENTS_KEY(projectId) });
-      toast.success(`Request sent to ${firstName}`);
+      toast.success(candidatesWording.text("askShareConsentDialog.requestSentToToast", { firstName }));
       onClose();
     },
     onError: (failure) => setError(messageFor(failure)),
@@ -82,8 +88,10 @@ export function AskShareConsentDialog({
       <div className="flex flex-col gap-3 text-body text-u-text2">
         <FormError message={error} />
         <p>
-          {firstName} gets one email from Uncava in your firm&apos;s name, asking whether you may share their profile
-          for the {roleTitle} role. They answer Yes or No on the page it links to.
+          {candidatesWording.text("askShareConsentDialog.getsOneEmailFromUncava", {
+            firstName: firstName,
+            roleTitle: roleTitle,
+          })}
         </p>
         <button
           type="button"
@@ -116,8 +124,9 @@ export function AskShareConsentDialog({
         <div className="flex gap-2.5 rounded-u-chip border border-u-border bg-u-raised px-3 py-2.5 font-mono text-meta text-u-text2">
           <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
           <span>
-            No answer changes nothing, and the request closes after 30 days. Whether the {vocabulary.unitLower} sees them stays your
-            switch.
+            {candidatesWording.text("askShareConsentDialog.noAnswerChangesNothingAnd", {
+              unitLower: vocabulary.unitLower,
+            })}
           </span>
         </div>
       </div>

@@ -32,6 +32,7 @@ import {
   type NoteCardLead,
   type NoteScope,
 } from "./NoteParts";
+import { candidatesWording } from "../wording";
 
 /**
  * The shared person in a position's drawer — where else they are mapped, the notes on them, and what
@@ -143,10 +144,7 @@ export function NotesSection({
         ) : notes.isPending ? (
           <LinesSkeleton />
         ) : list.length === 0 ? (
-          <p className="text-[13px]/[1.6] text-u-text3">
-            No notes yet. A note saved here stays with this position; choose All positions to share it with
-            every position this person is in. Calls, LinkedIn and WhatsApp messages and meeting notes are in Outreach.
-          </p>
+          <p className="text-[13px]/[1.6] text-u-text3">{candidatesWording.text("personSections.noNotesYetANote")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {list.map((note) => (
@@ -260,12 +258,14 @@ export function PositionNoteComposer({
       setOutcome(presetOutcome);
       invalidateNoteReadsOf(queryClient, { projectId, candidateId });
       if (thenNextAction && onSetNextAction) {
-        toast("Note saved");
+        toast(candidatesWording.text("personSections.noteSavedToast"));
         onSetNextAction(taskNoteOf(note));
       } else if (note.outcome) {
         toast(loggedToastOf(note.kind));
       } else {
-        toast(note.projectId ? "Note saved" : "Note saved — your team sees it on every position");
+        toast(note.projectId
+          ? candidatesWording.text("personSections.noteSavedToast")
+          : candidatesWording.text("personSections.noteSavedYourTeamSeesToast"));
       }
       onSaved?.();
     },

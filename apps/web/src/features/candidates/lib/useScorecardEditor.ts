@@ -14,6 +14,7 @@ import type {
 } from "../api/scorecardTypes";
 import { scorecardDraftKey } from "./scorecardDrafts";
 import { criterionKey, tallyOf, type LiveTally } from "./scorecardScoring";
+import { candidatesWording } from "../wording";
 
 export type ReportSection = keyof ScorecardReport;
 
@@ -111,7 +112,9 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
       setDraft(null);
       setRestored(false);
       setStale(false);
-      toast(markReviewed ? "Assessment marked reviewed" : "Assessment draft saved");
+      toast(markReviewed
+        ? candidatesWording.text("useScorecardEditor.assessmentMarkedReviewedToast")
+        : candidatesWording.text("useScorecardEditor.assessmentDraftSavedToast"));
     },
     onError: (error) => {
       if (codeOf(error) === "CANDIDATE_ASSESSMENT_STALE") {
@@ -130,7 +133,7 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
       setDraft(null);
       setRestored(false);
       setStale(false);
-      toast("The AI drafted what was still open — confirm, change or clear each draft before you submit");
+      toast(candidatesWording.text("useScorecardEditor.theAiDraftedWhatWasToast"));
     },
     onError: (error) => {
       if (!isBillingRefusal(error)) toast.error(messageFor(error));
@@ -276,7 +279,7 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
       const { data: fresh, isError } = await saved.refetch();
       if (isError || !fresh) {
         setStale(true);
-        toast.error("The assessment could not be reloaded. Try again.");
+        toast.error(candidatesWording.text("useScorecardEditor.theAssessmentCouldNotBeToast"));
         return;
       }
       const mine = latestDraft.current;

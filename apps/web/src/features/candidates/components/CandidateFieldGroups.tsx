@@ -52,6 +52,7 @@ import {
 } from "../lib/candidateVocabulary";
 import { AiInferredBadge } from "./AiInferredBadge";
 import { StatusPicker } from "./StatusPicker";
+import { candidatesWording } from "../wording";
 
 /**
  * The profile's fields, one group per section, shared by the form that adds an executive and the
@@ -465,7 +466,9 @@ export function CompensationFields<TTransformed extends FieldValues>({
           )}
           {/* A share of no base comes to nothing the server can store, so say so before Save drops it. */}
           {bonusBasis === "percent" && annualBase === null && shareTyped(bonus) !== null && (
-            <p className="mt-2 font-mono text-[11.5px] text-u-signal">Enter a base to work this out</p>
+            <p className="mt-2 font-mono text-[11.5px] text-u-signal">
+              {candidatesWording.text("candidateFieldGroups.enterABaseToWork")}
+            </p>
           )}
         </div>
 
@@ -778,7 +781,7 @@ export function BackgroundStaffNote({ className }: { className?: string }) {
   return (
     <p className={cn("flex items-center gap-1.5 font-sans text-meta text-u-text3", className)}>
       <Icon d={ICONS.lock} size={12} className="flex-none" />
-      Background stays with your team — client contacts never see it on a profile.
+      {candidatesWording.text("candidateFieldGroups.backgroundStaysWithYourTeam")}
     </p>
   );
 }
@@ -801,7 +804,7 @@ export function BackgroundFields({
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Field
           label="Local national"
-          hint="Counted in the Diversity report. Recorded by your team, never guessed."
+          hint={candidatesWording.text("candidateFieldGroups.countedInTheDiversityReport")}
           error={errors.localNational?.message}
         >
           <Select {...register("localNational")}>
@@ -813,7 +816,11 @@ export function BackgroundFields({
             ))}
           </Select>
         </Field>
-        <Field label="Nationality" hint="Citizenship, not where they live." error={errors.nationality?.message}>
+        <Field
+          label="Nationality"
+          hint={candidatesWording.text("candidateFieldGroups.citizenshipNotWhereTheyLive")}
+          error={errors.nationality?.message}
+        >
           <Select {...register("nationality")}>
             <option value="">Not recorded</option>
             {countries.map((country) => (
@@ -827,7 +834,7 @@ export function BackgroundFields({
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Field
           label="Gender"
-          hint="Recorded by your team only. Shown to clients only as report totals."
+          hint={candidatesWording.text("candidateFieldGroups.recordedByYourTeamOnly")}
           error={errors.gender?.message}
         >
           <Select {...register("gender")}>
@@ -847,7 +854,11 @@ export function BackgroundFields({
           <Input {...register("yearsExperience")} inputMode="numeric" placeholder="18" />
         </Field>
       </div>
-      <Field label="Languages" hint="Comma separated." error={errors.languages?.message}>
+      <Field
+        label="Languages"
+        hint={candidatesWording.text("candidateFieldGroups.commaSeparated")}
+        error={errors.languages?.message}
+      >
         <Input {...register("languages")} placeholder="English, Arabic" />
       </Field>
     </>
@@ -1042,7 +1053,7 @@ export function NoteFields({ register, errors }: FieldGroupProps) {
   return (
     <Field
       label="Note"
-      hint="Your own remark on this person, for this mandate."
+      hint={candidatesWording.text("candidateFieldGroups.yourOwnRemarkOnThis")}
       error={errors.note?.message}
     >
       <TextArea {...register("note")} rows={3} placeholder="Met at a conference last year…" />

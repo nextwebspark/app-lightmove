@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Popover } from "../../../components/ui/Popover";
 import type { TriageCompany } from "../api/types";
+import { companiesWording } from "../wording";
 
 /**
  * A company's empty slot where Find executives is offered: its button opens two ways in, beside it — Uncava's own
@@ -39,7 +40,7 @@ export function AddExecutiveChoice({
           <Choice
             icon={ICONS.search}
             label="Find with Uncava"
-            hint="Search this company and review who fits"
+            hint={companiesWording.text("addExecutiveChoice.searchThisCompanyAndReview")}
             onSelect={() => {
               close();
               onFind(company);
@@ -48,7 +49,7 @@ export function AddExecutiveChoice({
           <Choice
             icon={ICONS.userPlus}
             label="Add manually"
-            hint="Paste their LinkedIn profile, or type them in"
+            hint={companiesWording.text("addExecutiveChoice.pasteTheirLinkedinProfileOr")}
             onSelect={() => {
               close();
               onAddByHand(company);

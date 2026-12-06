@@ -5,6 +5,7 @@ import type {
   PersonConsent,
 } from "../api/types";
 import { skipReasonLabel } from "./candidatePrivacy";
+import { candidatesWording } from "../wording";
 
 /**
  * The words the Candidates screens use for consent requests (#1267), as `Candidates.dc.html` draws them, and the request
@@ -154,11 +155,14 @@ export function askedPurposeOf(
       label: "Keep their details on file for future roles",
       sub:
         renewalDaysBefore > 0
-          ? `For ${months} months, then asked again ${renewalDaysBefore} days before it ends`
-          : `For ${months} months`,
+          ? candidatesWording.text("consentPreview.forMonthsThenAskedAgain", { months, renewalDaysBefore })
+          : candidatesWording.text("consentPreview.forMonths", { months }),
     };
   }
-  return { label: "Career and market updates", sub: "Recorded only: Uncava sends no updates" };
+  return {
+    label: "Career and market updates",
+    sub: candidatesWording.text("consentPreview.recordedOnlyUncavaSendsNo"),
+  };
 }
 
 /** `ConsentWording.askingOf`: one bullet after "We'd like your permission to:". */

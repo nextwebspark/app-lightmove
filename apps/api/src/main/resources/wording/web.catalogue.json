@@ -15,20 +15,6 @@
       "text": "Read once to fill the brief, then kept with the mandate."
     },
     {
-      "key": "brief.idealProfileField.describeTheIdealProfileThe",
-      "page": "Position brief",
-      "area": "Ideal profile field",
-      "kind": "description",
-      "text": "Describe the ideal profile — the person this mandate is looking for."
-    },
-    {
-      "key": "brief.packageSummary.totalTargetAnnualPackage",
-      "page": "Position brief",
-      "area": "Package summary",
-      "kind": "description",
-      "text": "Total target annual package"
-    },
-    {
       "key": "brief.positionPage.briefDraftedFromTheTemplateToast",
       "page": "Position brief",
       "area": "Position page",
@@ -43,18 +29,11 @@
       "text": "Changes published"
     },
     {
-      "key": "brief.positionPage.couldntReadFromTheRest",
+      "key": "brief.positionPage.couldntLoadThisBrief",
       "page": "Position brief",
       "area": "Position page",
-      "kind": "description",
-      "text": "Couldn't read {list} from {fileName}. The rest was filled."
-    },
-    {
-      "key": "brief.positionPage.couldntReadFromTheRestWas",
-      "page": "Position brief",
-      "area": "Position page",
-      "kind": "description",
-      "text": "Couldn't read {list} from {fileName}. The rest was read, with nothing new in it."
+      "kind": "error",
+      "text": "Couldn't load this brief"
     },
     {
       "key": "brief.positionPage.draftSavedToast",
@@ -71,13 +50,6 @@
       "text": "Nothing could be read from {fileName} — check it is the position description."
     },
     {
-      "key": "brief.positionPage.nothingNewToReadFromToast",
-      "page": "Position brief",
-      "area": "Position page",
-      "kind": "toast",
-      "text": "Nothing new to read from this document"
-    },
-    {
       "key": "brief.positionPage.positionProfilePublishedToast",
       "page": "Position brief",
       "area": "Position page",
@@ -90,20 +62,6 @@
       "area": "Position page",
       "kind": "toast",
       "text": "Publication withdrawn"
-    },
-    {
-      "key": "brief.positionPage.reportingLinesFromDidntFitToast",
-      "page": "Position brief",
-      "area": "Position page",
-      "kind": "toast",
-      "text": "Reporting lines from {fileName} didn't fit because {reason}."
-    },
-    {
-      "key": "brief.positionPage.someReportingLinesDidntFitToast",
-      "page": "Position brief",
-      "area": "Position page",
-      "kind": "toast",
-      "text": "{summary} — some reporting lines didn't fit because {reason}."
     },
     {
       "key": "brief.positionPage.thatFileIsTooLargeToast",
@@ -141,6 +99,13 @@
       "text": "The template’s responsibilities, reporting line, competencies and benefits replace the brief’s, and every field it fills in is overwritten. What it leaves blank, your own criteria and priorities, and the salary band stay as they are."
     },
     {
+      "key": "brief.positionPage.youMayNoLongerHaveAccess",
+      "page": "Position brief",
+      "area": "Position page",
+      "kind": "error",
+      "text": "You may no longer have access to this mandate, or the request failed. Reload the page, and ask the project lead if it keeps happening."
+    },
+    {
       "key": "brief.provenanceMarker.readFrom",
       "page": "Position brief",
       "area": "Provenance marker",
@@ -162,6 +127,13 @@
       "text": "Drag to arrange · Hover a seat to add or remove · Drag a handle to re-parent"
     },
     {
+      "key": "brief.reviewStep.theseChecksReport",
+      "page": "Position brief",
+      "area": "Review step",
+      "kind": "help",
+      "text": "These checks report. Publishing records that the brief is ready and freezes nothing."
+    },
+    {
       "key": "brief.reviewStep.whatACompleteBriefStates",
       "page": "Position brief",
       "area": "Review step",
@@ -172,7 +144,7 @@
       "key": "brief.roleBriefStep.giveTheRoleATitle",
       "page": "Position brief",
       "area": "Role brief step",
-      "kind": "description",
+      "kind": "error",
       "text": "Give the role a title. Nothing on this step saves until it has one."
     },
     {
@@ -230,6 +202,2358 @@
       "area": "Steps",
       "kind": "description",
       "text": "The role has no title yet."
+    },
+    {
+      "key": "candidates.activityDetailDialog.alreadyInYourCandidatesSo",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "Already in your candidates, so added rather than duplicated"
+    },
+    {
+      "key": "candidates.activityDetailDialog.aTagThatHasSince",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "A tag that has since been retired"
+    },
+    {
+      "key": "candidates.activityDetailDialog.byTheExecutiveThroughThe",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "By the executive, through the booking link"
+    },
+    {
+      "key": "candidates.activityDetailDialog.couldntLoadTheDetails",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "error",
+      "text": "Couldn't load the details."
+    },
+    {
+      "key": "candidates.activityDetailDialog.deletedTheHistoryKeepsNo",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "Deleted. The history keeps no copy of the file."
+    },
+    {
+      "key": "candidates.activityDetailDialog.foundCount",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "{found} found"
+    },
+    {
+      "key": "candidates.activityDetailDialog.movedAutomaticallyByThePipelines",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "Moved automatically by the pipeline's rule"
+    },
+    {
+      "key": "candidates.activityDetailDialog.movedByHand",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "Moved by hand"
+    },
+    {
+      "key": "candidates.activityDetailDialog.noneFoundTheMissIs",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "None found. The miss is remembered, so nobody pays to ask again."
+    },
+    {
+      "key": "candidates.activityDetailDialog.noProfileFieldThisHistory",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "No profile field this history tracks changed in this save (a position's own columns are not listed), or it was saved before Uncava kept what changed."
+    },
+    {
+      "key": "candidates.activityDetailDialog.noThemAlone",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "No, them alone"
+    },
+    {
+      "key": "candidates.activityDetailDialog.readOnlyChangesAreMade",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "dialog",
+      "text": "Read-only. Changes are made on the tab itself."
+    },
+    {
+      "key": "candidates.activityDetailDialog.theAiDraftedAScorecard",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "The AI drafted a scorecard against this position's brief. A consultant reviews it on the Assessment tab."
+    },
+    {
+      "key": "candidates.activityDetailDialog.theAiProposedWhatWas",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "The AI proposed what was missing from the background. Each value it filled is marked AI until a researcher changes it."
+    },
+    {
+      "key": "candidates.activityDetailDialog.theAisBackgroundValuesWere",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "The AI's background values were confirmed as the researcher's own."
+    },
+    {
+      "key": "candidates.activityDetailDialog.theCallWasCancelledAnd",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "The call was cancelled and the executive was told."
+    },
+    {
+      "key": "candidates.activityDetailDialog.theEmailItselfIsIn",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "The email itself is in the conversation on the Outreach page."
+    },
+    {
+      "key": "candidates.activityDetailDialog.theHistoryKeepsCountsOnly",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "The history keeps counts only, so an address deleted from the record never lingers here."
+    },
+    {
+      "key": "candidates.activityDetailDialog.theHistoryKeepsNoAddress",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "The history keeps no address or number. They are in the contact details at the top of the profile."
+    },
+    {
+      "key": "candidates.activityDetailDialog.theRecipientsServerRejectedThe",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "The recipient's server rejected the message."
+    },
+    {
+      "key": "candidates.activityDetailDialog.thisCallIsNoLonger",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "This call is no longer on the calendar at that time. It may have been moved or removed since."
+    },
+    {
+      "key": "candidates.activityDetailDialog.thisDocumentOrThisVersion",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "This document, or this version of it, was deleted since."
+    },
+    {
+      "key": "candidates.activityDetailDialog.thisEmailIsNoLonger",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "This email is no longer in the conversation's history."
+    },
+    {
+      "key": "candidates.activityDetailDialog.thisNoteWasDeletedSince",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "This note was deleted since, or is no longer readable from this position."
+    },
+    {
+      "key": "candidates.activityDetailDialog.thisNoteWasDeletedThe",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "This note was deleted. The history names it and never keeps a copy."
+    },
+    {
+      "key": "candidates.activityDetailDialog.whatTheyWroteIsntKept",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "What they wrote isn't kept for this mailbox."
+    },
+    {
+      "key": "candidates.activityDetailDialog.yesTheCompanyMovedToo",
+      "page": "Candidates",
+      "area": "Activity detail dialog",
+      "kind": "description",
+      "text": "Yes, the company moved too"
+    },
+    {
+      "key": "candidates.activityItems.alreadyInYourCandidatesSo",
+      "page": "Candidates",
+      "area": "Activity items",
+      "kind": "description",
+      "text": "Already in your candidates, so added rather than duplicated"
+    },
+    {
+      "key": "candidates.activityItems.thisNoteWasDeleted",
+      "page": "Candidates",
+      "area": "Activity items",
+      "kind": "description",
+      "text": "This note was deleted."
+    },
+    {
+      "key": "candidates.activityTimeline.couldntLoadTheActivity",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "error",
+      "text": "Couldn't load the activity."
+    },
+    {
+      "key": "candidates.activityTimeline.endOfTheMatchingActivity",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "description",
+      "text": "End of the matching activity"
+    },
+    {
+      "key": "candidates.activityTimeline.nothingMatchesTheseFilters",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "description",
+      "text": "Nothing matches these filters."
+    },
+    {
+      "key": "candidates.activityTimeline.nothingMatchesTheseFiltersOn",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "description",
+      "text": "Nothing matches these filters on this position."
+    },
+    {
+      "key": "candidates.activityTimeline.nothingRecordedForThisPerson",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "description",
+      "text": "Nothing recorded for this person yet."
+    },
+    {
+      "key": "candidates.activityTimeline.nothingRecordedOnThisPosition",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "description",
+      "text": "Nothing recorded on this position yet."
+    },
+    {
+      "key": "candidates.activityTimeline.showingTheLatestEventsOlder",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "description",
+      "text": "Showing the latest {entriesCount} events. Older ones are kept but not shown here."
+    },
+    {
+      "key": "candidates.activityTimeline.startOfThisPersonsHistory",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "description",
+      "text": "Start of this person's history"
+    },
+    {
+      "key": "candidates.activityTimeline.startOfThisPositionsHistory",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "description",
+      "text": "Start of this position's history"
+    },
+    {
+      "key": "candidates.activityTimeline.tickSeveralToCombineOr",
+      "page": "Candidates",
+      "area": "Activity timeline",
+      "kind": "description",
+      "text": "Tick several to combine, or choose Only."
+    },
+    {
+      "key": "candidates.activityView.nothingRecordedForThisFilter",
+      "page": "Candidates",
+      "area": "Activity view",
+      "kind": "description",
+      "text": "Nothing recorded for this filter. Widen the date range or pick everyone."
+    },
+    {
+      "key": "candidates.addCandidateForm.addedAsANewPersonToast",
+      "page": "Candidates",
+      "area": "Add candidate form",
+      "kind": "toast",
+      "text": "Added {fullName} as a new person — the two stay separate until someone merges them"
+    },
+    {
+      "key": "candidates.addCandidateForm.addedToast",
+      "page": "Candidates",
+      "area": "Add candidate form",
+      "kind": "toast",
+      "text": "{fullName} added"
+    },
+    {
+      "key": "candidates.addCandidateForm.addedToThisPositionTheirToast",
+      "page": "Candidates",
+      "area": "Add candidate form",
+      "kind": "toast",
+      "text": "{fullName} added to this position — their notes, contacts and history came with them"
+    },
+    {
+      "key": "candidates.addCandidateForm.atCompany",
+      "page": "Candidates",
+      "area": "Add candidate form",
+      "kind": "description",
+      "text": "At {companyName}"
+    },
+    {
+      "key": "candidates.addCandidateForm.pasteTheirLinkedinProfileTo",
+      "page": "Candidates",
+      "area": "Add candidate form",
+      "kind": "description",
+      "text": "Paste their LinkedIn profile to fill this in — their employer joins this position's universe."
+    },
+    {
+      "key": "candidates.addCandidateForm.wasAddedButTheirBackgroundToast",
+      "page": "Candidates",
+      "area": "Add candidate form",
+      "kind": "toast",
+      "text": "{fullName} was added, but their background was not saved. Set it on their profile."
+    },
+    {
+      "key": "candidates.addToPositionDialog.theyAreAddedAsIdentified",
+      "page": "Candidates",
+      "area": "Add to position dialog",
+      "kind": "dialog",
+      "text": "They are added as Identified and appear on that position's In universe page. Their notes, contacts and history come with them."
+    },
+    {
+      "key": "candidates.addToPositionDialog.youAreNotOnAny",
+      "page": "Candidates",
+      "area": "Add to position dialog",
+      "kind": "dialog",
+      "text": "You are not on any position you can add people to."
+    },
+    {
+      "key": "candidates.aiInferredBadge.aiSuggestedSavingTheBackground",
+      "page": "Candidates",
+      "area": "AI inferred badge",
+      "kind": "description",
+      "text": "AI-suggested — saving the Background section confirms it"
+    },
+    {
+      "key": "candidates.askShareConsentDialog.alreadyAgreedOn",
+      "page": "Candidates",
+      "area": "Ask share consent dialog",
+      "kind": "description",
+      "text": "{firstName} already agreed on {agreedOn}."
+    },
+    {
+      "key": "candidates.askShareConsentDialog.declinedOnYouCanAskAgain",
+      "page": "Candidates",
+      "area": "Ask share consent dialog",
+      "kind": "description",
+      "text": "{firstName} declined on {date}. You can ask again from {againFrom}."
+    },
+    {
+      "key": "candidates.askShareConsentDialog.getsOneEmailFromUncava",
+      "page": "Candidates",
+      "area": "Ask share consent dialog",
+      "kind": "dialog",
+      "text": "{firstName} gets one email from Uncava in your firm's name, asking whether you may share their profile for the {roleTitle} role. They answer Yes or No on the page it links to."
+    },
+    {
+      "key": "candidates.askShareConsentDialog.noAnswerChangesNothingAnd",
+      "page": "Candidates",
+      "area": "Ask share consent dialog",
+      "kind": "dialog",
+      "text": "No answer changes nothing, and the request closes after 30 days. Whether the {unitLower} sees them stays your switch."
+    },
+    {
+      "key": "candidates.askShareConsentDialog.requestSentToToast",
+      "page": "Candidates",
+      "area": "Ask share consent dialog",
+      "kind": "toast",
+      "text": "Request sent to {firstName}"
+    },
+    {
+      "key": "candidates.askShareConsentDialog.wasAskedOnYouCanAskAgain",
+      "page": "Candidates",
+      "area": "Ask share consent dialog",
+      "kind": "description",
+      "text": "{firstName} was asked on {date}. You can ask again from {againFrom}."
+    },
+    {
+      "key": "candidates.askShareConsentDialog.withdrewOnYouCanAskAgain",
+      "page": "Candidates",
+      "area": "Ask share consent dialog",
+      "kind": "description",
+      "text": "{firstName} withdrew on {date}. You can ask again from {againFrom}."
+    },
+    {
+      "key": "candidates.assessmentTab.aiDraftedAssessmentsAreOff",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "AI-drafted assessments are off for this workspace — an admin can turn them on in Settings"
+    },
+    {
+      "key": "candidates.assessmentTab.aiDraftedItNeverChanges",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "AI drafted {draftedAt} · it never changes a score or section you wrote. You confirm each one."
+    },
+    {
+      "key": "candidates.assessmentTab.everyScoreAndSectionIs",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Every score and section is your team's — nothing is left for the AI to draft"
+    },
+    {
+      "key": "candidates.assessmentTab.insufficientEvidenceToDraft",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Insufficient evidence — add a note or log a call to draft this. Uncava does not score behaviour from a career history."
+    },
+    {
+      "key": "candidates.assessmentTab.insufficientEvidenceToScore",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Insufficient evidence — add a note or log a call to score this. Uncava does not score behaviour from a career history."
+    },
+    {
+      "key": "candidates.assessmentTab.missingEvidenceIsAnOpen",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Missing evidence is an open question, not a low score."
+    },
+    {
+      "key": "candidates.assessmentTab.missingEvidenceIsAnOpenQuestion",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Missing evidence is an open question, not an automatic negative assessment."
+    },
+    {
+      "key": "candidates.assessmentTab.noAiDraftConfirmedChanged",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "empty-state",
+      "text": "No AI draft confirmed, changed or cleared yet."
+    },
+    {
+      "key": "candidates.assessmentTab.onlyYourTeamSeesThis",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Only your team sees this log."
+    },
+    {
+      "key": "candidates.assessmentTab.readyToCaptureYourWritten",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Ready to capture your written assessment?"
+    },
+    {
+      "key": "candidates.assessmentTab.saveOrDiscardYourChanges",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Save or discard your changes before the AI drafts"
+    },
+    {
+      "key": "candidates.assessmentTab.scoresOutOfCriteriaScored",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Scores out of 10 · {scoredCount} / {criteriaCount} criteria scored"
+    },
+    {
+      "key": "candidates.assessmentTab.someoneSavedThisAssessmentAfter",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "banner",
+      "text": "Someone saved this assessment after you opened it — a teammate, or the AI. Your changes are still here."
+    },
+    {
+      "key": "candidates.assessmentTab.theAiDraftsTechnicalScores",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You confirm each one."
+    },
+    {
+      "key": "candidates.assessmentTab.theAiIsReadingThe",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "The AI is reading the profile, notes, calls and documents…"
+    },
+    {
+      "key": "candidates.assessmentTab.theBriefHasNoCompetencies",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "The brief has no competencies. Add them in the position's Assessment Criteria step, and they arrive here weighted and ready to score."
+    },
+    {
+      "key": "candidates.assessmentTab.yourTeamSeesThisAssessment",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Your team sees this assessment; client contacts never do."
+    },
+    {
+      "key": "candidates.assessmentTab.yourUnsavedChangesFromEarlier",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "banner",
+      "text": "Your unsaved changes from earlier are back."
+    },
+    {
+      "key": "candidates.candidateDrawerById.andRemovedFromThisMandateToast",
+      "page": "Candidates",
+      "area": "Candidate drawer by ID",
+      "kind": "toast",
+      "text": "{fullName} and {companyName} removed from this mandate"
+    },
+    {
+      "key": "candidates.candidateDrawerById.removedFromThisMandateToast",
+      "page": "Candidates",
+      "area": "Candidate drawer by ID",
+      "kind": "toast",
+      "text": "{fullName} removed from this mandate"
+    },
+    {
+      "key": "candidates.candidateFieldGroups.backgroundStaysWithYourTeam",
+      "page": "Candidates",
+      "area": "Candidate field groups",
+      "kind": "description",
+      "text": "Background stays with your team — client contacts never see it on a profile."
+    },
+    {
+      "key": "candidates.candidateFieldGroups.citizenshipNotWhereTheyLive",
+      "page": "Candidates",
+      "area": "Candidate field groups",
+      "kind": "help",
+      "text": "Citizenship, not where they live."
+    },
+    {
+      "key": "candidates.candidateFieldGroups.commaSeparated",
+      "page": "Candidates",
+      "area": "Candidate field groups",
+      "kind": "help",
+      "text": "Comma separated."
+    },
+    {
+      "key": "candidates.candidateFieldGroups.countedInTheDiversityReport",
+      "page": "Candidates",
+      "area": "Candidate field groups",
+      "kind": "help",
+      "text": "Counted in the Diversity report. Recorded by your team, never guessed."
+    },
+    {
+      "key": "candidates.candidateFieldGroups.enterABaseToWork",
+      "page": "Candidates",
+      "area": "Candidate field groups",
+      "kind": "error",
+      "text": "Enter a base to work this out"
+    },
+    {
+      "key": "candidates.candidateFieldGroups.recordedByYourTeamOnly",
+      "page": "Candidates",
+      "area": "Candidate field groups",
+      "kind": "help",
+      "text": "Recorded by your team only. Shown to clients only as report totals."
+    },
+    {
+      "key": "candidates.candidateFieldGroups.yourOwnRemarkOnThis",
+      "page": "Candidates",
+      "area": "Candidate field groups",
+      "kind": "help",
+      "text": "Your own remark on this person, for this mandate."
+    },
+    {
+      "key": "candidates.candidateForm.aShareOfBaseNeeds",
+      "page": "Candidates",
+      "area": "Candidate form",
+      "kind": "error",
+      "text": "A share of base needs a base — enter one or switch to Fixed"
+    },
+    {
+      "key": "candidates.candidateForm.bonusMustBeAWhole",
+      "page": "Candidates",
+      "area": "Candidate form",
+      "kind": "error",
+      "text": "Bonus must be a whole number"
+    },
+    {
+      "key": "candidates.candidateForm.keepItToCharacters",
+      "page": "Candidates",
+      "area": "Candidate form",
+      "kind": "error",
+      "text": "Keep it to {longest} characters"
+    },
+    {
+      "key": "candidates.candidateForm.tenEmailAddressesIsThe",
+      "page": "Candidates",
+      "area": "Candidate form",
+      "kind": "error",
+      "text": "Ten email addresses is the most a profile holds"
+    },
+    {
+      "key": "candidates.candidateForm.tenPhoneNumbersIsThe",
+      "page": "Candidates",
+      "area": "Candidate form",
+      "kind": "error",
+      "text": "Ten phone numbers is the most a profile holds"
+    },
+    {
+      "key": "candidates.candidateForm.thatDoesntLookLikeA",
+      "page": "Candidates",
+      "area": "Candidate form",
+      "kind": "error",
+      "text": "That doesn't look like a valid email"
+    },
+    {
+      "key": "candidates.candidateForm.thisEmailIsAlreadyListed",
+      "page": "Candidates",
+      "area": "Candidate form",
+      "kind": "error",
+      "text": "This email is already listed"
+    },
+    {
+      "key": "candidates.candidateForm.thisPhoneIsAlreadyListed",
+      "page": "Candidates",
+      "area": "Candidate form",
+      "kind": "error",
+      "text": "This phone is already listed"
+    },
+    {
+      "key": "candidates.candidateProfile.backgroundSavedToast",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "toast",
+      "text": "Background saved"
+    },
+    {
+      "key": "candidates.candidateProfile.columnsSavedToast",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "toast",
+      "text": "Columns saved"
+    },
+    {
+      "key": "candidates.candidateProfile.compensationUpdatedToast",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "toast",
+      "text": "Compensation updated"
+    },
+    {
+      "key": "candidates.candidateProfile.couldntLoadTheBackground",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "error",
+      "text": "Couldn't load the background."
+    },
+    {
+      "key": "candidates.candidateProfile.detailsSavedToast",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "toast",
+      "text": "Details saved"
+    },
+    {
+      "key": "candidates.candidateProfile.doNotContactIsSet",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "description",
+      "text": "Do not contact is set"
+    },
+    {
+      "key": "candidates.candidateProfile.experienceSavedToast",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "toast",
+      "text": "Experience saved"
+    },
+    {
+      "key": "candidates.candidateProfile.noEmailAddressYet",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "empty-state",
+      "text": "No email address yet"
+    },
+    {
+      "key": "candidates.candidateProfile.numberSavedWithItsCountryToast",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "toast",
+      "text": "Number saved with its country code"
+    },
+    {
+      "key": "candidates.candidateProfile.saveOrCancelYourEdit",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "description",
+      "text": "Save or cancel your edit first"
+    },
+    {
+      "key": "candidates.candidateProfile.summarySavedToast",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "toast",
+      "text": "Summary saved"
+    },
+    {
+      "key": "candidates.candidatesPage.exportedAsACsvRecordedToast",
+      "page": "Candidates",
+      "area": "Candidates page",
+      "kind": "toast",
+      "text": "Exported as a CSV — recorded in the audit trail"
+    },
+    {
+      "key": "candidates.candidatesPage.exportedPeopleAsACsvToast",
+      "page": "Candidates",
+      "area": "Candidates page",
+      "kind": "toast",
+      "text": "Exported {count} people as a CSV — recorded in the audit trail"
+    },
+    {
+      "key": "candidates.candidatesPage.exportedPersonAsACsvToast",
+      "page": "Candidates",
+      "area": "Candidates page",
+      "kind": "toast",
+      "text": "Exported {count} person as a CSV — recorded in the audit trail"
+    },
+    {
+      "key": "candidates.careerTimeline.noHistoryCapturedYet",
+      "page": "Candidates",
+      "area": "Career timeline",
+      "kind": "empty-state",
+      "text": "No history captured yet."
+    },
+    {
+      "key": "candidates.consentPreview.forMonths",
+      "page": "Candidates",
+      "area": "Consent preview",
+      "kind": "description",
+      "text": "For {months} months"
+    },
+    {
+      "key": "candidates.consentPreview.forMonthsThenAskedAgain",
+      "page": "Candidates",
+      "area": "Consent preview",
+      "kind": "description",
+      "text": "For {months} months, then asked again {renewalDaysBefore} days before it ends"
+    },
+    {
+      "key": "candidates.consentPreview.recordedOnlyUncavaSendsNo",
+      "page": "Candidates",
+      "area": "Consent preview",
+      "kind": "description",
+      "text": "Recorded only: Uncava sends no updates"
+    },
+    {
+      "key": "candidates.consentStanding.listedForReviewFrom",
+      "page": "Candidates",
+      "area": "Consent standing",
+      "kind": "description",
+      "text": "Listed for review from {reviewFrom}."
+    },
+    {
+      "key": "candidates.consentStanding.listedForReviewFromUnless",
+      "page": "Candidates",
+      "area": "Consent standing",
+      "kind": "description",
+      "text": "Listed for review from {reviewFrom} unless they consent."
+    },
+    {
+      "key": "candidates.consentStanding.notListedForReviewWhile",
+      "page": "Candidates",
+      "area": "Consent standing",
+      "kind": "description",
+      "text": "Not listed for review while their position is open."
+    },
+    {
+      "key": "candidates.consentStanding.theyObjectedNeverContactedAgain",
+      "page": "Candidates",
+      "area": "Consent standing",
+      "kind": "description",
+      "text": "They objected: never contacted again."
+    },
+    {
+      "key": "candidates.documentCard.deleteThisDocumentAndEvery",
+      "page": "Candidates",
+      "area": "Document card",
+      "kind": "description",
+      "text": "Delete this document and every version?"
+    },
+    {
+      "key": "candidates.documentPreviewSheet.downloadItToReadIt",
+      "page": "Candidates",
+      "area": "Document preview sheet",
+      "kind": "description",
+      "text": "Download it to read it. PDFs and images open here."
+    },
+    {
+      "key": "candidates.documentPreviewSheet.servedByUncavaItselfNever",
+      "page": "Candidates",
+      "area": "Document preview sheet",
+      "kind": "description",
+      "text": "Served by Uncava itself, never through a shareable link. Opening and downloading are both recorded."
+    },
+    {
+      "key": "candidates.documentsPanel.aFileAlreadyOnThis",
+      "page": "Candidates",
+      "area": "Documents panel",
+      "kind": "description",
+      "text": "A file already on this person is skipped — the same bytes are never stored twice."
+    },
+    {
+      "key": "candidates.documentsPanel.aFileWithTheSame",
+      "page": "Candidates",
+      "area": "Documents panel",
+      "kind": "description",
+      "text": "A file with the same name as one already here becomes its next version."
+    },
+    {
+      "key": "candidates.documentsPanel.alreadyOnThisPerson",
+      "page": "Candidates",
+      "area": "Documents panel",
+      "kind": "description",
+      "text": "Already on this person"
+    },
+    {
+      "key": "candidates.documentsPanel.alreadyUploadedAsV",
+      "page": "Candidates",
+      "area": "Documents panel",
+      "kind": "description",
+      "text": "Already uploaded as {label} v{versionNo}"
+    },
+    {
+      "key": "candidates.documentsPanel.newDocument",
+      "page": "Candidates",
+      "area": "Documents panel",
+      "kind": "description",
+      "text": "New document"
+    },
+    {
+      "key": "candidates.documentsPanel.newDocumentKeptApartFrom",
+      "page": "Candidates",
+      "area": "Documents panel",
+      "kind": "description",
+      "text": "New document, kept apart from the file of the same name"
+    },
+    {
+      "key": "candidates.documentsPanel.pdfWordOdtRtfTxt",
+      "page": "Candidates",
+      "area": "Documents panel",
+      "kind": "description",
+      "text": "PDF, Word, ODT, RTF, TXT, PNG or JPEG · up to {maxSize} each"
+    },
+    {
+      "key": "candidates.documentsPanel.youChooseEachFilesCategory",
+      "page": "Candidates",
+      "area": "Documents panel",
+      "kind": "description",
+      "text": "You choose each file’s category before anything is uploaded"
+    },
+    {
+      "key": "candidates.erasePersonDialog.everythingUncavaHoldsAboutThem",
+      "page": "Candidates",
+      "area": "Erase person dialog",
+      "kind": "dialog",
+      "text": "Everything Uncava holds about them goes, on every position and for everyone in the workspace. This cannot be undone."
+    },
+    {
+      "key": "candidates.erasePersonDialog.theAuditLogRecordsThe",
+      "page": "Candidates",
+      "area": "Erase person dialog",
+      "kind": "dialog",
+      "text": "The audit log records the deletion, never their name. Copies in Uncava's backups are not restored and age out with them."
+    },
+    {
+      "key": "candidates.erasePersonDialog.theirLinkedinProfileAndEmailAddresses",
+      "page": "Candidates",
+      "area": "Erase person dialog",
+      "kind": "dialog",
+      "text": "Their LinkedIn profile and email addresses are kept as one-way hashes. Every way in checks them first, and an admin can remove the entry."
+    },
+    {
+      "key": "candidates.erasePersonDialog.wasDeletedPermanentlyToast",
+      "page": "Candidates",
+      "area": "Erase person dialog",
+      "kind": "toast",
+      "text": "{fullName} was deleted permanently"
+    },
+    {
+      "key": "candidates.erasePersonDialog.withThemTheirProfileContacts",
+      "page": "Candidates",
+      "area": "Erase person dialog",
+      "kind": "dialog",
+      "text": "With them: their profile, contacts, tags, timeline and AI readings."
+    },
+    {
+      "key": "candidates.exitReasonDialog.asksForNoReason",
+      "page": "Candidates",
+      "area": "Exit reason dialog",
+      "kind": "help",
+      "text": "{label} asks for no reason."
+    },
+    {
+      "key": "candidates.exitReasonDialog.eachWayOutOffersIts",
+      "page": "Candidates",
+      "area": "Exit reason dialog",
+      "kind": "help",
+      "text": "Each way out offers its own reasons."
+    },
+    {
+      "key": "candidates.exitReasonDialog.movingThemOutOfProcess",
+      "page": "Candidates",
+      "area": "Exit reason dialog",
+      "kind": "dialog",
+      "text": "Moving them out of process at {stageLabel}."
+    },
+    {
+      "key": "candidates.exitReasonDialog.movingThemOutOfProcess2",
+      "page": "Candidates",
+      "area": "Exit reason dialog",
+      "kind": "dialog",
+      "text": "Moving them out of process."
+    },
+    {
+      "key": "candidates.exitReasonDialog.outOfProcessTheirStatusStays",
+      "page": "Candidates",
+      "area": "Exit reason dialog",
+      "kind": "dialog",
+      "text": "Out of process. Their status stays; only the reason changes."
+    },
+    {
+      "key": "candidates.exitReasonDialog.seenByYourTeamOnly",
+      "page": "Candidates",
+      "area": "Exit reason dialog",
+      "kind": "dialog",
+      "text": "Seen by your team only"
+    },
+    {
+      "key": "candidates.exitReasonDialog.theirStatusStaysOnlyThe",
+      "page": "Candidates",
+      "area": "Exit reason dialog",
+      "kind": "dialog",
+      "text": "{label}. Their status stays; only the reason changes."
+    },
+    {
+      "key": "candidates.exitReasonDialog.theReasonsYourTeamOffers",
+      "page": "Candidates",
+      "area": "Exit reason dialog",
+      "kind": "help",
+      "text": "The reasons your team offers for {label}."
+    },
+    {
+      "key": "candidates.lastCall.theNewestCallAnyoneOn",
+      "page": "Candidates",
+      "area": "Last call",
+      "kind": "description",
+      "text": "The newest call anyone on the team logged with this person, on any position"
+    },
+    {
+      "key": "candidates.logDetailsFields.setTheDateAndTime",
+      "page": "Candidates",
+      "area": "Log details fields",
+      "kind": "description",
+      "text": "Set the date and time yourself"
+    },
+    {
+      "key": "candidates.logDetailsFields.thisTimeHasntHappenedYet",
+      "page": "Candidates",
+      "area": "Log details fields",
+      "kind": "description",
+      "text": "This time hasn’t happened yet."
+    },
+    {
+      "key": "candidates.markNotifiedDialog.markedAsNotifiedToast",
+      "page": "Candidates",
+      "area": "Mark notified dialog",
+      "kind": "toast",
+      "text": "Marked as notified"
+    },
+    {
+      "key": "candidates.markNotifiedDialog.todayOrEarlierKeptOn",
+      "page": "Candidates",
+      "area": "Mark notified dialog",
+      "kind": "help",
+      "text": "Today or earlier. Kept on their timeline and in the audit log."
+    },
+    {
+      "key": "candidates.markNotifiedDialog.useThisWhenYouTold",
+      "page": "Candidates",
+      "area": "Mark notified dialog",
+      "kind": "dialog",
+      "text": "Use this when you told them yourself that your firm holds their details, for example on a call or in your own email."
+    },
+    {
+      "key": "candidates.noteOutcomes.callLoggedToast",
+      "page": "Candidates",
+      "area": "Note outcomes",
+      "kind": "toast",
+      "text": "Call logged"
+    },
+    {
+      "key": "candidates.noteOutcomes.whatsappLoggedToast",
+      "page": "Candidates",
+      "area": "Note outcomes",
+      "kind": "toast",
+      "text": "WhatsApp logged"
+    },
+    {
+      "key": "candidates.noteParts.itIsRemovedForEveryone",
+      "page": "Candidates",
+      "area": "Note parts",
+      "kind": "dialog",
+      "text": "It is removed for everyone on the team. You can undo it straight after."
+    },
+    {
+      "key": "candidates.peopleView.everyoneYourTeamMapsOn",
+      "page": "Candidates",
+      "area": "People view",
+      "kind": "empty-state",
+      "text": "Everyone your team maps on a position lands here — added by hand, captured with the plugin, imported from a spreadsheet, or found by Find executives. Someone who is already here is added to the next position, never duplicated."
+    },
+    {
+      "key": "candidates.peopleView.nobodyMatchesLoosenAFilter",
+      "page": "Candidates",
+      "area": "People view",
+      "kind": "empty-state",
+      "text": "Nobody matches. Loosen a filter or clear the search."
+    },
+    {
+      "key": "candidates.peopleView.nobodyTickedHasALinkedinToast",
+      "page": "Candidates",
+      "area": "People view",
+      "kind": "toast",
+      "text": "Nobody ticked has a LinkedIn profile to research"
+    },
+    {
+      "key": "candidates.peopleView.refreshingResearchForOnePersonToast",
+      "page": "Candidates",
+      "area": "People view",
+      "kind": "toast",
+      "text": "Refreshing research for 1 person — profiles update in a minute or two"
+    },
+    {
+      "key": "candidates.peopleView.refreshingResearchForProfilesUpdateToast",
+      "page": "Candidates",
+      "area": "People view",
+      "kind": "toast",
+      "text": "Refreshing research for {sent} people — profiles update in a minute or two"
+    },
+    {
+      "key": "candidates.peopleView.theCandidatesCouldNotBe",
+      "page": "Candidates",
+      "area": "People view",
+      "kind": "description",
+      "text": "The candidates could not be loaded."
+    },
+    {
+      "key": "candidates.personDrawer.clearDoNotContact",
+      "page": "Candidates",
+      "area": "Person drawer",
+      "kind": "description",
+      "text": "Clear do not contact"
+    },
+    {
+      "key": "candidates.personDrawer.clearDoNotContactIf",
+      "page": "Candidates",
+      "area": "Person drawer",
+      "kind": "description",
+      "text": "Clear do not contact. If they objected, an admin lifts that from the suppression list in Settings → Data & retention first"
+    },
+    {
+      "key": "candidates.personDrawer.doNotContactIsSet",
+      "page": "Candidates",
+      "area": "Person drawer",
+      "kind": "description",
+      "text": "Do not contact is set — lookups are off for this person."
+    },
+    {
+      "key": "candidates.personDrawer.markDoNotContactShown",
+      "page": "Candidates",
+      "area": "Person drawer",
+      "kind": "description",
+      "text": "Mark do not contact — shown on every position and turns off contact lookups"
+    },
+    {
+      "key": "candidates.personDrawer.markDoNotContactThey",
+      "page": "Candidates",
+      "area": "Person drawer",
+      "kind": "description",
+      "text": "Mark do not contact — they asked us to stop. Works like the stop link in our emails"
+    },
+    {
+      "key": "candidates.personDrawer.notInAnyPositionRight",
+      "page": "Candidates",
+      "area": "Person drawer",
+      "kind": "description",
+      "text": "Not in any position right now. Everything on file stays for the next search."
+    },
+    {
+      "key": "candidates.personDrawer.refreshingTheirResearchTheProfileToast",
+      "page": "Candidates",
+      "area": "Person drawer",
+      "kind": "toast",
+      "text": "Refreshing their research — the profile updates in a minute or two"
+    },
+    {
+      "key": "candidates.personDrawer.restrictionLiftedToast",
+      "page": "Candidates",
+      "area": "Person drawer",
+      "kind": "toast",
+      "text": "Restriction lifted"
+    },
+    {
+      "key": "candidates.personNotesTab.noNotesYetWhatYou",
+      "page": "Candidates",
+      "area": "Person notes tab",
+      "kind": "empty-state",
+      "text": "No notes yet. What you write here sits with the whole team."
+    },
+    {
+      "key": "candidates.personNotesTab.noteSavedToast",
+      "page": "Candidates",
+      "area": "Person notes tab",
+      "kind": "toast",
+      "text": "Note saved"
+    },
+    {
+      "key": "candidates.personNotesTab.noteSavedYourTeamSeesToast",
+      "page": "Candidates",
+      "area": "Person notes tab",
+      "kind": "toast",
+      "text": "Note saved — your team sees it on every position"
+    },
+    {
+      "key": "candidates.personPositions.markedOnThePositionToast",
+      "page": "Candidates",
+      "area": "Person positions",
+      "kind": "toast",
+      "text": "Marked {label} on the position"
+    },
+    {
+      "key": "candidates.personPositions.markedOnToast",
+      "page": "Candidates",
+      "area": "Person positions",
+      "kind": "toast",
+      "text": "Marked {label} on {positionTitle}"
+    },
+    {
+      "key": "candidates.personPositions.noNextActionHere",
+      "page": "Candidates",
+      "area": "Person positions",
+      "kind": "empty-state",
+      "text": "No next action here"
+    },
+    {
+      "key": "candidates.personPrivacySection.lawfulBasisRecordedToast",
+      "page": "Candidates",
+      "area": "Person privacy section",
+      "kind": "toast",
+      "text": "Lawful basis recorded"
+    },
+    {
+      "key": "candidates.personProfileTab.noSummaryWrittenYet",
+      "page": "Candidates",
+      "area": "Person profile tab",
+      "kind": "empty-state",
+      "text": "No summary written yet."
+    },
+    {
+      "key": "candidates.personSections.noNotesYetANote",
+      "page": "Candidates",
+      "area": "Person sections",
+      "kind": "empty-state",
+      "text": "No notes yet. A note saved here stays with this position; choose All positions to share it with every position this person is in. Calls, LinkedIn and WhatsApp messages and meeting notes are in Outreach."
+    },
+    {
+      "key": "candidates.personSections.noteSavedToast",
+      "page": "Candidates",
+      "area": "Person sections",
+      "kind": "toast",
+      "text": "Note saved"
+    },
+    {
+      "key": "candidates.personSections.noteSavedYourTeamSeesToast",
+      "page": "Candidates",
+      "area": "Person sections",
+      "kind": "toast",
+      "text": "Note saved — your team sees it on every position"
+    },
+    {
+      "key": "candidates.possibleDuplicateDialog.aMatchingLinkedinUrlOr",
+      "page": "Candidates",
+      "area": "Possible duplicate dialog",
+      "kind": "dialog",
+      "text": "A matching LinkedIn URL or email is never asked about — that person is simply added here."
+    },
+    {
+      "key": "candidates.profileLookupStep.detailsFilledInBelowCheck",
+      "page": "Candidates",
+      "area": "Profile lookup step",
+      "kind": "description",
+      "text": "Details filled in below — check them and add anything else you know."
+    },
+    {
+      "key": "candidates.profileLookupStep.detailsFilledInBelowIs",
+      "page": "Candidates",
+      "area": "Profile lookup step",
+      "kind": "description",
+      "text": "Details filled in below. {employerName} is already in this position's universe."
+    },
+    {
+      "key": "candidates.profileLookupStep.detailsFilledInBelowSaving",
+      "page": "Candidates",
+      "area": "Profile lookup step",
+      "kind": "description",
+      "text": "Details filled in below. Saving adds {employerName} to this position's universe."
+    },
+    {
+      "key": "candidates.profileLookupStep.isAlreadyOnThisPosition",
+      "page": "Candidates",
+      "area": "Profile lookup step",
+      "kind": "description",
+      "text": "{fullName} is already on this position."
+    },
+    {
+      "key": "candidates.profileLookupStep.pasteTheirProfileAndUncava",
+      "page": "Candidates",
+      "area": "Profile lookup step",
+      "kind": "help",
+      "text": "Paste their profile and Uncava fills in the rest — or skip it and type them in below."
+    },
+    {
+      "key": "candidates.profileLookupStep.profileLookupIsntSwitchedOn",
+      "page": "Candidates",
+      "area": "Profile lookup step",
+      "kind": "description",
+      "text": "Profile lookup isn't switched on for this workspace — fill in their details below."
+    },
+    {
+      "key": "candidates.profileLookupStep.weCouldntReadThatProfile",
+      "page": "Candidates",
+      "area": "Profile lookup step",
+      "kind": "description",
+      "text": "We couldn't read that profile — check the link, or fill in their details below."
+    },
+    {
+      "key": "candidates.profileParts.noEmployerOrLocationRecorded",
+      "page": "Candidates",
+      "area": "Profile parts",
+      "kind": "description",
+      "text": "No employer or location recorded"
+    },
+    {
+      "key": "candidates.recentApproach.inProcessOnAnotherPosition",
+      "page": "Candidates",
+      "area": "Recent approach",
+      "kind": "description",
+      "text": "In process on another position · {stageLabel}"
+    },
+    {
+      "key": "candidates.recentApproach.outOfProcessOnAnother",
+      "page": "Candidates",
+      "area": "Recent approach",
+      "kind": "description",
+      "text": "Out of process on another position"
+    },
+    {
+      "key": "candidates.recordConsentDialog.answerRecordedToast",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "toast",
+      "text": "Answer recorded"
+    },
+    {
+      "key": "candidates.recordConsentDialog.answersRecordedToast",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "toast",
+      "text": "{count} answers recorded"
+    },
+    {
+      "key": "candidates.recordConsentDialog.aPdfAnImageOr",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "dialog",
+      "text": "A PDF, an image, or the email saved as .eml. Filed under their Documents as Consent evidence, staff only, and deleted with them."
+    },
+    {
+      "key": "candidates.recordConsentDialog.chooseAFileOrAttach",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "error",
+      "text": "Choose a file, or attach nothing."
+    },
+    {
+      "key": "candidates.recordConsentDialog.chooseATimeInThe",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "error",
+      "text": "Choose a time in the past."
+    },
+    {
+      "key": "candidates.recordConsentDialog.chooseAtLeastOnePosition",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "error",
+      "text": "Choose at least one position."
+    },
+    {
+      "key": "candidates.recordConsentDialog.chooseThePosition",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "error",
+      "text": "Choose the position."
+    },
+    {
+      "key": "candidates.recordConsentDialog.keptOnTheirTimeline",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "dialog",
+      "text": "Kept on their timeline and in the audit log, marked as recorded by hand."
+    },
+    {
+      "key": "candidates.recordConsentDialog.keptWithYourPrivacyNotice",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "dialog",
+      "text": "The answer is kept with your privacy notice {noticeVersion}. Kept on their timeline and in the audit log, marked as recorded by hand."
+    },
+    {
+      "key": "candidates.recordConsentDialog.theyAreOnNoPosition",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "dialog",
+      "text": "They are on no position you work."
+    },
+    {
+      "key": "candidates.recordConsentDialog.typeWhatTheySaidOr",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "error",
+      "text": "Type what they said, or attach nothing."
+    },
+    {
+      "key": "candidates.recordConsentDialog.useThisWhenTheyAnswered",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "dialog",
+      "text": "Use this when they answered you directly, for example on a call or in their own email."
+    },
+    {
+      "key": "candidates.recordConsentDialog.validUntil",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "description",
+      "text": "Valid until {until}."
+    },
+    {
+      "key": "candidates.recordConsentDialog.validWhileEachPositionIs",
+      "page": "Candidates",
+      "area": "Record consent dialog",
+      "kind": "description",
+      "text": "Valid while each position is open, then {months} months."
+    },
+    {
+      "key": "candidates.recordObjectionDialog.markedDoNotContactTheirToast",
+      "page": "Candidates",
+      "area": "Record objection dialog",
+      "kind": "toast",
+      "text": "Marked do not contact. Their emails have stopped and your admins have been told."
+    },
+    {
+      "key": "candidates.recordObjectionDialog.onlyAnAdminCanUndo",
+      "page": "Candidates",
+      "area": "Record objection dialog",
+      "kind": "dialog",
+      "text": "Only an admin can undo this, by removing them from the suppression list in Settings → Data & retention. The audit log records who marked it."
+    },
+    {
+      "key": "candidates.recordObjectionDialog.useThisWhenTheyveAsked",
+      "page": "Candidates",
+      "area": "Record objection dialog",
+      "kind": "dialog",
+      "text": "Use this when they've asked us to stop — in a reply, on a call or in person. It works like the stop link in our emails: every sequence and scheduled email to them stops now, they join the suppression list so no one can add them again, and your workspace admins are told."
+    },
+    {
+      "key": "candidates.removeCandidateDialog.ifTheyAreSimplyNot",
+      "page": "Candidates",
+      "area": "Remove candidate dialog",
+      "kind": "dialog",
+      "text": "If they are simply not right for this brief, set their status to {outOfScopeLabel} instead. The map keeps the work, and the next mandate sees they were already found."
+    },
+    {
+      "key": "candidates.removeCandidateDialog.thisRemovesThisMandatesResearch",
+      "page": "Candidates",
+      "area": "Remove candidate dialog",
+      "kind": "dialog",
+      "text": "This removes this mandate's research on {fullName} — their status, note and compensation go with it."
+    },
+    {
+      "key": "candidates.requestConsentDialog.askedOnYouCanAskAgain",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "description",
+      "text": "Asked on {date}. You can ask again from {againFrom}"
+    },
+    {
+      "key": "candidates.requestConsentDialog.consentRequestSentToast",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "toast",
+      "text": "Consent request sent"
+    },
+    {
+      "key": "candidates.requestConsentDialog.consentRequestsSentToast",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "toast",
+      "text": "{sent} consent requests sent"
+    },
+    {
+      "key": "candidates.requestConsentDialog.declinedOnYouCanAskAgain",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "description",
+      "text": "Declined on {date}. You can ask again from {againFrom}"
+    },
+    {
+      "key": "candidates.requestConsentDialog.eachGetsOneEmailFrom",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "dialog",
+      "text": "Each gets one email from Uncava in your firm's name, asking about what you tick, and answers each on the page it links to."
+    },
+    {
+      "key": "candidates.requestConsentDialog.getsOneEmailAtFrom",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "description",
+      "text": "{firstName} gets one email at {email} from Uncava in your firm's name, and answers each on the page it links to."
+    },
+    {
+      "key": "candidates.requestConsentDialog.getsOneEmailAtTheirAddress",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "description",
+      "text": "{firstName} gets one email at their address from Uncava in your firm's name, and answers each on the page it links to."
+    },
+    {
+      "key": "candidates.requestConsentDialog.oneConsentRequestSentToast",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "toast",
+      "text": "1 consent request sent"
+    },
+    {
+      "key": "candidates.requestConsentDialog.theYesAndNoFor",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "dialog",
+      "text": "The Yes and No for each are on the page the link opens. The request closes after 30 days, and no answer changes nothing."
+    },
+    {
+      "key": "candidates.requestConsentDialog.withdrawnOnYouCanAskAgain",
+      "page": "Candidates",
+      "area": "Request consent dialog",
+      "kind": "description",
+      "text": "Withdrawn on {date}. You can ask again from {againFrom}"
+    },
+    {
+      "key": "candidates.restrictProcessingDialog.processingRestrictedAndAddedToToast",
+      "page": "Candidates",
+      "area": "Restrict processing dialog",
+      "kind": "toast",
+      "text": "Processing restricted, and added to the suppression list"
+    },
+    {
+      "key": "candidates.restrictProcessingDialog.processingRestrictedToast",
+      "page": "Candidates",
+      "area": "Restrict processing dialog",
+      "kind": "toast",
+      "text": "Processing restricted"
+    },
+    {
+      "key": "candidates.restrictProcessingDialog.shownOnTheDrawerTo",
+      "page": "Candidates",
+      "area": "Restrict processing dialog",
+      "kind": "help",
+      "text": "Shown on the drawer to everyone on the team, and kept in the audit log."
+    },
+    {
+      "key": "candidates.restrictProcessingDialog.theirEmailAddressesAreKept",
+      "page": "Candidates",
+      "area": "Restrict processing dialog",
+      "kind": "description",
+      "text": "Their email addresses are kept as one-way hashes. Every way in checks them first, and an admin can remove the entry in Settings."
+    },
+    {
+      "key": "candidates.restrictProcessingDialog.theirLinkedinProfileAndEmailAddresses",
+      "page": "Candidates",
+      "area": "Restrict processing dialog",
+      "kind": "description",
+      "text": "Their LinkedIn profile and email addresses are kept as one-way hashes. Every way in checks them first, and an admin can remove the entry in Settings."
+    },
+    {
+      "key": "candidates.restrictProcessingDialog.theirLinkedinProfileIsKept",
+      "page": "Candidates",
+      "area": "Restrict processing dialog",
+      "kind": "description",
+      "text": "Their LinkedIn profile is kept as one-way hashes. Every way in checks them first, and an admin can remove the entry in Settings."
+    },
+    {
+      "key": "candidates.restrictProcessingDialog.thereIsNoLinkedinProfile",
+      "page": "Candidates",
+      "area": "Restrict processing dialog",
+      "kind": "description",
+      "text": "There is no LinkedIn profile or email on file to match them on."
+    },
+    {
+      "key": "candidates.restrictProcessingDialog.uncavaKeepsWhatsOnFile",
+      "page": "Candidates",
+      "area": "Restrict processing dialog",
+      "kind": "dialog",
+      "text": "Uncava keeps what's on file but stops using it: no AI, no research or contact lookups, no outreach, and nobody can add them to a new position. Use it while a request from them is open. Anyone on the team can lift it."
+    },
+    {
+      "key": "candidates.sendPrivacyNoticeDialog.beforeAnyoneCanSendA",
+      "page": "Candidates",
+      "area": "Send privacy notice dialog",
+      "kind": "dialog",
+      "text": "Before anyone can send a privacy notice, fill in your firm's legal name, a privacy contact and your notice link in Settings → Data & retention."
+    },
+    {
+      "key": "candidates.sendPrivacyNoticeDialog.beforeAnyoneCanSendAPrivacy",
+      "page": "Candidates",
+      "area": "Send privacy notice dialog",
+      "kind": "dialog",
+      "text": "Before anyone can send a privacy notice, an admin needs to fill in your firm's privacy details in Settings → Data & retention."
+    },
+    {
+      "key": "candidates.sendPrivacyNoticeDialog.eachGetsAnEmailFrom",
+      "page": "Candidates",
+      "area": "Send privacy notice dialog",
+      "kind": "dialog",
+      "text": "Each gets an email from Uncava in your firm's name saying you hold their details, where they came from, and how to object or ask for a copy. Anyone who can't be sent one is skipped, and you'll see who and why."
+    },
+    {
+      "key": "candidates.sendPrivacyNoticeDialog.getsAnEmailAtFromUncava",
+      "page": "Candidates",
+      "area": "Send privacy notice dialog",
+      "kind": "description",
+      "text": "{firstName} gets an email at {email} from Uncava in your firm's name, saying you hold their details, where they came from, and how to object or ask for a copy."
+    },
+    {
+      "key": "candidates.sendPrivacyNoticeDialog.getsAnEmailFromUncava",
+      "page": "Candidates",
+      "area": "Send privacy notice dialog",
+      "kind": "description",
+      "text": "{firstName} gets an email from Uncava in your firm's name, saying you hold their details, where they came from, and how to object or ask for a copy."
+    },
+    {
+      "key": "candidates.sendPrivacyNoticeDialog.onePrivacyNoticeSentToast",
+      "page": "Candidates",
+      "area": "Send privacy notice dialog",
+      "kind": "toast",
+      "text": "1 privacy notice sent"
+    },
+    {
+      "key": "candidates.sendPrivacyNoticeDialog.privacyNoticeSentToast",
+      "page": "Candidates",
+      "area": "Send privacy notice dialog",
+      "kind": "toast",
+      "text": "Privacy notice sent"
+    },
+    {
+      "key": "candidates.sendPrivacyNoticeDialog.privacyNoticesSentToast",
+      "page": "Candidates",
+      "area": "Send privacy notice dialog",
+      "kind": "toast",
+      "text": "{sent} privacy notices sent"
+    },
+    {
+      "key": "candidates.sendPrivacyNoticeDialog.thePersonIsMarkedNotified",
+      "page": "Candidates",
+      "area": "Send privacy notice dialog",
+      "kind": "dialog",
+      "text": "The person is marked notified once it's sent, and it's recorded on their timeline. Anyone sent a notice in the last 14 days is skipped."
+    },
+    {
+      "key": "candidates.setOwnerDialog.clearedTheOwnerOfToast",
+      "page": "Candidates",
+      "area": "Set owner dialog",
+      "kind": "toast",
+      "text": "Cleared the owner of {target}"
+    },
+    {
+      "key": "candidates.setOwnerDialog.nowOwnsToast",
+      "page": "Candidates",
+      "area": "Set owner dialog",
+      "kind": "toast",
+      "text": "{name} now owns {target}"
+    },
+    {
+      "key": "candidates.setOwnerDialog.theOwnerKeepsTheRelationship",
+      "page": "Candidates",
+      "area": "Set owner dialog",
+      "kind": "dialog",
+      "text": "The owner keeps the relationship across searches. It changes nobody's access."
+    },
+    {
+      "key": "candidates.shareConsentBadge.agreedOnToBeShared",
+      "page": "Candidates",
+      "area": "Share consent badge",
+      "kind": "description",
+      "text": "Agreed on {answeredOn} to be shared with {clientName}"
+    },
+    {
+      "key": "candidates.shareConsentBadge.askedOnAnswerBy",
+      "page": "Candidates",
+      "area": "Share consent badge",
+      "kind": "description",
+      "text": "Asked on {askedOn} · answer by {answerBy}"
+    },
+    {
+      "key": "candidates.shareConsentBadge.noConsentToShareWith",
+      "page": "Candidates",
+      "area": "Share consent badge",
+      "kind": "description",
+      "text": "No consent to share with {clientName}"
+    },
+    {
+      "key": "candidates.shareConsentBadge.saidNoOnToBeing",
+      "page": "Candidates",
+      "area": "Share consent badge",
+      "kind": "description",
+      "text": "Said no on {answeredOn} to being shared with {clientName}"
+    },
+    {
+      "key": "candidates.shareConsentBadge.withdrewOnTheirConsentTo",
+      "page": "Candidates",
+      "area": "Share consent badge",
+      "kind": "description",
+      "text": "Withdrew on {answeredOn} their consent to be shared with {clientName}"
+    },
+    {
+      "key": "candidates.shareConsentPromptDialog.askFirstEmailsThemA",
+      "page": "Candidates",
+      "area": "Share consent prompt dialog",
+      "kind": "dialog",
+      "text": "Ask first emails them a request; they stay internal until you show them. Show anyway shows them to the {unitLower} now."
+    },
+    {
+      "key": "candidates.shareConsentPromptDialog.hasntAgreedToTheirProfile",
+      "page": "Candidates",
+      "area": "Share consent prompt dialog",
+      "kind": "dialog",
+      "text": "{fullName} hasn't agreed to their profile being shared with {clientName} for this position."
+    },
+    {
+      "key": "candidates.shareConsentPromptDialog.wasAskedOnWhetherYou",
+      "page": "Candidates",
+      "area": "Share consent prompt dialog",
+      "kind": "dialog",
+      "text": "{fullName} was asked on {askedOn} whether you may share their profile with {clientName} for this position, and hasn't answered yet."
+    },
+    {
+      "key": "candidates.subjectAccessExportDialog.exportedEverythingHeldOnRecordedToast",
+      "page": "Candidates",
+      "area": "Subject access export dialog",
+      "kind": "toast",
+      "text": "Exported everything held on {fullName} — recorded in the audit log"
+    },
+    {
+      "key": "candidates.subjectAccessExportDialog.oneZipFileToAnswer",
+      "page": "Candidates",
+      "area": "Subject access export dialog",
+      "kind": "dialog",
+      "text": "One zip file to answer their request for a copy of their data: a readable page, the same data as JSON, and the latest file of each document."
+    },
+    {
+      "key": "candidates.subjectAccessExportDialog.recordedInTheAuditLog",
+      "page": "Candidates",
+      "area": "Subject access export dialog",
+      "kind": "dialog",
+      "text": "Recorded in the audit log. Only admins can export a person's data."
+    },
+    {
+      "key": "candidates.tagPeopleDialog.taggedToast",
+      "page": "Candidates",
+      "area": "Tag people dialog",
+      "kind": "toast",
+      "text": "Tagged {target}"
+    },
+    {
+      "key": "candidates.tagPeopleDialog.untaggedToast",
+      "page": "Candidates",
+      "area": "Tag people dialog",
+      "kind": "toast",
+      "text": "Untagged {target}"
+    },
+    {
+      "key": "candidates.tagPicker.createdTheTagForYourToast",
+      "page": "Candidates",
+      "area": "Tag picker",
+      "kind": "toast",
+      "text": "Created the tag \"{label}\" for your team"
+    },
+    {
+      "key": "candidates.useBackgroundSuggestion.theAiHasReadTheToast",
+      "page": "Candidates",
+      "area": "Background suggestion",
+      "kind": "toast",
+      "text": "The AI has read the background — what it suggests is marked AI"
+    },
+    {
+      "key": "candidates.useChangeCandidateStatus.isNowToast",
+      "page": "Candidates",
+      "area": "Change candidate status",
+      "kind": "toast",
+      "text": "{fullName} is now {status}"
+    },
+    {
+      "key": "candidates.useExitReasonChange.nobodyHasSaidWhyYet",
+      "page": "Candidates",
+      "area": "Exit reason change",
+      "kind": "description",
+      "text": "Nobody has said why yet"
+    },
+    {
+      "key": "candidates.useExitReasonChange.reasonSavedToast",
+      "page": "Candidates",
+      "area": "Exit reason change",
+      "kind": "toast",
+      "text": "Reason saved: {label}"
+    },
+    {
+      "key": "candidates.useNoteCardActions.noteDeletedToast",
+      "page": "Candidates",
+      "area": "Note card actions",
+      "kind": "toast",
+      "text": "Note deleted"
+    },
+    {
+      "key": "candidates.useNoteCardActions.noteRestoredToast",
+      "page": "Candidates",
+      "area": "Note card actions",
+      "kind": "toast",
+      "text": "Note restored"
+    },
+    {
+      "key": "candidates.usePersonDocuments.documentDeletedTheTimelineKeepsToast",
+      "page": "Candidates",
+      "area": "Person documents",
+      "kind": "toast",
+      "text": "Document deleted — the timeline keeps a line, without its name"
+    },
+    {
+      "key": "candidates.useScorecardEditor.assessmentDraftSavedToast",
+      "page": "Candidates",
+      "area": "Scorecard editor",
+      "kind": "toast",
+      "text": "Assessment draft saved"
+    },
+    {
+      "key": "candidates.useScorecardEditor.assessmentMarkedReviewedToast",
+      "page": "Candidates",
+      "area": "Scorecard editor",
+      "kind": "toast",
+      "text": "Assessment marked reviewed"
+    },
+    {
+      "key": "candidates.useScorecardEditor.theAiDraftedWhatWasToast",
+      "page": "Candidates",
+      "area": "Scorecard editor",
+      "kind": "toast",
+      "text": "The AI drafted what was still open — confirm, change or clear each draft before you submit"
+    },
+    {
+      "key": "candidates.useScorecardEditor.theAssessmentCouldNotBeToast",
+      "page": "Candidates",
+      "area": "Scorecard editor",
+      "kind": "toast",
+      "text": "The assessment could not be reloaded. Try again."
+    },
+    {
+      "key": "companies.addCompanyPanel.addedToast",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "toast",
+      "text": "{companyName} added"
+    },
+    {
+      "key": "companies.addCompanyPanel.alreadyInThisMandateToast",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "toast",
+      "text": "{companyName} is already in this mandate"
+    },
+    {
+      "key": "companies.addCompanyPanel.forACompanyTheMarket",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "description",
+      "text": "For a company the market export does not carry. Only the name is required."
+    },
+    {
+      "key": "companies.addCompanyPanel.isAlreadyInThisMandateToast",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "toast",
+      "text": "{companyName} is already in this mandate — {label}"
+    },
+    {
+      "key": "companies.addCompanyPanel.isInThisMandateToast",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "toast",
+      "text": "{companyName} is in this mandate — {label}"
+    },
+    {
+      "key": "companies.addCompanyPanel.nothingInTheMarketMatches",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "description",
+      "text": "Nothing in the market matches “{query}”."
+    },
+    {
+      "key": "companies.addCompanyPanel.readingTheRestOfIts",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "description",
+      "text": "Reading the rest of its record…"
+    },
+    {
+      "key": "companies.addCompanyPanel.searchTheMarketFirstA",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "description",
+      "text": "Search the market first — a company it carries brings its own figures with it."
+    },
+    {
+      "key": "companies.addCompanyPanel.theCompanyUniverseCouldNot",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "description",
+      "text": "The company universe could not be searched. Try again in a moment."
+    },
+    {
+      "key": "companies.addCompanyPanel.theExportCarriesNoDescription",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "description",
+      "text": "The export carries no description for this company."
+    },
+    {
+      "key": "companies.addCompanyPanel.theRestOfItsRecord",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "description",
+      "text": "The rest of its record could not be read. Adding it still takes the market's own figures."
+    },
+    {
+      "key": "companies.addCompanyPanel.typeAtLeastCharactersTo",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "description",
+      "text": "Type at least {minSearchLength} characters to search the company universe."
+    },
+    {
+      "key": "companies.addCompanyPanel.yourOwnRemarkOnThis",
+      "page": "Companies",
+      "area": "Add company panel",
+      "kind": "help",
+      "text": "Your own remark on this company, for this mandate."
+    },
+    {
+      "key": "companies.addExecutiveChoice.pasteTheirLinkedinProfileOr",
+      "page": "Companies",
+      "area": "Add executive choice",
+      "kind": "help",
+      "text": "Paste their LinkedIn profile, or type them in"
+    },
+    {
+      "key": "companies.addExecutiveChoice.searchThisCompanyAndReview",
+      "page": "Companies",
+      "area": "Add executive choice",
+      "kind": "help",
+      "text": "Search this company and review who fits"
+    },
+    {
+      "key": "companies.candidateRecordPage.noExecutivesMatchThatSearch",
+      "page": "Companies",
+      "area": "Candidate record page",
+      "kind": "description",
+      "text": "No executives match that search."
+    },
+    {
+      "key": "companies.candidateRecordPage.noExecutivesOnThisPage",
+      "page": "Companies",
+      "area": "Candidate record page",
+      "kind": "description",
+      "text": "No executives on this page."
+    },
+    {
+      "key": "companies.candidateRecordPage.noExecutivesOnYet",
+      "page": "Companies",
+      "area": "Candidate record page",
+      "kind": "empty-state",
+      "text": "No executives on {stageLabel} yet."
+    },
+    {
+      "key": "companies.candidateRecordPage.thisListCouldNotBe",
+      "page": "Companies",
+      "area": "Candidate record page",
+      "kind": "description",
+      "text": "This list could not be loaded."
+    },
+    {
+      "key": "companies.companyDrawer.columnsSavedToast",
+      "page": "Companies",
+      "area": "Company drawer",
+      "kind": "toast",
+      "text": "Columns saved"
+    },
+    {
+      "key": "companies.companyDrawer.theseFieldsComeFromThe",
+      "page": "Companies",
+      "area": "Company drawer",
+      "kind": "dialog",
+      "text": "These fields come from the market export and are refreshed by it, so they are not editable here. Your team's notes are yours."
+    },
+    {
+      "key": "companies.companyDrawer.updatedToast",
+      "page": "Companies",
+      "area": "Company drawer",
+      "kind": "toast",
+      "text": "{companyName} updated"
+    },
+    {
+      "key": "companies.companyFactsForm.yourOwnRemarkOnThis",
+      "page": "Companies",
+      "area": "Company facts form",
+      "kind": "help",
+      "text": "Your own remark on this company, for this mandate."
+    },
+    {
+      "key": "companies.companyFactsSections.noDescriptionWasCapturedFor",
+      "page": "Companies",
+      "area": "Company facts sections",
+      "kind": "description",
+      "text": "No description was captured for this company."
+    },
+    {
+      "key": "companies.companyNotesTab.noNotesYetWhatYour",
+      "page": "Companies",
+      "area": "Company notes tab",
+      "kind": "empty-state",
+      "text": "No notes yet. What your team learns about this company for this position sits here. {contacts} never see notes."
+    },
+    {
+      "key": "companies.companyNotesTab.noteSavedToast",
+      "page": "Companies",
+      "area": "Company notes tab",
+      "kind": "toast",
+      "text": "Note saved"
+    },
+    {
+      "key": "companies.declineCompanyDialog.backToUniverseBringsThe",
+      "page": "Companies",
+      "area": "Decline company dialog",
+      "kind": "dialog",
+      "text": "Back to universe brings the company and everyone at it back."
+    },
+    {
+      "key": "companies.importEnrichmentChoice.filesWithMoreThanLinkedin",
+      "page": "Companies",
+      "area": "Import choice",
+      "kind": "description",
+      "text": "Files with more than {autoEnrichLimit} LinkedIn links aren't enriched automatically."
+    },
+    {
+      "key": "companies.importEnrichmentChoice.fillsEmptyFieldsOnlyWhat",
+      "page": "Companies",
+      "area": "Import choice",
+      "kind": "description",
+      "text": "Fills empty fields only — what your file says is kept. Looks up {lookups}. Your workspace is responsible for telling these people their profile was looked up."
+    },
+    {
+      "key": "companies.importEnrichmentChoice.mapALinkedinColumnTo",
+      "page": "Companies",
+      "area": "Import choice",
+      "kind": "description",
+      "text": "Map a LinkedIn column to enrich."
+    },
+    {
+      "key": "companies.importEnrichmentChoice.onlyLookupsAreLeftThis",
+      "page": "Companies",
+      "area": "Import choice",
+      "kind": "error",
+      "text": "Only {allowanceLeft} lookups are left this month — untick enrichment or import fewer rows."
+    },
+    {
+      "key": "companies.importSpreadsheetDialog.companiesPeopleOrBothOne",
+      "page": "Companies",
+      "area": "Import spreadsheet dialog",
+      "kind": "help",
+      "text": "Companies, people, or both — one row per person at a company. Nothing is written until you have confirmed the columns."
+    },
+    {
+      "key": "companies.importSpreadsheetDialog.nameTheNewColumnOr",
+      "page": "Companies",
+      "area": "Import spreadsheet dialog",
+      "kind": "dialog",
+      "text": "Name the new column, or choose Don't import."
+    },
+    {
+      "key": "companies.importSpreadsheetDialog.notSureOfTheFormat",
+      "page": "Companies",
+      "area": "Import spreadsheet dialog",
+      "kind": "dialog",
+      "text": "Not sure of the format?"
+    },
+    {
+      "key": "companies.importSpreadsheetDialog.ratherStartFromAFile",
+      "page": "Companies",
+      "area": "Import spreadsheet dialog",
+      "kind": "dialog",
+      "text": "Rather start from a file we already understand?"
+    },
+    {
+      "key": "companies.manageColumnsDialog.addedToTheGridToast",
+      "page": "Companies",
+      "area": "Manage columns dialog",
+      "kind": "toast",
+      "text": "{label} added to the grid"
+    },
+    {
+      "key": "companies.manageColumnsDialog.thisMandateHasOnlyThe",
+      "page": "Companies",
+      "area": "Manage columns dialog",
+      "kind": "dialog",
+      "text": "This mandate has only the built-in columns. Add one below, or import a spreadsheet and any column it carries that we do not have becomes one."
+    },
+    {
+      "key": "companies.removeCompanyDialog.removingIsNotRemembered",
+      "page": "Companies",
+      "area": "Remove company dialog",
+      "kind": "dialog",
+      "text": "Removing is not remembered, so a later bulk add from Strategy could bring it back."
+    },
+    {
+      "key": "companies.removeCompanyDialog.removingIsNotRememberedDecline",
+      "page": "Companies",
+      "area": "Remove company dialog",
+      "kind": "dialog",
+      "text": "Removing is not remembered, so a later bulk add from Strategy could bring it back. To keep it out, decline it instead."
+    },
+    {
+      "key": "companies.removeCompanyDialog.theCompanyItselfIsNot",
+      "page": "Companies",
+      "area": "Remove company dialog",
+      "kind": "dialog",
+      "text": "The company itself is not deleted. It stays in the market, findable on Strategy, and untouched for every other mandate."
+    },
+    {
+      "key": "companies.removeCompanyDialog.thisRemovesFromThisMandate",
+      "page": "Companies",
+      "area": "Remove company dialog",
+      "kind": "dialog",
+      "text": "This removes {companyName} from this mandate — the stage it reached and your team's notes on it go with it."
+    },
+    {
+      "key": "companies.triageCompanyTable.employerNotInTheUniverse",
+      "page": "Companies",
+      "area": "Company table",
+      "kind": "description",
+      "text": "Employer not in the universe"
+    },
+    {
+      "key": "companies.triageCompanyTable.thatListCouldNotBe",
+      "page": "Companies",
+      "area": "Company table",
+      "kind": "error",
+      "text": "That list could not be loaded. Refresh, or check you still have access to this mandate."
+    },
+    {
+      "key": "companies.triageStagePage.addToSequenceFromTable",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "Add to sequence from Table or Pipeline"
+    },
+    {
+      "key": "companies.triageStagePage.andRemovedFromThisMandateToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} and {executives} removed from this mandate"
+    },
+    {
+      "key": "companies.triageStagePage.companyAndExecutivesMovedToDeclinedToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} and {executives} moved to declined"
+    },
+    {
+      "key": "companies.triageStagePage.companyAndExecutivesMovedToShortlistToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} and {executives} moved to the shortlist"
+    },
+    {
+      "key": "companies.triageStagePage.companyAndExecutivesMovedToUniverseToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} and {executives} moved to the universe"
+    },
+    {
+      "key": "companies.triageStagePage.companyMovedToDeclinedToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} moved to declined"
+    },
+    {
+      "key": "companies.triageStagePage.companyMovedToShortlistToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} moved to the shortlist"
+    },
+    {
+      "key": "companies.triageStagePage.companyMovedToUniverseToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} moved to the universe"
+    },
+    {
+      "key": "companies.triageStagePage.csvOrExcelCompaniesAnd",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "CSV or Excel · companies and people"
+    },
+    {
+      "key": "companies.triageStagePage.downloadingTheConsentRegisterForToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "Downloading the consent register for {positionTitle} as a CSV — recorded in the audit log"
+    },
+    {
+      "key": "companies.triageStagePage.everyRowOfThisStage",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "Every row of this stage"
+    },
+    {
+      "key": "companies.triageStagePage.executiveMovedToDeclinedToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{fullName} moved to declined"
+    },
+    {
+      "key": "companies.triageStagePage.executiveMovedToShortlistToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{fullName} moved to the shortlist"
+    },
+    {
+      "key": "companies.triageStagePage.executiveMovedToUniverseToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{fullName} moved to the universe"
+    },
+    {
+      "key": "companies.triageStagePage.findExecutivesWorksOnAt",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "Find executives works on {companies} at most — {tickedCompaniesCount} are ticked"
+    },
+    {
+      "key": "companies.triageStagePage.fromTheExecutivesYouTickedOn",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "From the {count} executives you ticked on the pipeline"
+    },
+    {
+      "key": "companies.triageStagePage.fromTheExecutivesYouTickedOnLabel",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "From the {count} executives you ticked on {label}"
+    },
+    {
+      "key": "companies.triageStagePage.fromTheExecutiveYouTickedOn",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "From the executive you ticked on the pipeline"
+    },
+    {
+      "key": "companies.triageStagePage.fromTheExecutiveYouTickedOnLabel",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "From the executive you ticked on {label}"
+    },
+    {
+      "key": "companies.triageStagePage.fullnameAndCompanynameRemovedFromThisMandateToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{fullName} and {companyName} removed from this mandate"
+    },
+    {
+      "key": "companies.triageStagePage.fullnameRemovedFromThisMandateToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{fullName} removed from this mandate"
+    },
+    {
+      "key": "companies.triageStagePage.markedNoExecutiveFoundToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName}: marked no executive found"
+    },
+    {
+      "key": "companies.triageStagePage.noCompaniesMatchThatSearch",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "empty-state",
+      "text": "No companies match that search."
+    },
+    {
+      "key": "companies.triageStagePage.removedFromThisMandateToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} removed from this mandate"
+    },
+    {
+      "key": "companies.triageStagePage.theTickedRowsHaveNo",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "The ticked rows have no executives yet"
+    },
+    {
+      "key": "companies.triageStagePage.thisPositionsOwnFields",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "This position's own fields"
+    },
+    {
+      "key": "companies.triageStagePage.thisStageAsSearched",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "This stage, as searched"
+    },
+    {
+      "key": "companies.triageStagePage.thisStageIsLargerThan",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "This stage is larger than one read can sort, so not every company or executive is listed. Search or filter to narrow it."
+    },
+    {
+      "key": "companies.triageStagePage.tickCompaniesOnTheTable",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "Tick companies on the Table to find executives there"
+    },
+    {
+      "key": "companies.triageStagePage.tickExecutivesFirst",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "Tick executives first"
+    },
+    {
+      "key": "companies.triageStagePage.tickExecutivesOnTheBoard",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "Tick executives on the board first"
+    },
+    {
+      "key": "companies.triageStagePage.tickUpToToFind",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "Tick up to {companies} to find executives there"
+    },
+    {
+      "key": "companies.triageStagePage.whoAgreedToBeShared",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "description",
+      "text": "Who agreed to be shared with the {unitLower} · CSV"
+    },
+    {
+      "key": "companies.triageVocabulary.removeFromThisMandate",
+      "page": "Companies",
+      "area": "Vocabulary",
+      "kind": "description",
+      "text": "Remove {name} from this mandate"
+    },
+    {
+      "key": "companies.triageVocabulary.removeFromThisMandateNot",
+      "page": "Companies",
+      "area": "Vocabulary",
+      "kind": "description",
+      "text": "Remove {name} from this mandate — not remembered; use Decline to keep it ruled out"
+    },
+    {
+      "key": "companies.useLineSelection.rowsCanBeTickedAtOnceToast",
+      "page": "Companies",
+      "area": "Line selection",
+      "kind": "toast",
+      "text": "{max} rows can be ticked at once — the first {max} are ticked"
+    },
+    {
+      "key": "companies.useLineSelection.rowsCanBeTickedAtToast",
+      "page": "Companies",
+      "area": "Line selection",
+      "kind": "toast",
+      "text": "{max} rows can be ticked at once"
     },
     {
       "key": "errors.ACCOUNT_HANDOVER_REQUIRED",
@@ -2409,20 +4733,6 @@
       "text": "The sentences people read on screens, in emails and in reports. An edit is saved as a draft; nothing changes for anyone until it is published, and an earlier release can be put back at any time."
     },
     {
-      "key": "positions.activity.findExecutivesFoundNoOne",
-      "page": "Positions",
-      "area": "Activity",
-      "kind": "description",
-      "text": "Find executives found no one who fits"
-    },
-    {
-      "key": "positions.activity.findExecutivesFoundWhoFit",
-      "page": "Positions",
-      "area": "Activity",
-      "kind": "description",
-      "text": "Find executives found {plural} who fit"
-    },
-    {
       "key": "positions.addClientContactModal.contactAddedToThisMandateToast",
       "page": "Positions",
       "area": "Add client contact modal",
@@ -2472,11 +4782,18 @@
       "text": "We'll email an invite. They join the project as a client contact once they accept."
     },
     {
-      "key": "positions.addTeamMemberModal.addedAsToast",
+      "key": "positions.addTeamMemberModal.addedAsLeadToast",
       "page": "Positions",
       "area": "Add team member modal",
       "kind": "toast",
-      "text": "{fullName} added as {label}"
+      "text": "{fullName} added as Lead"
+    },
+    {
+      "key": "positions.addTeamMemberModal.addedAsResearcherToast",
+      "page": "Positions",
+      "area": "Add team member modal",
+      "kind": "toast",
+      "text": "{fullName} added as Researcher"
     },
     {
       "key": "positions.addTeamMemberModal.everyoneInTheDirectoryIs",
@@ -2486,11 +4803,18 @@
       "text": "Everyone in the directory is already on this project."
     },
     {
-      "key": "positions.addTeamMemberModal.memberAddedAsToast",
+      "key": "positions.addTeamMemberModal.memberAddedAsLeadToast",
       "page": "Positions",
       "area": "Add team member modal",
       "kind": "toast",
-      "text": "Member added as {label}"
+      "text": "Member added as Lead"
+    },
+    {
+      "key": "positions.addTeamMemberModal.memberAddedAsResearcherToast",
+      "page": "Positions",
+      "area": "Add team member modal",
+      "kind": "toast",
+      "text": "Member added as Researcher"
     },
     {
       "key": "positions.addTeamMemberModal.pickFromTheFirmDirectory",
@@ -2517,7 +4841,7 @@
       "key": "positions.newProjectModal.chooseAOrNameA",
       "page": "Positions",
       "area": "New project modal",
-      "kind": "description",
+      "kind": "error",
       "text": "Choose a {unitLower} or name a new one"
     },
     {
@@ -2531,14 +4855,14 @@
       "key": "positions.newProjectModal.enterThePositionTitle",
       "page": "Positions",
       "area": "New project modal",
-      "kind": "description",
+      "kind": "error",
       "text": "Enter the position title"
     },
     {
       "key": "positions.newProjectModal.mapDeliveryDateMustBe",
       "page": "Positions",
       "area": "New project modal",
-      "kind": "description",
+      "kind": "error",
       "text": "Map delivery date must be after the project start date."
     },
     {
@@ -2552,28 +4876,28 @@
       "key": "positions.newProjectModal.shortlistDeliveryDateMustBe",
       "page": "Positions",
       "area": "New project modal",
-      "kind": "description",
+      "kind": "error",
       "text": "Shortlist delivery date must be after the project start date."
     },
     {
       "key": "positions.newProjectModal.thatNameIsTooLong",
       "page": "Positions",
       "area": "New project modal",
-      "kind": "description",
-      "text": "That name is too long — keep it to {maxBusinessUnitNameLength} characters or fewer"
+      "kind": "error",
+      "text": "That name is too long — keep it to {limit} characters or fewer"
     },
     {
       "key": "positions.newProjectModal.thatTitleIsTooLong",
       "page": "Positions",
       "area": "New project modal",
-      "kind": "description",
-      "text": "That title is too long — keep it to {maxPositionTitleLength} characters or fewer"
+      "kind": "error",
+      "text": "That title is too long — keep it to {limit} characters or fewer"
     },
     {
       "key": "positions.newProjectModal.theMappingTargetMustFall",
       "page": "Positions",
       "area": "New project modal",
-      "kind": "description",
+      "kind": "error",
       "text": "The mapping target must fall after the start and by the delivery date"
     },
     {
@@ -2619,6 +4943,20 @@
       "text": "Nothing is deleted. Only its lead can restore it."
     },
     {
+      "key": "positions.positionArchive.oneOpenTaskLeaves",
+      "page": "Positions",
+      "area": "Position archive",
+      "kind": "dialog",
+      "text": "1 open task leaves My tasks and notifications until it is restored."
+    },
+    {
+      "key": "positions.positionArchive.openTasksLeave",
+      "page": "Positions",
+      "area": "Position archive",
+      "kind": "dialog",
+      "text": "{tasks} open tasks leave My tasks and notifications until it is restored."
+    },
+    {
       "key": "positions.positionArchive.restoredToast",
       "page": "Positions",
       "area": "Position archive",
@@ -2640,6 +4978,13 @@
       "text": "{positionTitle} archived"
     },
     {
+      "key": "positions.projectDrawer.noContactsOnThisPosition",
+      "page": "Positions",
+      "area": "Project drawer",
+      "kind": "empty-state",
+      "text": "No {contactsLower} on this position"
+    },
+    {
       "key": "positions.projectDrawer.noOneStaffedYet",
       "page": "Positions",
       "area": "Project drawer",
@@ -2647,38 +4992,38 @@
       "text": "No one staffed yet"
     },
     {
-      "key": "positions.projectDrawer.noOnThisPosition",
+      "key": "positions.projectDrawer.noRecentActivity",
       "page": "Positions",
       "area": "Project drawer",
-      "kind": "dialog",
-      "text": "No {contactsLower} on this position"
+      "kind": "empty-state",
+      "text": "No recent activity"
     },
     {
       "key": "positions.projectDrawer.theTargetDatePassedDay",
       "page": "Positions",
       "area": "Project drawer",
-      "kind": "description",
+      "kind": "banner",
       "text": "The target date passed {daysAgo} day ago. Move it or close the position."
     },
     {
       "key": "positions.projectDrawer.theTargetDatePassedDays",
       "page": "Positions",
       "area": "Project drawer",
-      "kind": "description",
+      "kind": "banner",
       "text": "The target date passed {daysAgo} days ago. Move it or close the position."
     },
     {
       "key": "positions.projectDrawer.theTargetIsDayAway",
       "page": "Positions",
       "area": "Project drawer",
-      "kind": "description",
+      "kind": "banner",
       "text": "The target is {daysRemaining} day away and {coveragePercent}% of the universe is mapped."
     },
     {
       "key": "positions.projectDrawer.theTargetIsDaysAway",
       "page": "Positions",
       "area": "Project drawer",
-      "kind": "description",
+      "kind": "banner",
       "text": "The target is {daysRemaining} days away and {coveragePercent}% of the universe is mapped."
     },
     {
@@ -2696,6 +5041,13 @@
       "text": "A position is one role you're filling. You'll write the brief, pick target companies, map the executives at them, and reach out — all in one place."
     },
     {
+      "key": "positions.projectsPage.couldntLoadThePositionsTitle",
+      "page": "Positions",
+      "area": "Projects page",
+      "kind": "empty-state",
+      "text": "Couldn't load the positions"
+    },
+    {
       "key": "positions.projectsPage.everyPositionHereIsDelivered",
       "page": "Positions",
       "area": "Projects page",
@@ -2710,6 +5062,13 @@
       "text": "Every position here is delivered or closed."
     },
     {
+      "key": "positions.projectsPage.noActivePositionsTitle",
+      "page": "Positions",
+      "area": "Projects page",
+      "kind": "empty-state",
+      "text": "No active positions"
+    },
+    {
       "key": "positions.projectsPage.noPositionsMatch",
       "page": "Positions",
       "area": "Projects page",
@@ -2717,11 +5076,32 @@
       "text": "No positions match."
     },
     {
+      "key": "positions.projectsPage.noPositionsMatchTitle",
+      "page": "Positions",
+      "area": "Projects page",
+      "kind": "empty-state",
+      "text": "No positions match"
+    },
+    {
+      "key": "positions.projectsPage.noPositionsSharedWithYouTitle",
+      "page": "Positions",
+      "area": "Projects page",
+      "kind": "empty-state",
+      "text": "No positions shared with you yet"
+    },
+    {
       "key": "positions.projectsPage.nothingFitsThisSearchAnd",
       "page": "Positions",
       "area": "Projects page",
       "kind": "empty-state",
       "text": "Nothing fits this search and stage."
+    },
+    {
+      "key": "positions.projectsPage.startYourFirstSearchTitle",
+      "page": "Positions",
+      "area": "Projects page",
+      "kind": "empty-state",
+      "text": "Start your first search"
     },
     {
       "key": "positions.projectsPage.whenALeadAddsYou",
@@ -2750,6 +5130,13 @@
       "area": "Projects page",
       "kind": "empty-state",
       "text": "You may no longer have access to them, or the request failed. Reload the page, and ask an admin if it keeps happening."
+    },
+    {
+      "key": "positions.projectsPage.youreNotOnAnyPositionTitle",
+      "page": "Positions",
+      "area": "Projects page",
+      "kind": "empty-state",
+      "text": "You're not on any position yet"
     },
     {
       "key": "positions.projectTeamTable.noOneStaffsThisMandate",
@@ -2822,24 +5209,24 @@
       "text": "They'll no longer be able to read this position."
     },
     {
-      "key": "positions.teamAccessPage.whoWorksThisMandateAnd",
+      "key": "positions.teamAccessPage.whoWorksThisMandateMembers",
       "page": "Positions",
       "area": "Team access page",
       "kind": "description",
-      "text": "Who works this mandate and what they can do · {staffCount} member"
+      "text": "Who works this mandate and what they can do · {count} members"
     },
     {
-      "key": "positions.teamAccessPage.whoWorksThisMandateAndWhat",
+      "key": "positions.teamAccessPage.whoWorksThisMandateOneMember",
       "page": "Positions",
       "area": "Team access page",
       "kind": "description",
-      "text": "Who works this mandate and what they can do · {staffCount} members"
+      "text": "Who works this mandate and what they can do · {count} member"
     },
     {
       "key": "positions.teamAccessPage.youHaveViewOnlyAccess",
       "page": "Positions",
       "area": "Team access page",
-      "kind": "description",
+      "kind": "banner",
       "text": "You have view-only access to team roles. Ask a project lead to make changes."
     },
     {
@@ -2853,7 +5240,7 @@
       "key": "positions.teamAccessPage.youreALeadOnThis",
       "page": "Positions",
       "area": "Team access page",
-      "kind": "description",
+      "kind": "banner",
       "text": "You're a lead on this mandate — you can add members and change their roles."
     },
     {
@@ -5079,7 +7466,7 @@
       "key": "strategy.companySearchCombobox.noCompaniesFound",
       "page": "Strategy",
       "area": "Company search combobox",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No companies found."
     },
     {
@@ -5135,7 +7522,7 @@
       "key": "strategy.offLimitsFilter.nothingExcludedYet",
       "page": "Strategy",
       "area": "Off limits filter",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "Nothing excluded yet."
     },
     {
@@ -5160,20 +7547,6 @@
       "text": "Companies this mandate already ruled out are always left out."
     },
     {
-      "key": "strategy.peopleFilterSidebar.keywordAnywhereOnTheProfile",
-      "page": "Strategy",
-      "area": "People filter sidebar",
-      "kind": "description",
-      "text": "Keyword anywhere on the profile"
-    },
-    {
-      "key": "strategy.peopleFilterSidebar.notWithChangedJobsIn",
-      "page": "Strategy",
-      "area": "People filter sidebar",
-      "kind": "description",
-      "text": "Not with “Changed jobs in the last 3 months” — ContactOut takes one or the other."
-    },
-    {
       "key": "strategy.peopleFilterSidebar.onlyPeopleContactoutHoldsOne",
       "page": "Strategy",
       "area": "People filter sidebar",
@@ -5188,34 +7561,6 @@
       "text": "People search isn't switched on for your workspace. Contact Uncava support to turn it on."
     },
     {
-      "key": "strategy.peopleFilterSidebar.totalYearsOfExperience",
-      "page": "Strategy",
-      "area": "People filter sidebar",
-      "kind": "description",
-      "text": "Total years of experience"
-    },
-    {
-      "key": "strategy.peopleFilterSidebar.yearsInCurrentRole",
-      "page": "Strategy",
-      "area": "People filter sidebar",
-      "kind": "description",
-      "text": "Years in current role"
-    },
-    {
-      "key": "strategy.peopleStrategyEditor.alreadyInThisMandateToast",
-      "page": "Strategy",
-      "area": "People strategy editor",
-      "kind": "toast",
-      "text": ", {skipped} already in this mandate"
-    },
-    {
-      "key": "strategy.peopleStrategyEditor.atACompanyAlreadyAtToast",
-      "page": "Strategy",
-      "area": "People strategy editor",
-      "kind": "toast",
-      "text": ", {elsewhere} at a company already at another stage"
-    },
-    {
       "key": "strategy.peopleStrategyEditor.loosenTheFilterAndSearch",
       "page": "Strategy",
       "area": "People strategy editor",
@@ -5223,25 +7568,11 @@
       "text": "Loosen the filter and search again."
     },
     {
-      "key": "strategy.peopleStrategyEditor.needAFreshSearchToast",
+      "key": "strategy.peopleStrategyEditor.nobodyMatchedTitle",
       "page": "Strategy",
       "area": "People strategy editor",
-      "kind": "toast",
-      "text": ", {unavailable} need a fresh search"
-    },
-    {
-      "key": "strategy.peopleStrategyEditor.peopleAddedToToast",
-      "page": "Strategy",
-      "area": "People strategy editor",
-      "kind": "toast",
-      "text": "{added} people added to {label}"
-    },
-    {
-      "key": "strategy.peopleStrategyEditor.personAddedToToast",
-      "page": "Strategy",
-      "area": "People strategy editor",
-      "kind": "toast",
-      "text": "{added} person added to {label}"
+      "kind": "empty-state",
+      "text": "Nobody matched"
     },
     {
       "key": "strategy.peopleStrategyEditor.pressSearchToBringIn",
@@ -5256,6 +7587,13 @@
       "area": "People strategy editor",
       "kind": "empty-state",
       "text": "Search a name above or build a filter on the left — the count follows every change."
+    },
+    {
+      "key": "strategy.peopleStrategyEditor.searchContactoutForPeopleTitle",
+      "page": "Strategy",
+      "area": "People strategy editor",
+      "kind": "empty-state",
+      "text": "Search ContactOut for people"
     },
     {
       "key": "strategy.peopleStrategyEditor.searchDeletedToast",
@@ -5275,7 +7613,7 @@
       "key": "strategy.peopleStrategyEditor.thisMandatesSearchCouldNot",
       "page": "Strategy",
       "area": "People strategy editor",
-      "kind": "description",
+      "kind": "error",
       "text": "This mandate’s search could not be loaded."
     },
     {
@@ -5286,32 +7624,11 @@
       "text": "{name} updated"
     },
     {
-      "key": "strategy.personPreviewDrawer.addThemToTheMandate",
-      "page": "Strategy",
-      "area": "Person preview drawer",
-      "kind": "description",
-      "text": "{availability} Add them to the mandate to find it."
-    },
-    {
       "key": "strategy.personPreviewDrawer.alreadyMappedInThisMandate",
       "page": "Strategy",
       "area": "Person preview drawer",
       "kind": "description",
       "text": "Already mapped in this mandate."
-    },
-    {
-      "key": "strategy.personPreviewDrawer.contactoutHasForThisPerson",
-      "page": "Strategy",
-      "area": "Person preview drawer",
-      "kind": "description",
-      "text": "ContactOut has {listed} for this person."
-    },
-    {
-      "key": "strategy.personPreviewDrawer.loadingContacts",
-      "page": "Strategy",
-      "area": "Person preview drawer",
-      "kind": "description",
-      "text": "Loading contacts…"
     },
     {
       "key": "strategy.personPreviewDrawer.noEmployerOrLocationRecorded",
@@ -5345,7 +7662,7 @@
       "key": "strategy.rangeFilter.theMinimumIsAboveThe",
       "page": "Strategy",
       "area": "Range filter",
-      "kind": "description",
+      "kind": "error",
       "text": "The minimum is above the maximum, so this range is not applied."
     },
     {
@@ -5359,14 +7676,14 @@
       "key": "strategy.saveSearchMenu.nothingSharedWithTheMandate",
       "page": "Strategy",
       "area": "Save search menu",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "Nothing shared with the mandate yet."
     },
     {
       "key": "strategy.saveSearchMenu.youHaveNotSavedA",
       "page": "Strategy",
       "area": "Save search menu",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "You have not saved a search on this mandate yet."
     },
     {
@@ -5377,28 +7694,7 @@
       "text": "{companyName} added to {label}"
     },
     {
-      "key": "strategy.strategyPage.alreadyInThisMandateToast",
-      "page": "Strategy",
-      "area": "Strategy page",
-      "kind": "toast",
-      "text": ", {skipped} already in this mandate"
-    },
-    {
-      "key": "strategy.strategyPage.companiesMovedToToast",
-      "page": "Strategy",
-      "area": "Strategy page",
-      "kind": "toast",
-      "text": "{added} companies moved to {label}"
-    },
-    {
-      "key": "strategy.strategyPage.companyMovedToToast",
-      "page": "Strategy",
-      "area": "Strategy page",
-      "kind": "toast",
-      "text": "{added} company moved to {label}"
-    },
-    {
-      "key": "strategy.strategyPage.companynameIsAlreadyInThisMandateToast",
+      "key": "strategy.strategyPage.companyAlreadyInThisMandateToast",
       "page": "Strategy",
       "area": "Strategy page",
       "kind": "toast",
@@ -5436,7 +7732,7 @@
       "key": "strategy.strategyPage.thisMandatesSearchCouldNot",
       "page": "Strategy",
       "area": "Strategy page",
-      "kind": "description",
+      "kind": "error",
       "text": "This mandate’s search could not be loaded."
     },
     {
@@ -5489,6 +7785,20 @@
       "text": "Nothing is deleted. An admin can restore it."
     },
     {
+      "key": "units.clientArchive.onePositionHereIsStillOpen",
+      "page": "Business units",
+      "area": "Client archive",
+      "kind": "dialog",
+      "text": "1 position here is still open. Each one's lead archives it first:"
+    },
+    {
+      "key": "units.clientArchive.positionsHereAreStillOpen",
+      "page": "Business units",
+      "area": "Client archive",
+      "kind": "dialog",
+      "text": "{count} positions here are still open. Each one's lead archives it first:"
+    },
+    {
       "key": "units.clientArchive.restoredToast",
       "page": "Business units",
       "area": "Client archive",
@@ -5499,15 +7809,8 @@
       "key": "units.clientCombobox.couldntReachTheCompanyDatabase",
       "page": "Business units",
       "area": "Client combobox",
-      "kind": "description",
+      "kind": "error",
       "text": "Couldn't reach the company database."
-    },
-    {
-      "key": "units.clientCombobox.fromTheCompanyDatabase",
-      "page": "Business units",
-      "area": "Client combobox",
-      "kind": "description",
-      "text": "From the company database"
     },
     {
       "key": "units.clientDrawer.savedToast",
@@ -5559,10 +7862,17 @@
       "text": "Name, title and work email are required."
     },
     {
+      "key": "units.clientRecordParts.noContactsYetInviteOne",
+      "page": "Business units",
+      "area": "Client record parts",
+      "kind": "empty-state",
+      "text": "No {contactsLower} yet. Invite one to give them access to their positions."
+    },
+    {
       "key": "units.clientRecordParts.noOpenPositions",
       "page": "Business units",
       "area": "Client record parts",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No open positions."
     },
     {
@@ -5571,13 +7881,6 @@
       "area": "Client record parts",
       "kind": "empty-state",
       "text": "No positions yet — open one for this {unitLower}."
-    },
-    {
-      "key": "units.clientRecordParts.noYetInviteOneTo",
-      "page": "Business units",
-      "area": "Client record parts",
-      "kind": "empty-state",
-      "text": "No {contactsLower} yet. Invite one to give them access to their positions."
     },
     {
       "key": "units.clientRecordParts.personaSavedToast",
@@ -5608,6 +7911,20 @@
       "text": "That list could not be loaded. Refresh, or check you still have access."
     },
     {
+      "key": "units.clientsPage.addYourFirstTitle",
+      "page": "Business units",
+      "area": "Clients page",
+      "kind": "empty-state",
+      "text": "Add your first {unitLower}"
+    },
+    {
+      "key": "units.clientsPage.couldntLoadTheTitle",
+      "page": "Business units",
+      "area": "Clients page",
+      "kind": "empty-state",
+      "text": "Couldn't load the {unitsLower}"
+    },
+    {
       "key": "units.clientsPage.youMayNoLongerHave",
       "page": "Business units",
       "area": "Clients page",
@@ -5618,7 +7935,7 @@
       "key": "units.companyPicker.couldntReachTheCompanyDatabase",
       "page": "Business units",
       "area": "Company picker",
-      "kind": "description",
+      "kind": "error",
       "text": "Couldn't reach the company database. Try again."
     },
     {
@@ -5633,14 +7950,14 @@
       "page": "Business units",
       "area": "Company picker",
       "kind": "description",
-      "text": "No company found for “{debounced}”."
+      "text": "No company found for “{query}”."
     },
     {
       "key": "units.companyPicker.typeAtLeastCharactersTo",
       "page": "Business units",
       "area": "Company picker",
       "kind": "description",
-      "text": "Type at least {minQueryLength} characters to search the company database."
+      "text": "Type at least {min} characters to search the company database."
     },
     {
       "key": "units.newClientModal.addedAsAToast",
@@ -5671,13 +7988,6 @@
       "text": "Enter a valid work email address."
     },
     {
-      "key": "units.newClientModal.isAlreadyA",
-      "page": "Business units",
-      "area": "New client modal",
-      "kind": "description",
-      "text": "{trimmedUnitName} is already a {unitLower}"
-    },
-    {
       "key": "units.newClientModal.isAlreadyAToast",
       "page": "Business units",
       "area": "New client modal",
@@ -5685,14 +7995,21 @@
       "text": "{name} is already a {unitLower}"
     },
     {
+      "key": "units.newClientModal.isAlreadyAUnit",
+      "page": "Business units",
+      "area": "New client modal",
+      "kind": "error",
+      "text": "{name} is already a {unitLower}"
+    },
+    {
       "key": "units.newClientModal.isAnArchivedRestoreIt",
       "page": "Business units",
       "area": "New client modal",
-      "kind": "description",
-      "text": "{trimmedUnitName} is an archived {unitLower} — restore it from the Archived list"
+      "kind": "error",
+      "text": "{name} is an archived {unitLower} — restore it from the Archived list"
     },
     {
-      "key": "units.newClientModal.nameTheItIsAdded",
+      "key": "units.newClientModal.nameTheUnitItIsAdded",
       "page": "Business units",
       "area": "New client modal",
       "kind": "dialog",
@@ -5709,8 +8026,8 @@
       "key": "units.newClientModal.thatNameIsTooLong",
       "page": "Business units",
       "area": "New client modal",
-      "kind": "description",
-      "text": "That name is too long — keep it to {maxUnitNameLength} characters or fewer"
+      "kind": "error",
+      "text": "That name is too long — keep it to {limit} characters or fewer"
     },
     {
       "key": "workspace.firmNameField.isThisYouOptionalIt",
@@ -5724,27 +8041,34 @@
       "page": "Workspace",
       "area": "Firm name field",
       "kind": "description",
-      "text": "{suggestionsCount} possible match below, optional"
+      "text": "{count} possible match below, optional"
     },
     {
       "key": "workspace.firmNameField.possibleMatchesBelowOptional",
       "page": "Workspace",
       "area": "Firm name field",
       "kind": "description",
-      "text": "{suggestionsCount} possible matches below, optional"
+      "text": "{count} possible matches below, optional"
     },
     {
-      "key": "workspace.invitationDelivery.theInvitationToIsSaved",
+      "key": "workspace.invitationDelivery.theInvitationToAddressIsSavedToast",
       "page": "Workspace",
       "area": "Invitation delivery",
-      "kind": "description",
-      "text": "The invitation to {who} is saved, but the email didn't go out. Resend it from Team."
+      "kind": "toast",
+      "text": "The invitation to {address} is saved, but the email didn't go out. Resend it from Team."
+    },
+    {
+      "key": "workspace.invitationDelivery.theInvitationToPeopleIsSavedToast",
+      "page": "Workspace",
+      "area": "Invitation delivery",
+      "kind": "toast",
+      "text": "The invitation to {count} people is saved, but the email didn't go out. Resend it from Team."
     },
     {
       "key": "workspace.inviteModal.enterAnEmailAddress",
       "page": "Workspace",
       "area": "Invite modal",
-      "kind": "description",
+      "kind": "error",
       "text": "Enter an email address"
     },
     {
@@ -5769,13 +8093,6 @@
       "text": "They're already a member"
     },
     {
-      "key": "workspace.inviteTeamForm.noNewAddressesTheyreAll",
-      "page": "Workspace",
-      "area": "Invite team form",
-      "kind": "description",
-      "text": "No new addresses: they're all listed already"
-    },
-    {
       "key": "workspace.inviteTeamForm.onePersonWasAlreadyAMemberToast",
       "page": "Workspace",
       "area": "Invite team form",
@@ -5797,6 +8114,13 @@
       "text": "Whoever creates a position leads it and adds its team."
     },
     {
+      "key": "workspace.memberManagement.couldntLoadTheInvitationsWaiting",
+      "page": "Workspace",
+      "area": "Member management",
+      "kind": "error",
+      "text": "Couldn't load the invitations waiting to be accepted."
+    },
+    {
       "key": "workspace.memberManagement.invitationReSentToToast",
       "page": "Workspace",
       "area": "Member management",
@@ -5811,11 +8135,25 @@
       "text": "Invitation revoked"
     },
     {
+      "key": "workspace.memberManagement.invitationsAreWaiting",
+      "page": "Workspace",
+      "area": "Member management",
+      "kind": "description",
+      "text": "{count} invitations are waiting to be accepted. An admin manages them."
+    },
+    {
       "key": "workspace.memberManagement.losesAccessImmediatelyIfThey",
       "page": "Workspace",
       "area": "Member management",
       "kind": "dialog",
       "text": "{fullName} loses access immediately. If they lead live positions, hand those over first."
+    },
+    {
+      "key": "workspace.memberManagement.oneInvitationIsWaiting",
+      "page": "Workspace",
+      "area": "Member management",
+      "kind": "description",
+      "text": "1 invitation is waiting to be accepted. An admin manages them."
     },
     {
       "key": "workspace.memberManagement.removedToast",
@@ -5905,8 +8243,15 @@
       "key": "workspace.organisationForm.couldNotLoadTheSign",
       "page": "Workspace",
       "area": "Organisation form",
-      "kind": "description",
+      "kind": "error",
       "text": "Could not load the sign-up details. Check your connection and try again."
+    },
+    {
+      "key": "workspace.teamPage.couldntLoadTheRosterTitle",
+      "page": "Workspace",
+      "area": "Team page",
+      "kind": "empty-state",
+      "text": "Couldn't load the roster"
     },
     {
       "key": "workspace.teamPage.eachPositionHasItsOwn",
@@ -5921,13 +8266,6 @@
       "area": "Team page",
       "kind": "empty-state",
       "text": "You may no longer have access to it, or the request failed. Reload the page, and ask an admin if it keeps happening."
-    },
-    {
-      "key": "workspace.workspaceModeChoice.whoDoYouHireFor",
-      "page": "Workspace",
-      "area": "Workspace mode choice",
-      "kind": "description",
-      "text": "Who do you hire for?"
     }
   ],
   "neverOnScreen": [

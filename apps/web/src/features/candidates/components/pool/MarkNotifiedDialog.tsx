@@ -7,6 +7,7 @@ import { messageFor } from "../../../../lib/errorCodes";
 import * as poolApi from "../../api/poolApi";
 import type { PersonRecord } from "../../api/types";
 import { todayIso } from "../../lib/candidatePrivacy";
+import { candidatesWording } from "../../wording";
 
 /**
  * Mark as notified (#923, `Candidates.dc.html`'s `markNotified`): the person was told another way — a call, a meeting,
@@ -28,7 +29,7 @@ export function MarkNotifiedDialog({
   const marking = useMutation({
     mutationFn: () => poolApi.markNotified(person.personId, day),
     onSuccess: (record) => {
-      toast.success("Marked as notified");
+      toast.success(candidatesWording.text("markNotifiedDialog.markedAsNotifiedToast"));
       onMarked(record);
     },
     onError: (failure) => setError(messageFor(failure)),
@@ -46,11 +47,8 @@ export function MarkNotifiedDialog({
       onClose={onClose}
     >
       <FormError message={error} />
-      <p>
-        Use this when you told them yourself that your firm holds their details, for example on a call or in your own
-        email.
-      </p>
-      <Field label="When" hint="Today or earlier. Kept on their timeline and in the audit log.">
+      <p>{candidatesWording.text("markNotifiedDialog.useThisWhenYouTold")}</p>
+      <Field label="When" hint={candidatesWording.text("markNotifiedDialog.todayOrEarlierKeptOn")}>
         <DateInput value={day} max={today} onChange={setDay} />
       </Field>
     </ConfirmDialog>
