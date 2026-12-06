@@ -16,7 +16,7 @@ import type {
   WorkspaceIntegration,
   WorkspaceIntegrations,
 } from "../api/types";
-import { connectionsThroughYourApp, reconnectsAsked } from "../lib/integrationConnections";
+import { accountsOf, connectionsThroughYourApp } from "../lib/integrationConnections";
 import { INTEGRATION_PROVIDERS, type IntegrationProviderCopy } from "../lib/integrationProviders";
 import { integrationStatus, type IntegrationTone } from "../lib/integrationStatus";
 import type { OwnAppValues, ReplaceSecretValues } from "../lib/ownAppSchema";
@@ -90,10 +90,15 @@ export function IntegrationCard({
       setSettingUp(false);
       toast(
         connections > 0
-          ? settingsWording.text("integrationCard.usesTheSharedAppToast", {
-            title: copy.title,
-            accountsAskedToReconnect: reconnectsAsked(integration.provider, connections),
-          })
+          ? connections === 1
+            ? settingsWording.text("integrationCard.usesTheSharedAppOneAccountAskedToast", {
+              title: copy.title,
+              accounts: accountsOf(integration.provider, connections),
+            })
+            : settingsWording.text("integrationCard.usesTheSharedAppAccountsAskedToast", {
+              title: copy.title,
+              accounts: accountsOf(integration.provider, connections),
+            })
           : settingsWording.text("integrationCard.titleUsesTheSharedAppToast", { title: copy.title }),
       );
     },

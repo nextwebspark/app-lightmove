@@ -344,7 +344,7 @@
   "features/settings/components/ExitReasonsCard.tsx": 4,
   "features/settings/components/ExternalWritesPanel.tsx": 4,
   "features/settings/components/IntegrationCard.tsx": 5,
-  "features/settings/components/NoticeVersionsBlock.tsx": 2,
+  "features/settings/components/NoticeVersionsBlock.tsx": 1,
   "features/settings/components/OwnAppSetupForm.tsx": 2,
   "features/settings/components/PipelineRetireDialog.tsx": 3,
   "features/settings/components/PipelineStageCard.tsx": 2,

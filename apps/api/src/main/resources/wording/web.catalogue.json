@@ -2871,11 +2871,18 @@
       "text": "Uncava's shared {short} app isn't available yet. Use your own app to connect now."
     },
     {
-      "key": "settings.integrationCard.usesTheSharedAppToast",
+      "key": "settings.integrationCard.usesTheSharedAppAccountsAskedToast",
       "page": "Settings",
       "area": "Integration card",
       "kind": "toast",
-      "text": "{title} uses the shared app. {accountsAskedToReconnect}"
+      "text": "{title} uses the shared app. {accounts} were asked to connect again"
+    },
+    {
+      "key": "settings.integrationCard.usesTheSharedAppOneAccountAskedToast",
+      "page": "Settings",
+      "area": "Integration card",
+      "kind": "toast",
+      "text": "{title} uses the shared app. {accounts} was asked to connect again"
     },
     {
       "key": "settings.integrationCard.usesYourOwnAppToast",
@@ -2883,6 +2890,27 @@
       "area": "Integration card",
       "kind": "toast",
       "text": "{title} uses your own app. {short} accepted the keys"
+    },
+    {
+      "key": "settings.integrationConnections.accountsAreConnectedThroughYourApp",
+      "page": "Settings",
+      "area": "Integration connections",
+      "kind": "dialog",
+      "text": "{accounts} are connected through your app."
+    },
+    {
+      "key": "settings.integrationConnections.accountsConnectedThroughThisApp",
+      "page": "Settings",
+      "area": "Integration connections",
+      "kind": "description",
+      "text": "{accounts} connected through this app."
+    },
+    {
+      "key": "settings.integrationConnections.oneAccountIsConnectedThroughYourApp",
+      "page": "Settings",
+      "area": "Integration connections",
+      "kind": "dialog",
+      "text": "{accounts} is connected through your app."
     },
     {
       "key": "settings.integrationStatus.notConnectedYetUncavasShared",
@@ -2925,6 +2953,20 @@
       "area": "Notice versions block",
       "kind": "empty-state",
       "text": "No version published yet. Tellings and consents are recorded without one until you publish the first."
+    },
+    {
+      "key": "settings.noticeVersionsBlock.onePersonWasLastToldUnderAnOlder",
+      "page": "Settings",
+      "area": "Notice versions block",
+      "kind": "description",
+      "text": "1 person was last told under an older version, or before the first. Find them in Candidates → Show → On an older notice."
+    },
+    {
+      "key": "settings.noticeVersionsBlock.peopleWereLastToldUnderAnOlder",
+      "page": "Settings",
+      "area": "Notice versions block",
+      "kind": "description",
+      "text": "{older} people were last told under an older version, or before the first. Find them in Candidates → Show → On an older notice."
     },
     {
       "key": "settings.ownAppParts.calendarSyncIsOnRecall",
@@ -3086,6 +3128,13 @@
       "area": "Pipeline retire dialog",
       "kind": "description",
       "text": "It won't be offered again. Nothing is deleted."
+    },
+    {
+      "key": "settings.pipelineStageCard.andItsStatusesRetiredToast",
+      "page": "Settings",
+      "area": "Pipeline stage card",
+      "kind": "toast",
+      "text": "{label} and its statuses retired"
     },
     {
       "key": "settings.pipelineStageCard.renamedOnEveryPosition",
