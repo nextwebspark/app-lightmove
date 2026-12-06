@@ -1,0 +1,929 @@
+{
+  "entries": [
+    {
+      "key": "emails.verification.subject",
+      "page": "Emails",
+      "area": "Email confirmation",
+      "kind": "email",
+      "text": "Confirm your Uncava email"
+    },
+    {
+      "key": "emails.verification.heading",
+      "page": "Emails",
+      "area": "Email confirmation",
+      "kind": "email",
+      "text": "Confirm your email"
+    },
+    {
+      "key": "emails.verification.body",
+      "page": "Emails",
+      "area": "Email confirmation",
+      "kind": "email",
+      "text": "Hi {firstName} — confirm this address to carry on setting up your Uncava account. You will be signed in and taken straight to the next step."
+    },
+    {
+      "key": "emails.verification.note",
+      "page": "Emails",
+      "area": "Email confirmation",
+      "kind": "email",
+      "text": "This link expires in 24 hours. If you didn't create a Uncava account, ignore this email — no account will be activated."
+    },
+    {
+      "key": "emails.passwordReset.subject",
+      "page": "Emails",
+      "area": "Password reset",
+      "kind": "email",
+      "text": "Reset your Uncava password"
+    },
+    {
+      "key": "emails.passwordReset.heading",
+      "page": "Emails",
+      "area": "Password reset",
+      "kind": "email",
+      "text": "Reset your password"
+    },
+    {
+      "key": "emails.passwordReset.body",
+      "page": "Emails",
+      "area": "Password reset",
+      "kind": "email",
+      "text": "Hi {firstName} — we received a request to reset your Uncava password."
+    },
+    {
+      "key": "emails.passwordReset.note",
+      "page": "Emails",
+      "area": "Password reset",
+      "kind": "email",
+      "text": "This link expires in 30 minutes and can be used once. If you didn't request this, ignore this email — your password is unchanged."
+    },
+    {
+      "key": "emails.accountLocked.subject",
+      "page": "Emails",
+      "area": "Account locked",
+      "kind": "email",
+      "text": "Your Uncava account is temporarily locked"
+    },
+    {
+      "key": "emails.accountLocked.heading",
+      "page": "Emails",
+      "area": "Account locked",
+      "kind": "email",
+      "text": "Your account is temporarily locked"
+    },
+    {
+      "key": "emails.accountLocked.body",
+      "page": "Emails",
+      "area": "Account locked",
+      "kind": "email",
+      "text": "Hi {firstName} — too many sign-in attempts failed, so we locked your Uncava account until {lockedUntil}. Signing in before then will be refused even with the right password."
+    },
+    {
+      "key": "emails.accountLocked.note",
+      "page": "Emails",
+      "area": "Account locked",
+      "kind": "email",
+      "text": "Resetting your password lifts the lock immediately. If none of these attempts were yours, reset it anyway — somebody knows your address and is guessing."
+    },
+    {
+      "key": "emails.passwordChanged.subject",
+      "page": "Emails",
+      "area": "Password changed",
+      "kind": "email",
+      "text": "Your Uncava password was changed"
+    },
+    {
+      "key": "emails.passwordChanged.heading",
+      "page": "Emails",
+      "area": "Password changed",
+      "kind": "email",
+      "text": "Your password was changed"
+    },
+    {
+      "key": "emails.passwordChanged.body",
+      "page": "Emails",
+      "area": "Password changed",
+      "kind": "email",
+      "text": "Hi {firstName} — your Uncava password was just changed, and every other signed-in device was signed out."
+    },
+    {
+      "key": "emails.passwordChanged.note",
+      "page": "Emails",
+      "area": "Password changed",
+      "kind": "email",
+      "text": "If this was you, nothing more to do. If it was not, reset your password now and tell your workspace admin."
+    },
+    {
+      "key": "emails.accountDeleted.subject",
+      "page": "Emails",
+      "area": "Account deleted",
+      "kind": "email",
+      "text": "Your Uncava account was deleted"
+    },
+    {
+      "key": "emails.accountDeleted.heading",
+      "page": "Emails",
+      "area": "Account deleted",
+      "kind": "email",
+      "text": "Your account was deleted"
+    },
+    {
+      "key": "emails.accountDeleted.body",
+      "page": "Emails",
+      "area": "Account deleted",
+      "kind": "email",
+      "text": "Hi {firstName} — your Uncava account was deleted. You left every workspace you were in, and your sign-in, sessions, API keys and connected AI apps are gone."
+    },
+    {
+      "key": "emails.accountDeleted.note",
+      "page": "Emails",
+      "area": "Account deleted",
+      "kind": "email",
+      "text": "What you added inside a workspace stays with that workspace. If you didn't delete your account, tell your workspace admin."
+    },
+    {
+      "key": "emails.twoFactorOn.subject",
+      "page": "Emails",
+      "area": "Two-factor on",
+      "kind": "email",
+      "text": "Two-factor authentication is on for your Uncava account"
+    },
+    {
+      "key": "emails.twoFactorOn.heading",
+      "page": "Emails",
+      "area": "Two-factor on",
+      "kind": "email",
+      "text": "Two-factor authentication is on"
+    },
+    {
+      "key": "emails.twoFactorOn.body",
+      "page": "Emails",
+      "area": "Two-factor on",
+      "kind": "email",
+      "text": "Hi {firstName} — signing in to Uncava now asks for a code from your authenticator app, and every other signed-in device was signed out."
+    },
+    {
+      "key": "emails.twoFactorOn.note",
+      "page": "Emails",
+      "area": "Two-factor on",
+      "kind": "email",
+      "text": "If this was you, keep your recovery codes somewhere safe. If it was not, reset your password now and tell your workspace admin."
+    },
+    {
+      "key": "emails.twoFactorOff.subject",
+      "page": "Emails",
+      "area": "Two-factor off",
+      "kind": "email",
+      "text": "Two-factor authentication is off for your Uncava account"
+    },
+    {
+      "key": "emails.twoFactorOff.heading",
+      "page": "Emails",
+      "area": "Two-factor off",
+      "kind": "email",
+      "text": "Two-factor authentication is off"
+    },
+    {
+      "key": "emails.twoFactorOff.body",
+      "page": "Emails",
+      "area": "Two-factor off",
+      "kind": "email",
+      "text": "Hi {firstName} — signing in to Uncava no longer asks for a code, and every other signed-in device was signed out."
+    },
+    {
+      "key": "emails.twoFactorOff.note",
+      "page": "Emails",
+      "area": "Two-factor off",
+      "kind": "email",
+      "text": "If this was you, nothing more to do. If it was not, reset your password now and tell your workspace admin."
+    },
+    {
+      "key": "emails.invitation.subject",
+      "page": "Emails",
+      "area": "Invitation",
+      "kind": "email",
+      "text": "{inviterName} invited you to {workspaceName} on Uncava"
+    },
+    {
+      "key": "emails.invitation.heading",
+      "page": "Emails",
+      "area": "Invitation",
+      "kind": "email",
+      "text": "{inviterName} invited you to {workspaceName}"
+    },
+    {
+      "key": "emails.invitation.bodyA",
+      "page": "Emails",
+      "area": "Invitation",
+      "kind": "email",
+      "text": "You've been invited to join the {workspaceName} workspace on Uncava as a {role}."
+    },
+    {
+      "key": "emails.invitation.bodyAn",
+      "page": "Emails",
+      "area": "Invitation",
+      "kind": "email",
+      "text": "You've been invited to join the {workspaceName} workspace on Uncava as an {role}."
+    },
+    {
+      "key": "emails.invitation.note",
+      "page": "Emails",
+      "area": "Invitation",
+      "kind": "email",
+      "text": "This invitation expires in {lifetime}."
+    },
+    {
+      "key": "emails.clientInvitation.subject",
+      "page": "Emails",
+      "area": "Client portal invitation",
+      "kind": "email",
+      "text": "{inviterName} invited you to the {clientName} portal on Uncava"
+    },
+    {
+      "key": "emails.clientInvitation.heading",
+      "page": "Emails",
+      "area": "Client portal invitation",
+      "kind": "email",
+      "text": "{inviterName} invited you to the {clientName} portal"
+    },
+    {
+      "key": "emails.clientInvitation.body",
+      "page": "Emails",
+      "area": "Client portal invitation",
+      "kind": "email",
+      "text": "{workspaceName} works with {clientName} on Uncava and has invited you to follow the searches they are running for you. Set a password to open your portal."
+    },
+    {
+      "key": "emails.clientInvitation.note",
+      "page": "Emails",
+      "area": "Client portal invitation",
+      "kind": "email",
+      "text": "This invitation expires in {lifetime}."
+    },
+    {
+      "key": "emails.representativeAdded.subject",
+      "page": "Emails",
+      "area": "Representative added",
+      "kind": "email",
+      "text": "You now represent {clientName} on Uncava"
+    },
+    {
+      "key": "emails.representativeAdded.heading",
+      "page": "Emails",
+      "area": "Representative added",
+      "kind": "email",
+      "text": "You now represent {clientName}"
+    },
+    {
+      "key": "emails.representativeAdded.body",
+      "page": "Emails",
+      "area": "Representative added",
+      "kind": "email",
+      "text": "Hi {firstName} — {adderName} added you as a representative for {clientName} in the {workspaceName} workspace on Uncava. You'll see the mandates you're given access to next time you sign in. Nothing to do — your existing login already works."
+    },
+    {
+      "key": "emails.searchShared.subject",
+      "page": "Emails",
+      "area": "Search shared",
+      "kind": "email",
+      "text": "The {positionTitle} search was shared with you on Uncava"
+    },
+    {
+      "key": "emails.searchShared.heading",
+      "page": "Emails",
+      "area": "Search shared",
+      "kind": "email",
+      "text": "A search was shared with you"
+    },
+    {
+      "key": "emails.searchShared.body",
+      "page": "Emails",
+      "area": "Search shared",
+      "kind": "email",
+      "text": "Hi {firstName} — {adderName} gave you access to the {positionTitle} search for {clientName} on Uncava. You'll find it in your portal next time you sign in. Nothing to do — your existing login already works."
+    },
+    {
+      "key": "emails.addedToSearch.subject",
+      "page": "Emails",
+      "area": "Added to a search",
+      "kind": "email",
+      "text": "You were added to the {positionTitle} search on Uncava"
+    },
+    {
+      "key": "emails.addedToSearch.heading",
+      "page": "Emails",
+      "area": "Added to a search",
+      "kind": "email",
+      "text": "You were added to a search"
+    },
+    {
+      "key": "emails.addedToSearch.bodyA",
+      "page": "Emails",
+      "area": "Added to a search",
+      "kind": "email",
+      "text": "Hi {firstName} — {adderName} added you to the {positionTitle} search for {clientName} as a {role}."
+    },
+    {
+      "key": "emails.addedToSearch.bodyAn",
+      "page": "Emails",
+      "area": "Added to a search",
+      "kind": "email",
+      "text": "Hi {firstName} — {adderName} added you to the {positionTitle} search for {clientName} as an {role}."
+    },
+    {
+      "key": "emails.addedToSearch.note",
+      "page": "Emails",
+      "area": "Added to a search",
+      "kind": "email",
+      "text": "You'll also find it under your projects next time you sign in."
+    },
+    {
+      "key": "emails.searchRoleChanged.subject",
+      "page": "Emails",
+      "area": "Role on a search changed",
+      "kind": "email",
+      "text": "Your role on the {positionTitle} search changed"
+    },
+    {
+      "key": "emails.searchRoleChanged.heading",
+      "page": "Emails",
+      "area": "Role on a search changed",
+      "kind": "email",
+      "text": "Your role on a search changed"
+    },
+    {
+      "key": "emails.searchRoleChanged.bodyA",
+      "page": "Emails",
+      "area": "Role on a search changed",
+      "kind": "email",
+      "text": "Hi {firstName} — {actorName} changed your role on the {positionTitle} search for {clientName}. You are now a {role} on it."
+    },
+    {
+      "key": "emails.searchRoleChanged.bodyAn",
+      "page": "Emails",
+      "area": "Role on a search changed",
+      "kind": "email",
+      "text": "Hi {firstName} — {actorName} changed your role on the {positionTitle} search for {clientName}. You are now an {role} on it."
+    },
+    {
+      "key": "emails.secretExpiry.expiredSubject",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "Your {providerName} app's client secret has expired"
+    },
+    {
+      "key": "emails.secretExpiry.todaySubject",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "Your {providerName} app's client secret expires today"
+    },
+    {
+      "key": "emails.secretExpiry.soonSubject",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "Your {providerName} app's client secret expires on {expiresOn}"
+    },
+    {
+      "key": "emails.secretExpiry.expiredHeading",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "A client secret has expired"
+    },
+    {
+      "key": "emails.secretExpiry.todayHeading",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "A client secret expires today"
+    },
+    {
+      "key": "emails.secretExpiry.soonHeading",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "A client secret expires soon"
+    },
+    {
+      "key": "emails.secretExpiry.expiredBody",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "Hi {firstName} — the client secret of {workspaceName}'s own {providerName} app expired on {expiresOn}. Mail, calendars and links that go through it stop working until a new secret is saved."
+    },
+    {
+      "key": "emails.secretExpiry.todayBody",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "Hi {firstName} — the client secret of {workspaceName}'s own {providerName} app expires today, {expiresOn}. When it does, mail, calendars and links that go through it stop working until a new secret is saved."
+    },
+    {
+      "key": "emails.secretExpiry.oneDayBody",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "Hi {firstName} — the client secret of {workspaceName}'s own {providerName} app expires on {expiresOn}, in 1 day. When it does, mail, calendars and links that go through it stop working until a new secret is saved."
+    },
+    {
+      "key": "emails.secretExpiry.daysBody",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "Hi {firstName} — the client secret of {workspaceName}'s own {providerName} app expires on {expiresOn}, in {daysLeft} days. When it does, mail, calendars and links that go through it stop working until a new secret is saved."
+    },
+    {
+      "key": "emails.secretExpiry.note",
+      "page": "Emails",
+      "area": "Client secret expiry",
+      "kind": "email",
+      "text": "Create a new secret in the provider's console, then paste it and its new expiry date into Settings → Integrations. You get this because you manage the workspace."
+    },
+    {
+      "key": "emails.subprocessor.subject",
+      "page": "Emails",
+      "area": "New sub-processor",
+      "kind": "email",
+      "text": "A new Uncava sub-processor from {effectiveOn}: {provider}"
+    },
+    {
+      "key": "emails.subprocessor.heading",
+      "page": "Emails",
+      "area": "New sub-processor",
+      "kind": "email",
+      "text": "A new sub-processor"
+    },
+    {
+      "key": "emails.subprocessor.body",
+      "page": "Emails",
+      "area": "New sub-processor",
+      "kind": "email",
+      "text": "Hi {firstName} — from {effectiveOn}, Uncava will use {provider} as a sub-processor of {workspaceName}'s data."
+    },
+    {
+      "key": "emails.subprocessor.details",
+      "page": "Emails",
+      "area": "New sub-processor",
+      "kind": "email",
+      "text": "What it receives: {receives}. Purpose: {purpose}. Region: {region}."
+    },
+    {
+      "key": "emails.subprocessor.objection",
+      "page": "Emails",
+      "area": "New sub-processor",
+      "kind": "email",
+      "text": "If your workspace objects, tell us before it takes effect, in {settingsPlace}."
+    },
+    {
+      "key": "emails.subprocessor.note",
+      "page": "Emails",
+      "area": "New sub-processor",
+      "kind": "email",
+      "text": "The published list of sub-processors is at {listLink}. You get this because you manage the workspace."
+    },
+    {
+      "key": "emails.creditsLow.subject",
+      "page": "Emails",
+      "area": "Contact credits low",
+      "kind": "email",
+      "text": "{usedPercent} of this month's contact credits used"
+    },
+    {
+      "key": "emails.creditsLow.runningLowHeading",
+      "page": "Emails",
+      "area": "Contact credits low",
+      "kind": "email",
+      "text": "Contact credits are running low"
+    },
+    {
+      "key": "emails.creditsLow.nearlyGoneHeading",
+      "page": "Emails",
+      "area": "Contact credits low",
+      "kind": "email",
+      "text": "Contact credits are nearly gone"
+    },
+    {
+      "key": "emails.creditsLow.runningLowBody",
+      "page": "Emails",
+      "area": "Contact credits low",
+      "kind": "email",
+      "text": "Hi {firstName} — {workspaceName} has used {usedPercent} of this month's contact credits: {creditsLeft} left until they reset on {resetsOn}."
+    },
+    {
+      "key": "emails.creditsLow.nearlyGoneBody",
+      "page": "Emails",
+      "area": "Contact credits low",
+      "kind": "email",
+      "text": "Hi {firstName} — {workspaceName} has used {usedPercent} of this month's contact credits: {creditsLeft} left until they reset on {resetsOn}. Once they are gone, Find email and Find phone stop until then."
+    },
+    {
+      "key": "emails.creditsLow.note",
+      "page": "Emails",
+      "area": "Contact credits low",
+      "kind": "email",
+      "text": "You get this because you manage billing for the workspace."
+    },
+    {
+      "key": "emails.creditsUsedUp.subject",
+      "page": "Emails",
+      "area": "Contact credits used up",
+      "kind": "email",
+      "text": "Contact credits used up"
+    },
+    {
+      "key": "emails.creditsUsedUp.heading",
+      "page": "Emails",
+      "area": "Contact credits used up",
+      "kind": "email",
+      "text": "Contact credits used up"
+    },
+    {
+      "key": "emails.creditsUsedUp.body",
+      "page": "Emails",
+      "area": "Contact credits used up",
+      "kind": "email",
+      "text": "Hi {firstName} — {workspaceName} has no contact credits left, so Find email and Find phone are paused until the credits reset on {resetsOn}, or until more are added."
+    },
+    {
+      "key": "emails.creditsUsedUp.note",
+      "page": "Emails",
+      "area": "Contact credits used up",
+      "kind": "email",
+      "text": "You get this because you manage billing for the workspace."
+    },
+    {
+      "key": "emails.paymentFailed.subject",
+      "page": "Emails",
+      "area": "Payment failed",
+      "kind": "email",
+      "text": "Your Uncava payment failed"
+    },
+    {
+      "key": "emails.paymentFailed.heading",
+      "page": "Emails",
+      "area": "Payment failed",
+      "kind": "email",
+      "text": "A payment failed"
+    },
+    {
+      "key": "emails.paymentFailed.body",
+      "page": "Emails",
+      "area": "Payment failed",
+      "kind": "email",
+      "text": "Hi {firstName} — the latest payment for {workspaceName}'s Uncava subscription did not go through. Update the card from Settings → Billing and the invoice is retried."
+    },
+    {
+      "key": "emails.paymentFailed.graceDay",
+      "page": "Emails",
+      "area": "Payment failed",
+      "kind": "email",
+      "text": "If it is still unpaid after 1 day, no new month of contact credits is granted until it is."
+    },
+    {
+      "key": "emails.paymentFailed.graceDays",
+      "page": "Emails",
+      "area": "Payment failed",
+      "kind": "email",
+      "text": "If it is still unpaid after {graceDays} days, no new month of contact credits is granted until it is."
+    },
+    {
+      "key": "emails.paymentFailed.note",
+      "page": "Emails",
+      "area": "Payment failed",
+      "kind": "email",
+      "text": "You get this because you manage billing for the workspace."
+    },
+    {
+      "key": "emails.boughtCreditsExpiring.subject",
+      "page": "Emails",
+      "area": "Bought credits expiring",
+      "kind": "email",
+      "text": "Bought contact credits expire on {expiresOn}"
+    },
+    {
+      "key": "emails.boughtCreditsExpiring.heading",
+      "page": "Emails",
+      "area": "Bought credits expiring",
+      "kind": "email",
+      "text": "Bought credits expire soon"
+    },
+    {
+      "key": "emails.boughtCreditsExpiring.body",
+      "page": "Emails",
+      "area": "Bought credits expiring",
+      "kind": "email",
+      "text": "Hi {firstName} — {credits} of the contact credits {workspaceName} bought expire on {expiresOn}. Bought credits are spent after the month's plan credits, so they lapse unless lookups run past the plan's before then."
+    },
+    {
+      "key": "emails.boughtCreditsExpiring.note",
+      "page": "Emails",
+      "area": "Bought credits expiring",
+      "kind": "email",
+      "text": "You get this because you manage billing for the workspace."
+    },
+    {
+      "key": "emails.trialEnding.subject",
+      "page": "Emails",
+      "area": "Trial ending",
+      "kind": "email",
+      "text": "Your Uncava trial ends on {endsOn}"
+    },
+    {
+      "key": "emails.trialEnding.heading",
+      "page": "Emails",
+      "area": "Trial ending",
+      "kind": "email",
+      "text": "Your trial ends soon"
+    },
+    {
+      "key": "emails.trialEnding.body",
+      "page": "Emails",
+      "area": "Trial ending",
+      "kind": "email",
+      "text": "Hi {firstName} — {workspaceName}'s Uncava trial ends on {endsOn}. Choose a plan before then and your team keeps finding contacts, searching and using AI without a break."
+    },
+    {
+      "key": "emails.trialEnding.note",
+      "page": "Emails",
+      "area": "Trial ending",
+      "kind": "email",
+      "text": "You get this because you manage billing for the workspace."
+    },
+    {
+      "key": "emails.trialEnded.subject",
+      "page": "Emails",
+      "area": "Trial ended",
+      "kind": "email",
+      "text": "Your Uncava trial has ended"
+    },
+    {
+      "key": "emails.trialEnded.heading",
+      "page": "Emails",
+      "area": "Trial ended",
+      "kind": "email",
+      "text": "Your trial has ended"
+    },
+    {
+      "key": "emails.trialEnded.body",
+      "page": "Emails",
+      "area": "Trial ended",
+      "kind": "email",
+      "text": "Hi {firstName} — {workspaceName}'s Uncava trial has ended. Everything your team mapped is still there; finding contacts, searching and AI resume once a plan is chosen."
+    },
+    {
+      "key": "emails.trialEnded.note",
+      "page": "Emails",
+      "area": "Trial ended",
+      "kind": "email",
+      "text": "You get this because you manage billing for the workspace."
+    },
+    {
+      "key": "emails.exportReady.subject",
+      "page": "Emails",
+      "area": "Workspace export ready",
+      "kind": "email",
+      "text": "Your Uncava export is ready"
+    },
+    {
+      "key": "emails.exportReady.heading",
+      "page": "Emails",
+      "area": "Workspace export ready",
+      "kind": "email",
+      "text": "Your export is ready"
+    },
+    {
+      "key": "emails.exportReady.body",
+      "page": "Emails",
+      "area": "Workspace export ready",
+      "kind": "email",
+      "text": "Hi {firstName} — the export of everything in {workspaceName} is ready. Download it from Settings → Data & retention before {expiresOn}, when it is deleted."
+    },
+    {
+      "key": "emails.exportReady.note",
+      "page": "Emails",
+      "area": "Workspace export ready",
+      "kind": "email",
+      "text": "Only an admin can download it, and every download is recorded in the audit log."
+    },
+    {
+      "key": "emails.workspacePurged.subject",
+      "page": "Emails",
+      "area": "Workspace deleted",
+      "kind": "email",
+      "text": "{workspaceName} has been permanently deleted"
+    },
+    {
+      "key": "emails.workspacePurged.heading",
+      "page": "Emails",
+      "area": "Workspace deleted",
+      "kind": "email",
+      "text": "Your workspace is deleted for good"
+    },
+    {
+      "key": "emails.workspacePurged.body",
+      "page": "Emails",
+      "area": "Workspace deleted",
+      "kind": "email",
+      "text": "Everything {workspaceName} held in Uncava was permanently deleted on {purgedOn}: {records} and {files}, including positions, candidates, notes, documents and recordings."
+    },
+    {
+      "key": "emails.workspacePurged.certificate",
+      "page": "Emails",
+      "area": "Workspace deleted",
+      "kind": "email",
+      "text": "Deletion certificate {certificateId}, SHA-256 {sha256}. Uncava keeps the certificate, so this one can be checked against it."
+    },
+    {
+      "key": "emails.workspacePurged.note",
+      "page": "Emails",
+      "area": "Workspace deleted",
+      "kind": "email",
+      "text": "The audit trail and billing records are kept by id and name no one. Copies in Uncava's backups age out on their usual schedule."
+    },
+    {
+      "key": "emails.taskAssigned.subject",
+      "page": "Emails",
+      "area": "Task assigned",
+      "kind": "email",
+      "text": "{actorName} assigned you: {taskTitle}"
+    },
+    {
+      "key": "emails.taskAssigned.heading",
+      "page": "Emails",
+      "area": "Task assigned",
+      "kind": "email",
+      "text": "A task for you"
+    },
+    {
+      "key": "emails.taskAssigned.body",
+      "page": "Emails",
+      "area": "Task assigned",
+      "kind": "email",
+      "text": "Hi {firstName} — {actorName} assigned you {taskTitle} on {executiveName} for the {positionTitle} search, due {due}."
+    },
+    {
+      "key": "emails.taskAssigned.note",
+      "page": "Emails",
+      "area": "Task assigned",
+      "kind": "email",
+      "text": "You get this because it was still unread in Uncava. Change what Uncava emails you in Settings → Notifications."
+    },
+    {
+      "key": "emails.mentioned.subject",
+      "page": "Emails",
+      "area": "Mentioned in a note",
+      "kind": "email",
+      "text": "{actorName} mentioned you in a note"
+    },
+    {
+      "key": "emails.mentioned.heading",
+      "page": "Emails",
+      "area": "Mentioned in a note",
+      "kind": "email",
+      "text": "You were mentioned"
+    },
+    {
+      "key": "emails.mentioned.body",
+      "page": "Emails",
+      "area": "Mentioned in a note",
+      "kind": "email",
+      "text": "Hi {firstName} — {actorName} mentioned you in a note on {executiveName} for the {positionTitle} search."
+    },
+    {
+      "key": "emails.mentioned.note",
+      "page": "Emails",
+      "area": "Mentioned in a note",
+      "kind": "email",
+      "text": "Notes stay in Uncava, so this email doesn't carry it. Change what Uncava emails you in Settings → Notifications."
+    },
+    {
+      "key": "emails.dataCopyRequested.subject",
+      "page": "Emails",
+      "area": "Privacy request: a copy",
+      "kind": "email",
+      "text": "A candidate asked for a copy of their data"
+    },
+    {
+      "key": "emails.dataCopyRequested.heading",
+      "page": "Emails",
+      "area": "Privacy request: a copy",
+      "kind": "email",
+      "text": "A candidate asked for their data"
+    },
+    {
+      "key": "emails.dataCopyRequested.body",
+      "page": "Emails",
+      "area": "Privacy request: a copy",
+      "kind": "email",
+      "text": "Hi {firstName} — {executiveName} asked, from their privacy page, for a copy of what your workspace holds about them. Answer within one month."
+    },
+    {
+      "key": "emails.dataCopyRequested.note",
+      "page": "Emails",
+      "area": "Privacy request: a copy",
+      "kind": "email",
+      "text": "Export everything held from the ⋯ menu on their record, then send it to them."
+    },
+    {
+      "key": "emails.deletionRequested.subject",
+      "page": "Emails",
+      "area": "Privacy request: deletion",
+      "kind": "email",
+      "text": "A candidate asked for their data to be deleted"
+    },
+    {
+      "key": "emails.deletionRequested.heading",
+      "page": "Emails",
+      "area": "Privacy request: deletion",
+      "kind": "email",
+      "text": "A candidate asked to be deleted"
+    },
+    {
+      "key": "emails.deletionRequested.body",
+      "page": "Emails",
+      "area": "Privacy request: deletion",
+      "kind": "email",
+      "text": "Hi {firstName} — {executiveName} asked, from their privacy page, for what your workspace holds about them to be deleted. Answer within one month."
+    },
+    {
+      "key": "emails.deletionRequested.note",
+      "page": "Emails",
+      "area": "Privacy request: deletion",
+      "kind": "email",
+      "text": "Delete them permanently from the ⋯ menu on their record, or tell them what you must keep and why."
+    },
+    {
+      "key": "emails.objectionRequested.subject",
+      "page": "Emails",
+      "area": "Privacy request: objection",
+      "kind": "email",
+      "text": "A candidate objected to being contacted"
+    },
+    {
+      "key": "emails.objectionRequested.heading",
+      "page": "Emails",
+      "area": "Privacy request: objection",
+      "kind": "email",
+      "text": "A candidate objected"
+    },
+    {
+      "key": "emails.objectionRequested.body",
+      "page": "Emails",
+      "area": "Privacy request: objection",
+      "kind": "email",
+      "text": "Hi {firstName} — {executiveName} objected, from their privacy page, to your workspace holding and using their details. They are marked do not contact and on your suppression list."
+    },
+    {
+      "key": "emails.objectionRecorded.subject",
+      "page": "Emails",
+      "area": "Objection recorded",
+      "kind": "email",
+      "text": "A candidate asked not to be contacted"
+    },
+    {
+      "key": "emails.objectionRecorded.heading",
+      "page": "Emails",
+      "area": "Objection recorded",
+      "kind": "email",
+      "text": "A candidate asked not to be contacted"
+    },
+    {
+      "key": "emails.objectionRecorded.body",
+      "page": "Emails",
+      "area": "Objection recorded",
+      "kind": "email",
+      "text": "Hi {firstName} — {colleagueName} recorded that {executiveName} asked not to be contacted. They are marked do not contact and on your suppression list, and every email to them has stopped."
+    },
+    {
+      "key": "emails.objectionRecorded.note",
+      "page": "Emails",
+      "area": "Objection recorded",
+      "kind": "email",
+      "text": "Only an admin can lift it, from the suppression list in Settings."
+    },
+    {
+      "key": "emails.dailyDigest.subject",
+      "page": "Emails",
+      "area": "Daily digest",
+      "kind": "email",
+      "text": "Your Uncava day — {date}"
+    },
+    {
+      "key": "emails.dailyDigest.goneQuietBody",
+      "page": "Emails",
+      "area": "Daily digest",
+      "kind": "email",
+      "text": "Still relevant? Close it or give it a new date in Uncava and it leaves this email."
+    },
+    {
+      "key": "emails.dailyDigest.note",
+      "page": "Emails",
+      "area": "Daily digest",
+      "kind": "email",
+      "text": "A digest goes each weekday morning there is something on your list. Change it or turn it off in Settings → Notifications."
+    }
+  ],
+  "neverOnScreen": []
+}

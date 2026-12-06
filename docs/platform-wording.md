@@ -67,15 +67,35 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   placeholder. A message assembled from several parts in code (who was added and who was left out, a list of steps)
   stays in code until it is rewritten as whole sentences, toasts included, and no text is built from another text: an
   error's own message is drawn beside a sentence, never inside it. A screen's copy of an email the server sends (the
-  consent request and privacy notice previews) stays in code until the emails are rewordable, so a preview never says
-  what the email does not.
+  consent request and privacy notice previews) stays in code, as those emails do, so a preview never says what the
+  email does not.
 - **The catalogue** the API reads (`apps/api/src/main/resources/wording/web.catalogue.json`) is generated from every
   wording module: `npm run wording:catalogue` in `apps/web`. `wordingCatalogue.test.ts` fails while it is stale.
 - **No screen gains long hard-coded English** (`lib/wordingRatchet.test.ts`, over `.ts` and `.tsx`): a sentence of four words or more, or one
   that ends like a sentence, belongs in a wording module. Labels, placeholders, titles and buttons are out of scope and
   not counted. Counts only go down: `UPDATE_WORDING_BASELINE=1 npx vitest run src/lib/wordingRatchet.test.ts`.
+## The emails' side (`core/email`)
+
+- **`EmailWording` holds every sentence of a system email a super admin may reword**: each email's subject, heading,
+  paragraphs and note, keyed `emails.<email>.<part>`, on page Emails with the email as its area.
+  `email.catalogue.json` is written from it; `EmailWordingCatalogueTest` fails while it is stale
+  (`UPDATE_WORDING_CATALOGUE=1` rewrites it).
+- **`EmailTemplates` and the daily digest read through `EmailWords`** when they write an email, so an edit reaches the
+  next one sent (`ServedEmailWords` in the app, `EmailWords.shipped()` in a unit test). A `{placeholder}` takes an
+  `EmailPhrase`, so a name keeps its emphasis; the sentence's own words are escaped like any value, since an edit is
+  no longer a literal written in code.
+- **A value whose words code chooses has one whole text per case**: `a` or `an` before a role, `1 day` or `{n} days`,
+  a secret expired, expiring today or expiring soon.
+- **Stays in code**: button labels; the frame, footer and legal lines; the privacy notice, consent request, renewal
+  and confirmation emails and the outreach privacy footer (they speak for the firm, are versioned with
+  `ConsentWording.VERSION`, and the screens preview them word for word); the digest's assembled lines (its summary,
+  section titles, rows and counts); and the names that stand in for a missing one (`A colleague`, `an executive`).
+
+## The console
+
 - **Platform → Wording** (`features/platform/wording`): the grid (search, Page, Kind, All · Edited · Drafts · Shipped text
-  changed, Screens · Emails · Reports), the editor drawer, Review and publish, and Releases. Publishing and moving a
+  changed, Screens · Emails · Reports), the editor drawer (an email's text previewed in its frame with a sample
+  reader's details), Review and publish, and Releases. Publishing and moving a
   release go through `PlatformStepUp` like every high-impact platform act.
 
 ## Routes

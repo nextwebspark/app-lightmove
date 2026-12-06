@@ -7,6 +7,7 @@ import app.lightmove.api.core.config.AuthSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.security.TestAuthSettings;
 import app.lightmove.api.core.config.WebSettings;
+import app.lightmove.api.core.email.constant.EmailWording;
 import app.lightmove.api.core.email.constant.EmailSenderIdentity;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
@@ -32,7 +33,7 @@ class EmailTemplatesTest {
 
     private final EmailTemplates templates = new EmailTemplates(new LightMoveProperties(
             TestAuthSettings.production().auth(), null, new WebSettings(BASE_URL, List.of(), "/auth/callback", 0, true, DataSize.ofMegabytes(2)),
-            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null), EmailWords.shipped());
 
     @Test
     @DisplayName("every one renders, subject and both bodies, under one brand")
@@ -76,10 +77,28 @@ class EmailTemplatesTest {
                 withInvitationTtl(Duration.ofHours(36)), null,
                 new WebSettings(BASE_URL, List.of(), "/auth/callback", 0, true, DataSize.ofMegabytes(2)),
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null), EmailWords.shipped());
         assertThat(shortLived.buildClientInvitationEmail("nadia@x.ae", "Alok Sharma", "Meridian", "Acme",
                 BASE_URL + "/auth/accept-invite?token=t").textBody())
                 .contains("This invitation expires in 1 day.");
+    }
+
+    @Test
+    @DisplayName("a reworded sentence is escaped in the HTML half, and its percent sign is a percent sign")
+    void rewordedSentenceIsEscaped() {
+        EmailTemplates reworded = new EmailTemplates(new LightMoveProperties(
+                TestAuthSettings.production().auth(), null,
+                new WebSettings(BASE_URL, List.of(), "/auth/callback", 0, true, DataSize.ofMegabytes(2)),
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null),
+                text -> text == EmailWording.VERIFICATION_BODY
+                        ? "Hi {firstName}, 100% ready & <set>."
+                        : text.shippedText());
+
+        EmailMessage message = reworded.buildVerificationEmail("nadia@x.ae", "Nadia Rahman", LINK);
+
+        assertThat(message.textBody()).contains("Hi Nadia, 100% ready & <set>.");
+        assertThat(message.htmlBody()).contains("Hi Nadia, 100% ready &amp; &lt;set&gt;.");
     }
 
     private static AuthSettings withInvitationTtl(Duration ttl) {

@@ -157,12 +157,34 @@ public class EmailRenderer {
                 .formatted(WORDMARK, siteUrl, EmailPalette.MUTED, siteLabel);
     }
 
-    /** The sentence is a template literal; only the phrases carry user input, so escaping is decided here once. */
+    /**
+     * The sentence's {@code %s} take the phrases in order and {@code %%} is a percent sign. Its own words are escaped
+     * too: a super admin can reword it (Platform → Wording), so it is no longer only a literal written here.
+     */
     private static String fill(String sentence, List<EmailPhrase> values, boolean asHtml) {
-        Object[] rendered = values.stream()
-                .map(phrase -> asHtml ? renderHtml(phrase) : phrase.text())
-                .toArray();
-        return sentence.formatted(rendered);
+        StringBuilder filled = new StringBuilder();
+        int literalFrom = 0;
+        int nextPhrase = 0;
+        for (int at = 0; at < sentence.length() - 1; at++) {
+            char directive = sentence.charAt(at + 1);
+            if (sentence.charAt(at) != '%' || (directive != 's' && directive != '%')) {
+                continue;
+            }
+            filled.append(wordsOf(sentence.substring(literalFrom, at), asHtml));
+            if (directive == 's') {
+                EmailPhrase phrase = values.get(nextPhrase++);
+                filled.append(asHtml ? renderHtml(phrase) : phrase.text());
+            } else {
+                filled.append('%');
+            }
+            at++;
+            literalFrom = at + 1;
+        }
+        return filled.append(wordsOf(sentence.substring(literalFrom), asHtml)).toString();
+    }
+
+    private static String wordsOf(String words, boolean asHtml) {
+        return asHtml ? words.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") : words;
     }
 
     private static String renderHtml(EmailPhrase phrase) {
