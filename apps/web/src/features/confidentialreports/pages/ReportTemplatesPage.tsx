@@ -328,16 +328,12 @@ export function ReportTemplatesPage() {
 }
 
 function menuHeadOf(template: ReportTemplateSummary): string {
-  if (template.status !== "draft") {
-    return "The default for new reports";
-  }
+  if (template.status !== "draft") return "The default for new reports";
   if (isBeingRead(template.readStatus)) return "Draft: being read";
-  if (template.readStatus === "failed") {
-    return "Draft: read it again, or replace the file";
-  }
+  if (template.readStatus === "failed") return "Draft: read it again, or replace the file";
   return template.unconfirmed > 0
     ? `Draft: confirm ${countOfParts(template.unconfirmed)} before researchers can use it`
-    : confidentialReportsWording.text("reportTemplatesPage.draftReadyToPublish");
+    : "Draft: ready to publish";
 }
 
 function TemplateRow({

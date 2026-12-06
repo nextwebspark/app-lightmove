@@ -111,7 +111,7 @@ export function CallAssistantPanel({
                 </p>
                 {!bot && recording?.status === "FAILED" && (
                   <p className="text-note text-u-text2">
-                    The last attempt didn't work: {failureWordsOf(recording.failureReason)}. You can send it again.
+                    The last attempt didn&apos;t work: {failureWordsOf(recording.failureReason)}. You can send it again.
                   </p>
                 )}
                 <SwitchRow

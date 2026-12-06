@@ -2776,7 +2776,7 @@
       "key": "confidentialReports.reportTemplates.theAiCouldntBeReached",
       "page": "Confidential reports",
       "area": "Report templates",
-      "kind": "description",
+      "kind": "error",
       "text": "The AI couldn't be reached. Read it again in a few minutes."
     },
     {
@@ -2813,13 +2813,6 @@
       "area": "Report templates page",
       "kind": "toast",
       "text": "{name} deleted. Reports already created from it stay in Documents."
-    },
-    {
-      "key": "confidentialReports.reportTemplatesPage.draftReadyToPublish",
-      "page": "Confidential reports",
-      "area": "Report templates page",
-      "kind": "description",
-      "text": "Draft: ready to publish"
     },
     {
       "key": "confidentialReports.reportTemplatesPage.isNowTheDefaultForToast",
@@ -5373,7 +5366,7 @@
       "key": "outreach.callChangesDialog.couldntReadTheTranscriptJust",
       "page": "Outreach",
       "area": "Call changes dialog",
-      "kind": "dialog",
+      "kind": "error",
       "text": "Couldn't read the transcript just now."
     },
     {
@@ -5902,13 +5895,6 @@
       "text": "Nothing is sent until you press Start."
     },
     {
-      "key": "outreach.enrolDialog.onEveryEmailOfThe",
-      "page": "Outreach",
-      "area": "Enrol dialog",
-      "kind": "description",
-      "text": "on every email of the sequence"
-    },
-    {
       "key": "outreach.enrolDialog.openerRedraftedToast",
       "page": "Outreach",
       "area": "Enrol dialog",
@@ -5961,7 +5947,7 @@
       "key": "outreach.enrolDialog.yourSignaturesCouldNotBe",
       "page": "Outreach",
       "area": "Enrol dialog",
-      "kind": "description",
+      "kind": "error",
       "text": "Your signatures could not be read, so every email of this sequence goes without one."
     },
     {
@@ -5975,7 +5961,7 @@
       "key": "outreach.interviewPlanDialog.couldntPrepareTheQuestionsJust",
       "page": "Outreach",
       "area": "Interview plan dialog",
-      "kind": "dialog",
+      "kind": "error",
       "text": "Couldn't prepare the questions just now."
     },
     {
@@ -6122,14 +6108,14 @@
       "key": "outreach.meetingsSection.meetingsCouldntBeLoaded",
       "page": "Outreach",
       "area": "Meetings section",
-      "kind": "description",
+      "kind": "error",
       "text": "Meetings couldn’t be loaded."
     },
     {
       "key": "outreach.meetingsSection.meetingsListCouldntBeLoaded",
       "page": "Outreach",
       "area": "Meetings section",
-      "kind": "description",
+      "kind": "error",
       "text": "Meetings couldn't be loaded."
     },
     {
@@ -6388,7 +6374,7 @@
       "key": "outreach.replyComposer.yourMailboxCouldntBeRead",
       "page": "Outreach",
       "area": "Reply composer",
-      "kind": "description",
+      "kind": "error",
       "text": "Your mailbox couldn't be read just now."
     },
     {
@@ -6591,7 +6577,7 @@
       "key": "outreach.transcriptSheet.theTranscriptCouldntBeLoaded",
       "page": "Outreach",
       "area": "Transcript sheet",
-      "kind": "dialog",
+      "kind": "error",
       "text": "The transcript couldn't be loaded."
     },
     {

@@ -126,7 +126,7 @@ export const outreachWording = defineWording(
       text: "{count} changes saved to {firstName}'s record",
     },
     "callChangesDialog.couldntReadTheTranscriptJust": {
-      kind: "dialog",
+      kind: "error",
       area: "Call changes dialog",
       text: "Couldn't read the transcript just now.",
     },
@@ -310,14 +310,9 @@ export const outreachWording = defineWording(
       text: "This sequence's first email has no opener.",
     },
     "enrolDialog.yourSignaturesCouldNotBe": {
-      kind: "description",
+      kind: "error",
       area: "Enrol dialog",
       text: "Your signatures could not be read, so every email of this sequence goes without one.",
-    },
-    "enrolDialog.onEveryEmailOfThe": {
-      kind: "description",
-      area: "Enrol dialog",
-      text: "on every email of the sequence",
     },
     "enrolDialog.theFirstGoesAtOnce": {
       kind: "description",
@@ -386,12 +381,12 @@ export const outreachWording = defineWording(
       text: "{meetingWhen} comes off your calendar, and {firstName} is told the call is cancelled. Their status stays where it is.",
     },
     "meetingsSection.meetingsCouldntBeLoaded": {
-      kind: "description",
+      kind: "error",
       area: "Meetings section",
       text: "Meetings couldn’t be loaded.",
     },
     "meetingsSection.meetingsListCouldntBeLoaded": {
-      kind: "description",
+      kind: "error",
       area: "Meetings section",
       text: "Meetings couldn't be loaded.",
     },
@@ -504,7 +499,7 @@ export const outreachWording = defineWording(
       text: "Outreach email isn't switched on for your workspace.",
     },
     "replyComposer.yourMailboxCouldntBeRead": {
-      kind: "description",
+      kind: "error",
       area: "Reply composer",
       text: "Your mailbox couldn't be read just now.",
     },
@@ -539,7 +534,7 @@ export const outreachWording = defineWording(
       text: "Remaining emails won't be sent. This can't be resumed.",
     },
     "transcriptSheet.theTranscriptCouldntBeLoaded": {
-      kind: "dialog",
+      kind: "error",
       area: "Transcript sheet",
       text: "The transcript couldn't be loaded.",
     },
@@ -678,7 +673,7 @@ export const outreachWording = defineWording(
       text: "Couldn't copy the questions.",
     },
     "interviewPlanDialog.couldntPrepareTheQuestionsJust": {
-      kind: "dialog",
+      kind: "error",
       area: "Interview plan dialog",
       text: "Couldn't prepare the questions just now.",
     },

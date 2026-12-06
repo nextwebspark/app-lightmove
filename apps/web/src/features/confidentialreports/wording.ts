@@ -366,7 +366,7 @@ export const confidentialReportsWording = defineWording(
       text: "The template has more text than one reading takes. Remove example passages it repeats, then replace the file.",
     },
     "reportTemplates.theAiCouldntBeReached": {
-      kind: "description",
+      kind: "error",
       area: "Report templates",
       text: "The AI couldn't be reached. Read it again in a few minutes.",
     },
@@ -489,11 +489,6 @@ export const confidentialReportsWording = defineWording(
       kind: "dialog",
       area: "Report templates page",
       text: "It's the default. New reports go back to Standard.",
-    },
-    "reportTemplatesPage.draftReadyToPublish": {
-      kind: "description",
-      area: "Report templates page",
-      text: "Draft: ready to publish",
     },
     "standardBrandingPage.brandingSavedToast": {
       kind: "toast",

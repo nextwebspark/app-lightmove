@@ -354,12 +354,7 @@ function endingOf(run: OutreachRun, steps: readonly OutreachStep[], firstName: s
         rest,
       };
     case "BOUNCED":
-      return {
-        tone: "bg-u-offlimits-tint",
-        leadClassName: "text-u-offlimits",
-        lead: "The address bounced.",
-        rest,
-      };
+      return { tone: "bg-u-offlimits-tint", leadClassName: "text-u-offlimits", lead: "The address bounced.", rest };
     case "STOPPED":
       return {
         tone: "bg-u-signal-tint",

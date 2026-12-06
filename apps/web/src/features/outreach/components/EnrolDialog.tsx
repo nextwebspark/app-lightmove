@@ -773,7 +773,7 @@ function ReviewStep({
               choice={signature}
               unreadableNote={outreachWording.text("enrolDialog.yourSignaturesCouldNotBe")}
             />
-            {signature.included && <span>{outreachWording.text("enrolDialog.onEveryEmailOfThe")}</span>}
+            {signature.included && <span>on every email of the sequence</span>}
           </div>
           <SignatureUnderEmail choice={signature} />
         </div>
