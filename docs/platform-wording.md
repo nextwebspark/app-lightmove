@@ -83,13 +83,20 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
 - **`EmailTemplates` and the daily digest read through `EmailWords`** when they write an email, so an edit reaches the
   next one sent (`ServedEmailWords` in the app, `EmailWords.shipped()` in a unit test). A `{placeholder}` takes an
   `EmailPhrase`, so a name keeps its emphasis; the sentence's own words are escaped like any value, since an edit is
-  no longer a literal written in code.
-- **A value whose words code chooses has one whole text per case**: `a` or `an` before a role, `1 day` or `{n} days`,
-  a secret expired, expiring today or expiring soon.
+  no longer a literal written in code. A subject or a heading is one line of at most 150 characters: a line break
+  typed into one is read as a space, since it would break the email's header.
+- **A value whose words code chooses has one whole text per case**: `a` or `an` before a role, `1 day` or `{n} days`
+  (a client secret's expiry, a failed payment's grace), a secret expired, expiring today or expiring soon, credits
+  running low or nearly gone. A count with its unit is one placeholder (`{creditsLeft}` is `40 credits`, `{records}`
+  is `1,204 records`), and so is the invitation's lifetime (`7 days`, `12 hours`).
+- `EmailTemplatesTest` builds every email in every case it words differently, and fails on a `{placeholder}` left
+  unfilled or a text no email reads.
 - **Stays in code**: button labels; the frame, footer and legal lines; the privacy notice, consent request, renewal
   and confirmation emails and the outreach privacy footer (they speak for the firm, are versioned with
-  `ConsentWording.VERSION`, and the screens preview them word for word); the digest's assembled lines (its summary,
-  section titles, rows and counts); and the names that stand in for a missing one (`A colleague`, `an executive`).
+  `ConsentWording.VERSION`, and the screens preview them word for word); the sub-processor notice (the contract's
+  notice to a workspace, #1491); the digest's assembled lines (its summary, section titles, rows and counts); the
+  units counts are given in (`credit`, `record`, `file`, `day`, `hour`); "there" for a reader with no first name;
+  and the names that stand in for a missing one (`A colleague`, `an executive`).
 
 ## The console
 

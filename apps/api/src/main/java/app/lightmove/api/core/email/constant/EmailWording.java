@@ -1,5 +1,7 @@
 package app.lightmove.api.core.email.constant;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Every sentence of a system email a super admin may reword in Platform → Wording, with the text this release ships;
  * {@code wording/email.catalogue.json} is written from it. Button labels, the frame, and the privacy and consent emails
@@ -161,19 +163,6 @@ public enum EmailWording {
     SECRET_EXPIRY_NOTE("emails.secretExpiry.note", "Client secret expiry",
             "Create a new secret in the provider's console, then paste it and its new expiry date into Settings → "
                 + "Integrations. You get this because you manage the workspace."),
-    SUBPROCESSOR_SUBJECT("emails.subprocessor.subject", "New sub-processor",
-            "A new Uncava sub-processor from {effectiveOn}: {provider}"),
-    SUBPROCESSOR_HEADING("emails.subprocessor.heading", "New sub-processor",
-            "A new sub-processor"),
-    SUBPROCESSOR_BODY("emails.subprocessor.body", "New sub-processor",
-            "Hi {firstName} — from {effectiveOn}, Uncava will use {provider} as a sub-processor of "
-                + "{workspaceName}'s data."),
-    SUBPROCESSOR_DETAILS("emails.subprocessor.details", "New sub-processor",
-            "What it receives: {receives}. Purpose: {purpose}. Region: {region}."),
-    SUBPROCESSOR_OBJECTION("emails.subprocessor.objection", "New sub-processor",
-            "If your workspace objects, tell us before it takes effect, in {settingsPlace}."),
-    SUBPROCESSOR_NOTE("emails.subprocessor.note", "New sub-processor",
-            "The published list of sub-processors is at {listLink}. You get this because you manage the workspace."),
     CREDITS_LOW_SUBJECT("emails.creditsLow.subject", "Contact credits low",
             "{usedPercent} of this month's contact credits used"),
     CREDITS_RUNNING_LOW_HEADING("emails.creditsLow.runningLowHeading", "Contact credits low",
@@ -323,6 +312,8 @@ public enum EmailWording {
                 + "Settings → Notifications.");
 
     public static final String PAGE = "Emails";
+    /** A subject or a heading is one line, kept short; a paragraph has its kind's limit. */
+    public static final int LINE_LIMIT = 150;
 
     private final String key;
     private final String area;
@@ -340,6 +331,10 @@ public enum EmailWording {
 
     public String area() {
         return area;
+    }
+
+    public @Nullable Integer maxLength() {
+        return name().endsWith("_SUBJECT") || name().endsWith("_HEADING") ? LINE_LIMIT : null;
     }
 
     public String shippedText() {

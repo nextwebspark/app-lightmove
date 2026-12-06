@@ -1,14 +1,12 @@
 package app.lightmove.api.core.email.service;
 
 import app.lightmove.api.core.email.constant.EmailWording;
+import app.lightmove.api.core.email.model.EmailSentence;
 import app.lightmove.api.core.email.render.EmailNote;
 import app.lightmove.api.core.email.render.EmailParagraph;
 import app.lightmove.api.core.email.render.EmailPhrase;
 import app.lightmove.api.core.wording.service.WordingPlaceholders;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -16,6 +14,8 @@ import java.util.regex.Pattern;
  * value still reaches the sentence only as an {@link EmailPhrase}, so an edit can move it but never unescape it.
  */
 public interface EmailWords {
+
+    Pattern WHITESPACE_RUN = Pattern.compile("\\s+");
 
     /** The text with its {@code {placeholders}} unfilled. */
     String template(EmailWording wording);
@@ -25,13 +25,16 @@ public interface EmailWords {
         return EmailWording::shippedText;
     }
 
-    /** A subject or a heading: plain text, which the renderer escapes where it must. */
+    /**
+     * A subject or a heading: plain text, which the renderer escapes where it must, on one line however it was
+     * typed, since a line break in a subject is a broken header.
+     */
     default String text(EmailWording wording, Map<String, String> values) {
-        return WordingPlaceholders.fill(template(wording), values);
+        return WordingPlaceholders.fill(WHITESPACE_RUN.matcher(template(wording)).replaceAll(" ").strip(), values);
     }
 
     default String text(EmailWording wording) {
-        return template(wording);
+        return text(wording, Map.of());
     }
 
     default EmailParagraph paragraph(EmailWording wording, Map<String, EmailPhrase> values) {
@@ -50,27 +53,5 @@ public interface EmailWords {
 
     default EmailNote note(EmailWording wording) {
         return note(wording, Map.of());
-    }
-
-    /** A worded sentence as the renderer takes it: {@code %s} per phrase in order, a literal percent sign doubled. */
-    record EmailSentence(String format, List<EmailPhrase> phrases) {
-
-        private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z][A-Za-z0-9]*)}");
-
-        static EmailSentence of(String text, Map<String, EmailPhrase> values) {
-            StringBuilder format = new StringBuilder();
-            List<EmailPhrase> phrases = new ArrayList<>();
-            Matcher matcher = PLACEHOLDER.matcher(text);
-            int from = 0;
-            while (matcher.find()) {
-                format.append(text, from, matcher.start()).append('\0');
-                EmailPhrase phrase = values.get(matcher.group(1));
-                // A placeholder with no value is left as written, as WordingPlaceholders.fill leaves it.
-                phrases.add(phrase != null ? phrase : EmailPhrase.plain(matcher.group()));
-                from = matcher.end();
-            }
-            format.append(text.substring(from));
-            return new EmailSentence(format.toString().replace("%", "%%").replace("\0", "%s"), phrases);
-        }
     }
 }

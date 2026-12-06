@@ -220,19 +220,19 @@ public class EmailTemplates {
     public EmailMessage buildSubprocessorNoticeEmail(String recipient, String recipientName, String workspaceName,
                                                      String provider, String receives, String purpose, String region,
                                                      String effectiveOn, String listLink, String objectLink) {
-        return renderer.render(recipient,
-                words.text(SUBPROCESSOR_SUBJECT, Map.of("effectiveOn", effectiveOn, "provider", provider)),
+        return renderer.render(recipient, "A new Uncava sub-processor from %s: %s".formatted(effectiveOn, provider),
                 EmailContent.of(
-                        words.text(SUBPROCESSOR_HEADING),
-                        words.paragraph(SUBPROCESSOR_BODY, Map.of("firstName", plain(firstName(recipientName)),
-                                "effectiveOn", strong(effectiveOn), "provider", strong(provider),
-                                "workspaceName", strong(workspaceName))),
-                        words.paragraph(SUBPROCESSOR_DETAILS, Map.of(
-                                "receives", plain(receives), "purpose", plain(purpose), "region", plain(region))),
-                        words.paragraph(SUBPROCESSOR_OBJECTION,
-                                Map.of("settingsPlace", strong("Settings → Data & retention"))),
+                        "A new sub-processor",
+                        EmailParagraph.of("Hi %s — from %s, Uncava will use %s as a sub-processor of %s's data.",
+                                plain(firstName(recipientName)), strong(effectiveOn), strong(provider),
+                                strong(workspaceName)),
+                        EmailParagraph.of("What it receives: %s. Purpose: %s. Region: %s.",
+                                plain(receives), plain(purpose), plain(region)),
+                        EmailParagraph.of("If your workspace objects, tell us before it takes effect, in %s.",
+                                strong("Settings → Data & retention")),
                         new EmailAction("Object to this change", objectLink),
-                        words.note(SUBPROCESSOR_NOTE, Map.of("listLink", plain(listLink)))));
+                        EmailNote.of("The published list of sub-processors is at %s. You get this because you "
+                                + "manage the workspace.", plain(listLink))));
     }
 
     /** To a workspace's billing managers, once per billing month at 80% and again at 90% of its plan's credits. */

@@ -92,8 +92,22 @@ const PLACEHOLDER_HINTS: Record<string, string> = {
   role: "Reader's role",
   due: "Task's due date",
   date: "Today's date",
-  listLink: "Published list's address",
-  settingsPlace: "Where to object",
+  lifetime: "Invitation's lifetime",
+  lockedUntil: "Lock's end",
+  providerName: "Mail provider",
+  expiresOn: "Expiry date",
+  daysLeft: "Days to go",
+  graceDays: "Days of grace",
+  usedPercent: "Share used",
+  creditsLeft: "Credits, with unit",
+  credits: "Credits, with unit",
+  resetsOn: "Reset date",
+  endsOn: "Trial's end",
+  purgedOn: "Deletion date",
+  records: "Records, with unit",
+  files: "Files, with unit",
+  certificateId: "Certificate's number",
+  sha256: "Certificate's fingerprint",
 };
 
 export function placeholderHint(name: string): string {
@@ -120,17 +134,21 @@ const SAMPLE_VALUES: Record<string, string> = {
   due: "12 Mar, 14:30",
   date: "Thursday 12 March",
   lifetime: "7 days",
-  lockedUntil: "14:30 UTC",
+  lockedUntil: "14:30 (Europe/London)",
   providerName: "Microsoft",
   expiresOn: "12 March 2027",
   daysLeft: "5",
   graceDays: "7",
   usedPercent: "80%",
-  creditsLeft: "40",
-  credits: "120",
+  creditsLeft: "40 credits",
+  credits: "120 credits",
   resetsOn: "1 April",
   endsOn: "12 March",
   purgedOn: "12 March 2027",
+  records: "1,204 records",
+  files: "37 files",
+  certificateId: "DEL-2027-0412",
+  sha256: "9f86d081884c7d65",
 };
 
 /** The preview's two readers: the same text in a company workspace and an agency one. */
@@ -139,6 +157,7 @@ export function previewsOf(text: string): { mode: string; text: string }[] {
     const vocabulary = vocabularyFor(mode);
     const values: Record<string, string> = {
       ...SAMPLE_VALUES,
+      role: /\ban \{role\}/.test(text) ? "admin" : SAMPLE_VALUES.role,
       unit: vocabulary.unit,
       units: vocabulary.units,
       unitLower: vocabulary.unitLower,

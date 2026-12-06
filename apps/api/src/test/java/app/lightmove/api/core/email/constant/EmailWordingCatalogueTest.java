@@ -42,9 +42,10 @@ class EmailWordingCatalogueTest {
                               "key": %s,
                               "page": %s,
                               "area": %s,
-                              "kind": "email",
+                              "kind": "email",%s
                               "text": %s
                             }""".formatted(quoted(text.key()), quoted(EmailWording.PAGE), quoted(text.area()),
+                        text.maxLength() == null ? "" : "\n  \"maxLength\": " + text.maxLength() + ",",
                         quoted(text.shippedText())).indent(4).stripTrailing())
                 .collect(Collectors.joining(",\n"));
         return "{\n  \"entries\": [\n" + entries + "\n  ],\n  \"neverOnScreen\": []\n}\n";

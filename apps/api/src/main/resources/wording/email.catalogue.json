@@ -5,6 +5,7 @@
       "page": "Emails",
       "area": "Email confirmation",
       "kind": "email",
+      "maxLength": 150,
       "text": "Confirm your Uncava email"
     },
     {
@@ -12,6 +13,7 @@
       "page": "Emails",
       "area": "Email confirmation",
       "kind": "email",
+      "maxLength": 150,
       "text": "Confirm your email"
     },
     {
@@ -33,6 +35,7 @@
       "page": "Emails",
       "area": "Password reset",
       "kind": "email",
+      "maxLength": 150,
       "text": "Reset your Uncava password"
     },
     {
@@ -40,6 +43,7 @@
       "page": "Emails",
       "area": "Password reset",
       "kind": "email",
+      "maxLength": 150,
       "text": "Reset your password"
     },
     {
@@ -61,6 +65,7 @@
       "page": "Emails",
       "area": "Account locked",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your Uncava account is temporarily locked"
     },
     {
@@ -68,6 +73,7 @@
       "page": "Emails",
       "area": "Account locked",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your account is temporarily locked"
     },
     {
@@ -89,6 +95,7 @@
       "page": "Emails",
       "area": "Password changed",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your Uncava password was changed"
     },
     {
@@ -96,6 +103,7 @@
       "page": "Emails",
       "area": "Password changed",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your password was changed"
     },
     {
@@ -117,6 +125,7 @@
       "page": "Emails",
       "area": "Account deleted",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your Uncava account was deleted"
     },
     {
@@ -124,6 +133,7 @@
       "page": "Emails",
       "area": "Account deleted",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your account was deleted"
     },
     {
@@ -145,6 +155,7 @@
       "page": "Emails",
       "area": "Two-factor on",
       "kind": "email",
+      "maxLength": 150,
       "text": "Two-factor authentication is on for your Uncava account"
     },
     {
@@ -152,6 +163,7 @@
       "page": "Emails",
       "area": "Two-factor on",
       "kind": "email",
+      "maxLength": 150,
       "text": "Two-factor authentication is on"
     },
     {
@@ -173,6 +185,7 @@
       "page": "Emails",
       "area": "Two-factor off",
       "kind": "email",
+      "maxLength": 150,
       "text": "Two-factor authentication is off for your Uncava account"
     },
     {
@@ -180,6 +193,7 @@
       "page": "Emails",
       "area": "Two-factor off",
       "kind": "email",
+      "maxLength": 150,
       "text": "Two-factor authentication is off"
     },
     {
@@ -201,6 +215,7 @@
       "page": "Emails",
       "area": "Invitation",
       "kind": "email",
+      "maxLength": 150,
       "text": "{inviterName} invited you to {workspaceName} on Uncava"
     },
     {
@@ -208,6 +223,7 @@
       "page": "Emails",
       "area": "Invitation",
       "kind": "email",
+      "maxLength": 150,
       "text": "{inviterName} invited you to {workspaceName}"
     },
     {
@@ -236,6 +252,7 @@
       "page": "Emails",
       "area": "Client portal invitation",
       "kind": "email",
+      "maxLength": 150,
       "text": "{inviterName} invited you to the {clientName} portal on Uncava"
     },
     {
@@ -243,6 +260,7 @@
       "page": "Emails",
       "area": "Client portal invitation",
       "kind": "email",
+      "maxLength": 150,
       "text": "{inviterName} invited you to the {clientName} portal"
     },
     {
@@ -264,6 +282,7 @@
       "page": "Emails",
       "area": "Representative added",
       "kind": "email",
+      "maxLength": 150,
       "text": "You now represent {clientName} on Uncava"
     },
     {
@@ -271,6 +290,7 @@
       "page": "Emails",
       "area": "Representative added",
       "kind": "email",
+      "maxLength": 150,
       "text": "You now represent {clientName}"
     },
     {
@@ -285,6 +305,7 @@
       "page": "Emails",
       "area": "Search shared",
       "kind": "email",
+      "maxLength": 150,
       "text": "The {positionTitle} search was shared with you on Uncava"
     },
     {
@@ -292,6 +313,7 @@
       "page": "Emails",
       "area": "Search shared",
       "kind": "email",
+      "maxLength": 150,
       "text": "A search was shared with you"
     },
     {
@@ -306,6 +328,7 @@
       "page": "Emails",
       "area": "Added to a search",
       "kind": "email",
+      "maxLength": 150,
       "text": "You were added to the {positionTitle} search on Uncava"
     },
     {
@@ -313,6 +336,7 @@
       "page": "Emails",
       "area": "Added to a search",
       "kind": "email",
+      "maxLength": 150,
       "text": "You were added to a search"
     },
     {
@@ -341,6 +365,7 @@
       "page": "Emails",
       "area": "Role on a search changed",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your role on the {positionTitle} search changed"
     },
     {
@@ -348,6 +373,7 @@
       "page": "Emails",
       "area": "Role on a search changed",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your role on a search changed"
     },
     {
@@ -369,6 +395,7 @@
       "page": "Emails",
       "area": "Client secret expiry",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your {providerName} app's client secret has expired"
     },
     {
@@ -376,6 +403,7 @@
       "page": "Emails",
       "area": "Client secret expiry",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your {providerName} app's client secret expires today"
     },
     {
@@ -383,6 +411,7 @@
       "page": "Emails",
       "area": "Client secret expiry",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your {providerName} app's client secret expires on {expiresOn}"
     },
     {
@@ -390,6 +419,7 @@
       "page": "Emails",
       "area": "Client secret expiry",
       "kind": "email",
+      "maxLength": 150,
       "text": "A client secret has expired"
     },
     {
@@ -397,6 +427,7 @@
       "page": "Emails",
       "area": "Client secret expiry",
       "kind": "email",
+      "maxLength": 150,
       "text": "A client secret expires today"
     },
     {
@@ -404,6 +435,7 @@
       "page": "Emails",
       "area": "Client secret expiry",
       "kind": "email",
+      "maxLength": 150,
       "text": "A client secret expires soon"
     },
     {
@@ -442,52 +474,11 @@
       "text": "Create a new secret in the provider's console, then paste it and its new expiry date into Settings → Integrations. You get this because you manage the workspace."
     },
     {
-      "key": "emails.subprocessor.subject",
-      "page": "Emails",
-      "area": "New sub-processor",
-      "kind": "email",
-      "text": "A new Uncava sub-processor from {effectiveOn}: {provider}"
-    },
-    {
-      "key": "emails.subprocessor.heading",
-      "page": "Emails",
-      "area": "New sub-processor",
-      "kind": "email",
-      "text": "A new sub-processor"
-    },
-    {
-      "key": "emails.subprocessor.body",
-      "page": "Emails",
-      "area": "New sub-processor",
-      "kind": "email",
-      "text": "Hi {firstName} — from {effectiveOn}, Uncava will use {provider} as a sub-processor of {workspaceName}'s data."
-    },
-    {
-      "key": "emails.subprocessor.details",
-      "page": "Emails",
-      "area": "New sub-processor",
-      "kind": "email",
-      "text": "What it receives: {receives}. Purpose: {purpose}. Region: {region}."
-    },
-    {
-      "key": "emails.subprocessor.objection",
-      "page": "Emails",
-      "area": "New sub-processor",
-      "kind": "email",
-      "text": "If your workspace objects, tell us before it takes effect, in {settingsPlace}."
-    },
-    {
-      "key": "emails.subprocessor.note",
-      "page": "Emails",
-      "area": "New sub-processor",
-      "kind": "email",
-      "text": "The published list of sub-processors is at {listLink}. You get this because you manage the workspace."
-    },
-    {
       "key": "emails.creditsLow.subject",
       "page": "Emails",
       "area": "Contact credits low",
       "kind": "email",
+      "maxLength": 150,
       "text": "{usedPercent} of this month's contact credits used"
     },
     {
@@ -495,6 +486,7 @@
       "page": "Emails",
       "area": "Contact credits low",
       "kind": "email",
+      "maxLength": 150,
       "text": "Contact credits are running low"
     },
     {
@@ -502,6 +494,7 @@
       "page": "Emails",
       "area": "Contact credits low",
       "kind": "email",
+      "maxLength": 150,
       "text": "Contact credits are nearly gone"
     },
     {
@@ -530,6 +523,7 @@
       "page": "Emails",
       "area": "Contact credits used up",
       "kind": "email",
+      "maxLength": 150,
       "text": "Contact credits used up"
     },
     {
@@ -537,6 +531,7 @@
       "page": "Emails",
       "area": "Contact credits used up",
       "kind": "email",
+      "maxLength": 150,
       "text": "Contact credits used up"
     },
     {
@@ -558,6 +553,7 @@
       "page": "Emails",
       "area": "Payment failed",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your Uncava payment failed"
     },
     {
@@ -565,6 +561,7 @@
       "page": "Emails",
       "area": "Payment failed",
       "kind": "email",
+      "maxLength": 150,
       "text": "A payment failed"
     },
     {
@@ -600,6 +597,7 @@
       "page": "Emails",
       "area": "Bought credits expiring",
       "kind": "email",
+      "maxLength": 150,
       "text": "Bought contact credits expire on {expiresOn}"
     },
     {
@@ -607,6 +605,7 @@
       "page": "Emails",
       "area": "Bought credits expiring",
       "kind": "email",
+      "maxLength": 150,
       "text": "Bought credits expire soon"
     },
     {
@@ -628,6 +627,7 @@
       "page": "Emails",
       "area": "Trial ending",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your Uncava trial ends on {endsOn}"
     },
     {
@@ -635,6 +635,7 @@
       "page": "Emails",
       "area": "Trial ending",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your trial ends soon"
     },
     {
@@ -656,6 +657,7 @@
       "page": "Emails",
       "area": "Trial ended",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your Uncava trial has ended"
     },
     {
@@ -663,6 +665,7 @@
       "page": "Emails",
       "area": "Trial ended",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your trial has ended"
     },
     {
@@ -684,6 +687,7 @@
       "page": "Emails",
       "area": "Workspace export ready",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your Uncava export is ready"
     },
     {
@@ -691,6 +695,7 @@
       "page": "Emails",
       "area": "Workspace export ready",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your export is ready"
     },
     {
@@ -712,6 +717,7 @@
       "page": "Emails",
       "area": "Workspace deleted",
       "kind": "email",
+      "maxLength": 150,
       "text": "{workspaceName} has been permanently deleted"
     },
     {
@@ -719,6 +725,7 @@
       "page": "Emails",
       "area": "Workspace deleted",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your workspace is deleted for good"
     },
     {
@@ -747,6 +754,7 @@
       "page": "Emails",
       "area": "Task assigned",
       "kind": "email",
+      "maxLength": 150,
       "text": "{actorName} assigned you: {taskTitle}"
     },
     {
@@ -754,6 +762,7 @@
       "page": "Emails",
       "area": "Task assigned",
       "kind": "email",
+      "maxLength": 150,
       "text": "A task for you"
     },
     {
@@ -775,6 +784,7 @@
       "page": "Emails",
       "area": "Mentioned in a note",
       "kind": "email",
+      "maxLength": 150,
       "text": "{actorName} mentioned you in a note"
     },
     {
@@ -782,6 +792,7 @@
       "page": "Emails",
       "area": "Mentioned in a note",
       "kind": "email",
+      "maxLength": 150,
       "text": "You were mentioned"
     },
     {
@@ -803,6 +814,7 @@
       "page": "Emails",
       "area": "Privacy request: a copy",
       "kind": "email",
+      "maxLength": 150,
       "text": "A candidate asked for a copy of their data"
     },
     {
@@ -810,6 +822,7 @@
       "page": "Emails",
       "area": "Privacy request: a copy",
       "kind": "email",
+      "maxLength": 150,
       "text": "A candidate asked for their data"
     },
     {
@@ -831,6 +844,7 @@
       "page": "Emails",
       "area": "Privacy request: deletion",
       "kind": "email",
+      "maxLength": 150,
       "text": "A candidate asked for their data to be deleted"
     },
     {
@@ -838,6 +852,7 @@
       "page": "Emails",
       "area": "Privacy request: deletion",
       "kind": "email",
+      "maxLength": 150,
       "text": "A candidate asked to be deleted"
     },
     {
@@ -859,6 +874,7 @@
       "page": "Emails",
       "area": "Privacy request: objection",
       "kind": "email",
+      "maxLength": 150,
       "text": "A candidate objected to being contacted"
     },
     {
@@ -866,6 +882,7 @@
       "page": "Emails",
       "area": "Privacy request: objection",
       "kind": "email",
+      "maxLength": 150,
       "text": "A candidate objected"
     },
     {
@@ -880,6 +897,7 @@
       "page": "Emails",
       "area": "Objection recorded",
       "kind": "email",
+      "maxLength": 150,
       "text": "A candidate asked not to be contacted"
     },
     {
@@ -887,6 +905,7 @@
       "page": "Emails",
       "area": "Objection recorded",
       "kind": "email",
+      "maxLength": 150,
       "text": "A candidate asked not to be contacted"
     },
     {
@@ -908,6 +927,7 @@
       "page": "Emails",
       "area": "Daily digest",
       "kind": "email",
+      "maxLength": 150,
       "text": "Your Uncava day — {date}"
     },
     {
