@@ -174,10 +174,9 @@ spring:
 
     google:
       genai:
-        # Vertex AI mode: authenticates via Application Default Credentials, the same
-        # `gcloud auth application-default login` already needed for `npm run dev:cloud` — except
-        # this one is needed on *every* path, including plain `npm run dev`. There is no local
-        # emulator for Vertex AI, and no api-key property is set here on purpose: setting one
+        # Vertex AI mode: authenticates via Application Default Credentials
+        # (`gcloud auth application-default login`), needed on every path, including plain
+        # `npm run dev`. There is no local emulator for Vertex AI, and no api-key property is set here on purpose: setting one
         # would switch this to the Gemini Developer API instead of Vertex.
         project-id: ${GOOGLE_CLOUD_PROJECT:hak-talent-mapping}
         # us-central1 throttled most calls (13 Oct 2026); the newer Flash models are served from global only.

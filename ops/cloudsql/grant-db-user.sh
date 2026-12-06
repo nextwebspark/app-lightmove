@@ -16,20 +16,18 @@
 #   2. The instance  — registering the principal is what mints the Postgres role. No role, no GRANT.
 #   3. The database  — the GRANTs themselves (grant-db-user.sql).
 #
-# Connects as lm_app, not postgres: on Cloud SQL postgres is not a superuser and is not a member of
-# lm_app, so it cannot grant on tables lm_app owns — which today is all of them. See grant-db-user.sql.
+# Connects as the app role (uncava_app; lm_app on the legacy stack), not postgres: on Cloud SQL postgres is
+# not a superuser and is not a member of it, so it cannot grant on tables the app role owns. See grant-db-user.sql.
 #
 # Idempotent. Run it again after a migration adds tables, or to widen someone from read to write.
 set -euo pipefail
 
-PROJECT="${GCP_PROJECT:-hak-talent-mapping}"
-INSTANCE="${CLOUD_SQL_INSTANCE_NAME:-bright-gcc}"
-CONNECTION="${CLOUD_SQL_CONNECTION_NAME:-hak-talent-mapping:us-central1:bright-gcc}"
-DATABASE="${DB_NAME:-lightmove}"
-GRANTOR="${DB_GRANTOR:-lm_app}"
+PROJECT="${GCP_PROJECT:-uncava-prod}"
+INSTANCE="${CLOUD_SQL_INSTANCE_NAME:-uncava-prod-pg}"
+CONNECTION="${CLOUD_SQL_CONNECTION_NAME:-uncava-prod:europe-west4:uncava-prod-pg}"
+DATABASE="${DB_NAME:-uncava}"
+GRANTOR="${DB_GRANTOR:-uncava_app}"
 PORT="${PROXY_PORT:-5434}"
-
-LOCAL_CONFIG="apps/api/src/main/resources/application-local.yml"
 
 EMAIL="${1:-}"
 [[ -n "$EMAIL" ]] || { echo "Usage: $0 <google-account-email> [--write]"; exit 1; }
@@ -45,11 +43,7 @@ repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
 SQL="$repo_root/ops/cloudsql/grant-db-user.sql"
 
 # The grantor authenticates with a password, not IAM, so the proxy cannot mint its credential the way
-# psql.sh does. It is already on disk in the gitignored local config; fall back to a prompt.
-if [[ -z "${PGPASSWORD:-}" && -f "$repo_root/$LOCAL_CONFIG" ]]; then
-    PGPASSWORD="$(sed -n 's/^[[:space:]]*password:[[:space:]]*//p' "$repo_root/$LOCAL_CONFIG" | head -1 | tr -d '"'\''')"
-    export PGPASSWORD
-fi
+# psql.sh does: PGPASSWORD (uncava-db-app-password in Secret Manager), or psql prompts for it.
 
 echo "Granting $EMAIL $MODE access to '$DATABASE' on '$INSTANCE'."
 echo

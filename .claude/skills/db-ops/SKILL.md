@@ -5,7 +5,9 @@ description: LightMove database operations — Flyway migration workflow, Cloud 
 
 # LightMove database operations
 
-Cloud SQL Postgres 16, instance `bright-gcc`, database `lightmove`. All tables prefixed `app_lm_`.
+Cloud SQL Postgres 16, instance `uncava-prod-pg` (project `uncava-prod`, `europe-west4`), database `uncava`,
+roles `uncava_app` / `uncava_migrate` — the legacy `bright-gcc` / `lightmove` / `lm_app` / `lm_migrate` until the
+cutover. All tables prefixed `app_lm_`.
 Schema is hand-written SQL in `apps/api/src/main/resources/db/migration/`, applied by Flyway;
 Hibernate never touches it (`ddl-auto: none`; `validate` in the test profile only, where
 entity/schema drift becomes a red build). **Never edit an applied migration; add a new one.**
@@ -210,8 +212,8 @@ applies your migrations there and nowhere else. Prove a new migration here first
 the only way to catch a migration that only works against a schema that already exists.
 `npm run dev:db:psql` is a shell in it.
 
-`npm run dev:cloud` is the **shared dev database** on Cloud SQL. First run:
-`cp apps/api/src/main/resources/application-local.yml{.example,}` and fill in the DB password; the
-Cloud SQL connector authenticates as you — `gcloud auth application-default login`. Flyway still runs
-at boot there, so a migration in your tree applies to everyone the moment the API starts. Don't start
-`dev:cloud` casually with an unfinished migration in the tree.
+There is no shared dev database. `npm run dev:cloud` booted the API against bright-gcc with Flyway on;
+uncava-prod-pg's only application database, `uncava`, is production, so it was retired rather than
+repointed. `ops/cloudsql/*` and `dev:db:apollo` default to `uncava-prod:europe-west4:uncava-prod-pg`
+/ `uncava` / `uncava_app`; the legacy stack is reached by overriding `CLOUD_SQL_CONNECTION_NAME`,
+`DB_NAME` and friends (harden.sql: `-v app_role=lm_app -v db_name=lightmove`).

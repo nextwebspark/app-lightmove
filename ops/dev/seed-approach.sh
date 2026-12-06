@@ -46,9 +46,9 @@ OMAR="approach-omar-$STAMP@nextwebspark.com"
 
 say "accounts"
 account "Yara Haddad" "$YARA"
-# `npm run dev:cloud` also answers on :8080, against the shared database: stop at the first account it would write there.
+# Another API on :8080 against some other database: stop at the first account it would write there.
 [ "$(sql -c "select count(*) from app_lm_user where email = '$YARA'")" = "1" ] \
-  || { say "the API on $API is not using $PG_CONTAINER (is \`npm run dev:cloud\` running?) — stopped"; exit 1; }
+  || { say "the API on $API is not using $PG_CONTAINER — stopped"; exit 1; }
 account "Sara Al-Mansour" "$SARA"; account "Omar Khalil" "$OMAR"
 WS=$(call POST /onboarding/workspace "$(login "$YARA")" "{\"mode\":\"COMPANY\",\"name\":\"Approach Demo $STAMP\"}" | field workspace.id)
 sql <<SQL
