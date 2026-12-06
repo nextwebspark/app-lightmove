@@ -1,4 +1,6 @@
 package app.lightmove.api.confidentialreport.model;
 
-/** One line of the candidate's details, its label already worded: Current role, Location, Notice period… */
-public record ReportFact(String label, String value) {}
+import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
+
+/** One line of the candidate's details: Current role, Location, Notice period… Its label is worded where it is drawn. */
+public record ReportFact(DraftFieldKey field, String value) {}
