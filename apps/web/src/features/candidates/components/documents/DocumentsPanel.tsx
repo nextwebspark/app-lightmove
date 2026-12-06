@@ -51,10 +51,10 @@ export function DocumentsPanel({
   personName: string;
   onPreview: (document: PersonDocument, version: PersonDocumentVersion) => void;
   /**
-   * #1476, warn-only: in consent mode with no consent in force to keep them on file or for a position, a CV in the tray
-   * says so beside its Ask for consent. Absent where the screen knows nothing of their consents.
+   * #1476, warn-only: where consent is tracked and they have not agreed, a CV in the tray says so beside Record their
+   * answer. Absent where the screen knows nothing of their consents.
    */
-  noConsent?: { onAsk: () => void };
+  noConsent?: { onRecord: () => void };
 }) {
   const toast = useToast();
   const filesInput = useRef<HTMLInputElement>(null);
@@ -229,11 +229,11 @@ export function DocumentsPanel({
               className="mx-3 mb-2.5 flex flex-wrap items-center gap-2 rounded-u-chip bg-u-signal-tint px-2.5 py-2 text-note text-u-text2"
             >
               <span className="min-w-0 flex-1">
-                <b className="text-u-signal">No consent yet.</b> {personName} has no consent in force to keep on file or
-                for a position. Uploading their CV isn&apos;t blocked: ask them for consent, or record their answer.
+                <b className="text-u-signal">No consent yet.</b> {personName} hasn&apos;t agreed to us keeping their
+                details. Uploading their CV isn&apos;t blocked: record their answer, or ask them by email.
               </span>
-              <Button variant="secondary" size="xs" onClick={noConsent.onAsk}>
-                Ask for consent
+              <Button variant="secondary" size="xs" onClick={noConsent.onRecord}>
+                Record their answer
               </Button>
             </p>
           )}

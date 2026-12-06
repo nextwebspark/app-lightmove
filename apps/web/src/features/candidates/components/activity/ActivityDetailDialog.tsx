@@ -34,6 +34,7 @@ import { isOutOfProcess } from "../../lib/pipelineStatus";
 import { usePipelineCatalog } from "../../../workspace/lib/usePipelineCatalog";
 import { outcomeLabel } from "../../lib/noteOutcomes";
 import { StatusPill } from "./ActivityItems";
+import { ConsentProof } from "../consent/ConsentProof";
 import { ActorFace, EntryKindTile } from "./ActivityVisuals";
 import { formatInstantTime } from "../../../../lib/datetime";
 
@@ -129,6 +130,7 @@ export function ActivityDetailDialog({
         </p>
         <DetailBody
           entry={entry}
+          scope={scope}
           position={position}
           executive={executive}
           documents={documents}
@@ -145,6 +147,7 @@ export function ActivityDetailDialog({
 
 function DetailBody({
   entry,
+  scope,
   position,
   executive,
   documents,
@@ -152,6 +155,7 @@ function DetailBody({
   onPreviewDocument,
 }: {
   entry: PersonTimelineEntry;
+  scope: ActivityScope;
   /** Null on the person-wide timeline, which is never sent a position's notes, emails, calls or tasks to read. */
   position: PositionOfLine | null;
   executive: ActivityExecutive;
@@ -162,6 +166,13 @@ function DetailBody({
   const { catalog } = usePipelineCatalog();
   const { details } = entry;
   switch (entry.kind) {
+    case "CONSENT_ANSWERED":
+      return details.noteId ? (
+        <div className="flex flex-col gap-2">
+          <div className="type-micro-label text-u-text3">Answer and proof</div>
+          <ConsentProof scope={scope} noteId={details.noteId} showsAnswer framed />
+        </div>
+      ) : null;
     case "NOTE_ADDED":
     case "NOTE_EDITED":
     case "NOTE_RESTORED":

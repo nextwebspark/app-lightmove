@@ -8,7 +8,8 @@ import { useAuth } from "../../auth/AuthProvider";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
 import * as privacyPageApi from "../api/privacyPageApi";
 import type { PrivacyPage } from "../api/privacyPageApi";
-import { ConsentRequest, ManageConsents } from "../components/ConsentAnswers";
+import { ConsentRequest, ManageConsents, RequestClosed } from "../components/ConsentAnswers";
+import { ConsentChoiceRequest, ManageAnswer } from "../components/ConsentChoices";
 import { AI_DISCLOSURE } from "../lib/aiDisclosure";
 import {
   basisSentence,
@@ -50,13 +51,21 @@ export default function PrivacyLinkPage() {
   const firm = page.data?.controllerName ?? null;
   const uncavaNoticeUrl = page.data?.uncavaNoticeUrl ?? null;
   const purpose = page.data?.purpose;
-  const kind = purpose === "consent" ? "Consent request" : purpose === "manage" ? "Your consents" : "Privacy notice";
+  const isReminder = page.data?.ask === "renewal";
+  const kind =
+    purpose === "consent"
+      ? isReminder
+        ? "Consent reminder"
+        : "Consent request"
+      : purpose === "manage"
+        ? "Your answer"
+        : "Privacy notice";
   const validity =
     !page.data || page.data.expired || !page.data.expiresAt
       ? ""
       : purpose === "consent"
-        ? page.data.consents.some((consent) => consent.open)
-          ? ` This request is open until ${formatInstantDate(page.data.expiresAt)}.`
+        ? !page.data.choice && page.data.consents.some((consent) => consent.open)
+          ? ` This ${isReminder ? "reminder" : "request"} is open until ${formatInstantDate(page.data.expiresAt)}.`
           : ""
         : ` This link works until ${formatInstantDate(page.data.expiresAt)}.`;
   return (
@@ -79,11 +88,11 @@ export default function PrivacyLinkPage() {
           ) : page.isError ? (
             <Unavailable />
           ) : page.data.expired && page.data.purpose === "consent" ? (
-            <ConsentRequest token={token} page={page.data} />
+            <RequestClosed page={page.data} />
           ) : page.data.expired ? (
             <Expired page={page.data} />
           ) : page.data.purpose === "manage" ? (
-            <ManageConsents token={token} page={page.data} />
+            <Manage token={token} page={page.data} />
           ) : (
             <Notice token={token} page={page.data} />
           )}
@@ -140,7 +149,12 @@ function Notice({ token, page }: { token: string; page: PrivacyPage }) {
   });
 
   if (stage.step === "consent") {
-    return <ConsentRequest token={token} page={page} onSeeChoices={() => setStage({ step: "notice" })} />;
+    const handleSeeChoices = () => setStage({ step: "notice" });
+    return page.ask ? (
+      <ConsentChoiceRequest token={token} page={page} ask={page.ask} onSeeChoices={handleSeeChoices} />
+    ) : (
+      <ConsentRequest token={token} page={page} onSeeChoices={handleSeeChoices} />
+    );
   }
 
   if (stage.step === "confirm") {
@@ -259,6 +273,15 @@ function Notice({ token, page }: { token: string; page: PrivacyPage }) {
       </div>
     </>
   );
+}
+
+/**
+ * A manage link answers in V280's terms unless all it holds in force came from an older request per purpose. Decided
+ * once, so withdrawing the last older consent keeps its own confirmation on screen.
+ */
+function Manage({ token, page }: { token: string; page: PrivacyPage }) {
+  const [isOlder] = useState(() => !page.choice && page.consents.length > 0);
+  return isOlder ? <ManageConsents token={token} page={page} /> : <ManageAnswer token={token} page={page} />;
 }
 
 function Expired({ page }: { page: PrivacyPage }) {

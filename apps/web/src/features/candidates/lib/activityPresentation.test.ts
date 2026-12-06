@@ -401,3 +401,46 @@ describe("taskStatesOf", () => {
     expect(states.size).toBe(0);
   });
 });
+
+describe("a consent answer's line (V280)", () => {
+  const answered = (details: Record<string, string>, overrides: Partial<PersonTimelineEntry> = {}) =>
+    line(1, "CONSENT_ANSWERED", { details, ...overrides });
+
+  it("reads the choice a colleague recorded, never a yes as declined", () => {
+    expect(verbOf(answered({ choice: "all_roles", via: "by_hand", channel: "phone", noteId: "n1" }))).toBe(
+      "recorded consent: all roles",
+    );
+    expect(verbOf(answered({ choice: "this_role", via: "by_hand" }))).toBe("recorded consent: Group CFO only");
+    expect(verbOf(answered({ choice: "this_role", via: "by_hand" }, { projectTitle: null }))).toBe(
+      "recorded consent: this role only",
+    );
+    expect(verbOf(answered({ choice: "declined", via: "by_hand" }))).toBe("recorded consent: declined");
+    expect(verbOf(answered({ choice: "none", via: "by_hand" }))).toBe("recorded consent: cleared, recorded by mistake");
+    for (const choice of ["all_roles", "this_role", "none"]) {
+      expect(verbOf(answered({ choice, via: "by_hand" }))).not.toContain("declined");
+      expect(verbOf(answered({ choice, via: "page" }))).not.toContain("declined");
+    }
+  });
+
+  it("names an answer given on the consent page as the person's own", () => {
+    const page = answered({ choice: "all_roles", via: "page" });
+    expect(verbOf(page)).toBe("answered on the consent page: all roles");
+    expect(actorOf(page)).toEqual({ kind: "executive" });
+  });
+
+  it("still reads a line from before V280 by its purpose and status", () => {
+    expect(verbOf(answered({ purpose: "keep_on_file", status: "given", via: "by_hand" }))).toBe(
+      "recorded that they agreed to keeping their details on file",
+    );
+    expect(verbOf(answered({ purpose: "marketing", status: "declined", via: "page" }))).toBe(
+      "declined career and market updates on their privacy page",
+    );
+    expect(verbOf(answered({ via: "by_hand" }))).toBe("recorded that they answered a consent request");
+  });
+
+  it("draws a yes with a tick, a no with a stop, and a cleared answer with neither", () => {
+    expect(iconOf(answered({ choice: "this_role" }))).toBe(iconOf(answered({ choice: "all_roles" })));
+    expect(iconOf(answered({ choice: "declined" }))).toBe(iconOf(line(2, "OBJECTION_RECORDED")));
+    expect(iconOf(answered({ choice: "none" }))).not.toBe(iconOf(answered({ choice: "all_roles" })));
+  });
+});

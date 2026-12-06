@@ -134,9 +134,13 @@ export function suppressionReasonLabel(reason: SuppressionReason): string {
 }
 
 export function suppressionRemoveBody(reason: SuppressionReason): string {
-  return reason === "erased"
-    ? "This entry came from a permanent deletion. Once it goes, anyone can add that person again — from the browser plugin, an import or by hand."
-    : "Anyone can then add this person again — from the browser plugin, an import or by hand.";
+  if (reason === "erased") {
+    return "This entry came from a permanent deletion. Once it goes, anyone can add that person again — from the browser plugin, an import or by hand.";
+  }
+  if (reason === "objected") {
+    return "They objected to being contacted. Once no other entry holds them, their Declined and Do not contact are lifted too, and anyone can add them again.";
+  }
+  return "Anyone can then add this person again — from the browser plugin, an import or by hand.";
 }
 
 /** The client's half of the server's rule: a member profile link, `https://` optional. */

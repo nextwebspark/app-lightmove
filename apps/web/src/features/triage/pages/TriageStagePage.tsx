@@ -23,8 +23,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import * as candidatesApi from "../../candidates/api/candidatesApi";
 import * as shareConsentApi from "../../candidates/api/shareConsentApi";
 import { OPEN_RECORD_COMPANIONS } from "../../candidates/lib/drawerTabs";
-import { useConsentMode } from "../../candidates/lib/useConsentMode";
-import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { useConsentTracking } from "../../candidates/lib/useConsentTracking";
 import { useExecutivesAtCompany } from "../../candidates/lib/useExecutivesAtCompany";
 import type { Candidate, CandidatesPage } from "../../candidates/api/types";
 import { CandidateDrawer } from "../../candidates/components/CandidateDrawer";
@@ -818,9 +817,7 @@ function TriageStage() {
     onSettled: (_data, _error, { company }) => clearBusy(company.id),
   });
 
-  const consentMode = useConsentMode();
-  const asksToShare = consentMode.on && !!consentMode.firm?.shareWithClient;
-  const vocabulary = useWorkspaceVocabulary();
+  const consentTracking = useConsentTracking();
   const consentRegister = useMutation({
     mutationFn: () => shareConsentApi.saveConsentRegister(project.id),
     onSuccess: () =>
@@ -1001,14 +998,16 @@ function TriageStage() {
           hint: debouncedSearch.trim() ? "This stage, as searched" : "Every row of this stage",
           onSelect: () => exportCsv.mutate(),
         },
-        ...(canWrite && asksToShare
+        ...(canWrite && consentTracking.on
           ? [
               {
                 key: "consentRegister",
                 label: "Consent register",
                 icon: ICONS.shield,
                 disabled: consentRegister.isPending,
-                hint: `Who agreed to be shared with the ${vocabulary.unitLower} · CSV`,
+                hint: isBoard
+                  ? "Every answer and its proof for this position · CSV"
+                  : "Each person's consent answer and its proof · CSV",
                 onSelect: () => consentRegister.mutate(),
               },
             ]
@@ -1199,8 +1198,10 @@ function TriageStage() {
                 <ClientVisibleSwitch
                   projectId={project.id}
                   candidateId={candidate.id}
+                  personId={candidate.personId}
                   fullName={candidate.fullName}
                   clientVisible={candidate.clientVisible ?? false}
+                  consentDisplay="row"
                   onChanged={(clientVisible) => onSaved({ ...candidate, clientVisible })}
                 />
               )}

@@ -11,7 +11,6 @@ import * as poolApi from "../../api/poolApi";
 import type { PersonRecord } from "../../api/types";
 import { todayIso } from "../../lib/candidatePrivacy";
 import { MarkNotifiedDialog } from "./MarkNotifiedDialog";
-import { PersonPrivacySection } from "./PersonPrivacySection";
 import { SendPrivacyNoticeDialog } from "./SendPrivacyNoticeDialog";
 
 // An agency workspace, so the client is called a client (useWorkspaceVocabulary).
@@ -49,6 +48,7 @@ const READY: CandidatePrivacySettings = {
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: null,
+  trackConsent: false,
 };
 
 const PERSON = {
@@ -74,7 +74,7 @@ const PERSON = {
     optedOutAt: null,
     consents: [],
     consentWarning: false,
-    standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false },
+    standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false, choice: "none", thisRolePositionIds: [] },
   },
   addedAt: "2026-07-01T10:00:00Z",
   source: "extension",
@@ -100,40 +100,6 @@ describe("the drawer's privacy record", () => {
     vi.clearAllMocks();
     admin.value = true;
     vi.mocked(candidatePrivacyApi.getCandidatePrivacy).mockResolvedValue(READY);
-  });
-
-  it("says who was never told, offers both ways to record it, and records a basis on the person", async () => {
-    const onSend = vi.fn();
-    const onMark = vi.fn();
-    const onChanged = vi.fn();
-    vi.mocked(poolApi.setLawfulBasis).mockResolvedValue({
-      ...PERSON,
-      privacy: { ...PERSON.privacy, lawfulBasis: "consent", basisIsDefault: false, basisSetByName: "Yara Haddad" },
-    });
-    const user = userEvent.setup();
-    renderWith(
-      <PersonPrivacySection person={PERSON} onChanged={onChanged} onSendNotice={onSend} onMarkNotified={onMark} />,
-    );
-
-    expect(screen.getByText("Not notified")).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Legitimate interest (workspace default)" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Send privacy notice/ }));
-    await user.click(screen.getByRole("button", { name: "Mark as notified" }));
-    expect(onSend).toHaveBeenCalled();
-    expect(onMark).toHaveBeenCalled();
-
-    await user.selectOptions(screen.getByRole("combobox", { name: "Lawful basis" }), "consent");
-    await waitFor(() => expect(poolApi.setLawfulBasis).toHaveBeenCalledWith("person-1", "consent"));
-    await waitFor(() => expect(onChanged).toHaveBeenCalled());
-  });
-
-  it("names how and when someone notified was told, and offers no notice again", () => {
-    renderWith(
-      <PersonPrivacySection person={NOTIFIED} onChanged={vi.fn()} onSendNotice={vi.fn()} onMarkNotified={vi.fn()} />,
-    );
-    expect(screen.getByText("Notified")).toBeInTheDocument();
-    expect(screen.getByText(/privacy email/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Send privacy notice/ })).not.toBeInTheDocument();
   });
 
   it("previews the firm's notice, sends it, and hands back the person marked notified", async () => {

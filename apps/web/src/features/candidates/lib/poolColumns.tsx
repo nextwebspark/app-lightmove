@@ -25,7 +25,8 @@ import { lastActivityOf } from "./candidateActivity";
 import { pipelineSwatchClass, statusStyle } from "./pipelineStatus";
 import { PersonAvatar } from "../components/pool/PersonAvatar";
 import { TagPill } from "../components/pool/TagPill";
-import { ConsentStandingChip } from "../components/consent/ConsentStandingChip";
+import { ConsentChip } from "../components/consent/ConsentChip";
+import { markKindOfTone, poolChipLabelOf } from "./consentChoice";
 
 export const poolTableFeatures = tableFeatures({
   columnOrderingFeature,
@@ -271,7 +272,11 @@ export function poolColumnsFor(tagsById: Map<string, CandidateTag>, membersByUse
       meta: { share: 0, min: 170 },
       cell: (info) => {
         const tone = info.getValue();
-        return tone ? <ConsentStandingChip tone={tone} /> : <DataGridCell value="—" muted />;
+        return tone ? (
+          <ConsentChip kind={markKindOfTone(tone)} label={poolChipLabelOf(tone)} size="sm" />
+        ) : (
+          <DataGridCell value="—" muted />
+        );
       },
     }),
 

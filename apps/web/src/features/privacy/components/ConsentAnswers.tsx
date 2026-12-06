@@ -44,16 +44,38 @@ function answeredOnLinkOf(page: PrivacyPage): Record<string, YesNo> {
   );
 }
 
-function refusalOf(failure: unknown, contact: string | null): string {
-  return codeOf(failure) === "PRIVACY_LINK_EXPIRED"
-    ? `This link has expired. Write to ${contact ?? "us"} instead.`
-    : messageFor(failure);
+/** The page speaks to the person, so a refusal never borrows a staff screen's words. */
+export function refusalOf(failure: unknown, page: PrivacyPage): string {
+  const contact = page.privacyContactEmail ?? "us";
+  switch (codeOf(failure)) {
+    case "PRIVACY_LINK_EXPIRED":
+      return `This link has expired. Write to ${contact} instead.`;
+    case "PERSON_OBJECTION_HELD":
+      return `${page.controllerName ?? "We"} has recorded that you don't want to be contacted, so a yes can't be recorded here. To change that, write to ${contact}.`;
+    default:
+      return messageFor(failure);
+  }
 }
 
-function Done({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+export function Done({
+  title,
+  body,
+  isNeutral = false,
+  children,
+}: {
+  title: string;
+  body: string;
+  isNeutral?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <div role="status">
-      <span className="grid size-10 place-items-center rounded-full bg-u-direct-tint text-u-direct">
+      <span
+        className={cn(
+          "grid size-10 place-items-center rounded-full",
+          isNeutral ? "bg-u-accent-tint text-u-accent" : "bg-u-direct-tint text-u-direct",
+        )}
+      >
         <Icon d={ICONS.check} size={18} />
       </span>
       <h1 className="mt-3.5 text-title font-semibold">{title}</h1>
@@ -63,10 +85,28 @@ function Done({ title, body, children }: { title: string; body: string; children
   );
 }
 
+/** A request past its 30 days (`Privacy.dc.html`'s `consent-closed`) never says what was answered on it. */
+export function RequestClosed({ page }: { page: PrivacyPage }) {
+  return (
+    <>
+      <h1 className="m-0 text-title font-semibold">This request has closed</h1>
+      <p className="mt-2 text-body text-u-text2">{closedBodyOf(page.controllerName ?? "We", day(page.expiresAt))}</p>
+      {page.privacyContactEmail && (
+        <p className="mt-2 text-body text-u-text2">
+          If you&apos;d like to answer now, or have a question, write to{" "}
+          <a className="text-u-accent hover:underline" href={`mailto:${page.privacyContactEmail}`}>
+            {page.privacyContactEmail}
+          </a>
+          .
+        </p>
+      )}
+    </>
+  );
+}
+
 /**
- * A consent request (#1267, `Privacy.dc.html`'s `consent`, `consent-renewal`, `consent-answered`, `consent-closed`):
- * a Yes and a No for each purpose, nothing pre-selected, and no answer changing nothing. A renewal asks once more about
- * a consent ending; a request past its 30 days says it closed.
+ * An older request asked per purpose (#1267), answered here for one release after V280: a Yes and a No for each
+ * purpose, nothing pre-selected, and no answer changing nothing.
  */
 export function ConsentRequest({
   token,
@@ -96,7 +136,7 @@ export function ConsentRequest({
       await queryClient.invalidateQueries({ queryKey: privacyPageApi.PRIVACY_PAGE_KEY(token) });
       setSubmitted(given);
     },
-    onError: (failure) => setError(refusalOf(failure, page.privacyContactEmail)),
+    onError: (failure) => setError(refusalOf(failure, page)),
   });
 
   const answeredOnLink = answeredOnLinkOf(page);
@@ -131,21 +171,7 @@ export function ConsentRequest({
   }
 
   if (open.length === 0) {
-    return (
-      <>
-        <h1 className="m-0 text-title font-semibold">This request has closed</h1>
-        <p className="mt-2 text-body text-u-text2">{closedBodyOf(firm, day(page.expiresAt))}</p>
-        {page.privacyContactEmail && (
-          <p className="mt-2 text-body text-u-text2">
-            If you&apos;d like to answer now, or have a question, write to{" "}
-            <a className="text-u-accent hover:underline" href={`mailto:${page.privacyContactEmail}`}>
-              {page.privacyContactEmail}
-            </a>
-            .
-          </p>
-        )}
-      </>
-    );
+    return <RequestClosed page={page} />;
   }
 
   const renewal = open.find((consent) => consent.status === "given");
@@ -222,8 +248,8 @@ export function ConsentRequest({
 }
 
 /**
- * The link a confirmation email carries (#1267, `Privacy.dc.html`'s `manage`, `confirm-withdraw`, `withdrawn`): what the
- * person agreed to that is in force, each withdrawn as easily as it was given.
+ * A manage link whose consents in force came from an older request per purpose alone (#1267), for one release after
+ * V280: each withdrawn as easily as it was given.
  */
 export function ManageConsents({ token, page }: { token: string; page: PrivacyPage }) {
   const queryClient = useQueryClient();
@@ -239,7 +265,7 @@ export function ManageConsents({ token, page }: { token: string; page: PrivacyPa
       setWithdrawn(true);
       await queryClient.invalidateQueries({ queryKey: privacyPageApi.PRIVACY_PAGE_KEY(token) });
     },
-    onError: (failure) => setError(refusalOf(failure, page.privacyContactEmail)),
+    onError: (failure) => setError(refusalOf(failure, page)),
   });
 
   if (withdrawn) {

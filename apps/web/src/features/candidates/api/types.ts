@@ -340,6 +340,10 @@ export interface PersonNote {
   recordingId?: string | null;
   /** How the call or WhatsApp message went; with one the body may be empty. */
   outcome?: NoteOutcome | null;
+  /** It proves a consent answer still standing (V280): kept as written, so `editable` is false. */
+  lockedAsConsentProof?: boolean;
+  /** The answer it proves, where it is a consent proof (V280). */
+  consentProof?: "all_roles" | "this_role" | "declined" | null;
 }
 
 export interface WritePersonNotePayload {
@@ -581,9 +585,6 @@ export type PoolView =
   | "active"
   | "unplaced"
   | "not_notified"
-  | "consent_asked"
-  | "consent_ending"
-  | "consent_refused"
   | "notice_outdated";
 export type PoolSortField =
   | "name"
@@ -625,7 +626,7 @@ export interface PoolFilters {
   sources: CandidateSource[];
   added: PoolRecencyBand[];
   doNotContact: PoolPresence[];
-  /** Valid consent (#1478): a consent in force for any purpose ticked, or `none` in force. */
+  /** Where their consent answers stand across every position (V280); the values are any-of. */
   consent: PoolConsentFilter[];
   sort: PoolSortField;
   direction: "asc" | "desc";
@@ -730,19 +731,72 @@ export interface PersonPrivacy {
 
 export type ConsentStandingTone = "do_not_contact" | "keep_on_file" | "for_a_position" | "asked" | "no_consent";
 
-export type PoolConsentFilter = "keep_on_file" | "mandate" | "share_with_client" | "marketing" | "none";
+/** The Consent filter's tokens (V280): a yes for all roles, for named roles only, nothing, an open ask, a no. */
+export type PoolConsentFilter = "all_roles" | "named_roles" | "none" | "asked" | "declined";
 
 export interface ConsentStanding {
   tone: ConsentStandingTone;
   /** The day the retention review lists them from once nothing holds them; null while an open position does. */
   reviewFrom: string | null;
   heldWhileOpen: boolean;
+  /** Where their answers leave them across every position (V280). */
+  choice: ConsentChoiceStanding;
+  /** The positions a yes to named roles stands on. */
+  thisRolePositionIds: string[];
+}
+
+/**
+ * The answer a colleague records (V280): yes to every role (kept on file), yes to the named roles only, a no that
+ * stops all contact, or none, taking back a yes recorded by mistake.
+ */
+export type ConsentChoice = "all_roles" | "this_role" | "declined" | "none";
+
+/** Where a person's answers leave them; a no outranks a yes to every role, then named roles, then an open request. */
+export type ConsentChoiceStanding = "declined" | "all_roles" | "this_role" | "asked" | "none";
+
+/** `PUT /candidates/{personId}/consent`: the choice, and the note and consent evidence files that prove it. */
+export interface RecordConsentChoicePayload {
+  choice: ConsentChoice;
+  /** The positions it is about; at least one for `this_role`. */
+  projectIds?: string[];
+  note: {
+    /** Also how the answer came: a call, a meeting, an email, a message, or written down. */
+    kind: PersonNoteKind;
+    /** Markdown; may hold the evidence's pictures and files. */
+    body: string;
+    /** When they answered; now when left out. */
+    occurredAt?: string;
+  };
+  /** Their consent evidence documents, at most 10. */
+  documentIds?: string[];
+  /** Emails them a confirmation of a yes. */
+  emailCopy?: boolean;
+}
+
+/** One candidate's standing on a position (V280); the deciding answer's fields are null where none decides. */
+export interface PositionConsentRow {
+  candidateId: string;
+  personId: string;
+  standing: ConsentChoiceStanding;
+  answeredAt: string | null;
+  channel: ConsentChannel | null;
+  /** When a yes runs out, or an open request lapses; null for a yes lasting while the position is open. */
+  endsAt: string | null;
+  /** The note proving the deciding answer. */
+  noteId: string | null;
+}
+
+export interface PositionConsents {
+  /** False: the firm does not track consent, so nothing is drawn. */
+  trackConsent: boolean;
+  rows: PositionConsentRow[];
 }
 
 export type ConsentPurpose = "keep_on_file" | "mandate" | "share_with_client" | "marketing";
 /** How an answer reached the firm (#1474); `privacy_page` is the person's own page, never recorded by hand. */
 export type ConsentChannel = "privacy_page" | "email" | "phone" | "meeting" | "message" | "in_writing";
-export type ConsentStatus = "requested" | "given" | "declined" | "withdrawn" | "expired";
+/** `cleared`: an answer recorded by mistake and taken back (V280), which was never given. */
+export type ConsentStatus = "requested" | "given" | "declined" | "withdrawn" | "expired" | "cleared";
 export type ConsentAnswer = "given" | "declined" | "withdrawn";
 
 /** Where one purpose stands for a person (#1267). `requestOpenUntil` is set while a request, or a renewal, waits. */
@@ -765,6 +819,10 @@ export interface PersonConsent {
   evidenceText: string | null;
   /** The firm's notice version the person had when they answered. */
   noticeVersion: string | null;
+  /** The note proving a choice recorded since V280. */
+  evidenceNoteId: string | null;
+  /** Their consent evidence files proving a choice recorded since V280. */
+  evidenceDocumentIds: string[];
 }
 
 export type ConsentRequestSkipReason =

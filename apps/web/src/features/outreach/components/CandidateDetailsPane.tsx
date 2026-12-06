@@ -79,8 +79,10 @@ export function CandidateDetailsPane({
       <ClientVisibleSwitch
         projectId={projectId}
         candidateId={executive.candidateId}
+        personId={executive.personId}
         fullName={executive.fullName}
         clientVisible={executive.clientVisible}
+        consentDisplay="chip"
         onChanged={keepClientVisible}
       />
 

@@ -38,10 +38,20 @@ export interface PrivacyPage {
   purpose: PrivacyLinkPurpose;
   /** A request's own purposes, or a manage link's consents in force; empty for a notice. */
   consents: PrivacyPageConsent[];
+  /** What a request asks (V280), or how a manage link words its answers; null on an older request or another link. */
+  ask?: PrivacyPageAsk | null;
+  /** A request's answers, broadest first, or the answers a manage link may change to. */
+  choices?: PrivacyPageChoice[];
+  /** The answer confirmed on a request, or a manage link's answer in force; null before one. */
+  choice?: PrivacyPageChoice | null;
 }
 
+export type PrivacyPageAsk = "position" | "future_roles" | "renewal";
+/** `none` lets a renewal end; it records nothing. */
+export type PrivacyPageChoice = "all_roles" | "this_role" | "declined" | "none";
+
 export type PrivacyLinkPurpose = "notice" | "opt_out" | "consent" | "manage";
-export type PrivacyPageConsentPurpose = "keep_on_file" | "share_with_client" | "marketing";
+export type PrivacyPageConsentPurpose = "keep_on_file" | "mandate" | "share_with_client" | "marketing";
 
 export interface PrivacyPageConsent {
   id: string;
@@ -86,7 +96,16 @@ export function requestFromPrivacyPage(token: string, kind: PrivacyRequestKind):
   });
 }
 
-/** Yes or No to each purpose of a consent request, or Withdraw on a manage link. */
+/** One answer a request offers, or a manage link's change. Only this records; opening the page never does. */
+export function answerChoice(token: string, choice: PrivacyPageChoice): Promise<void> {
+  return request<void>(`/privacy/links/${encodeURIComponent(token)}/consents`, {
+    method: "POST",
+    body: { choice },
+    anonymous: true,
+  });
+}
+
+/** An older page's Yes or No to each purpose, or its Withdraw on a manage link. */
 export function answerConsents(token: string, answers: { consentId: string; answer: ConsentPageAnswer }[]): Promise<void> {
   return request<void>(`/privacy/links/${encodeURIComponent(token)}/consents`, {
     method: "POST",

@@ -1027,6 +1027,49 @@ describe("ActivityTimeline", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
+  describe("a consent answer's proof", () => {
+    it("opens under its line, and is the body of its detail, never another window or tab", async () => {
+      vi.mocked(personCrmApi.getPersonNotes).mockResolvedValue([
+        {
+          id: "n9",
+          kind: "call",
+          body: "Happy for us to keep her details for any role.",
+          format: "markdown",
+          pinned: false,
+          projectId: null,
+          projectTitle: null,
+          authorUserId: "dana",
+          authorName: "Dana Aboud",
+          authorAvatarUrl: null,
+          createdAt: "2026-10-27T09:10:00Z",
+          editedAt: null,
+          editedByName: null,
+          editable: false,
+          lockedAsConsentProof: true,
+          consentProof: "all_roles",
+        },
+      ]);
+      history(line(1, "CONSENT_ANSWERED", { details: { choice: "all_roles", via: "by_hand", noteId: "n9" } }));
+      renderTimeline();
+
+      await userEvent.click(await screen.findByRole("button", { name: "See proof" }));
+      const proof = await screen.findByRole("region", { name: "Proof of consent" });
+      expect(await within(proof).findByText("Happy for us to keep her details for any role.")).toBeInTheDocument();
+      expect(within(proof).getByText("Recorded by Dana Aboud")).toBeInTheDocument();
+      expect(within(proof).getByText("Locked while the answer stands")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Hide proof" }));
+      expect(screen.queryByRole("region", { name: "Proof of consent" })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: /recorded consent/ }));
+      const detail = await screen.findByRole("dialog");
+      expect(await within(detail).findByText("Happy for us to keep her details for any role.")).toBeInTheDocument();
+      expect(within(detail).getByText("Consent · all roles")).toBeInTheDocument();
+      expect(within(detail).queryByRole("button", { name: "See proof" })).not.toBeInTheDocument();
+      expect(destinations.onShowNote).not.toHaveBeenCalled();
+      expect(destinations.onOpenTab).not.toHaveBeenCalled();
+    });
+  });
 });
 
 function message(overrides: Partial<ConversationMessage>): ConversationMessage {

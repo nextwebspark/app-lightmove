@@ -38,6 +38,7 @@ import { CopilotTab } from "../../outreach/components/copilot/CopilotTab";
 import { MeetingsSection } from "../../outreach/components/MeetingsSection";
 import { DrawerOutreachTimeline } from "../../outreach/components/DrawerOutreachTimeline";
 import { NoteComposerModal } from "../../outreach/components/NoteComposerModal";
+import { PositionConsentButton } from "./consent/PositionConsentControls";
 import * as runApi from "../../outreach/api/runApi";
 import { liveCopilotOf, useNotetaker } from "../../outreach/lib/useNotetaker";
 import { NextActionModal, type NextActionTarget } from "../../tasks/components/NextActionModal";
@@ -493,7 +494,7 @@ export function CandidateProfile({
     />
   );
 
-  const statusControls = (pickerClassName: string) => (
+  const statusControls = (pickerClassName: string, withConsent = false) => (
     <>
       {canWrite ? (
         <StatusPicker
@@ -512,6 +513,9 @@ export function CandidateProfile({
           label={statusStyle(candidate.status, candidate).label}
           className={statusStyle(candidate.status, candidate).className}
         />
+      )}
+      {canWrite && withConsent && (
+        <PositionConsentButton projectId={projectId} personId={candidate.personId} />
       )}
       {canWrite && isOutOfProcess(candidate.status, catalog) ? (
         <ExitReasonPill
@@ -562,7 +566,7 @@ export function CandidateProfile({
         linkedinUrl={candidate.linkedinUrl}
         nameAction={pencil("identity", "details")}
         title={candidate.title}
-        processLine={statusControls("min-w-[140px] max-w-[60%]")}
+        processLine={statusControls("min-w-[140px] max-w-[60%]", true)}
         processLineClassName={takenByRail}
         contacts={candidate.contacts}
         onEditContacts={canWrite ? () => setContactWindow("details") : undefined}

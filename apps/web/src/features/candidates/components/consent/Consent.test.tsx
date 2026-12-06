@@ -1,30 +1,34 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../../components/ui/Toast";
-import { formatInstantDate } from "../../../../lib/datetime";
+import { ApiRequestError } from "../../../../lib/apiClient";
+import { typeInto } from "../../../../test/noteEditor";
 import type { CandidatePrivacySettings } from "../../api/candidatePrivacyApi";
-import * as documentsApi from "../../api/documentsApi";
 import * as poolApi from "../../api/poolApi";
 import type { PersonConsent, PersonRecord } from "../../api/types";
-import { PersonPrivacySection } from "../pool/PersonPrivacySection";
-import { RecordConsentDialog } from "./RecordConsentDialog";
-import { RequestConsentDialog } from "./RequestConsentDialog";
+import { consentChipLabelOf, consentStateOf, NO_CONSENT, type ConsentState } from "../../lib/consentChoice";
+import { AskConsentByEmailDialog, askConsentPersonOf } from "./AskConsentByEmailDialog";
+import { ConsentPopup } from "./ConsentPopup";
 
-// An agency workspace, so the client is called a client (useWorkspaceVocabulary).
 vi.mock("../../../auth/AuthProvider", () => ({ useAuth: () => ({ user: { workspace: { mode: "AGENCY" } } }) }));
+vi.mock("../../lib/useDataProtection", () => ({
+  useDataProtection: () => ({ offered: true, isPending: false, candidateNoticeUrl: null }),
+}));
 vi.mock("../../api/documentsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../api/documentsApi")>()),
   uploadDocument: vi.fn(),
 }));
 vi.mock("../../api/poolApi", async (importOriginal) => ({
   ...(await importOriginal<typeof poolApi>()),
+  recordConsentChoice: vi.fn(),
+  getPoolNotes: vi.fn(),
+  getPersonHistory: vi.fn(),
   requestConsent: vi.fn(),
   requestConsents: vi.fn(),
-  recordConsent: vi.fn(),
 }));
 
 const FIRM: CandidatePrivacySettings = {
@@ -35,7 +39,7 @@ const FIRM: CandidatePrivacySettings = {
   readyForNotices: true,
   privacyMode: "consent",
   keepOnFile: true,
-  keepOnFileMonths: 24,
+  keepOnFileMonths: 36,
   shareWithClient: true,
   marketing: true,
   renewalDaysBefore: 30,
@@ -44,11 +48,11 @@ const FIRM: CandidatePrivacySettings = {
   consentRequired: false,
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: null,
+  trackConsent: true,
 };
 
 const DAY = 86_400_000;
 const iso = (offsetDays: number) => new Date(Date.now() + offsetDays * DAY).toISOString();
-const day = (instant: string) => formatInstantDate(instant) ?? "";
 
 function consent(overrides: Partial<PersonConsent>): PersonConsent {
   return {
@@ -67,11 +71,15 @@ function consent(overrides: Partial<PersonConsent>): PersonConsent {
     evidenceDocumentId: null,
     evidenceText: null,
     noticeVersion: null,
+    evidenceNoteId: null,
+    evidenceDocumentIds: [],
     ...overrides,
   };
 }
 
-function personWith(consents: PersonConsent[], extra: Partial<PersonRecord["privacy"]> = {}): PersonRecord {
+type Standing = PersonRecord["privacy"]["standing"];
+
+function personWith(consents: PersonConsent[], standing: Partial<Standing> = {}): PersonRecord {
   return {
     personId: "person-1",
     fullName: "Noor Haddad",
@@ -96,12 +104,21 @@ function personWith(consents: PersonConsent[], extra: Partial<PersonRecord["priv
       optedOutAt: null,
       consents,
       consentWarning: false,
-      standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false },
-      ...extra,
+      standing: {
+        tone: "no_consent",
+        reviewFrom: null,
+        heldWhileOpen: false,
+        choice: "none",
+        thisRolePositionIds: [],
+        ...standing,
+      },
     },
     addedAt: "2026-07-01T10:00:00Z",
     source: "extension",
-    positions: [],
+    positions: [
+      { projectId: "p1", positionTitle: "Group CFO", workable: true, positionArchived: false },
+      { projectId: "p2", positionTitle: "Head of Treasury", workable: true, positionArchived: false },
+    ],
   } as unknown as PersonRecord;
 }
 
@@ -115,151 +132,324 @@ function renderWith(ui: ReactNode) {
   );
 }
 
-describe("the drawer's consent rows", () => {
-  it("draws each purpose as it stands, and warns when a Consent basis has nothing given", () => {
-    const asked = iso(-2);
-    const person = personWith(
-      [
-        consent({ status: "requested", requestedAt: asked, requestedByName: "Yara Haddad", requestOpenUntil: iso(28) }),
-        consent({ id: "c-2", purpose: "marketing", status: "declined", answeredAt: iso(-1), answeredVia: "page" }),
-      ],
-      { lawfulBasis: "consent", basisIsDefault: false, consentWarning: true, standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false } },
-    );
-    renderWith(
-      <PersonPrivacySection
-        person={person}
-        onChanged={vi.fn()}
-        onSendNotice={vi.fn()}
-        onMarkNotified={vi.fn()}
-        consentFirm={FIRM}
-        onAskConsent={vi.fn()}
-        onRecordConsent={vi.fn()}
-      />,
-    );
+const TITLES: Record<string, string> = { p1: "Group CFO", p2: "Head of Treasury" };
+const titleOf = (projectId: string) => TITLES[projectId] ?? null;
 
-    const rows = within(screen.getByRole("group", { name: "Consent" }));
-    expect(rows.getByRole("note")).toHaveTextContent("No consent recorded.");
-    expect(rows.getByText("Keep on file")).toBeInTheDocument();
-    expect(rows.getByText("Asked")).toBeInTheDocument();
-    expect(rows.getByText(`Asked on ${day(asked)} by Yara Haddad · answer by ${day(iso(28))}`)).toBeInTheDocument();
-    expect(rows.getByText("Declined")).toBeInTheDocument();
-    expect(rows.getByText(`On ${day(iso(-1))} · on their privacy page`)).toBeInTheDocument();
+function renderPopup(overrides: Partial<ComponentProps<typeof ConsentPopup>> = {}) {
+  const props: ComponentProps<typeof ConsentPopup> = {
+    person: { personId: "person-1", fullName: "Noor Haddad" },
+    position: { projectId: "p1", title: "Group CFO", context: "Open" },
+    roles: [
+      { projectId: "p1", title: "Group CFO", detail: "Open" },
+      { projectId: "p2", title: "Head of Treasury", detail: "Open" },
+    ],
+    positionCount: 2,
+    state: NO_CONSENT,
+    roleTitleOf: titleOf,
+    terms: { keepOnFileMonths: 36, renewalDaysBefore: 30, noticeVersion: null },
+    replySources: [],
+    onClose: vi.fn(),
+    ...overrides,
+  };
+  renderWith(<ConsentPopup {...props} />);
+  return props;
+}
+
+const answer = (name: RegExp) => screen.getByRole("radio", { name });
+const saveButton = () => screen.getByRole("button", { name: "Save" });
+const proofBox = () => within(screen.getByRole("group", { name: "Proof" })).findByRole("textbox");
+
+async function writeProof(text: string) {
+  await typeInto(await proofBox(), text);
+}
+
+function sentBody() {
+  return vi.mocked(poolApi.recordConsentChoice).mock.calls[0][1];
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(poolApi.getPersonHistory).mockResolvedValue({ entries: [], truncated: false });
+  vi.mocked(poolApi.recordConsentChoice).mockResolvedValue(personWith([]));
+});
+
+describe("the consent chip's words", () => {
+  const stateOf = (consents: PersonConsent[], standing: Partial<Standing>, projectId: string | null = null) =>
+    consentStateOf(personWith(consents, standing).privacy, projectId);
+  const label = (state: ConsentState) => consentChipLabelOf(state, titleOf);
+
+  it("names a yes by what it covers", () => {
+    expect(label(stateOf([], { choice: "all_roles" }))).toBe("Consent · all roles");
+    expect(label(stateOf([], { choice: "this_role", thisRolePositionIds: ["p1"] }))).toBe("Consent · Group CFO only");
+    expect(label(stateOf([], { choice: "this_role", thisRolePositionIds: ["p1", "p2"] }))).toBe(
+      "Consent · 2 roles only",
+    );
   });
 
-  it("says a given consent's end, how it was given, and a renewal waiting", () => {
-    const until = iso(20);
-    const person = personWith([
-      consent({
-        status: "given",
-        answeredAt: iso(-700),
-        answeredVia: "by_hand",
-        validUntil: until,
-        requestedAt: iso(-1),
-        requestOpenUntil: iso(29),
-      }),
-    ]);
-    renderWith(
-      <PersonPrivacySection
-        person={person}
-        onChanged={vi.fn()}
-        onSendNotice={vi.fn()}
-        onMarkNotified={vi.fn()}
-        consentFirm={{ ...FIRM, marketing: false }}
-      />,
+  it("names no answer, a waiting ask, a yes that ended, and a no", () => {
+    expect(label(stateOf([], {}))).toBe("No consent");
+    expect(label(stateOf([consent({ requestedAt: iso(-2), requestOpenUntil: iso(28) })], {}))).toMatch(
+      /^No consent · asked /,
     );
-
-    expect(screen.getByText("Renewal asked")).toBeInTheDocument();
-    expect(
-      screen.getByText(`Until ${day(until)} · recorded by hand · renewal asked on ${day(iso(-1))}`),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Career and market updates")).not.toBeInTheDocument();
+    expect(label(stateOf([consent({ status: "expired", validUntil: iso(-3) })], {}))).toMatch(/^Ended /);
+    expect(label(stateOf([], { choice: "declined" }))).toBe("Declined");
   });
 
-  it("draws no consent rows outside consent mode", () => {
-    renderWith(
-      <PersonPrivacySection person={personWith([])} onChanged={vi.fn()} onSendNotice={vi.fn()} onMarkNotified={vi.fn()} />,
-    );
-    expect(screen.queryByRole("group", { name: "Consent" })).not.toBeInTheDocument();
+  it("counts a yes for another role as no consent on this one", () => {
+    expect(stateOf([], { choice: "this_role", thisRolePositionIds: ["p2"] }, "p1").kind).toBe("none");
   });
 });
 
-describe("Ask for consent", () => {
-  beforeEach(() => vi.clearAllMocks());
+describe("the consent popup", () => {
+  it("keeps Save off until an answer is chosen and its proof is written", async () => {
+    renderPopup();
+    expect(saveButton()).toBeDisabled();
+    expect(saveButton()).toHaveAttribute("title", "Choose their answer first");
+    await userEvent.click(answer(/Yes · all roles/));
+    expect(saveButton()).toHaveAttribute("title", "Write what happened, or add a picture or a file");
+    await writeProof("Agreed on the call");
+    await waitFor(() => expect(saveButton()).toBeEnabled());
+  });
 
-  it("previews the email word for word and sends the purposes ticked", async () => {
-    const sent = personWith([]);
-    vi.mocked(poolApi.requestConsent).mockResolvedValue(sent);
-    const onSent = vi.fn();
-    const onClose = vi.fn();
-    const user = userEvent.setup();
-    renderWith(
-      <RequestConsentDialog target={{ kind: "person", person: personWith([]) }} firm={FIRM} onClose={onClose} onSent={onSent} />,
+  it("records a yes for all roles with its note and an emailed copy, and names no role", async () => {
+    renderPopup();
+    await userEvent.click(answer(/Yes · all roles/));
+    expect(screen.getByText(/36 months from today; we email them 30 days before/)).toBeInTheDocument();
+    await writeProof("Agreed on the call");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({
+      choice: "all_roles",
+      emailCopy: true,
+      note: { kind: "general", body: "Agreed on the call" },
+    });
+    expect(sentBody()).not.toHaveProperty("projectIds");
+  });
+
+  it("records a yes for this role inside a position, about that position", async () => {
+    renderPopup();
+    await userEvent.click(answer(/Yes · this role only/));
+    await writeProof("Happy to talk about the CFO role");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Email Noor a copy/ }));
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ choice: "this_role", projectIds: ["p1"], emailCopy: false });
+  });
+
+  it("outside a position, a yes to some roles sends only the roles ticked", async () => {
+    renderPopup({ position: null });
+    await userEvent.click(answer(/Yes · only some roles/));
+    await writeProof("Only Treasury, please");
+    expect(saveButton()).toHaveAttribute("title", "Tick at least one role");
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Roles they agreed to" })).getByRole("checkbox", {
+        name: /Head of Treasury/,
+      }),
     );
-
-    const preview = within(screen.getByLabelText("Consent request preview"));
-    expect(preview.getByText("Meridian Search Partners FZ-LLC would like your permission")).toBeInTheDocument();
-    // EmailTemplates.buildConsentRequestEmail's paragraphs, with ConsentWording.askingOf's bullets.
-    expect(
-      preview.getByText(
-        "Meridian Search Partners FZ-LLC holds some of your professional details, which came from your public professional profile. We'd like your permission to:",
-      ),
-    ).toBeInTheDocument();
-    expect(preview.getByText("keep your details on file for future roles, for 24 months")).toBeInTheDocument();
-    expect(preview.getByText("send you career and market updates")).toBeInTheDocument();
-    expect(preview.getByText(/no decision about you is made by AI alone/)).toBeInTheDocument();
-    expect(
-      preview.getByText(
-        "Each is a separate choice, and you can say no to any of them. If you don't answer, nothing changes.",
-      ),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("checkbox", { name: /Career and market updates/ }));
-    expect(preview.queryByText("send you career and market updates")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Send request" }));
-
-    await waitFor(() => expect(poolApi.requestConsent).toHaveBeenCalledWith("person-1", ["keep_on_file"]));
-    expect(onSent).toHaveBeenCalledWith(sent);
-    expect(onClose).toHaveBeenCalled();
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ choice: "this_role", projectIds: ["p2"] });
   });
 
-  it("locks a purpose already given and one asked in the last 14 days", () => {
-    const until = iso(300);
-    const person = personWith([
-      consent({ status: "given", answeredAt: iso(-5), validUntil: until, answeredVia: "page" }),
-      consent({ id: "c-2", purpose: "marketing", requestedAt: iso(-3), requestOpenUntil: iso(27) }),
-    ]);
-    renderWith(<RequestConsentDialog target={{ kind: "person", person }} firm={FIRM} onClose={vi.fn()} onSent={vi.fn()} />);
+  it("warns before a Declined, and sends no emailed copy with it", async () => {
+    renderPopup();
+    await userEvent.click(answer(/Declined/));
+    expect(screen.getByRole("alert")).toHaveTextContent("Do not contact, everywhere.");
+    expect(screen.queryByRole("checkbox", { name: /Email Noor a copy/ })).not.toBeInTheDocument();
+    await writeProof("Asked us not to call again");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ choice: "declined" });
+    expect(sentBody()).not.toHaveProperty("emailCopy");
+  });
 
-    expect(screen.getByRole("checkbox", { name: /Keep their details on file/ })).toBeDisabled();
-    expect(screen.getByText(`Already given, until ${day(until)}`)).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: /Career and market updates/ })).toBeDisabled();
-    expect(screen.getByText(`Asked on ${day(iso(-3))}. You can ask again from ${day(iso(11))}`)).toBeInTheDocument();
+  it("clears a yes recorded by mistake on this role only, and wants a note saying why", async () => {
+    const state = consentStateOf(personWith([], { choice: "this_role", thisRolePositionIds: ["p1"] }).privacy, "p1");
+    renderPopup({ state });
+    await userEvent.click(answer(/No consent yet/));
+    expect(screen.getByText(/Recorded by mistake: their answer goes back to No consent yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "How it happened" })).not.toBeInTheDocument();
+    expect(saveButton()).toHaveAttribute("title", "Say what was recorded by mistake");
+    await writeProof("Recorded on the wrong person");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({
+      choice: "none",
+      projectIds: ["p1"],
+      note: { kind: "general", body: "Recorded on the wrong person" },
+    });
+    expect(sentBody().note).not.toHaveProperty("occurredAt");
+  });
+
+  it("marks the answer they hold as now, and Renew records a fresh yes for the firm's months", async () => {
+    const state = consentStateOf(
+      personWith([consent({ status: "given", answeredAt: iso(-100), validUntil: iso(400), channel: "phone" })], {
+        choice: "all_roles",
+      }).privacy,
+    );
+    renderPopup({ state });
+    expect(answer(/Yes · all roles/)).toHaveTextContent("now");
+    await userEvent.click(answer(/Yes · all roles/));
+    expect(saveButton()).toHaveAttribute("title", "That is already their answer");
+    await userEvent.click(screen.getByRole("button", { name: "Renew" }));
+    expect(screen.getByText(/A fresh yes: the 36 months start again today/)).toBeInTheDocument();
+    await writeProof("Confirmed again on the call");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ choice: "all_roles" });
+  });
+
+  it("opens the proof under the answer it proves, never in a window of its own, and folds it again", async () => {
+    vi.mocked(poolApi.getPoolNotes).mockResolvedValue([
+      {
+        id: "n7",
+        kind: "whatsapp",
+        body: "Yes, keep me on file for any role.",
+        format: "markdown",
+        pinned: false,
+        projectId: null,
+        projectTitle: null,
+        authorUserId: "u1",
+        authorName: "Dana Aboud",
+        authorAvatarUrl: null,
+        createdAt: iso(-100),
+        editedAt: null,
+        editedByName: null,
+        editable: false,
+        lockedAsConsentProof: true,
+        consentProof: "all_roles",
+      },
+    ]);
+    const state = consentStateOf(
+      personWith(
+        [consent({ status: "given", answeredAt: iso(-100), validUntil: iso(400), channel: "message", evidenceNoteId: "n7" })],
+        { choice: "all_roles" },
+      ).privacy,
+    );
+    renderPopup({ state });
+
+    await userEvent.click(screen.getByRole("button", { name: "See proof" }));
+    const proof = await screen.findByRole("region", { name: "Proof of consent" });
+    expect(await within(proof).findByText("Yes, keep me on file for any role.")).toBeInTheDocument();
+    expect(within(proof).getByText("Recorded by Dana Aboud")).toBeInTheDocument();
+    expect(within(proof).getByText("Locked while the answer stands")).toBeInTheDocument();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Hide proof" }));
+    expect(screen.queryByRole("region", { name: "Proof of consent" })).not.toBeInTheDocument();
+  });
+
+  it("a yes to this role only ends their yes for all roles, and says so before Save", async () => {
+    const state = consentStateOf(
+      personWith([consent({ status: "given", answeredAt: iso(-100), validUntil: iso(400), channel: "phone" })], {
+        choice: "all_roles",
+      }).privacy,
+      "p1",
+    );
+    renderPopup({ state });
+    await userEvent.click(answer(/Yes · this role only/));
+    expect(screen.getByText(/Their yes for all roles ends\./)).toBeInTheDocument();
+    await writeProof("Only the CFO role from now on");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ choice: "this_role", projectIds: ["p1"] });
+  });
+
+  it("says consent is no longer tracked when the server answers so", async () => {
+    vi.mocked(poolApi.recordConsentChoice).mockRejectedValue(
+      new ApiRequestError({ code: "CONSENT_REQUESTS_OFF", detail: "", status: 409, correlationId: "c" }),
+    );
+    renderPopup();
+    await userEvent.click(answer(/Yes · all roles/));
+    await writeProof("Agreed");
+    await userEvent.click(saveButton());
+    expect(await screen.findByText(/This workspace no longer tracks consent/)).toBeInTheDocument();
+  });
+
+  it("explains a held objection in the shared words", async () => {
+    vi.mocked(poolApi.recordConsentChoice).mockRejectedValue(
+      new ApiRequestError({ code: "PERSON_OBJECTION_HELD", detail: "", status: 409, correlationId: "c" }),
+    );
+    renderPopup();
+    await userEvent.click(answer(/Yes · all roles/));
+    await writeProof("Agreed");
+    await userEvent.click(saveButton());
+    expect(await screen.findByText(/They objected to being contacted/)).toBeInTheDocument();
+  });
+
+  it("puts a note's field error under the composer", async () => {
+    vi.mocked(poolApi.recordConsentChoice).mockRejectedValue(
+      new ApiRequestError({
+        code: "VALIDATION_FAILED",
+        detail: "",
+        status: 400,
+        correlationId: "c",
+        fieldErrors: { "note.body": "Keep the note under 20,000 characters" },
+      }),
+    );
+    renderPopup();
+    await userEvent.click(answer(/Yes · all roles/));
+    await writeProof("Agreed");
+    await userEvent.click(saveButton());
+    expect(await screen.findByText("Check what is marked below.")).toBeInTheDocument();
+    expect(screen.getByText("Keep the note under 20,000 characters")).toBeInTheDocument();
+  });
+});
+
+describe("Ask by email", () => {
+  it("asks one person about the role chosen", async () => {
+    vi.mocked(poolApi.requestConsent).mockResolvedValue(personWith([]));
+    const person = askConsentPersonOf(personWith([]));
+    renderWith(
+      <AskConsentByEmailDialog
+        target={{ kind: "person", person, projectId: "p1" }}
+        firm={FIRM}
+        onClose={vi.fn()}
+        onSent={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Consent request preview")).toHaveTextContent(
+      "May we consider you for a Group CFO role?",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await waitFor(() => expect(poolApi.requestConsent).toHaveBeenCalledWith("person-1", "p1"));
+  });
+
+  it("names no role when future roles only is chosen", async () => {
+    vi.mocked(poolApi.requestConsent).mockResolvedValue(personWith([]));
+    const person = askConsentPersonOf(personWith([]));
+    renderWith(
+      <AskConsentByEmailDialog target={{ kind: "person", person }} firm={FIRM} onClose={vi.fn()} onSent={vi.fn()} />,
+    );
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "The role the email asks about" }), "");
+    expect(screen.getByLabelText("Consent request preview")).toHaveTextContent(
+      "We would keep your details on file for 36 months",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+    await waitFor(() => expect(poolApi.requestConsent).toHaveBeenCalledWith("person-1", null));
+  });
+
+  it("will not ask someone who already said no", () => {
+    const person = askConsentPersonOf(personWith([], { choice: "declined" }));
+    renderWith(
+      <AskConsentByEmailDialog target={{ kind: "person", person }} firm={FIRM} onClose={vi.fn()} onSent={vi.fn()} />,
+    );
     expect(screen.getByRole("button", { name: "Send request" })).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Noor Haddad can't be asked: declined: do not contact.");
   });
 
-  it("locks a purpose declined in the last 14 days, though its request has closed", () => {
-    const person = personWith([
-      consent({ purpose: "marketing", status: "declined", requestedAt: iso(-20), answeredAt: iso(-1), answeredVia: "page" }),
-    ]);
-    renderWith(<RequestConsentDialog target={{ kind: "person", person }} firm={FIRM} onClose={vi.fn()} onSent={vi.fn()} />);
-
-    expect(screen.getByRole("checkbox", { name: /Career and market updates/ })).toBeDisabled();
-    expect(screen.getByText(`Declined on ${day(iso(-1))}. You can ask again from ${day(iso(13))}`)).toBeInTheDocument();
-  });
-
-  it("says who a selection skipped and why", async () => {
+  it("asks a selection at once and lists who was skipped", async () => {
     vi.mocked(poolApi.requestConsents).mockResolvedValue({
       sent: 1,
-      skipped: [{ personId: "p-2", reason: "already_given" }],
+      skipped: [{ personId: "person-2", reason: "already_given" }],
     });
-    const user = userEvent.setup();
     renderWith(
-      <RequestConsentDialog
+      <AskConsentByEmailDialog
         target={{
           kind: "selection",
           people: [
-            { personId: "p-1", fullName: "Noor Haddad" },
-            { personId: "p-2", fullName: "Omar Farouk" },
+            { personId: "person-1", fullName: "Noor Haddad" },
+            { personId: "person-2", fullName: "Omar Khalil" },
           ],
         }}
         firm={FIRM}
@@ -267,119 +457,10 @@ describe("Ask for consent", () => {
         onSent={vi.fn()}
       />,
     );
-
-    await user.click(screen.getByRole("button", { name: "Ask 2 people" }));
-    expect(await screen.findByText("1 asked · 1 skipped")).toBeInTheDocument();
-    expect(within(screen.getByRole("list", { name: "Skipped" })).getByText("Already agreed")).toBeInTheDocument();
-    expect(poolApi.requestConsents).toHaveBeenCalledWith(["p-1", "p-2"], ["keep_on_file", "marketing"]);
+    await userEvent.click(screen.getByRole("button", { name: "Ask 2 people" }));
+    await waitFor(() => expect(poolApi.requestConsents).toHaveBeenCalledWith(["person-1", "person-2"]));
+    const skipped = within(await screen.findByRole("list", { name: "Skipped" }));
+    expect(skipped.getByText("Omar Khalil")).toBeInTheDocument();
+    expect(skipped.getByText("Already agreed to all roles")).toBeInTheDocument();
   });
 });
-
-describe("Record an answer", () => {
-  it("records a consent for each position ticked, with how it came, the hour and their words (#1474)", async () => {
-    const recorded = personWith([]);
-    vi.mocked(poolApi.recordConsent).mockResolvedValue(recorded);
-    const onRecorded = vi.fn();
-    const user = userEvent.setup();
-    const onPosition: PersonRecord = {
-      ...personWith([]),
-      positions: [
-        {
-          candidateId: "candidate-1",
-          projectId: "project-1",
-          positionTitle: "Chief Financial Officer",
-          status: "identified",
-          addedByUserId: "user-1",
-          addedByName: null,
-          addedAt: "2026-09-01T09:00:00Z",
-          source: "manual",
-          workable: true,
-        },
-      ],
-    };
-    renderWith(
-      <RecordConsentDialog
-        person={onPosition}
-        keepOnFileMonths={24}
-        noticeVersion="2026-09"
-        onClose={vi.fn()}
-        onRecorded={onRecorded}
-      />,
-    );
-
-    expect(screen.getByLabelText(/^Purpose/)).toHaveValue("mandate");
-    expect(screen.getByText(/Valid while each position is open, then 12 months/)).toBeInTheDocument();
-    expect(screen.getByText(/kept with your privacy notice 2026-09/)).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText(/^How they answered/), "meeting");
-    await user.click(screen.getByRole("radio", { name: "Their words" }));
-    expect(screen.getByRole("button", { name: "Record answer" })).toBeDisabled();
-    await user.type(screen.getByLabelText("What they said"), "Happy to be put forward.");
-    await user.click(screen.getByRole("button", { name: "Record answer" }));
-
-    await waitFor(() =>
-      expect(poolApi.recordConsent).toHaveBeenCalledWith("person-1", {
-        purpose: "mandate",
-        answer: "given",
-        answeredAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-        channel: "meeting",
-        projectId: undefined,
-        projectIds: ["project-1"],
-        evidence: { text: "Happy to be put forward." },
-      }),
-    );
-    expect(onRecorded).toHaveBeenCalledWith(recorded);
-  });
-
-  it("files the evidence once, and a retry after a refused record reuses it", async () => {
-    vi.mocked(documentsApi.uploadDocument).mockClear();
-    vi.mocked(poolApi.recordConsent).mockReset();
-    vi.mocked(documentsApi.uploadDocument).mockResolvedValue({
-      outcome: "created",
-      document: { id: "doc-1" } as Awaited<ReturnType<typeof documentsApi.uploadDocument>>["document"],
-    });
-    vi.mocked(poolApi.recordConsent).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(personWith([]));
-    const user = userEvent.setup();
-    renderWith(
-      <RecordConsentDialog person={personWith([])} keepOnFileMonths={24} noticeVersion={null} onClose={vi.fn()} onRecorded={vi.fn()} />,
-    );
-
-    await user.selectOptions(screen.getByLabelText(/^Purpose/), "keep_on_file");
-    await user.click(screen.getByRole("radio", { name: "A file" }));
-    await user.upload(screen.getByLabelText("Evidence file"), new File(["%PDF"], "consent.pdf", { type: "application/pdf" }));
-    await user.click(screen.getByRole("button", { name: "Record answer" }));
-    await waitFor(() => expect(poolApi.recordConsent).toHaveBeenCalledTimes(1));
-    await user.click(screen.getByRole("button", { name: "Record answer" }));
-    await waitFor(() => expect(poolApi.recordConsent).toHaveBeenCalledTimes(2));
-
-    expect(documentsApi.uploadDocument).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(poolApi.recordConsent).mock.calls[1][1]).toMatchObject({ evidence: { documentId: "doc-1" } });
-  });
-
-  it("records a decline to keep them on file, with nothing attached", async () => {
-    vi.mocked(poolApi.recordConsent).mockResolvedValue(personWith([]));
-    const user = userEvent.setup();
-    renderWith(
-      <RecordConsentDialog
-        person={personWith([])}
-        keepOnFileMonths={24}
-        noticeVersion={null}
-        onClose={vi.fn()}
-        onRecorded={vi.fn()}
-      />,
-    );
-
-    await user.selectOptions(screen.getByLabelText(/^Purpose/), "keep_on_file");
-    expect(screen.getByText(/Valid until/)).toBeInTheDocument();
-    await user.click(screen.getByRole("radio", { name: "Declined" }));
-    expect(screen.queryByText(/Valid until/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Record answer" }));
-
-    await waitFor(() =>
-      expect(poolApi.recordConsent).toHaveBeenCalledWith(
-        "person-1",
-        expect.objectContaining({ purpose: "keep_on_file", answer: "declined", channel: "phone", evidence: undefined }),
-      ),
-    );
-  });
-});
-

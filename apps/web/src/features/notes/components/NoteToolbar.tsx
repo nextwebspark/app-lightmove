@@ -24,6 +24,8 @@ const GLYPHS = {
   taskList: "m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8",
   quote: "M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1zM15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z",
   picture: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM21 15l-3.09-3.09a2 2 0 0 0-2.82 0L6 21",
+  attach:
+    "m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48",
   link: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
   expand: "M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7",
   collapse: "M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7",
@@ -32,7 +34,8 @@ const GLYPHS = {
 /**
  * The note editor's formatting row: marks, two heading sizes, three kinds of list, a quote, a link, a mention and
  * Expand, which reads Collapse in the larger view. Each button says whether it is on, and keeps the selection it acts on.
- * Where the editor takes pictures it adds Insert picture, and a selected picture's three sizes.
+ * Where the editor takes pictures it adds Insert picture, and a selected picture's three sizes; where its note is
+ * evidence, Insert picture and Attach file.
  */
 export function NoteToolbar({
   editor,
@@ -43,6 +46,7 @@ export function NoteToolbar({
   expanded,
   onExpand,
   onPicture,
+  onAttachFile,
 }: {
   editor: Editor | null;
   mentionsOffered: boolean;
@@ -53,6 +57,8 @@ export function NoteToolbar({
   onExpand: () => void;
   /** Set where the editor takes pictures. */
   onPicture?: () => void;
+  /** Set where the note is evidence. */
+  onAttachFile?: () => void;
 }) {
   const active = useEditorState({
     editor,
@@ -98,6 +104,7 @@ export function NoteToolbar({
       <ToolButton label="Quote" pressed={active?.quote} glyph={GLYPHS.quote} onClick={run((c) => c.toggleBlockquote())} />
       <ToolButton label="Link" shortcut="⌘K" pressed={active?.link} glyph={GLYPHS.link} onClick={onLink} />
       {onPicture && <ToolButton label="Insert picture" glyph={GLYPHS.picture} onClick={onPicture} />}
+      {onAttachFile && <ToolButton label="Attach file" glyph={GLYPHS.attach} onClick={onAttachFile} />}
       {onPicture && active?.pictureSize && (
         <>
           <Divider />

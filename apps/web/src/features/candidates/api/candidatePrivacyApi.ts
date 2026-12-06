@@ -31,6 +31,8 @@ export interface CandidatePrivacySettings {
   consentRequiredJurisdictions: PrivacyJurisdiction[];
   /** The firm's notice version in force (#1474); null before the first is published. */
   noticeVersion: string | null;
+  /** The firm tracks consent (V280), already on wherever `consentRequired` holds it; `privacyMode` follows it. */
+  trackConsent: boolean;
 }
 
 export type PrivacyJurisdiction = "uae" | "uae_difc" | "uae_adgm" | "eu" | "uk" | "ksa" | "qatar" | "other";
@@ -53,6 +55,8 @@ export interface CandidatePrivacySettingsChange {
   renewalDaysBefore: number;
   /** Left null keeps what is held. */
   jurisdiction: PrivacyJurisdiction | null;
+  /** The switch that replaced the mode (V280), winning over `privacyMode` when both are sent; left out keeps it. */
+  trackConsent?: boolean;
 }
 
 export function getCandidatePrivacy(signal?: AbortSignal): Promise<CandidatePrivacySettings> {
