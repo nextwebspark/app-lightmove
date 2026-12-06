@@ -6,6 +6,9 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 
-/** The Candidates selection to ask, and the purposes, as {@code ConsentPurpose} wire tokens. */
+/**
+ * The Candidates selection to ask about future roles (V280). An older screen names {@code purposes} as
+ * {@code ConsentPurpose} wire tokens, kept for one release.
+ */
 public record BulkConsentRequestRequest(@NotEmpty @Size(max = 500) List<@NotNull UUID> personIds,
-                                        @NotEmpty @Size(max = 3) List<@NotNull String> purposes) {}
+                                        @Size(max = 3) List<@NotNull String> purposes) {}

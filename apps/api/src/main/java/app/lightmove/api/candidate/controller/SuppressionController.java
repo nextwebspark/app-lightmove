@@ -3,6 +3,7 @@ package app.lightmove.api.candidate.controller;
 import app.lightmove.api.candidate.dto.AddSuppressionRequest;
 import app.lightmove.api.candidate.dto.SuppressionResponse;
 import app.lightmove.api.candidate.model.SuppressionAddition;
+import app.lightmove.api.candidate.service.SuppressionLift;
 import app.lightmove.api.candidate.service.SuppressionListService;
 import app.lightmove.api.core.config.DataProtectionSettings;
 import app.lightmove.api.core.security.model.AuthPrincipal;
@@ -34,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SuppressionController {
 
     private final SuppressionListService suppressions;
+    private final SuppressionLift lift;
 
     @GetMapping
     @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
@@ -58,6 +60,6 @@ public class SuppressionController {
     @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
     public void remove(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID suppressionId,
                        HttpServletRequest httpRequest) {
-        suppressions.remove(principal.userId(), principal.requireWorkspaceId(), suppressionId, httpRequest);
+        lift.remove(principal.userId(), principal.requireWorkspaceId(), suppressionId, httpRequest);
     }
 }

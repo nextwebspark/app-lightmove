@@ -9,6 +9,7 @@ import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
 import app.lightmove.api.core.email.render.EmailAction;
 import app.lightmove.api.core.email.render.EmailBlock;
+import app.lightmove.api.core.email.render.EmailChoices;
 import app.lightmove.api.core.email.render.EmailContent;
 import app.lightmove.api.core.email.render.EmailNote;
 import app.lightmove.api.core.email.render.EmailParagraph;
@@ -420,12 +421,42 @@ public class EmailTemplates {
     }
 
     /**
-     * A consent request (#1267) in the firm's name: who holds what and from where, then each purpose it asks about.
-     * The answers are given on the page, never in the email.
+     * A consent request (V280) in the firm's name: who holds what and from where, what each yes covers, then every
+     * answer as an equal button, broadest first and none pre-selected. A button opens the person's page with that answer
+     * shown; only the page's Confirm records it, since a mail scanner opens every link. {@code roleTitle} names the
+     * position asked about, null when only future roles are.
      */
     public EmailMessage buildConsentRequestEmail(String recipient, String recipientName, String firm, String replyTo,
-                                                 String sourcePhrase, List<String> asking, String pageLink,
-                                                 String noticeUrl, String linkUntil) {
+                                                 String sourcePhrase, String roleTitle, List<String> covers,
+                                                 List<EmailAction> answers, String noticeUrl, String linkUntil) {
+        List<EmailBlock> blocks = new ArrayList<>();
+        blocks.add(greetingOf(recipientName));
+        blocks.add(EmailParagraph.of("%s holds some of your professional details, which came from %s.",
+                plain(firm), plain(sourcePhrase)));
+        blocks.add(roleTitle == null
+                ? EmailParagraph.of("We'd like to keep you in mind for future roles, if you agree.")
+                : EmailParagraph.of("We're searching for %s and think your experience fits. We'd like to know whether "
+                        + "we may consider you.", plain(IndefiniteArticle.before(roleTitle))));
+        blocks.add(EmailParagraph.of("What a yes means:"));
+        covers.forEach(cover -> blocks.add(EmailParagraph.of("• %s", plain(cover))));
+        blocks.add(EmailParagraph.of("It's your choice, and a no is as easy as a yes: if you say no, we won't contact "
+                + "you again. You can change your mind at any time. If you don't answer, nothing changes."));
+        blocks.add(aiDisclosure());
+        blocks.add(new EmailChoices(answers));
+        blocks.add(consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo));
+        String subject = roleTitle == null ? "%s would like your permission".formatted(firm)
+                : "May we consider you for %s role?".formatted(IndefiniteArticle.before(roleTitle));
+        return renderer.renderPrivacyMail(recipient, subject, new EmailContent("Your permission", blocks), firm,
+                replyTo);
+    }
+
+    /**
+     * An older consent request per purpose (#1267), kept for one release while a client may still send purposes: who
+     * holds what and from where, then each purpose it asks about, answered on the page.
+     */
+    public EmailMessage buildPurposeConsentRequestEmail(String recipient, String recipientName, String firm,
+                                                        String replyTo, String sourcePhrase, List<String> asking,
+                                                        String pageLink, String noticeUrl, String linkUntil) {
         List<EmailBlock> blocks = new ArrayList<>();
         blocks.add(greetingOf(recipientName));
         blocks.add(EmailParagraph.of("%s holds some of your professional details, which came from %s.",
@@ -468,9 +499,13 @@ public class EmailTemplates {
                 firm, replyTo);
     }
 
-    /** A renewal in the firm's filled words (#1477), each paragraph escaped, inside a frame that is never theirs. */
+    /**
+     * A renewal in the firm's filled words (#1477), each paragraph escaped, inside a frame that is never theirs: its two
+     * answers (V280) are equal buttons, each opening the page with that answer shown.
+     */
     public EmailMessage buildConsentRenewalEmail(String recipient, String firm, String replyTo, String subject,
-                                                 String body, String pageLink, String noticeUrl, String linkUntil) {
+                                                 String body, List<EmailAction> answers, String noticeUrl,
+                                                 String linkUntil) {
         List<EmailBlock> blocks = new ArrayList<>();
         for (String paragraph : body.strip().split("\\R\\s*\\R")) {
             if (!paragraph.isBlank()) {
@@ -478,7 +513,7 @@ public class EmailTemplates {
             }
         }
         blocks.add(aiDisclosure());
-        blocks.add(new EmailAction("Choose your answer", pageLink));
+        blocks.add(new EmailChoices(answers));
         blocks.add(consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo));
         return renderer.renderPrivacyMail(recipient, subject, new EmailContent("Your permission", blocks), firm, replyTo);
     }

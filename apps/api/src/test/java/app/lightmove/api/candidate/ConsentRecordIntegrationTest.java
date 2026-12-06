@@ -147,7 +147,8 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
 
         String register = call(get("/api/v1/candidates/export/consent-register"), null).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(register).contains("How,Evidence,Notice version").contains("Email").contains("A document")
+        assertThat(register).contains("Recorded by,How,Evidence,Notice version").contains("Email")
+                .contains(",1 file,")
                 .doesNotContain("Consent note.pdf");
     }
 

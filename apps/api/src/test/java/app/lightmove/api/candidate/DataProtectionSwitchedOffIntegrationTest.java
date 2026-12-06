@@ -81,7 +81,10 @@ class DataProtectionSwitchedOffIntegrationTest extends FlowTestSupport {
                         {"personIds":["%s"],"purposes":["keep_on_file"]}""".formatted(someone)),
                 post("/api/v1/candidates/" + someone + "/consents/recorded").content("""
                         {"purpose":"keep_on_file","answer":"given","answeredOn":"2026-01-01"}"""),
+                put("/api/v1/candidates/" + someone + "/consent").content("""
+                        {"choice":"all_roles","note":{"kind":"call","body":"Said yes on the phone"}}"""),
                 get("/api/v1/projects/" + someone + "/share-consents"),
+                get("/api/v1/projects/" + someone + "/consents"),
                 post("/api/v1/projects/" + someone + "/candidates/" + someone + "/share-consent-request")
                         .content("{}"),
                 get("/api/v1/candidates/export/consent-register"),

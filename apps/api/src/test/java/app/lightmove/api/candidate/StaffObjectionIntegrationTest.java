@@ -1,6 +1,7 @@
 package app.lightmove.api.candidate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -173,6 +174,29 @@ class StaffObjectionIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an admin lifting the last objection entry holding them clears do not contact too")
+    void liftingTheLastEntryClearsDoNotContact() throws Exception {
+        mark(admin, true).andExpect(status().isOk());
+        List<String> entries = new ArrayList<>();
+        for (JsonNode entry : body(call(admin, get("/api/v1/workspace/suppressions"), null)
+                .andExpect(status().isOk()).andReturn())) {
+            entries.add(entry.get("id").asText());
+        }
+        assertThat(entries).as("their profile and their address").hasSize(2);
+
+        call(admin, delete("/api/v1/workspace/suppressions/" + entries.get(0)), null)
+                .andExpect(status().isNoContent());
+        assertThat(db.queryForObject("select do_not_contact from app_lm_person where id = ?::uuid", Boolean.class,
+                person)).as("the other entry still holds them").isTrue();
+
+        call(admin, delete("/api/v1/workspace/suppressions/" + entries.get(1)), null)
+                .andExpect(status().isNoContent());
+        assertThat(db.queryForObject("select do_not_contact_source from app_lm_person where id = ?::uuid",
+                String.class, person)).isNull();
+        assertThat(activityKinds()).contains("DO_NOT_CONTACT_CLEARED");
+    }
+
+    @Test
     @DisplayName("a suppression list this deployment cannot read refuses the mark, and nothing changes")
     void anUnreadableListRefusesTheMark() throws Exception {
         call(admin, post("/api/v1/workspace/suppressions"), """
@@ -202,6 +226,7 @@ class StaffObjectionIntegrationTest extends FlowTestSupport {
         assertThat(line.get(header.indexOf("Asked by"))).isEmpty();
         assertThat(line.get(header.indexOf("Answered on"))).isNotEmpty();
         assertThat(line.get(header.indexOf("Answered"))).isEqualTo("Recorded by the team: Sam Lee");
+        assertThat(line.get(header.indexOf("Recorded by"))).isEqualTo("Sam Lee");
     }
 
     private ResultActions mark(String caller, boolean doNotContact) throws Exception {

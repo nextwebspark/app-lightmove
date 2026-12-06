@@ -1,6 +1,5 @@
 package app.lightmove.api.retention.service;
 
-import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.model.ConsentClocks;
 import app.lightmove.api.candidate.service.CandidatePrivacySettingsService;
@@ -116,7 +115,7 @@ public class CandidateRetentionService {
      * them longer. Nobody is deleted on a clock; it only lists them here.
      */
     private boolean consentClocksRun(UUID workspaceId) {
-        return dataProtection && privacy.settingsOf(workspaceId).mode() == CandidatePrivacyMode.CONSENT;
+        return dataProtection && privacy.settingsOf(workspaceId).trackConsent();
     }
 
     /** The months of untouched time that lists a person; null is never. */

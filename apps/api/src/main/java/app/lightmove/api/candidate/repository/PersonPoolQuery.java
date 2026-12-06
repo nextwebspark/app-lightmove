@@ -1,6 +1,5 @@
 package app.lightmove.api.candidate.repository;
 
-import app.lightmove.api.candidate.constant.ConsentPurpose;
 import app.lightmove.api.candidate.constant.PoolConsentFilter;
 import app.lightmove.api.candidate.constant.PoolExperienceBand;
 import app.lightmove.api.candidate.constant.PoolRecencyBand;
@@ -66,11 +65,30 @@ public class PersonPoolQuery {
                                          WHERE lv.workspace_id = p.workspace_id)
                   AND cv.version IS DISTINCT FROM p.privacy_notice_version)""";
 
-    /** A consent given and not past its date, for any of the purposes named (#1478). */
-    private static final String CONSENT_IN_FORCE = """
+    /**
+     * Declined (V280), as {@code ConsentChoiceReading} reads a person: their objection alone. The other standings below
+     * each start from not this, then rank as the reading does.
+     */
+    private static final String CHOICE_DECLINED = "(p.do_not_contact_source IS NOT NULL)";
+    private static final String KEPT_ON_FILE = """
             EXISTS (SELECT 1 FROM app_lm_person_consent k
-                    WHERE k.person_id = p.id AND %s AND k.status = 'GIVEN'
+                    WHERE k.person_id = p.id AND k.purpose = 'KEEP_ON_FILE' AND k.status = 'GIVEN'
                       AND (k.valid_until IS NULL OR k.valid_until > now()))""";
+    private static final String FOR_NAMED_ROLES = """
+            EXISTS (SELECT 1 FROM app_lm_person_consent k
+                    WHERE k.person_id = p.id AND k.purpose = 'MANDATE' AND k.status = 'GIVEN'
+                      AND (k.valid_until IS NULL OR k.valid_until > now()))""";
+    private static final String REQUEST_OPEN = """
+            EXISTS (SELECT 1 FROM app_lm_person_consent k
+                    WHERE k.person_id = p.id AND k.purpose <> 'MARKETING' AND k.request_expires_at > now())""";
+    private static final String CHOICE_ALL_ROLES = "NOT " + CHOICE_DECLINED + " AND " + KEPT_ON_FILE;
+    private static final String CHOICE_NAMED_ROLES = "NOT " + CHOICE_DECLINED + " AND NOT " + KEPT_ON_FILE
+            + " AND " + FOR_NAMED_ROLES;
+    private static final String CHOICE_ASKED = "NOT " + CHOICE_DECLINED + " AND NOT " + KEPT_ON_FILE
+            + " AND NOT " + FOR_NAMED_ROLES + " AND " + REQUEST_OPEN;
+    private static final String CHOICE_NONE = "NOT " + CHOICE_DECLINED + " AND NOT " + KEPT_ON_FILE
+            + " AND NOT " + FOR_NAMED_ROLES + " AND NOT " + REQUEST_OPEN;
+
     private static final String CONSENT_REFUSED = """
             EXISTS (SELECT 1 FROM app_lm_person_consent k
                     WHERE k.person_id = p.id AND k.status IN ('DECLINED', 'WITHDRAWN'))""";
@@ -238,11 +256,7 @@ public class PersonPoolQuery {
             case YES -> "p.do_not_contact";
             case NO -> "NOT p.do_not_contact";
         }).toList());
-        // The filter's tokens are the purposes' own names, so a new purpose is a new token with nothing to edit here.
-        anyOf(clauses, criteria.consent().stream().map(consent -> consent == PoolConsentFilter.NONE
-                ? "NOT " + CONSENT_IN_FORCE.formatted("k.purpose = k.purpose")
-                : CONSENT_IN_FORCE.formatted("k.purpose = '" + ConsentPurpose.valueOf(consent.name()).name() + "'"))
-                .toList());
+        anyOf(clauses, criteria.consent().stream().map(PersonPoolQuery::consentClause).toList());
         if (withView && criteria.view() != PoolView.ALL) {
             clauses.add(switch (criteria.view()) {
                 case MINE -> OWNED_BY_CALLER;
@@ -257,6 +271,17 @@ public class PersonPoolQuery {
             });
         }
         return String.join(" AND ", clauses);
+    }
+
+    private static String consentClause(PoolConsentFilter consent) {
+        String clause = switch (consent) {
+            case ALL_ROLES, KEEP_ON_FILE, MARKETING -> CHOICE_ALL_ROLES;
+            case NAMED_ROLES, MANDATE, SHARE_WITH_CLIENT -> CHOICE_NAMED_ROLES;
+            case ASKED -> CHOICE_ASKED;
+            case DECLINED -> CHOICE_DECLINED;
+            case NONE -> CHOICE_NONE;
+        };
+        return "(" + clause + ")";
     }
 
     /** One mapping on one of the named positions (any, when none is) at any of the statuses or stages asked for. */

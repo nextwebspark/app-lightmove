@@ -103,13 +103,13 @@ class ConsentStandingTest {
         return new PersonConsent(UUID.randomUUID(), UUID.randomUUID(), purpose,
                 purpose == ConsentPurpose.MANDATE ? UUID.randomUUID() : null, status, null, null, null, null,
                 Instant.parse("2026-09-18T12:00:00Z"), ConsentAnsweredVia.BY_HAND, validUntil, false, null, null, null,
-                null, false, null, null, null, null, null);
+                null, false, null, null, null, null, null, null, null);
     }
 
     private static PersonConsent requested(ConsentStatus status, Instant requestedAt) {
         return new PersonConsent(UUID.randomUUID(), UUID.randomUUID(), ConsentPurpose.KEEP_ON_FILE, null, status,
                 requestedAt, null, null, null, null, null, null, false, null, null, null, null, false, null, null, null,
-                null, null);
+                null, null, null, null);
     }
 
     private static Instant months(Instant from, int months) {
