@@ -101,17 +101,20 @@ public class StandardReportTemplate {
             return docx;
         }
         for (String part : docx.templatedParts()) {
-            docx.xml(part).ifPresent(document -> {
-                for (Element text : DocxXml.descendants(document.getDocumentElement(), DocxXml.W, "t")) {
-                    Matcher run = RUN.matcher(text.getTextContent());
-                    if (run.matches() && edited.containsKey(run.group(3))) {
-                        text.setTextContent(run.group(1) + run.group(2) + edited.get(run.group(3)) + run.group(4)
-                                + run.group(5));
-                        text.setAttributeNS(DocxXml.XML_NS, "xml:space", "preserve");
-                    }
+            Document document = docx.xml(part).orElseThrow();
+            boolean changed = false;
+            for (Element text : DocxXml.descendants(document.getDocumentElement(), DocxXml.W, "t")) {
+                Matcher run = RUN.matcher(text.getTextContent());
+                if (run.matches() && edited.containsKey(run.group(3))) {
+                    text.setTextContent(run.group(1) + run.group(2) + edited.get(run.group(3)) + run.group(4)
+                            + run.group(5));
+                    text.setAttributeNS(DocxXml.XML_NS, "xml:space", "preserve");
+                    changed = true;
                 }
+            }
+            if (changed) {
                 docx.putXml(part, document);
-            });
+            }
         }
         return docx;
     }

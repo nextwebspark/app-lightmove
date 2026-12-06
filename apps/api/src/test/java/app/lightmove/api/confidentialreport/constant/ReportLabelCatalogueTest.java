@@ -36,19 +36,16 @@ class ReportLabelCatalogueTest {
     }
 
     @Test
-    @DisplayName("each detail row has its label")
-    void everyDetailRowHasALabel() {
-        assertThat(Arrays.stream(DraftFieldKey.values()).filter(ReportLabelCatalogueTest::isDetailRow)
-                .map(ReportLabel::detailOf)).doesNotHaveDuplicates().hasSize(8);
+    @DisplayName("no two labels of the Standard template share their words, so an edit to one never rewords another")
+    void templateLabelsAreDistinct() {
+        assertThat(Arrays.stream(ReportLabel.values()).filter(ReportLabel::inStandardTemplate)
+                .map(ReportLabel::shippedText)).doesNotHaveDuplicates();
     }
 
-    private static boolean isDetailRow(DraftFieldKey field) {
-        try {
-            ReportLabel.detailOf(field);
-            return true;
-        } catch (IllegalArgumentException notARow) {
-            return false;
-        }
+    @Test
+    @DisplayName("every label fits its own limit as it ships")
+    void everyLabelFitsItsLimit() {
+        assertThat(ReportLabel.values()).allMatch(label -> label.shippedText().length() <= label.maxLength());
     }
 
     private static String catalogueOf(ReportLabel[] labels) {
@@ -59,9 +56,10 @@ class ReportLabelCatalogueTest {
                               "page": %s,
                               "area": %s,
                               "kind": "report",
+                              "maxLength": %d,
                               "text": %s
                             }""".formatted(quoted(label.key()), quoted(ReportLabel.PAGE), quoted(label.area()),
-                        quoted(label.shippedText())).indent(4).stripTrailing())
+                        label.maxLength(), quoted(label.shippedText())).indent(4).stripTrailing())
                 .collect(Collectors.joining(",\n"));
         return "{\n  \"entries\": [\n" + entries + "\n  ],\n  \"neverOnScreen\": []\n}\n";
     }

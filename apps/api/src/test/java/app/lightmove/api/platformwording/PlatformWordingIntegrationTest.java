@@ -150,6 +150,10 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
         expectRefused(400, "VALIDATION_FAILED",
                 putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} archived. See https://evil.example\"", "")));
         expectRefused(400, "VALIDATION_FAILED",
+                putJson(admin, draftOf(DETAILS_HEADING), DRAFT.formatted("\"Profile\\uFFFE\"", "")));
+        expectRefused(400, "VALIDATION_FAILED",
+                putJson(admin, draftOf(DETAILS_HEADING), DRAFT.formatted("\"" + "Profile ".repeat(11) + "\"", "")));
+        expectRefused(400, "VALIDATION_FAILED",
                 putJson(admin, draftOf(CLIENTS), DRAFT.formatted("\"" + "No {units} yet. ".repeat(8) + "\"", "")));
         expectRefused(400, "VALIDATION_FAILED",
                 putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} archived. It stays in Reports.\"", "")));

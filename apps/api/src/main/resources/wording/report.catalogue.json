@@ -5,6 +5,7 @@
       "page": "Confidential reports",
       "area": "Cover",
       "kind": "report",
+      "maxLength": 80,
       "text": "Confidential report"
     },
     {
@@ -12,6 +13,7 @@
       "page": "Confidential reports",
       "area": "Cover",
       "kind": "report",
+      "maxLength": 80,
       "text": "Candidate for {positionTitle}"
     },
     {
@@ -19,6 +21,7 @@
       "page": "Confidential reports",
       "area": "Candidate details",
       "kind": "report",
+      "maxLength": 80,
       "text": "Candidate details"
     },
     {
@@ -26,6 +29,7 @@
       "page": "Confidential reports",
       "area": "Candidate details",
       "kind": "report",
+      "maxLength": 40,
       "text": "Current role"
     },
     {
@@ -33,6 +37,7 @@
       "page": "Confidential reports",
       "area": "Candidate details",
       "kind": "report",
+      "maxLength": 40,
       "text": "Location"
     },
     {
@@ -40,6 +45,7 @@
       "page": "Confidential reports",
       "area": "Candidate details",
       "kind": "report",
+      "maxLength": 40,
       "text": "Nationality"
     },
     {
@@ -47,6 +53,7 @@
       "page": "Confidential reports",
       "area": "Candidate details",
       "kind": "report",
+      "maxLength": 40,
       "text": "Languages"
     },
     {
@@ -54,6 +61,7 @@
       "page": "Confidential reports",
       "area": "Candidate details",
       "kind": "report",
+      "maxLength": 40,
       "text": "Contact"
     },
     {
@@ -61,6 +69,7 @@
       "page": "Confidential reports",
       "area": "Candidate details",
       "kind": "report",
+      "maxLength": 40,
       "text": "Notice period"
     },
     {
@@ -68,6 +77,7 @@
       "page": "Confidential reports",
       "area": "Candidate details",
       "kind": "report",
+      "maxLength": 40,
       "text": "Available from"
     },
     {
@@ -75,13 +85,15 @@
       "page": "Confidential reports",
       "area": "Candidate details",
       "kind": "report",
+      "maxLength": 40,
       "text": "Mobility"
     },
     {
-      "key": "reports.details.notDisclosed",
+      "key": "reports.uploaded.notDisclosed",
       "page": "Confidential reports",
-      "area": "Candidate details",
+      "area": "Uploaded templates",
       "kind": "report",
+      "maxLength": 40,
       "text": "Not disclosed"
     },
     {
@@ -89,6 +101,7 @@
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 80,
       "text": "Package"
     },
     {
@@ -96,6 +109,7 @@
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 40,
       "text": "Current"
     },
     {
@@ -103,6 +117,7 @@
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 40,
       "text": "Expected"
     },
     {
@@ -110,13 +125,23 @@
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 40,
       "text": "Total"
+    },
+    {
+      "key": "reports.package.totalPackage",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "maxLength": 40,
+      "text": "total package"
     },
     {
       "key": "reports.package.annualInCurrency",
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 40,
       "text": "{currency}, annual"
     },
     {
@@ -124,6 +149,7 @@
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 40,
       "text": "annual"
     },
     {
@@ -131,6 +157,7 @@
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 40,
       "text": "Base"
     },
     {
@@ -138,6 +165,7 @@
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 40,
       "text": "Bonus"
     },
     {
@@ -145,6 +173,7 @@
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 40,
       "text": "Allowances"
     },
     {
@@ -152,6 +181,7 @@
       "page": "Confidential reports",
       "area": "Package",
       "kind": "report",
+      "maxLength": 40,
       "text": "LTIP"
     },
     {
@@ -159,6 +189,7 @@
       "page": "Confidential reports",
       "area": "Career",
       "kind": "report",
+      "maxLength": 80,
       "text": "Career summary"
     },
     {
@@ -166,6 +197,7 @@
       "page": "Confidential reports",
       "area": "Education",
       "kind": "report",
+      "maxLength": 80,
       "text": "Education and training"
     },
     {
@@ -173,6 +205,7 @@
       "page": "Confidential reports",
       "area": "Education",
       "kind": "report",
+      "maxLength": 80,
       "text": "Training and certificates"
     },
     {
@@ -180,6 +213,7 @@
       "page": "Confidential reports",
       "area": "Evaluation",
       "kind": "report",
+      "maxLength": 80,
       "text": "Evaluation"
     },
     {
@@ -187,6 +221,7 @@
       "page": "Confidential reports",
       "area": "Evaluation",
       "kind": "report",
+      "maxLength": 80,
       "text": "Summary"
     },
     {
@@ -194,6 +229,7 @@
       "page": "Confidential reports",
       "area": "Evaluation",
       "kind": "report",
+      "maxLength": 80,
       "text": "What the candidate brings"
     },
     {
@@ -201,6 +237,7 @@
       "page": "Confidential reports",
       "area": "Evaluation",
       "kind": "report",
+      "maxLength": 80,
       "text": "Personality and working style"
     },
     {
@@ -208,6 +245,7 @@
       "page": "Confidential reports",
       "area": "Evaluation",
       "kind": "report",
+      "maxLength": 80,
       "text": "Motivation"
     },
     {
@@ -215,6 +253,7 @@
       "page": "Confidential reports",
       "area": "Competencies",
       "kind": "report",
+      "maxLength": 80,
       "text": "Competency assessment"
     },
     {
@@ -222,6 +261,7 @@
       "page": "Confidential reports",
       "area": "Competencies",
       "kind": "report",
+      "maxLength": 300,
       "text": "Scored out of 10 against the competencies in the position's brief, weighted as agreed for this appointment."
     },
     {
@@ -229,6 +269,7 @@
       "page": "Confidential reports",
       "area": "Competencies",
       "kind": "report",
+      "maxLength": 40,
       "text": "Overall score"
     },
     {
@@ -236,6 +277,7 @@
       "page": "Confidential reports",
       "area": "Competencies",
       "kind": "report",
+      "maxLength": 80,
       "text": "{share}% of the overall score"
     },
     {
@@ -243,6 +285,7 @@
       "page": "Confidential reports",
       "area": "Consultant",
       "kind": "report",
+      "maxLength": 80,
       "text": "Consultant contact"
     },
     {
@@ -250,6 +293,7 @@
       "page": "Confidential reports",
       "area": "Header and footer",
       "kind": "report",
+      "maxLength": 40,
       "text": "Confidential"
     },
     {
@@ -257,6 +301,7 @@
       "page": "Confidential reports",
       "area": "Header and footer",
       "kind": "report",
+      "maxLength": 80,
       "text": "{candidateName} · {positionTitle} · Confidential"
     },
     {
@@ -264,6 +309,7 @@
       "page": "Confidential reports",
       "area": "Header and footer",
       "kind": "report",
+      "maxLength": 40,
       "text": "Date"
     },
     {
@@ -271,6 +317,7 @@
       "page": "Confidential reports",
       "area": "Header and footer",
       "kind": "report",
+      "maxLength": 40,
       "text": "Prepared by"
     },
     {
@@ -278,6 +325,7 @@
       "page": "Confidential reports",
       "area": "Header and footer",
       "kind": "report",
+      "maxLength": 300,
       "text": "Confidential. Prepared for {clientName} for the {positionTitle} appointment only. It holds personal data: do not forward or copy it, or keep it once the appointment is made."
     },
     {
@@ -285,6 +333,7 @@
       "page": "Confidential reports",
       "area": "Header and footer",
       "kind": "report",
+      "maxLength": 300,
       "text": "Confidential. Prepared for the {positionTitle} appointment only. It holds personal data: do not forward or copy it, or keep it once the appointment is made."
     }
   ],

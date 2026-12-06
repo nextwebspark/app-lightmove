@@ -174,15 +174,16 @@ class StandardReportRendererTest {
     }
 
     @Test
-    @DisplayName("every label the Standard template draws is a whole run of it, so an edit to one always lands")
+    @DisplayName("every label the Standard template draws is a whole run of it, every copy reworded by one edit")
     void everyTemplateLabelIsARunOfTheTemplate() {
-        ReportLabels marked = label -> "[" + label.key() + "] " + label.shippedText();
+        ReportLabels marked = label -> "[" + label.ordinal() + "]";
 
         String text = allText(new StandardReportTemplate(marked).startingPoint(ReportAccent.DEFAULT));
 
         for (ReportLabel label : ReportLabel.values()) {
             if (label.inStandardTemplate()) {
-                assertThat(text).as(label.key()).contains("[" + label.key() + "] ");
+                assertThat(text).as(label.key()).contains("[" + label.ordinal() + "]")
+                        .doesNotContain(StandardReportTemplate.runOf(label.shippedText()));
             }
         }
     }

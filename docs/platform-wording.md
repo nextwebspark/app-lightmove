@@ -17,7 +17,7 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
 - **One label, `live`, names the release that serves.** Publish moves it to the new release; Roll back moves it to an
   earlier one (and Put live back to a later one), with a reason. Release 1 is the shipped wording.
 - **What an edit must keep** (`WordingTextRules`): exactly the shipped text's `{placeholders}` and no stray brace;
-  plain text, no `<`, `>` or invisible character; no link, web or email address the shipped text does not already
+  plain text, no `<`, `>`, invisible character or one a Word file cannot hold; no link, web or email address the shipped text does not already
   carry (an email carries these words, so a link would be one we sent; any letters-dot-letters run counts, not a list
   of domain endings); none of the never-on-screen words (`docs/glossary.md`) the shipped text does not already
   carry; within the text's limit (its kind's, or the catalogue's).
@@ -82,20 +82,23 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
 
 - **`ReportLabel` holds every label and line of a confidential report a super admin may reword**: the Standard
   template's headings, page header and footer, a candidate's detail rows, the package's lines, the competencies' intro
-  and share, the notice (one text with a client, one without) and "Not disclosed". Keys are `reports.<area>.<label>`
-  on page Confidential reports; `report.catalogue.json` is written from it and `ReportLabelCatalogueTest` fails while
-  it is stale (`UPDATE_WORDING_CATALOGUE=1` rewrites it).
+  and share, the notice (one text with a client, one without) and an uploaded template's "Not disclosed". Keys are
+  `reports.<area>.<label>` on page Confidential reports, each with its own limit (40 characters for a row or a cell,
+  80 for a heading, 300 for a sentence), since a long label breaks every report's layout; `report.catalogue.json` is
+  written from it and `ReportLabelCatalogueTest` fails while it is stale (`UPDATE_WORDING_CATALOGUE=1` rewrites it).
 - **A label the Standard template holds is reworded where the template is drawn** (`StandardReportTemplate`'s
   `branded` and the starting point an admin downloads): a text run whose words, past its section tags, are the shipped
   label is replaced and its tags kept (`{positionTitle}` is `{{position.title}}`). Nothing edited, the template is the
-  shipped file byte for byte, and a test holds every such label to be a whole run of it. A tagged upload is checked
-  against the shipped tags (`shipped()`).
+  shipped file byte for byte, and a test holds every such label to be a whole run of it, every copy reworded. A tagged
+  upload is checked against the shipped tags (`shipped()`). A starting point downloaded before an edit keeps the
+  headings it was downloaded with.
 - **The rest are filled in through `ReportLabels`** as a report is drawn (`ServedReportLabels` in the app,
-  `ReportLabels.shipped()` in a unit test); the detail rows reach an uploaded template too. A detail is found by its
-  field, never by its label, so a reworded label never loses its value.
-- **Stays in code**: the credit line ("Prepared with Uncava"), "Page n of m", "total package" beside its figure, the
-  workspace's words ("Business unit" / "Client", `ReportWording`) and the file's properties. An uploaded template's own
-  words are the workspace's and are never reworded.
+  `ReportLabels.shipped()` in a unit test): into the Standard template and an upload tagged as it is (detail rows,
+  package lines, the competencies' intro and share, the notice), and "Not disclosed" into an uploaded template's
+  sensitive fields. A detail is found by its field, never by its label, so a reworded label never loses its value.
+- **Stays in code**: the credit line ("Prepared with Uncava"), "Page n of m", the workspace's words ("Business unit" /
+  "Client", `ReportWording`) and the file's properties. An uploaded template's own words, headings included, are the
+  workspace's and are never reworded.
 
 ## Routes
 

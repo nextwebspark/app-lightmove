@@ -28,7 +28,8 @@ public class WordingTextRules {
     private static final Pattern MARKUP = Pattern.compile("[<>]");
     // Any letters-dot-letters run or address, not a list of domain endings: a list is passed by the one it misses.
     private static final Pattern LINK_LIKE = Pattern.compile("(?i)(?:https?:|www\\.|mailto:|\\S\\.\\p{L}{2,}|\\w@\\w)");
-    private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cc}\\p{Cf}&&[^\\n]]");
+    // A lone surrogate, U+FFFE and U+FFFF too: a Word report cannot hold them, and the file would not open.
+    private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}\\x{FFFE}\\x{FFFF}&&[^\\n]]");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     private final WordingCatalogue catalogue;
