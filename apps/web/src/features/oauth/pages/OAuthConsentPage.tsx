@@ -26,6 +26,7 @@ import {
   type ClientRequest,
   type ConsentOutcome,
 } from "../lib/consentRequest";
+import { connectAppWording } from "../wording";
 
 type AuthorizeRequest = Extract<ClientRequest, { kind: "request" }>;
 
@@ -234,8 +235,7 @@ function ConsentAsk({
       </div>
 
       <div className="mt-3.5 rounded-lg border border-u-border bg-u-raised px-3 py-2.5 font-mono text-[11.5px] leading-[1.55] text-u-text3">
-        Read-only: it can't add, change or delete anything. It reaches only the positions you can open today, and loses
-        them when you do. Disconnect it any time in Settings → Connected AI apps.
+        {connectAppWording.text("oAuthConsentPage.readOnlyItCantAdd")}
       </div>
 
       <div className="mt-5 flex gap-2">
@@ -258,7 +258,9 @@ function ConsentAsk({
         </Button>
       </div>
       <p className="mt-3 text-center font-mono text-[11.5px] text-u-text3">
-        Either way you go back to {context.redirectHost}.
+        {connectAppWording.text("oAuthConsentPage.eitherWayYouGoBack", {
+          redirectHost: context.redirectHost,
+        })}
       </p>
     </>
   );

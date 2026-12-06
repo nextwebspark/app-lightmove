@@ -4,6 +4,7 @@ import { OrganisationForm } from "../../workspace/components/OrganisationForm";
 import { useAuth } from "../AuthProvider";
 import { SIGNUP_STEPS, Stepper } from "../components/Stepper";
 import * as authApi from "../api/authApi";
+import { signInWording } from "../wording";
 
 /**
  * Signup step 3, the last: creating your workspace. Membership of an existing one is invitation-only, so there is
@@ -26,7 +27,9 @@ export function WorkspaceStepPage() {
       <Card className="w-[480px] max-w-[94vw] [animation-delay:80ms]">
         <OrganisationForm
           editing={existing}
-          subtitle={`Step 3 of 3 · ${existing ? "update your workspace" : "this becomes your workspace"}`}
+          subtitle={existing
+            ? signInWording.text("workspaceStepPage.stepOfUpdateYourWorkspace")
+            : signInWording.text("workspaceStepPage.stepOfThisBecomesYour")}
           submit={existing ? authApi.updateWorkspace : authApi.createWorkspace}
           onDone={async () => {
             await reload();

@@ -10,6 +10,7 @@ import { ResearcherPerformanceCard } from "../components/ResearcherPerformanceCa
 import { Figure, ReportSection } from "../components/ReportSection";
 import { formatShortDate, percent } from "../lib/figures";
 import { type Projection, type ProjectionBasis, projectCoverage, type WeeklyPace, weeklyPace } from "../lib/projection";
+import { reportsWording } from "../wording";
 
 type MomentumView = "weeks" | "days";
 
@@ -65,7 +66,9 @@ export function ProgressSection({
           label="Companies mapped"
           value={covered}
           unit={`/${progress.targetCompanies}`}
-          sub={`${percent(covered, progress.targetCompanies)}% of the scoped universe`}
+          sub={reportsWording.text("progressSection.ofTheScopedUniverse", {
+            percent: percent(covered, progress.targetCompanies),
+          })}
         />
         <KpiTile label="Executives identified" value={pace.total} sub={weeks === 1 ? "in the first week" : `across ${weeks} weeks`} />
         <KpiTile
@@ -95,10 +98,7 @@ export function ProgressSection({
         note={
           firstWeek ? (
             complete ? (
-              <>
-                Every company of the scoped universe already has an executive mapped, inside the kickoff week — there is
-                nothing to project.
-              </>
+              <>{reportsWording.text("progressSection.everyCompanyAlreadyHasAnExecutive")}</>
             ) : (
               <>
                 The line runs from kickoff to today. A pace needs two weeks to measure, so the completion date is{" "}

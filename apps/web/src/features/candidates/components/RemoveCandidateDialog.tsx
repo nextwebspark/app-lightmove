@@ -64,7 +64,7 @@ function RemoveCandidateConfirmation({
       </p>
       <p className="mt-2.5 text-[13px]/[1.6] text-u-text3">
         {candidatesWording.text("removeCandidateDialog.ifTheyAreSimplyNot", {
-          outOfScopeLabel: outOfScopeLabel,
+          outOfScopeLabel,
         })}
       </p>
       {offersCompany && (

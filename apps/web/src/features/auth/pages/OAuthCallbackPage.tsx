@@ -8,6 +8,7 @@ import { type OAuthOutcome, reportOAuthOutcome, takeHandshakeId } from "../oauth
 import { TWO_FACTOR_SIGN_IN_PATH } from "./TwoFactorChallengePage";
 import { PROVIDER_TERMS_PATH } from "../authPaths";
 import { landingAfterSignIn, takeReturnTo } from "../returnTo";
+import { signInWording } from "../wording";
 
 /**
  * The provider's return page. In a popup it only reports the outcome and closes (the opener makes the session); in a
@@ -91,7 +92,9 @@ export function OAuthCallbackPage() {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4 sm:p-6">
       <Logo />
       <p className="font-mono text-xs text-u-text3">
-        {isBridgingPopup ? "You can close this window." : "Signing you in…"}
+        {isBridgingPopup
+          ? signInWording.text("oAuthCallbackPage.youCanCloseThisWindow")
+          : signInWording.text("oAuthCallbackPage.signingYouIn")}
       </p>
     </div>
   );
