@@ -369,7 +369,7 @@ export function PeopleFilterSidebar({
           <Stack>
             <Label>Years in current role</Label>
             {filter.recentlyChangedJobs ? (
-              <Hint>Not with “Changed jobs in the last 3 months” — ContactOut takes one or the other.</Hint>
+              <Hint>{strategyWording.text("peopleFilterSidebar.notWithChangedJobsIn")}</Hint>
             ) : (
               <CheckRows
                 options={facets?.yearsInCurrentRole}

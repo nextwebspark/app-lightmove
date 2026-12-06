@@ -36,7 +36,7 @@ export const workspaceWording = defineWording(
     "inviteTeamForm.peopleWereAlreadyAMemberToast": {
       kind: "toast",
       area: "Invite team form",
-      text: "{skipped} people were already a member, so not invited again",
+      text: "{count} people were already a member, so not invited again",
     },
     "inviteTeamForm.whoeverCreatesAPositionLeads": {
       kind: "description",

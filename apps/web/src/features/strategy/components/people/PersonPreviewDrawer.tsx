@@ -251,9 +251,7 @@ function ContactSection({ projectId, person, fold }: { projectId: string; person
 
   let body: ReactNode;
   if (candidateId === null) {
-    body = <p className="text-[13px]/[1.6] text-u-text2">
-      {availability ?? ""} Add them to the mandate to find it.
-    </p>;
+    body = <p className="text-[13px]/[1.6] text-u-text2">{availability} Add them to the mandate to find it.</p>;
   } else if (candidate.data) {
     body = (
       <ContactPanel
@@ -268,9 +266,7 @@ function ContactSection({ projectId, person, fold }: { projectId: string; person
   } else {
     body = (
       <p className="font-mono text-[12px] text-u-text3">
-        {candidate.isError
-          ? strategyWording.text("personPreviewDrawer.theirContactsCouldNotBe")
-          : "Loading contacts…"}
+        {candidate.isError ? strategyWording.text("personPreviewDrawer.theirContactsCouldNotBe") : "Loading contacts…"}
       </p>
     );
   }

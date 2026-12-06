@@ -341,12 +341,12 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
         added.status === status
           ? strategyWording.text("strategyPage.addedToToast", {
             companyName: company.companyName,
-            label: stageByStatus(status).label,
+            stage: stageByStatus(status).label,
           })
           : isStageOffered(added.status)
             ? strategyWording.text("strategyPage.isAlreadyInThisMandateToast", {
               companyName: company.companyName,
-              label: stageByStatus(added.status).label,
+              stage: stageByStatus(added.status).label,
             })
             : strategyWording.text("strategyPage.companyAlreadyInThisMandateToast", {
               companyName: company.companyName,
@@ -373,9 +373,7 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
       // Every one skipped is a company the mandate already holds, and it keeps the stage it is at —
       // so saying so is the difference between "nothing happened" and "they were already there".
       toast(
-        (result.added === 1
-          ? `${result.added} company moved to ${stageByStatus(status).label}`
-          : `${result.added} companies moved to ${stageByStatus(status).label}`) +
+        `${result.added} ${result.added === 1 ? "company" : "companies"} moved to ${stageByStatus(status).label}` +
           (result.skipped > 0 ? `, ${result.skipped} already in this mandate` : ""),
       );
     },

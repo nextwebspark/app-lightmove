@@ -146,7 +146,7 @@ export function InviteTeamForm({
         toast(
           skipped === 1
             ? workspaceWording.text("inviteTeamForm.onePersonWasAlreadyAMemberToast")
-            : workspaceWording.text("inviteTeamForm.peopleWereAlreadyAMemberToast", { skipped }),
+            : workspaceWording.text("inviteTeamForm.peopleWereAlreadyAMemberToast", { count: skipped }),
         );
       }
       if (notDelivered.length > 0) {

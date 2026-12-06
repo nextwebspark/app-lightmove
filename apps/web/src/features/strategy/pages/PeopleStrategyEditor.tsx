@@ -244,9 +244,7 @@ export function PeopleStrategyEditor({
       // Mirrors the Companies bar: an employer the mandate already holds keeps its stage, and saying
       // so is the difference between "moved" and "joined it where it was".
       toast(
-        (result.added === 1
-          ? `${result.added} person added to ${stageByStatus(status).label}`
-          : `${result.added} people added to ${stageByStatus(status).label}`) +
+        `${result.added} ${result.added === 1 ? "person" : "people"} added to ${stageByStatus(status).label}` +
           (result.elsewhere > 0 ? `, ${result.elsewhere} at a company already at another stage` : "") +
           (result.skipped > 0 ? `, ${result.skipped} already in this mandate` : "") +
           (result.unavailable > 0 ? `, ${result.unavailable} need a fresh search` : ""),

@@ -106,7 +106,7 @@ export const unitsWording = defineWording(
       text: "Couldn't reach the company database. Try again.",
     },
     "companyPicker.noCompanyFoundFor": {
-      kind: "description",
+      kind: "empty-state",
       area: "Company picker",
       text: "No company found for “{query}”.",
     },

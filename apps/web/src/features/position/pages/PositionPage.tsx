@@ -1022,9 +1022,7 @@ function readProblemOf(
   }
   if (rejected.length > 0) {
     const list = sentenceOf(rejected.map((section) => SECTION_NAMES[section]), false);
-    return changedAnything
-      ? `Couldn't read ${list} from ${fileName}. The rest was filled.`
-      : `Couldn't read ${list} from ${fileName}. The rest was read, with nothing new in it.`;
+    return `Couldn't read ${list} from ${fileName}. ${changedAnything ? "The rest was filled." : "The rest was read, with nothing new in it."}`;
   }
   if (changedAnything) return null;
 

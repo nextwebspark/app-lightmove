@@ -164,7 +164,7 @@ export const positionsWording = defineWording(
       text: "The target is {daysRemaining} days away and {coveragePercent}% of the universe is mapped.",
     },
     "projectDrawer.activityCouldNotBeLoaded": {
-      kind: "description",
+      kind: "error",
       area: "Project drawer",
       text: "Activity could not be loaded.",
     },
@@ -319,7 +319,7 @@ export const positionsWording = defineWording(
     "positionArchive.openTasksLeave": {
       kind: "dialog",
       area: "Position archive",
-      text: "{tasks} open tasks leave My tasks and notifications until it is restored.",
+      text: "{count} open tasks leave My tasks and notifications until it is restored.",
     },
     "projectDrawer.noRecentActivity": { kind: "empty-state", area: "Project drawer", text: "No recent activity" },
     "addTeamMemberModal.addedAsLeadToast": {

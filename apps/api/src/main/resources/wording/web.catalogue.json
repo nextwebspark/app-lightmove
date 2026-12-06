@@ -4954,7 +4954,7 @@
       "page": "Positions",
       "area": "Position archive",
       "kind": "dialog",
-      "text": "{tasks} open tasks leave My tasks and notifications until it is restored."
+      "text": "{count} open tasks leave My tasks and notifications until it is restored."
     },
     {
       "key": "positions.positionArchive.restoredToast",
@@ -4967,7 +4967,7 @@
       "key": "positions.projectDrawer.activityCouldNotBeLoaded",
       "page": "Positions",
       "area": "Project drawer",
-      "kind": "description",
+      "kind": "error",
       "text": "Activity could not be loaded."
     },
     {
@@ -7487,7 +7487,7 @@
       "key": "strategy.industryFilter.noIndustryMatchesThat",
       "page": "Strategy",
       "area": "Industry filter",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No industry matches that."
     },
     {
@@ -7501,7 +7501,7 @@
       "key": "strategy.keywordFilter.noKeywordMatchesThat",
       "page": "Strategy",
       "area": "Keyword filter",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No keyword matches that."
     },
     {
@@ -7545,6 +7545,13 @@
       "area": "People filter sidebar",
       "kind": "description",
       "text": "Companies this mandate already ruled out are always left out."
+    },
+    {
+      "key": "strategy.peopleFilterSidebar.notWithChangedJobsIn",
+      "page": "Strategy",
+      "area": "People filter sidebar",
+      "kind": "help",
+      "text": "Not with “Changed jobs in the last 3 months” — ContactOut takes one or the other."
     },
     {
       "key": "strategy.peopleFilterSidebar.onlyPeopleContactoutHoldsOne",
@@ -7641,7 +7648,7 @@
       "key": "strategy.personPreviewDrawer.theirContactsCouldNotBe",
       "page": "Strategy",
       "area": "Person preview drawer",
-      "kind": "description",
+      "kind": "error",
       "text": "Their contacts could not be loaded."
     },
     {
@@ -7691,7 +7698,7 @@
       "page": "Strategy",
       "area": "Strategy page",
       "kind": "toast",
-      "text": "{companyName} added to {label}"
+      "text": "{companyName} added to {stage}"
     },
     {
       "key": "strategy.strategyPage.companyAlreadyInThisMandateToast",
@@ -7705,7 +7712,7 @@
       "page": "Strategy",
       "area": "Strategy page",
       "kind": "toast",
-      "text": "{companyName} is already in this mandate, at {label}"
+      "text": "{companyName} is already in this mandate, at {stage}"
     },
     {
       "key": "strategy.strategyPage.isOffLimitsForThisToast",
@@ -7949,7 +7956,7 @@
       "key": "units.companyPicker.noCompanyFoundFor",
       "page": "Business units",
       "area": "Company picker",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No company found for “{query}”."
     },
     {
@@ -8104,7 +8111,7 @@
       "page": "Workspace",
       "area": "Invite team form",
       "kind": "toast",
-      "text": "{skipped} people were already a member, so not invited again"
+      "text": "{count} people were already a member, so not invited again"
     },
     {
       "key": "workspace.inviteTeamForm.whoeverCreatesAPositionLeads",

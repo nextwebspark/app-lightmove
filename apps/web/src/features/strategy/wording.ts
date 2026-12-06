@@ -26,7 +26,7 @@ export const strategyWording = defineWording(
       text: "These counts are not available to you. The results beside this rail are unaffected.",
     },
     "industryFilter.noIndustryMatchesThat": {
-      kind: "description",
+      kind: "empty-state",
       area: "Industry filter",
       text: "No industry matches that.",
     },
@@ -36,7 +36,7 @@ export const strategyWording = defineWording(
       text: "Based on your selection",
     },
     "keywordFilter.noKeywordMatchesThat": {
-      kind: "description",
+      kind: "empty-state",
       area: "Keyword filter",
       text: "No keyword matches that.",
     },
@@ -112,7 +112,7 @@ export const strategyWording = defineWording(
       text: "Already mapped in this mandate.",
     },
     "personPreviewDrawer.theirContactsCouldNotBe": {
-      kind: "description",
+      kind: "error",
       area: "Person preview drawer",
       text: "Their contacts could not be loaded.",
     },
@@ -157,11 +157,11 @@ export const strategyWording = defineWording(
       area: "Strategy page",
       text: "{companyName} is off-limits for this mandate",
     },
-    "strategyPage.addedToToast": { kind: "toast", area: "Strategy page", text: "{companyName} added to {label}" },
+    "strategyPage.addedToToast": { kind: "toast", area: "Strategy page", text: "{companyName} added to {stage}" },
     "strategyPage.isAlreadyInThisMandateToast": {
       kind: "toast",
       area: "Strategy page",
-      text: "{companyName} is already in this mandate, at {label}",
+      text: "{companyName} is already in this mandate, at {stage}",
     },
     "strategyPage.companyAlreadyInThisMandateToast": {
       kind: "toast",
@@ -182,6 +182,11 @@ export const strategyWording = defineWording(
       kind: "empty-state",
       area: "People strategy editor",
       text: "Nobody matched",
+    },
+    "peopleFilterSidebar.notWithChangedJobsIn": {
+      kind: "help",
+      area: "People filter sidebar",
+      text: "Not with “Changed jobs in the last 3 months” — ContactOut takes one or the other.",
     },
   },
 );
