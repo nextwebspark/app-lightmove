@@ -19,6 +19,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -115,20 +116,37 @@ public class CandidateScorecard extends BaseEntity {
         return section.draftKey();
     }
 
-    /**
-     * Answers a decision for each AI draft the save took from the AI. A submit is refused while any draft is left
-     * (#1469): drafts are adopted one at a time, never wholesale. Sources and insufficient-evidence marks are never the
-     * sender's to say.
-     */
     public List<AiDraftDecision> record(List<CriterionScore> newScores, ScorecardReport newReport,
                                         boolean markReviewed, UUID by, Instant at) {
-        Set<String> stillDrafted = stillDrafted(newScores, newReport);
+        return record(newScores, newReport, List.of(), markReviewed, by, at);
+    }
+
+    /**
+     * Answers a decision for each AI draft the save took from the AI: one named in {@code keep} and sent as it stands
+     * is kept, as Confirm keeps it; one sent changed or empty is changed or cleared. A submit is refused while any
+     * draft is left (#1469): a draft is adopted only by name, never wholesale. Sources and insufficient-evidence marks
+     * are never the sender's to say.
+     */
+    public List<AiDraftDecision> record(List<CriterionScore> newScores, ScorecardReport newReport,
+                                        Collection<String> keep, boolean markReviewed, UUID by, Instant at) {
+        if (!aiDrafted.containsAll(keep)) {
+            throw ApiException.of(ErrorCode.ASSESSMENT_DRAFT_ALREADY_DECIDED);
+        }
+        Set<String> untouched = stillDrafted(newScores, newReport);
+        Set<String> kept = new LinkedHashSet<>(keep);
+        kept.retainAll(untouched);
+        Set<String> stillDrafted = new HashSet<>(untouched);
+        stillDrafted.removeAll(kept);
         if (markReviewed && !stillDrafted.isEmpty()) {
             throw ApiException.of(ErrorCode.ASSESSMENT_UNCONFIRMED_SCORES);
         }
+        List<AiDraftDecision> decided = new ArrayList<>(kept.stream()
+                .map(this::keptDecisionOf)
+                .filter(Objects::nonNull)
+                .toList());
         List<CriterionScore> keptScores = withHeldEvidence(newScores);
         ScorecardReport keptReport = withHeldEvidence(newReport);
-        List<AiDraftDecision> decided = decisionsOn(keptScores, keptReport, stillDrafted);
+        decided.addAll(decisionsOn(keptScores, keptReport, untouched));
         this.aiDeclined = declinedAfter(decided);
         this.aiDrafted = stillDrafted;
         this.aiDraftOrigins = originsOf(stillDrafted);
@@ -143,6 +161,17 @@ public class CandidateScorecard extends BaseEntity {
             reopen();
         }
         return decided;
+    }
+
+    /** Whether a save would leave every judgement and section as it is, as a reviewed one submitted again does. */
+    public boolean holdsAlready(List<CriterionScore> newScores, ScorecardReport newReport) {
+        Map<String, CriterionScore> held = judgementsOf(scores);
+        Map<String, CriterionScore> sent = judgementsOf(newScores);
+        return held.keySet().equals(sent.keySet())
+                && held.entrySet().stream()
+                        .allMatch(entry -> entry.getValue().sameJudgementAs(sent.get(entry.getKey())))
+                && Arrays.stream(ScorecardReportSection.values())
+                        .allMatch(section -> Objects.equals(report.textOf(section), newReport.textOf(section)));
     }
 
     /** One AI draft adopted as it stands, with its sources; refused once a teammate has decided on it. */
@@ -380,6 +409,14 @@ public class CandidateScorecard extends BaseEntity {
             }
         }
         return kept;
+    }
+
+    private static Map<String, CriterionScore> judgementsOf(List<CriterionScore> scores) {
+        Map<String, CriterionScore> judged = new LinkedHashMap<>();
+        scores.stream()
+                .filter(score -> !score.holdsNothing())
+                .forEach(score -> judged.putIfAbsent(score.matchKey(), score));
+        return judged;
     }
 
     private static Map<String, CriterionScore> byKey(List<CriterionScore> scores) {

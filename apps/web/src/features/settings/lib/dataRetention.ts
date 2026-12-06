@@ -15,30 +15,46 @@ export function periodLabel(months: number | null): string {
 }
 
 export function retentionNote(months: number | null): string {
-  if (months === null) {
-    return settingsWording.text("dataRetention.retentionIsOffCandidatesAre");
-  }
-  const period = `${months} months`;
-  return settingsWording.text("dataRetention.nobodyIsDeletedWithoutReview", { period });
+  return months === null
+    ? settingsWording.text("dataRetention.retentionIsOffCandidatesStay")
+    : settingsWording.text("dataRetention.nobodyIsDeletedWithoutYour");
+}
+
+/** In consent mode each consent standing keeps its own clock (#1475), and the period goes unused. */
+export function consentClocksNote(): string {
+  return settingsWording.text("dataRetention.consentClocksNote");
 }
 
 /** The rule that deletes without review (#1490); an admin's Keep holds against it for good. */
 export function neverContactedNote(months: number): string {
   const period = months === 1 ? "1 month" : `${months} months`;
-  return settingsWording.text("dataRetention.separatelyAnyoneNeverContactedAnd", { period });
+  return settingsWording.text("dataRetention.anyoneNeverContactedAndWithout", { period });
 }
 
 export function dueSubtitle(savedMonths: number | null): string {
   if (savedMonths === null) return settingsWording.text("dataRetention.retentionIsOffSoNobody");
-  const period = `${savedMonths} months`;
-  return settingsWording.text("dataRetention.untouchedForAndInNo", { period });
+  return settingsWording.text("dataRetention.dueSubtitle", { savedMonths });
+}
+
+/** The Due for deletion row on the retention card, beside its count. */
+export function dueSummary(savedMonths: number | null, total: number): string {
+  if (savedMonths === null) return settingsWording.text("dataRetention.retentionIsOffSoNobody");
+  return total === 0
+    ? settingsWording.text("dataRetention.nobodyIsDue")
+    : settingsWording.text("dataRetention.dueSummary", {
+      savedMonths,
+    });
 }
 
 export function dueEmptyBody(savedMonths: number | null): string {
-  if (savedMonths === null) {
-    return settingsWording.text("dataRetention.retentionIsOffSoNobodyBecomes");
-  }
-  return settingsWording.text("dataRetention.candidatesUntouchedForMonthsAnd", { savedMonths });
+  return savedMonths === null
+    ? settingsWording.text("dataRetention.retentionIsOffChooseA")
+    : settingsWording.text("dataRetention.nothingIsDeletedUntilYou");
+}
+
+export function suppressionSummary(count: number): string {
+  if (count === 0) return "No entries";
+  return count === 1 ? "1 entry" : `${count} entries`;
 }
 
 export function savedToast(months: number | null): string {
@@ -47,6 +63,11 @@ export function savedToast(months: number | null): string {
     : settingsWording.text("dataRetention.candidatesAreNowKeptFor", {
       months,
     });
+}
+
+/** The positions a due person was on, none of them live, or they would not be due. */
+export function positionsPhrase(count: number): string {
+  return count === 1 ? "1 position, none live" : `${count} positions, none live`;
 }
 
 export function peopleCount(count: number): string {

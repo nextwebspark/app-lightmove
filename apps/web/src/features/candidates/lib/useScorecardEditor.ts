@@ -11,6 +11,7 @@ import type {
   EvidenceSource,
   ScorecardCriterion,
   ScorecardReport,
+  SaveScorecardPayload,
 } from "../api/scorecardTypes";
 import { scorecardDraftKey } from "./scorecardDrafts";
 import { criterionKey, tallyOf, type LiveTally } from "./scorecardScoring";
@@ -18,7 +19,7 @@ import { candidatesWording } from "../wording";
 
 export type ReportSection = keyof ScorecardReport;
 
-/** A report section's key as Confirm and the AI decisions log name it: the server's `report:<section>`. */
+/** A report section's key as a save's `keep` and the AI decisions log name it: the server's `report:<section>`. */
 export const reportDraftKey = (section: ReportSection) => `report:${section}`;
 
 export const isReportDraftKey = (key: string) => key.startsWith("report:");
@@ -30,6 +31,16 @@ const REPORT_SECTIONS: readonly ReportSection[] = [
   "workingStyle",
   "motivation",
 ];
+
+/**
+ * What a person decided about one AI draft in the review: kept as it stands, cleared, or changed to their own score
+ * and rationale or their own words.
+ */
+export type DraftDecision =
+  | { kind: "keep" }
+  | { kind: "clear" }
+  | { kind: "rescore"; score: number; evidence: string }
+  | { kind: "rewrite"; text: string };
 
 interface CriterionDraft {
   score: number | null;
@@ -55,8 +66,9 @@ interface ScorecardDraft extends ScorecardValues {
  * changes are kept in this tab's session too, so closing the drawer or the page by accident loses nothing —
  * reopening the executive brings them back, marked as restored. A save names the version it started from;
  * a teammate's save, or an AI draft, in between is refused (`CANDIDATE_ASSESSMENT_STALE`) rather than overwritten.
- * Each AI draft is confirmed on its own (#1469): Confirm adopts it as it stands and lays any unsaved change back over
- * the answer; a submit waits until no draft is left.
+ * Every AI draft gets a person's decision (#1469) in one review: kept, changed or cleared, all written by one save
+ * that may also submit. A submit waits until no draft is left, and a reviewed assessment submitted again unchanged is
+ * answered as it stands.
  */
 export function useScorecardEditor(projectId: string, candidateId: string, enabled: boolean) {
   const queryClient = useQueryClient();
@@ -71,7 +83,7 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
     queryFn: ({ signal }) => scorecardApi.getAiDecisions(projectId, candidateId, signal),
     enabled,
   });
-  const [focusTarget, setFocusTarget] = useState<{ key: string } | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [draft, setDraftState] = useState<ScorecardDraft | null>(() => readStoredDraft(candidateId));
   const latestDraft = useRef(draft);
   const [restored, setRestored] = useState(() => draft !== null);
@@ -85,44 +97,59 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
 
   const current = (): ScorecardDraft | null => draft ?? (saved.data ? draftOf(saved.data) : null);
 
+  const settle = (answer: CandidateScorecard, markReviewed: boolean) => {
+    queryClient.setQueryData(scorecardApi.SCORECARD_KEY(projectId, candidateId), answer);
+    void queryClient.invalidateQueries({ queryKey: scorecardApi.AI_DECISIONS_KEY(projectId, candidateId) });
+    if (markReviewed) void queryClient.invalidateQueries({ queryKey: PERSON_TIMELINE_KEY(projectId, candidateId) });
+    setDraft(null);
+    setRestored(false);
+    setStale(false);
+  };
+
+  const refuse = (error: unknown) => {
+    if (codeOf(error) === "CANDIDATE_ASSESSMENT_STALE") {
+      setStale(true);
+      return;
+    }
+    if (codeOf(error) === "ASSESSMENT_DRAFT_ALREADY_DECIDED") void saved.refetch();
+    toast.error(messageFor(error));
+  };
+
   const saving = useMutation({
     mutationFn: (markReviewed: boolean) => {
       const from = current();
       if (!from || !saved.data) throw new Error("The assessment has not loaded yet");
-      return scorecardApi.saveScorecard(projectId, candidateId, {
-        version: from.baseVersion,
-        markReviewed,
-        report: from.report,
-        scores: saved.data.panels.flatMap((panel) =>
-          panel.criteria.map((criterion) => {
-            const entry = from.scores[criterionKey(criterion.panel, criterion.name)];
-            return {
-              panel: criterion.panel,
-              name: criterion.name,
-              score: entry?.score ?? null,
-              evidence: entry?.evidence.trim() ? entry.evidence : null,
-            };
-          }),
-        ),
-      });
+      return scorecardApi.saveScorecard(projectId, candidateId, payloadOf(saved.data, from, markReviewed, []));
     },
     onSuccess: (answer, markReviewed) => {
-      queryClient.setQueryData(scorecardApi.SCORECARD_KEY(projectId, candidateId), answer);
-      void queryClient.invalidateQueries({ queryKey: scorecardApi.AI_DECISIONS_KEY(projectId, candidateId) });
-      setDraft(null);
-      setRestored(false);
-      setStale(false);
+      settle(answer, markReviewed);
       toast(markReviewed
-        ? candidatesWording.text("useScorecardEditor.assessmentMarkedReviewedToast")
+        ? candidatesWording.text("useScorecardEditor.assessmentSubmittedToast")
         : candidatesWording.text("useScorecardEditor.assessmentDraftSavedToast"));
     },
-    onError: (error) => {
-      if (codeOf(error) === "CANDIDATE_ASSESSMENT_STALE") {
-        setStale(true);
-        return;
-      }
-      toast.error(messageFor(error));
+    onError: refuse,
+  });
+
+  const reviewing = useMutation({
+    mutationFn: ({ chosen, markReviewed }: { chosen: Record<string, DraftDecision>; markReviewed: boolean }) => {
+      const from = current();
+      if (!from || !saved.data) throw new Error("The assessment has not loaded yet");
+      const { values, keep } = decided(saved.data, from, chosen);
+      return scorecardApi.saveScorecard(projectId, candidateId, payloadOf(saved.data, values, markReviewed, keep));
     },
+    onSuccess: (answer, { chosen, markReviewed }) => {
+      settle(answer, markReviewed);
+      setReviewOpen(false);
+      const count = Object.keys(chosen).length;
+      toast(
+        markReviewed
+          ? candidatesWording.text("useScorecardEditor.aiDraftsDecidedAndTheToast")
+          : count === 1
+            ? candidatesWording.text("useScorecardEditor.decisionSavedToast")
+            : candidatesWording.text("useScorecardEditor.decisionsSavedToast", { count }),
+      );
+    },
+    onError: refuse,
   });
 
   const assessing = useMutation({
@@ -133,33 +160,11 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
       setDraft(null);
       setRestored(false);
       setStale(false);
-      toast(candidatesWording.text("useScorecardEditor.theAiDraftedWhatWasToast"));
+      if (holdsDrafts(answer)) setReviewOpen(true);
+      else toast(candidatesWording.text("useScorecardEditor.theAiFoundTooLittleToast"));
     },
     onError: (error) => {
       if (!isBillingRefusal(error)) toast.error(messageFor(error));
-    },
-  });
-
-  const confirming = useMutation({
-    mutationFn: (key: string) => {
-      const version = saved.data?.version;
-      if (version === undefined || version === null) throw new Error("The assessment has not loaded yet");
-      return scorecardApi.confirmAiDraft(projectId, candidateId, { version, key });
-    },
-    onSuccess: (answer) => {
-      queryClient.setQueryData(scorecardApi.SCORECARD_KEY(projectId, candidateId), answer);
-      void queryClient.invalidateQueries({ queryKey: scorecardApi.AI_DECISIONS_KEY(projectId, candidateId) });
-      const mine = latestDraft.current;
-      setDraft(mine ? rebased(mine, answer) : null);
-      setStale(false);
-    },
-    onError: (error) => {
-      if (codeOf(error) === "CANDIDATE_ASSESSMENT_STALE") {
-        setStale(true);
-        return;
-      }
-      if (codeOf(error) === "ASSESSMENT_DRAFT_ALREADY_DECIDED") void saved.refetch();
-      toast.error(messageFor(error));
     },
   });
 
@@ -205,36 +210,39 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
         ...REPORT_SECTIONS.filter(isReportAiDrafted).map(reportDraftKey),
       ]
     : [];
+  // A colleague decided the rest: closed now, so it does not spring open again on the next AI draft.
+  if (reviewOpen && saved.data && pendingDrafts.length === 0 && !reviewing.isPending) setReviewOpen(false);
 
   return {
     saved,
     tally,
-    hasOpen: saved.data ? hasOpenFor(saved.data) : false,
+    aiDrafting: saved.data?.aiDrafting ?? "nothing_left",
     isDirty: draft !== null,
     restored,
     stale,
     isSaving: saving.isPending,
     savingReviewed: saving.isPending && saving.variables === true,
     isAssessing: assessing.isPending,
+    isReviewing: reviewing.isPending,
+    reviewingSubmit: reviewing.isPending && reviewing.variables?.markReviewed === true,
     /** Whose turn a write is: nothing else may start while one is on its way. */
-    isBusy: saving.isPending || assessing.isPending || confirming.isPending,
-    confirmingKey: confirming.isPending ? confirming.variables : null,
+    isBusy: saving.isPending || assessing.isPending || reviewing.isPending,
+    /** Reviewed, and nothing changed here since: submitting again would change nothing. */
+    isSubmitted: saved.data?.status === "reviewed" && draft === null && pendingDrafts.length === 0,
     pendingDrafts,
     decisions: decisions.data ?? [],
     /** The log is newest first, so this is the latest decision on `key`. */
     decisionOf: (key: string): AssessmentAiDecision | undefined =>
       decisions.data?.find((decision) => decision.key === key),
-    /** What Next to confirm asked the tab to bring into view, and focus. */
-    focusTarget,
-    showNextToConfirm: () => {
-      const [next] = pendingDrafts;
-      if (next) setFocusTarget({ key: next });
-    },
-    confirm: (key: string) => confirming.mutate(key),
+    reviewOpen,
+    openReview: () => setReviewOpen(true),
+    closeReview: () => setReviewOpen(false),
+    /** The review's decisions, by draft key, written in one save with whatever else is unsaved here. */
+    review: (chosen: Record<string, DraftDecision>, markReviewed: boolean) => reviewing.mutate({ chosen, markReviewed }),
     scoreOf,
     evidenceOf: (key: string) => view?.scores[key]?.evidence ?? "",
     reportOf: (section: ReportSection) => view?.report[section] ?? "",
-    /** Still the AI's draft — on file, and not changed here since — so a person has yet to confirm it. */
+    /** Still the AI's draft — on file, and not changed here since — so a person has yet to decide it. */
     isAiDrafted,
     isReportAiDrafted,
     /** On file as the AI's draft, but changed here: the save will decide it as changed or cleared. */
@@ -265,7 +273,7 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
       })),
     setReport: (section: ReportSection, text: string) =>
       change((from) => ({ ...from, report: { ...from.report, [section]: text } })),
-    save: (markReviewed: boolean) => saving.mutate(markReviewed),
+    save: (markReviewed: boolean, onSettled?: () => void) => saving.mutate(markReviewed, { onSettled }),
     assessWithAi: () => assessing.mutate(),
     discard: () => {
       setDraft(null);
@@ -290,6 +298,77 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
 
 export type ScorecardEditor = ReturnType<typeof useScorecardEditor>;
 
+function payloadOf(
+  scorecard: CandidateScorecard,
+  from: ScorecardValues & { baseVersion: number | null },
+  markReviewed: boolean,
+  keep: string[],
+): SaveScorecardPayload {
+  return {
+    version: from.baseVersion,
+    markReviewed,
+    report: from.report,
+    scores: scorecard.panels.flatMap((panel) =>
+      panel.criteria.map((criterion) => {
+        const entry = from.scores[criterionKey(criterion.panel, criterion.name)];
+        return {
+          panel: criterion.panel,
+          name: criterion.name,
+          score: entry?.score ?? null,
+          evidence: entry?.evidence.trim() ? entry.evidence : null,
+        };
+      }),
+    ),
+    ...(keep.length > 0 && { keep }),
+  };
+}
+
+/**
+ * The values a review saves: each change or clear laid over the draft, and each keep named. A change that ends where
+ * the AI had it is a keep, since a save that leaves a draft as it stands does not decide it.
+ */
+function decided(
+  scorecard: CandidateScorecard,
+  from: ScorecardDraft,
+  decisions: Record<string, DraftDecision>,
+): { values: ScorecardDraft; keep: string[] } {
+  const criteria = scorecard.panels.flatMap((panel) => panel.criteria);
+  const scores = { ...from.scores };
+  const report = { ...from.report };
+  const keep: string[] = [];
+  for (const [key, decision] of Object.entries(decisions)) {
+    if (isReportDraftKey(key)) {
+      const section = key.slice("report:".length) as ReportSection;
+      const text = decision.kind === "clear" ? "" : decision.kind === "rewrite" ? decision.text : null;
+      if (text === null || text === (scorecard.report[section] ?? "")) keep.push(key);
+      else report[section] = text;
+      continue;
+    }
+    const criterion = criteria.find((each) => each.key === key);
+    const entry: CriterionDraft | null =
+      decision.kind === "clear"
+        ? { score: null, evidence: "" }
+        : decision.kind === "rescore"
+          ? { score: decision.score, evidence: decision.evidence }
+          : null;
+    if (!criterion || !entry || (entry.score === criterion.score && entry.evidence === (criterion.evidence ?? ""))) {
+      keep.push(key);
+    } else {
+      scores[criterionKey(criterion.panel, criterion.name)] = entry;
+    }
+  }
+  return { values: { ...from, scores, report }, keep };
+}
+
+function holdsDrafts(scorecard: CandidateScorecard): boolean {
+  return (
+    scorecard.reportAiDrafted.length > 0 ||
+    [...scorecard.panels.flatMap((panel) => panel.criteria), ...scorecard.retired].some(
+      (criterion) => criterion.aiDrafted,
+    )
+  );
+}
+
 function valuesOf(scorecard: CandidateScorecard): ScorecardValues {
   const scores: Record<string, CriterionDraft> = {};
   for (const panel of scorecard.panels) {
@@ -306,18 +385,6 @@ function valuesOf(scorecard: CandidateScorecard): ScorecardValues {
 function draftOf(scorecard: CandidateScorecard): ScorecardDraft {
   const values = valuesOf(scorecard);
   return { ...values, baseVersion: scorecard.version, base: values };
-}
-
-/**
- * Whether Assess with AI has anything left to draft: a criterion or section nobody holds, or one still the AI's —
- * the server's own reading (`CandidateScorecard.hasOpenAmong`), so the button is never a paid no-op.
- */
-function hasOpenFor(scorecard: CandidateScorecard): boolean {
-  const criteria = scorecard.panels.flatMap((panel) => panel.criteria);
-  return (
-    criteria.some((criterion) => criterion.aiDrafted || (criterion.score === null && !criterion.evidence)) ||
-    REPORT_SECTIONS.some((section) => !scorecard.report[section] || scorecard.reportAiDrafted.includes(section))
-  );
 }
 
 /** The newer version with this tab's own changes on top: a change is what differs from the read it started from. */

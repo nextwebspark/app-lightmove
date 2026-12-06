@@ -40,7 +40,7 @@ export const tasksWording = defineWording(
     "nextActionModal.nextActionSetDueToast": {
       kind: "toast",
       area: "Next action modal",
-      text: "Next action set · due {instantDateTime}",
+      text: "Next action set · due {due}",
     },
     "nextActionModal.doneTheTimelineHasAToast": {
       kind: "toast",

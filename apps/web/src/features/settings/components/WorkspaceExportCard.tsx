@@ -3,10 +3,12 @@ import { useState } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, LinesSkeleton, Spinner, useToast } from "../../../components/ui";
 import { messageFor } from "../../../lib/errorCodes";
+import { dataRetentionDocsUrl } from "../../../lib/links";
 import { saveBlob } from "../../../lib/saveBlob";
 import * as dataRetentionApi from "../api/dataRetentionApi";
 import type { WorkspaceExport } from "../api/dataRetentionApi";
 import { dayOf, expiresInPhrase, exportSizeLabel, momentOf } from "../lib/dataRetention";
+import { SettingsCard } from "./SettingsCard";
 import { settingsWording } from "../wording";
 
 /** While an export builds the card asks again on its own; the build is minutes, not seconds. */
@@ -53,22 +55,18 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
   const isBuilding = current?.status === "RUNNING" || start.isPending;
 
   return (
-    <section aria-label="Export workspace data" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="text-body font-semibold text-u-text">Export workspace data</div>
-          <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">
-            {settingsWording.text("workspaceExportCard.aZipOfEverythingIn", {
-              workspaceName: workspaceName ?? "",
-            })}
-          </p>
-        </div>
-        {current?.status !== "READY" && (
+    <SettingsCard
+      title="Export workspace data"
+      description={settingsWording.text("workspaceExportCard.oneZipOfEverythingIn", { workspaceName })}
+      learnMoreHref={dataRetentionDocsUrl("export-workspace-data")}
+      headerAction={
+        current?.status !== "READY" && (
           <Button size="sm" loading={isBuilding} disabled={isBuilding || latest.isPending} onClick={() => start.mutate()}>
             {isBuilding ? "Exporting…" : "Start export"}
           </Button>
-        )}
-      </div>
+        )
+      }
+    >
 
       {latest.isError ? (
         <p className="mt-3.5 text-note text-u-text3">{messageFor(latest.error)}</p>
@@ -130,11 +128,7 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
           })}
         </p>
       ) : null}
-
-      <p className="mx-0.5 mt-3 font-mono text-meta text-u-text3">
-        {settingsWording.text("workspaceExportCard.startingAnExportAndEvery")}
-      </p>
-    </section>
+    </SettingsCard>
   );
 }
 

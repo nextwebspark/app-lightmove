@@ -3,6 +3,12 @@ export type ScorecardPanel = "technical" | "behavioural";
 
 export type ScorecardStatus = "draft" | "reviewed";
 
+/**
+ * Whether Assess with AI would draft anything, as the server reads it: something is open, every score and section is
+ * the team's, or what is open the AI has already read with nothing filed on the executive since.
+ */
+export type AiDrafting = "open" | "nothing_left" | "nothing_new";
+
 export type EvidenceSourceKind = "profile" | "note" | "transcript" | "document";
 
 /**
@@ -19,7 +25,7 @@ export interface EvidenceSource {
 }
 
 export interface ScorecardCriterion {
-  /** What Confirm names it by, and what its lines in the AI decisions log carry. */
+  /** What a save's `keep` names it by, and what its lines in the AI decisions log carry. */
   key: string;
   panel: ScorecardPanel;
   name: string;
@@ -34,7 +40,7 @@ export interface ScorecardCriterion {
   score: number | null;
   points: number;
   evidence: string | null;
-  /** Still the AI's draft: a person confirms, changes or clears it before the assessment can be submitted. */
+  /** Still the AI's draft: a person keeps, changes or clears it before the assessment can be submitted. */
   aiDrafted: boolean;
   /** What the AI drafted the held value from; empty once a person has changed it. */
   sources: EvidenceSource[];
@@ -77,7 +83,7 @@ export interface CandidateScorecard {
   /** Scores given against criteria the brief no longer has: kept and shown, never counted. */
   retired: ScorecardCriterion[];
   report: ScorecardReport;
-  /** The report sections still holding the AI's draft, waiting for a person to confirm, change or clear it. */
+  /** The report sections still holding the AI's draft, waiting for a person to keep, change or clear it. */
   reportAiDrafted: (keyof ScorecardReport)[];
   /** By section, for those the AI drafted or could not: a section with neither is absent. */
   reportEvidence: Partial<Record<keyof ScorecardReport, ReportSectionEvidence>>;
@@ -87,6 +93,7 @@ export interface CandidateScorecard {
   updatedByName: string | null;
   reviewedAt: string | null;
   reviewedByName: string | null;
+  aiDrafting: AiDrafting;
 }
 
 /** What a person did with one AI draft; `scored` is a criterion the AI found too little evidence for, scored by hand. */
@@ -109,11 +116,6 @@ export interface AssessmentAiDecision {
   decidedByName: string | null;
 }
 
-export interface ConfirmAiDraftPayload {
-  version: number;
-  key: string;
-}
-
 export interface CriterionScoreInput {
   panel: ScorecardPanel;
   name: string;
@@ -126,4 +128,6 @@ export interface SaveScorecardPayload {
   scores: CriterionScoreInput[];
   report: ScorecardReport;
   markReviewed: boolean;
+  /** The AI drafts this save adopts as they stand, by their `key`: each logged as kept. */
+  keep?: string[];
 }

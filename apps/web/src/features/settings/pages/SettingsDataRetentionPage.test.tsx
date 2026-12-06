@@ -90,9 +90,9 @@ const DUE: RetentionDue = {
   ],
 };
 
-function renderPage() {
+function renderPage(path = "/settings/data") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ToastProvider>
           <SettingsDataRetentionPage />
@@ -155,7 +155,7 @@ describe("SettingsDataRetentionPage", () => {
       const toggle = within(region).getByRole("switch", { name: "Find email and phone" });
       expect(toggle).not.toBeChecked();
       expect(toggle).toBeDisabled();
-      expect(within(region).getByText(/Off for workspaces in your firm's jurisdiction/)).toBeInTheDocument();
+      expect(within(region).getByText(/Held off in your jurisdiction/)).toBeInTheDocument();
     });
   });
 
@@ -185,36 +185,89 @@ describe("SettingsDataRetentionPage", () => {
       );
       const card = screen.getByRole("region", { name: "AI on people" });
       expect(within(card).getAllByRole("switch")).toHaveLength(2);
-      expect(within(card).getByText("Uncava never guesses a person's nationality or gender.")).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
 
-  it("lists who is due with when they were last touched, and saves a new period", async () => {
+  it("links every card to its own section of the public docs", async () => {
+    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true, locked: false });
+    renderPage();
+
+    const learnMore = async (card: string) =>
+      within(await screen.findByRole("region", { name: card })).getByRole("link", { name: /Learn more/ });
+    expect(await learnMore("AI on people")).toHaveAttribute(
+      "href",
+      "https://uncava.com/docs/ai/how-uncava-uses-ai#the-ai-on-people-switches-admins",
+    );
+    expect(await learnMore("Contact lookup")).toHaveAttribute(
+      "href",
+      "https://uncava.com/docs/privacy/data-and-retention-settings#contact-lookup",
+    );
+    expect(await learnMore("Candidate retention")).toHaveAttribute(
+      "href",
+      "https://uncava.com/docs/privacy/data-and-retention-settings#candidate-retention",
+    );
+    const link = await learnMore("Export workspace data");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("sums up who is due on the card, and lists them in a drawer with when they were last touched", async () => {
+    renderPage();
+
+    const card = await screen.findByRole("region", { name: "Candidate retention" });
+    expect(await within(card).findByText("2 people")).toBeInTheDocument();
+    expect(within(card).getByText("Untouched for 24 months, in no live position.")).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Due for deletion" })).not.toBeInTheDocument();
+
+    await userEvent.click(within(card).getByRole("button", { name: "Review" }));
+    const drawer = await screen.findByRole("dialog", { name: "Due for deletion" });
+    const due = within(drawer).getByRole("table", { name: "Due for deletion" });
+    expect(within(due).getByText("Tariq Mahmoud")).toBeInTheDocument();
+    expect(within(due).getByText("Finance Director · Emaar Industries")).toBeInTheDocument();
+    expect(within(due).getByText(/Kept by an admin · 2 positions, none live · No owner/)).toBeInTheDocument();
+    expect(within(due).getByText(/Status changed · 1 position, none live · Omar Khalil/)).toBeInTheDocument();
+
+    await userEvent.click(within(drawer).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Due for deletion" })).not.toBeInTheDocument();
+  });
+
+  it("opens the due list from the address, so a link can land on it", async () => {
+    renderPage("/settings/data?list=due");
+
+    expect(await screen.findByRole("dialog", { name: "Due for deletion" })).toBeInTheDocument();
+    expect(await screen.findByRole("checkbox", { name: "Select Tariq Mahmoud" })).toBeInTheDocument();
+  });
+
+  it("saves a new period", async () => {
     vi.mocked(dataRetentionApi.putCandidateRetention).mockResolvedValue({ ...TWO_YEARS, months: null, chosen: true });
     renderPage();
 
-    const due = await screen.findByRole("table", { name: "Due for deletion" });
-    expect(within(due).getByText("Tariq Mahmoud")).toBeInTheDocument();
-    expect(within(due).getByText("Finance Director · Emaar Industries")).toBeInTheDocument();
-    expect(within(due).getAllByText("Kept by an admin").length).toBeGreaterThan(0);
-    expect(within(due).getByText("Nobody")).toBeInTheDocument();
-    expect(screen.getByText("2 people")).toBeInTheDocument();
-
-    const save = screen.getByRole("button", { name: "Save changes" });
+    const card = await screen.findByRole("region", { name: "Candidate retention" });
+    const save = within(card).getByRole("button", { name: "Save changes" });
     expect(save).toBeDisabled();
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Retention period" }), "never");
-    expect(screen.getByText(/Retention is off: candidates are kept until someone deletes them/)).toBeInTheDocument();
+    expect(within(card).getByText("Nobody is deleted without your review.")).toBeInTheDocument();
+    await userEvent.selectOptions(within(card).getByRole("combobox", { name: "Retention period" }), "never");
+    expect(within(card).getByText("Retention is off: candidates stay until someone deletes them.")).toBeInTheDocument();
     await userEvent.click(save);
 
     await waitFor(() => expect(dataRetentionApi.putCandidateRetention).toHaveBeenCalledWith(null));
+  });
+
+  it("says in consent mode that each person's consent sets their clock", async () => {
+    vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, consentClocks: true });
+    renderPage();
+
+    const card = await screen.findByRole("region", { name: "Candidate retention" });
+    expect(within(card).getByText("In consent mode each person's consent sets their clock, not this period.")).toBeInTheDocument();
+    expect(within(card).queryByText("Nobody is deleted without your review.")).not.toBeInTheDocument();
   });
 
   it("says when the never-contacted are deleted on their own, and nothing while that rule is off", async () => {
     vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, neverContactedMonths: 9, consentClocks: false });
     const { unmount } = renderPage();
     expect(
-      await screen.findByText(/anyone never contacted and with no consent is deleted automatically 9 months after/),
+      await screen.findByText("Anyone never contacted and without consent is deleted 9 months after being added."),
     ).toBeInTheDocument();
     unmount();
 
@@ -227,14 +280,15 @@ describe("SettingsDataRetentionPage", () => {
   it("keeps the ticked people, and deletes others only after asking", async () => {
     vi.mocked(dataRetentionApi.keepDue).mockResolvedValue({ kept: 1 });
     vi.mocked(dataRetentionApi.eraseDue).mockResolvedValue({ erased: 1, noLongerDue: 1, sendInFlight: 0 });
-    renderPage();
+    renderPage("/settings/data?list=due");
 
-    await userEvent.click(await screen.findByRole("checkbox", { name: "Select Tariq Mahmoud" }));
-    await userEvent.click(screen.getByRole("button", { name: "Keep" }));
+    const drawer = await screen.findByRole("dialog", { name: "Due for deletion" });
+    await userEvent.click(await within(drawer).findByRole("checkbox", { name: "Select Tariq Mahmoud" }));
+    await userEvent.click(within(drawer).getByRole("button", { name: "Keep" }));
     await waitFor(() => expect(dataRetentionApi.keepDue).toHaveBeenCalledWith(["p1"]));
 
-    await userEvent.click(await screen.findByRole("checkbox", { name: "Select everyone due" }));
-    await userEvent.click(screen.getByRole("button", { name: "Delete selected" }));
+    await userEvent.click(await within(drawer).findByRole("checkbox", { name: "Select everyone due" }));
+    await userEvent.click(within(drawer).getByRole("button", { name: "Delete selected" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete 2 candidates permanently?" });
     expect(within(dialog).getByText("Tariq Mahmoud and Lina Farouk")).toBeInTheDocument();
     expect(dataRetentionApi.eraseDue).not.toHaveBeenCalled();
@@ -244,22 +298,26 @@ describe("SettingsDataRetentionPage", () => {
     expect(await screen.findByText(/1 candidate deleted permanently · 1 person no longer due kept/)).toBeInTheDocument();
   });
 
-  it("says nobody becomes due while retention is off", async () => {
+  it("says nobody becomes due while retention is off, and offers no review", async () => {
     vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, months: null, chosen: true });
     vi.mocked(dataRetentionApi.getRetentionDue).mockResolvedValue({ months: null, cutoff: null, total: 0, people: [] });
     renderPage();
 
-    expect(await screen.findByText("Nobody is due for deletion")).toBeInTheDocument();
-    expect(screen.getByText(/Choose a period above to start reviewing/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete selected" })).not.toBeInTheDocument();
+    const card = await screen.findByRole("region", { name: "Candidate retention" });
+    expect(await within(card).findByText("Retention is off, so nobody becomes due.")).toBeInTheDocument();
+    expect(within(card).queryByRole("button", { name: "Review" })).not.toBeInTheDocument();
   });
 
   it("adds a profile to the suppression list, refusing a link that names no profile", async () => {
     vi.mocked(dataRetentionApi.addSuppression).mockResolvedValue([]);
     renderPage();
 
-    expect(await screen.findByText(/Nobody is on the list/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Add to suppression list" }));
+    const card = await screen.findByRole("region", { name: "Candidate retention" });
+    expect(await within(card).findByText("No entries")).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole("button", { name: "Manage" }));
+    const drawer = await screen.findByRole("dialog", { name: "Suppression list" });
+    expect(await within(drawer).findByText("Nobody is on the list.")).toBeInTheDocument();
+    await userEvent.click(within(drawer).getByRole("button", { name: "Add to suppression list" }));
     const dialog = await screen.findByRole("dialog", { name: "Add to suppression list" });
     const profile = within(dialog).getByPlaceholderText("linkedin.com/in/…");
     await userEvent.type(profile, "linkedin.com/company/acme");
@@ -288,6 +346,9 @@ describe("SettingsDataRetentionPage", () => {
     vi.mocked(dataRetentionApi.removeSuppression).mockResolvedValue(undefined);
     renderPage();
 
+    const card = await screen.findByRole("region", { name: "Candidate retention" });
+    expect(await within(card).findByText("1 entry")).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole("button", { name: "Manage" }));
     const list = await screen.findByRole("table", { name: "Suppression list" });
     await userEvent.click(within(list).getByRole("button", { name: "Remove" }));
     const dialog = await screen.findByRole("dialog", { name: "Remove from the suppression list?" });
@@ -326,7 +387,7 @@ describe("SettingsDataRetentionPage", () => {
       renderPage();
 
       const card = await screen.findByRole("region", { name: "Export workspace data" });
-      expect(within(card).getByText(/A zip of everything in Al-Futtaim Search/)).toBeInTheDocument();
+      expect(within(card).getByText(/One zip of everything in Al-Futtaim Search/)).toBeInTheDocument();
       vi.mocked(dataRetentionApi.getLatestWorkspaceExport).mockResolvedValue(BUILDING);
       await userEvent.click(await within(card).findByRole("button", { name: "Start export" }));
 

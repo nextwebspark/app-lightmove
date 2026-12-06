@@ -68,6 +68,11 @@ export const candidatesWording = defineWording(
       area: "Candidate field groups",
       text: "Your own remark on this person, for this mandate.",
     },
+    "candidateFieldGroups.backgroundStaysWithYourTeam": {
+      kind: "description",
+      area: "Candidate field groups",
+      text: "Background stays with your team — client contacts never see it on a profile.",
+    },
     "candidateProfile.numberSavedWithItsCountryToast": {
       kind: "toast",
       area: "Candidate profile",
@@ -88,10 +93,24 @@ export const candidatesWording = defineWording(
       area: "Candidate profile",
       text: "No email address yet",
     },
+    "candidateProfile.detailsSavedToast": { kind: "toast", area: "Candidate profile", text: "Details saved" },
+    "candidateProfile.summarySavedToast": { kind: "toast", area: "Candidate profile", text: "Summary saved" },
+    "candidateProfile.experienceSavedToast": { kind: "toast", area: "Candidate profile", text: "Experience saved" },
+    "candidateProfile.backgroundSavedToast": { kind: "toast", area: "Candidate profile", text: "Background saved" },
     "candidateProfile.couldntLoadTheBackground": {
       kind: "error",
       area: "Candidate profile",
       text: "Couldn't load the background.",
+    },
+    "candidateProfile.compensationUpdatedToast": {
+      kind: "toast",
+      area: "Candidate profile",
+      text: "Compensation updated",
+    },
+    "candidateProfile.yourTeamSeesItAs": {
+      kind: "dialog",
+      area: "Candidate profile",
+      text: "Your team sees it as reviewed. Any later change makes it a draft again, to submit once more.",
     },
     "candidateProfile.columnsSavedToast": { kind: "toast", area: "Candidate profile", text: "Columns saved" },
     "careerTimeline.noHistoryCapturedYet": {
@@ -410,6 +429,46 @@ export const candidatesWording = defineWording(
       area: "Activity timeline",
       text: "Start of this person's history",
     },
+    "assessmentReviewDialog.nothingIsSavedUntilYou": {
+      kind: "dialog",
+      area: "Assessment review dialog",
+      text: "Nothing is saved until you save.",
+    },
+    "assessmentReviewDialog.someoneSavedThisAssessmentAfter": {
+      kind: "dialog",
+      area: "Assessment review dialog",
+      text: "Someone saved this assessment after you opened it. Reload to see their changes — your decisions here stay.",
+    },
+    "assessmentReviewDialog.yourOtherUnsavedChangesTo": {
+      kind: "dialog",
+      area: "Assessment review dialog",
+      text: "Your other unsaved changes to this assessment are saved with these.",
+    },
+    "assessmentReviewDialog.everyAiDraftHasBeen": {
+      kind: "dialog",
+      area: "Assessment review dialog",
+      text: "Every AI draft has been decided.",
+    },
+    "assessmentReviewDialog.inGroupUpToPts": {
+      kind: "description",
+      area: "Assessment review dialog",
+      text: "{weightInPanel}% in group · up to {maxPoints} pts",
+    },
+    "assessmentReviewDialog.scoredWhileCitingSourcesA": {
+      kind: "description",
+      area: "Assessment review dialog",
+      text: "Scored 0 while citing sources. A 0 usually means the AI found nothing to go on — clear it to leave the question open, or set a score you can defend.",
+    },
+    "assessmentReviewDialog.leftUnscoredAnOpenQuestion": {
+      kind: "description",
+      area: "Assessment review dialog",
+      text: "Left unscored — an open question, not a zero",
+    },
+    "assessmentReviewDialog.leftEmptyForYouTo": {
+      kind: "description",
+      area: "Assessment review dialog",
+      text: "Left empty for you to write",
+    },
     "assessmentTab.theBriefHasNoCompetencies": {
       kind: "description",
       area: "Assessment tab",
@@ -450,25 +509,15 @@ export const candidatesWording = defineWording(
       area: "Assessment tab",
       text: "Missing evidence is an open question, not a low score.",
     },
-    "assessmentTab.insufficientEvidenceToScore": {
-      kind: "description",
-      area: "Assessment tab",
-      text: "Insufficient evidence — add a note or log a call to score this. Uncava does not score behaviour from a career history.",
-    },
-    "assessmentTab.insufficientEvidenceToDraft": {
-      kind: "description",
-      area: "Assessment tab",
-      text: "Insufficient evidence — add a note or log a call to draft this. Uncava does not score behaviour from a career history.",
-    },
     "assessmentTab.missingEvidenceIsAnOpenQuestion": {
       kind: "description",
       area: "Assessment tab",
       text: "Missing evidence is an open question, not an automatic negative assessment.",
     },
-    "assessmentTab.noAiDraftConfirmedChanged": {
+    "assessmentTab.noAiDraftKeptChanged": {
       kind: "empty-state",
       area: "Assessment tab",
-      text: "No AI draft confirmed, changed or cleared yet.",
+      text: "No AI draft kept, changed or cleared yet.",
     },
     "assessmentTab.onlyYourTeamSeesThis": {
       kind: "description",
@@ -490,15 +539,30 @@ export const candidatesWording = defineWording(
       area: "Assessment tab",
       text: "Every score and section is your team's — nothing is left for the AI to draft",
     },
+    "assessmentTab.nothingNewSinceTheAi": {
+      kind: "description",
+      area: "Assessment tab",
+      text: "Nothing new since the AI drafted {draftedAt} — add a note, log a call or upload a document, and it can draft again",
+    },
     "assessmentTab.aiDraftedItNeverChanges": {
       kind: "description",
       area: "Assessment tab",
-      text: "AI drafted {draftedAt} · it never changes a score or section you wrote. You confirm each one.",
+      text: "AI drafted {draftedAt} · it never changes a score or section you wrote. You review each one.",
     },
     "assessmentTab.theAiDraftsTechnicalScores": {
       kind: "description",
       area: "Assessment tab",
-      text: "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You confirm each one.",
+      text: "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You review each one.",
+    },
+    "assessmentTab.insufficientEvidenceToDraft": {
+      kind: "description",
+      area: "Assessment tab",
+      text: "Insufficient evidence — add a note or log a call to draft this. Uncava does not score behaviour from a career history.",
+    },
+    "assessmentTab.insufficientEvidenceToScore": {
+      kind: "description",
+      area: "Assessment tab",
+      text: "Insufficient evidence — add a note or log a call to score this. Uncava does not score behaviour from a career history.",
     },
     "askShareConsentDialog.alreadyAgreedOn": {
       kind: "description",
@@ -594,6 +658,16 @@ export const candidatesWording = defineWording(
       kind: "dialog",
       area: "Record consent dialog",
       text: "A PDF, an image, or the email saved as .eml. Filed under their Documents as Consent evidence, staff only, and deleted with them.",
+    },
+    "recordConsentDialog.keptWithYourPrivacyNotice": {
+      kind: "dialog",
+      area: "Record consent dialog",
+      text: "The answer is kept with your privacy notice {noticeVersion}. Kept on their timeline and in the audit log, marked as recorded by hand.",
+    },
+    "recordConsentDialog.keptOnTheirTimeline": {
+      kind: "dialog",
+      area: "Record consent dialog",
+      text: "Kept on their timeline and in the audit log, marked as recorded by hand.",
     },
     "requestConsentDialog.askedOnYouCanAskAgain": {
       kind: "description",
@@ -770,6 +844,11 @@ export const candidatesWording = defineWording(
       kind: "dialog",
       area: "Erase person dialog",
       text: "The audit log records the deletion, never their name. Copies in Uncava's backups are not restored and age out with them.",
+    },
+    "erasePersonDialog.theirLinkedinProfileAndEmailAddresses": {
+      kind: "dialog",
+      area: "Erase person dialog",
+      text: "Their LinkedIn profile and email addresses are kept as one-way hashes. Every way in checks them first, and an admin can remove the entry.",
     },
     "markNotifiedDialog.markedAsNotifiedToast": {
       kind: "toast",
@@ -1106,20 +1185,35 @@ export const candidatesWording = defineWording(
       area: "Person documents",
       text: "Document deleted — the timeline keeps a line, without its name",
     },
-    "useScorecardEditor.assessmentMarkedReviewedToast": {
+    "useScorecardEditor.assessmentSubmittedToast": {
       kind: "toast",
       area: "Scorecard editor",
-      text: "Assessment marked reviewed",
+      text: "Assessment submitted",
     },
     "useScorecardEditor.assessmentDraftSavedToast": {
       kind: "toast",
       area: "Scorecard editor",
       text: "Assessment draft saved",
     },
-    "useScorecardEditor.theAiDraftedWhatWasToast": {
+    "useScorecardEditor.aiDraftsDecidedAndTheToast": {
       kind: "toast",
       area: "Scorecard editor",
-      text: "The AI drafted what was still open — confirm, change or clear each draft before you submit",
+      text: "AI drafts decided and the assessment submitted",
+    },
+    "useScorecardEditor.decisionSavedToast": {
+      kind: "toast",
+      area: "Scorecard editor",
+      text: "1 decision saved",
+    },
+    "useScorecardEditor.decisionsSavedToast": {
+      kind: "toast",
+      area: "Scorecard editor",
+      text: "{count} decisions saved",
+    },
+    "useScorecardEditor.theAiFoundTooLittleToast": {
+      kind: "toast",
+      area: "Scorecard editor",
+      text: "The AI found too little to draft anything new",
     },
     "useScorecardEditor.theAssessmentCouldNotBeToast": {
       kind: "toast",
@@ -1143,39 +1237,10 @@ export const candidatesWording = defineWording(
     },
     "noteOutcomes.whatsappLoggedToast": { kind: "toast", area: "Note outcomes", text: "WhatsApp logged" },
     "noteOutcomes.callLoggedToast": { kind: "toast", area: "Note outcomes", text: "Call logged" },
-    "candidateProfile.detailsSavedToast": { kind: "toast", area: "Candidate profile", text: "Details saved" },
-    "candidateProfile.summarySavedToast": { kind: "toast", area: "Candidate profile", text: "Summary saved" },
-    "candidateProfile.experienceSavedToast": { kind: "toast", area: "Candidate profile", text: "Experience saved" },
-    "candidateProfile.backgroundSavedToast": { kind: "toast", area: "Candidate profile", text: "Background saved" },
-    "candidateProfile.compensationUpdatedToast": {
-      kind: "toast",
-      area: "Candidate profile",
-      text: "Compensation updated",
-    },
     "useChangeCandidateStatus.isNowToast": {
       kind: "toast",
       area: "Change candidate status",
       text: "{fullName} is now {status}",
-    },
-    "candidateFieldGroups.backgroundStaysWithYourTeam": {
-      kind: "description",
-      area: "Candidate field groups",
-      text: "Background stays with your team — client contacts never see it on a profile.",
-    },
-    "erasePersonDialog.theirLinkedinProfileAndEmailAddresses": {
-      kind: "dialog",
-      area: "Erase person dialog",
-      text: "Their LinkedIn profile and email addresses are kept as one-way hashes. Every way in checks them first, and an admin can remove the entry.",
-    },
-    "recordConsentDialog.keptWithYourPrivacyNotice": {
-      kind: "dialog",
-      area: "Record consent dialog",
-      text: "The answer is kept with your privacy notice {noticeVersion}. Kept on their timeline and in the audit log, marked as recorded by hand.",
-    },
-    "recordConsentDialog.keptOnTheirTimeline": {
-      kind: "dialog",
-      area: "Record consent dialog",
-      text: "Kept on their timeline and in the audit log, marked as recorded by hand.",
     },
   },
 );

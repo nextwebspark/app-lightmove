@@ -224,8 +224,9 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
 - **The review.** `CandidateRetentionService`, in consent mode with data protection on, lists anyone untouched for 6
   months (`ConsentClocks.NO_CONSENT_MONTHS`) instead of the workspace's period, unless a keep-on-file or position consent
   is in force or an unanswered ask is under 3 months old, and as before never anyone on a live position. It lists;
-  nothing is deleted on a clock. `GET /workspace/retention` gains `consentClocks`, and the Candidate retention card shows
-  each status's clock while it is true.
+  nothing is deleted on a clock. `GET /workspace/retention` gains `consentClocks`; while it is true the Candidate
+  retention card says each person's consent sets their clock, and the clocks themselves are listed on
+  `uncava.com/docs/privacy/data-and-retention-settings#in-consent-mode`.
 
 ## Phase 4: the Valid consent filter and the warnings (#1478, #1476)
 

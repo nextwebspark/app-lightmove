@@ -100,6 +100,6 @@ class ReportAssemblerTest {
                 List.of(new ScorecardPanelResponse("technical", 60, score == null ? 0 : 42, null,
                         score == null ? 0 : 1, List.of(criterion))),
                 List.of(), new ScorecardReportDto(null, null, null, null, null), List.of(), Map.of(), null, null,
-                null, null, null);
+                null, null, null, "open");
     }
 }

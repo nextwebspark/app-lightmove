@@ -12,6 +12,7 @@ import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.StubChatModel;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -277,6 +278,7 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
         assertThat(clientReport).doesNotContain("Ran group treasury", "Probe the reporting", "A GCC finance leader",
                 "\"overall\"", "aiDrafted", "Alok Kumar");
 
+        note(cfo, candidateId, "Called her: she rebuilt the reporting function herself.");
         model.answerWhenSystemContains(DRAFTING_PROMPT, AI_DRAFT);
         JsonNode redrafted;
         try {
@@ -312,6 +314,94 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
                 "[\"TECHNICAL:treasury\"]", candidateId);
         confirm(cfo, candidateId, saved.get("version").asLong(), "TECHNICAL:treasury");
         awaitAnnouncements(stream, 2);
+    }
+
+    @Test
+    @DisplayName("one save decides every AI draft, keeping the ones it names, and submitting again changes nothing")
+    void aReviewIsOneSaveAndAResubmitIsANoOp() throws Exception {
+        firm("Review Dialog Firm");
+        String cfo = mandate("Chief Financial Officer");
+        competencies(cfo, """
+                {"technical":[{"name":"Treasury","weight":60},{"name":"Reporting","weight":40}],
+                 "behavioural":[{"name":"Leadership","weight":100}],"technicalShare":60}""");
+        String candidateId = add(cfo, "Mariam Al Nuaimi");
+
+        model.answerWhenSystemContains(DRAFTING_PROMPT, AI_DRAFT);
+        JsonNode drafted;
+        try {
+            drafted = body(mvc.perform(post(url(cfo, candidateId) + "/ai").header("Authorization", "Bearer " + admin))
+                    .andExpect(status().isOk())
+                    .andReturn());
+        } finally {
+            model.reset();
+        }
+
+        String decisions = """
+                {"version":%d,"markReviewed":true,"keep":["TECHNICAL:treasury","report:careerSummary"],
+                 "scores":[{"panel":"technical","name":"Treasury","score":8,"evidence":"Ran group treasury."},
+                           {"panel":"technical","name":"Reporting","score":7,"evidence":"Built the reporting function."}],
+                 "report":{"careerSummary":"A GCC finance leader."}}""";
+        JsonNode reviewed = save(admin, cfo, candidateId, decisions.formatted(drafted.get("version").asLong()));
+        assertThat(reviewed.get("status").asText()).isEqualTo("reviewed");
+        JsonNode treasury = reviewed.get("panels").get(0).get("criteria").get(0);
+        assertThat(treasury.get("aiDrafted").asBoolean()).isFalse();
+        assertThat(treasury.get("sources")).as("a kept value keeps what it rests on").hasSize(1);
+
+        JsonNode log = body(mvc.perform(get(url(cfo, candidateId) + "/ai-decisions")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(log.findValuesAsString("outcome"))
+                .containsExactlyInAnyOrder("kept", "kept", "changed", "cleared");
+
+        long version = reviewed.get("version").asLong();
+        JsonNode resubmitted = save(admin, cfo, candidateId, """
+                {"version":%d,"markReviewed":true,
+                 "scores":[{"panel":"technical","name":"Treasury","score":8,"evidence":"Ran group treasury."},
+                           {"panel":"technical","name":"Reporting","score":7,"evidence":"Built the reporting function."}],
+                 "report":{"careerSummary":"A GCC finance leader."}}""".formatted(version));
+        assertThat(resubmitted.get("version").asLong()).isEqualTo(version);
+        JsonNode timeline = body(mvc.perform(get("/api/v1/projects/" + cfo + "/candidates/" + candidateId
+                        + "/timeline").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(timeline.get("entries").findValuesAsString("kind"))
+                .filteredOn("ASSESSMENT_REVIEWED"::equals).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("once the AI has read an executive it is asked again only when something new is filed, never for "
+            + "the same material")
+    void aSecondDraftWaitsForSomethingNew() throws Exception {
+        firm("Nothing New Firm");
+        String cfo = mandate("Chief Financial Officer");
+        competencies(cfo, """
+                {"technical":[{"name":"Treasury","weight":60},{"name":"Reporting","weight":40}],
+                 "behavioural":[{"name":"Leadership","weight":100}],"technicalShare":60}""");
+        String candidateId = add(cfo, "Huda Al Marri");
+        assertThat(read(admin, cfo, candidateId).get("aiDrafting").asText()).isEqualTo("open");
+
+        model.answerWhenSystemContains(DRAFTING_PROMPT, AI_DRAFT);
+        JsonNode drafted;
+        try {
+            drafted = body(mvc.perform(post(url(cfo, candidateId) + "/ai").header("Authorization", "Bearer " + admin))
+                    .andExpect(status().isOk())
+                    .andReturn());
+        } finally {
+            model.reset();
+        }
+        assertThat(drafted.get("aiDrafting").asText()).as("Leadership and three sections are open, but already read")
+                .isEqualTo("nothing_new");
+
+        String refused = codeOf(mvc.perform(post(url(cfo, candidateId) + "/ai")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isConflict())
+                .andReturn());
+        assertThat(refused).isEqualTo("CANDIDATE_ASSESSMENT_NOTHING_NEW");
+        assertThat(model.prompts()).as("refused before anything is spent").isEmpty();
+
+        note(cfo, candidateId, "Reference call: leads by consensus, firm when it counts.");
+        assertThat(read(admin, cfo, candidateId).get("aiDrafting").asText()).isEqualTo("open");
     }
 
     // ── fixture ──────────────────────────────────────────────────────────────
@@ -418,6 +508,14 @@ class CandidateScorecardIntegrationTest extends FlowTestSupport {
                                 {"fullName":"%s"}""".formatted(fullName)))
                 .andExpect(status().isCreated())
                 .andReturn()).get("id").asText();
+    }
+
+    private void note(String projectId, String candidateId, String text) throws Exception {
+        mvc.perform(post("/api/v1/projects/" + projectId + "/candidates/" + candidateId + "/notes")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("kind", "call", "body", text))))
+                .andExpect(status().isCreated());
     }
 
     private JsonNode read(String token, String projectId, String candidateId) throws Exception {

@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.dto;
 
+import app.lightmove.api.candidate.constant.AiDraftAvailability;
 import app.lightmove.api.candidate.constant.ScorecardReportSection;
 import app.lightmove.api.candidate.constant.ScorecardStatus;
 import app.lightmove.api.candidate.model.CandidateScorecard;
@@ -21,6 +22,8 @@ import java.util.Set;
  * @param reportEvidence  by section, what each AI-drafted one rests on, or that it could not be drafted; a section
  *                        with neither is left out
  * @param aiDraftedAt     when the AI last drafted it, null when it never has
+ * @param aiDrafting      whether Assess with AI would draft anything: {@code open}, {@code nothing_left} or
+ *                        {@code nothing_new} (all it could draft it has read, and nothing has been filed since)
  */
 public record CandidateScorecardResponse(
         String status,
@@ -37,12 +40,13 @@ public record CandidateScorecardResponse(
         Instant updatedAt,
         String updatedByName,
         Instant reviewedAt,
-        String reviewedByName
+        String reviewedByName,
+        String aiDrafting
 ) {
 
     public static CandidateScorecardResponse of(CandidateScorecard scorecard, ScorecardTally tally,
                                                 String updatedByName, String reviewedByName,
-                                                EvidenceSourceNames names) {
+                                                EvidenceSourceNames names, AiDraftAvailability aiDrafting) {
         ScorecardStatus status = scorecard == null ? ScorecardStatus.DRAFT : scorecard.getStatus();
         ScorecardReport report = scorecard == null ? ScorecardReport.empty() : scorecard.getReport();
         Set<String> aiDrafted = scorecard == null ? Set.of() : scorecard.getAiDrafted();
@@ -66,7 +70,8 @@ public record CandidateScorecardResponse(
                 scorecard == null ? null : scorecard.getUpdatedAt(),
                 updatedByName,
                 scorecard == null ? null : scorecard.getReviewedAt(),
-                reviewedByName);
+                reviewedByName,
+                aiDrafting.value());
     }
 
     private static Map<String, ReportSectionEvidenceResponse> reportEvidenceOf(ScorecardReport report,

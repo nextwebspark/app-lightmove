@@ -66,7 +66,6 @@ vi.mock("../api/scorecardApi", async (importOriginal) => ({
   getScorecard: vi.fn(),
   saveScorecard: vi.fn(),
   assessWithAi: vi.fn(),
-  confirmAiDraft: vi.fn(),
   getAiDecisions: vi.fn(),
 }));
 vi.mock("../api/poolApi", async (importOriginal) => ({
@@ -2168,6 +2167,7 @@ describe("CandidateDrawer", () => {
       updatedByName: null,
       reviewedAt: null,
       reviewedByName: null,
+      aiDrafting: "open",
     };
 
     beforeEach(() => {
@@ -2183,10 +2183,10 @@ describe("CandidateDrawer", () => {
       expect(await screen.findByText("0 / 2 criteria scored", { exact: false })).toBeInTheDocument();
       expect(
         screen.getByText(
-          "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You confirm each one.",
+          "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You review each one.",
         ),
       ).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+      expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
 
       // The first press lands mid-scale; two more make it a 7 — 7/10 of Treasury's 60.
       for (let press = 0; press < 3; press += 1) {
@@ -2215,13 +2215,13 @@ describe("CandidateDrawer", () => {
       renderDrawer({ candidate: yasmin, company: null });
 
       await openTab("Assessment");
-      expect(await screen.findByRole("button", { name: "Mark reviewed & submit" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Submit assessment" })).toBeInTheDocument();
       const footer = screen.getByRole("contentinfo");
       expect(await within(footer).findByRole("button", { name: "Set next action" })).toBeInTheDocument();
       expect(within(footer).queryByText("No next action for Yasmin")).toBeNull();
 
       await openTab("Notes");
-      expect(screen.queryByRole("button", { name: "Mark reviewed & submit" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Submit assessment" })).not.toBeInTheDocument();
     });
 
     it("says a teammate saved first rather than overwriting them", async () => {
@@ -2233,13 +2233,15 @@ describe("CandidateDrawer", () => {
 
       await openTab("Assessment");
       await userEvent.click(await screen.findByRole("button", { name: "Raise Leadership" }));
-      await userEvent.click(screen.getByRole("button", { name: "Mark reviewed & submit" }));
+      await userEvent.click(screen.getByRole("button", { name: "Submit assessment" }));
+      const confirm = await screen.findByRole("dialog", { name: "Submit assessment" });
+      await userEvent.click(within(confirm).getByRole("button", { name: "Submit assessment" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(/saved this assessment after you opened it/);
       expect(screen.getByLabelText("Leadership score")).toHaveTextContent("5");
     });
 
-    it("drafts the open scores with AI, marks each an AI draft until a person acts, and holds off while changes are unsaved", async () => {
+    it("drafts the open scores with AI, opens the review, marks each an AI draft until a person acts, and holds off while changes are unsaved", async () => {
       const drafted: CandidateScorecard = {
         ...blank,
         version: 1,
@@ -2273,21 +2275,26 @@ describe("CandidateDrawer", () => {
       await userEvent.click(screen.getByRole("button", { name: "Assess with AI" }));
 
       await waitFor(() => expect(scorecardApi.assessWithAi).toHaveBeenCalledWith("p1", "c1"));
-      expect(await screen.findByLabelText("Treasury score")).toHaveTextContent("8");
+      const review = await screen.findByRole("dialog", { name: "Review AI drafts" });
+      expect(within(review).getByRole("region", { name: "Technical" })).toHaveTextContent("Treasury");
+      expect(within(review).getByRole("region", { name: "Assessment report" })).toHaveTextContent("Reporting unproven");
+      await userEvent.click(within(review).getByRole("button", { name: "Not now" }));
+
+      expect(screen.queryByRole("dialog", { name: "Review AI drafts" })).not.toBeInTheDocument();
+      expect(scorecardApi.saveScorecard).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Treasury score")).toHaveTextContent("8");
       expect(screen.getByText(/^AI drafted/)).toBeInTheDocument();
       expect(screen.getByText("AI draft")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Confirm the AI draft of Treasury" })).toBeInTheDocument();
+      expect(screen.getByText("2 AI drafts need your decision")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Review 2 AI drafts" })).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole("button", { name: "Lower Treasury" }));
       expect(screen.queryByText("AI draft")).not.toBeInTheDocument();
-      expect(screen.getByText("Edited · not saved yet")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Confirm the AI draft of Treasury" })).not.toBeInTheDocument();
+      expect(screen.getByText("Edited · not saved")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Review 1 AI draft" })).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole("radio", { name: "Assessment report" }));
       expect(screen.getByText("AI draft")).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "Confirm the AI draft of Concerns / areas to probe" }),
-      ).toBeInTheDocument();
     });
 
     it("names what each drafted score and section rests on, until a person changes it", async () => {
@@ -2327,7 +2334,9 @@ describe("CandidateDrawer", () => {
       renderDrawer({ candidate: yasmin, company: null });
       await openTab("Assessment");
 
-      const lists = await screen.findAllByRole("list", { name: "Sources" });
+      await userEvent.click(await screen.findByRole("button", { name: /^Treasury/ }));
+      await userEvent.click(screen.getByRole("button", { name: /^Leadership/ }));
+      const lists = screen.getAllByRole("list", { name: "Sources" });
       expect(within(lists[0]).getAllByRole("listitem").map((chip) => chip.textContent)).toEqual([
         "CV · Fatima_CV.pdf · 12 Mar 2026",
         "LinkedIn profile",
@@ -2338,6 +2347,7 @@ describe("CandidateDrawer", () => {
       expect(screen.getAllByRole("list", { name: "Sources" })).toHaveLength(1);
 
       await userEvent.click(screen.getByRole("radio", { name: "Assessment report" }));
+      await userEvent.click(screen.getByRole("button", { name: /^Motivation for the role/ }));
       expect(screen.getByRole("list", { name: "Sources" })).toHaveTextContent("Call · 14 Sep 2026");
     });
 
@@ -2390,7 +2400,7 @@ describe("CandidateDrawer", () => {
 
       expect(await screen.findByText("The AI is reading the profile, notes, calls and documents…")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Raise Treasury" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Mark reviewed & submit" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Submit assessment" })).toBeDisabled();
     });
 
     it("offers nothing to draft once every score and section is the team's", async () => {
@@ -2402,6 +2412,7 @@ describe("CandidateDrawer", () => {
           criteria: panel.criteria.map((one) => ({ ...one, score: 7 })),
         })),
         report: { careerSummary: "a", coreValue: "b", concerns: "c", workingStyle: "d", motivation: "e" },
+        aiDrafting: "nothing_left",
       };
       vi.mocked(scorecardApi.getScorecard).mockResolvedValue(allTheirs);
       renderDrawer({ candidate: yasmin, company: null });
@@ -2409,6 +2420,24 @@ describe("CandidateDrawer", () => {
 
       expect(await screen.findByRole("button", { name: "Assess with AI" })).toBeDisabled();
       expect(screen.getByText(/nothing is left for the AI to draft/)).toBeInTheDocument();
+    });
+
+    it("waits for something new to be filed before the AI drafts again", async () => {
+      vi.mocked(scorecardApi.getScorecard).mockResolvedValue({
+        ...blank,
+        version: 2,
+        aiDraftedAt: "2026-10-14T10:00:00Z",
+        aiDrafting: "nothing_new",
+      });
+      renderDrawer({ candidate: yasmin, company: null });
+      await openTab("Assessment");
+
+      expect(await screen.findByRole("button", { name: "Assess with AI" })).toBeDisabled();
+      expect(
+        screen.getByText(
+          "Nothing new since the AI drafted 14 Oct 2026 — add a note, log a call or upload a document, and it can draft again",
+        ),
+      ).toBeInTheDocument();
     });
 
     it("offers no Assess with AI where the workspace has AI-drafted assessments off", async () => {
@@ -2474,7 +2503,7 @@ describe("CandidateDrawer", () => {
       sessionStorage.clear();
     });
 
-    describe("each AI draft confirmed by a person", () => {
+    describe("the review of AI drafts", () => {
       const yara = { decidedByName: "Yara Haddad", decidedAt: "2026-10-14T10:00:00Z", draftedAt: "2026-10-13T09:00:00Z" };
       const drafted: CandidateScorecard = {
         ...blank,
@@ -2502,50 +2531,158 @@ describe("CandidateDrawer", () => {
         finalScore: 8,
         ...yara,
       };
+      const openReview = async (pending: number) => {
+        await userEvent.click(await screen.findByRole("button", { name: `Review ${pending} AI drafts` }));
+        return screen.findByRole("dialog", { name: "Review AI drafts" });
+      };
 
-      it("confirms one draft at a time, and holds Mark reviewed & submit until none is left", async () => {
-        const confirmed: CandidateScorecard = {
-          ...drafted,
-          version: 4,
-          panels: [
-            { ...drafted.panels[0], criteria: [{ ...drafted.panels[0].criteria[0], aiDrafted: false }] },
-            drafted.panels[1],
-          ],
-        };
+      it("keeps, changes or clears each draft, and writes them all in one save that may submit once every one is decided", async () => {
         vi.mocked(scorecardApi.getScorecard).mockResolvedValue(drafted);
-        vi.mocked(scorecardApi.confirmAiDraft).mockResolvedValue(confirmed);
+        vi.mocked(scorecardApi.saveScorecard).mockResolvedValue({
+          ...drafted,
+          status: "reviewed",
+          version: 4,
+          panels: [{ ...drafted.panels[0], criteria: [{ ...drafted.panels[0].criteria[0], aiDrafted: false }] }, blank.panels[1]],
+          report: blank.report,
+          reportAiDrafted: [],
+          reviewedByName: "Yara Haddad",
+          reviewedAt: "2026-10-14T10:00:00Z",
+        });
         renderDrawer({ candidate: yasmin, company: null });
         await openTab("Assessment");
+        const review = await openReview(2);
 
-        expect(await screen.findByText("2 AI drafts still to confirm")).toBeInTheDocument();
-        const submit = screen.getByRole("button", { name: "Mark reviewed & submit" });
-        expect(submit).toBeDisabled();
-        expect(submit).toHaveAttribute("title", "Confirm every AI draft before you submit");
-        expect(submit).toHaveAccessibleDescription("2 AI drafts still to confirm");
+        expect(within(review).getByText("0 of 2 decided")).toBeInTheDocument();
+        expect(within(review).getByRole("button", { name: "Save decisions" })).toBeDisabled();
+        expect(within(review).queryByRole("button", { name: "Save & submit" })).not.toBeInTheDocument();
 
-        vi.mocked(scorecardApi.getAiDecisions).mockResolvedValue([treasuryKept]);
-        await userEvent.click(screen.getByRole("button", { name: "Confirm the AI draft of Treasury" }));
+        await userEvent.click(within(review).getByRole("button", { name: "Keep Treasury" }));
+        expect(within(review).getByRole("button", { name: "Keep Treasury" })).toHaveAttribute("aria-pressed", "true");
+        expect(within(review).getByRole("button", { name: "Save 1 decision" })).toBeEnabled();
+        await userEvent.click(within(review).getByRole("button", { name: "Clear Concerns / areas to probe" }));
+        expect(within(review).getByText("2 of 2 decided")).toBeInTheDocument();
+        await userEvent.click(within(review).getByRole("button", { name: "Save & submit" }));
 
-        expect(scorecardApi.confirmAiDraft).toHaveBeenCalledWith("p1", "c1", { version: 3, key: "TECHNICAL:treasury" });
-        expect(await screen.findByText("Confirmed by Yara Haddad · 14 Oct 2026")).toBeInTheDocument();
-        expect(screen.getByText("1 AI draft still to confirm")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Mark reviewed & submit" })).toBeDisabled();
-
-        await userEvent.click(screen.getByRole("button", { name: "Next to confirm" }));
-        const concerns = await screen.findByRole("button", {
-          name: "Confirm the AI draft of Concerns / areas to probe",
+        await waitFor(() => expect(scorecardApi.saveScorecard).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(scorecardApi.saveScorecard).mock.calls[0][2]).toEqual({
+          version: 3,
+          markReviewed: true,
+          keep: ["TECHNICAL:treasury"],
+          report: { ...blank.report, concerns: "" },
+          scores: [
+            { panel: "technical", name: "Treasury", score: 8, evidence: "Ran group treasury" },
+            { panel: "behavioural", name: "Leadership", score: null, evidence: null },
+          ],
         });
-        await waitFor(() => expect(concerns).toHaveFocus());
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "Review AI drafts" })).not.toBeInTheDocument());
+        const footer = screen.getByRole("contentinfo");
+        expect(within(footer).getByText(/Yara Haddad/)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Submit assessment" })).not.toBeInTheDocument();
       });
 
-      it("lets a submit through once every draft is decided", async () => {
-        const decided: CandidateScorecard = { ...drafted, panels: blank.panels, reportAiDrafted: [] };
+      it("decides by keyboard, and a changed score is saved as the person's own", async () => {
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue(drafted);
+        vi.mocked(scorecardApi.saveScorecard).mockResolvedValue({ ...drafted, version: 4 });
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+        const review = await openReview(2);
+
+        await userEvent.keyboard("c");
+        await userEvent.click(within(review).getByRole("button", { name: "Lower Treasury" }));
+        const rationale = within(review).getByRole("textbox", { name: "Your rationale for Treasury" });
+        await userEvent.clear(rationale);
+        await userEvent.type(rationale, "Group treasury, no capital markets");
+        expect(within(review).getByText("1 of 2 decided")).toBeInTheDocument();
+        await userEvent.click(within(review).getByRole("button", { name: "Save 1 decision" }));
+
+        await waitFor(() => expect(scorecardApi.saveScorecard).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(scorecardApi.saveScorecard).mock.calls[0][2]).toEqual({
+          version: 3,
+          markReviewed: false,
+          report: drafted.report,
+          scores: [
+            { panel: "technical", name: "Treasury", score: 7, evidence: "Group treasury, no capital markets" },
+            { panel: "behavioural", name: "Leadership", score: null, evidence: null },
+          ],
+        });
+      });
+
+      it("writes nothing when closed with Not now", async () => {
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue(drafted);
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+        const review = await openReview(2);
+
+        await userEvent.keyboard("k");
+        expect(within(review).getByText("1 of 2 decided")).toBeInTheDocument();
+        await userEvent.click(within(review).getByRole("button", { name: "Not now" }));
+
+        expect(screen.queryByRole("dialog", { name: "Review AI drafts" })).not.toBeInTheDocument();
+        expect(scorecardApi.saveScorecard).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Review 2 AI drafts" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Submit assessment" })).not.toBeInTheDocument();
+      });
+
+      it("flags a 0 the AI scored while citing sources", async () => {
+        const zero: CandidateScorecard = {
+          ...drafted,
+          panels: [
+            {
+              ...drafted.panels[0],
+              criteria: [
+                {
+                  ...drafted.panels[0].criteria[0],
+                  score: 0,
+                  sources: [{ kind: "profile", refId: null, label: "LinkedIn profile", at: null }],
+                },
+              ],
+            },
+            blank.panels[1],
+          ],
+        };
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue(zero);
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+        const review = await openReview(2);
+
+        expect(within(review).getByText(/^Scored 0 while citing sources/)).toBeInTheDocument();
+        await userEvent.click(within(review).getByRole("button", { name: "Clear Treasury" }));
+        expect(within(review).queryByText(/^Scored 0 while citing sources/)).not.toBeInTheDocument();
+      });
+
+      it("asks once before submitting, then shows who reviewed it rather than a button to press again", async () => {
+        const decided: CandidateScorecard = {
+          ...blank,
+          version: 5,
+          panels: [
+            { ...blank.panels[0], criteria: [{ ...criterion("technical", "Treasury", 100, 60), score: 7 }] },
+            blank.panels[1],
+          ],
+        };
         vi.mocked(scorecardApi.getScorecard).mockResolvedValue(decided);
+        vi.mocked(scorecardApi.saveScorecard).mockResolvedValue({
+          ...decided,
+          status: "reviewed",
+          version: 6,
+          reviewedByName: "Yara Haddad",
+          reviewedAt: "2026-10-14T10:00:00Z",
+        });
         renderDrawer({ candidate: yasmin, company: null });
         await openTab("Assessment");
 
-        expect(await screen.findByRole("button", { name: "Mark reviewed & submit" })).toBeEnabled();
-        expect(screen.queryByText(/still to confirm/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/need your decision/)).not.toBeInTheDocument();
+        await userEvent.click(await screen.findByRole("button", { name: "Submit assessment" }));
+        const confirm = await screen.findByRole("dialog", { name: "Submit assessment" });
+        expect(confirm).toHaveTextContent("42 / 100 overall");
+        expect(confirm).toHaveTextContent("1 of 2 criteria scored");
+        await userEvent.click(within(confirm).getByRole("button", { name: "Submit assessment" }));
+
+        await waitFor(() => expect(scorecardApi.saveScorecard).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(scorecardApi.saveScorecard).mock.calls[0][2]).toMatchObject({ version: 5, markReviewed: true });
+        await waitFor(() =>
+          expect(screen.queryByRole("button", { name: "Submit assessment" })).not.toBeInTheDocument(),
+        );
+        expect(within(screen.getByRole("contentinfo")).getByText(/Yara Haddad/)).toBeInTheDocument();
       });
 
       it("logs what the AI drafted against what the team kept, staff-only", async () => {
@@ -2584,6 +2721,7 @@ describe("CandidateDrawer", () => {
         ]);
         expect(within(log).getByText("2 of 3 AI drafts decided")).toBeInTheDocument();
         expect(within(log).getByText("Only your team sees this log.")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: /^Leadership/ }));
         expect(screen.getByText("Scored by Yara Haddad · 14 Oct 2026")).toBeInTheDocument();
         expect(screen.getByText("Your team sees this assessment; client contacts never do.")).toBeInTheDocument();
       });
@@ -2595,7 +2733,7 @@ describe("CandidateDrawer", () => {
 
         const log = await screen.findByRole("region", { name: "AI decisions" });
         expect(within(log).getByText("0 of 2 AI drafts decided")).toBeInTheDocument();
-        expect(within(log).getByText("No AI draft confirmed, changed or cleared yet.")).toBeInTheDocument();
+        expect(within(log).getByText("No AI draft kept, changed or cleared yet.")).toBeInTheDocument();
       });
     });
 

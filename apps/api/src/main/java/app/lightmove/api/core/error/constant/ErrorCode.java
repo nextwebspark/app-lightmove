@@ -520,9 +520,14 @@ public enum ErrorCode {
     CANDIDATE_ASSESSMENT_NOTHING_OPEN(HttpStatus.CONFLICT,
             "Every score and section is already your team's. There is nothing left for the AI to draft"),
 
+    /** What is open the AI has already read, and nothing has been filed since: a draft would say the same again. */
+    CANDIDATE_ASSESSMENT_NOTHING_NEW(HttpStatus.CONFLICT,
+            "Nothing has been filed since the AI last drafted this assessment. Add a note, log a call or upload a "
+                    + "document first"),
+
     /** Counsel C5 (#1469). */
     ASSESSMENT_UNCONFIRMED_SCORES(HttpStatus.CONFLICT,
-            "Confirm, change or clear every AI draft before you submit this assessment"),
+            "Keep, change or clear every AI draft before you submit this assessment"),
 
     /** A teammate decided on the draft first. */
     ASSESSMENT_DRAFT_ALREADY_DECIDED(HttpStatus.CONFLICT,

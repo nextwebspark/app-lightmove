@@ -988,6 +988,62 @@
       "text": "{firstName} withdrew on {date}. You can ask again from {againFrom}."
     },
     {
+      "key": "candidates.assessmentReviewDialog.everyAiDraftHasBeen",
+      "page": "Candidates",
+      "area": "Assessment review dialog",
+      "kind": "dialog",
+      "text": "Every AI draft has been decided."
+    },
+    {
+      "key": "candidates.assessmentReviewDialog.inGroupUpToPts",
+      "page": "Candidates",
+      "area": "Assessment review dialog",
+      "kind": "description",
+      "text": "{weightInPanel}% in group · up to {maxPoints} pts"
+    },
+    {
+      "key": "candidates.assessmentReviewDialog.leftEmptyForYouTo",
+      "page": "Candidates",
+      "area": "Assessment review dialog",
+      "kind": "description",
+      "text": "Left empty for you to write"
+    },
+    {
+      "key": "candidates.assessmentReviewDialog.leftUnscoredAnOpenQuestion",
+      "page": "Candidates",
+      "area": "Assessment review dialog",
+      "kind": "description",
+      "text": "Left unscored — an open question, not a zero"
+    },
+    {
+      "key": "candidates.assessmentReviewDialog.nothingIsSavedUntilYou",
+      "page": "Candidates",
+      "area": "Assessment review dialog",
+      "kind": "dialog",
+      "text": "Nothing is saved until you save."
+    },
+    {
+      "key": "candidates.assessmentReviewDialog.scoredWhileCitingSourcesA",
+      "page": "Candidates",
+      "area": "Assessment review dialog",
+      "kind": "description",
+      "text": "Scored 0 while citing sources. A 0 usually means the AI found nothing to go on — clear it to leave the question open, or set a score you can defend."
+    },
+    {
+      "key": "candidates.assessmentReviewDialog.someoneSavedThisAssessmentAfter",
+      "page": "Candidates",
+      "area": "Assessment review dialog",
+      "kind": "dialog",
+      "text": "Someone saved this assessment after you opened it. Reload to see their changes — your decisions here stay."
+    },
+    {
+      "key": "candidates.assessmentReviewDialog.yourOtherUnsavedChangesTo",
+      "page": "Candidates",
+      "area": "Assessment review dialog",
+      "kind": "dialog",
+      "text": "Your other unsaved changes to this assessment are saved with these."
+    },
+    {
       "key": "candidates.assessmentTab.aiDraftedAssessmentsAreOff",
       "page": "Candidates",
       "area": "Assessment tab",
@@ -999,7 +1055,7 @@
       "page": "Candidates",
       "area": "Assessment tab",
       "kind": "description",
-      "text": "AI drafted {draftedAt} · it never changes a score or section you wrote. You confirm each one."
+      "text": "AI drafted {draftedAt} · it never changes a score or section you wrote. You review each one."
     },
     {
       "key": "candidates.assessmentTab.everyScoreAndSectionIs",
@@ -1037,11 +1093,18 @@
       "text": "Missing evidence is an open question, not an automatic negative assessment."
     },
     {
-      "key": "candidates.assessmentTab.noAiDraftConfirmedChanged",
+      "key": "candidates.assessmentTab.noAiDraftKeptChanged",
       "page": "Candidates",
       "area": "Assessment tab",
       "kind": "empty-state",
-      "text": "No AI draft confirmed, changed or cleared yet."
+      "text": "No AI draft kept, changed or cleared yet."
+    },
+    {
+      "key": "candidates.assessmentTab.nothingNewSinceTheAi",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Nothing new since the AI drafted {draftedAt} — add a note, log a call or upload a document, and it can draft again"
     },
     {
       "key": "candidates.assessmentTab.onlyYourTeamSeesThis",
@@ -1083,7 +1146,7 @@
       "page": "Candidates",
       "area": "Assessment tab",
       "kind": "description",
-      "text": "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You confirm each one."
+      "text": "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You review each one."
     },
     {
       "key": "candidates.assessmentTab.theAiIsReadingThe",
@@ -1308,6 +1371,13 @@
       "area": "Candidate profile",
       "kind": "toast",
       "text": "Summary saved"
+    },
+    {
+      "key": "candidates.candidateProfile.yourTeamSeesItAs",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "dialog",
+      "text": "Your team sees it as reviewed. Any later change makes it a draft again, to submit once more."
     },
     {
       "key": "candidates.candidatesPage.exportedAsACsvRecordedToast",
@@ -2360,6 +2430,13 @@
       "text": "Document deleted — the timeline keeps a line, without its name"
     },
     {
+      "key": "candidates.useScorecardEditor.aiDraftsDecidedAndTheToast",
+      "page": "Candidates",
+      "area": "Scorecard editor",
+      "kind": "toast",
+      "text": "AI drafts decided and the assessment submitted"
+    },
+    {
       "key": "candidates.useScorecardEditor.assessmentDraftSavedToast",
       "page": "Candidates",
       "area": "Scorecard editor",
@@ -2367,18 +2444,32 @@
       "text": "Assessment draft saved"
     },
     {
-      "key": "candidates.useScorecardEditor.assessmentMarkedReviewedToast",
+      "key": "candidates.useScorecardEditor.assessmentSubmittedToast",
       "page": "Candidates",
       "area": "Scorecard editor",
       "kind": "toast",
-      "text": "Assessment marked reviewed"
+      "text": "Assessment submitted"
     },
     {
-      "key": "candidates.useScorecardEditor.theAiDraftedWhatWasToast",
+      "key": "candidates.useScorecardEditor.decisionSavedToast",
       "page": "Candidates",
       "area": "Scorecard editor",
       "kind": "toast",
-      "text": "The AI drafted what was still open — confirm, change or clear each draft before you submit"
+      "text": "1 decision saved"
+    },
+    {
+      "key": "candidates.useScorecardEditor.decisionsSavedToast",
+      "page": "Candidates",
+      "area": "Scorecard editor",
+      "kind": "toast",
+      "text": "{count} decisions saved"
+    },
+    {
+      "key": "candidates.useScorecardEditor.theAiFoundTooLittleToast",
+      "page": "Candidates",
+      "area": "Scorecard editor",
+      "kind": "toast",
+      "text": "The AI found too little to draft anything new"
     },
     {
       "key": "candidates.useScorecardEditor.theAssessmentCouldNotBeToast",
@@ -4520,14 +4611,14 @@
       "page": "Errors",
       "area": "ASSESSMENT_DRAFT_ALREADY_DECIDED",
       "kind": "error",
-      "text": "That AI draft has already been confirmed, changed or cleared. Reload to see it."
+      "text": "Someone has already decided one of these AI drafts. Review the ones still waiting."
     },
     {
       "key": "errors.ASSESSMENT_UNCONFIRMED_SCORES",
       "page": "Errors",
       "area": "ASSESSMENT_UNCONFIRMED_SCORES",
       "kind": "error",
-      "text": "Confirm, change or clear every AI draft before you submit this assessment."
+      "text": "Keep, change or clear every AI draft before you submit this assessment."
     },
     {
       "key": "errors.ASSISTANT_BUSY",
@@ -4598,6 +4689,13 @@
       "area": "CANDIDATE_ASSESSMENT_NO_CRITERIA",
       "kind": "error",
       "text": "The brief has no competencies to assess against yet. Add them in the position's Assessment Criteria step."
+    },
+    {
+      "key": "errors.CANDIDATE_ASSESSMENT_NOTHING_NEW",
+      "page": "Errors",
+      "area": "CANDIDATE_ASSESSMENT_NOTHING_NEW",
+      "kind": "error",
+      "text": "Nothing has been filed since the AI last drafted this assessment. Add a note, log a call or upload a document first."
     },
     {
       "key": "errors.CANDIDATE_ASSESSMENT_NOTHING_OPEN",
@@ -9675,13 +9773,6 @@
       "text": "Your sessions could not be loaded. Reload the page to try again."
     },
     {
-      "key": "settings.aiOnPeopleCard.aConsultantReviewsEverySuggestion",
-      "page": "Settings",
-      "area": "AI on people card",
-      "kind": "description",
-      "text": "A consultant reviews every suggestion and decides."
-    },
-    {
       "key": "settings.aiOnPeopleCard.aiOnPeopleSavedToast",
       "page": "Settings",
       "area": "AI on people card",
@@ -9689,18 +9780,11 @@
       "text": "AI on people saved"
     },
     {
-      "key": "settings.aiOnPeopleCard.uncavaNeverGuessesAPersons",
+      "key": "settings.aiOnPeopleCard.whatTheAiMayDo",
       "page": "Settings",
       "area": "AI on people card",
       "kind": "description",
-      "text": "Uncava never guesses a person's nationality or gender."
-    },
-    {
-      "key": "settings.aiOnPeopleCard.whatTheAiMayWork",
-      "page": "Settings",
-      "area": "AI on people card",
-      "kind": "description",
-      "text": "What the AI may work out about the people you hold."
+      "text": "What the AI may do with the people you hold. A consultant reviews every suggestion."
     },
     {
       "key": "settings.auditLogPanel.exportedAsACsvRecordedToast",
@@ -9752,11 +9836,18 @@
       "text": "Recall isn't available for your workspace yet, so calendars are read directly whichever you choose."
     },
     {
-      "key": "settings.candidatePrivacyCard.askedForOnePositionAt",
+      "key": "settings.candidatePrivacyCard.addYourFirmsLegalName",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "banner",
+      "text": "Add your firm's legal name, privacy contact and notice link to send privacy notices."
+    },
+    {
+      "key": "settings.candidatePrivacyCard.askedPerPositionTheStays",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Asked for one position at a time. The email says \"a confidential client\" unless you name the {unitLower}."
+      "text": "Asked per position. The {unitLower} stays unnamed unless you name it."
     },
     {
       "key": "settings.candidatePrivacyCard.candidatePrivacySavedToast",
@@ -9770,21 +9861,14 @@
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Candidates are told you hold their details, and can be asked to agree to the uses below, one at a time."
+      "text": "Candidates are told, and asked to agree to the uses below."
     },
     {
-      "key": "settings.candidatePrivacyCard.candidatesAreToldNotAsked",
+      "key": "settings.candidatePrivacyCard.candidatesAreToldYouHold",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Candidates are told you hold their details. Nobody is asked for consent."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.consentRequestsStayOnIn",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "help",
-      "text": "Consent requests stay on in this jurisdiction, until counsel confirms otherwise."
+      "text": "Candidates are told you hold their details."
     },
     {
       "key": "settings.candidatePrivacyCard.downloadingTheConsentRegisterAsToast",
@@ -9792,13 +9876,6 @@
       "area": "Candidate privacy card",
       "kind": "toast",
       "text": "Downloading the consent register as a CSV — recorded in the audit log"
-    },
-    {
-      "key": "settings.candidatePrivacyCard.eachIsAskedOnIts",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "Each is asked on its own, with nothing ticked. No answer changes nothing."
     },
     {
       "key": "settings.candidatePrivacyCard.enterALinkStartingWith",
@@ -9822,13 +9899,6 @@
       "text": "Enter 0 to 90 days"
     },
     {
-      "key": "settings.candidatePrivacyCard.enterToDaysNeverAsks",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "Enter 0 to 90 days. 0 never asks again."
-    },
-    {
       "key": "settings.candidatePrivacyCard.everyRequestAndAnswerAs",
       "page": "Settings",
       "area": "Candidate privacy card",
@@ -9836,116 +9906,46 @@
       "text": "Every request and answer, as a CSV."
     },
     {
-      "key": "settings.candidatePrivacyCard.fillInYourFirmsName",
+      "key": "settings.candidatePrivacyCard.keptPastYourRetentionPeriod",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Fill in your firm's name, a privacy contact and your notice link before anyone can send a privacy notice."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.namedAsTheControllerIn",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "help",
-      "text": "Named as the controller in every privacy notice and outreach email."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.neverAskedAgainConsentSimply",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "Never asked again: consent simply ends on its date."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.privacyNoticesAndConsentRequests",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "Privacy notices and consent requests go from Uncava in {controllerName}'s name, and replies reach your privacy contact. Each answer is recorded on the candidate."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.privacyNoticesGoFromUncava",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "Privacy notices go from Uncava in {controllerName}'s name, and replies reach your privacy contact."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.recordedForEveryCandidateUnless",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "help",
-      "text": "Recorded for every candidate unless someone records another basis on them."
+      "text": "Kept past your retention period until the consent ends."
     },
     {
       "key": "settings.candidatePrivacyCard.recordedOnlyUncavaSendsNo",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Recorded only. Uncava sends no updates: it tells you who agreed to yours."
+      "text": "Recorded only. Uncava sends no updates."
     },
     {
-      "key": "settings.candidatePrivacyCard.repliesToAPrivacyNotice",
+      "key": "settings.candidatePrivacyCard.saveYourFirmsDetailsFirst",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Save your firm's details first."
+    },
+    {
+      "key": "settings.candidatePrivacyCard.toChangeItPublishA",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "help",
-      "text": "Replies to a privacy notice go here."
+      "text": "To change it, publish a new version."
     },
     {
-      "key": "settings.candidatePrivacyCard.saveYourFirmsNamePrivacy",
+      "key": "settings.candidatePrivacyCard.whoAnswersForThePeople",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Save your firm's name, privacy contact and notice link to choose a mode."
+      "text": "Who answers for the people you hold, and what they are told."
     },
     {
-      "key": "settings.candidatePrivacyCard.theCandidateGetsOneEmail",
+      "key": "settings.candidatePrivacyCard.yourJurisdictionRequiresConsentRequests",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "The candidate gets one email {days} days before their consent ends. 0 never asks again."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.theLinkOfVersionTo",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "help",
-      "text": "The link of version {noticeVersion}. To change it, publish a new version below."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.whatThePeopleYouHold",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "What the people you hold are told about who keeps their data, and why."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.whereYourFirmIsRegulated",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "help",
-      "text": "Where your firm is regulated. A UAE jurisdiction requires consent requests."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.whileItsGivenTheCandidate",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "While it's given, the candidate is kept past your retention period."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.yourFirmsOwnPrivacyNotice",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "help",
-      "text": "Your firm's own privacy notice. Every notice and outreach email links to it."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.yourJurisdictionAsksForConsent",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "Your jurisdiction asks for consent. The uses below are what candidates are asked to agree to."
+      "text": "Your jurisdiction requires consent requests."
     },
     {
       "key": "settings.candidateRetentionCard.howLongACandidateStays",
@@ -9953,20 +9953,6 @@
       "area": "Candidate retention card",
       "kind": "description",
       "text": "How long a candidate stays once nobody is working with them."
-    },
-    {
-      "key": "settings.candidateRetentionCard.inConsentModeEachCandidate",
-      "page": "Settings",
-      "area": "Candidate retention card",
-      "kind": "description",
-      "text": "In consent mode each candidate is listed for review by their consent:"
-    },
-    {
-      "key": "settings.candidateRetentionCard.theLongestClockWinsThe",
-      "page": "Settings",
-      "area": "Candidate retention card",
-      "kind": "description",
-      "text": "The longest clock wins. The period above applies only while you send notices without asking for consent."
     },
     {
       "key": "settings.changePasswordForm.couldNotReachUncavaCheck",
@@ -9990,25 +9976,18 @@
       "text": "Contact lookup turned on"
     },
     {
-      "key": "settings.contactLookupCard.letsAConsultantLookUp",
+      "key": "settings.contactLookupCard.fromALinkedinProfileEach",
       "page": "Settings",
       "area": "Contact lookup card",
       "kind": "description",
-      "text": "Lets a consultant look up a person's private email and phone from their LinkedIn profile. Each lookup uses credits."
+      "text": "From a LinkedIn profile. Each lookup uses credits."
     },
     {
-      "key": "settings.contactLookupCard.offForWorkspacesInYour",
+      "key": "settings.contactLookupCard.heldOffInYourJurisdiction",
       "page": "Settings",
       "area": "Contact lookup card",
       "kind": "description",
-      "text": "Off for workspaces in your firm's jurisdiction until the data provider confirms in writing how it collected these details. Uncava turns it back on once that is settled."
-    },
-    {
-      "key": "settings.contactLookupCard.turningItOffKeepsEvery",
-      "page": "Settings",
-      "area": "Contact lookup card",
-      "kind": "description",
-      "text": "Turning it off keeps every email and phone already found."
+      "text": "Held off in your jurisdiction for now. Uncava turns it back on."
     },
     {
       "key": "settings.contactLookupCard.whetherYourTeamMayLook",
@@ -10053,6 +10032,13 @@
       "text": "Anyone can then add this person again — from the browser plugin, an import or by hand."
     },
     {
+      "key": "settings.dataRetention.anyoneNeverContactedAndWithout",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Anyone never contacted and without consent is deleted {period} after being added."
+    },
+    {
       "key": "settings.dataRetention.candidatesAreNowKeptFor",
       "page": "Settings",
       "area": "Data retention",
@@ -10060,18 +10046,46 @@
       "text": "Candidates are now kept for {months} months untouched"
     },
     {
-      "key": "settings.dataRetention.candidatesUntouchedForMonthsAnd",
+      "key": "settings.dataRetention.consentClocksNote",
       "page": "Settings",
       "area": "Data retention",
-      "kind": "description",
-      "text": "Candidates untouched for {savedMonths} months and in no live position appear here for you to review. Nothing is deleted until you say so."
+      "kind": "help",
+      "text": "In consent mode each person's consent sets their clock, not this period."
     },
     {
-      "key": "settings.dataRetention.nobodyIsDeletedWithoutReview",
+      "key": "settings.dataRetention.dueSubtitle",
       "page": "Settings",
       "area": "Data retention",
       "kind": "description",
-      "text": "Nobody is deleted without review. Whoever passes {period} waits under Due for deletion until an admin deletes them or keeps them for another {period}."
+      "text": "Untouched for {savedMonths} months, in no live position. Keep them or delete them."
+    },
+    {
+      "key": "settings.dataRetention.dueSummary",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Untouched for {savedMonths} months, in no live position."
+    },
+    {
+      "key": "settings.dataRetention.nobodyIsDeletedWithoutYour",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Nobody is deleted without your review."
+    },
+    {
+      "key": "settings.dataRetention.nobodyIsDue",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Nobody is due."
+    },
+    {
+      "key": "settings.dataRetention.nothingIsDeletedUntilYou",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Nothing is deleted until you say so."
     },
     {
       "key": "settings.dataRetention.pasteALinkedinProfileLink",
@@ -10081,11 +10095,18 @@
       "text": "Paste a LinkedIn profile link, such as linkedin.com/in/name"
     },
     {
-      "key": "settings.dataRetention.retentionIsOffCandidatesAre",
+      "key": "settings.dataRetention.retentionIsOffCandidatesStay",
       "page": "Settings",
       "area": "Data retention",
       "kind": "description",
-      "text": "Retention is off: candidates are kept until someone deletes them. You can still delete anyone from Candidates."
+      "text": "Retention is off: candidates stay until someone deletes them."
+    },
+    {
+      "key": "settings.dataRetention.retentionIsOffChooseA",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Retention is off. Choose a period to start reviewing."
     },
     {
       "key": "settings.dataRetention.retentionIsOffSoNobody",
@@ -10095,13 +10116,6 @@
       "text": "Retention is off, so nobody becomes due."
     },
     {
-      "key": "settings.dataRetention.retentionIsOffSoNobodyBecomes",
-      "page": "Settings",
-      "area": "Data retention",
-      "kind": "description",
-      "text": "Retention is off, so nobody becomes due. Choose a period above to start reviewing."
-    },
-    {
       "key": "settings.dataRetention.retentionTurnedOff",
       "page": "Settings",
       "area": "Data retention",
@@ -10109,25 +10123,11 @@
       "text": "Retention turned off"
     },
     {
-      "key": "settings.dataRetention.separatelyAnyoneNeverContactedAnd",
-      "page": "Settings",
-      "area": "Data retention",
-      "kind": "description",
-      "text": "Separately, anyone never contacted and with no consent is deleted automatically {period} after they were added — unless they're on a live position, restricted, or you chose Keep. This applies whatever you choose above."
-    },
-    {
       "key": "settings.dataRetention.thisEntryCameFromA",
       "page": "Settings",
       "area": "Data retention",
       "kind": "description",
       "text": "This entry came from a permanent deletion. Once it goes, anyone can add that person again — from the browser plugin, an import or by hand."
-    },
-    {
-      "key": "settings.dataRetention.untouchedForAndInNo",
-      "page": "Settings",
-      "area": "Data retention",
-      "kind": "description",
-      "text": "Untouched for {period} and in no live position. Delete them, or keep them for another {period}."
     },
     {
       "key": "settings.deleteAccountModal.onlyAdminOfOneWorkspace",
@@ -10214,51 +10214,44 @@
       "text": "{clientName} loses access at once; its next request is refused. What it already read cannot be taken back. It can ask to connect again, and you will see the consent screen."
     },
     {
-      "key": "settings.dueForDeletionCard.keptForAnotherMonthsToast",
+      "key": "settings.dueForDeletionDrawer.keptForAnotherMonthsToast",
       "page": "Settings",
-      "area": "Due for deletion card",
+      "area": "Due for deletion drawer",
       "kind": "toast",
       "text": "{peopleCount} kept for another {savedMonths} months"
     },
     {
-      "key": "settings.dueForDeletionCard.nobodyIsDueForDeletion",
+      "key": "settings.dueForDeletionDrawer.nobodyIsDueForDeletion",
       "page": "Settings",
-      "area": "Due for deletion card",
-      "kind": "description",
+      "area": "Due for deletion drawer",
+      "kind": "empty-state",
       "text": "Nobody is due for deletion"
     },
     {
-      "key": "settings.dueForDeletionCard.noneLive",
+      "key": "settings.dueForDeletionDrawer.selected",
       "page": "Settings",
-      "area": "Due for deletion card",
-      "kind": "description",
-      "text": "{positions} · none live"
-    },
-    {
-      "key": "settings.dueForDeletionCard.selected",
-      "page": "Settings",
-      "area": "Due for deletion card",
+      "area": "Due for deletion drawer",
       "kind": "description",
       "text": "{chosenCount} selected"
     },
     {
-      "key": "settings.dueForDeletionCard.selectPeopleToActOn",
+      "key": "settings.dueForDeletionDrawer.selectPeopleToActOn",
       "page": "Settings",
-      "area": "Due for deletion card",
+      "area": "Due for deletion drawer",
       "kind": "description",
       "text": "Select people to act on"
     },
     {
-      "key": "settings.dueForDeletionCard.showingTheUntouchedLongestOf",
+      "key": "settings.dueForDeletionDrawer.showingTheUntouchedLongestOf",
       "page": "Settings",
-      "area": "Due for deletion card",
-      "kind": "description",
-      "text": "Showing the {peopleCount} untouched longest of {total}. Keep or delete them to see the rest."
+      "area": "Due for deletion drawer",
+      "kind": "dialog",
+      "text": "Showing the {shown} untouched longest of {total}. Keep or delete them to see the rest."
     },
     {
-      "key": "settings.dueForDeletionCard.theAuditLogRecordsThat",
+      "key": "settings.dueForDeletionDrawer.theAuditLogRecordsThat",
       "page": "Settings",
-      "area": "Due for deletion card",
+      "area": "Due for deletion drawer",
       "kind": "dialog",
       "text": "The audit log records that they were deleted under your retention period, never their names. Copies in Uncava's backups age out within 30 days."
     },
@@ -10403,18 +10396,11 @@
       "text": "Your own app, not saved yet"
     },
     {
-      "key": "settings.noticeVersionsBlock.aNameYouWillRecognise",
-      "page": "Settings",
-      "area": "Notice versions block",
-      "kind": "help",
-      "text": "A name you will recognise, up to 32 characters. It cannot be reused."
-    },
-    {
-      "key": "settings.noticeVersionsBlock.fromNowOnEveryNotice",
+      "key": "settings.noticeVersionsBlock.aNameCantBeReused",
       "page": "Settings",
       "area": "Notice versions block",
       "kind": "description",
-      "text": "From now on every notice, outreach email and consent records this version. People told before keep the version they saw."
+      "text": "A name can't be reused. People told before keep the version they saw."
     },
     {
       "key": "settings.noticeVersionsBlock.noticePublishedRecordedInTheToast",
@@ -10424,25 +10410,18 @@
       "text": "Notice {version} published — recorded in the audit log"
     },
     {
-      "key": "settings.noticeVersionsBlock.noVersionPublishedYetTellings",
-      "page": "Settings",
-      "area": "Notice versions block",
-      "kind": "empty-state",
-      "text": "No version published yet. Tellings and consents are recorded without one until you publish the first."
-    },
-    {
-      "key": "settings.noticeVersionsBlock.onePersonWasLastToldUnderAnOlder",
+      "key": "settings.noticeVersionsBlock.onePersonWasToldUnderAnOlder",
       "page": "Settings",
       "area": "Notice versions block",
       "kind": "description",
-      "text": "1 person was last told under an older version, or before the first. Find them in Candidates → Show → On an older notice."
+      "text": "1 person was told under an older version: Candidates → Show → On an older notice."
     },
     {
-      "key": "settings.noticeVersionsBlock.peopleWereLastToldUnderAnOlder",
+      "key": "settings.noticeVersionsBlock.peopleWereToldUnderAnOlder",
       "page": "Settings",
       "area": "Notice versions block",
       "kind": "description",
-      "text": "{older} people were last told under an older version, or before the first. Find them in Candidates → Show → On an older notice."
+      "text": "{older} people were told under an older version: Candidates → Show → On an older notice."
     },
     {
       "key": "settings.ownAppParts.calendarSyncIsOnRecall",
@@ -11264,18 +11243,18 @@
       "text": "Your team's own labels on candidates, shared by every position. Anyone on the team tags a person or creates a tag from the candidate drawer; an admin renames, recolours and retires them here."
     },
     {
-      "key": "settings.settingsDataRetentionPage.whatTheAiMayWork",
+      "key": "settings.settingsDataRetentionPage.privacyRetentionAndWhatThe",
       "page": "Settings",
       "area": "Settings data retention page",
       "kind": "description",
-      "text": "What the AI may work out, what candidates are told, how long they are kept, and who must never be added again."
+      "text": "Privacy, retention and what the AI may do with the people you hold."
     },
     {
-      "key": "settings.settingsDataRetentionPage.whatTheAiMayWorkOut",
+      "key": "settings.settingsDataRetentionPage.whatTheAiMayDo",
       "page": "Settings",
       "area": "Settings data retention page",
       "kind": "description",
-      "text": "What the AI may work out about the people you hold."
+      "text": "What the AI may do with the people you hold."
     },
     {
       "key": "settings.settingsGeneralPage.everyMemberLosesAccessPending",
@@ -11572,13 +11551,6 @@
       "text": "When outreach moves on, Uncava moves the candidate to the status you choose, on every position. Only ever forward, and never from a status out of process: someone a consultant already moved further, or ruled out, keeps their place."
     },
     {
-      "key": "settings.subprocessorChangesCard.inEffectSince",
-      "page": "Settings",
-      "area": "Subprocessor changes card",
-      "kind": "description",
-      "text": "In effect since {date}"
-    },
-    {
       "key": "settings.subprocessorChangesCard.itTakesEffectOn",
       "page": "Settings",
       "area": "Subprocessor changes card",
@@ -11593,10 +11565,17 @@
       "text": "It took effect on {when}."
     },
     {
-      "key": "settings.subprocessorChangesCard.noChangesAnnounced",
+      "key": "settings.subprocessorChangesCard.newProvidersAreAnnouncedDays",
       "page": "Settings",
       "area": "Subprocessor changes card",
       "kind": "description",
+      "text": "New providers are announced 30 days ahead. Object before they take effect."
+    },
+    {
+      "key": "settings.subprocessorChangesCard.noChangesAnnounced",
+      "page": "Settings",
+      "area": "Subprocessor changes card",
+      "kind": "empty-state",
       "text": "No changes announced."
     },
     {
@@ -11607,20 +11586,6 @@
       "text": "Objection sent. Uncava will contact you about {provider}"
     },
     {
-      "key": "settings.subprocessorChangesCard.takesEffect",
-      "page": "Settings",
-      "area": "Subprocessor changes card",
-      "kind": "description",
-      "text": "Takes effect {date}"
-    },
-    {
-      "key": "settings.subprocessorChangesCard.uncavaTellsYouDaysBefore",
-      "page": "Settings",
-      "area": "Subprocessor changes card",
-      "kind": "description",
-      "text": "Uncava tells you 30 days before a new sub-processor handles your workspace's data. You can object before it takes effect."
-    },
-    {
       "key": "settings.subprocessorChangesCard.uncavaWillContactYouAbout",
       "page": "Settings",
       "area": "Subprocessor changes card",
@@ -11628,72 +11593,58 @@
       "text": "Uncava will contact you about it before the change takes effect."
     },
     {
-      "key": "settings.suppressionListCard.addedTheProfileAndTheToast",
+      "key": "settings.suppressionListDrawer.addedTheProfileAndTheToast",
       "page": "Settings",
-      "area": "Suppression list card",
+      "area": "Suppression list drawer",
       "kind": "toast",
       "text": "Added the profile and the email to the suppression list"
     },
     {
-      "key": "settings.suppressionListCard.addedToTheSuppressionListToast",
+      "key": "settings.suppressionListDrawer.addedToTheSuppressionListToast",
       "page": "Settings",
-      "area": "Suppression list card",
+      "area": "Suppression list drawer",
       "kind": "toast",
       "text": "Added to the suppression list"
     },
     {
-      "key": "settings.suppressionListCard.eachEntryIsKeptAs",
+      "key": "settings.suppressionListDrawer.giveOneOrBothThey",
       "page": "Settings",
-      "area": "Suppression list card",
-      "kind": "description",
-      "text": "Each entry is kept as a one-way hash of a LinkedIn profile or an email address, so the list can't be read back into names. Only the note you leave says who an entry is for."
-    },
-    {
-      "key": "settings.suppressionListCard.everyEntryAddedOrRemoved",
-      "page": "Settings",
-      "area": "Suppression list card",
-      "kind": "description",
-      "text": "Every entry added or removed is recorded in the audit log."
-    },
-    {
-      "key": "settings.suppressionListCard.giveOneOrBothThey",
-      "page": "Settings",
-      "area": "Suppression list card",
+      "area": "Suppression list drawer",
       "kind": "help",
       "text": "Give one or both. They are hashed when you save, and Uncava keeps nothing it could read back."
     },
     {
-      "key": "settings.suppressionListCard.nobodyInYourWorkspaceCan",
+      "key": "settings.suppressionListDrawer.nobodyInYourWorkspaceCan",
       "page": "Settings",
-      "area": "Suppression list card",
+      "area": "Suppression list drawer",
       "kind": "description",
       "text": "Nobody in your workspace can add this person again. Someone already on file stays until you delete them from Candidates."
     },
     {
-      "key": "settings.suppressionListCard.nobodyIsOnTheList",
+      "key": "settings.suppressionListDrawer.nobodyIsOnTheList",
       "page": "Settings",
-      "area": "Suppression list card",
-      "kind": "description",
-      "text": "Nobody is on the list. A permanent deletion can add someone, or you can add them here."
+      "area": "Suppression list drawer",
+      "kind": "empty-state",
+      "text": "Nobody is on the list."
     },
     {
-      "key": "settings.suppressionListCard.peopleWhoMustNeverBe",
+      "key": "settings.suppressionListDrawer.peopleNobodyInYourWorkspace",
       "page": "Settings",
-      "area": "Suppression list card",
-      "kind": "description",
-      "text": "People who must never be added again. The browser plugin, imports, Find executives, People search and adding by hand all check it first, and stop."
+      "area": "Suppression list drawer",
+      "kind": "dialog",
+      "text": "People nobody in your workspace can add again."
     },
     {
-      "key": "settings.suppressionListCard.removedFromTheSuppressionListToast",
+      "key": "settings.suppressionListDrawer.removedFromTheSuppressionListToast",
       "page": "Settings",
-      "area": "Suppression list card",
+      "area": "Suppression list drawer",
       "kind": "toast",
       "text": "Removed from the suppression list"
     },
     {
-      "key": "settings.suppressionListCard.theAuditLogRecordsThat",
+      "key": "settings.suppressionListDrawer.theAuditLogRecordsThat",
       "page": "Settings",
-      "area": "Suppression list card",
+      "area": "Suppression list drawer",
       "kind": "dialog",
       "text": "The audit log records that you removed it."
     },
@@ -11831,13 +11782,6 @@
       "text": "Until a member's device is known, and for workspace emails"
     },
     {
-      "key": "settings.workspaceExportCard.aZipOfEverythingIn",
-      "page": "Settings",
-      "area": "Workspace export card",
-      "kind": "description",
-      "text": "A zip of everything in {workspaceName}: positions, candidates, notes, documents and the audit log. It is built in the background, and we email you when it's ready."
-    },
-    {
       "key": "settings.workspaceExportCard.exportStartedWellEmailYouToast",
       "page": "Settings",
       "area": "Workspace export card",
@@ -11845,11 +11789,11 @@
       "text": "Export started — we'll email you when it's ready"
     },
     {
-      "key": "settings.workspaceExportCard.startingAnExportAndEvery",
+      "key": "settings.workspaceExportCard.oneZipOfEverythingIn",
       "page": "Settings",
       "area": "Workspace export card",
       "kind": "description",
-      "text": "Starting an export and every download are recorded in the audit log. Only admins can start one."
+      "text": "One zip of everything in {workspaceName}. We email you when it's ready."
     },
     {
       "key": "settings.workspaceExportCard.theExportStartedCouldNot",
@@ -13214,7 +13158,7 @@
       "page": "Tasks",
       "area": "Next action modal",
       "kind": "toast",
-      "text": "Next action set · due {instantDateTime}"
+      "text": "Next action set · due {due}"
     },
     {
       "key": "tasks.nextActionModal.noPresetMatchesYourText",
