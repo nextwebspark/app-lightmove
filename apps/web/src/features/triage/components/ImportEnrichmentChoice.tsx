@@ -10,6 +10,7 @@ import type {
   ImportPreview,
   ProposedColumnMapping,
 } from "../api/importTypes";
+import { companiesWording } from "../wording";
 
 const PROGRESS_EVERY_MS = 3000;
 
@@ -93,8 +94,9 @@ export function ImportEnrichmentChoice({
       </label>
       {isOverAllowance && !error && (
         <p className="ml-6.5 mt-1.5 font-mono text-meta text-u-offlimits">
-          Only {(offer.allowanceLeft ?? 0).toLocaleString()} lookups are left this month — untick enrichment or import fewer
-          rows.
+          {companiesWording.text("importEnrichmentChoice.onlyLookupsAreLeftThis", {
+            allowanceLeft: (offer.allowanceLeft ?? 0).toLocaleString(),
+          })}
         </p>
       )}
       {error && (
@@ -107,11 +109,13 @@ export function ImportEnrichmentChoice({
 }
 
 function hintOf(block: EnrichmentBlock, links: EnrichmentLinks, offer: ImportEnrichmentOffer): string {
-  if (block === "noLinks") return "Map a LinkedIn column to enrich.";
+  if (block === "noLinks") return companiesWording.text("importEnrichmentChoice.mapALinkedinColumnTo");
   if (block === "tooMany") {
-    return `Files with more than ${offer.autoEnrichLimit} LinkedIn links aren't enriched automatically.`;
+    return companiesWording.text("importEnrichmentChoice.filesWithMoreThanLinkedin", {
+      autoEnrichLimit: offer.autoEnrichLimit,
+    });
   }
-  return `Fills empty fields only — what your file says is kept. Looks up ${lookupsOf(links)}. Your workspace is responsible for telling these people their profile was looked up.`;
+  return companiesWording.text("importEnrichmentChoice.fillsEmptyFieldsOnlyWhat", { lookups: lookupsOf(links) });
 }
 
 function lookupsOf(links: EnrichmentLinks): string {
@@ -139,7 +143,9 @@ export function ImportEnrichmentProgressLine({
   if (progress.isError) {
     return (
       <p className="rounded-lg bg-u-accent-tint px-3 py-2 font-sans text-note text-u-accent">
-        {queuedLine(queued)} The grid updates as each one lands.
+        {companiesWording.text("importEnrichmentChoice.theGridUpdatesAsEach", {
+          queuedLine: queuedLine(queued),
+        })}
       </p>
     );
   }
@@ -159,20 +165,27 @@ function queuedLine(queued: ImportEnrichmentQueued): string {
       ? `${queued.companiesQueued} ${queued.companiesQueued === 1 ? "company" : "companies"}`
       : null,
   ].filter((part): part is string => part !== null);
-  return `Enriching ${parts.join(" and ")} from LinkedIn.`;
+  return companiesWording.text("importEnrichmentChoice.enrichingFromLinkedin", { parts: parts.join(" and ") });
 }
 
 function runningLine(queued: ImportEnrichmentQueued, progress: ImportEnrichmentProgress | undefined): string {
   const counted = progress ? ` ${progress.total - progress.pending} of ${progress.total} looked up.` : "";
-  return `${queuedLine(queued)}${counted} The grid updates as each one lands.`;
+  return companiesWording.text("importEnrichmentChoice.theGridUpdatesAsEachOne", {
+    queuedLine: queuedLine(queued),
+    counted,
+  });
 }
 
 function finishedLine(progress: ImportEnrichmentProgress): string {
   const enriched = progress.researched + progress.alreadyResearched;
   const parts = [`${enriched} enriched`];
-  if (progress.notFound > 0) parts.push(`${progress.notFound} not found on LinkedIn`);
-  if (progress.overAllowance > 0) parts.push(`${progress.overAllowance} past this month's lookups`);
+  if (progress.notFound > 0) parts.push(companiesWording.text("importEnrichmentChoice.notFoundOnLinkedin", {
+    notFound: progress.notFound,
+  }));
+  if (progress.overAllowance > 0) parts.push(companiesWording.text("importEnrichmentChoice.pastThisMonthsLookups", {
+    overAllowance: progress.overAllowance,
+  }));
   const skipped = progress.refused + progress.unavailable + progress.failed;
   if (skipped > 0) parts.push(`${skipped} skipped`);
-  return `Enrichment finished: ${parts.join(", ")}.`;
+  return companiesWording.text("importEnrichmentChoice.enrichmentFinished", { parts: parts.join(", ") });
 }

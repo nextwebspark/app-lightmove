@@ -11,6 +11,7 @@ import type { CompanyNote, CompanyNoteKind } from "../api/companyNotesApi";
 import { STAGE_LINES_KEY_PREFIX, TRIAGE_KEY_PREFIX } from "../api/triageApi";
 import type { TriageCompany } from "../api/types";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { companiesWording } from "../wording";
 
 const PLACEHOLDERS: Record<CompanyNoteKind, string> = {
   general: "What your team should know about this company…",
@@ -47,7 +48,7 @@ export function CompanyNotesTab({
     onSuccess: () => {
       setDraft("");
       refresh();
-      toast("Note saved");
+      toast(companiesWording.text("companyNotesTab.noteSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -93,8 +94,9 @@ export function CompanyNotesTab({
         <LinesSkeleton />
       ) : list.length === 0 ? (
         <p className="text-note text-u-text3">
-          No notes yet. What your team learns about this company for this position sits here.{" "}
-          {vocabulary.contacts} never see notes.
+          {companiesWording.text("companyNotesTab.noNotesYetWhatYour", {
+            contacts: vocabulary.contacts ?? "",
+          })}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">

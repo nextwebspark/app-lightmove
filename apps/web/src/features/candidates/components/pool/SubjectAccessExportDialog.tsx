@@ -5,6 +5,7 @@ import { ConfirmDialog } from "../../../../components/ui/ConfirmDialog";
 import { messageFor } from "../../../../lib/errorCodes";
 import { saveBlob } from "../../../../lib/saveBlob";
 import * as poolApi from "../../api/poolApi";
+import { candidatesWording } from "../../wording";
 
 /**
  * Export personal data (`Candidates.dc.html`'s dialog, GDPR Art. 15 and 20): an admin downloads one zip of everything
@@ -28,7 +29,7 @@ export function SubjectAccessExportDialog({
       saveBlob(file, subjectAccessFileName(fullName, new Date()));
     },
     onSuccess: () => {
-      toast(`Exported everything held on ${fullName} — recorded in the audit log`);
+      toast(candidatesWording.text("subjectAccessExportDialog.exportedEverythingHeldOnRecordedToast", { fullName }));
       onClose();
     },
     onError: (failure) => setError(messageFor(failure)),
@@ -45,10 +46,7 @@ export function SubjectAccessExportDialog({
       onClose={onClose}
     >
       <FormError message={error} />
-      <p>
-        One zip file to answer their request for a copy of their data: a readable page, the same data as JSON, and the
-        latest file of each document.
-      </p>
+      <p>{candidatesWording.text("subjectAccessExportDialog.oneZipFileToAnswer")}</p>
       <span className="type-label mt-1 text-u-text3">What&apos;s in it</span>
       <ul aria-label="What's in it" className="list-disc space-y-0.5 ps-5">
         {CONTENTS.map((line) => (
@@ -59,7 +57,9 @@ export function SubjectAccessExportDialog({
         <b className="font-semibold text-u-text">Check it before you send it.</b> Notes and call transcripts can
         mention other people. Remove their details where they are not needed.
       </p>
-      <p className="text-meta text-u-text3">Recorded in the audit log. Only admins can export a person&apos;s data.</p>
+      <p className="text-meta text-u-text3">
+        {candidatesWording.text("subjectAccessExportDialog.recordedInTheAuditLog")}
+      </p>
     </ConfirmDialog>
   );
 }

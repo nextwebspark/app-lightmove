@@ -3,6 +3,7 @@ import { Button } from "../../../../components/ui";
 import { Modal } from "../../../../components/ui/Modal";
 import type { ShareConsentRow } from "../../api/shareConsentApi";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
+import { candidatesWording } from "../../wording";
 
 /**
  * Turning client visibility on for someone with no consent to share (`Position.dc.html`, `sharePrompt`): warn, never
@@ -50,10 +51,18 @@ export function ShareConsentPromptDialog({
       <div className="flex flex-col gap-2 text-body text-u-text2">
         <p>
           {asked
-            ? `${fullName} was asked on ${formatInstantDate(row?.requestedAt ?? null) ?? ""} whether you may share their profile with ${clientName} for this position, and hasn't answered yet.`
-            : `${fullName} hasn't agreed to their profile being shared with ${clientName} for this position.`}
+            ? candidatesWording.text("shareConsentPromptDialog.wasAskedOnWhetherYou", {
+              fullName,
+              instantDate: formatInstantDate(row?.requestedAt ?? null) ?? "",
+              clientName,
+            })
+            : candidatesWording.text("shareConsentPromptDialog.hasntAgreedToTheirProfile", { fullName, clientName })}
         </p>
-        <p>Ask first emails them a request; they stay internal until you show them. Show anyway shows them to the {vocabulary.unitLower} now.</p>
+        <p>
+          {candidatesWording.text("shareConsentPromptDialog.askFirstEmailsThemA", {
+            unitLower: vocabulary.unitLower ?? "",
+          })}
+        </p>
       </div>
     </Modal>
   );

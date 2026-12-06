@@ -60,7 +60,11 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   Template values print as a template literal would; a JSX value that would draw nothing (`null`) is passed as `""`.
 - **Moving a feature's text** is mechanical (one PR per group of features): every toast, and every sentence drawn
   inside a component. A string read at module level is left until its constant becomes something read at render,
-  since it would never see a published edit; text split by markup (`<b>`) stays where it is.
+  since it would never see a published edit; text split by markup (`<b>`) stays where it is. A sentence a value
+  completes in code (`1 person` / `{n} people`, a title or `the position`) becomes one whole text per case, so an
+  editor never rewords around a word chosen in code; a count with its noun (`3 parts`) stays one placeholder. A
+  screen's copy of an email the server sends (the consent request and privacy notice previews) stays in code until
+  the emails are rewordable, so a preview never says what the email does not.
 - **The catalogue** the API reads (`apps/api/src/main/resources/wording/web.catalogue.json`) is generated from every
   wording module: `npm run wording:catalogue` in `apps/web`. `wordingCatalogue.test.ts` fails while it is stale.
 - **No screen gains long hard-coded English** (`lib/wordingRatchet.test.ts`, over `.ts` and `.tsx`): a sentence of four words or more, or one

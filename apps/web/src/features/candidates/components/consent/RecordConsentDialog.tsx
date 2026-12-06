@@ -11,6 +11,7 @@ import * as documentsApi from "../../api/documentsApi";
 import * as poolApi from "../../api/poolApi";
 import type { ConsentAnswer, ConsentChannel, ConsentPurpose, PersonRecord } from "../../api/types";
 import { CONSENT_CHANNELS } from "../../lib/consentPreview";
+import { candidatesWording } from "../../wording";
 
 const PURPOSES: readonly { value: ConsentPurpose; label: string }[] = [
   { value: "mandate", label: "Considered for a position" },
@@ -84,15 +85,15 @@ export function RecordConsentDialog({
   const answeredAt = answeredOn && answeredTime ? instantOf(answeredOn, answeredTime) : null;
   const missing =
     purpose === "mandate" && positionIds.length === 0
-      ? "Choose at least one position."
+      ? candidatesWording.text("recordConsentDialog.chooseAtLeastOnePosition")
       : purpose === "share_with_client" && !sharePosition
-        ? "Choose the position."
+        ? candidatesWording.text("recordConsentDialog.chooseThePosition")
         : !answeredAt || answeredAt.getTime() > Date.now()
-          ? "Choose a time in the past."
+          ? candidatesWording.text("recordConsentDialog.chooseATimeInThe")
           : evidence === "file" && !file
-            ? "Choose a file, or attach nothing."
+            ? candidatesWording.text("recordConsentDialog.chooseAFileOrAttach")
             : evidence === "words" && !words.trim()
-              ? "Type what they said, or attach nothing."
+              ? candidatesWording.text("recordConsentDialog.typeWhatTheySaidOr")
               : null;
 
   const recording = useMutation({
@@ -119,7 +120,11 @@ export function RecordConsentDialog({
       });
     },
     onSuccess: (record) => {
-      toast.success(purpose === "mandate" && positionIds.length > 1 ? `${positionIds.length} answers recorded` : "Answer recorded");
+      toast.success(purpose === "mandate" && positionIds.length > 1
+        ? candidatesWording.text("recordConsentDialog.answersRecordedToast", {
+          positionIdsCount: positionIds.length,
+        })
+        : candidatesWording.text("recordConsentDialog.answerRecordedToast"));
       onRecorded(record);
     },
     onError: (failure) => setError(messageFor(failure)),
@@ -129,9 +134,13 @@ export function RecordConsentDialog({
     answer !== "given" || !answeredAt
       ? null
       : purpose === "keep_on_file"
-        ? `Valid until ${monthsAfter(answeredAt, keepOnFileMonths)}.`
+        ? candidatesWording.text("recordConsentDialog.validUntil", {
+          monthsAfter: monthsAfter(answeredAt, keepOnFileMonths),
+        })
         : purpose === "mandate"
-          ? `Valid while each position is open, then ${MANDATE_MONTHS_AFTER_CLOSE} months.`
+          ? candidatesWording.text("recordConsentDialog.validWhileEachPositionIs", {
+            mandateMonthsAfterClose: MANDATE_MONTHS_AFTER_CLOSE,
+          })
           : null;
   const togglePosition = (projectId: string) =>
     setPositionIds((current) =>
@@ -150,7 +159,7 @@ export function RecordConsentDialog({
       onClose={onClose}
     >
       <FormError message={error} />
-      <p>Use this when they answered you directly, for example on a call or in their own email.</p>
+      <p>{candidatesWording.text("recordConsentDialog.useThisWhenTheyAnswered")}</p>
       <Field label="Purpose">
         <Select
           density="compact"
@@ -169,7 +178,9 @@ export function RecordConsentDialog({
         <fieldset className="mb-3.5 border-0 p-0">
           <legend className="mb-1.5 text-note font-medium text-u-text2">Positions</legend>
           {positions.length === 0 ? (
-            <p className="text-note text-u-text3">They are on no position you work.</p>
+            <p className="text-note text-u-text3">
+              {candidatesWording.text("recordConsentDialog.theyAreOnNoPosition")}
+            </p>
           ) : (
             <div className="flex flex-col gap-1 rounded-u-chip border border-u-border bg-u-raised p-1.5">
               {positions.map((position) => (
@@ -259,8 +270,7 @@ export function RecordConsentDialog({
               </Button>
             )}
             <p className="mt-1.5 font-mono text-meta text-u-text3">
-              A PDF, an image, or the email saved as .eml. Filed under their Documents as Consent evidence, staff
-              only, and deleted with them.
+              {candidatesWording.text("recordConsentDialog.aPdfAnImageOr")}
             </p>
           </div>
         )}

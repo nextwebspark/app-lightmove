@@ -9,6 +9,7 @@ import type { Project } from "../../../projects/api/types";
 import { CANDIDATES_KEY_PREFIX } from "../../api/candidatesApi";
 import * as poolApi from "../../api/poolApi";
 import type { MapToPositionResult } from "../../api/types";
+import { candidatesWording } from "../../wording";
 
 /**
  * Adds the people named to a position as Identified, from the selection bar or one person's drawer.
@@ -89,11 +90,10 @@ export function AddToPositionDialog({
       }
     >
       <p className="mb-3 text-[13px]/[1.55] text-u-text2">
-        They are added as Identified and appear on that position&apos;s In universe page. Their notes, contacts and
-        history come with them.
+        {candidatesWording.text("addToPositionDialog.theyAreAddedAsIdentified")}
       </p>
       {positions.length === 0 && (
-        <p className="text-[13px] text-u-text3">You are not on any position you can add people to.</p>
+        <p className="text-[13px] text-u-text3">{candidatesWording.text("addToPositionDialog.youAreNotOnAny")}</p>
       )}
       <div
         ref={keys.ref}
@@ -141,8 +141,11 @@ export function AddToPositionDialog({
         <p role="note" className="mt-2 rounded-u-chip bg-u-signal-tint px-3 py-2 text-note text-u-text2">
           <b className="text-u-signal">No consent yet.</b>{" "}
           {personIds.length === 1
-            ? "They have no consent in force to keep on file or for a position."
-            : `${withoutConsent} of ${personIds.length} have no consent in force to keep on file or for a position.`}{" "}
+            ? candidatesWording.text("addToPositionDialog.theyHaveNoConsentIn")
+            : candidatesWording.text("addToPositionDialog.ofHaveNoConsentIn", {
+              withoutConsent,
+              personIdsCount: personIds.length,
+            })}{" "}
           Adding them isn&apos;t blocked: ask them for consent once they&apos;re on it.
         </p>
       )}
@@ -154,22 +157,22 @@ export function AddToPositionDialog({
 export function addedMessageOf(result: MapToPositionResult, title: string, targetName: string | null): string {
   const onList =
     result.suppressed === 1
-      ? "1 person is on your workspace's suppression list"
-      : `${result.suppressed} people are on your workspace's suppression list`;
+      ? candidatesWording.text("addToPositionDialog.personIsOnYourWorkspaces")
+      : candidatesWording.text("addToPositionDialog.peopleAreOnYourWorkspaces", { suppressed: result.suppressed });
   const restricted =
     result.restricted === 1
-      ? "1 person's processing is restricted"
-      : `${result.restricted} people's processing is restricted`;
+      ? candidatesWording.text("addToPositionDialog.personsProcessingIsRestricted")
+      : candidatesWording.text("addToPositionDialog.peoplesProcessingIsRestricted", { restricted: result.restricted });
   const leftOut = result.suppressed + result.restricted;
   if (result.added === 0) {
-    if (leftOut === 0) return `Everyone was already in ${title}`;
+    if (leftOut === 0) return candidatesWording.text("addToPositionDialog.everyoneWasAlreadyIn", { title });
     if (targetName && leftOut === 1 && result.alreadyIn === 0) {
       return result.suppressed === 1
-        ? `${targetName} is on your workspace's suppression list, so they can't be added`
-        : `${targetName}'s processing is restricted, so they can't be added`;
+        ? candidatesWording.text("addToPositionDialog.isOnYourWorkspacesSuppression", { targetName })
+        : candidatesWording.text("addToPositionDialog.sProcessingIsRestrictedSo", { targetName });
     }
     const reasons = [result.suppressed > 0 && onList, result.restricted > 0 && restricted].filter(Boolean);
-    return `Nobody was added to ${title}: ${reasons.join("; ")}`;
+    return candidatesWording.text("addToPositionDialog.nobodyWasAddedTo", { title, reasons: reasons.join("; ") });
   }
   const who =
     result.added === 1 && targetName ? targetName : `${result.added} ${result.added === 1 ? "person" : "people"}`;

@@ -36,6 +36,7 @@ import { outcomeLabel } from "../../lib/noteOutcomes";
 import { StatusPill } from "./ActivityItems";
 import { ActorFace, EntryKindTile } from "./ActivityVisuals";
 import { formatInstantTime } from "../../../../lib/datetime";
+import { candidatesWording } from "../../wording";
 
 export interface ActivityDestinations {
   onShowNote: (noteId: string) => void;
@@ -87,7 +88,9 @@ export function ActivityDetailDialog({
       className="md:w-[560px]"
       footer={
         <div className="flex items-center gap-2">
-          <span className="me-auto text-note text-u-text3">Read-only. Changes are made on the tab itself.</span>
+          <span className="me-auto text-note text-u-text3">
+            {candidatesWording.text("activityDetailDialog.readOnlyChangesAreMade")}
+          </span>
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
             Close
           </Button>
@@ -119,7 +122,9 @@ export function ActivityDetailDialog({
               {fullDateTime(entry.occurredAt)}
             </time>
             <span className="block text-meta text-u-text3">
-              {entry.projectId === null ? "About the person · every position" : (entry.projectTitle ?? "This position")}
+              {entry.projectId === null
+                ? candidatesWording.text("activityDetailDialog.aboutThePersonEveryPosition")
+                : (entry.projectTitle ?? "This position")}
             </span>
           </div>
         </div>
@@ -188,7 +193,9 @@ function DetailBody({
           </div>
           <Facts
             rows={[
-              ["How", details.automation ? "Moved automatically by the pipeline's rule" : "Moved by hand"],
+              ["How", details.automation
+                ? candidatesWording.text("activityDetailDialog.movedAutomaticallyByThePipelines")
+                : candidatesWording.text("activityDetailDialog.movedByHand")],
               ["Why", details.reason ?? null],
               ["Set off by", details.automation ? causeOf(entry) : null],
             ]}
@@ -220,18 +227,20 @@ function DetailBody({
           <Facts
             rows={[
               ["Channel", details.channel === "PHONE" ? "Phone" : "Email"],
-              ["Result", Number(details.found ?? "0") > 0 ? `${details.found} found` : "None found. The miss is remembered, so nobody pays to ask again."],
+              ["Result", Number(details.found ?? "0") > 0 ? candidatesWording.text("activityDetailDialog.found", {
+                found: details.found,
+              }) : candidatesWording.text("activityDetailDialog.noneFoundTheMissIs")],
               ["Provider", details.via === "CONTACTOUT" || !details.via ? "ContactOut" : details.via],
             ]}
           />
-          <Callout>The history keeps no address or number. They are in the contact details at the top of the profile.</Callout>
+          <Callout>{candidatesWording.text("activityDetailDialog.theHistoryKeepsNoAddress")}</Callout>
         </>
       );
     case "CONTACTS_EDITED":
       return (
         <>
           <Facts rows={[["On file now", `${details.emails ?? "?"} emails · ${details.phones ?? "?"} phones`]]} />
-          <Callout>The history keeps counts only, so an address deleted from the record never lingers here.</Callout>
+          <Callout>{candidatesWording.text("activityDetailDialog.theHistoryKeepsCountsOnly")}</Callout>
         </>
       );
     case "OUTREACH_ENROLLED":
@@ -250,21 +259,23 @@ function DetailBody({
         <Facts
           rows={[
             ["How", doorOf(details.door)],
-            ["Matched", entry.kind === "MAPPED" ? "Already in your candidates, so added rather than duplicated" : null],
+            ["Matched", entry.kind === "MAPPED"
+              ? candidatesWording.text("activityDetailDialog.alreadyInYourCandidatesSo")
+              : null],
           ]}
         />
       );
     case "TAGGED":
     case "UNTAGGED":
-      return <Facts rows={[["Tag", details.tag ?? "A tag that has since been retired"]]} />;
+      return <Facts rows={[["Tag", details.tag ?? candidatesWording.text("activityDetailDialog.aTagThatHasSince")]]} />;
     case "OWNER_CHANGED":
       return <Facts rows={[["Owner", details.owner ?? "Nobody"]]} />;
     case "AI_ASSESSED":
       return (
         <Callout>
           {details.scope === "BACKGROUND"
-            ? "The AI proposed what was missing from the background. Each value it filled is marked AI until a researcher changes it."
-            : "The AI drafted a scorecard against this position's brief. A consultant reviews it on the Assessment tab."}
+            ? candidatesWording.text("activityDetailDialog.theAiProposedWhatWas")
+            : candidatesWording.text("activityDetailDialog.theAiDraftedAScorecard")}
         </Callout>
       );
     case "TRIAGE_STATUS_CHANGED":
@@ -279,11 +290,13 @@ function NoteDetail({ entry, projectId, candidateId }: { entry: PersonTimelineEn
     queryFn: ({ signal }) => personCrmApi.getPersonNotes(projectId, candidateId, signal),
     enabled: entry.kind !== "NOTE_REMOVED",
   });
-  if (entry.kind === "NOTE_REMOVED") return <Callout>This note was deleted. The history names it and never keeps a copy.</Callout>;
+  if (entry.kind === "NOTE_REMOVED") return <Callout>
+    {candidatesWording.text("activityDetailDialog.thisNoteWasDeletedThe")}
+  </Callout>;
   if (notes.isPending) return <LinesSkeleton lines={4} />;
   if (notes.isError) return <ReadFailed error={notes.error} onRetry={() => void notes.refetch()} />;
   const note = notes.data.find((each) => each.id === entry.details.noteId);
-  if (!note) return <Callout>This note was deleted since, or is no longer readable from this position.</Callout>;
+  if (!note) return <Callout>{candidatesWording.text("activityDetailDialog.thisNoteWasDeletedSince")}</Callout>;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-1.5">
@@ -318,7 +331,9 @@ function stopReasonOf(entry: PersonTimelineEntry): string | null {
 }
 
 function withCompanyOf(entry: PersonTimelineEntry): string {
-  return String(entry.details.withCompany) === "true" ? "Yes, the company moved too" : "No, them alone";
+  return String(entry.details.withCompany) === "true"
+    ? candidatesWording.text("activityDetailDialog.yesTheCompanyMovedToo")
+    : candidatesWording.text("activityDetailDialog.noThemAlone");
 }
 
 function EmailDetail({
@@ -350,7 +365,7 @@ function EmailDetail({
     return (
       <>
         {lineFacts}
-        <Callout>The email itself is in the conversation on the Outreach page.</Callout>
+        <Callout>{candidatesWording.text("activityDetailDialog.theEmailItselfIsIn")}</Callout>
       </>
     );
   }
@@ -369,7 +384,7 @@ function EmailDetail({
     return (
       <>
         {lineFacts}
-        <Callout>This email is no longer in the conversation's history.</Callout>
+        <Callout>{candidatesWording.text("activityDetailDialog.thisEmailIsNoLonger")}</Callout>
       </>
     );
   }
@@ -399,7 +414,7 @@ function EmailBody({ message, executive }: { message: ConversationMessage; execu
       </dl>
       {message.subject && <p className="text-body font-semibold text-u-text">{message.subject}</p>}
       {message.kind === "BOUNCE" ? (
-        <Callout>The recipient's server rejected the message.</Callout>
+        <Callout>{candidatesWording.text("activityDetailDialog.theRecipientsServerRejectedThe")}</Callout>
       ) : message.text ? (
         <div className="max-h-[40dvh] overflow-y-auto">
           {message.format === "MARKDOWN" ? (
@@ -409,7 +424,7 @@ function EmailBody({ message, executive }: { message: ConversationMessage; execu
           )}
         </div>
       ) : (
-        <Callout>What they wrote isn't kept for this mailbox.</Callout>
+        <Callout>{candidatesWording.text("activityDetailDialog.whatTheyWroteIsntKept")}</Callout>
       )}
       {message.attachments.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -437,7 +452,9 @@ function MeetingDetail({ entry, projectId, candidateId }: { entry: PersonTimelin
       rows={[
         [isCancelled ? "Was booked for" : "When", shortDateTime(entry.details.startsAt)],
         ["Moved from", shortDateTime(entry.details.previousStartsAt)],
-        ["Booked", String(entry.details.viaLink) === "true" ? "By the executive, through the booking link" : null],
+        ["Booked", String(entry.details.viaLink) === "true"
+          ? candidatesWording.text("activityDetailDialog.byTheExecutiveThroughThe")
+          : null],
       ]}
     />
   );
@@ -445,7 +462,7 @@ function MeetingDetail({ entry, projectId, candidateId }: { entry: PersonTimelin
     return (
       <>
         {lineFacts}
-        <Callout>The call was cancelled and the executive was told.</Callout>
+        <Callout>{candidatesWording.text("activityDetailDialog.theCallWasCancelledAnd")}</Callout>
       </>
     );
   }
@@ -463,7 +480,7 @@ function MeetingDetail({ entry, projectId, candidateId }: { entry: PersonTimelin
     return (
       <>
         {lineFacts}
-        <Callout>This call is no longer on the calendar at that time. It may have been moved or removed since.</Callout>
+        <Callout>{candidatesWording.text("activityDetailDialog.thisCallIsNoLonger")}</Callout>
       </>
     );
   }
@@ -477,7 +494,9 @@ function MeetingDetail({ entry, projectId, candidateId }: { entry: PersonTimelin
         ["Moved from", shortDateTime(entry.details.previousStartsAt)],
         ["Video", meeting.videoProvider],
         ["Calendar", meeting.ownerName ? `${meeting.ownerName}'s` : null],
-        ["Booked", meeting.viaLink ? "By the executive, through the booking link" : meeting.bookedInUncava ? "In Uncava" : "On the calendar"],
+        ["Booked", meeting.viaLink
+          ? candidatesWording.text("activityDetailDialog.byTheExecutiveThroughThe")
+          : meeting.bookedInUncava ? "In Uncava" : "On the calendar"],
       ]}
     />
   );
@@ -538,8 +557,8 @@ function ChangesDetail({ entry }: { entry: PersonTimelineEntry }) {
       ) : (
         <Callout>
           {String(entry.details.backgroundConfirmed) === "true"
-            ? "The AI's background values were confirmed as the researcher's own."
-            : "No profile field this history tracks changed in this save (a position's own columns are not listed), or it was saved before Uncava kept what changed."}
+            ? candidatesWording.text("activityDetailDialog.theAisBackgroundValuesWere")
+            : candidatesWording.text("activityDetailDialog.noProfileFieldThisHistory")}
         </Callout>
       )}
     </div>
@@ -568,7 +587,7 @@ function DocumentDetail({
         ]}
       />
       {isRemoval ? (
-        <Callout>Deleted. The history keeps no copy of the file.</Callout>
+        <Callout>{candidatesWording.text("activityDetailDialog.deletedTheHistoryKeepsNo")}</Callout>
       ) : documents === undefined ? (
         <LinesSkeleton lines={2} />
       ) : document && version ? (
@@ -577,7 +596,7 @@ function DocumentDetail({
           Preview
         </Button>
       ) : (
-        <Callout>This document, or this version of it, was deleted since.</Callout>
+        <Callout>{candidatesWording.text("activityDetailDialog.thisDocumentOrThisVersion")}</Callout>
       )}
     </div>
   );
@@ -726,13 +745,18 @@ function titleOf(entry: PersonTimelineEntry): string {
       return `Why they left: ${entry.details.reason}`;
     case "PROFILE_EDITED":
       return entry.changes && entry.changes.length > 0
-        ? `Profile edited · ${entry.changes.length} ${entry.changes.length === 1 ? "field" : "fields"}`
+        ? entry.changes.length === 1
+          ? candidatesWording.text("activityDetailDialog.profileEditedField", { changesCount: entry.changes.length })
+          : candidatesWording.text("activityDetailDialog.profileEditedFields", { changesCount: entry.changes.length })
         : "Profile edited";
     case "UPDATED_FROM_CALL":
-      return "Changes from a call";
+      return candidatesWording.text("activityDetailDialog.changesFromACall");
     case "ADDED_TO_POOL":
     case "MAPPED":
-      return entry.projectId === null ? "Added to your candidates" : `Added to ${entry.projectTitle ?? "this position"}`;
+      if (entry.projectId === null) return candidatesWording.text("activityDetailDialog.addedToYourCandidates");
+      return entry.projectTitle != null
+        ? candidatesWording.text("activityDetailDialog.addedTo", { projectTitle: entry.projectTitle })
+        : candidatesWording.text("activityDetailDialog.addedToThisPosition");
   }
   const verb = verbOf(entry);
   return verb.charAt(0).toUpperCase() + verb.slice(1);
@@ -772,7 +796,11 @@ function Pill({ children }: { children: ReactNode }) {
 function ReadFailed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-u-offlimits-tint bg-u-offlimits-tint px-3 py-2.5 text-note text-u-offlimits">
-      <span className="flex-1">Couldn't load the details. {messageFor(error)}</span>
+      <span className="flex-1">
+        {candidatesWording.text("activityDetailDialog.couldntLoadTheDetails", {
+          messageFor: messageFor(error),
+        })}
+      </span>
       <button type="button" onClick={onRetry} className="font-medium underline-offset-2 hover:underline">
         Try again
       </button>

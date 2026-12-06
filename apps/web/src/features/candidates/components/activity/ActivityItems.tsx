@@ -23,6 +23,7 @@ import {
 } from "../../lib/activityPresentation";
 import { ActorFace, EntryKindTile, KindTile } from "./ActivityVisuals";
 import { datePartsOf, formatInstantTime } from "../../../../lib/datetime";
+import { candidatesWording } from "../../wording";
 
 interface ItemProps {
   entry: PersonTimelineEntry;
@@ -231,7 +232,9 @@ function NoteQuickView({
           <NoteText body={note.body} format={note.format} className="text-body" />
         </span>
       )}
-      {isCut && <span className="text-note font-medium text-u-accent">Read the whole note</span>}
+      {isCut && <span className="text-note font-medium text-u-accent">
+        {candidatesWording.text("activityItems.readTheWholeNote")}
+      </span>}
       <NoteChips aboutThePerson={aboutThePerson} edited={edited} />
     </span>
   );
@@ -248,7 +251,7 @@ export function PreviewOf({ preview, taskState = "open" }: { preview: ActivityPr
           <NoteChips aboutThePerson={preview.aboutThePerson} edited={preview.edited} />
         </span>
       ) : (
-        <span className="text-note text-u-text3">This note was deleted.</span>
+        <span className="text-note text-u-text3">{candidatesWording.text("activityItems.thisNoteWasDeleted")}</span>
       );
     case "status":
       return (
@@ -287,7 +290,7 @@ export function PreviewOf({ preview, taskState = "open" }: { preview: ActivityPr
           <Icon d={ICONS.file} size={16} className="flex-none text-u-offlimits" />
           <span className="min-w-0">
             <span className="block truncate text-body font-medium text-u-text">
-              {preview.title ?? `A ${preview.noun} that has since been deleted`}
+              {preview.title ?? candidatesWording.text("activityItems.aThatHasSinceBeen", { noun: preview.noun })}
             </span>
             <span className="block text-meta text-u-text3">
               {preview.noun.charAt(0).toUpperCase() + preview.noun.slice(1)}
@@ -302,7 +305,7 @@ export function PreviewOf({ preview, taskState = "open" }: { preview: ActivityPr
       return (
         <span className="flex flex-col gap-1 text-note text-u-text3">
           {preview.door && <span>{preview.door}</span>}
-          {preview.mapped && <span>Already in your candidates, so added rather than duplicated</span>}
+          {preview.mapped && <span>{candidatesWording.text("activityItems.alreadyInYourCandidatesSo")}</span>}
           {preview.reason && <span>Why: {preview.reason}</span>}
         </span>
       );

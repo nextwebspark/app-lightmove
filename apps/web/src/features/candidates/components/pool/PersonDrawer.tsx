@@ -47,6 +47,7 @@ import { RequestConsentDialog } from "../consent/RequestConsentDialog";
 import { MarkNotifiedDialog } from "./MarkNotifiedDialog";
 import { PersonPrivacySection } from "./PersonPrivacySection";
 import { SendPrivacyNoticeDialog } from "./SendPrivacyNoticeDialog";
+import { candidatesWording } from "../../wording";
 
 const TAB_ID_PREFIX = "person-drawer";
 
@@ -170,7 +171,7 @@ function PersonDrawerBody({
 
   const refreshing = useMutation({
     mutationFn: () => poolApi.refreshResearch(person.personId),
-    onSuccess: () => toast.success("Refreshing their research — the profile updates in a minute or two"),
+    onSuccess: () => toast.success(candidatesWording.text("personDrawer.refreshingTheirResearchTheProfileToast")),
     onError: (error) => toast.error(messageFor(error)),
   });
 
@@ -178,7 +179,7 @@ function PersonDrawerBody({
     mutationFn: () => poolApi.setProcessingRestriction(person.personId, false),
     onSuccess: (record) => {
       changed(record);
-      toast.success("Restriction lifted");
+      toast.success(candidatesWording.text("personDrawer.restrictionLiftedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -374,7 +375,7 @@ function PersonDrawerBody({
           )}
           {doNotContact && !optedOutAt && (
             <div role="note" className="mt-3 rounded-u-card border border-u-offlimits/30 bg-u-offlimits-tint px-3 py-2 text-[12.5px] text-u-text2">
-              <b className="font-semibold text-u-offlimits">Do not contact.</b>
+              <b className="font-semibold text-u-offlimits">{candidatesWording.text("personDrawer.doNotContact")}</b>
               {doNotContact.reason && ` ${doNotContact.reason}`}
               <span className="mt-0.5 block font-mono text-[11px] text-u-text3">
                 Set by {doNotContact.setByName ?? "someone"}
@@ -421,7 +422,7 @@ function PersonDrawerBody({
           <ContactsReadDialog
             fullName={person.fullName}
             contacts={person.contacts}
-            note={doNotContact ? "Do not contact is set — lookups are off for this person." : null}
+            note={doNotContact ? candidatesWording.text("personDrawer.doNotContactIsSet") : null}
             onClose={() => setShowingContacts(false)}
           />
         )}
@@ -519,9 +520,7 @@ function PersonDrawerBody({
               </button>
             }
             empty={
-              <p className="text-note text-u-text3">
-                Not in any position right now. Everything on file stays for the next search.
-              </p>
+              <p className="text-note text-u-text3">{candidatesWording.text("personDrawer.notInAnyPositionRight")}</p>
             }
           />
         )}
@@ -638,10 +637,10 @@ function PersonDrawerBody({
 function doNotContactTitleOf(isMarked: boolean, dataProtection: boolean): string {
   if (!isMarked) {
     return dataProtection
-      ? "Mark do not contact — they asked us to stop. Works like the stop link in our emails"
-      : "Mark do not contact — shown on every position and turns off contact lookups";
+      ? candidatesWording.text("personDrawer.markDoNotContactThey")
+      : candidatesWording.text("personDrawer.markDoNotContactShown");
   }
   return dataProtection
-    ? "Clear do not contact. If they objected, an admin lifts that from the suppression list in Settings → Data & retention first"
-    : "Clear do not contact";
+    ? candidatesWording.text("personDrawer.clearDoNotContactIf")
+    : candidatesWording.text("personDrawer.clearDoNotContact");
 }

@@ -20,6 +20,7 @@ import {
 import type { PersonDocuments } from "../../lib/usePersonDocuments";
 import { DocumentCard } from "./DocumentCard";
 import { FileTypeBadge } from "./DocumentParts";
+import { candidatesWording } from "../../wording";
 
 interface TrayItem {
   key: string;
@@ -124,7 +125,9 @@ export function DocumentsPanel({
       created > 0 ? `${created} new ${created === 1 ? "document" : "documents"}` : null,
       versions > 0 ? `${versions} new ${versions === 1 ? "version" : "versions"}` : null,
     ].filter(Boolean);
-    if (parts.length > 0) toast(`${parts.join(" and ")} — on the timeline`);
+    if (parts.length > 0) toast(candidatesWording.text("documentsPanel.onTheTimelineToast", {
+      added: parts.join(" and "),
+    }));
   };
 
   const handleDragOver = (event: DragEvent) => {
@@ -182,9 +185,13 @@ export function DocumentsPanel({
           <Icon d={ICONS.uploadCloud} size={17} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-u-text">Drop files anywhere on this tab</p>
+          <p className="text-[13px] font-semibold text-u-text">
+            {candidatesWording.text("documentsPanel.dropFilesAnywhereOnThis")}
+          </p>
           <p className="mt-0.5 font-mono text-[11.5px] text-u-text3">
-            PDF, Word, ODT, RTF, TXT, PNG or JPEG · up to {formatBytes(MAX_DOCUMENT_BYTES)} each
+            {candidatesWording.text("documentsPanel.pdfWordOdtRtfTxt", {
+              bytes: formatBytes(MAX_DOCUMENT_BYTES),
+            })}
           </p>
         </div>
         <Button
@@ -240,8 +247,8 @@ export function DocumentsPanel({
           <div className="flex items-center gap-3 border-t border-u-border px-3 py-2.5">
             <span className="min-w-0 flex-1 font-mono text-[11px]/[1.45] text-u-text3">
               {tray.some((item) => item.state === "duplicate")
-                ? "A file already on this person is skipped — the same bytes are never stored twice."
-                : "A file with the same name as one already here becomes its next version."}
+                ? candidatesWording.text("documentsPanel.aFileAlreadyOnThis")
+                : candidatesWording.text("documentsPanel.aFileWithTheSame")}
             </span>
             <Button
               type="button"
@@ -293,9 +300,13 @@ export function DocumentsPanel({
         <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-[12px] border-2 border-dashed border-u-accent bg-u-accent-tint/80 backdrop-blur-[1px]">
           <div className="text-center">
             <Icon d={ICONS.uploadCloud} size={26} className="mx-auto text-u-accent" />
-            <p className="mt-2 text-[14px] font-semibold text-u-text">Drop to add to {personName}’s documents</p>
+            <p className="mt-2 text-[14px] font-semibold text-u-text">
+              {candidatesWording.text("documentsPanel.dropToAddToS", {
+                personName: personName ?? "",
+              })}
+            </p>
             <p className="mt-0.5 font-mono text-[11.5px] text-u-text3">
-              You choose each file’s category before anything is uploaded
+              {candidatesWording.text("documentsPanel.youChooseEachFilesCategory")}
             </p>
           </div>
         </div>
@@ -384,8 +395,11 @@ function outcomeOf(
   if (item.state === "duplicate") {
     const held = documents.find((document) => document.id === item.duplicateOf?.documentId);
     const line = held && item.duplicateOf
-      ? `Already uploaded as ${categoryOf(held.category).label} v${item.duplicateOf.versionNo}`
-      : "Already on this person";
+      ? candidatesWording.text("documentsPanel.alreadyUploadedAsV", {
+        label: categoryOf(held.category).label,
+        versionNo: item.duplicateOf.versionNo,
+      })
+      : candidatesWording.text("documentsPanel.alreadyOnThisPerson");
     return { line, icon: ICONS.ban, className: "text-u-text3", canKeepApart: false, becomesVersion: false };
   }
   const target = item.forDocumentId ? documents.find((document) => document.id === item.forDocumentId) : null;
@@ -410,7 +424,9 @@ function outcomeOf(
     };
   }
   return {
-    line: plan.sameNameAs ? "New document, kept apart from the file of the same name" : "New document",
+    line: plan.sameNameAs
+      ? candidatesWording.text("documentsPanel.newDocumentKeptApartFrom")
+      : candidatesWording.text("documentsPanel.newDocument"),
     icon: ICONS.plus,
     className: "text-u-direct",
     canKeepApart: plan.sameNameAs !== null,

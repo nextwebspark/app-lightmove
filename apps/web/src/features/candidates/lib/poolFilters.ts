@@ -15,6 +15,7 @@ import type {
   PoolRecencyBand,
   PoolView,
 } from "../api/types";
+import { candidatesWording } from "../wording";
 
 /** The Candidates page with nothing narrowed: everyone, newest activity first. */
 export const NO_POOL_FILTERS: PoolFilters = {
@@ -231,7 +232,7 @@ function viewFilter(
     ),
     selected: filters.view === "all" ? [] : [filters.view],
     onChange: (selected) => onChange((current) => ({ ...current, view: pickedView(selected, current.view) })),
-    "aria-label": "Filter by who to show",
+    "aria-label": candidatesWording.text("poolFilters.filterByWhoToShow"),
   };
 }
 

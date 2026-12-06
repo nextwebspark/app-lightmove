@@ -9,6 +9,7 @@ import { messageFor } from "../../../../lib/errorCodes";
 import * as poolApi from "../../api/poolApi";
 import type { CandidateTag, PersonRecord } from "../../api/types";
 import { TagPill } from "./TagPill";
+import { candidatesWording } from "../../wording";
 
 /**
  * The drawer's "+ Tag": find a tag and toggle it on this person, or create one when nothing matches.
@@ -52,7 +53,7 @@ export function TagPicker({
       return poolApi.tagPerson(person.personId, tag.id);
     },
     onSuccess: (updated, label) => {
-      toast(`Created the tag "${label}" for your team`);
+      toast(candidatesWording.text("tagPicker.createdTheTagForYourToast", { label }));
       setQuery("");
       refresh(updated);
     },

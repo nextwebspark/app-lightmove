@@ -1,4 +1,5 @@
 import type { NoteOutcome, PersonNoteKind } from "../api/types";
+import { candidatesWording } from "../wording";
 
 /** Each outcome's words: a call's are the sequence call step's own four (`Outreach.dc.html`), a WhatsApp log's two. */
 const OUTCOME_LABELS: Record<NoteOutcome, string> = {
@@ -24,7 +25,9 @@ export function outcomesOf(kind: PersonNoteKind): readonly { value: NoteOutcome;
 }
 
 export function outcomeQuestionOf(kind: PersonNoteKind): string {
-  return kind === "whatsapp" ? "What happened?" : "How did the call go?";
+  return kind === "whatsapp"
+    ? candidatesWording.text("noteOutcomes.whatHappened")
+    : candidatesWording.text("noteOutcomes.howDidTheCallGo");
 }
 
 export function outcomeLabel(outcome: NoteOutcome): string {

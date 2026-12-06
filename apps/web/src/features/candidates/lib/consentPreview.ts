@@ -5,6 +5,7 @@ import type {
   PersonConsent,
 } from "../api/types";
 import { skipReasonLabel } from "./candidatePrivacy";
+import { candidatesWording } from "../wording";
 
 /**
  * The words the Candidates screens use for consent requests (#1267), as `Candidates.dc.html` draws them, and the request
@@ -96,20 +97,32 @@ export function consentRowOf(
         label,
         pill: "Asked",
         tone: "asked",
-        line: `Asked on ${day(consent.requestedAt)}${consent.requestedByName ? ` by ${consent.requestedByName}` : ""} · answer by ${day(consent.requestOpenUntil)}`,
+        line: consent.requestedByName
+          ? candidatesWording.text("consentPreview.askedOnByAnswerBy", {
+            askedOn: day(consent.requestedAt),
+            askedBy: consent.requestedByName,
+            answerBy: day(consent.requestOpenUntil),
+          })
+          : candidatesWording.text("consentPreview.askedOnAnswerBy", {
+            askedOn: day(consent.requestedAt),
+            answerBy: day(consent.requestOpenUntil),
+          }),
       };
     case "given": {
       const renewing = !!consent.requestOpenUntil;
       const base = consent.validUntil
-        ? `Until ${day(consent.validUntil)} · ${via}`
+        ? candidatesWording.text("consentPreview.until", { day: day(consent.validUntil), via })
         : purpose === "mandate"
-          ? `While the position is open, then 12 months · ${via}`
-          : `Since ${day(consent.answeredAt)} · ${via}`;
+          ? candidatesWording.text("consentPreview.whileThePositionIsOpen", { via })
+          : candidatesWording.text("consentPreview.since", { day: day(consent.answeredAt), via });
       return {
         label,
         pill: renewing ? "Renewal asked" : "Given",
         tone: "given",
-        line: renewing ? `${base} · renewal asked on ${day(consent.requestedAt)}` : base,
+        line: renewing ? candidatesWording.text("consentPreview.renewalAskedOn", {
+          base,
+          day: day(consent.requestedAt),
+        }) : base,
       };
     }
     case "declined":
@@ -123,8 +136,8 @@ export function consentRowOf(
         tone: "ended",
         line:
           consent.validUntil && !consent.requestOpenUntil && consent.answeredAt
-            ? `Ended on ${day(consent.validUntil)}`
-            : `Asked on ${day(consent.requestedAt)} · no answer in 30 days`,
+            ? candidatesWording.text("consentPreview.endedOn", { day: day(consent.validUntil) })
+            : candidatesWording.text("consentPreview.askedOnNoAnswerIn", { day: day(consent.requestedAt) }),
       };
   }
 }
@@ -154,11 +167,14 @@ export function askedPurposeOf(
       label: "Keep their details on file for future roles",
       sub:
         renewalDaysBefore > 0
-          ? `For ${months} months, then asked again ${renewalDaysBefore} days before it ends`
-          : `For ${months} months`,
+          ? candidatesWording.text("consentPreview.forMonthsThenAskedAgain", { months, renewalDaysBefore })
+          : candidatesWording.text("consentPreview.forMonths", { months }),
     };
   }
-  return { label: "Career and market updates", sub: "Recorded only: Uncava sends no updates" };
+  return {
+    label: "Career and market updates",
+    sub: candidatesWording.text("consentPreview.recordedOnlyUncavaSendsNo"),
+  };
 }
 
 /** `ConsentWording.askingOf`: one bullet after "We'd like your permission to:". */
