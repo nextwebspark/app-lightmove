@@ -841,13 +841,6 @@
       "text": "Already uploaded as {label} v{versionNo}"
     },
     {
-      "key": "candidates.documentsPanel.dropToAddToS",
-      "page": "Candidates",
-      "area": "Documents panel",
-      "kind": "description",
-      "text": "Drop to add to {personName}’s documents"
-    },
-    {
       "key": "candidates.documentsPanel.newDocument",
       "page": "Candidates",
       "area": "Documents panel",

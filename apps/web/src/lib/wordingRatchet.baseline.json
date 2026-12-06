@@ -56,7 +56,7 @@
   "features/candidates/components/consent/RequestConsentDialog.tsx": 7,
   "features/candidates/components/consent/ShareConsentBadge.tsx": 2,
   "features/candidates/components/documents/DocumentPreviewSheet.tsx": 1,
-  "features/candidates/components/documents/DocumentsPanel.tsx": 4,
+  "features/candidates/components/documents/DocumentsPanel.tsx": 5,
   "features/candidates/components/ExitReasonDialog.tsx": 2,
   "features/candidates/components/PersonSections.tsx": 4,
   "features/candidates/components/pool/AddToPositionDialog.tsx": 6,

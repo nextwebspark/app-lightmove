@@ -296,11 +296,7 @@ export function DocumentsPanel({
         <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-[12px] border-2 border-dashed border-u-accent bg-u-accent-tint/80 backdrop-blur-[1px]">
           <div className="text-center">
             <Icon d={ICONS.uploadCloud} size={26} className="mx-auto text-u-accent" />
-            <p className="mt-2 text-[14px] font-semibold text-u-text">
-              {candidatesWording.text("documentsPanel.dropToAddToS", {
-                personName: personName,
-              })}
-            </p>
+            <p className="mt-2 text-[14px] font-semibold text-u-text">Drop to add to {personName}’s documents</p>
             <p className="mt-0.5 font-mono text-[11.5px] text-u-text3">
               {candidatesWording.text("documentsPanel.youChooseEachFilesCategory")}
             </p>

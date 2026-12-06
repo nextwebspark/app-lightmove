@@ -715,11 +715,6 @@ export const candidatesWording = defineWording(
       area: "Documents panel",
       text: "A file with the same name as one already here becomes its next version.",
     },
-    "documentsPanel.dropToAddToS": {
-      kind: "description",
-      area: "Documents panel",
-      text: "Drop to add to {personName}’s documents",
-    },
     "documentsPanel.youChooseEachFilesCategory": {
       kind: "description",
       area: "Documents panel",
