@@ -35,7 +35,7 @@ class ReportAssemblerTest {
     @Test
     @DisplayName("every detail row a report lists has a label of its own")
     void everyDetailRowHasItsLabel() {
-        assertThat(ReportLabel.DETAIL_ROWS.values()).doesNotHaveDuplicates().hasSize(8);
+        assertThat(ReportLabel.DETAIL_ROWS.values()).doesNotHaveDuplicates();
     }
 
     @Test

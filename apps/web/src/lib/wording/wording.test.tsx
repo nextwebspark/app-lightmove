@@ -24,11 +24,11 @@ afterEach(() => {
 describe("wording", () => {
   it("draws the shipped text, its placeholders filled", () => {
     expect(sample.text("archived", { name: "VP Finance" })).toBe("VP Finance archived. It stays in Reports.");
-    expect(fillPlaceholders("{constructor} is left alone.", {})).toBe("{constructor} is left alone.");
   });
 
   it("leaves a placeholder with no value as written", () => {
     expect(fillPlaceholders("{name} archived.", {})).toBe("{name} archived.");
+    expect(fillPlaceholders("{constructor} is left alone.", {})).toBe("{constructor} is left alone.");
     expect(placeholdersOf("{b} and {a} and {a}")).toEqual(["a", "b"]);
   });
 

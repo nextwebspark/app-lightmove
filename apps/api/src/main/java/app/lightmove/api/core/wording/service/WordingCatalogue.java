@@ -64,7 +64,6 @@ public class WordingCatalogue {
         return entries.values();
     }
 
-    /** The first never-on-screen word the text holds, spelled as the list spells it rather than as the text does. */
     /** The keys the catalogue does not hold. */
     public List<String> missing(Collection<String> keys) {
         return keys.stream().filter(key -> !entries.containsKey(key)).toList();

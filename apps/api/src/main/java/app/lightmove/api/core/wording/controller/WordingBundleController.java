@@ -24,7 +24,7 @@ public class WordingBundleController {
 
     private final Wording wording;
 
-    /** Spring answers a matching {@code If-None-Match} with 304 from the entity's ETag (weak tags and lists included). */
+    /** Spring answers a matching {@code If-None-Match} with 304 from the entity's ETag, weak tags and lists too. */
     @GetMapping
     public ResponseEntity<WordingBundleResponse> bundle() {
         ServedWording served = wording.served();

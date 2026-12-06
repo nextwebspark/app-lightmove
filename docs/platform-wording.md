@@ -56,10 +56,11 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   unchanged copy answers 304. With the release unreadable it answers 503, never an empty bundle, so a browser keeps
   the copy it holds. An email's or a report's text never reaches it: a catalogue entry of those kinds on the screens
   fails the boot.
-- **When a reader sees it.** A page opened after a publish shows the edit at once. A tab already open fetches it at
-  its next check (every five minutes while shown, and whenever it is shown again) and draws it on the next view it
-  renders: text already on screen is not swapped mid-view, so nothing half-typed is lost. An email or a report uses
-  it from the next one written. The console's own messages say exactly this.
+- **When a reader sees it.** A screen draws an edit the next time it renders after fetching it. A page loaded after a
+  publish first draws this browser's last copy, fetches the release as it loads and draws it from its next render; a
+  tab already open fetches it at its next check (every five minutes while shown, and whenever it is shown again).
+  Nothing is remounted, so nothing half-typed is lost. An email or a report uses it from the next one written. The
+  console's own messages say exactly this.
 
 ## The screens' side (`apps/web/src/lib/wording`)
 

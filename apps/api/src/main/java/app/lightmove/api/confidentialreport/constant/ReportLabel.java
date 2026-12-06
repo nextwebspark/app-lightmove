@@ -72,6 +72,9 @@ public enum ReportLabel {
 
     public static final String PAGE = "Confidential reports";
 
+    /** A candidate's detail rows, in the order a report lists them, each with its label. */
+    public static final SequencedMap<DraftFieldKey, ReportLabel> DETAIL_ROWS = detailRows();
+
     private final String key;
     private final String area;
     private final String shippedText;
@@ -105,9 +108,6 @@ public enum ReportLabel {
     public int maxLength() {
         return maxLength;
     }
-
-    /** A candidate's detail rows, in the order a report lists them, each with its label. */
-    public static final SequencedMap<DraftFieldKey, ReportLabel> DETAIL_ROWS = detailRows();
 
     public static ReportLabel detailOf(DraftFieldKey field) {
         ReportLabel label = DETAIL_ROWS.get(field);

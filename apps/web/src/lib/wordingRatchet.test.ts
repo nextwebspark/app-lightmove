@@ -52,9 +52,9 @@ function sentencesIn(path: string, source: string): number {
       const literals = [node.head.text, ...node.templateSpans.map((span) => span.literal.text)];
       const text = literals.join("Value ").replace(/\s+/g, " ").trim();
       const ownWords = literals.join(" ").split(/\s+/).filter((word) => /^[A-Za-z'’]{2,}/.test(word)).length;
-      if (ownWords >= 3 && isSentence(text, false) && !looksLikeClassList(text) && !inAttributeOutOfScope(node)) {
-        count += 1;
-      }
+      const opening = node.head.text.replace(/\s+/g, " ").trim();
+      const whole = ownWords >= 3 && isSentence(text, false) && !looksLikeClassList(text);
+      if ((isSentence(opening, false) || whole) && !inAttributeOutOfScope(node)) count += 1;
     }
     ts.forEachChild(node, visit);
   };

@@ -82,7 +82,7 @@ public class Wording implements PlatformConfigListener {
             texts.put(surface, new TreeMap<>());
         }
         live.overrides().forEach((key, override) -> catalogue.entry(key)
-                .flatMap(entry -> entry.servingEdit(override).map(text -> Map.entry(entry, text)))
+                .flatMap(entry -> WordingPlaceholders.servingEdit(entry, override).map(text -> Map.entry(entry, text)))
                 .ifPresent(edit -> texts.get(edit.getKey().surface()).put(key, edit.getValue())));
         Map<String, String> screens = texts.get(WordingSurface.SCREENS);
         String tag = "w" + live.version() + "-"

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cataloguedTexts } from "./wording";
 
 // Every call passes exactly the placeholders its text names: a missing value would show "{name}" to a reader.
+// A call whose key or values are not written out in place (a variable, a spread), and useWording, are not checked.
 import.meta.glob(["../../**/wording.ts", "../errorCodes.ts"], { eager: true });
 const modules = import.meta.glob<string>("../../**/wording.ts", { query: "?raw", import: "default", eager: true });
 const sources = import.meta.glob<string>(["../../**/*.{ts,tsx}", "!../../**/*.test.{ts,tsx}", "!../../**/wording.ts"], {

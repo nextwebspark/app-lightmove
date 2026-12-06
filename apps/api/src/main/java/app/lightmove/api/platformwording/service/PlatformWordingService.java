@@ -9,6 +9,7 @@ import app.lightmove.api.core.wording.model.WordingEntry;
 import app.lightmove.api.core.wording.model.WordingOverride;
 import app.lightmove.api.core.wording.service.Wording;
 import app.lightmove.api.core.wording.service.WordingCatalogue;
+import app.lightmove.api.core.wording.service.WordingPlaceholders;
 import app.lightmove.api.platformwording.constant.WordingStatus;
 import app.lightmove.api.platformwording.dto.SaveWordingDraftRequest;
 import app.lightmove.api.platformwording.dto.WordingDraftResponse;
@@ -132,7 +133,7 @@ public class PlatformWordingService {
     private static WordingEntryResponse responseOf(WordingEntry entry, LiveWording live, WordingDraft draft,
                                                    WordingKeyChange lastChange) {
         WordingOverride published = live.overrides().get(entry.key());
-        String serving = entry.servingEdit(published).orElse(null);
+        String serving = WordingPlaceholders.servingEdit(entry, published).orElse(null);
         WordingStatus status = published == null ? WordingStatus.SHIPPED
                 : serving == null ? WordingStatus.EDIT_SET_ASIDE
                 : published.shippedSha256().equals(entry.shippedSha256()) ? WordingStatus.EDITED

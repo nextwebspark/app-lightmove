@@ -9,6 +9,7 @@ import app.lightmove.api.core.wording.model.WordingEntry;
 import app.lightmove.api.core.wording.model.WordingOverride;
 import app.lightmove.api.core.wording.service.Wording;
 import app.lightmove.api.core.wording.service.WordingCatalogue;
+import app.lightmove.api.core.wording.service.WordingPlaceholders;
 import app.lightmove.api.platformwording.dto.PublishWordingRequest;
 import app.lightmove.api.platformwording.dto.PutWordingLiveRequest;
 import app.lightmove.api.platformwording.dto.WordingReleaseResponse;
@@ -73,7 +74,7 @@ public class WordingPublicationService {
                     continue;
                 }
                 WordingOverride before = overrides.get(entry.key());
-                String from = entry.servingEdit(before).orElse(entry.shippedText());
+                String from = WordingPlaceholders.servingEdit(entry, before).orElse(entry.shippedText());
                 WordingOverride after = draft.text() == null ? null : new WordingOverride(to, entry.shippedSha256());
                 if (after == null) {
                     overrides.remove(entry.key());
@@ -88,8 +89,11 @@ public class WordingPublicationService {
                 throw ApiException.withProperty(ErrorCode.WORDING_DRAFT_OUTDATED, "keys", outdated);
             }
             if (changes.isEmpty()) {
-                throw ApiException.withProperty(ErrorCode.WORDING_DRAFTS_CHANGE_NOTHING, "keys",
-                        drafts.stream().map(WordingDraft::key).toList());
+                List<String> unchanged = drafts.stream().map(WordingDraft::key)
+                        .filter(key -> catalogue.entry(key).isPresent())
+                        .toList();
+                throw unchanged.isEmpty() ? ApiException.of(ErrorCode.WORDING_NOTHING_TO_PUBLISH)
+                        : ApiException.withProperty(ErrorCode.WORDING_DRAFTS_CHANGE_NOTHING, "keys", unchanged);
             }
             int version = repository.nextVersion();
             repository.insertRelease(version, overrides, changes, note, userId);
@@ -122,7 +126,9 @@ public class WordingPublicationService {
             }
             WordingRelease target = repository.release(version)
                     .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "No wording release " + version));
-            List<String> broken = editsTheRulesRefuse(target);
+            List<String> broken = editsTheRulesRefuse(target, repository.release(live)
+                    .map(WordingRelease::overrides)
+                    .orElse(Map.of()));
             if (!broken.isEmpty()) {
                 throw ApiException.withProperty(ErrorCode.WORDING_RELEASE_BREAKS_RULES, "keys", broken);
             }
@@ -140,11 +146,16 @@ public class WordingPublicationService {
         return releaseResponse(version);
     }
 
-    /** The serving edits of a release that today's rules would refuse, as a word or address banned since. */
-    private List<String> editsTheRulesRefuse(WordingRelease release) {
+    /**
+     * The edits a move would bring in that today's rules refuse, as a word or address banned since. One already serving
+     * is left out: it is no worse after the move, and must not hold up a roll back.
+     */
+    private List<String> editsTheRulesRefuse(WordingRelease release, Map<String, WordingOverride> serving) {
         List<String> broken = new ArrayList<>();
         release.overrides().forEach((key, override) -> catalogue.entry(key)
-                .filter(entry -> entry.servingEdit(override).isPresent())
+                .filter(entry -> WordingPlaceholders.servingEdit(entry, override).isPresent())
+                .filter(entry -> !override.text().equals(
+                        serving.containsKey(key) ? serving.get(key).text() : null))
                 .ifPresent(entry -> {
                     try {
                         rules.require(entry, override.text());

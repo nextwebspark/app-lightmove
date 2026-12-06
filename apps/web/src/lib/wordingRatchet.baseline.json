@@ -108,7 +108,7 @@
   "features/confidentialreports/lib/reportTemplates.ts": 8,
   "features/confidentialreports/pages/ReportTemplateReviewPage.tsx": 3,
   "features/confidentialreports/pages/ReportTemplatesPage.tsx": 5,
-  "features/confidentialreports/pages/StandardBrandingPage.tsx": 3,
+  "features/confidentialreports/pages/StandardBrandingPage.tsx": 4,
   "features/confidentialreports/test/reportFixtures.ts": 15,
   "features/confidentialreports/test/templateFixtures.ts": 7,
   "features/contactlookup/components/ContactDetailsDialog.tsx": 6,

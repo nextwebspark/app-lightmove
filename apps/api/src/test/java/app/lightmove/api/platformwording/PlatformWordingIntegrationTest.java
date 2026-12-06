@@ -245,6 +245,8 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
         MvcResult again = mvc.perform(get("/api/v1/wording").header("If-None-Match", tag)).andReturn();
         assertThat(again.getResponse().getStatus()).isEqualTo(304);
         assertThat(again.getResponse().getContentAsString()).isEmpty();
+        assertThat(again.getResponse().getHeader("ETag")).isEqualTo(tag);
+        assertThat(again.getResponse().getHeader("Cache-Control")).contains("no-cache");
         assertThat(mvc.perform(get("/api/v1/wording").header("If-None-Match", "\"stale\", W/" + tag))
                 .andReturn().getResponse().getStatus()).isEqualTo(304);
     }
@@ -343,6 +345,23 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(problem.get("code").asString()).isEqualTo("WORDING_RELEASE_BREAKS_RULES");
         assertThat(problem.get("keys").get(0).asString()).isEqualTo("test.settings.enrichmentHelp");
         assertThat(bundle().get("version").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("an edit the rules now refuse that already serves does not hold up a roll back")
+    void aRollBackOverAnEditAlreadyServingGoesThrough() throws Exception {
+        db.update("""
+                INSERT INTO app_lm_platform_wording_release (version, overrides, changes, note)
+                VALUES (2, jsonb_build_object(?::text, jsonb_build_object('text', 'Untick enrichment via Apollo.',
+                        'shippedSha256', 'x')), '[]'::jsonb, 'Published before Apollo was never on screen'),
+                       (3, jsonb_build_object(?::text, jsonb_build_object('text', 'Untick enrichment via Apollo.',
+                        'shippedSha256', 'x'), ?::text, jsonb_build_object('text', '{name} is archived.',
+                        'shippedSha256', 'x')), '[]'::jsonb, 'And a toast')
+                """, "test.settings.enrichmentHelp", "test.settings.enrichmentHelp", TOAST);
+        db.update("UPDATE app_lm_platform_wording_label SET version = 3");
+        wording.reload();
+
+        expect(200, putJson(superAdmin(), WORDING + "/live", "{\"version\":2,\"reason\":\"The toast read badly\"}"));
     }
 
     @Test

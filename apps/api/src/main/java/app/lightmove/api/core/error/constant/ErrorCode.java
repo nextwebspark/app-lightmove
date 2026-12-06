@@ -150,7 +150,7 @@ public enum ErrorCode {
     /** Putting live the wording release that already serves. */
     WORDING_ALREADY_LIVE(HttpStatus.CONFLICT, "That release is already live"),
 
-    /** Putting live a release with an edit today's rules refuse (a word or address since banned); carries its {@code keys}. */
+    /** Putting live a release whose new edits today's rules refuse, as a word banned since; carries {@code keys}. */
     WORDING_RELEASE_BREAKS_RULES(HttpStatus.CONFLICT, "That release has wording the rules no longer allow"),
 
     /** An objection to a sub-processor change on or after the day it took effect. */

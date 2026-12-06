@@ -7,6 +7,7 @@ import { requestRevalidated } from "../apiClient";
  */
 const STORAGE_KEY = "lm.wording.v1";
 const RECHECK_MS = 5 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 15 * 1000;
 
 interface WordingBundle {
   version: number;
@@ -71,7 +72,12 @@ export function refreshWording(): Promise<void> {
 }
 
 async function fetchWording(): Promise<void> {
-  const answer = await requestRevalidated<WordingBundle>("/wording", tag);
+  // A request that never settles would hold every later refresh behind it.
+  const abandon = new AbortController();
+  const timer = setTimeout(() => abandon.abort(), FETCH_TIMEOUT_MS);
+  const answer = await requestRevalidated<WordingBundle>("/wording", tag, abandon.signal).finally(() =>
+    clearTimeout(timer),
+  );
   if (answer.notModified || !answer.body || (answer.tag !== null && answer.tag === tag)) return;
   apply(onlyTexts(answer.body.texts), answer.tag);
   if (answer.tag === null) return;

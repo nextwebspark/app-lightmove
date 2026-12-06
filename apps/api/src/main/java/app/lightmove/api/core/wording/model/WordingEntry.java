@@ -2,8 +2,6 @@ package app.lightmove.api.core.wording.model;
 
 import app.lightmove.api.core.wording.constant.WordingKind;
 import app.lightmove.api.core.wording.constant.WordingSurface;
-import app.lightmove.api.core.wording.service.WordingPlaceholders;
-import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -21,12 +19,4 @@ public record WordingEntry(
         int maxLength,
         String shippedSha256
 ) {
-
-    /** The edit's text when it can serve: none when its placeholders no longer match the shipped text's. */
-    public Optional<String> servingEdit(WordingOverride override) {
-        if (override == null || !WordingPlaceholders.of(override.text()).equals(placeholders)) {
-            return Optional.empty();
-        }
-        return Optional.of(override.text());
-    }
 }

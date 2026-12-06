@@ -81,6 +81,22 @@ describe("wording store", () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
+  it("skips the five-minute check while the tab is hidden", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const shown = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(answer(304));
+    const stop = startWordingRefresh();
+    await vi.waitFor(() => expect(fetched).toHaveBeenCalledTimes(1));
+
+    vi.advanceTimersByTime(5 * 60 * 1000);
+    expect(fetched).toHaveBeenCalledTimes(1);
+    shown.mockReturnValue("visible");
+    vi.advanceTimersByTime(5 * 60 * 1000);
+    await vi.waitFor(() => expect(fetched).toHaveBeenCalledTimes(2));
+    stop();
+    vi.useRealTimers();
+  });
+
   it("checks again when the tab is shown", async () => {
     const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(answer(304));
     const stop = startWordingRefresh();
