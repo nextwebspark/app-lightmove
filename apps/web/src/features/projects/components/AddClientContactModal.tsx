@@ -7,6 +7,7 @@ import * as clientsApi from "../../clients/api/clientsApi";
 import type { ClientRepresentative } from "../../clients/api/types";
 import * as projectsApi from "../api/projectsApi";
 import type { Project } from "../api/types";
+import { positionsWording } from "../wording";
 
 type InviteMode = "existing" | "new";
 
@@ -41,7 +42,7 @@ export function AddClientContactModal({
       projectsApi.attachRepresentative(project.id, representativeId),
     onSuccess: () => {
       invalidate();
-      toast("Contact added to this mandate");
+      toast(positionsWording.text("addClientContactModal.contactAddedToThisMandateToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -51,7 +52,9 @@ export function AddClientContactModal({
   return (
     <Modal open onClose={onClose} title="Add client contact" className="md:w-[490px]">
       <p className="-mt-3 mb-4 font-mono text-xs text-u-text3">
-        Invite someone from {project.clientName} to this project
+        {positionsWording.text("addClientContactModal.inviteSomeoneFromToThis", {
+          clientName: project.clientName,
+        })}
       </p>
 
       <div className="mb-4 flex gap-1.5 rounded-[9px] bg-u-raised p-1">
@@ -100,8 +103,7 @@ export function AddClientContactModal({
                 ))}
               </div>
               <p className="mt-3 font-mono text-[11px] text-u-text3">
-                Someone who has already accepted gets this mandate straight away. Anyone still holding
-                an unaccepted invite joins it the moment they accept.
+                {positionsWording.text("addClientContactModal.someoneWhoHasAlreadyAccepted")}
               </p>
             </>
           ) : (
@@ -149,7 +151,7 @@ function InviteByEmail({
       }),
     onSuccess: () => {
       onSettled();
-      toast(`Invite sent to ${email.trim()}`);
+      toast(positionsWording.text("addClientContactModal.inviteSentToToast", { email: email.trim() }));
       onDone();
     },
     onError: (mutationError) => setError(messageFor(mutationError)),
@@ -158,11 +160,11 @@ function InviteByEmail({
   const submit = () => {
     setError(null);
     if (!fullName.trim() || !email.trim()) {
-      setError("Name and email are required.");
+      setError(positionsWording.text("addClientContactModal.nameAndEmailAreRequired"));
       return;
     }
     if (!isValidEmail(email)) {
-      setError("Enter a valid work email address.");
+      setError(positionsWording.text("addClientContactModal.enterAValidWorkEmail"));
       return;
     }
     invite.mutate();
@@ -200,7 +202,7 @@ function InviteByEmail({
         />
       </Field>
       <p className="font-mono text-[11px] text-u-text3">
-        We&apos;ll email an invite. They join the project as a client contact once they accept.
+        {positionsWording.text("addClientContactModal.wellEmailAnInviteThey")}
       </p>
       <div className="mt-[18px] flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onDone}>

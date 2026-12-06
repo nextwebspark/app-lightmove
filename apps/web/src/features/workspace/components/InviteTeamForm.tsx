@@ -6,6 +6,7 @@ import { INVITE_ROLES, inviteSchema } from "../../auth/schemas";
 import type { InviteOutcome } from "../api/workspaceApi";
 import { messageFor } from "../../../lib/errorCodes";
 import { undeliveredInvitationsMessage } from "../lib/invitationDelivery";
+import { workspaceWording } from "../wording";
 
 interface InviteRow {
   id: number;
@@ -142,7 +143,11 @@ export function InviteTeamForm({
       // The server skips anyone already on the team; said here, or the button's count is the last word.
       const skipped = filled.length - sent;
       if (skipped > 0) {
-        toast(`${skipped === 1 ? "1 person was" : `${skipped} people were`} already a member, so not invited again`);
+        toast(
+          skipped === 1
+            ? workspaceWording.text("inviteTeamForm.onePersonWasAlreadyAMemberToast")
+            : workspaceWording.text("inviteTeamForm.peopleWereAlreadyAMemberToast", { count: skipped }),
+        );
       }
       if (notDelivered.length > 0) {
         toast.error(undeliveredInvitationsMessage(notDelivered));
@@ -238,7 +243,7 @@ export function InviteTeamForm({
             </div>
           ))}
         </dl>
-        <p className="mt-2 text-u-text3">Whoever creates a position leads it and adds its team.</p>
+        <p className="mt-2 text-u-text3">{workspaceWording.text("inviteTeamForm.whoeverCreatesAPositionLeads")}</p>
       </div>
 
       <div className="flex items-center gap-2.5">

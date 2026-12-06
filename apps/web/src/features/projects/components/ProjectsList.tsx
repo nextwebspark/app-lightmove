@@ -21,6 +21,7 @@ import {
 import { isArchived } from "../lib/filtering";
 import { projectGroupingFor } from "../lib/grouping";
 import { deadlineOf } from "../lib/timeline";
+import { positionsWording } from "../wording";
 
 /** The mandate list: the shared grid on a wide screen, a stack of cards below `md`. */
 export function ProjectsList({
@@ -78,7 +79,7 @@ export function ProjectsList({
       // The page answers the pending and refused reads before it renders this.
       loading={false}
       error={false}
-      errorMessage="That list could not be loaded. Refresh, or check you still have access."
+      errorMessage={positionsWording.text("projectsList.thatListCouldNotBe")}
       emptyMessage={emptyMessage}
       onRowClick={(project) => onOpen(project.id)}
       groupBy={grouping}
