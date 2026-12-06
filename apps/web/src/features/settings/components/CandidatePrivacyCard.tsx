@@ -81,7 +81,7 @@ function errorsOf(draft: CandidatePrivacySettingsChange): Errors {
     errors.noticeUrl = settingsWording.text("candidatePrivacyCard.enterALinkStartingWith");
   }
   if (!Number.isInteger(draft.renewalDaysBefore) || draft.renewalDaysBefore < 0 || draft.renewalDaysBefore > 90) {
-    errors.renewalDaysBefore = settingsWording.text("candidatePrivacyCard.enterToDays");
+    errors.renewalDaysBefore = settingsWording.text("candidatePrivacyCard.enterZeroToNinetyDays");
   }
   return errors;
 }

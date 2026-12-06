@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Dashboards screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const dashboardsWording = defineWording(
   "dashboards",
   { page: "Dashboards" },
@@ -51,7 +50,7 @@ export const dashboardsWording = defineWording(
       text: "Showing the largest groups only.",
     },
     "dashboardChart.nothingToShowYet": { kind: "empty-state", area: "Dashboard chart", text: "Nothing to show yet." },
-    "dashboardChart.fewerThanRecorded": { kind: "description", area: "Dashboard chart", text: "Fewer than 3 recorded" },
+    "dashboardChart.fewerThanThreeRecorded": { kind: "description", area: "Dashboard chart", text: "Fewer than 3 recorded" },
     "dashboardGrid.thereIsntRoomHereTo": {
       kind: "description",
       area: "Dashboard grid",

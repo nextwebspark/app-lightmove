@@ -168,7 +168,7 @@ export function AssessmentTab({
         <>
           <div className="mt-3 flex items-center justify-between gap-3 border-y border-u-border py-2">
             <span className="text-meta text-u-text3">
-              {candidatesWording.text("assessmentTab.scoresOutOfCriteriaScored", {
+              {candidatesWording.text("assessmentTab.scoresOutOfTenCriteriaScored", {
                 scoredCount: tally.scoredCount,
                 criteriaCount: tally.criteriaCount,
               })}

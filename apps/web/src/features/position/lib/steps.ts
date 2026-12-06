@@ -76,9 +76,9 @@ export const POSITION_STEPS: PositionStep[] = [
     isDone: (p) => panelTotal(p, "technical") === 100 && panelTotal(p, "behavioural") === 100,
     attention: (p) => {
       const technical = panelTotal(p, "technical");
-      if (technical !== 100) return briefWording.text("steps.technicalWeightsTotalNot", { technical });
+      if (technical !== 100) return briefWording.text("steps.technicalWeightsTotalNotHundred", { technical });
       const behavioural = panelTotal(p, "behavioural");
-      if (behavioural !== 100) return briefWording.text("steps.behaviouralWeightsTotalNot", { behavioural });
+      if (behavioural !== 100) return briefWording.text("steps.behaviouralWeightsTotalNotHundred", { behavioural });
       return null;
     },
   },

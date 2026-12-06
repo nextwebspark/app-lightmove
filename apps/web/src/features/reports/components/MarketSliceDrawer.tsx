@@ -49,7 +49,7 @@ export function MarketSliceDrawer({
             {reportsWording.text("marketSliceDrawer.isInScopeButHas", {
               sector,
               level,
-              sector2: sector.toLowerCase(),
+              sectorLower: sector.toLowerCase(),
             })}
           </DrawerContext>
         </ReportGap>

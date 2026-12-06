@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Confidential reports screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const confidentialReportsWording = defineWording(
   "confidentialReports",
   { page: "Confidential reports" },

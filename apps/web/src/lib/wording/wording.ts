@@ -1,11 +1,7 @@
 import { editedText } from "./wordingStore";
 
-/**
- * Text a platform super admin may reword without a release (`docs/platform-wording.md`). The text written here is
- * the shipped default and always draws; a published edit from Platform → Wording replaces it once fetched.
- */
-export const WORDING_KINDS = ["error", "toast", "empty-state", "description", "help", "dialog", "banner"] as const;
-export type WordingKind = (typeof WORDING_KINDS)[number];
+/** Text a super admin may reword without a release: the shipped default, or a published edit once fetched. */
+export type WordingKind = "error" | "toast" | "empty-state" | "description" | "help" | "dialog" | "banner";
 
 export interface WordingEntrySpec {
   kind: WordingKind;
@@ -30,8 +26,6 @@ export interface CataloguedText {
 export type WordingValues = Readonly<Record<string, string | number | boolean | null | undefined>>;
 
 export interface WordingModule<E extends string> {
-  readonly namespace: string;
-  keyOf(entry: E): string;
   has(entry: string): entry is E;
   /** The text as it serves now, its placeholders filled; read outside React, so it does not redraw on a publish. */
   text(entry: E, values?: WordingValues): string;
@@ -47,7 +41,9 @@ export function placeholdersOf(text: string): string[] {
 
 /** A placeholder with no value stays as written, so a missing value shows rather than vanishing. */
 export function fillPlaceholders(text: string, values: WordingValues = {}): string {
-  return text.replace(PLACEHOLDER, (whole, name: string) => (name in values ? String(values[name]) : whole));
+  return text.replace(PLACEHOLDER, (whole, name: string) =>
+    Object.hasOwn(values, name) ? String(values[name]) : whole,
+  );
 }
 
 export function defineWording<E extends string>(
@@ -73,8 +69,6 @@ export function defineWording<E extends string>(
     });
   }
   return {
-    namespace,
-    keyOf,
     has: (entry: string): entry is E => Object.hasOwn(entries, entry),
     text: (entry, values) => fillPlaceholders(servedText(keyOf(entry)), values),
   };

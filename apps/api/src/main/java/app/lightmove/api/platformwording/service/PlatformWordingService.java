@@ -9,6 +9,7 @@ import app.lightmove.api.core.wording.model.WordingEntry;
 import app.lightmove.api.core.wording.model.WordingOverride;
 import app.lightmove.api.core.wording.service.Wording;
 import app.lightmove.api.core.wording.service.WordingCatalogue;
+import app.lightmove.api.core.wording.service.WordingPlaceholders;
 import app.lightmove.api.platformwording.constant.WordingStatus;
 import app.lightmove.api.platformwording.dto.SaveWordingDraftRequest;
 import app.lightmove.api.platformwording.dto.WordingDraftResponse;
@@ -30,11 +31,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-/**
- * The wording a super admin reads and drafts. A draft changes nothing anyone reads: only publishing does
- * ({@link WordingPublicationService}). A draft of the text that would serve anyway is refused, and one back to the
- * shipped text is stored as a reset.
- */
+/** The wording a super admin reads and drafts; a draft changes nothing anyone reads until it is published. */
 @Service
 @RequiredArgsConstructor
 public class PlatformWordingService {
@@ -136,7 +133,7 @@ public class PlatformWordingService {
     private static WordingEntryResponse responseOf(WordingEntry entry, LiveWording live, WordingDraft draft,
                                                    WordingKeyChange lastChange) {
         WordingOverride published = live.overrides().get(entry.key());
-        String serving = Wording.servingEditOf(entry, published).orElse(null);
+        String serving = WordingPlaceholders.servingEdit(entry, published).orElse(null);
         WordingStatus status = published == null ? WordingStatus.SHIPPED
                 : serving == null ? WordingStatus.EDIT_SET_ASIDE
                 : published.shippedSha256().equals(entry.shippedSha256()) ? WordingStatus.EDITED

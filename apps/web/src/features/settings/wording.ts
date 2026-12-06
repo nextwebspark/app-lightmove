@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Settings screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const settingsWording = defineWording(
   "settings",
   { page: "Settings" },
@@ -91,7 +90,7 @@ export const settingsWording = defineWording(
       area: "Candidate privacy card",
       text: "Enter a link starting with https://",
     },
-    "candidatePrivacyCard.enterToDays": {
+    "candidatePrivacyCard.enterZeroToNinetyDays": {
       kind: "error",
       area: "Candidate privacy card",
       text: "Enter 0 to 90 days",
@@ -526,16 +525,6 @@ export const settingsWording = defineWording(
       kind: "description",
       area: "Renewal email block",
       text: "Not a variable: {variables}. Use one of those offered.",
-    },
-    "renewalEmailBlock.fromViaUncava": {
-      kind: "description",
-      area: "Renewal email block",
-      text: "From: {firmName} via Uncava",
-    },
-    "renewalEmailBlock.alwaysAddedTheChooseYour": {
-      kind: "description",
-      area: "Renewal email block",
-      text: "Always added: the Choose your answer button, how we use AI, your privacy notice and their rights, and the footer naming {firmName}.",
     },
     "revealApiKeyModal.keyCopiedToast": { kind: "toast", area: "Reveal API key modal", text: "Key copied" },
     "revealApiKeyModal.couldntCopySelectItAndToast": {
@@ -1000,7 +989,7 @@ export const settingsWording = defineWording(
       text: "Enter when the secret expires",
     },
     "ownAppSchema.thatDateHasPassed": { kind: "error", area: "Own app schema", text: "That date has passed" },
-    "ownAppSchema.entraSecretsLastMonthsAt": {
+    "ownAppSchema.entraSecretsLastTwentyFourMonths": {
       kind: "error",
       area: "Own app schema",
       text: "Entra secrets last 24 months at most. Check the date",
@@ -1156,7 +1145,7 @@ export const settingsWording = defineWording(
       area: "Settings availability page",
       text: "When your booking link offers times, and how much you send a day",
     },
-    "settingsAvailabilityPage.chooseALimitFromTo": {
+    "settingsAvailabilityPage.chooseALimitFromOneTo": {
       kind: "error",
       area: "Settings availability page",
       text: "Choose a limit from 1 to your workspace's {workspaceDailyEmailCap}.",
@@ -1256,12 +1245,12 @@ export const settingsWording = defineWording(
       area: "Settings meetings page",
       text: "Your team's default working hours and sending limit. Each consultant can set their own.",
     },
-    "settingsMeetingsPage.chooseALimitFromTo": {
+    "settingsMeetingsPage.chooseALimitFromOneTo": {
       kind: "error",
       area: "Settings meetings page",
       text: "Choose a limit from 1 to {maxDailyEmailCap}.",
     },
-    "settingsMeetingsPage.chooseFromToDays": {
+    "settingsMeetingsPage.chooseFromZeroToMaxDays": {
       kind: "error",
       area: "Settings meetings page",
       text: "Choose from 0 to {maxApproachDays} days.",

@@ -18,8 +18,8 @@ export function describeWorkspaceMove(left: WorkspaceSummary | null, moved: User
     return signInWording.text("workspaceMoveNotice.youreNowIn", { name: moved.workspace.name });
   }
   return signInWording.text("workspaceMoveNotice.youNoLongerHaveAccessTo", {
-    name: left.name,
-    name2: moved.workspace.name,
+    leftWorkspace: left.name,
+    currentWorkspace: moved.workspace.name,
   });
 }
 

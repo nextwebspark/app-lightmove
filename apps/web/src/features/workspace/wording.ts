@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Workspace screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const workspaceWording = defineWording(
   "workspace",
   { page: "Workspace" },

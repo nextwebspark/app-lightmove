@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Templates screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const templatesWording = defineWording(
   "templates",
   { page: "Templates" },
@@ -10,7 +9,7 @@ export const templatesWording = defineWording(
       area: "Chip list field",
       text: "“{duplicate}” is already in the list.",
     },
-    "competencyPanel.weightedMustTotal": {
+    "competencyPanel.weightedMustTotalHundred": {
       kind: "description",
       area: "Competency panel",
       text: "Weighted — must total 100%",
@@ -106,7 +105,7 @@ export const templatesWording = defineWording(
       area: "Template editor page",
       text: "A new mandate whose role title has any of these as whole words, in order, is drafted from this template: group cfo matches Group CFO – Energy, never Group CFOs. Case doesn't matter.",
     },
-    "templateEditorPage.stepOfTheBriefRole": {
+    "templateEditorPage.stepOneOfTheBrief": {
       kind: "description",
       area: "Template editor page",
       text: "Step 1 of the brief. Role title and location stay the mandate's own",
@@ -116,7 +115,7 @@ export const templatesWording = defineWording(
       area: "Template editor page",
       text: "The strategic-priority palette step 2 offers. Reason for hire and business driver stay per mandate",
     },
-    "templateEditorPage.seedsStepSOrgChart": {
+    "templateEditorPage.seedsStepThreesOrgChart": {
       kind: "description",
       area: "Template editor page",
       text: "Seeds step 3's org chart: the seat above the role, and the seats beneath it",

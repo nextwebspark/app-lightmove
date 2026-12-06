@@ -11,6 +11,7 @@ function answer(status: number, body?: unknown, tag?: string): Response {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   resetWordingForTests();
   localStorage.clear();
   vi.restoreAllMocks();
@@ -53,6 +54,47 @@ describe("wording store", () => {
 
     await expect(refreshWording()).rejects.toBeTruthy();
     expect(editedText("a.b")).toBe("First.");
+  });
+
+  it("runs one fetch at a time, and a call made during it gets one more fetch after it", async () => {
+    let release: (response: Response) => void = () => undefined;
+    const fetched = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => (release = resolve)))
+      .mockResolvedValueOnce(answer(200, { version: 3, texts: { "a.b": "Newer." } }, '"w3"'));
+
+    const first = refreshWording();
+    const second = refreshWording();
+    const third = refreshWording();
+    release(answer(200, { version: 2, texts: { "a.b": "Older." } }, '"w2"'));
+    await Promise.all([first, second, third]);
+
+    expect(fetched).toHaveBeenCalledTimes(2);
+    expect(editedText("a.b")).toBe("Newer.");
+  });
+
+  it("does not store a bundle that came without a tag", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(answer(200, { version: 2, texts: { "a.b": "Untagged." } }));
+
+    await refreshWording();
+
+    expect(editedText("a.b")).toBe("Untagged.");
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("skips the five-minute check while the tab is hidden", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const shown = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const fetched = vi.spyOn(globalThis, "fetch").mockResolvedValue(answer(304));
+    const stop = startWordingRefresh();
+    await vi.waitFor(() => expect(fetched).toHaveBeenCalledTimes(1));
+
+    vi.advanceTimersByTime(5 * 60 * 1000);
+    expect(fetched).toHaveBeenCalledTimes(1);
+    shown.mockReturnValue("visible");
+    vi.advanceTimersByTime(5 * 60 * 1000);
+    await vi.waitFor(() => expect(fetched).toHaveBeenCalledTimes(2));
+    stop();
   });
 
   it("checks again when the tab is shown", async () => {

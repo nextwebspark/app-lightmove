@@ -57,7 +57,9 @@ export type ApiErrorCode =
   | "WORDING_FORBIDDEN_WORD"
   | "WORDING_NOTHING_TO_PUBLISH"
   | "WORDING_DRAFT_OUTDATED"
+  | "WORDING_DRAFTS_CHANGE_NOTHING"
   | "WORDING_ALREADY_LIVE"
+  | "WORDING_RELEASE_BREAKS_RULES"
   | "SUBPROCESSOR_NOTICE_CLOSED"
   | "MIGRATION_FIRM_NOT_ELIGIBLE"
   | "MIGRATION_UPLOAD_NOT_OPEN"
@@ -401,7 +403,10 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   WORDING_NOTHING_TO_PUBLISH: "There are no drafts to publish.",
   WORDING_DRAFT_OUTDATED:
     "Some drafts were written against wording that has since changed. Open them, check them and save them again.",
+  WORDING_DRAFTS_CHANGE_NOTHING: "These drafts already say what serves now. Discard them, or change one first.",
   WORDING_ALREADY_LIVE: "That release is already live.",
+  WORDING_RELEASE_BREAKS_RULES:
+    "That release has wording the rules no longer allow. Publish a release that fixes it instead of putting it live.",
   SUBPROCESSOR_NOTICE_CLOSED: "This change has already taken effect, so it can no longer be objected to.",
   MIGRATION_FIRM_NOT_ELIGIBLE: "That workspace cannot take a migration.",
   MIGRATION_UPLOAD_NOT_OPEN: "This upload is no longer open. Choose the file again.",

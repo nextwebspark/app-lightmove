@@ -1,7 +1,6 @@
 import { request } from "../../../../lib/apiClient";
 import type { WordingEntries, WordingEntry, WordingHistoryLine, WordingRelease, WordingReleaseSummary } from "./types";
 
-/** Platform → Wording: the English people read, drafted and published as releases. */
 export const WORDING_KEY = ["platform-wording"] as const;
 export const WORDING_ENTRIES_KEY = ["platform-wording", "entries"] as const;
 export const WORDING_HISTORY_KEY = (key: string) => ["platform-wording", "history", key] as const;

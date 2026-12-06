@@ -32,8 +32,8 @@ export function attachmentProblemOf(attachments: readonly ComposerAttachment[], 
   });
   const total = attachments.reduce((sum, attachment) => sum + attachment.sizeBytes, 0);
   if (total > limits.maxTotalBytes) return outreachWording.text("composerAttachments.theseFilesComeToKeep", {
-    bytes: formatBytes(total),
-    bytes2: formatBytes(limits.maxTotalBytes),
+    totalSize: formatBytes(total),
+    limit: formatBytes(limits.maxTotalBytes),
   });
   return null;
 }

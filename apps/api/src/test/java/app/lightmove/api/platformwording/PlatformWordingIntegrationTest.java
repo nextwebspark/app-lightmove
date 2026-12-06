@@ -245,6 +245,10 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
         MvcResult again = mvc.perform(get("/api/v1/wording").header("If-None-Match", tag)).andReturn();
         assertThat(again.getResponse().getStatus()).isEqualTo(304);
         assertThat(again.getResponse().getContentAsString()).isEmpty();
+        assertThat(again.getResponse().getHeader("ETag")).isEqualTo(tag);
+        assertThat(again.getResponse().getHeader("Cache-Control")).contains("no-cache");
+        assertThat(mvc.perform(get("/api/v1/wording").header("If-None-Match", "\"stale\", W/" + tag))
+                .andReturn().getResponse().getStatus()).isEqualTo(304);
     }
 
     @Test
@@ -301,8 +305,63 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
                 DRAFT.formatted("\"Untick enrichment so new profiles are not filled in.\"", "")));
         expectRefused(400, "WORDING_FORBIDDEN_WORD", putJson(admin, draftOf("test.settings.enrichmentHelp"),
                 DRAFT.formatted("\"Untick enrichment so Nylas stops filling profiles in.\"", "")));
+        expectRefused(400, "WORDING_FORBIDDEN_WORD", putJson(admin, draftOf("test.settings.calendarHelp"),
+                DRAFT.formatted("\"Calendars sync through Nylas, and enrichment fills in the rest.\"", "")));
         expect(200, putJson(admin, draftOf("test.templates.tagsUnpaired"),
                 DRAFT.formatted("\"Every {{#…}} needs its {{/…}}. Fix the tags and upload it again.\"", "")));
+    }
+
+    @Test
+    @DisplayName("drafts that each already say what serves are refused by name, not as no drafts at all")
+    void draftsThatChangeNothingAreNamed() throws Exception {
+        String admin = superAdmin();
+        expect(200, putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} is archived.\"", "")));
+        expect(201, postJson(admin, WORDING + "/releases", "{\"note\":\"Shorter\"}"));
+        expect(200, putJson(admin, draftOf(TOAST), DRAFT.formatted("null", "Back to what shipped")));
+        expect(200, putJson(admin, WORDING + "/live", "{\"version\":1,\"reason\":\"Shipped again\"}"));
+
+        MvcResult refused = postJson(admin, WORDING + "/releases", "{\"note\":\"Nothing new\"}");
+
+        assertThat(refused.getResponse().getStatus()).isEqualTo(409);
+        JsonNode problem = body(refused);
+        assertThat(problem.get("code").asString()).isEqualTo("WORDING_DRAFTS_CHANGE_NOTHING");
+        assertThat(problem.get("keys").get(0).asString()).isEqualTo(TOAST);
+    }
+
+    @Test
+    @DisplayName("an earlier release with wording today's rules refuse is not put live, and names the texts")
+    void aReleaseTheRulesNowRefuseStaysDown() throws Exception {
+        db.update("""
+                INSERT INTO app_lm_platform_wording_release (version, overrides, changes, note)
+                VALUES (2, jsonb_build_object(?::text, jsonb_build_object('text', 'Untick enrichment via Apollo.',
+                        'shippedSha256', 'x')), '[]'::jsonb, 'Published before Apollo was never on screen')
+                """, "test.settings.enrichmentHelp");
+        wording.reload();
+
+        MvcResult refused = putJson(superAdmin(), WORDING + "/live", "{\"version\":2,\"reason\":\"Back\"}");
+
+        assertThat(refused.getResponse().getStatus()).isEqualTo(409);
+        JsonNode problem = body(refused);
+        assertThat(problem.get("code").asString()).isEqualTo("WORDING_RELEASE_BREAKS_RULES");
+        assertThat(problem.get("keys").get(0).asString()).isEqualTo("test.settings.enrichmentHelp");
+        assertThat(bundle().get("version").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("an edit the rules now refuse that already serves does not hold up a roll back")
+    void aRollBackOverAnEditAlreadyServingGoesThrough() throws Exception {
+        db.update("""
+                INSERT INTO app_lm_platform_wording_release (version, overrides, changes, note)
+                VALUES (2, jsonb_build_object(?::text, jsonb_build_object('text', 'Untick enrichment via Apollo.',
+                        'shippedSha256', 'x')), '[]'::jsonb, 'Published before Apollo was never on screen'),
+                       (3, jsonb_build_object(?::text, jsonb_build_object('text', 'Untick enrichment via Apollo.',
+                        'shippedSha256', 'x'), ?::text, jsonb_build_object('text', '{name} is archived.',
+                        'shippedSha256', 'x')), '[]'::jsonb, 'And a toast')
+                """, "test.settings.enrichmentHelp", "test.settings.enrichmentHelp", TOAST);
+        db.update("UPDATE app_lm_platform_wording_label SET version = 3");
+        wording.reload();
+
+        expect(200, putJson(superAdmin(), WORDING + "/live", "{\"version\":2,\"reason\":\"The toast read badly\"}"));
     }
 
     @Test

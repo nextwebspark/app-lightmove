@@ -339,7 +339,7 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
         />
       </SectionCard>
 
-      <SectionCard title="Position details" aside={templatesWording.text("templateEditorPage.stepOfTheBriefRole")}>
+      <SectionCard title="Position details" aside={templatesWording.text("templateEditorPage.stepOneOfTheBrief")}>
         <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
           <Field label="Department">
             <Input value={draft.department} maxLength={160} onChange={(e) => update({ department: e.target.value })} className="!bg-u-surface" />
@@ -392,7 +392,7 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
         />
       </SectionCard>
 
-      <SectionCard title="Reporting structure" aside={templatesWording.text("templateEditorPage.seedsStepSOrgChart")}>
+      <SectionCard title="Reporting structure" aside={templatesWording.text("templateEditorPage.seedsStepThreesOrgChart")}>
         <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
           <Field label="Reports to">
             <Input value={draft.reportsTo} maxLength={160} onChange={(e) => update({ reportsTo: e.target.value })} className="!bg-u-surface" />

@@ -7,6 +7,7 @@ import { requestRevalidated } from "../apiClient";
  */
 const STORAGE_KEY = "lm.wording.v1";
 const RECHECK_MS = 5 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 15 * 1000;
 
 interface WordingBundle {
   version: number;
@@ -47,10 +48,39 @@ export function restoreStoredWording(): void {
   }
 }
 
-export async function refreshWording(signal?: AbortSignal): Promise<void> {
-  const answer = await requestRevalidated<WordingBundle>("/wording", tag, signal);
+let inFlight: Promise<void> | null = null;
+let queued: Promise<void> | null = null;
+
+/**
+ * One fetch at a time, so an older bundle never lands after a newer one. A call made while one runs gets one more
+ * fetch after it, so a publish's own refresh never settles for an answer from before it.
+ */
+export function refreshWording(): Promise<void> {
+  if (!inFlight) {
+    inFlight = fetchWording().finally(() => {
+      inFlight = null;
+    });
+    return inFlight;
+  }
+  queued ??= inFlight
+    .catch(() => undefined)
+    .then(() => {
+      queued = null;
+      return refreshWording();
+    });
+  return queued;
+}
+
+async function fetchWording(): Promise<void> {
+  // A request that never settles would hold every later refresh behind it.
+  const abandon = new AbortController();
+  const timer = setTimeout(() => abandon.abort(), FETCH_TIMEOUT_MS);
+  const answer = await requestRevalidated<WordingBundle>("/wording", tag, abandon.signal).finally(() =>
+    clearTimeout(timer),
+  );
   if (answer.notModified || !answer.body || (answer.tag !== null && answer.tag === tag)) return;
   apply(onlyTexts(answer.body.texts), answer.tag);
+  if (answer.tag === null) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...answer.body, tag: answer.tag }));
   } catch {
@@ -65,7 +95,7 @@ export function startWordingRefresh(): () => void {
     if (document.visibilityState === "visible") refreshQuietly();
   };
   refreshQuietly();
-  const timer = window.setInterval(refreshQuietly, RECHECK_MS);
+  const timer = window.setInterval(refreshWhenShown, RECHECK_MS);
   document.addEventListener("visibilitychange", refreshWhenShown);
   return () => {
     window.clearInterval(timer);
@@ -75,6 +105,8 @@ export function startWordingRefresh(): () => void {
 
 /** For tests: the shipped text again, with nothing held. */
 export function resetWordingForTests(): void {
+  inFlight = null;
+  queued = null;
   apply({}, null);
 }
 

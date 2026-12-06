@@ -6,6 +6,7 @@ import app.lightmove.api.candidate.dto.MoveExpectationsDto;
 import app.lightmove.api.candidate.dto.ScorecardCriterionResponse;
 import app.lightmove.api.candidate.dto.ScorecardPanelResponse;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
+import app.lightmove.api.confidentialreport.constant.ReportLabel;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
 import app.lightmove.api.confidentialreport.model.DraftEntry;
 import app.lightmove.api.confidentialreport.model.DraftWrittenPart;
@@ -40,10 +41,6 @@ import org.jspecify.annotations.Nullable;
  */
 final class ReportAssembler {
 
-    /** A candidate's detail rows, in the order a report lists them; each is worded by {@code ReportLabel.detailOf}. */
-    static final List<DraftFieldKey> DETAIL_ROWS = List.of(DraftFieldKey.CURRENT_ROLE, DraftFieldKey.LOCATION,
-            DraftFieldKey.NATIONALITY, DraftFieldKey.LANGUAGES, DraftFieldKey.CONTACT, DraftFieldKey.NOTICE_PERIOD,
-            DraftFieldKey.AVAILABLE_FROM, DraftFieldKey.MOBILITY);
     private static final String STUDY_SEPARATOR = " · ";
     private static final Pattern LINE = Pattern.compile("\\R");
     private static final Pattern BULLET = Pattern.compile("^[-•*]\\s*");
@@ -68,7 +65,9 @@ final class ReportAssembler {
     }
 
     private static List<ReportFact> detailsOf(ReportDraft draft) {
-        return DETAIL_ROWS.stream().map(key -> new ReportFact(key, draft.valueOf(key).orElse(null))).toList();
+        return ReportLabel.DETAIL_ROWS.keySet().stream()
+                .map(key -> new ReportFact(key, draft.valueOf(key).orElse(null)))
+                .toList();
     }
 
     private static ReportPackage packageOf(CandidateCompensationDto pay) {

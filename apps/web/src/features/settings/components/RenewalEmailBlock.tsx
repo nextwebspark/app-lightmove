@@ -156,11 +156,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
               )}
             </div>
             <div aria-label="Renewal preview" role="region" className="rounded-u-chip border border-u-border bg-u-surface px-3.5 py-3">
-              <div className="font-mono text-meta text-u-text3">
-                {settingsWording.text("renewalEmailBlock.fromViaUncava", {
-                  firmName: firmName ?? "",
-                })}
-              </div>
+              <div className="font-mono text-meta text-u-text3">From: {firmName} via Uncava</div>
               <div className="mt-1 text-note font-semibold text-u-text">{filled(subject, values)}</div>
               {filled(body, values)
                 .split(/\n\s*\n/)
@@ -171,9 +167,8 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
                   </p>
                 ))}
               <p className="mt-2.5 border-t border-dashed border-u-border pt-2 font-mono text-meta text-u-text3">
-                {settingsWording.text("renewalEmailBlock.alwaysAddedTheChooseYour", {
-                  firmName: firmName ?? "",
-                })}
+                Always added: the Choose your answer button, how we use AI, your privacy notice and their rights, and the
+                footer naming {firmName}.
               </p>
             </div>
           </div>

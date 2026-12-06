@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Sign-in screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const signInWording = defineWording(
   "signIn",
   { page: "Sign-in" },
@@ -65,7 +64,7 @@ export const signInWording = defineWording(
       area: "Accept invite page",
       text: "The address your invitation was sent to.",
     },
-    "acceptInvitePage.useAtLeastCharactersWith": {
+    "acceptInvitePage.useAtLeastEightCharacters": {
       kind: "help",
       area: "Accept invite page",
       text: "Use at least 8 characters, with one number.",
@@ -88,7 +87,7 @@ export const signInWording = defineWording(
     "acceptInvitePage.thisInvitationIsForBut": {
       kind: "description",
       area: "Accept invite page",
-      text: "This invitation is for {email}, but you are signed in as {email2}. Sign out, then sign in as {email} — with Google or LinkedIn, choose that account.",
+      text: "This invitation is for {invitedEmail}, but you are signed in as {signedInEmail}. Sign out, then sign in as {invitedEmail} — with Google or LinkedIn, choose that account.",
     },
     "acceptInvitePage.confirmFirstOpenTheLinkWe": {
       kind: "description",
@@ -117,7 +116,7 @@ export const signInWording = defineWording(
       area: "Reset password page",
       text: "You’ll be signed in as soon as it’s set.",
     },
-    "resetPasswordPage.useAtLeastCharactersWith": {
+    "resetPasswordPage.useAtLeastEightCharacters": {
       kind: "description",
       area: "Reset password page",
       text: "Use at least 8 characters, with one number.",
@@ -127,7 +126,7 @@ export const signInWording = defineWording(
       area: "Signup page",
       text: "Your company domain — not a personal address.",
     },
-    "signupPage.useAtLeastCharactersWith": {
+    "signupPage.useAtLeastEightCharacters": {
       kind: "help",
       area: "Signup page",
       text: "Use at least 8 characters, with one number.",
@@ -137,7 +136,7 @@ export const signInWording = defineWording(
       area: "Signup verify step page",
       text: "Sent to {email} — it can take a minute. Check spam and promotions.",
     },
-    "signupVerifyStepPage.stepOfCheckYourInbox": {
+    "signupVerifyStepPage.stepTwoCheckYourInbox": {
       kind: "description",
       area: "Signup verify step page",
       text: "Step 2 of 3 · check your inbox",
@@ -167,7 +166,7 @@ export const signInWording = defineWording(
       area: "Two factor challenge page",
       text: "Enter one of the recovery codes you saved. Each works once.",
     },
-    "twoFactorChallengePage.enterTheDigitCodeFrom": {
+    "twoFactorChallengePage.enterTheSixDigitCode": {
       kind: "description",
       area: "Two factor challenge page",
       text: "Enter the 6-digit code from your authenticator app.",
@@ -203,12 +202,12 @@ export const signInWording = defineWording(
       area: "Verify email page",
       text: "If {sentTo} has an account waiting to be confirmed, a new link is on its way. Check spam and promotions too.",
     },
-    "workspaceStepPage.stepOfUpdateYourWorkspace": {
+    "workspaceStepPage.stepThreeUpdateYourWorkspace": {
       kind: "description",
       area: "Workspace step page",
       text: "Step 3 of 3 · update your workspace",
     },
-    "workspaceStepPage.stepOfThisBecomesYour": {
+    "workspaceStepPage.stepThreeThisBecomesYour": {
       kind: "description",
       area: "Workspace step page",
       text: "Step 3 of 3 · this becomes your workspace",
@@ -231,9 +230,9 @@ export const signInWording = defineWording(
     "workspaceMoveNotice.youNoLongerHaveAccessTo": {
       kind: "toast",
       area: "Workspace move notice",
-      text: "You no longer have access to {name} — you're now in {name2}.",
+      text: "You no longer have access to {leftWorkspace} — you're now in {currentWorkspace}.",
     },
-    "signupPage.stepOfYourDetails": { kind: "description", area: "Signup page", text: "Step 1 of 3 · your details" },
+    "signupPage.stepOneYourDetails": { kind: "description", area: "Signup page", text: "Step 1 of 3 · your details" },
     "forgotPasswordPage.wellEmailYouALink": {
       kind: "description",
       area: "Forgot password page",

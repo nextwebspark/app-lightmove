@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Email templates screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const emailTemplatesWording = defineWording(
   "emailTemplates",
   { page: "Email templates" },

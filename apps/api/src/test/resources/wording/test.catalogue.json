@@ -12,6 +12,8 @@
       "text": "The template's tags don't pair up. Check each {{#…}} has its {{/…}}." },
     { "key": "test.settings.enrichmentHelp", "page": "Settings", "area": "Integrations", "kind": "help",
       "text": "Untick enrichment to stop new profiles being filled in." },
+    { "key": "test.settings.calendarHelp", "page": "Settings", "area": "Integrations", "kind": "help",
+      "text": "Calendars sync through Nylas once a mailbox is connected." },
     { "key": "test.email.invitationBody", "page": "Emails", "area": "Invitation", "kind": "email",
       "surface": "EMAILS", "text": "{inviter} added you to {workspace} on Uncava." }
   ],

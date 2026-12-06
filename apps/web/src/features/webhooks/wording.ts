@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Webhooks screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const webhooksWording = defineWording(
   "webhooks",
   { page: "Webhooks" },
@@ -15,7 +14,7 @@ export const webhooksWording = defineWording(
       area: "Webhook deliveries dialog",
       text: "Sent again. It appears here within a minute.",
     },
-    "webhookDeliveriesDialog.theLastDays": {
+    "webhookDeliveriesDialog.theLastThirtyDays": {
       kind: "description",
       area: "Webhook deliveries dialog",
       text: "{url} · the last 30 days",

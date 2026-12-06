@@ -324,7 +324,7 @@ function ReviewRow({
       {isZeroWithSources && (
         <p className="mt-2 flex items-start gap-1.5 rounded-u-control bg-u-signal-tint px-2.5 py-1.5 text-meta text-u-signal">
           <Icon d={ICONS.warning} size={12} className="mt-0.5 flex-none" />
-          {candidatesWording.text("assessmentReviewDialog.scoredWhileCitingSourcesA")}
+          {candidatesWording.text("assessmentReviewDialog.scoredZeroWhileCitingSources")}
         </p>
       )}
 

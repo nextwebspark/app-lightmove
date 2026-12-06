@@ -14,6 +14,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -24,11 +25,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Every text a super admin may edit, as this release shipped it: the {@code wording/*.catalogue.json} files on the
- * classpath, the web one generated from the SPA's wording modules. A key in two files, or a file that does not
- * read, fails the boot.
- */
+/** Every editable text as this release shipped it ({@code wording/*.catalogue.json}); a duplicated key fails boot. */
 @Component
 public class WordingCatalogue {
 
@@ -67,12 +64,17 @@ public class WordingCatalogue {
         return entries.values();
     }
 
-    /** The first never-on-screen word the text holds, spelled as the list spells it rather than as the text does. */
-    public Optional<String> neverOnScreenWordIn(String text) {
+    /** The keys the catalogue does not hold. */
+    public List<String> missing(Collection<String> keys) {
+        return keys.stream().filter(key -> !entries.containsKey(key)).toList();
+    }
+
+    /** Every never-on-screen word the text holds, in the list's order. */
+    public List<String> neverOnScreenWordsIn(String text) {
         return neverOnScreen.entrySet().stream()
                 .filter(word -> word.getValue().matcher(text).find())
                 .map(Map.Entry::getKey)
-                .findFirst();
+                .toList();
     }
 
     public static String sha256(String text) {

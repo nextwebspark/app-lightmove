@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Candidates screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const candidatesWording = defineWording(
   "candidates",
   { page: "Candidates" },
@@ -454,7 +453,7 @@ export const candidatesWording = defineWording(
       area: "Assessment review dialog",
       text: "{weightInPanel}% in group · up to {maxPoints} pts",
     },
-    "assessmentReviewDialog.scoredWhileCitingSourcesA": {
+    "assessmentReviewDialog.scoredZeroWhileCitingSources": {
       kind: "description",
       area: "Assessment review dialog",
       text: "Scored 0 while citing sources. A 0 usually means the AI found nothing to go on — clear it to leave the question open, or set a score you can defend.",
@@ -489,7 +488,7 @@ export const candidatesWording = defineWording(
       area: "Assessment tab",
       text: "AI-drafted assessments are off for this workspace — an admin can turn them on in Settings",
     },
-    "assessmentTab.scoresOutOfCriteriaScored": {
+    "assessmentTab.scoresOutOfTenCriteriaScored": {
       kind: "description",
       area: "Assessment tab",
       text: "Scores out of 10 · {scoredCount} / {criteriaCount} criteria scored",

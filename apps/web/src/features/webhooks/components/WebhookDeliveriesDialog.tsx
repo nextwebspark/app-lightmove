@@ -31,7 +31,7 @@ export function WebhookDeliveriesDialog({ endpoint, onClose }: { endpoint: Webho
       onClose={onClose}
       title="Deliveries"
       subtitle={<span className="font-mono [overflow-wrap:anywhere]">
-        {webhooksWording.text("webhookDeliveriesDialog.theLastDays", {
+        {webhooksWording.text("webhookDeliveriesDialog.theLastThirtyDays", {
           url: endpoint.url,
         })}
       </span>}

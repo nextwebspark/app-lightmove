@@ -1,4 +1,4 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useWording } from "./useWording";
 import { defineWording, fillPlaceholders, placeholdersOf, servedText } from "./wording";
@@ -24,11 +24,11 @@ afterEach(() => {
 describe("wording", () => {
   it("draws the shipped text, its placeholders filled", () => {
     expect(sample.text("archived", { name: "VP Finance" })).toBe("VP Finance archived. It stays in Reports.");
-    expect(sample.keyOf("empty")).toBe("test.sample.empty");
   });
 
   it("leaves a placeholder with no value as written", () => {
     expect(fillPlaceholders("{name} archived.", {})).toBe("{name} archived.");
+    expect(fillPlaceholders("{constructor} is left alone.", {})).toBe("{constructor} is left alone.");
     expect(placeholdersOf("{b} and {a} and {a}")).toEqual(["a", "b"]);
   });
 
@@ -36,6 +36,20 @@ describe("wording", () => {
     expect(() => defineWording("test.sample", { page: "Positions" }, { empty: { kind: "toast", text: "Something else." } })).toThrow(
       /defined twice/,
     );
+  });
+
+  it("an open screen reading at render draws a fetched edit on its next render, not before", async () => {
+    function Probe() {
+      return <p>{sample.text("empty")}</p>;
+    }
+    const { rerender, getByText } = render(<Probe />);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(answer(200, { version: 3, texts: { "test.sample.empty": "Nothing yet." } }, '"w3"'));
+
+    await act(() => refreshWording());
+    expect(getByText("No positions yet.")).toBeInTheDocument();
+
+    rerender(<Probe />);
+    expect(getByText("Nothing yet.")).toBeInTheDocument();
   });
 
   it("draws a hook's texts again once an edit arrives", async () => {

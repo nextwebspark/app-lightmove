@@ -56,7 +56,7 @@ function AvailabilityForm({ saved }: { saved: MyAvailability }) {
   const capProblem =
     !usesWorkspaceCap &&
     (!Number.isInteger(capNumber) || capNumber < 1 || capNumber > saved.workspaceDailyEmailCap)
-      ? settingsWording.text("settingsAvailabilityPage.chooseALimitFromTo", {
+      ? settingsWording.text("settingsAvailabilityPage.chooseALimitFromOneTo", {
         workspaceDailyEmailCap: saved.workspaceDailyEmailCap,
       })
       : null;

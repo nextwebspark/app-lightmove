@@ -248,7 +248,7 @@ function StackedRows({ result }: { result: ChartResult }) {
                 <span className="font-semibold">{label}</span>
                 <span className="text-u-text3">
                   {hidden
-                    ? dashboardsWording.text("dashboardChart.fewerThanRecorded")
+                    ? dashboardsWording.text("dashboardChart.fewerThanThreeRecorded")
                     : `${formatFigure(totals[row])}${result.percent ? " recorded" : ""}`}
                 </span>
               </div>

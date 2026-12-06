@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Home screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const homeWording = defineWording(
   "home",
   { page: "Home" },

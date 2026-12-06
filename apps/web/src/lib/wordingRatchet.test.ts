@@ -20,6 +20,12 @@ function isSentence(text: string, fromJsx: boolean): boolean {
   return reads && (fromJsx || /^[A-Z"“'(]/.test(text));
 }
 
+/** A class list built from parts (`${base} px-2 text-sm`): most of its words carry a dash, a colon or a bracket. */
+function looksLikeClassList(text: string): boolean {
+  const words = text.split(" ");
+  return words.filter((word) => /[-:[\]/]/.test(word)).length * 2 > words.length;
+}
+
 /** Out of scope by decision (`docs/platform-wording.md`): a field's label, its placeholder, a title, a class list. */
 const NOT_PROSE_ATTRIBUTES = new Set(["className", "placeholder", "label", "aria-label", "title", "alt", "id", "name", "type", "role"]);
 
@@ -38,9 +44,17 @@ function sentencesIn(path: string, source: string): number {
     if (ts.isJsxText(node)) {
       const text = node.text.replace(/\s+/g, " ").trim();
       if (text && isSentence(text, true)) count += 1;
-    } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node)) {
+    } else if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       const text = node.text.replace(/\s+/g, " ").trim();
       if (isSentence(text, false) && !inAttributeOutOfScope(node)) count += 1;
+    } else if (ts.isTemplateExpression(node)) {
+      // The whole template, each value a capitalised word, so one opening with `${name}` still reads as a sentence.
+      const literals = [node.head.text, ...node.templateSpans.map((span) => span.literal.text)];
+      const text = literals.join("Value ").replace(/\s+/g, " ").trim();
+      const ownWords = literals.join(" ").split(/\s+/).filter((word) => /^[A-Za-z'’]{2,}/.test(word)).length;
+      const opening = node.head.text.replace(/\s+/g, " ").trim();
+      const whole = ownWords >= 3 && isSentence(text, false) && !looksLikeClassList(text);
+      if ((isSentence(opening, false) || whole) && !inAttributeOutOfScope(node)) count += 1;
     }
     ts.forEachChild(node, visit);
   };

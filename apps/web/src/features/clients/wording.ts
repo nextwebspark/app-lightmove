@@ -1,6 +1,5 @@
 import { defineWording } from "../../lib/wording/wording";
 
-/** The Business units screens' sentences, rewordable from Platform → Wording. Keys are kept once published. */
 export const unitsWording = defineWording(
   "units",
   { page: "Business units" },
