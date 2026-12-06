@@ -4,6 +4,9 @@ Part of epic #917, step 7, after [privacy-notices-923.md](privacy-notices-923.md
 person, per purpose, whether it may keep their details on file, send them market updates, or (phase 3) share their
 profile with a client for one position. The person answers on their privacy page, and can withdraw any time.
 
+Since V280 the screens follow [the 2026-12 simplification](#2026-12-simplification-v280): one Track consent switch,
+four answers per person and position, one popup, the proof a locked note.
+
 Everything here sits behind `DATA_PROTECTION_ENABLED` and is staff-only: consents never reach `CandidateResponse`, the
 talent map, the report, the public API or MCP.
 
@@ -30,6 +33,8 @@ Each is a row of [governance-decisions.md](governance-decisions.md) (B7–B11) f
 | `app_lm_person_privacy_link` | gains `CONSENT` (a request's page, 30 days) and `MANAGE` (a confirmation's link to withdraw, as long as the longest consent in force; one with no end date, like market updates, counts as 36 months from the answer) |
 
 ## How it works
+
+_Superseded by the 2026-12 simplification for asking, answering and the views; the rows and the daily scan below still hold._
 
 - **Asking** (`PersonConsentService`): one person or a selection of up to 500, for keep on file and marketing (a share
   is asked from its position, phase 3). The firm must be in consent mode with its details set. A person is skipped
@@ -64,6 +69,8 @@ Each is a row of [governance-decisions.md](governance-decisions.md) (B7–B11) f
 
 ## Endpoints
 
+_Superseded by the 2026-12 simplification for the doors screens use (`PUT …/consent`, `GET /projects/{projectId}/consents`); the rest still answer for one release._
+
 | Route | Gate | Body → answer |
 |---|---|---|
 | `POST /api/v1/candidates/{personId}/consent-requests` | `CANDIDATE_POOL_MANAGE` | `{purposes: [keep_on_file \| marketing \| share_with_client], projectId?, nameClient?}` → the person record; a share needs `projectId`, a position they are on and the caller holds `WORK_EXECUTE` on |
@@ -79,12 +86,16 @@ Each is a row of [governance-decisions.md](governance-decisions.md) (B7–B11) f
 
 ## Words
 
+_Superseded by the 2026-12 simplification: `ConsentWording` is at `2026-12-06`; the per-purpose words stay for links asked in them._
+
 `ConsentWording` (version `2026-11-16`) and `EmailTemplates` hold the copy `Privacy.dc.html` draws (uncava-design#4),
 word for word: the page's sentence per purpose (the one an answer keeps), a renewal's sentence with its dates, each
 email bullet, and the confirmation's label per purpose. The SPA's `consentPreview.ts` and `consentPageCopy.ts` mirror
 them; a change is made in both.
 
 ## Screens
+
+_Superseded by the 2026-12 simplification for screens; the model below still holds for stored rows._
 
 - **Settings → Data & retention → Candidate privacy** (`CandidatePrivacyCard`): Mode (Notices · Notices and consent
   requests), locked until the firm's details are saved; in consent mode the three purposes, "Valid for" and "Ask
@@ -103,6 +114,8 @@ them; a change is made in both.
 - The bell names `consent_answered` as "answered your consent request".
 
 ## Phase 3: share with client
+
+_Superseded by the 2026-12 simplification: a yes for this role covers its client; old share rows still decide as below._
 
 - **What is asked.** Whether the firm may share the person's profile with the position's client, for that one
   position (`SHARE_WITH_CLIENT`, a row per person and position). From the Pipeline card's ⋯ (Ask to share with
@@ -148,6 +161,8 @@ them; a change is made in both.
 
 ## Phase 4 (epic #1467): jurisdiction (#1479)
 
+_Superseded by the 2026-12 simplification for screens: the jurisdiction locks Track consent on; the rule below still holds._
+
 - **Where the firm is regulated.** `jurisdiction` on the workspace's privacy row (V267): `uae`, `uae_difc`, `uae_adgm`,
   `eu`, `uk`, `ksa`, `qatar`, `other`, or null until chosen; `PUT /api/v1/workspace/candidate-privacy` takes it, audited
   by name like every other field.
@@ -172,6 +187,8 @@ them; a change is made in both.
   admin's switch says; `features.md`), and a block-on-grey rule should counsel answer B14 that way.
 
 ## Phase 4: the consent record (#1474)
+
+_Superseded by the 2026-12 simplification for screens and proof (a locked note); the record's fields below still hold for stored rows._
 
 Every answer now says who, how, when, for which position and under which notice version (V268).
 
@@ -207,6 +224,8 @@ Every answer now says who, how, when, for which position and under which notice 
 
 ## Phase 4: the consent clocks (#1475)
 
+_Superseded by the 2026-12 simplification for screens (the chip replaces the standing pill); the clocks below still drive the retention review._
+
 Counsel's statuses (E1) as one colour per person, and the day the retention review lists them from.
 
 - **The standing** (`ConsentStanding`, `ConsentStandingTone`): red (Do not contact), dark green (a keep-on-file consent
@@ -230,6 +249,8 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
 
 ## Phase 4: the Valid consent filter and the warnings (#1478, #1476)
 
+_Superseded by the 2026-12 simplification for the filter (one Consent filter); the warnings below still hold._
+
 - **Valid consent** (Candidates → Filter, consent mode only): `GET /api/v1/candidates?consent=` repeats `keep_on_file`,
   `mandate`, `share_with_client`, `marketing` or `none`. A purpose matches anyone with a consent for it given and not
   past its date; `none`, anyone with none in force. It is one more fixed fragment in `PersonPoolQuery`'s `WHERE`, every
@@ -247,6 +268,8 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
 
 ## Phase 4: the renewal email's own words (#1477)
 
+_Superseded by the 2026-12 simplification for screens (the Reminder email, a fixed 30 days, Yes, keep me · Let it end); the template below still holds._
+
 - **Settings → Data & retention → Candidate privacy → Renewal email** (`WORKSPACE_MANAGE`): the firm writes the subject
   and the message of the renewal email Uncava sends `consent_renewal_days` before a keep-on-file consent ends. A live
   preview fills the variables with sample values; Reset to Uncava's wording deletes the firm's.
@@ -261,6 +284,59 @@ Counsel's statuses (E1) as one colour per person, and the day the retention revi
   edit and reset is audited `WORKSPACE_UPDATED`, `section=privacyEmailTemplate`, by what changed, never the words.
 - Uncava's default wording is the renewal email as it has always read (`client-message-templates.md` A.5 on the
   alignment branch).
+
+## 2026-12 simplification (V280)
+
+- **Four answers, one switch.** Track consent replaces the mode; a firm's months for "all roles" stay 12/24/36, and
+  renewal is asked a fixed 30 days before the end. `all_roles` keeps them on file (a fresh yes never shortens a running
+  one) and says yes to any position named; `this_role` is MANDATE per position, while it is open and 12 months after
+  it closes; `declined` is their objection, hiding them from every client; `none` clears a yes recorded by mistake
+  (status `CLEARED`), which every clock, the erasure pass and the retention review read as never answered.
+- **One request.** `POST /candidates/{id}/consent-requests` with no purposes asks about the position in `projectId`
+  (all roles, this role only, or no) or, without one and in bulk, about future roles (Yes – keep me for future roles · No – please don't contact me). The email offers each
+  answer as its own equal link (`?answer=<choice>`); the page shows it, and only `POST …/consents {"choice"}` records
+  — a mail scanner opens every link. The page reuses `ConsentChoiceAnswer`, the mapping a colleague's choice uses,
+  proved by the page itself (via `PAGE`, channel `PRIVACY_PAGE`, the words and their version `2026-12-06`), no note.
+  A No or Let it end sends no email. Asked in the older per-purpose words (`2026-12-02`), a link still answers per purpose.
+- **Renewal:** "Yes, keep me" renews from the current end; "Let it end" closes the request and records nothing but an
+  audit line. A renewal is the request the daily scan sent (`REQUESTED` by `SYSTEM` on the link).
+- **Candidates filter** `consent=` is now `all_roles`, `named_roles`, `asked`, `declined` or `none`, ranked as the
+  drawer's standing reads (a no outranks a yes; `CLEARED` and `EXPIRED` are none). #1478's tokens still answer for a
+  release: `keep_on_file` and `marketing` as `all_roles`, `mandate` and `share_with_client` as `named_roles`.
+- **Register:** Evidence names the kind of proof — "Note", "Note · 2 files", "2 files", "Their page" — never the
+  note's words; Recorded by names the colleague, or "The person".
+- **Manage link:** takes `{choice}` too, and only narrows (`this_role`, which also withdraws keep on file) or says No
+  (`declined`, their objection).
+- **Kept for one release:** per-purpose request bodies and emails, the page's `answers` body (links asked in the older
+  words), the `privacyMode` setting beside `trackConsent`, and the three consent quick views (no screen offers them).
+
+### Screens
+
+- **Settings → Data & retention → Candidate privacy:** Track consent ("Save your firm's details first." until they
+  are; "Required in the UAE, so it stays on."); with it on, Consent for all roles lasts (12, 24 or 36 months), one line
+  on how long each answer lasts, the Reminder email ("Sent once, 30 days before all-roles consent ends", Edit reminder
+  email) and the consent register. The Mode, the purposes, Valid for and Ask again are gone.
+- **The consent popup** (`ConsentPopup`), from the drawer's header chip, a Positions-tab chip, a Pipeline mark or ⋯,
+  the executive drawer's consent button, the Details rail's Consent row, a no-consent warning or the UAE prompt: the
+  answer now (See proof, Renew), then Yes · all roles · Yes · this role only (outside a position Yes · only some roles,
+  ticking positions) · No consent yet · Declined, none pre-selected; a yes to this role only or some roles ends a yes for
+  all roles ("Their yes for all roles ends."), the same rule as the privacy page (B22); the proof in the note composer (Note · Call ·
+  Meeting · Email · LinkedIn · WhatsApp, When it happened, Insert picture, Attach file, an email reply's Quote it); Email
+  {name} a copy (never for Declined); Save off until the note holds something; History; Ask by email instead. It saves
+  through `PUT /candidates/{personId}/consent`.
+- **The proof** is a note on Notes tagged Consent · all roles / this role only / declined, locked while the answer
+  stands ("Proof of consent, kept while the answer stands"); its pictures and files are Consent evidence under
+  Documents, drawn through an authorised fetch. Activity reads "recorded consent" with See proof.
+- **Candidates:** the header chip replaces the Privacy box; the Consent column and one Consent filter (All roles ·
+  Named roles only · No consent yet · Asked, waiting · Declined) replace Valid consent and the three Show views; the
+  selection bar's Ask for consent asks about future roles.
+- **A position** (`GET /projects/{projectId}/consents`): each Pipeline card's mark beside the client-visible eye,
+  Declined locking the eye off (Hidden from {client}); the peek drawer's consent button beside the stage; the full
+  view's Consent row under Client visible. Only where consent is required does turning someone with no answer visible
+  ask first (No consent from {name} yet: Cancel · Show anyway · Record consent). Outreach's Candidate pane: a chip.
+- **The privacy page:** equal answer buttons, none picked (the email's `?answer=` only pre-selects one); a pick shows
+  "You chose: …", what it means, one Confirm and Change my answer. A manage link shows the answer in force and Change
+  your answer (this role only, or No), each asked once more.
 
 ## Left open
 

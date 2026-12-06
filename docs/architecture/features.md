@@ -378,7 +378,7 @@ retention → Contact lookup, an admin's), and a jurisdiction on `lightmove.data
 (the UAE's three by default, B13/B17) holds it off whatever the switch says: the provider cannot say where each private
 email or phone came from, so the UAE waits on its written storage approval and lawful-collection warranty, after which
 the list is emptied. The jurisdiction is the firm's own declaration, so an admin who changes it (audited) moves the lock
-with it, as with consent mode. `ContactLookupSettingsService` answers both, and `ContactLookupService` refuses a press
+with it, as with Track consent. `ContactLookupSettingsService` answers both, and `ContactLookupService` refuses a press
 with `CONTACT_LOOKUP_LOCKED` or `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
 nothing is asked or charged. The rule holds whether or not the people controls are on. The drawer keeps Find email and
 Find phone, disabled with the reason; contacts already found stay, and people search on the same provider is untouched.
@@ -666,8 +666,8 @@ and number out of the About, the notes, the transcripts and
 the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person, so it is
 staff-only — `GET …/candidates/{id}/assessment`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
 client seat reads; a filled seniority is a mapping fact and is.
-**Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), a
-lawful basis per person (null follows the workspace's default), Mark as notified, and Send privacy notice from the
+**Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), its
+default lawful basis (always the basis: the per-person picker went in the 2026-12 simplification), Mark as notified, and Send privacy notice from the
 drawer or the selection bar (`PersonPrivacyService`), sent by Uncava in the firm's name with its reply-to. The notice
 links to the public `/privacy/:token` page (`PrivacyPageService`, resolved through V218's resolver), where the person
 objects (do not contact plus suppression) or asks the admins for a copy or a deletion; a Not notified view (Filter → Show) lists
@@ -677,17 +677,27 @@ firm, where the details came from and a link to stop emails, minted per email an
 every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. Every privacy
 email and the `/privacy/:token` page say how AI is used and that a person decides (#1481, `AiDisclosure.SENTENCE`,
 draft wording for counsel). See `docs/gdpr/privacy-notices-923.md`.
-**Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270):** a workspace in consent mode asks per
-purpose (keep on file, for a position, share with a client for one position, market updates) and the person answers on
-the privacy page; staff can also record an answer given elsewhere, with its channel, evidence and the notice version
-in force (`PersonConsentService`). The workspace's jurisdiction (`JurisdictionPolicy`) can hold it in consent mode.
-Each person has one standing (`ConsentStanding`: do not contact, keep on file, for a position, asked, no consent), and
-the retention review lists them from the latest clock that holds them (no consent 6 months from last touch, an
-unanswered ask 3 months, keep on file its `valid_until`, a closed position plus 12 months); a consent for an open
-position holds them with no date. A clock that runs out lists the person in Due for deletion, never erases them. The Candidates filter **Valid consent** and a Consent column read the standing, Add to position and a CV upload
-warn (warn-only) about anyone without consent, and the renewal email's words are the firm's own
-(`PrivacyEmailTemplateService`) inside Uncava's frame. Staff-only throughout. See
-`docs/gdpr/consent-requests-1267.md`.
+**Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270; 2026-12 simplification, V280):** with
+Candidate privacy's **Track consent** on (`track_consent`; off until the firm's details are saved, on and locked where
+`JurisdictionPolicy` requires consent) each person carries one answer per position: **Yes · all roles** (`KEEP_ON_FILE`
+given, the firm's 12/24/36 months from the latest yes, 24 by default; a fresh yes restarts it and never shortens an end
+date), **Yes · this role only** (`MANDATE` given for that position, while it is open and 12 months after it closes,
+now also covering showing them to its client; old `SHARE_WITH_CLIENT` rows still honoured), **Declined** (their
+objection through `PersonContactStop`: no contact anywhere, the suppression list, V280's `OBJECTED` hide reason on
+every client read, never ending until an admin lifts it) and **No consent yet** (after a yes, `CLEARED`: recorded by
+mistake). A colleague records it in one popup (`PUT /candidates/{personId}/consent`, `ConsentChoiceService`), proved by
+a person note written in the app's note composer with pictures and up to 10 files (`PersonNoteService.fileConsentProof`),
+tagged Consent and locked while the answer stands (`CONSENT_PROOF_LOCKED`); the files are private `consent_evidence`
+documents drawn through an authorised fetch. The consent row decides; the note only proves it. Ask by email sends one
+request with equal answers, none pre-selected, confirmed on the privacy page (opening a link records nothing) and
+lapsing after 30 days; one reminder goes 30 days before an all-roles yes ends (Yes, keep me · Let it end, its words the
+firm's own through `PrivacyEmailTemplateService` inside Uncava's frame), and silence turns it grey, deleting nothing.
+The drawer header's chip, the Pipeline card's mark beside the client-visible eye, the executive drawer's consent
+button and Details rail row and the Outreach pane's chip draw it (`GET /projects/{projectId}/consents`,
+`WORK_EXECUTE`); the Candidates Consent column and filter read it, and Add to position and a CV upload warn
+(warn-only). The retention review lists people from the latest clock that holds them (no consent 6 months from last
+touch, an unanswered ask 3 months, all roles its end date, a closed position plus 12 months), never erasing on a clock.
+Staff-only throughout. See `docs/gdpr/consent-requests-1267.md`, "2026-12 simplification".
 **Nationality is citizenship**, an ISO 3166-1
 alpha-2 code picked from the served country catalog (V264 retired the eleven origin groups); a spreadsheet's
 "Egyptian" is read as `EG` (`Nationalities`, `data/nationality-demonyms.json`) and an unreadable cell is left out
