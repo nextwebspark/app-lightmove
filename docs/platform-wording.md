@@ -27,8 +27,9 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   the next numbered release, with a note, under `WORDING_PUBLISH` and a fresh two-factor code. A release holds the full
   set of edited texts, so serving one is one read.
 - **One label, `live`, names the release that serves.** Publish moves it to the new release; Roll back moves it to an
-  earlier one (and Put live back to a later one), with a reason. Release 1 is the shipped wording. A release holding
-  an edit today's rules refuse (a word or address banned since it was published) is not put live.
+  earlier one (and Put live back to a later one), with a reason. Release 1 is the shipped wording. A release that would
+  bring in an edit today's rules refuse (a word or address banned since it was published) is not put live; one
+  already serving does not hold up a roll back.
 - **What an edit must keep** (`WordingTextRules`): exactly the shipped text's `{placeholders}` and no stray brace;
   plain text, no `<`, `>`, invisible character or one a Word file cannot hold; no link, web or email address the
   shipped text does not already carry (an email carries these words, so a link would be one we sent; any

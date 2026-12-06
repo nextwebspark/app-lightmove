@@ -11,6 +11,7 @@ function answer(status: number, body?: unknown, tag?: string): Response {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   resetWordingForTests();
   localStorage.clear();
   vi.restoreAllMocks();
@@ -94,7 +95,6 @@ describe("wording store", () => {
     vi.advanceTimersByTime(5 * 60 * 1000);
     await vi.waitFor(() => expect(fetched).toHaveBeenCalledTimes(2));
     stop();
-    vi.useRealTimers();
   });
 
   it("checks again when the tab is shown", async () => {
