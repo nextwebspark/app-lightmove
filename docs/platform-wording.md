@@ -6,6 +6,17 @@ and a confidential report's labels. Buttons, tabs, nav items, column headers, fi
 stay in code. It is a section of the platform console (`docs/platform-console.md`), above every tenant and inside
 none. Mockup: `../uncava-design/PlatformWording.dc.html`.
 
+## What is rewordable, and what is not yet
+
+- **Screens:** every toast, error message and sentence a component draws on the 34 pages, about 2,000 texts
+  (`apps/api/src/main/resources/wording/web.catalogue.json`).
+- **Emails:** every sentence of a system email, 126 texts (`EmailWording`).
+- **Reports:** the confidential report's labels and lines, 42 texts (`ReportLabel`).
+- **Not yet:** English the rules below leave in code: a string read at module level, text split by markup, a message
+  assembled from parts, the privacy and consent copy. `apps/web/src/lib/wordingRatchet.baseline.json` lists every
+  file still holding such a sentence and how many; each later move lowers it, and a rise fails the test until the
+  baseline is rewritten on purpose.
+
 ## The model
 
 - **Shipped text is code, and it is the default.** Each editable text is a key in a catalogue the release ships
