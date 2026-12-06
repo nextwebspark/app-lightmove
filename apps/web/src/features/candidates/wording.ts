@@ -21,7 +21,7 @@ export const candidatesWording = defineWording(
       text: "Added {fullName} as a new person — the two stay separate until someone merges them",
     },
     "addCandidateForm.addedToast": { kind: "toast", area: "Add candidate form", text: "{fullName} added" },
-    "addCandidateForm.at": { kind: "description", area: "Add candidate form", text: "At {companyName}" },
+    "addCandidateForm.atCompany": { kind: "description", area: "Add candidate form", text: "At {companyName}" },
     "addCandidateForm.pasteTheirLinkedinProfileTo": {
       kind: "description",
       area: "Add candidate form",
@@ -91,7 +91,7 @@ export const candidatesWording = defineWording(
     "candidateProfile.couldntLoadTheBackground": {
       kind: "description",
       area: "Candidate profile",
-      text: "Couldn't load the background. {messageFor}",
+      text: "Couldn't load the background. {reason}",
     },
     "candidateProfile.columnsSavedToast": { kind: "toast", area: "Candidate profile", text: "Columns saved" },
     "careerTimeline.noHistoryCapturedYet": {
@@ -100,9 +100,14 @@ export const candidatesWording = defineWording(
       text: "No history captured yet.",
     },
     "exitReasonDialog.theirStatusStaysOnlyThe": {
-      kind: "description",
+      kind: "dialog",
       area: "Exit reason dialog",
       text: "{label}. Their status stays; only the reason changes.",
+    },
+    "exitReasonDialog.outOfProcessTheirStatusStays": {
+      kind: "dialog",
+      area: "Exit reason dialog",
+      text: "Out of process. Their status stays; only the reason changes.",
     },
     "exitReasonDialog.movingThemOutOfProcess": {
       kind: "description",
@@ -160,7 +165,6 @@ export const candidatesWording = defineWording(
       text: "Marked {label} on the position",
     },
     "personPositions.noNextActionHere": { kind: "empty-state", area: "Person positions", text: "No next action here" },
-    "personSections.doNotContact": { kind: "description", area: "Person sections", text: "Do not contact." },
     "personSections.noNotesYetANote": {
       kind: "empty-state",
       area: "Person sections",
@@ -232,18 +236,13 @@ export const candidatesWording = defineWording(
       area: "Activity detail dialog",
       text: "Read-only. Changes are made on the tab itself.",
     },
-    "activityDetailDialog.aboutThePersonEveryPosition": {
-      kind: "dialog",
-      area: "Activity detail dialog",
-      text: "About the person · every position",
-    },
     "activityDetailDialog.movedAutomaticallyByThePipelines": {
       kind: "description",
       area: "Activity detail dialog",
       text: "Moved automatically by the pipeline's rule",
     },
     "activityDetailDialog.movedByHand": { kind: "description", area: "Activity detail dialog", text: "Moved by hand" },
-    "activityDetailDialog.found": { kind: "description", area: "Activity detail dialog", text: "{found} found" },
+    "activityDetailDialog.foundCount": { kind: "description", area: "Activity detail dialog", text: "{found} found" },
     "activityDetailDialog.noneFoundTheMissIs": {
       kind: "description",
       area: "Activity detail dialog",
@@ -350,48 +349,12 @@ export const candidatesWording = defineWording(
       area: "Activity detail dialog",
       text: "This document, or this version of it, was deleted since.",
     },
-    "activityDetailDialog.profileEditedField": {
-      kind: "description",
-      area: "Activity detail dialog",
-      text: "Profile edited · {changesCount} field",
-    },
-    "activityDetailDialog.profileEditedFields": {
-      kind: "description",
-      area: "Activity detail dialog",
-      text: "Profile edited · {changesCount} fields",
-    },
-    "activityDetailDialog.changesFromACall": {
-      kind: "description",
-      area: "Activity detail dialog",
-      text: "Changes from a call",
-    },
-    "activityDetailDialog.addedToYourCandidates": {
-      kind: "description",
-      area: "Activity detail dialog",
-      text: "Added to your candidates",
-    },
-    "activityDetailDialog.addedTo": {
-      kind: "description",
-      area: "Activity detail dialog",
-      text: "Added to {projectTitle}",
-    },
-    "activityDetailDialog.addedToThisPosition": {
-      kind: "description",
-      area: "Activity detail dialog",
-      text: "Added to this position",
-    },
     "activityDetailDialog.couldntLoadTheDetails": {
       kind: "description",
       area: "Activity detail dialog",
-      text: "Couldn't load the details. {messageFor}",
+      text: "Couldn't load the details. {reason}",
     },
-    "activityItems.readTheWholeNote": { kind: "description", area: "Activity items", text: "Read the whole note" },
     "activityItems.thisNoteWasDeleted": { kind: "description", area: "Activity items", text: "This note was deleted." },
-    "activityItems.aThatHasSinceBeen": {
-      kind: "description",
-      area: "Activity items",
-      text: "A {noun} that has since been deleted",
-    },
     "activityItems.alreadyInYourCandidatesSo": {
       kind: "description",
       area: "Activity items",
@@ -400,7 +363,7 @@ export const candidatesWording = defineWording(
     "activityTimeline.couldntLoadTheActivity": {
       kind: "description",
       area: "Activity timeline",
-      text: "Couldn't load the activity. {messageFor}",
+      text: "Couldn't load the activity. {reason}",
     },
     "activityTimeline.nothingRecordedOnThisPosition": {
       kind: "description",
@@ -447,23 +410,18 @@ export const candidatesWording = defineWording(
       area: "Activity timeline",
       text: "Start of this person's history",
     },
-    "assessmentTab.nothingToScoreAgainstYet": {
-      kind: "description",
-      area: "Assessment tab",
-      text: "Nothing to score against yet",
-    },
     "assessmentTab.theBriefHasNoCompetencies": {
       kind: "description",
       area: "Assessment tab",
       text: "The brief has no competencies. Add them in the position's Assessment Criteria step, and they arrive here weighted and ready to score.",
     },
     "assessmentTab.someoneSavedThisAssessmentAfter": {
-      kind: "description",
+      kind: "banner",
       area: "Assessment tab",
       text: "Someone saved this assessment after you opened it — a teammate, or the AI. Your changes are still here.",
     },
     "assessmentTab.yourUnsavedChangesFromEarlier": {
-      kind: "description",
+      kind: "banner",
       area: "Assessment tab",
       text: "Your unsaved changes from earlier are back.",
     },
@@ -535,7 +493,7 @@ export const candidatesWording = defineWording(
     "assessmentTab.aiDraftedItNeverChanges": {
       kind: "description",
       area: "Assessment tab",
-      text: "AI drafted {instantDate} · it never changes a score or section you wrote. You confirm each one.",
+      text: "AI drafted {draftedAt} · it never changes a score or section you wrote. You confirm each one.",
     },
     "assessmentTab.theAiDraftsTechnicalScores": {
       kind: "description",
@@ -545,22 +503,22 @@ export const candidatesWording = defineWording(
     "askShareConsentDialog.alreadyAgreedOn": {
       kind: "description",
       area: "Ask share consent dialog",
-      text: "{firstName} already agreed on {instantDate}.",
+      text: "{firstName} already agreed on {agreedOn}.",
     },
     "askShareConsentDialog.wasAskedOnYouCanAskAgain": {
       kind: "description",
       area: "Ask share consent dialog",
-      text: "{firstName} was asked on {on}. You can ask again from {againFrom}.",
+      text: "{firstName} was asked on {date}. You can ask again from {againFrom}.",
     },
     "askShareConsentDialog.declinedOnYouCanAskAgain": {
       kind: "description",
       area: "Ask share consent dialog",
-      text: "{firstName} declined on {on}. You can ask again from {againFrom}.",
+      text: "{firstName} declined on {date}. You can ask again from {againFrom}.",
     },
     "askShareConsentDialog.withdrewOnYouCanAskAgain": {
       kind: "description",
       area: "Ask share consent dialog",
-      text: "{firstName} withdrew on {on}. You can ask again from {againFrom}.",
+      text: "{firstName} withdrew on {date}. You can ask again from {againFrom}.",
     },
     "askShareConsentDialog.requestSentToToast": {
       kind: "toast",
@@ -605,7 +563,7 @@ export const candidatesWording = defineWording(
     "recordConsentDialog.answersRecordedToast": {
       kind: "toast",
       area: "Record consent dialog",
-      text: "{positionIdsCount} answers recorded",
+      text: "{count} answers recorded",
     },
     "recordConsentDialog.answerRecordedToast": {
       kind: "toast",
@@ -615,12 +573,12 @@ export const candidatesWording = defineWording(
     "recordConsentDialog.validUntil": {
       kind: "description",
       area: "Record consent dialog",
-      text: "Valid until {monthsAfter}.",
+      text: "Valid until {until}.",
     },
     "recordConsentDialog.validWhileEachPositionIs": {
       kind: "description",
       area: "Record consent dialog",
-      text: "Valid while each position is open, then {mandateMonthsAfterClose} months.",
+      text: "Valid while each position is open, then {months} months.",
     },
     "recordConsentDialog.useThisWhenTheyAnswered": {
       kind: "dialog",
@@ -640,24 +598,24 @@ export const candidatesWording = defineWording(
     "requestConsentDialog.askedOnYouCanAskAgain": {
       kind: "description",
       area: "Request consent dialog",
-      text: "Asked on {on}. You can ask again from {againFrom}",
+      text: "Asked on {date}. You can ask again from {againFrom}",
     },
     "requestConsentDialog.declinedOnYouCanAskAgain": {
       kind: "description",
       area: "Request consent dialog",
-      text: "Declined on {on}. You can ask again from {againFrom}",
+      text: "Declined on {date}. You can ask again from {againFrom}",
     },
     "requestConsentDialog.withdrawnOnYouCanAskAgain": {
       kind: "description",
       area: "Request consent dialog",
-      text: "Withdrawn on {on}. You can ask again from {againFrom}",
+      text: "Withdrawn on {date}. You can ask again from {againFrom}",
     },
     "requestConsentDialog.consentRequestSentToast": {
       kind: "toast",
       area: "Request consent dialog",
       text: "Consent request sent",
     },
-    "requestConsentDialog.sentConsentRequestSentToast": {
+    "requestConsentDialog.oneConsentRequestSentToast": {
       kind: "toast",
       area: "Request consent dialog",
       text: "{sent} consent request sent",
@@ -666,16 +624,6 @@ export const candidatesWording = defineWording(
       kind: "toast",
       area: "Request consent dialog",
       text: "{sent} consent requests sent",
-    },
-    "requestConsentDialog.askForConsent": {
-      kind: "description",
-      area: "Request consent dialog",
-      text: "Ask {fullName} for consent",
-    },
-    "requestConsentDialog.askPeopleForConsent": {
-      kind: "description",
-      area: "Request consent dialog",
-      text: "Ask {peopleCount} people for consent",
     },
     "requestConsentDialog.getsOneEmailAtFrom": {
       kind: "description",
@@ -692,21 +640,6 @@ export const candidatesWording = defineWording(
       area: "Request consent dialog",
       text: "Each gets one email from Uncava in your firm's name, asking about what you tick, and answers each on the page it links to.",
     },
-    "requestConsentDialog.fromViaUncavaReplyTo": {
-      kind: "dialog",
-      area: "Request consent dialog",
-      text: "From: {controllerName} via Uncava · Reply-to: {privacyContactEmail}",
-    },
-    "requestConsentDialog.tickAtLeastOne": {
-      kind: "dialog",
-      area: "Request consent dialog",
-      text: "(tick at least one)",
-    },
-    "requestConsentDialog.cantBeAsked": {
-      kind: "dialog",
-      area: "Request consent dialog",
-      text: "{fullName} can't be asked: {blocked}.",
-    },
     "requestConsentDialog.theYesAndNoFor": {
       kind: "dialog",
       area: "Request consent dialog",
@@ -715,22 +648,22 @@ export const candidatesWording = defineWording(
     "shareConsentBadge.agreedOnToBeShared": {
       kind: "description",
       area: "Share consent badge",
-      text: "Agreed on {instantDate} to be shared with {clientName}",
+      text: "Agreed on {answeredOn} to be shared with {clientName}",
     },
     "shareConsentBadge.saidNoOnToBeing": {
       kind: "description",
       area: "Share consent badge",
-      text: "Said no on {instantDate} to being shared with {clientName}",
+      text: "Said no on {answeredOn} to being shared with {clientName}",
     },
     "shareConsentBadge.withdrewOnTheirConsentTo": {
       kind: "description",
       area: "Share consent badge",
-      text: "Withdrew on {instantDate} their consent to be shared with {clientName}",
+      text: "Withdrew on {answeredOn} their consent to be shared with {clientName}",
     },
     "shareConsentBadge.askedOnAnswerBy": {
       kind: "description",
       area: "Share consent badge",
-      text: "Asked on {instantDate} · answer by {instantDate2}",
+      text: "Asked on {askedOn} · answer by {answerBy}",
     },
     "shareConsentBadge.noConsentToShareWith": {
       kind: "description",
@@ -740,7 +673,7 @@ export const candidatesWording = defineWording(
     "shareConsentPromptDialog.wasAskedOnWhetherYou": {
       kind: "dialog",
       area: "Share consent prompt dialog",
-      text: "{fullName} was asked on {instantDate} whether you may share their profile with {clientName} for this position, and hasn't answered yet.",
+      text: "{fullName} was asked on {askedOn} whether you may share their profile with {clientName} for this position, and hasn't answered yet.",
     },
     "shareConsentPromptDialog.hasntAgreedToTheirProfile": {
       kind: "dialog",
@@ -757,11 +690,6 @@ export const candidatesWording = defineWording(
       area: "Document card",
       text: "Delete this document and every version?",
     },
-    "documentPreviewSheet.thisFileCantBePreviewed": {
-      kind: "description",
-      area: "Document preview sheet",
-      text: "This file can’t be previewed yet",
-    },
     "documentPreviewSheet.downloadItToReadIt": {
       kind: "description",
       area: "Document preview sheet",
@@ -772,16 +700,10 @@ export const candidatesWording = defineWording(
       area: "Document preview sheet",
       text: "Served by Uncava itself, never through a shareable link. Opening and downloading are both recorded.",
     },
-    "documentsPanel.onTheTimelineToast": { kind: "toast", area: "Documents panel", text: "{added} — on the timeline" },
-    "documentsPanel.dropFilesAnywhereOnThis": {
-      kind: "description",
-      area: "Documents panel",
-      text: "Drop files anywhere on this tab",
-    },
     "documentsPanel.pdfWordOdtRtfTxt": {
       kind: "description",
       area: "Documents panel",
-      text: "PDF, Word, ODT, RTF, TXT, PNG or JPEG · up to {bytes} each",
+      text: "PDF, Word, ODT, RTF, TXT, PNG or JPEG · up to {maxSize} each",
     },
     "documentsPanel.aFileAlreadyOnThis": {
       kind: "description",
@@ -833,56 +755,6 @@ export const candidatesWording = defineWording(
       kind: "dialog",
       area: "Add to position dialog",
       text: "You are not on any position you can add people to.",
-    },
-    "addToPositionDialog.theyHaveNoConsentIn": {
-      kind: "dialog",
-      area: "Add to position dialog",
-      text: "They have no consent in force to keep on file or for a position.",
-    },
-    "addToPositionDialog.ofHaveNoConsentIn": {
-      kind: "dialog",
-      area: "Add to position dialog",
-      text: "{withoutConsent} of {personIdsCount} have no consent in force to keep on file or for a position.",
-    },
-    "addToPositionDialog.personIsOnYourWorkspaces": {
-      kind: "description",
-      area: "Add to position dialog",
-      text: "1 person is on your workspace's suppression list",
-    },
-    "addToPositionDialog.peopleAreOnYourWorkspaces": {
-      kind: "description",
-      area: "Add to position dialog",
-      text: "{suppressed} people are on your workspace's suppression list",
-    },
-    "addToPositionDialog.personsProcessingIsRestricted": {
-      kind: "description",
-      area: "Add to position dialog",
-      text: "1 person's processing is restricted",
-    },
-    "addToPositionDialog.peoplesProcessingIsRestricted": {
-      kind: "description",
-      area: "Add to position dialog",
-      text: "{restricted} people's processing is restricted",
-    },
-    "addToPositionDialog.everyoneWasAlreadyIn": {
-      kind: "description",
-      area: "Add to position dialog",
-      text: "Everyone was already in {title}",
-    },
-    "addToPositionDialog.isOnYourWorkspacesSuppression": {
-      kind: "description",
-      area: "Add to position dialog",
-      text: "{targetName} is on your workspace's suppression list, so they can't be added",
-    },
-    "addToPositionDialog.sProcessingIsRestrictedSo": {
-      kind: "description",
-      area: "Add to position dialog",
-      text: "{targetName}'s processing is restricted, so they can't be added",
-    },
-    "addToPositionDialog.nobodyWasAddedTo": {
-      kind: "description",
-      area: "Add to position dialog",
-      text: "Nobody was added to {title}: {reasons}",
     },
     "erasePersonDialog.wasDeletedPermanentlyToast": {
       kind: "toast",
@@ -955,7 +827,6 @@ export const candidatesWording = defineWording(
       text: "Refreshing their research — the profile updates in a minute or two",
     },
     "personDrawer.restrictionLiftedToast": { kind: "toast", area: "Person drawer", text: "Restriction lifted" },
-    "personDrawer.doNotContact": { kind: "description", area: "Person drawer", text: "Do not contact." },
     "personDrawer.doNotContactIsSet": {
       kind: "description",
       area: "Person drawer",
@@ -1063,7 +934,7 @@ export const candidatesWording = defineWording(
       area: "Send privacy notice dialog",
       text: "Privacy notice sent",
     },
-    "sendPrivacyNoticeDialog.sentPrivacyNoticeSentToast": {
+    "sendPrivacyNoticeDialog.onePrivacyNoticeSentToast": {
       kind: "toast",
       area: "Send privacy notice dialog",
       text: "{sent} privacy notice sent",
@@ -1072,16 +943,6 @@ export const candidatesWording = defineWording(
       kind: "toast",
       area: "Send privacy notice dialog",
       text: "{sent} privacy notices sent",
-    },
-    "sendPrivacyNoticeDialog.sendAPrivacyNoticeTo": {
-      kind: "description",
-      area: "Send privacy notice dialog",
-      text: "Send a privacy notice to {fullName}",
-    },
-    "sendPrivacyNoticeDialog.sendPrivacyNoticesToPeople": {
-      kind: "description",
-      area: "Send privacy notice dialog",
-      text: "Send privacy notices to {peopleCount} people",
     },
     "sendPrivacyNoticeDialog.beforeAnyoneCanSendA": {
       kind: "dialog",
@@ -1107,16 +968,6 @@ export const candidatesWording = defineWording(
       kind: "dialog",
       area: "Send privacy notice dialog",
       text: "Each gets an email from Uncava in your firm's name saying you hold their details, where they came from, and how to object or ask for a copy. Anyone who can't be sent one is skipped, and you'll see who and why.",
-    },
-    "sendPrivacyNoticeDialog.fromViaUncavaReplyTo": {
-      kind: "dialog",
-      area: "Send privacy notice dialog",
-      text: "From: {controllerName} via Uncava · Reply-to: {privacyContactEmail}",
-    },
-    "sendPrivacyNoticeDialog.howHoldsYourDetails": {
-      kind: "dialog",
-      area: "Send privacy notice dialog",
-      text: "How {controllerName} holds your details",
     },
     "sendPrivacyNoticeDialog.thePersonIsMarkedNotified": {
       kind: "dialog",
@@ -1156,68 +1007,6 @@ export const candidatesWording = defineWording(
       area: "Tag picker",
       text: "Created the tag \"{label}\" for your team",
     },
-    "activityPresentation.noAnswerOrTheConsent": {
-      kind: "description",
-      area: "Activity presentation",
-      text: "{consentPurposePhrase}: no answer, or the consent ended",
-    },
-    "candidateActivity.alreadyInYourCandidatesSo": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "Already in your candidates, so added rather than duplicated",
-    },
-    "candidateActivity.scoredAgainstThisBrief": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "Scored against this brief",
-    },
-    "candidateActivity.inTheFirstOutreachEmail": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "In the first outreach email",
-    },
-    "candidateActivity.privacyNotice": { kind: "description", area: "Candidate activity", text: "Privacy notice" },
-    "candidateActivity.notMarkedAsNotified": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "Not marked as notified",
-    },
-    "candidateActivity.doNotContactSetAnd": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "Do not contact set and added to the suppression list",
-    },
-    "candidateActivity.everySequenceStoppedDoNot": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "Every sequence stopped, do not contact set and added to the suppression list",
-    },
-    "candidateActivity.everySequenceStoppedAndAdded": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "Every sequence stopped and added to the suppression list",
-    },
-    "candidateActivity.nothingTheyWereAskedAbout": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "Nothing they were asked about changed",
-    },
-    "candidateActivity.recordedByHand": { kind: "description", area: "Candidate activity", text: "Recorded by hand" },
-    "candidateActivity.onTheirPrivacyPage": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "On their privacy page",
-    },
-    "candidateActivity.noAnswerOrTheConsent": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "{consentPurposePhrase}: no answer, or the consent ended",
-    },
-    "candidateActivity.fromTheirPrivacyPage": {
-      kind: "description",
-      area: "Candidate activity",
-      text: "From their privacy page",
-    },
     "candidateForm.tenEmailAddressesIsThe": {
       kind: "error",
       area: "Candidate form",
@@ -1233,10 +1022,15 @@ export const candidatesWording = defineWording(
       area: "Candidate form",
       text: "That doesn't look like a valid email",
     },
-    "candidateForm.thisIsAlreadyListed": {
+    "candidateForm.thisEmailIsAlreadyListed": {
       kind: "error",
       area: "Candidate form",
-      text: "This {channel} is already listed",
+      text: "This email is already listed",
+    },
+    "candidateForm.thisPhoneIsAlreadyListed": {
+      kind: "error",
+      area: "Candidate form",
+      text: "This phone is already listed",
     },
     "candidateForm.keepItToCharacters": {
       kind: "error",
@@ -1248,34 +1042,6 @@ export const candidatesWording = defineWording(
       kind: "error",
       area: "Candidate form",
       text: "A share of base needs a base — enter one or switch to Fixed",
-    },
-    "consentPreview.askedOnByAnswerBy": {
-      kind: "description",
-      area: "Consent preview",
-      text: "Asked on {askedOn} by {askedBy} · answer by {answerBy}",
-    },
-    "consentPreview.askedOnAnswerBy": {
-      kind: "description",
-      area: "Consent preview",
-      text: "Asked on {askedOn} · answer by {answerBy}",
-    },
-    "consentPreview.whileThePositionIsOpen": {
-      kind: "description",
-      area: "Consent preview",
-      text: "While the position is open, then 12 months · {via}",
-    },
-    "consentPreview.since": { kind: "description", area: "Consent preview", text: "Since {day} · {via}" },
-    "consentPreview.until": { kind: "description", area: "Consent preview", text: "Until {day} · {via}" },
-    "consentPreview.renewalAskedOn": {
-      kind: "description",
-      area: "Consent preview",
-      text: "{base} · renewal asked on {day}",
-    },
-    "consentPreview.endedOn": { kind: "description", area: "Consent preview", text: "Ended on {day}" },
-    "consentPreview.askedOnNoAnswerIn": {
-      kind: "description",
-      area: "Consent preview",
-      text: "Asked on {day} · no answer in 30 days",
     },
     "consentPreview.forMonthsThenAskedAgain": {
       kind: "description",
@@ -1301,31 +1067,17 @@ export const candidatesWording = defineWording(
     "consentStanding.listedForReviewFromUnless": {
       kind: "description",
       area: "Consent standing",
-      text: "Listed for review from {day} unless they consent.",
+      text: "Listed for review from {reviewFrom} unless they consent.",
     },
     "consentStanding.listedForReviewFrom": {
       kind: "description",
       area: "Consent standing",
-      text: "Listed for review from {day}.",
+      text: "Listed for review from {reviewFrom}.",
     },
     "lastCall.theNewestCallAnyoneOn": {
       kind: "description",
       area: "Last call",
       text: "The newest call anyone on the team logged with this person, on any position",
-    },
-    "noteOutcomes.whatHappened": { kind: "description", area: "Note outcomes", text: "What happened?" },
-    "noteOutcomes.howDidTheCallGo": { kind: "description", area: "Note outcomes", text: "How did the call go?" },
-    "pipelineStatus.outOfProcess": { kind: "description", area: "Pipeline status", text: "{label} · Out of process" },
-    "poolFilters.filterByWhoToShow": { kind: "description", area: "Pool filters", text: "Filter by who to show" },
-    "recentApproach.repliedToYouOnWhatsapp": {
-      kind: "description",
-      area: "Recent approach",
-      text: "Replied to you on WhatsApp",
-    },
-    "recentApproach.repliedToOnWhatsapp": {
-      kind: "description",
-      area: "Recent approach",
-      text: "Replied to {who} on WhatsApp",
     },
     "recentApproach.inProcessOnAnotherPosition": {
       kind: "description",
@@ -1361,22 +1113,22 @@ export const candidatesWording = defineWording(
     },
     "useScorecardEditor.assessmentMarkedReviewedToast": {
       kind: "toast",
-      area: "Use scorecard editor",
+      area: "Scorecard editor",
       text: "Assessment marked reviewed",
     },
     "useScorecardEditor.assessmentDraftSavedToast": {
       kind: "toast",
-      area: "Use scorecard editor",
+      area: "Scorecard editor",
       text: "Assessment draft saved",
     },
     "useScorecardEditor.theAiDraftedWhatWasToast": {
       kind: "toast",
-      area: "Use scorecard editor",
+      area: "Scorecard editor",
       text: "The AI drafted what was still open — confirm, change or clear each draft before you submit",
     },
     "useScorecardEditor.theAssessmentCouldNotBeToast": {
       kind: "toast",
-      area: "Use scorecard editor",
+      area: "Scorecard editor",
       text: "The assessment could not be reloaded. Try again.",
     },
     "candidatesPage.exportedPersonAsACsvToast": {
@@ -1393,6 +1145,42 @@ export const candidatesWording = defineWording(
       kind: "toast",
       area: "Candidates page",
       text: "Exported as a CSV — recorded in the audit trail",
+    },
+    "noteOutcomes.whatsappLoggedToast": { kind: "toast", area: "Note outcomes", text: "WhatsApp logged" },
+    "noteOutcomes.callLoggedToast": { kind: "toast", area: "Note outcomes", text: "Call logged" },
+    "candidateProfile.detailsSavedToast": { kind: "toast", area: "Candidate profile", text: "Details saved" },
+    "candidateProfile.summarySavedToast": { kind: "toast", area: "Candidate profile", text: "Summary saved" },
+    "candidateProfile.experienceSavedToast": { kind: "toast", area: "Candidate profile", text: "Experience saved" },
+    "candidateProfile.backgroundSavedToast": { kind: "toast", area: "Candidate profile", text: "Background saved" },
+    "candidateProfile.compensationUpdatedToast": {
+      kind: "toast",
+      area: "Candidate profile",
+      text: "Compensation updated",
+    },
+    "useChangeCandidateStatus.isNowToast": {
+      kind: "toast",
+      area: "Change candidate status",
+      text: "{fullName} is now {status}",
+    },
+    "candidateFieldGroups.backgroundStaysWithYourTeam": {
+      kind: "description",
+      area: "Candidate field groups",
+      text: "Background stays with your team — client contacts never see it on a profile.",
+    },
+    "erasePersonDialog.theirLinkedinProfileAndEmailAddresses": {
+      kind: "dialog",
+      area: "Erase person dialog",
+      text: "Their LinkedIn profile and email addresses are kept as one-way hashes. Every way in checks them first, and an admin can remove the entry.",
+    },
+    "recordConsentDialog.keptWithYourPrivacyNotice": {
+      kind: "dialog",
+      area: "Record consent dialog",
+      text: "The answer is kept with your privacy notice {noticeVersion}. Kept on their timeline and in the audit log, marked as recorded by hand.",
+    },
+    "recordConsentDialog.keptOnTheirTimeline": {
+      kind: "dialog",
+      area: "Record consent dialog",
+      text: "Kept on their timeline and in the audit log, marked as recorded by hand.",
     },
   },
 );

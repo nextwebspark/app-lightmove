@@ -31,9 +31,7 @@ export function DeclineCompanyDialog({
     >
       <p>
         <span className="font-medium text-u-text">
-          {company.companyName} has {executives}. {executiveCount === 1
-            ? companiesWording.text("declineCompanyDialog.theyAre")
-            : companiesWording.text("declineCompanyDialog.allOfThemAre")} declined
+          {company.companyName} has {executives}. {executiveCount === 1 ? "They are" : "All of them are"} declined
           with it.
         </span>
       </p>

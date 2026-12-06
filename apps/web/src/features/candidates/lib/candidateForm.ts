@@ -89,7 +89,10 @@ export function contactEntries(channel: "email" | "phone") {
           context.addIssue({
             code: "custom",
             path: [index, "value"],
-            message: candidatesWording.text("candidateForm.thisIsAlreadyListed", { channel }),
+            message:
+              channel === "email"
+                ? candidatesWording.text("candidateForm.thisEmailIsAlreadyListed")
+                : candidatesWording.text("candidateForm.thisPhoneIsAlreadyListed"),
           });
         }
         seen.add(key);

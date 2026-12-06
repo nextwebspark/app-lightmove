@@ -46,7 +46,7 @@ function lockOf(consent: PersonConsent | undefined, renewalDaysBefore: number, n
   }
   const held = recentAnswerOrAskOf(consent, now);
   if (!held) return null;
-  const values = { on: held.on, againFrom: held.againFrom };
+  const values = { date: held.on, againFrom: held.againFrom };
   if (held.kind === "asked") return candidatesWording.text("requestConsentDialog.askedOnYouCanAskAgain", values);
   if (held.kind === "declined") return candidatesWording.text("requestConsentDialog.declinedOnYouCanAskAgain", values);
   return candidatesWording.text("requestConsentDialog.withdrawnOnYouCanAskAgain", values);
@@ -160,7 +160,7 @@ export function RequestConsentDialog({
       }
       if (bulk && bulk.skipped.length === 0) {
         toast.success(bulk.sent === 1
-          ? candidatesWording.text("requestConsentDialog.sentConsentRequestSentToast", { sent: bulk.sent })
+          ? candidatesWording.text("requestConsentDialog.oneConsentRequestSentToast", { sent: bulk.sent })
           : candidatesWording.text("requestConsentDialog.consentRequestsSentToast", { sent: bulk.sent }));
         onClose();
         return;
@@ -170,11 +170,7 @@ export function RequestConsentDialog({
     onError: (failure) => setError(messageFor(failure)),
   });
 
-  const title = single ? candidatesWording.text("requestConsentDialog.askForConsent", {
-    fullName: single.fullName,
-  }) : candidatesWording.text("requestConsentDialog.askPeopleForConsent", {
-    peopleCount: people.length,
-  });
+  const title = single ? `Ask ${single.fullName} for consent` : `Ask ${people.length} people for consent`;
 
   if (result) {
     const names = new Map(people.map((person) => [person.personId, person.fullName]));
@@ -340,10 +336,7 @@ export function RequestConsentDialog({
         </div>
         <div aria-label="Consent request preview" className="rounded-u-card border border-u-border bg-u-raised px-3.5 py-3">
           <div className="font-mono text-meta text-u-text3">
-            {candidatesWording.text("requestConsentDialog.fromViaUncavaReplyTo", {
-              controllerName: firm.controllerName ?? "",
-              privacyContactEmail: firm.privacyContactEmail ?? "",
-            })}
+            From: {firm.controllerName} via Uncava · Reply-to: {firm.privacyContactEmail}
           </div>
           <div className="mt-1 text-note font-semibold text-u-text">{preview.subject}</div>
           {preview.asking.length === 0 && sharePreview ? (
@@ -357,7 +350,7 @@ export function RequestConsentDialog({
                 {preview.asking.length > 0 ? (
                   preview.asking.map((ask) => <li key={ask}>{ask}</li>)
                 ) : (
-                  <li>{candidatesWording.text("requestConsentDialog.tickAtLeastOne")}</li>
+                  <li>(tick at least one)</li>
                 )}
               </ul>
             </>
@@ -376,10 +369,7 @@ export function RequestConsentDialog({
         </div>
         {blocked && single && (
           <p role="alert" className="rounded-u-chip border border-u-offlimits bg-u-offlimits-tint px-3 py-2.5 text-note">
-            {candidatesWording.text("requestConsentDialog.cantBeAsked", {
-              fullName: single.fullName ?? "",
-              blocked: blocked ?? "",
-            })}
+            {single.fullName} can&apos;t be asked: {blocked}.
           </p>
         )}
         <div className="flex gap-2.5 rounded-u-chip border border-u-border bg-u-raised px-3 py-2.5 font-mono text-meta text-u-text2">

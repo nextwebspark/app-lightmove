@@ -44,8 +44,9 @@ export function RemoveCompanyDialog({
         {companiesWording.text("removeCompanyDialog.theCompanyItselfIsNot")}
       </p>
       <p className="mt-2.5 text-[13px]/[1.6] text-u-text3">
-        Removing is not remembered, so a later bulk add from Strategy could bring it back.
-        {DECLINE_OFFERED && " To keep it out, decline it instead."}
+        {DECLINE_OFFERED
+          ? companiesWording.text("removeCompanyDialog.removingIsNotRememberedDecline")
+          : companiesWording.text("removeCompanyDialog.removingIsNotRemembered")}
       </p>
 
       <div className="mt-5 flex justify-end gap-2">

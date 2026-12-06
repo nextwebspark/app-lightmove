@@ -3,7 +3,6 @@ import { TRIAGE_STAGES } from "../../triage/lib/triageStages";
 import { statusLabelOf } from "./pipelineStatus";
 import { dayKeyOf, formatDate, formatInstantTime, formatShortDate, formatWeekdayDateTime } from "../../../lib/datetime";
 import { noteOutcomeOf, outcomeLabel } from "./noteOutcomes";
-import { candidatesWording } from "../wording";
 
 /**
  * A person's history as sentences: what the actor did, and a second line of detail. Worded as the
@@ -137,7 +136,7 @@ function phraseOf(
     case "MAPPED":
       return {
         text: `added${them} to ${where}`,
-        detail: [door, candidatesWording.text("candidateActivity.alreadyInYourCandidatesSo")]
+        detail: [door, "Already in your candidates, so added rather than duplicated"]
           .filter(Boolean)
           .join(" · "),
       };
@@ -226,7 +225,7 @@ function phraseOf(
       if (details.scope === "BACKGROUND") return { text: `had the AI suggest the background${forThem}`, detail: null };
       return {
         text: `had the AI assess${them || " them"}${details.scope ? ` on ${where}` : ""}`,
-        detail: here ? candidatesWording.text("candidateActivity.scoredAgainstThisBrief") : null,
+        detail: here ? "Scored against this brief" : null,
       };
     case "ASSESSMENT_REVIEWED":
       return { text: `reviewed the assessment${forThem} on ${where}`, detail: null };
@@ -268,31 +267,26 @@ function phraseOf(
     case "PRIVACY_NOTICE_SENT":
       return {
         text: `told${them || " them"} the firm holds their details`,
-        detail: details.channel === "OUTREACH_EMAIL"
-          ? candidatesWording.text("candidateActivity.inTheFirstOutreachEmail")
-          : candidatesWording.text("candidateActivity.privacyNotice"),
+        detail: details.channel === "OUTREACH_EMAIL" ? "In the first outreach email" : "Privacy notice",
       };
     case "PRIVACY_NOTICE_MARKED":
       return { text: `marked${them} as notified`, detail: details.notifiedOn ? `Told on ${details.notifiedOn}` : null };
     case "PRIVACY_NOTICE_FAILED":
       return {
         text: `sent${them || " them"} a privacy notice that could not be delivered`,
-        detail: candidatesWording.text("candidateActivity.notMarkedAsNotified"),
+        detail: "Not marked as notified",
       };
     case "PRIVACY_OBJECTED":
-      return {
-        text: "objected from their privacy page",
-        detail: candidatesWording.text("candidateActivity.doNotContactSetAnd"),
-      };
+      return { text: "objected from their privacy page", detail: "Do not contact set and added to the suppression list" };
     case "PRIVACY_OPTED_OUT":
       return {
         text: "stopped emails from an outreach email",
-        detail: candidatesWording.text("candidateActivity.everySequenceStoppedDoNot"),
+        detail: "Every sequence stopped, do not contact set and added to the suppression list",
       };
     case "OBJECTION_RECORDED":
       return {
         text: "recorded an objection: do not contact",
-        detail: candidatesWording.text("candidateActivity.everySequenceStoppedAndAdded"),
+        detail: "Every sequence stopped and added to the suppression list",
       };
     case "CONSENT_REQUESTED":
       return {
@@ -309,23 +303,19 @@ function phraseOf(
     case "CONSENT_REQUEST_FAILED":
       return {
         text: `sent${them || " them"} a consent request that could not be delivered`,
-        detail: candidatesWording.text("candidateActivity.nothingTheyWereAskedAbout"),
+        detail: "Nothing they were asked about changed",
       };
     case "CONSENT_ANSWERED":
       return {
         text: consentAnswerPhrase(details.status, details.purpose, details.via === "by_hand"),
-        detail: details.via === "by_hand"
-          ? candidatesWording.text("candidateActivity.recordedByHand")
-          : candidatesWording.text("candidateActivity.onTheirPrivacyPage"),
+        detail: details.via === "by_hand" ? "Recorded by hand" : "On their privacy page",
       };
     case "CONSENT_EXPIRED":
-      return { text: candidatesWording.text("candidateActivity.noAnswerOrTheConsent", {
-        consentPurposePhrase: consentPurposePhrase(details.purpose),
-      }), detail: "Nothing else changed" };
+      return { text: `${consentPurposePhrase(details.purpose)}: no answer, or the consent ended`, detail: "Nothing else changed" };
     case "PRIVACY_REQUEST_RECEIVED":
       return {
         text: details.kind === "deletion" ? "asked for their data to be deleted" : "asked for a copy of their data",
-        detail: candidatesWording.text("candidateActivity.fromTheirPrivacyPage"),
+        detail: "From their privacy page",
       };
     case "OUTREACH_ENROLLED":
       return {

@@ -122,9 +122,7 @@ export function ActivityDetailDialog({
               {fullDateTime(entry.occurredAt)}
             </time>
             <span className="block text-meta text-u-text3">
-              {entry.projectId === null
-                ? candidatesWording.text("activityDetailDialog.aboutThePersonEveryPosition")
-                : (entry.projectTitle ?? "This position")}
+              {entry.projectId === null ? "About the person · every position" : (entry.projectTitle ?? "This position")}
             </span>
           </div>
         </div>
@@ -227,7 +225,7 @@ function DetailBody({
           <Facts
             rows={[
               ["Channel", details.channel === "PHONE" ? "Phone" : "Email"],
-              ["Result", Number(details.found ?? "0") > 0 ? candidatesWording.text("activityDetailDialog.found", {
+              ["Result", Number(details.found ?? "0") > 0 ? candidatesWording.text("activityDetailDialog.foundCount", {
                 found: details.found,
               }) : candidatesWording.text("activityDetailDialog.noneFoundTheMissIs")],
               ["Provider", details.via === "CONTACTOUT" || !details.via ? "ContactOut" : details.via],
@@ -745,18 +743,13 @@ function titleOf(entry: PersonTimelineEntry): string {
       return `Why they left: ${entry.details.reason}`;
     case "PROFILE_EDITED":
       return entry.changes && entry.changes.length > 0
-        ? entry.changes.length === 1
-          ? candidatesWording.text("activityDetailDialog.profileEditedField", { changesCount: entry.changes.length })
-          : candidatesWording.text("activityDetailDialog.profileEditedFields", { changesCount: entry.changes.length })
+        ? `Profile edited · ${entry.changes.length} ${entry.changes.length === 1 ? "field" : "fields"}`
         : "Profile edited";
     case "UPDATED_FROM_CALL":
-      return candidatesWording.text("activityDetailDialog.changesFromACall");
+      return "Changes from a call";
     case "ADDED_TO_POOL":
     case "MAPPED":
-      if (entry.projectId === null) return candidatesWording.text("activityDetailDialog.addedToYourCandidates");
-      return entry.projectTitle != null
-        ? candidatesWording.text("activityDetailDialog.addedTo", { projectTitle: entry.projectTitle })
-        : candidatesWording.text("activityDetailDialog.addedToThisPosition");
+      return entry.projectId === null ? "Added to your candidates" : `Added to ${entry.projectTitle ?? "this position"}`;
   }
   const verb = verbOf(entry);
   return verb.charAt(0).toUpperCase() + verb.slice(1);
@@ -798,7 +791,7 @@ function ReadFailed({ error, onRetry }: { error: unknown; onRetry: () => void })
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-u-offlimits-tint bg-u-offlimits-tint px-3 py-2.5 text-note text-u-offlimits">
       <span className="flex-1">
         {candidatesWording.text("activityDetailDialog.couldntLoadTheDetails", {
-          messageFor: messageFor(error),
+          reason: messageFor(error),
         })}
       </span>
       <button type="button" onClick={onRetry} className="font-medium underline-offset-2 hover:underline">

@@ -15,7 +15,7 @@ export const companiesWording = defineWording(
       area: "Add company panel",
       text: "{companyName} is already in this mandate — {label}",
     },
-    "addCompanyPanel.companynameIsAlreadyInThisMandateToast": {
+    "addCompanyPanel.alreadyInThisMandateToast": {
       kind: "toast",
       area: "Add company panel",
       text: "{companyName} is already in this mandate",
@@ -44,7 +44,7 @@ export const companiesWording = defineWording(
     "addCompanyPanel.nothingInTheMarketMatches": {
       kind: "description",
       area: "Add company panel",
-      text: "Nothing in the market matches “{settled}”.",
+      text: "Nothing in the market matches “{query}”.",
     },
     "addCompanyPanel.theRestOfItsRecord": {
       kind: "description",
@@ -119,8 +119,6 @@ export const companiesWording = defineWording(
       area: "Company notes tab",
       text: "No notes yet. What your team learns about this company for this position sits here. {contacts} never see notes.",
     },
-    "declineCompanyDialog.theyAre": { kind: "dialog", area: "Decline company dialog", text: "They are" },
-    "declineCompanyDialog.allOfThemAre": { kind: "dialog", area: "Decline company dialog", text: "All of them are" },
     "declineCompanyDialog.backToUniverseBringsThe": {
       kind: "dialog",
       area: "Decline company dialog",
@@ -145,36 +143,6 @@ export const companiesWording = defineWording(
       kind: "description",
       area: "Import choice",
       text: "Fills empty fields only — what your file says is kept. Looks up {lookups}. Your workspace is responsible for telling these people their profile was looked up.",
-    },
-    "importEnrichmentChoice.theGridUpdatesAsEach": {
-      kind: "description",
-      area: "Import choice",
-      text: "{queuedLine} The grid updates as each one lands.",
-    },
-    "importEnrichmentChoice.enrichingFromLinkedin": {
-      kind: "description",
-      area: "Import choice",
-      text: "Enriching {parts} from LinkedIn.",
-    },
-    "importEnrichmentChoice.theGridUpdatesAsEachOne": {
-      kind: "description",
-      area: "Import choice",
-      text: "{queuedLine}{counted} The grid updates as each one lands.",
-    },
-    "importEnrichmentChoice.notFoundOnLinkedin": {
-      kind: "description",
-      area: "Import choice",
-      text: "{notFound} not found on LinkedIn",
-    },
-    "importEnrichmentChoice.pastThisMonthsLookups": {
-      kind: "description",
-      area: "Import choice",
-      text: "{overAllowance} past this month's lookups",
-    },
-    "importEnrichmentChoice.enrichmentFinished": {
-      kind: "description",
-      area: "Import choice",
-      text: "Enrichment finished: {parts}.",
     },
     "importSpreadsheetDialog.companiesPeopleOrBothOne": {
       kind: "help",
@@ -238,13 +206,13 @@ export const companiesWording = defineWording(
     },
     "useLineSelection.rowsCanBeTickedAtToast": {
       kind: "toast",
-      area: "Use line selection",
-      text: "{cap} rows can be ticked at once",
+      area: "Line selection",
+      text: "{max} rows can be ticked at once",
     },
     "useLineSelection.rowsCanBeTickedAtOnceToast": {
       kind: "toast",
-      area: "Use line selection",
-      text: "{cap} rows can be ticked at once — the first {cap} are ticked",
+      area: "Line selection",
+      text: "{max} rows can be ticked at once — the first {max} are ticked",
     },
     "triageStagePage.tickCompaniesOnTheTable": {
       kind: "description",
@@ -356,16 +324,6 @@ export const companiesWording = defineWording(
       area: "Stage page",
       text: "Who agreed to be shared with the {unitLower} · CSV",
     },
-    "triageStagePage.filterByCompanyName": {
-      kind: "description",
-      area: "Stage page",
-      text: "Filter by company name",
-    },
-    "triageStagePage.filterByExecutiveName": {
-      kind: "description",
-      area: "Stage page",
-      text: "Filter by executive name",
-    },
     "triageStagePage.noCompaniesMatchThatSearch": {
       kind: "empty-state",
       area: "Stage page",
@@ -375,6 +333,27 @@ export const companiesWording = defineWording(
       kind: "description",
       area: "Stage page",
       text: "This stage is larger than one read can sort, so not every company or executive is listed. Search or filter to narrow it.",
+    },
+    "triageStagePage.companyMovedToToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companyName} moved to {stage}",
+    },
+    "triageStagePage.andExecutivesMovedToToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companyName} and {executives} moved to {stage}",
+    },
+    "triageStagePage.executiveMovedToToast": { kind: "toast", area: "Stage page", text: "{fullName} moved to {stage}" },
+    "removeCompanyDialog.removingIsNotRememberedDecline": {
+      kind: "dialog",
+      area: "Remove company dialog",
+      text: "Removing is not remembered, so a later bulk add from Strategy could bring it back. To keep it out, decline it instead.",
+    },
+    "removeCompanyDialog.removingIsNotRemembered": {
+      kind: "dialog",
+      area: "Remove company dialog",
+      text: "Removing is not remembered, so a later bulk add from Strategy could bring it back.",
     },
   },
 );

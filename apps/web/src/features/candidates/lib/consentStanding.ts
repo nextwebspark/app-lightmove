@@ -48,8 +48,8 @@ export function standingLineOf(standing: ConsentStanding, day: (instant: string)
     return candidatesWording.text("consentStanding.notListedForReviewWhile");
   }
   return standing.tone === "no_consent"
-    ? candidatesWording.text("consentStanding.listedForReviewFromUnless", { day: day(standing.reviewFrom) })
-    : candidatesWording.text("consentStanding.listedForReviewFrom", { day: day(standing.reviewFrom) });
+    ? candidatesWording.text("consentStanding.listedForReviewFromUnless", { reviewFrom: day(standing.reviewFrom) })
+    : candidatesWording.text("consentStanding.listedForReviewFrom", { reviewFrom: day(standing.reviewFrom) });
 }
 
 /** How many of the selected rows the no-consent warning applies to (#1476). */

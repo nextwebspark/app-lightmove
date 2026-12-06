@@ -97,32 +97,20 @@ export function consentRowOf(
         label,
         pill: "Asked",
         tone: "asked",
-        line: consent.requestedByName
-          ? candidatesWording.text("consentPreview.askedOnByAnswerBy", {
-            askedOn: day(consent.requestedAt),
-            askedBy: consent.requestedByName,
-            answerBy: day(consent.requestOpenUntil),
-          })
-          : candidatesWording.text("consentPreview.askedOnAnswerBy", {
-            askedOn: day(consent.requestedAt),
-            answerBy: day(consent.requestOpenUntil),
-          }),
+        line: `Asked on ${day(consent.requestedAt)}${consent.requestedByName ? ` by ${consent.requestedByName}` : ""} · answer by ${day(consent.requestOpenUntil)}`,
       };
     case "given": {
       const renewing = !!consent.requestOpenUntil;
       const base = consent.validUntil
-        ? candidatesWording.text("consentPreview.until", { day: day(consent.validUntil), via })
+        ? `Until ${day(consent.validUntil)} · ${via}`
         : purpose === "mandate"
-          ? candidatesWording.text("consentPreview.whileThePositionIsOpen", { via })
-          : candidatesWording.text("consentPreview.since", { day: day(consent.answeredAt), via });
+          ? `While the position is open, then 12 months · ${via}`
+          : `Since ${day(consent.answeredAt)} · ${via}`;
       return {
         label,
         pill: renewing ? "Renewal asked" : "Given",
         tone: "given",
-        line: renewing ? candidatesWording.text("consentPreview.renewalAskedOn", {
-          base,
-          day: day(consent.requestedAt),
-        }) : base,
+        line: renewing ? `${base} · renewal asked on ${day(consent.requestedAt)}` : base,
       };
     }
     case "declined":
@@ -136,8 +124,8 @@ export function consentRowOf(
         tone: "ended",
         line:
           consent.validUntil && !consent.requestOpenUntil && consent.answeredAt
-            ? candidatesWording.text("consentPreview.endedOn", { day: day(consent.validUntil) })
-            : candidatesWording.text("consentPreview.askedOnNoAnswerIn", { day: day(consent.requestedAt) }),
+            ? `Ended on ${day(consent.validUntil)}`
+            : `Asked on ${day(consent.requestedAt)} · no answer in 30 days`,
       };
   }
 }

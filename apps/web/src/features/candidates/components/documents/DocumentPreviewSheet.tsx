@@ -123,9 +123,7 @@ export function DocumentPreviewSheet({
           ) : (
             <div className="grid h-full place-items-center p-6 text-center">
               <div>
-                <p className="text-[14px] font-semibold text-u-text">
-                  {candidatesWording.text("documentPreviewSheet.thisFileCantBePreviewed")}
-                </p>
+                <p className="text-[14px] font-semibold text-u-text">This file can’t be previewed yet</p>
                 <p className="mb-3.5 mt-1 font-mono text-[12px] text-u-text3">
                   {candidatesWording.text("documentPreviewSheet.downloadItToReadIt")}
                 </p>

@@ -232,9 +232,7 @@ function NoteQuickView({
           <NoteText body={note.body} format={note.format} className="text-body" />
         </span>
       )}
-      {isCut && <span className="text-note font-medium text-u-accent">
-        {candidatesWording.text("activityItems.readTheWholeNote")}
-      </span>}
+      {isCut && <span className="text-note font-medium text-u-accent">Read the whole note</span>}
       <NoteChips aboutThePerson={aboutThePerson} edited={edited} />
     </span>
   );
@@ -290,7 +288,7 @@ export function PreviewOf({ preview, taskState = "open" }: { preview: ActivityPr
           <Icon d={ICONS.file} size={16} className="flex-none text-u-offlimits" />
           <span className="min-w-0">
             <span className="block truncate text-body font-medium text-u-text">
-              {preview.title ?? candidatesWording.text("activityItems.aThatHasSinceBeen", { noun: preview.noun })}
+              {preview.title ?? `A ${preview.noun} that has since been deleted`}
             </span>
             <span className="block text-meta text-u-text3">
               {preview.noun.charAt(0).toUpperCase() + preview.noun.slice(1)}

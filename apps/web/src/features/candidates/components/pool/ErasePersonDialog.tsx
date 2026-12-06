@@ -87,8 +87,7 @@ export function ErasePersonDialog({
             Add to the suppression list so they&apos;re never added again
           </span>
           <span className="text-note text-u-text3">
-            Their LinkedIn profile and email addresses are kept as one-way hashes. Every way in checks them first, and
-            an admin can remove the entry.
+            {candidatesWording.text("erasePersonDialog.theirLinkedinProfileAndEmailAddresses")}
           </span>
         </span>
       </label>

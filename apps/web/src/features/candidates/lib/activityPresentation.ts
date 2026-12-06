@@ -21,7 +21,6 @@ import type { PipelineCatalog } from "../../workspace/api/types";
 import { noteKindOf } from "./noteKinds";
 import { noteOutcomeOf } from "./noteOutcomes";
 import { isOutOfProcess } from "./pipelineStatus";
-import { candidatesWording } from "../wording";
 
 /**
  * The executive drawer's Activity tab, worked out in data: which kind of event a line is, how it is drawn, who did it
@@ -405,9 +404,7 @@ export function verbOf(entry: PersonTimelineEntry): string {
     case "CONSENT_ANSWERED":
       return consentAnswerPhrase(details.status, details.purpose, details.via === "by_hand");
     case "CONSENT_EXPIRED":
-      return candidatesWording.text("activityPresentation.noAnswerOrTheConsent", {
-        consentPurposePhrase: consentPurposePhrase(details.purpose),
-      });
+      return `${consentPurposePhrase(details.purpose)}: no answer, or the consent ended`;
     case "OUTREACH_ENROLLED":
       return "added them to a sequence";
     case "EMAIL_SENT":

@@ -104,7 +104,7 @@ export function AddCompanyPanel({
               companyName: saved.companyName,
               label: stageByStatus(saved.status).label,
             })
-            : companiesWording.text("addCompanyPanel.companynameIsAlreadyInThisMandateToast", {
+            : companiesWording.text("addCompanyPanel.alreadyInThisMandateToast", {
               companyName: saved.companyName,
             }),
       );
@@ -162,7 +162,7 @@ export function AddCompanyPanel({
             {settled.length < MIN_SEARCH_LENGTH ? (
               <p className="font-mono text-[11.5px] text-u-text3">
                 {companiesWording.text("addCompanyPanel.typeAtLeastCharactersTo", {
-                  minSearchLength: MIN_SEARCH_LENGTH ?? "",
+                  minSearchLength: MIN_SEARCH_LENGTH,
                 })}
               </p>
             ) : (
@@ -204,7 +204,7 @@ export function AddCompanyPanel({
                 {matches.isSuccess && matches.data.companies.length === 0 && (
                   <li className="px-3 py-3 font-mono text-[11.5px] text-u-text3">
                     {companiesWording.text("addCompanyPanel.nothingInTheMarketMatches", {
-                      settled: settled ?? "",
+                      query: settled,
                     })}
                   </li>
                 )}

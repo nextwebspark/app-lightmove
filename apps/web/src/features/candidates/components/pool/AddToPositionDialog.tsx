@@ -141,11 +141,8 @@ export function AddToPositionDialog({
         <p role="note" className="mt-2 rounded-u-chip bg-u-signal-tint px-3 py-2 text-note text-u-text2">
           <b className="text-u-signal">No consent yet.</b>{" "}
           {personIds.length === 1
-            ? candidatesWording.text("addToPositionDialog.theyHaveNoConsentIn")
-            : candidatesWording.text("addToPositionDialog.ofHaveNoConsentIn", {
-              withoutConsent,
-              personIdsCount: personIds.length,
-            })}{" "}
+            ? "They have no consent in force to keep on file or for a position."
+            : `${withoutConsent} of ${personIds.length} have no consent in force to keep on file or for a position.`}{" "}
           Adding them isn&apos;t blocked: ask them for consent once they&apos;re on it.
         </p>
       )}
@@ -157,22 +154,22 @@ export function AddToPositionDialog({
 export function addedMessageOf(result: MapToPositionResult, title: string, targetName: string | null): string {
   const onList =
     result.suppressed === 1
-      ? candidatesWording.text("addToPositionDialog.personIsOnYourWorkspaces")
-      : candidatesWording.text("addToPositionDialog.peopleAreOnYourWorkspaces", { suppressed: result.suppressed });
+      ? "1 person is on your workspace's suppression list"
+      : `${result.suppressed} people are on your workspace's suppression list`;
   const restricted =
     result.restricted === 1
-      ? candidatesWording.text("addToPositionDialog.personsProcessingIsRestricted")
-      : candidatesWording.text("addToPositionDialog.peoplesProcessingIsRestricted", { restricted: result.restricted });
+      ? "1 person's processing is restricted"
+      : `${result.restricted} people's processing is restricted`;
   const leftOut = result.suppressed + result.restricted;
   if (result.added === 0) {
-    if (leftOut === 0) return candidatesWording.text("addToPositionDialog.everyoneWasAlreadyIn", { title });
+    if (leftOut === 0) return `Everyone was already in ${title}`;
     if (targetName && leftOut === 1 && result.alreadyIn === 0) {
       return result.suppressed === 1
-        ? candidatesWording.text("addToPositionDialog.isOnYourWorkspacesSuppression", { targetName })
-        : candidatesWording.text("addToPositionDialog.sProcessingIsRestrictedSo", { targetName });
+        ? `${targetName} is on your workspace's suppression list, so they can't be added`
+        : `${targetName}'s processing is restricted, so they can't be added`;
     }
     const reasons = [result.suppressed > 0 && onList, result.restricted > 0 && restricted].filter(Boolean);
-    return candidatesWording.text("addToPositionDialog.nobodyWasAddedTo", { title, reasons: reasons.join("; ") });
+    return `Nobody was added to ${title}: ${reasons.join("; ")}`;
   }
   const who =
     result.added === 1 && targetName ? targetName : `${result.added} ${result.added === 1 ? "person" : "people"}`;

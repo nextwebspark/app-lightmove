@@ -709,8 +709,17 @@ function TriageStage() {
     },
     onSuccess: (carried, { company, status, isUndo }) => {
       void rowsChanged(project.id);
-      const withThem = carried && carried.length > 0 ? ` and ${executivesOf(carried.length)}` : "";
-      const message = `${company.companyName}${withThem} moved to ${MOVE_LABELS[status]}`;
+      const message =
+        carried && carried.length > 0
+          ? companiesWording.text("triageStagePage.andExecutivesMovedToToast", {
+            companyName: company.companyName,
+            executives: executivesOf(carried.length),
+            stage: MOVE_LABELS[status],
+          })
+          : companiesWording.text("triageStagePage.companyMovedToToast", {
+            companyName: company.companyName,
+            stage: MOVE_LABELS[status],
+          });
       if (isUndo) {
         toast(message);
         return;
@@ -791,7 +800,10 @@ function TriageStage() {
       candidatesApi.moveCandidateToStage(project.id, candidate.id, status),
     onSuccess: (_result, { candidate, status, isUndo }) => {
       void rowsChanged(project.id);
-      const message = `${candidate.fullName} moved to ${MOVE_LABELS[status]}`;
+      const message = companiesWording.text("triageStagePage.executiveMovedToToast", {
+        fullName: candidate.fullName,
+        stage: MOVE_LABELS[status],
+      });
       if (isUndo) {
         toast(message);
         return;
@@ -1060,13 +1072,13 @@ function TriageStage() {
       label: "Company",
       value: query,
       onChange: setQuery,
-      "aria-label": companiesWording.text("triageStagePage.filterByCompanyName"),
+      "aria-label": "Filter by company name",
     },
     executive: {
       label: "Executive",
       value: executiveQuery,
       onChange: setExecutiveQuery,
-      "aria-label": companiesWording.text("triageStagePage.filterByExecutiveName"),
+      "aria-label": "Filter by executive name",
     },
     ...(executiveStatusOptions.length > 1
       ? {

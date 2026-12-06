@@ -781,7 +781,7 @@ export function BackgroundStaffNote({ className }: { className?: string }) {
   return (
     <p className={cn("flex items-center gap-1.5 font-sans text-meta text-u-text3", className)}>
       <Icon d={ICONS.lock} size={12} className="flex-none" />
-      Background stays with your team — client contacts never see it on a profile.
+      {candidatesWording.text("candidateFieldGroups.backgroundStaysWithYourTeam")}
     </p>
   );
 }

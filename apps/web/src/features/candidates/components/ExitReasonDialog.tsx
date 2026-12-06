@@ -71,7 +71,9 @@ export function ExitReasonDialog({
   };
 
   const subtitle = editing
-    ? candidatesWording.text("exitReasonDialog.theirStatusStaysOnlyThe", { label: way?.label ?? "Out of process" })
+    ? way?.label != null
+      ? candidatesWording.text("exitReasonDialog.theirStatusStaysOnlyThe", { label: way.label })
+      : candidatesWording.text("exitReasonDialog.outOfProcessTheirStatusStays")
     : stageLabel
       ? candidatesWording.text("exitReasonDialog.movingThemOutOfProcess", { stageLabel })
       : candidatesWording.text("exitReasonDialog.movingThemOutOfProcess2");

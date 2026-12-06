@@ -53,23 +53,23 @@ function titleOf(state: ShareConsentBadgeState, row: ShareConsentRow | undefined
   switch (state) {
     case "given":
       return candidatesWording.text("shareConsentBadge.agreedOnToBeShared", {
-        instantDate: formatInstantDate(row?.answeredAt ?? null) ?? "",
+        answeredOn: formatInstantDate(row?.answeredAt ?? null) ?? "",
         clientName,
       });
     case "declined":
       return candidatesWording.text("shareConsentBadge.saidNoOnToBeing", {
-        instantDate: formatInstantDate(row?.answeredAt ?? null) ?? "",
+        answeredOn: formatInstantDate(row?.answeredAt ?? null) ?? "",
         clientName,
       });
     case "withdrawn":
       return candidatesWording.text("shareConsentBadge.withdrewOnTheirConsentTo", {
-        instantDate: formatInstantDate(row?.answeredAt ?? null) ?? "",
+        answeredOn: formatInstantDate(row?.answeredAt ?? null) ?? "",
         clientName,
       });
     case "asked":
       return candidatesWording.text("shareConsentBadge.askedOnAnswerBy", {
-        instantDate: formatInstantDate(row?.requestedAt ?? null) ?? "",
-        instantDate2: formatInstantDate(row?.requestOpenUntil ?? null) ?? "",
+        askedOn: formatInstantDate(row?.requestedAt ?? null) ?? "",
+        answerBy: formatInstantDate(row?.requestOpenUntil ?? null) ?? "",
       });
     case "none":
       return candidatesWording.text("shareConsentBadge.noConsentToShareWith", { clientName });

@@ -70,7 +70,7 @@ export function DoNotContactStrip({ personId }: { personId: string }) {
       role="note"
       className="mt-3 rounded-[8px] border border-u-offlimits/30 bg-u-offlimits-tint px-3 py-2 text-[12.5px] text-u-text2"
     >
-      <b className="font-semibold text-u-offlimits">{candidatesWording.text("personSections.doNotContact")}</b>
+      <b className="font-semibold text-u-offlimits">Do not contact.</b>
       {doNotContact.reason ? ` ${doNotContact.reason}` : ""}
     </p>
   );

@@ -53,7 +53,7 @@ export function ShareConsentPromptDialog({
           {asked
             ? candidatesWording.text("shareConsentPromptDialog.wasAskedOnWhetherYou", {
               fullName,
-              instantDate: formatInstantDate(row?.requestedAt ?? null) ?? "",
+              askedOn: formatInstantDate(row?.requestedAt ?? null) ?? "",
               clientName,
             })
             : candidatesWording.text("shareConsentPromptDialog.hasntAgreedToTheirProfile", { fullName, clientName })}

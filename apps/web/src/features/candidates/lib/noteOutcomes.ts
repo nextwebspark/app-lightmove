@@ -25,9 +25,7 @@ export function outcomesOf(kind: PersonNoteKind): readonly { value: NoteOutcome;
 }
 
 export function outcomeQuestionOf(kind: PersonNoteKind): string {
-  return kind === "whatsapp"
-    ? candidatesWording.text("noteOutcomes.whatHappened")
-    : candidatesWording.text("noteOutcomes.howDidTheCallGo");
+  return kind === "whatsapp" ? "What happened?" : "How did the call go?";
 }
 
 export function outcomeLabel(outcome: NoteOutcome): string {
@@ -36,7 +34,9 @@ export function outcomeLabel(outcome: NoteOutcome): string {
 
 /** The toast once a log that says how it went is saved, from the composer or the log-it tray. */
 export function loggedToastOf(kind: PersonNoteKind): string {
-  return kind === "whatsapp" ? "WhatsApp logged" : "Call logged";
+  return kind === "whatsapp"
+    ? candidatesWording.text("noteOutcomes.whatsappLoggedToast")
+    : candidatesWording.text("noteOutcomes.callLoggedToast");
 }
 
 /** An outcome as a note carries it (`no_answer`) or as a timeline line does (`NO_ANSWER`); null for none or unknown. */

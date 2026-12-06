@@ -177,7 +177,7 @@ export function AddCandidateForm({
         <h2 className="font-sans text-base font-semibold">Add executive</h2>
         <p className="mt-1 pe-8 font-mono text-[11.5px] text-u-text3">
           {company
-            ? candidatesWording.text("addCandidateForm.at", { companyName: company.companyName })
+            ? candidatesWording.text("addCandidateForm.atCompany", { companyName: company.companyName })
             : candidatesWording.text("addCandidateForm.pasteTheirLinkedinProfileTo")}
         </p>
       </div>

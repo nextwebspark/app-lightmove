@@ -143,9 +143,7 @@ export function ImportEnrichmentProgressLine({
   if (progress.isError) {
     return (
       <p className="rounded-lg bg-u-accent-tint px-3 py-2 font-sans text-note text-u-accent">
-        {companiesWording.text("importEnrichmentChoice.theGridUpdatesAsEach", {
-          queuedLine: queuedLine(queued),
-        })}
+        {queuedLine(queued)} The grid updates as each one lands.
       </p>
     );
   }
@@ -165,27 +163,20 @@ function queuedLine(queued: ImportEnrichmentQueued): string {
       ? `${queued.companiesQueued} ${queued.companiesQueued === 1 ? "company" : "companies"}`
       : null,
   ].filter((part): part is string => part !== null);
-  return companiesWording.text("importEnrichmentChoice.enrichingFromLinkedin", { parts: parts.join(" and ") });
+  return `Enriching ${parts.join(" and ")} from LinkedIn.`;
 }
 
 function runningLine(queued: ImportEnrichmentQueued, progress: ImportEnrichmentProgress | undefined): string {
   const counted = progress ? ` ${progress.total - progress.pending} of ${progress.total} looked up.` : "";
-  return companiesWording.text("importEnrichmentChoice.theGridUpdatesAsEachOne", {
-    queuedLine: queuedLine(queued),
-    counted,
-  });
+  return `${queuedLine(queued)}${counted} The grid updates as each one lands.`;
 }
 
 function finishedLine(progress: ImportEnrichmentProgress): string {
   const enriched = progress.researched + progress.alreadyResearched;
   const parts = [`${enriched} enriched`];
-  if (progress.notFound > 0) parts.push(companiesWording.text("importEnrichmentChoice.notFoundOnLinkedin", {
-    notFound: progress.notFound,
-  }));
-  if (progress.overAllowance > 0) parts.push(companiesWording.text("importEnrichmentChoice.pastThisMonthsLookups", {
-    overAllowance: progress.overAllowance,
-  }));
+  if (progress.notFound > 0) parts.push(`${progress.notFound} not found on LinkedIn`);
+  if (progress.overAllowance > 0) parts.push(`${progress.overAllowance} past this month's lookups`);
   const skipped = progress.refused + progress.unavailable + progress.failed;
   if (skipped > 0) parts.push(`${skipped} skipped`);
-  return companiesWording.text("importEnrichmentChoice.enrichmentFinished", { parts: parts.join(", ") });
+  return `Enrichment finished: ${parts.join(", ")}.`;
 }

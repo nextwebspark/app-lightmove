@@ -656,7 +656,7 @@ export function CandidateProfile({
               section="identity"
               candidate={candidate}
               save={replace}
-              doneMessage="Details saved"
+              doneMessage={candidatesWording.text("candidateProfile.detailsSavedToast")}
               onDone={finish}
               onCancel={() => setEditing(null)}
             >
@@ -714,7 +714,7 @@ export function CandidateProfile({
                     section="summary"
                     candidate={candidate}
                     save={replace}
-                    doneMessage="Summary saved"
+                    doneMessage={candidatesWording.text("candidateProfile.summarySavedToast")}
                     onDone={finish}
                     onCancel={() => setEditing(null)}
                   >
@@ -744,7 +744,7 @@ export function CandidateProfile({
                     section="experience"
                     candidate={candidate}
                     save={replace}
-                    doneMessage="Experience saved"
+                    doneMessage={candidatesWording.text("candidateProfile.experienceSavedToast")}
                     onDone={finish}
                     onCancel={() => setEditing(null)}
                   >
@@ -799,7 +799,7 @@ export function CandidateProfile({
                     gender: background.data?.gender ?? "",
                   }}
                   alsoSave={saveBackground}
-                  doneMessage="Background saved"
+                  doneMessage={candidatesWording.text("candidateProfile.backgroundSavedToast")}
                   onDone={finishBackground}
                   onCancel={() => setEditing(null)}
                 >
@@ -858,7 +858,7 @@ export function CandidateProfile({
                     >
                       <span>
                         {candidatesWording.text("candidateProfile.couldntLoadTheBackground", {
-                          messageFor: messageFor(background.error),
+                          reason: messageFor(background.error),
                         })}
                       </span>
                       <button
@@ -889,7 +889,7 @@ export function CandidateProfile({
                     section="compensation"
                     candidate={candidate}
                     save={replace}
-                    doneMessage="Compensation updated"
+                    doneMessage={candidatesWording.text("candidateProfile.compensationUpdatedToast")}
                     onDone={finish}
                     onCancel={() => setEditing(null)}
                     footer="plain"

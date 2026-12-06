@@ -18,11 +18,11 @@ function blockOf(firstName: string, row: ShareConsentRow | undefined): string | 
   if (!row) return null;
   if (row.status === "given") return candidatesWording.text("askShareConsentDialog.alreadyAgreedOn", {
     firstName,
-    instantDate: formatInstantDate(row.answeredAt) ?? "",
+    agreedOn: formatInstantDate(row.answeredAt) ?? "",
   });
   const held = recentAnswerOrAskOf(row, Date.now());
   if (!held) return null;
-  const values = { firstName, on: held.on, againFrom: held.againFrom };
+  const values = { firstName, date: held.on, againFrom: held.againFrom };
   if (held.kind === "asked") return candidatesWording.text("askShareConsentDialog.wasAskedOnYouCanAskAgain", values);
   if (held.kind === "declined") return candidatesWording.text("askShareConsentDialog.declinedOnYouCanAskAgain", values);
   return candidatesWording.text("askShareConsentDialog.withdrewOnYouCanAskAgain", values);

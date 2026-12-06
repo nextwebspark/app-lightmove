@@ -122,7 +122,7 @@ export function RecordConsentDialog({
     onSuccess: (record) => {
       toast.success(purpose === "mandate" && positionIds.length > 1
         ? candidatesWording.text("recordConsentDialog.answersRecordedToast", {
-          positionIdsCount: positionIds.length,
+          count: positionIds.length,
         })
         : candidatesWording.text("recordConsentDialog.answerRecordedToast"));
       onRecorded(record);
@@ -135,11 +135,11 @@ export function RecordConsentDialog({
       ? null
       : purpose === "keep_on_file"
         ? candidatesWording.text("recordConsentDialog.validUntil", {
-          monthsAfter: monthsAfter(answeredAt, keepOnFileMonths),
+          until: monthsAfter(answeredAt, keepOnFileMonths),
         })
         : purpose === "mandate"
           ? candidatesWording.text("recordConsentDialog.validWhileEachPositionIs", {
-            mandateMonthsAfterClose: MANDATE_MONTHS_AFTER_CLOSE,
+            months: MANDATE_MONTHS_AFTER_CLOSE,
           })
           : null;
   const togglePosition = (projectId: string) =>
@@ -290,9 +290,8 @@ export function RecordConsentDialog({
         <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
         <span>
           {noticeVersion
-            ? `The answer is kept with your privacy notice ${noticeVersion}. `
-            : ""}
-          Kept on their timeline and in the audit log, marked as recorded by hand.
+            ? candidatesWording.text("recordConsentDialog.keptWithYourPrivacyNotice", { noticeVersion })
+            : candidatesWording.text("recordConsentDialog.keptOnTheirTimeline")}
         </span>
       </div>
       {missing && <p className="mt-2 text-note text-u-text3">{missing}</p>}

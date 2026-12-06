@@ -58,7 +58,7 @@ export function SendPrivacyNoticeDialog({
       }
       if (bulk && bulk.skipped.length === 0) {
         toast.success(bulk.sent === 1
-          ? candidatesWording.text("sendPrivacyNoticeDialog.sentPrivacyNoticeSentToast", { sent: bulk.sent })
+          ? candidatesWording.text("sendPrivacyNoticeDialog.onePrivacyNoticeSentToast", { sent: bulk.sent })
           : candidatesWording.text("sendPrivacyNoticeDialog.privacyNoticesSentToast", { sent: bulk.sent }));
         onClose();
         return;
@@ -69,11 +69,7 @@ export function SendPrivacyNoticeDialog({
   });
 
   const firm = settings.data;
-  const title = single ? candidatesWording.text("sendPrivacyNoticeDialog.sendAPrivacyNoticeTo", {
-    fullName: single.fullName,
-  }) : candidatesWording.text("sendPrivacyNoticeDialog.sendPrivacyNoticesToPeople", {
-    peopleCount: people.length,
-  });
+  const title = single ? `Send a privacy notice to ${single.fullName}` : `Send privacy notices to ${people.length} people`;
   const email = single?.contacts.emails[0]?.address;
 
   if (result) {
@@ -159,15 +155,10 @@ export function SendPrivacyNoticeDialog({
                 className="rounded-u-card border border-u-border bg-u-raised px-3.5 py-3"
               >
                 <div className="font-mono text-meta text-u-text3">
-                  {candidatesWording.text("sendPrivacyNoticeDialog.fromViaUncavaReplyTo", {
-                    controllerName: firm.controllerName ?? "",
-                    privacyContactEmail: firm.privacyContactEmail ?? "",
-                  })}
+                  From: {firm.controllerName} via Uncava · Reply-to: {firm.privacyContactEmail}
                 </div>
                 <div className="mt-1 text-note font-semibold text-u-text">
-                  {candidatesWording.text("sendPrivacyNoticeDialog.howHoldsYourDetails", {
-                    controllerName: firm.controllerName ?? "",
-                  })}
+                  How {firm.controllerName} holds your details
                 </div>
                 {preview?.map((paragraph) => (
                   <p key={paragraph} className="mt-2 text-note text-u-text2">

@@ -125,9 +125,7 @@ export function DocumentsPanel({
       created > 0 ? `${created} new ${created === 1 ? "document" : "documents"}` : null,
       versions > 0 ? `${versions} new ${versions === 1 ? "version" : "versions"}` : null,
     ].filter(Boolean);
-    if (parts.length > 0) toast(candidatesWording.text("documentsPanel.onTheTimelineToast", {
-      added: parts.join(" and "),
-    }));
+    if (parts.length > 0) toast(`${parts.join(" and ")} — on the timeline`);
   };
 
   const handleDragOver = (event: DragEvent) => {
@@ -185,12 +183,10 @@ export function DocumentsPanel({
           <Icon d={ICONS.uploadCloud} size={17} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-u-text">
-            {candidatesWording.text("documentsPanel.dropFilesAnywhereOnThis")}
-          </p>
+          <p className="text-[13px] font-semibold text-u-text">Drop files anywhere on this tab</p>
           <p className="mt-0.5 font-mono text-[11.5px] text-u-text3">
             {candidatesWording.text("documentsPanel.pdfWordOdtRtfTxt", {
-              bytes: formatBytes(MAX_DOCUMENT_BYTES),
+              maxSize: formatBytes(MAX_DOCUMENT_BYTES),
             })}
           </p>
         </div>

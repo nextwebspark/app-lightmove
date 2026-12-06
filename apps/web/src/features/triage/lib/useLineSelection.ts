@@ -27,7 +27,7 @@ export function useLineSelection(cap: number) {
     if (next.has(id)) {
       next.delete(id);
     } else if (next.size >= cap) {
-      toast(companiesWording.text("useLineSelection.rowsCanBeTickedAtToast", { cap }));
+      toast(companiesWording.text("useLineSelection.rowsCanBeTickedAtToast", { max: cap }));
       return;
     } else {
       next.set(id, lineOf(row));
@@ -48,7 +48,7 @@ export function useLineSelection(cap: number) {
       .slice(0, room)
       .forEach((row) => next.set(triageRowId(row), lineOf(row)));
     if (adding.length > room)
-      toast(companiesWording.text("useLineSelection.rowsCanBeTickedAtOnceToast", { cap }));
+      toast(companiesWording.text("useLineSelection.rowsCanBeTickedAtOnceToast", { max: cap }));
     setTicked(next);
   };
 

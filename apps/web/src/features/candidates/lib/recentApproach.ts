@@ -34,11 +34,7 @@ function whatOf(touch: ApproachTouch): string {
     case "REPLIED":
       return touch.byYou ? "Replied to you" : `Replied to ${who}`;
     case "WHATSAPP_REPLIED":
-      return touch.byYou
-        ? candidatesWording.text("recentApproach.repliedToYouOnWhatsapp")
-        : candidatesWording.text("recentApproach.repliedToOnWhatsapp", {
-          who,
-        });
+      return touch.byYou ? "Replied to you on WhatsApp" : `Replied to ${who} on WhatsApp`;
     case "IN_SEQUENCE":
       return touch.byYou ? "In your sequence" : `In ${who}'s sequence`;
     case "EMAILED":
