@@ -1,0 +1,116 @@
+package app.lightmove.api.core.wording.service;
+
+import app.lightmove.api.core.wording.constant.WordingKind;
+import app.lightmove.api.core.wording.constant.WordingSurface;
+import app.lightmove.api.core.wording.model.NeverOnScreenWord;
+import app.lightmove.api.core.wording.model.WordingCatalogueFile;
+import app.lightmove.api.core.wording.model.WordingCatalogueFileEntry;
+import app.lightmove.api.core.wording.model.WordingEntry;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Pattern;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Every text a super admin may edit, as this release shipped it: the {@code wording/*.catalogue.json} files on the
+ * classpath, the web one generated from the SPA's wording modules. A key in two files, or a file that does not
+ * read, fails the boot.
+ */
+@Component
+public class WordingCatalogue {
+
+    static final String LOCATION = "classpath*:wording/*.catalogue.json";
+
+    private final Map<String, WordingEntry> entries;
+    private final Map<String, Pattern> neverOnScreen;
+
+    public WordingCatalogue(ObjectMapper json) {
+        Map<String, WordingEntry> read = new LinkedHashMap<>();
+        Map<String, Pattern> words = new LinkedHashMap<>();
+        for (Resource resource : resources()) {
+            WordingCatalogueFile file = parse(json, resource);
+            file.entries().forEach(fileEntry -> {
+                WordingEntry entry = entryOf(fileEntry);
+                if (read.putIfAbsent(entry.key(), entry) != null) {
+                    throw new IllegalStateException("Wording key " + entry.key() + " is catalogued twice");
+                }
+            });
+            if (file.neverOnScreen() != null) {
+                file.neverOnScreen().forEach(word -> words.put(word.word(), patternOf(word)));
+            }
+        }
+        this.entries = Collections.unmodifiableMap(read);
+        this.neverOnScreen = Collections.unmodifiableMap(words);
+    }
+
+    public Optional<WordingEntry> entry(String key) {
+        return Optional.ofNullable(entries.get(key));
+    }
+
+    public Collection<WordingEntry> entries() {
+        return entries.values();
+    }
+
+    /** The first never-on-screen word the text holds, spelled as the list spells it rather than as the text does. */
+    public Optional<String> neverOnScreenWordIn(String text) {
+        return neverOnScreen.entrySet().stream()
+                .filter(word -> word.getValue().matcher(text).find())
+                .map(Map.Entry::getKey)
+                .findFirst();
+    }
+
+    public static String sha256(String text) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private static Resource[] resources() {
+        try {
+            return new PathMatchingResourcePatternResolver().getResources(LOCATION);
+        } catch (IOException unreadable) {
+            throw new IllegalStateException("Could not list " + LOCATION, unreadable);
+        }
+    }
+
+    private static WordingCatalogueFile parse(ObjectMapper json, Resource resource) {
+        try (InputStream in = resource.getInputStream()) {
+            return json.readValue(in, WordingCatalogueFile.class);
+        } catch (IOException unreadable) {
+            throw new IllegalStateException("Could not read " + resource.getDescription(), unreadable);
+        }
+    }
+
+    private static WordingEntry entryOf(WordingCatalogueFileEntry file) {
+        if (file.key() == null || file.key().isBlank() || file.text() == null || file.text().isBlank()) {
+            throw new IllegalStateException("A wording entry needs a key and a text: " + file.key());
+        }
+        WordingKind kind = WordingKind.ofValue(file.kind());
+        WordingSurface surface = file.surface() == null ? WordingSurface.SCREENS : WordingSurface.valueOf(file.surface());
+        int maxLength = Math.max(file.maxLength() != null ? file.maxLength() : kind.getDefaultMaxLength(),
+                file.text().length());
+        return new WordingEntry(file.key(), file.page(), file.area(), kind, surface, file.text(),
+                WordingPlaceholders.of(file.text()), maxLength, sha256(file.text()));
+    }
+
+    private static Pattern patternOf(NeverOnScreenWord word) {
+        String bounded = "\\b" + Pattern.quote(word.word()) + "\\b";
+        return word.caseSensitive() ? Pattern.compile(bounded)
+                : Pattern.compile(bounded, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    }
+}

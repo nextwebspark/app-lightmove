@@ -1,0 +1,16 @@
+{
+  "entries": [],
+  "neverOnScreen": [
+    { "word": "Nylas", "caseSensitive": false },
+    { "word": "Bright Data", "caseSensitive": false },
+    { "word": "ContactOut", "caseSensitive": false },
+    { "word": "Apollo", "caseSensitive": false },
+    { "word": "Vertex", "caseSensitive": false },
+    { "word": "Cloud Run", "caseSensitive": false },
+    { "word": "LightMove", "caseSensitive": true },
+    { "word": "this deployment", "caseSensitive": false },
+    { "word": "enabled on the server", "caseSensitive": false },
+    { "word": "triage", "caseSensitive": false },
+    { "word": "enrichment", "caseSensitive": false }
+  ]
+}

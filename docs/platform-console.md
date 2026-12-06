@@ -18,20 +18,21 @@ record ([Migrations](#migrations)).
 | Templates | `/platform/templates` | The shared position-template library | `docs/architecture/features.md` (Platform → Templates) |
 | Variables | `/platform/variables` | Allowlisted application values, over their yml defaults | [Variables](#variables) |
 | Prompts | `/platform/prompts` | Each AI prompt's text, model and generation settings, as versions | [Prompts](#prompts) |
+| Wording | `/platform/wording` | The English people read on screens, in emails and in reports, as published releases | [Wording](#wording) |
 | Evals | `/platform/evals` | Nothing that serves: datasets, runs and the check before a version goes live | [Evals](#evals) |
 | Sub-processors | `/platform/subprocessors` | Announces a new sub-processor to every workspace's admins, 30 days ahead; reads their objections | [Sub-processors](#sub-processors) |
 | Migrations | `/platform/migrations` | A firm's data brought in from another system: its sandbox, its export's upload and check | [Migrations](#migrations) |
 
 The call path every prompt goes through is `docs/llm-guardrails.md`. The second factor is
-`docs/security/platform-two-factor.md`. Tables are in `docs/architecture/database.md` (V57, V234 to V243, V248, V266).
+`docs/security/platform-two-factor.md`. Tables are in `docs/architecture/database.md` (V57, V234 to V243, V248, V266, V280).
 
 ## Who gets in
 
 - **The role is `SUPER_ADMIN`** (V57), granted only by `ops/cloudsql/grant-platform-role.sh <email>`, never by the
   application, and never carried in the JWT: every check re-reads the database.
-- **Ten platform actions** hang off it: `TEMPLATE_LIBRARY_MANAGE`, `CREDIT_GRANT`, `SUBSCRIPTION_MANAGE`,
+- **Twelve platform actions** hang off it: `TEMPLATE_LIBRARY_MANAGE`, `CREDIT_GRANT`, `SUBSCRIPTION_MANAGE`,
   `WORKSPACE_LIFECYCLE_MANAGE`, `PROMPT_MANAGE`, `PROMPT_PROMOTE`, `EVAL_RUN`, `PLATFORM_SETTINGS_MANAGE`,
-  `SUBPROCESSOR_NOTICE_MANAGE`, `MIGRATION_MANAGE`.
+  `SUBPROCESSOR_NOTICE_MANAGE`, `MIGRATION_MANAGE`, `WORDING_MANAGE`, `WORDING_PUBLISH`.
   `RbacCatalogTest` keeps the enum and the seeded rows in step.
 - **Everyone else is told 404, on every route.** A workspace admin's `WORKSPACE_MANAGE` opens none of it. Two
   guards make that true:
@@ -48,7 +49,7 @@ The call path every prompt goes through is `docs/llm-guardrails.md`. The second 
   action, and the `/platform` chunk is lazy, so tenant users never download it; the server refuses regardless.
 - **Two-factor.** With `lightmove.platform.require-two-factor` on, a super admin without a factor is answered
   `PLATFORM_TWO_FACTOR_REQUIRED` and shown Set up two-factor. High-impact acts (a sub-processor change published, a variable change or reset, a
-  prompt put live or rolled back, a credit grant, an invoiced subscription, a firm's export uploaded) also need a code entered within the
+  prompt put live or rolled back, a wording release published or moved, a credit grant, an invoiced subscription, a firm's export uploaded) also need a code entered within the
   last ten minutes (`PLATFORM_STEP_UP_REQUIRED`, the Confirm it's you dialog).
 
 ## Variables
@@ -112,6 +113,20 @@ The call path every prompt goes through is `docs/llm-guardrails.md`. The second 
   side, `FEWER_ACCEPTED` when the kept share is down ten points with 20 decisions a side (`PromptHealthRules`).
 - On screen: a prompt's **Usage** tab is the table by version and model over the last 7, 30 or 90 days; a warning is
   a pill on the list (which counts it as needing attention) and a note on the prompt's page.
+
+## Wording
+
+`core/wording` serves, `platformwording` manages; V280. The whole of it is [platform-wording.md](platform-wording.md).
+
+- **Shipped text is code**: a catalogue the release ships, generated for the screens from the SPA's wording modules.
+  No edit means the shipped text serves.
+- **Drafts, then releases.** A draft changes nothing anyone reads; publishing makes every draft the next release,
+  and the `live` label names the one that serves. Publish and a move of the label need `WORDING_PUBLISH` and a fresh
+  code, and every instance reloads within seconds (`core/reload`).
+- **What an edit must keep**: the shipped text's placeholders exactly, plain text with no link, none of the
+  never-on-screen words, and the text's limit.
+- **Screens fetch `GET /api/v1/wording`** (public, `ETag`, 304 when unchanged); emails and reports read
+  `Wording.text` when they are written.
 
 ## Evals
 
@@ -179,7 +194,7 @@ Actions → Variables), which `deploy.yml` passes to Cloud Run.
 | 1 | Every super admin sets up two-factor in Settings → Security. `MFA_ENABLED=true` and the credential keyset are already required for that. | `SELECT u.email FROM app_lm_user_platform_role p JOIN app_lm_user u ON u.id = p.user_id WHERE NOT EXISTS (SELECT 1 FROM app_lm_user_mfa_factor f WHERE f.user_id = u.id AND f.enabled_at IS NOT NULL)` answers no rows. |
 | 2 | Set `PLATFORM_REQUIRE_TWO_FACTOR=true`; deploy. Never with `AUTH_RATE_LIMIT_ENABLED=false`: the limiter is the only brake on guessing a code. | A super admin opens `/platform`; Put live asks for a code. |
 | 3 | Set `AI_PROMPT_REGISTRY_ENABLED=true`; deploy. | Use an AI feature, then `SELECT prompt_id, version, model_id, calls FROM app_lm_platform_prompt_call_daily WHERE day = current_date` shows it, and the prompt's Usage tab does. |
-| 4 | Re-run `ops/cloudsql/harden.sql` as `postgres` (steps 2d and 2e), so the runtime role cannot rewrite a prompt version, a label move or a variable's history. | An `UPDATE` of `app_lm_platform_prompt_version` as `lm_app` is refused for lack of privilege, not only by the trigger. |
+| 4 | Re-run `ops/cloudsql/harden.sql` as `postgres` (steps 2d, 2e and 2f), so the runtime role cannot rewrite a prompt version, a label move, a variable's history or a wording release. | An `UPDATE` of `app_lm_platform_prompt_version` as `lm_app` is refused for lack of privilege, not only by the trigger. |
 | 5 | Default both switches on in `application.yml` and `deploy.yml`. | A deploy with neither variable set still serves from the registry and asks for the factor. |
 
 **Turning one off again** is the same variable set to `false` and a deploy. With the registry off the bundled
