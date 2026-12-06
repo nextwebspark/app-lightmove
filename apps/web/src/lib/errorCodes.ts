@@ -52,6 +52,11 @@ export type ApiErrorCode =
   | "EVAL_CALIBRATION_INCOMPLETE"
   | "EVAL_JUDGE_CHECK_IN_PROGRESS"
   | "PLATFORM_SETTING_NOT_CHANGED"
+  | "WORDING_PLACEHOLDERS_CHANGED"
+  | "WORDING_FORBIDDEN_WORD"
+  | "WORDING_NOTHING_TO_PUBLISH"
+  | "WORDING_DRAFT_OUTDATED"
+  | "WORDING_ALREADY_LIVE"
   | "SUBPROCESSOR_NOTICE_CLOSED"
   | "MIGRATION_FIRM_NOT_ELIGIBLE"
   | "MIGRATION_UPLOAD_NOT_OPEN"
@@ -389,6 +394,12 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   EVAL_CALIBRATION_INCOMPLETE: "Label every pair before checking the judge.",
   EVAL_JUDGE_CHECK_IN_PROGRESS: "The judge is being checked already.",
   PLATFORM_SETTING_NOT_CHANGED: "That value is already on its default.",
+  WORDING_PLACEHOLDERS_CHANGED: "Keep the words in braces exactly as written.",
+  WORDING_FORBIDDEN_WORD: "That word can't appear on screen. Say it in the product's own words.",
+  WORDING_NOTHING_TO_PUBLISH: "There are no drafts to publish.",
+  WORDING_DRAFT_OUTDATED:
+    "Some drafts were written against wording that has since changed. Open them, check them and save them again.",
+  WORDING_ALREADY_LIVE: "That release is already live.",
   SUBPROCESSOR_NOTICE_CLOSED: "This change has already taken effect, so it can no longer be objected to.",
   MIGRATION_FIRM_NOT_ELIGIBLE: "That workspace cannot take a migration.",
   MIGRATION_UPLOAD_NOT_OPEN: "This upload is no longer open. Choose the file again.",

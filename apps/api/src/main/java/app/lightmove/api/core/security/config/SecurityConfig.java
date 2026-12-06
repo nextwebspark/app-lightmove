@@ -367,6 +367,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, API + "/billing/webhooks/stripe").permitAll()
                         // A stored profile photo: drawn by a plain <img>, which carries no token; the link's token is the guard.
                         .requestMatchers(HttpMethod.GET, API + "/avatars/*").permitAll()
+                        // The screens' wording edits: the sign-in and privacy pages draw them before anyone signs in,
+                        // and they are only the text those screens show.
+                        .requestMatchers(HttpMethod.GET, API + "/wording").permitAll()
 
                         // Tenant data: an unverified user may not read a single candidate record.
                         .requestMatchers(API + "/**").access(verified)
