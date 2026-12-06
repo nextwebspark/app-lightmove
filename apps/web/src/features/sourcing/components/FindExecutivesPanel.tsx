@@ -24,6 +24,7 @@ import { CompanyPlaceholder, CompanyResults, type CompanyStatus } from "./Compan
 import { ProfilePane } from "./ProfilePane";
 import { SearchBar } from "./SearchBar";
 import { SearchStatus, type SearchPhase } from "./SearchStatus";
+import { sourcingWording } from "../wording";
 
 const PRE_TICKED_PER_COMPANY = 3;
 const PLACEHOLDER_COMPANIES = 5;
@@ -268,7 +269,9 @@ export function FindExecutivesPanel({
         <div className="flex items-center gap-3">
           {pickedCount > 0 && <span className="text-body font-semibold">{pickedCount} selected</span>}
           <span className="font-mono text-note text-u-text3">
-            {pickedCount > 0 ? "Added at In universe from the profiles already read" : "Tick people to add them"}
+            {pickedCount > 0
+              ? sourcingWording.text("findExecutivesPanel.addedAtInUniverseFrom")
+              : sourcingWording.text("findExecutivesPanel.tickPeopleToAddThem")}
           </span>
           <span className="flex-1" />
           {pickedCount > 0 && (
@@ -346,7 +349,9 @@ export function FindExecutivesPanel({
             {hasResults && nobodyFits.length > 0 && tryWords.length > 0 && !sourcing.isRunning && (
               <div className="mx-[18px] mt-3.5 flex flex-wrap items-center gap-2.5 rounded-lg border border-dashed border-u-border-strong px-3 py-2.5">
                 <span className="text-body font-medium">
-                  {companiesOf(nobodyFits.length)} found nobody who fits.
+                  {sourcingWording.text("findExecutivesPanel.foundNobodyWhoFits", {
+                    companies: companiesOf(nobodyFits.length),
+                  })}
                 </span>
                 <span className="text-note text-u-text2">Try</span>
                 {tryWords.map(({ word, count }) => (
@@ -406,8 +411,11 @@ export function FindExecutivesPanel({
               ))}
             {hasResults && run && (
               <p className="px-[18px] pt-3 font-mono text-note text-u-text3">
-                Last search: {peopleOf(run.suggested)} fit · {run.profilesBought} profiles bought ·{" "}
-                {run.profilesCached} read again free
+                {sourcingWording.text("findExecutivesPanel.lastSearchFitProfilesBought", {
+                  people: peopleOf(run.suggested),
+                  profilesBought: run.profilesBought,
+                  profilesCached: run.profilesCached,
+                })}
               </p>
             )}
           </div>

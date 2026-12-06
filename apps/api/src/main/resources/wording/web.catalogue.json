@@ -1,6 +1,202 @@
 {
   "entries": [
     {
+      "key": "billing.buyCreditsDialog.usedAfterThisMonthsCredits",
+      "page": "Billing",
+      "area": "Buy credits dialog",
+      "kind": "description",
+      "text": "Used after this month's credits run out, and kept for 12 months."
+    },
+    {
+      "key": "billing.plansDialog.pricesInAedPerStaff",
+      "page": "Billing",
+      "area": "Plans dialog",
+      "kind": "dialog",
+      "text": "Prices in AED per staff seat, before 5% VAT. Client contacts are free. You confirm a change on Stripe's page; a move down starts at the end of the month."
+    },
+    {
+      "key": "billing.seatChargeConfirm.aboutAtOnceForThe",
+      "page": "Billing",
+      "area": "Seat charge confirm",
+      "kind": "description",
+      "text": "About {aed} at once for the rest of this period, to {resetDate}"
+    },
+    {
+      "key": "billing.seatChargeConfirm.thisSeatTakesYourBillMonthly",
+      "page": "Billing",
+      "area": "Seat charge confirm",
+      "kind": "dialog",
+      "text": "This seat takes your bill to {seatsAfter} seats · {aed} a month, and each other invitation accepted adds one more. Removing them later refunds nothing."
+    },
+    {
+      "key": "billing.seatChargeConfirm.thisSeatTakesYourBillYearly",
+      "page": "Billing",
+      "area": "Seat charge confirm",
+      "kind": "dialog",
+      "text": "This seat takes your bill to {seatsAfter} seats · {aed} a month, billed yearly, and each other invitation accepted adds one more. Removing them later refunds nothing."
+    },
+    {
+      "key": "billing.settingsBillingPage.aCreditIsSpentOnly",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "A credit is spent only when an email or phone is found. A lookup that finds nothing, or a contact already on file, is free."
+    },
+    {
+      "key": "billing.settingsBillingPage.addedWhenYouChooseA",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Added when you choose a plan"
+    },
+    {
+      "key": "billing.settingsBillingPage.aMonthBeforeVat",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "a month, before VAT"
+    },
+    {
+      "key": "billing.settingsBillingPage.anAdminHasntChosenA",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "An admin hasn't chosen a plan yet."
+    },
+    {
+      "key": "billing.settingsBillingPage.checkoutCancelledNothingWasChargedToast",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "toast",
+      "text": "Checkout cancelled — nothing was charged"
+    },
+    {
+      "key": "billing.settingsBillingPage.creditsAddedToast",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "toast",
+      "text": "Credits added"
+    },
+    {
+      "key": "billing.settingsBillingPage.emailFoundPhoneFound",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Email found {email} · Phone found {phone}"
+    },
+    {
+      "key": "billing.settingsBillingPage.everyPlanIncludesSearchAnd",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Every plan includes search and AI; the plan sets how many contact credits your team gets each month. Write to {contactEmail} to choose one."
+    },
+    {
+      "key": "billing.settingsBillingPage.includesCreditsFromUncava",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Includes {number} credits from Uncava"
+    },
+    {
+      "key": "billing.settingsBillingPage.noContactCreditsUsedYet",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "empty-state",
+      "text": "No contact credits used yet this month."
+    },
+    {
+      "key": "billing.settingsBillingPage.paymentReceivedWaitingForStripe",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Payment received — waiting for Stripe to confirm the plan…"
+    },
+    {
+      "key": "billing.settingsBillingPage.paymentReceivedWaitingForStripeTo",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Payment received — waiting for Stripe to confirm the credits…"
+    },
+    {
+      "key": "billing.settingsBillingPage.pickCoreProOrEnterprise",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Pick Core, Pro or Enterprise. Every plan includes search and AI; the plan sets how many contact credits your team gets each month."
+    },
+    {
+      "key": "billing.settingsBillingPage.resetsToOnUnusedCredits",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Resets to {number} on {resetDate} · unused credits don't carry over"
+    },
+    {
+      "key": "billing.settingsBillingPage.stripeHasNotConfirmedTheToast",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "toast",
+      "text": "Stripe has not confirmed the payment yet. It will show here once it does."
+    },
+    {
+      "key": "billing.settingsBillingPage.theLastPaymentFailedUpdate",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "The last payment failed — update the card"
+    },
+    {
+      "key": "billing.settingsBillingPage.theMonthResetsOn",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "The month resets on {resetDate}"
+    },
+    {
+      "key": "billing.settingsBillingPage.thisMonthsUseCouldNot",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "error",
+      "text": "This month's use could not be loaded."
+    },
+    {
+      "key": "billing.settingsBillingPage.trialCreditsLapsedWhenThe",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Trial credits lapsed when the trial ended on {resetDate}"
+    },
+    {
+      "key": "billing.settingsBillingPage.trialCreditsLapseWhenThe",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Trial credits lapse when the trial ends on {resetDate}"
+    },
+    {
+      "key": "billing.settingsBillingPage.yourPlanAndThisMonths",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Your plan and this month's contact credits. Search and AI are part of the plan."
+    },
+    {
+      "key": "billing.settingsBillingPage.yourPlanIsActiveToast",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "toast",
+      "text": "Your plan is active"
+    },
+    {
+      "key": "billing.settingsBillingPage.yourTeamsPlanAndThis",
+      "page": "Billing",
+      "area": "Settings billing page",
+      "kind": "description",
+      "text": "Your team's plan and this month's contact credits. Only an admin can change the plan or add credits."
+    },
+    {
       "key": "brief.competencyTable.noCompetenciesYet",
       "page": "Position brief",
       "area": "Competency table",
@@ -3361,6 +3557,608 @@
       "text": "What researchers see when they pick a template."
     },
     {
+      "key": "contactLookup.contactDetailsDialog.aLookupFoundNoneType",
+      "page": "Contact lookup",
+      "area": "Contact details dialog",
+      "kind": "description",
+      "text": "A lookup found none. Type one in if you have it."
+    },
+    {
+      "key": "contactLookup.contactDetailsDialog.contactSavedToast",
+      "page": "Contact lookup",
+      "area": "Contact details dialog",
+      "kind": "toast",
+      "text": "Contact saved"
+    },
+    {
+      "key": "contactLookup.contactDetailsDialog.typeOneIn",
+      "page": "Contact lookup",
+      "area": "Contact details dialog",
+      "kind": "description",
+      "text": "Type one in."
+    },
+    {
+      "key": "contactLookup.contactDetailsDialog.typeOneInOrFind",
+      "page": "Contact lookup",
+      "area": "Contact details dialog",
+      "kind": "description",
+      "text": "Type one in, or find it with Uncava."
+    },
+    {
+      "key": "contactLookup.contactDetailsDialog.typeOneInToKeep",
+      "page": "Contact lookup",
+      "area": "Contact details dialog",
+      "kind": "description",
+      "text": "Type one in to keep it on their record."
+    },
+    {
+      "key": "contactLookup.contactDetailsDialog.typeOneInUncavaCan",
+      "page": "Contact lookup",
+      "area": "Contact details dialog",
+      "kind": "description",
+      "text": "Type one in. Uncava can find one once their LinkedIn profile URL is added."
+    },
+    {
+      "key": "contactLookup.contactPanel.addTheirLinkedinProfileUrl",
+      "page": "Contact lookup",
+      "area": "Contact panel",
+      "kind": "description",
+      "text": "Add their LinkedIn profile URL so Uncava can find contacts"
+    },
+    {
+      "key": "contactLookup.contactPanel.contactSavedToast",
+      "page": "Contact lookup",
+      "area": "Contact panel",
+      "kind": "toast",
+      "text": "Contact saved"
+    },
+    {
+      "key": "contactLookup.contactPanel.primaryEmailSetToast",
+      "page": "Contact lookup",
+      "area": "Contact panel",
+      "kind": "toast",
+      "text": "Primary email set"
+    },
+    {
+      "key": "contactLookup.contactPanel.primaryPhoneSetToast",
+      "page": "Contact lookup",
+      "area": "Contact panel",
+      "kind": "toast",
+      "text": "Primary phone set"
+    },
+    {
+      "key": "contactLookup.copyContactButton.couldntCopyToast",
+      "page": "Contact lookup",
+      "area": "Copy contact button",
+      "kind": "toast",
+      "text": "Couldn't copy"
+    },
+    {
+      "key": "contactLookup.copyContactButton.emailCopiedToast",
+      "page": "Contact lookup",
+      "area": "Copy contact button",
+      "kind": "toast",
+      "text": "Email copied"
+    },
+    {
+      "key": "contactLookup.copyContactButton.phoneCopiedToast",
+      "page": "Contact lookup",
+      "area": "Copy contact button",
+      "kind": "toast",
+      "text": "Phone copied"
+    },
+    {
+      "key": "contactLookup.phoneActions.addedFromSLocation",
+      "page": "Contact lookup",
+      "area": "Phone actions",
+      "kind": "description",
+      "text": "{code} added from {firstName}'s location ({locationCountry})"
+    },
+    {
+      "key": "contactLookup.phoneActions.addedFromYourFirmsCountry",
+      "page": "Contact lookup",
+      "area": "Phone actions",
+      "kind": "description",
+      "text": "{code} added from your firm's country"
+    },
+    {
+      "key": "contactLookup.useContactLookup.noEmailOnRecordForToast",
+      "page": "Contact lookup",
+      "area": "Contact lookup",
+      "kind": "toast",
+      "text": "No email on record for {fullName}"
+    },
+    {
+      "key": "contactLookup.useContactLookup.noPhoneOnRecordForToast",
+      "page": "Contact lookup",
+      "area": "Contact lookup",
+      "kind": "toast",
+      "text": "No phone on record for {fullName}"
+    },
+    {
+      "key": "customColumns.useDeleteCustomColumn.columnRemovedTheValuesStayToast",
+      "page": "Custom columns",
+      "area": "Delete custom column",
+      "kind": "toast",
+      "text": "Column removed. The values stay on the rows."
+    },
+    {
+      "key": "customColumns.useDeleteCustomColumn.isBackToast",
+      "page": "Custom columns",
+      "area": "Delete custom column",
+      "kind": "toast",
+      "text": "{label} is back."
+    },
+    {
+      "key": "dashboards.chartCard.couldntLoadThisChartAskAnAdmin",
+      "page": "Dashboards",
+      "area": "Chart card",
+      "kind": "error",
+      "text": "Couldn't load this chart. Reload the page, and ask an admin if it keeps happening."
+    },
+    {
+      "key": "dashboards.chartCard.couldntLoadThisChartAskTheLead",
+      "page": "Dashboards",
+      "area": "Chart card",
+      "kind": "error",
+      "text": "Couldn't load this chart. Reload the page, and ask the position's lead if it keeps happening."
+    },
+    {
+      "key": "dashboards.chartCard.thisChartIsNoLonger",
+      "page": "Dashboards",
+      "area": "Chart card",
+      "kind": "error",
+      "text": "This chart is no longer available. Remove it, or pick a replacement from the library."
+    },
+    {
+      "key": "dashboards.chartCard.thisDataNoLongerFits",
+      "page": "Dashboards",
+      "area": "Chart card",
+      "kind": "error",
+      "text": "This data no longer fits the {chartLabels} chart type. Use the pencil to pick another way to show it."
+    },
+    {
+      "key": "dashboards.chartLibraryDrawer.couldntLoadAPreviewThe",
+      "page": "Dashboards",
+      "area": "Chart library drawer",
+      "kind": "error",
+      "text": "Couldn't load a preview. The chart can still be added."
+    },
+    {
+      "key": "dashboards.chartLibraryDrawer.noChartMatchesThatSearch",
+      "page": "Dashboards",
+      "area": "Chart library drawer",
+      "kind": "empty-state",
+      "text": "No chart matches that search."
+    },
+    {
+      "key": "dashboards.chartLibraryDrawer.onlyTheChartTypesThat",
+      "page": "Dashboards",
+      "area": "Chart library drawer",
+      "kind": "description",
+      "text": "Only the chart types that fit this data can be picked."
+    },
+    {
+      "key": "dashboards.dashboardChart.fewerThanRecorded",
+      "page": "Dashboards",
+      "area": "Dashboard chart",
+      "kind": "description",
+      "text": "Fewer than 3 recorded"
+    },
+    {
+      "key": "dashboards.dashboardChart.nothingToShowYet",
+      "page": "Dashboards",
+      "area": "Dashboard chart",
+      "kind": "empty-state",
+      "text": "Nothing to show yet."
+    },
+    {
+      "key": "dashboards.dashboardChart.showingTheLargestGroupsOnly",
+      "page": "Dashboards",
+      "area": "Dashboard chart",
+      "kind": "description",
+      "text": "Showing the largest groups only."
+    },
+    {
+      "key": "dashboards.dashboardChart.showingTheLargestGroupsThe",
+      "page": "Dashboards",
+      "area": "Dashboard chart",
+      "kind": "description",
+      "text": "Showing the largest groups; the rest are folded into Other."
+    },
+    {
+      "key": "dashboards.dashboardGrid.thereIsntRoomHereTo",
+      "page": "Dashboards",
+      "area": "Dashboard grid",
+      "kind": "description",
+      "text": "There isn't room here to move or resize charts. Widen the window to arrange them; you can still add, change and remove charts."
+    },
+    {
+      "key": "dashboards.dashboardView.aDashboardCanHoldUpToast",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "toast",
+      "text": "A dashboard can hold up to {maxCharts} charts. Remove one to add another."
+    },
+    {
+      "key": "dashboards.dashboardView.chartUpdatedToast",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "toast",
+      "text": "Chart updated"
+    },
+    {
+      "key": "dashboards.dashboardView.dashboardDuplicatedToast",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "toast",
+      "text": "Dashboard duplicated"
+    },
+    {
+      "key": "dashboards.dashboardView.dashboardRenamedToast",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "toast",
+      "text": "Dashboard renamed"
+    },
+    {
+      "key": "dashboards.dashboardView.dashboardSavedToast",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "toast",
+      "text": "Dashboard saved"
+    },
+    {
+      "key": "dashboards.dashboardView.deletedToast",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "toast",
+      "text": "{name} deleted"
+    },
+    {
+      "key": "dashboards.dashboardView.dragAChartAnywhereTo",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "description",
+      "text": "Drag a chart anywhere to move it, and its edge or corner to resize it. The pencil changes its chart type and options. Nothing changes for anyone else until you save."
+    },
+    {
+      "key": "dashboards.dashboardView.nothingOnThisDashboardYet",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "empty-state",
+      "text": "Nothing on this dashboard yet"
+    },
+    {
+      "key": "dashboards.dashboardView.onlyThisArrangementGoesNo",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "dialog",
+      "text": "Only this arrangement goes. No data is touched. Anyone it was shared with loses it too."
+    },
+    {
+      "key": "dashboards.dashboardView.onlyYouCanSeeThisToast",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "toast",
+      "text": "Only you can see this dashboard now"
+    },
+    {
+      "key": "dashboards.dashboardView.pickFromTheLibraryOf",
+      "page": "Dashboards",
+      "area": "Dashboard view",
+      "kind": "description",
+      "text": "Pick from the library of ready-made charts, choose how each one is drawn, then arrange them your way."
+    },
+    {
+      "key": "dashboards.projectDashboards.dashboardCreatedToast",
+      "page": "Dashboards",
+      "area": "Project dashboards",
+      "kind": "toast",
+      "text": "Dashboard created"
+    },
+    {
+      "key": "dashboards.projectDashboards.onlyYouSeeItUntil",
+      "page": "Dashboards",
+      "area": "Project dashboards",
+      "kind": "description",
+      "text": "Only you see it until you share it with the position's team."
+    },
+    {
+      "key": "dashboards.projectDashboards.thisDashboardNoLongerExists",
+      "page": "Dashboards",
+      "area": "Project dashboards",
+      "kind": "description",
+      "text": "This dashboard no longer exists, or it is no longer shared with you. Pick another under Your dashboards."
+    },
+    {
+      "key": "dashboards.workspaceDashboardsPage.buildOneFromFiguresAcross",
+      "page": "Dashboards",
+      "area": "Workspace dashboards page",
+      "kind": "empty-state",
+      "text": "Build one from figures across every open position: pipeline by stage, research pace, positions at risk."
+    },
+    {
+      "key": "dashboards.workspaceDashboardsPage.dashboardCreatedToast",
+      "page": "Dashboards",
+      "area": "Workspace dashboards page",
+      "kind": "toast",
+      "text": "Dashboard created"
+    },
+    {
+      "key": "dashboards.workspaceDashboardsPage.onlyYouSeeItUntil",
+      "page": "Dashboards",
+      "area": "Workspace dashboards page",
+      "kind": "description",
+      "text": "Only you see it until you share it with the workspace team."
+    },
+    {
+      "key": "dashboards.workspaceDashboardsPage.youMayNoLongerHave",
+      "page": "Dashboards",
+      "area": "Workspace dashboards page",
+      "kind": "error",
+      "text": "You may no longer have access to them, or the request failed. Reload the page, and ask an admin if it keeps happening."
+    },
+    {
+      "key": "emailTemplates.emailTemplateEditor.colleaguesTemplateSharedWithTheWorkspace",
+      "page": "Email templates",
+      "area": "Email template editor",
+      "kind": "description",
+      "text": "A colleague's template, shared with the workspace. You can change it as an admin: everyone who uses it next gets your version, and the change is in the audit log."
+    },
+    {
+      "key": "emailTemplates.emailTemplateEditor.everyoneOnTheTeamCan",
+      "page": "Email templates",
+      "area": "Email template editor",
+      "kind": "description",
+      "text": "Everyone on the team can use it, filled with their own name and booking link. Only you and admins can change or delete it."
+    },
+    {
+      "key": "emailTemplates.emailTemplateEditor.optionalUsedOnlyByA",
+      "page": "Email templates",
+      "area": "Email template editor",
+      "kind": "help",
+      "text": "Optional. Used only by a new email; a reply keeps its own."
+    },
+    {
+      "key": "emailTemplates.emailTemplateEditor.ownersTemplateSharedWithTheWorkspace",
+      "page": "Email templates",
+      "area": "Email template editor",
+      "kind": "description",
+      "text": "{fullName}'s template, shared with the workspace. You can change it as an admin: everyone who uses it next gets your version, and the change is in the audit log."
+    },
+    {
+      "key": "emailTemplates.emailTemplateEditor.sharedWithTheWorkspaceA",
+      "page": "Email templates",
+      "area": "Email template editor",
+      "kind": "description",
+      "text": "Shared with the workspace. A change reaches everyone who uses it next, and is recorded in the audit log."
+    },
+    {
+      "key": "emailTemplates.emailTemplateEditor.templateSavedToast",
+      "page": "Email templates",
+      "area": "Email template editor",
+      "kind": "toast",
+      "text": "Template saved"
+    },
+    {
+      "key": "emailTemplates.emailTemplateEditor.tooLongShortenItTo",
+      "page": "Email templates",
+      "area": "Email template editor",
+      "kind": "error",
+      "text": "Too long. Shorten it to {bodyMaxLength} characters."
+    },
+    {
+      "key": "emailTemplates.emailTemplateEditor.yourDefaultSignatureIncludeSignature",
+      "page": "Email templates",
+      "area": "Email template editor",
+      "kind": "description",
+      "text": "Your default signature. Include signature adds the sender's own when the email goes; a template never holds one."
+    },
+    {
+      "key": "emailTemplates.saveAsTemplateDialog.everyoneOnTheTeamCan",
+      "page": "Email templates",
+      "area": "Save as template dialog",
+      "kind": "dialog",
+      "text": "Everyone on the team can use it, filled with their own name and booking link. Only you and admins can change or delete it."
+    },
+    {
+      "key": "emailTemplates.saveAsTemplateDialog.savedAsToast",
+      "page": "Email templates",
+      "area": "Save as template dialog",
+      "kind": "toast",
+      "text": "Saved as {name}"
+    },
+    {
+      "key": "emailTemplates.saveAsTemplateDialog.theWordsAsWrittenVariables",
+      "page": "Email templates",
+      "area": "Save as template dialog",
+      "kind": "description",
+      "text": "The words as written, variables included. Your signature is never part of a template."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.colleaguesDuplicateItToMake",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "description",
+      "text": "A colleague's. Duplicate it to make a copy of your own."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.colleaguesSharedTemplateEveryoneLosesIt",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "dialog",
+      "text": "It is shared with the workspace: everyone loses it, not only you. It is a colleague's. Emails already sent from it are kept."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.colleaguesTemplateDuplicateItToast",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "toast",
+      "text": "A colleague's template: duplicate it to change a copy of your own"
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.deletedToast",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "toast",
+      "text": "{name} deleted"
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.duplicatedAsAPersonalTemplateToast",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "toast",
+      "text": "Duplicated as a personal template"
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.emailsAndRepliesYouSend",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "description",
+      "text": "Emails and replies you send again and again. Apply one from Templates in the composer, or copy one into a sequence step."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.itCantBeBroughtBack",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "dialog",
+      "text": "It can't be brought back. Emails already sent from it are kept."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.noneHereYet",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "empty-state",
+      "text": "None here yet."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.noTemplateMatches",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "empty-state",
+      "text": "No template matches “{query}”."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.ownersDuplicateItToMake",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "description",
+      "text": "{fullName}'s. Duplicate it to make a copy of your own."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.ownersSharedTemplateEveryoneLosesIt",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "dialog",
+      "text": "It is shared with the workspace: everyone loses it, not only you. It is {fullName}'s. Emails already sent from it are kept."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.ownersTemplateDuplicateItToast",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "toast",
+      "text": "{fullName}'s template: duplicate it to change a copy of your own"
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.variablesFillInForEach",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "description",
+      "text": "Variables fill in for each executive when you write the email, as in a sequence. Apply it from Templates in any email or reply."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.youKeepTemplatesTheMost",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "description",
+      "text": "You keep {limit} templates, the most there can be. Delete one to make another."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.youKeepTheMostThere",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "description",
+      "text": "You keep {limit}, the most there can be."
+    },
+    {
+      "key": "emailTemplates.settingsEmailTemplatesPage.yourSharedTemplateEveryoneLosesIt",
+      "page": "Email templates",
+      "area": "Settings email templates page",
+      "kind": "dialog",
+      "text": "It is shared with the workspace: everyone loses it, not only you. Emails already sent from it are kept."
+    },
+    {
+      "key": "emailTemplates.stepTemplatePicker.followUpsReplyInThe",
+      "page": "Email templates",
+      "area": "Step template picker",
+      "kind": "description",
+      "text": "Follow-ups reply in the thread, so a template's subject is left out. A copy: editing the template later changes no step."
+    },
+    {
+      "key": "emailTemplates.stepTemplatePicker.noTemplateMatches",
+      "page": "Email templates",
+      "area": "Step template picker",
+      "kind": "empty-state",
+      "text": "No template matches “{query}”."
+    },
+    {
+      "key": "emailTemplates.stepTemplatePicker.sequenceEmailsArePlainText",
+      "page": "Email templates",
+      "area": "Step template picker",
+      "kind": "description",
+      "text": "Sequence emails are plain text: bold, lists and links come in as plain words."
+    },
+    {
+      "key": "emailTemplates.stepTemplatePicker.theTemplatesSubjectComesInto",
+      "page": "Email templates",
+      "area": "Step template picker",
+      "kind": "description",
+      "text": "The template's subject comes into the first email too. A copy: editing the template later changes no step."
+    },
+    {
+      "key": "emailTemplates.stepTemplates.charactersAsPlainTextA",
+      "page": "Email templates",
+      "area": "Step templates",
+      "kind": "error",
+      "text": "{length} characters as plain text: a sequence email holds {stepBodyLimit}."
+    },
+    {
+      "key": "emailTemplates.stepTemplates.thisStepHasNoWords",
+      "page": "Email templates",
+      "area": "Step templates",
+      "kind": "error",
+      "text": "This step has no words of its own to save."
+    },
+    {
+      "key": "emailTemplates.templatePicker.noTemplateMatches",
+      "page": "Email templates",
+      "area": "Template picker",
+      "kind": "empty-state",
+      "text": "No template matches “{query}”."
+    },
+    {
+      "key": "emailTemplates.templatePicker.noTemplatesYetSaveThis",
+      "page": "Email templates",
+      "area": "Template picker",
+      "kind": "empty-state",
+      "text": "No templates yet. Save this email as one."
+    },
+    {
+      "key": "emailTemplates.templatePicker.pickATemplateToRead",
+      "page": "Email templates",
+      "area": "Template picker",
+      "kind": "description",
+      "text": "Pick a template to read it with this executive's details."
+    },
+    {
+      "key": "emailTemplates.templateVariables.aBookingLinkCannotHave",
+      "page": "Email templates",
+      "area": "Template variables",
+      "kind": "error",
+      "text": "A booking link cannot have a fallback."
+    },
+    {
       "key": "errors.ACCOUNT_HANDOVER_REQUIRED",
       "page": "Errors",
       "area": "ACCOUNT_HANDOVER_REQUIRED",
@@ -5398,6 +6196,76 @@
       "text": "Zoom isn't set up for your workspace. Ask an admin to set it up in Settings → Integrations."
     },
     {
+      "key": "notes.mentionPickerList.everyoneOnThisPosition",
+      "page": "Notes",
+      "area": "Mention picker list",
+      "kind": "description",
+      "text": "Everyone on this position"
+    },
+    {
+      "key": "notes.mentionPickerList.noOneOnThisPositions",
+      "page": "Notes",
+      "area": "Mention picker list",
+      "kind": "empty-state",
+      "text": "No one on this position's team matches."
+    },
+    {
+      "key": "notes.mentionPickerList.onlyThisPositionsTeamTheyre",
+      "page": "Notes",
+      "area": "Mention picker list",
+      "kind": "description",
+      "text": "Only this position's team. They're told who mentioned them, never what the note says."
+    },
+    {
+      "key": "notes.richNoteEditor.editingInTheLargerView",
+      "page": "Notes",
+      "area": "Rich note editor",
+      "kind": "description",
+      "text": "Editing in the larger view…"
+    },
+    {
+      "key": "notifications.notificationPanel.newTasksMentionsAndReplies",
+      "page": "Notifications",
+      "area": "Notification panel",
+      "kind": "empty-state",
+      "text": "New tasks, mentions and replies show up here."
+    },
+    {
+      "key": "notifications.notificationPanel.nothingHereYet",
+      "page": "Notifications",
+      "area": "Notification panel",
+      "kind": "empty-state",
+      "text": "Nothing here yet"
+    },
+    {
+      "key": "notifications.notificationPanel.tasksMentionsAndRepliesOn",
+      "page": "Notifications",
+      "area": "Notification panel",
+      "kind": "empty-state",
+      "text": "Tasks, mentions and replies on your positions show up here."
+    },
+    {
+      "key": "notifications.notificationPanel.youreAllCaughtUp",
+      "page": "Notifications",
+      "area": "Notification panel",
+      "kind": "empty-state",
+      "text": "You're all caught up"
+    },
+    {
+      "key": "notifications.useNotificationActions.archivedToast",
+      "page": "Notifications",
+      "area": "Notification actions",
+      "kind": "toast",
+      "text": "Archived"
+    },
+    {
+      "key": "notifications.useNotificationActions.snoozedUntilToast",
+      "page": "Notifications",
+      "area": "Notification actions",
+      "kind": "toast",
+      "text": "Snoozed until {hint}"
+    },
+    {
       "key": "outreach.bookCallDialog.addAnEmailForTo",
       "page": "Outreach",
       "area": "Book call dialog",
@@ -6943,6 +7811,76 @@
       "area": "Zoom connect control",
       "kind": "description",
       "text": "Zoom needs reconnecting."
+    },
+    {
+      "key": "pipeline.clientVisibleSwitch.requestSentToToast",
+      "page": "Pipeline",
+      "area": "Client visible switch",
+      "kind": "toast",
+      "text": "Request sent to {split}."
+    },
+    {
+      "key": "pipeline.pipelineBoard.changedOnTheBoardWhileToast",
+      "page": "Pipeline",
+      "area": "Pipeline board",
+      "kind": "toast",
+      "text": "{fullName} changed on the board while you chose why. Nothing was saved; check their card."
+    },
+    {
+      "key": "pipeline.pipelineBoard.dropAnExecutiveHere",
+      "page": "Pipeline",
+      "area": "Pipeline board",
+      "kind": "description",
+      "text": "Drop an executive here"
+    },
+    {
+      "key": "pipeline.pipelineBoard.noDefaultStatusToGive",
+      "page": "Pipeline",
+      "area": "Pipeline board",
+      "kind": "description",
+      "text": "No default status to give"
+    },
+    {
+      "key": "pipeline.pipelineView.noExecutivesMatchThatSearch",
+      "page": "Pipeline",
+      "area": "Pipeline view",
+      "kind": "empty-state",
+      "text": "No executives match that search."
+    },
+    {
+      "key": "pipeline.pipelineView.noExecutivesOnThisPosition",
+      "page": "Pipeline",
+      "area": "Pipeline view",
+      "kind": "empty-state",
+      "text": "No executives on this position yet. Add one, or find executives from Table."
+    },
+    {
+      "key": "pipeline.scheduleCallLauncher.isMarkedDoNotContact",
+      "page": "Pipeline",
+      "area": "Schedule call launcher",
+      "kind": "description",
+      "text": "{fullName} is marked do not contact."
+    },
+    {
+      "key": "pipeline.scheduleCallLauncher.thereIsNoEmailOn",
+      "page": "Pipeline",
+      "area": "Schedule call launcher",
+      "kind": "description",
+      "text": "There is no email on file to send {fullName} the invite."
+    },
+    {
+      "key": "pipeline.scheduleCallLauncher.thereIsNoEmailOnFile",
+      "page": "Pipeline",
+      "area": "Schedule call launcher",
+      "kind": "description",
+      "text": "There is no email on file to send {fullName} the invite. Add one to their profile first."
+    },
+    {
+      "key": "pipeline.usePipelineWrites.movedToToast",
+      "page": "Pipeline",
+      "area": "Pipeline writes",
+      "kind": "toast",
+      "text": "{fullName} moved to {stageLabel} · {statusLabel}"
     },
     {
       "key": "platform.wording.cannotPublish",
@@ -9801,6 +10739,496 @@
       "text": "Firm persona saved"
     },
     {
+      "key": "signatures.layoutSketch.writeItYourOwnWay",
+      "page": "Email signatures",
+      "area": "Layout sketch",
+      "kind": "description",
+      "text": "Write it your own way"
+    },
+    {
+      "key": "signatures.settingsSignaturesPage.defaultSignatureChangedToast",
+      "page": "Email signatures",
+      "area": "Settings signatures page",
+      "kind": "toast",
+      "text": "Default signature changed"
+    },
+    {
+      "key": "signatures.settingsSignaturesPage.deletedToast",
+      "page": "Email signatures",
+      "area": "Settings signatures page",
+      "kind": "toast",
+      "text": "{name} deleted"
+    },
+    {
+      "key": "signatures.settingsSignaturesPage.pickALayoutUncavaFills",
+      "page": "Email signatures",
+      "area": "Settings signatures page",
+      "kind": "description",
+      "text": "Pick a layout. Uncava fills it in from your profile and your workspace, and you can change anything after."
+    },
+    {
+      "key": "signatures.settingsSignaturesPage.signatureDuplicatedToast",
+      "page": "Email signatures",
+      "area": "Settings signatures page",
+      "kind": "toast",
+      "text": "Signature duplicated"
+    },
+    {
+      "key": "signatures.settingsSignaturesPage.whatClosesEveryEmailYou",
+      "page": "Email signatures",
+      "area": "Settings signatures page",
+      "kind": "description",
+      "text": "What closes every email you send from Uncava"
+    },
+    {
+      "key": "signatures.settingsSignaturesPage.whatYouDontChangeFollows",
+      "page": "Email signatures",
+      "area": "Settings signatures page",
+      "kind": "description",
+      "text": "What you don't change follows your profile and workspace, so an edit there reaches every signature."
+    },
+    {
+      "key": "signatures.settingsSignaturesPage.youKeepSignaturesTheMost",
+      "page": "Email signatures",
+      "area": "Settings signatures page",
+      "kind": "description",
+      "text": "You keep {limit} signatures, the most there can be. Delete one to make another."
+    },
+    {
+      "key": "signatures.settingsSignaturesPage.yourEmailsGoWithoutOne",
+      "page": "Email signatures",
+      "area": "Settings signatures page",
+      "kind": "empty-state",
+      "text": "Your emails go without one. Pick a layout and Uncava fills it in from your profile."
+    },
+    {
+      "key": "signatures.signatureChooser.yourSignaturesCouldNotBe",
+      "page": "Email signatures",
+      "area": "Signature chooser",
+      "kind": "error",
+      "text": "Your signatures could not be read, so this email goes without one."
+    },
+    {
+      "key": "signatures.signatureEditor.aSecondNumberOptional",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "description",
+      "text": "A second number · optional"
+    },
+    {
+      "key": "signatures.signatureEditor.aSignatureHoldsUpToToast",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "toast",
+      "text": "A signature holds up to {maxPictures} pictures"
+    },
+    {
+      "key": "signatures.signatureEditor.connectYourMailboxOnThe",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "help",
+      "text": "Connect your mailbox on the Outreach page to get a booking link."
+    },
+    {
+      "key": "signatures.signatureEditor.drawnAsGmailAndOutlook",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "description",
+      "text": "Drawn as Gmail and Outlook show it. Your photo, logo and pictures are hosted by Uncava, so they show in replies and forwards too."
+    },
+    {
+      "key": "signatures.signatureEditor.keepItToCharacters",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "error",
+      "text": "Keep it to {customBodyMaxLength} characters"
+    },
+    {
+      "key": "signatures.signatureEditor.onlyOnThisSignature",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "description",
+      "text": "Only on this signature"
+    },
+    {
+      "key": "signatures.signatureEditor.onlyOnThisSignatureOptional",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "description",
+      "text": "Only on this signature · optional"
+    },
+    {
+      "key": "signatures.signatureEditor.signatureSavedToast",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "toast",
+      "text": "Signature saved"
+    },
+    {
+      "key": "signatures.signatureEditor.sLogoFromYourWorkspace",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "help",
+      "text": "{company}'s logo, from your workspace"
+    },
+    {
+      "key": "signatures.signatureEditor.testSentToToast",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "toast",
+      "text": "Test sent to {sentTo}"
+    },
+    {
+      "key": "signatures.signatureEditor.thatWouldHoldMoreThanToast",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "toast",
+      "text": "That would hold more than {maxPictures} pictures. Remove one from Anything else first."
+    },
+    {
+      "key": "signatures.signatureEditor.thisIsYourDefaultMake",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "help",
+      "text": "This is your default. Make another one the default to change it."
+    },
+    {
+      "key": "signatures.signatureEditor.tickedOnEveryNewEmail",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "help",
+      "text": "Ticked on every new email and reply. You can switch it per email."
+    },
+    {
+      "key": "signatures.signatureEditor.turnThisIntoACustom",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "dialog",
+      "text": "Turn this into a Custom signature you can edit freely? Your details become words you edit, and stop following your profile."
+    },
+    {
+      "key": "signatures.signatureEditor.typeAnythingAndInsertPictures",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "description",
+      "text": "Type anything and insert pictures — your group's logo, a membership badge — and pick each one's size. These are your own words: a later change to your profile won't update them."
+    },
+    {
+      "key": "signatures.signatureEditor.uploadAPhotoInProfile",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "help",
+      "text": "Upload a photo in Profile to show it here."
+    },
+    {
+      "key": "signatures.signatureEditor.yourBookingLinkSoAn",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "help",
+      "text": "Your booking link, so an executive can pick a time"
+    },
+    {
+      "key": "signatures.signatureEditor.yourProfilePhotoChangeIt",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "help",
+      "text": "Your profile photo. Change it in Profile."
+    },
+    {
+      "key": "signatures.signatureEditor.yourWorkspaceHasNoLogo",
+      "page": "Email signatures",
+      "area": "Signature editor",
+      "kind": "help",
+      "text": "Your workspace has no logo yet. An admin picks the company in Settings → General."
+    },
+    {
+      "key": "signatures.signatureMailboxNote.connectYourMailboxToSend",
+      "page": "Email signatures",
+      "area": "Signature mailbox note",
+      "kind": "description",
+      "text": "Connect your mailbox to send with a signature"
+    },
+    {
+      "key": "signatures.signatureMailboxNote.stoppedLettingUncavaSendFrom",
+      "page": "Email signatures",
+      "area": "Signature mailbox note",
+      "kind": "description",
+      "text": "{host} stopped letting Uncava send from it, so nothing goes until you reconnect."
+    },
+    {
+      "key": "signatures.signatureMailboxNote.uncavaAddsTheSignatureBelow",
+      "page": "Email signatures",
+      "area": "Signature mailbox note",
+      "kind": "description",
+      "text": "Uncava adds the signature below. {host}’s own signature isn’t added to email sent through an app."
+    },
+    {
+      "key": "signatures.signatureMailboxNote.uncavaAddsYourSignatureTo",
+      "page": "Email signatures",
+      "area": "Signature mailbox note",
+      "kind": "description",
+      "text": "Uncava adds your signature to the emails it sends for you. A mailbox doesn’t add its own to email sent through an app."
+    },
+    {
+      "key": "signatures.signatureMailboxNote.uncavaSendsFromYourOwn",
+      "page": "Email signatures",
+      "area": "Signature mailbox note",
+      "kind": "description",
+      "text": "Uncava sends from your own address and adds the signature itself."
+    },
+    {
+      "key": "sourcing.companyResults.leftOutOfThisSearch",
+      "page": "Sourcing",
+      "area": "Company results",
+      "kind": "description",
+      "text": "Left out of this search"
+    },
+    {
+      "key": "sourcing.companyResults.liveProfilesMatchBought",
+      "page": "Sourcing",
+      "area": "Company results",
+      "kind": "description",
+      "text": "Live profiles — {matched} match; {bought} bought, the role's own level first; {cached} already on file"
+    },
+    {
+      "key": "sourcing.companyResults.matchToBuyAlreadyOn",
+      "page": "Sourcing",
+      "area": "Company results",
+      "kind": "description",
+      "text": "{match} match · {toBuy} to buy · {onFile} already on file"
+    },
+    {
+      "key": "sourcing.companyResults.nobodyHereHasTheseTitle",
+      "page": "Sourcing",
+      "area": "Company results",
+      "kind": "description",
+      "text": "Nobody here has these title words at these levels where the role is."
+    },
+    {
+      "key": "sourcing.companyResults.profileIndexHereMentionThe",
+      "page": "Sourcing",
+      "area": "Company results",
+      "kind": "description",
+      "text": "Profile index — {indexFound} here mention the function; {titleChecks} with no title checked free by name; listed only where a title or a check places them in the role"
+    },
+    {
+      "key": "sourcing.companyResults.resultsExpiredSearchAgain",
+      "page": "Sourcing",
+      "area": "Company results",
+      "kind": "description",
+      "text": "Results expired — search again"
+    },
+    {
+      "key": "sourcing.companyResults.somebodyWasFoundButNobody",
+      "page": "Sourcing",
+      "area": "Company results",
+      "kind": "description",
+      "text": "Somebody was found, but nobody whose current title fits the role."
+    },
+    {
+      "key": "sourcing.findExecutivesPanel.addedAtInUniverseFrom",
+      "page": "Sourcing",
+      "area": "Find executives panel",
+      "kind": "dialog",
+      "text": "Added at In universe from the profiles already read"
+    },
+    {
+      "key": "sourcing.findExecutivesPanel.foundNobodyWhoFits",
+      "page": "Sourcing",
+      "area": "Find executives panel",
+      "kind": "dialog",
+      "text": "{companies} found nobody who fits."
+    },
+    {
+      "key": "sourcing.findExecutivesPanel.lastSearchFitProfilesBought",
+      "page": "Sourcing",
+      "area": "Find executives panel",
+      "kind": "dialog",
+      "text": "Last search: {people} fit · {profilesBought} profiles bought · {profilesCached} read again free"
+    },
+    {
+      "key": "sourcing.findExecutivesPanel.tickPeopleToAddThem",
+      "page": "Sourcing",
+      "area": "Find executives panel",
+      "kind": "dialog",
+      "text": "Tick people to add them"
+    },
+    {
+      "key": "sourcing.profilePane.aWorkEmailAndA",
+      "page": "Sourcing",
+      "area": "Profile pane",
+      "kind": "description",
+      "text": "A work email and a phone can be found once added."
+    },
+    {
+      "key": "sourcing.profilePane.titleNotOnRecord",
+      "page": "Sourcing",
+      "area": "Profile pane",
+      "kind": "description",
+      "text": "Title not on record"
+    },
+    {
+      "key": "sourcing.searchBar.aCreditAProfileThe",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "description",
+      "text": "A credit a profile, the role's own level first. People already on file come back free."
+    },
+    {
+      "key": "sourcing.searchBar.aTitleHoldingOneOf",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "help",
+      "text": "A title holding one of these is never bought and reads as not fitting the role."
+    },
+    {
+      "key": "sourcing.searchBar.countsArePeopleAtWith",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "description",
+      "text": "Counts are people at {companies} with your title words. Counting is free."
+    },
+    {
+      "key": "sourcing.searchBar.eachCompanysOwnCountryIs",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "description",
+      "text": "Each company's own country is searched too. With no country, people are searched anywhere."
+    },
+    {
+      "key": "sourcing.searchBar.eachCountIsHowMany",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "description",
+      "text": "Each count is how many people at these companies hold that word and one of your levels in their current title."
+    },
+    {
+      "key": "sourcing.searchBar.enterAddsAWordA",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "description",
+      "text": "Enter adds a word. A C-suite title such as CFO is searched on its own; any other word with a level."
+    },
+    {
+      "key": "sourcing.searchBar.fromTheRoleTitle",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "description",
+      "text": "From the role title"
+    },
+    {
+      "key": "sourcing.searchBar.maxWordsAtMost",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "help",
+      "text": "{max} words at most."
+    },
+    {
+      "key": "sourcing.searchBar.suggestedFromTheBrief",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "description",
+      "text": "Suggested from the brief"
+    },
+    {
+      "key": "sourcing.searchBar.theBriefHasChangedSince",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "description",
+      "text": "The brief has changed since this search was drafted"
+    },
+    {
+      "key": "sourcing.searchBar.wordsAtMostBesidesC",
+      "page": "Sourcing",
+      "area": "Search bar",
+      "kind": "description",
+      "text": "{maxTerms} words at most, besides C-suite titles such as CFO."
+    },
+    {
+      "key": "sourcing.searchProgress.checkingTitles",
+      "page": "Sourcing",
+      "area": "Search progress",
+      "kind": "description",
+      "text": "Checking titles…"
+    },
+    {
+      "key": "sourcing.searchProgress.checkingTitlesOf",
+      "page": "Sourcing",
+      "area": "Search progress",
+      "kind": "description",
+      "text": "Checking titles · {done} of {total}"
+    },
+    {
+      "key": "sourcing.searchProgress.lookingForPeopleInThe",
+      "page": "Sourcing",
+      "area": "Search progress",
+      "kind": "description",
+      "text": "Looking for people in the role…"
+    },
+    {
+      "key": "sourcing.searchProgress.readingConfirmedProfiles",
+      "page": "Sourcing",
+      "area": "Search progress",
+      "kind": "description",
+      "text": "Reading confirmed profiles…"
+    },
+    {
+      "key": "sourcing.searchProgress.readingConfirmedProfilesOf",
+      "page": "Sourcing",
+      "area": "Search progress",
+      "kind": "description",
+      "text": "Reading confirmed profiles · {done} of {total}"
+    },
+    {
+      "key": "sourcing.searchProgress.usuallyAMinuteOrTwo",
+      "page": "Sourcing",
+      "area": "Search progress",
+      "kind": "description",
+      "text": "Usually a minute or two"
+    },
+    {
+      "key": "sourcing.searchStatus.couldntDraftTheSearchFrom",
+      "page": "Sourcing",
+      "area": "Search status",
+      "kind": "error",
+      "text": "Couldn't draft the search from the brief"
+    },
+    {
+      "key": "sourcing.searchStatus.countingIsFreeSearchBuys",
+      "page": "Sourcing",
+      "area": "Search status",
+      "kind": "description",
+      "text": "Counting is free · Search buys at most {perCompany} profiles a company"
+    },
+    {
+      "key": "sourcing.useSourcingRun.foundAtOpenFindExecutivesToast",
+      "page": "Sourcing",
+      "area": "Sourcing run",
+      "kind": "toast",
+      "text": "{people} found at {companies} — open Find executives to review"
+    },
+    {
+      "key": "sourcing.useSourcingRun.nobodyWhoFitsWasFoundToast",
+      "page": "Sourcing",
+      "area": "Sourcing run",
+      "kind": "toast",
+      "text": "Nobody who fits was found at {companies}"
+    },
+    {
+      "key": "sourcing.useSourcingRun.searchStoppedFoundBeforeItToast",
+      "page": "Sourcing",
+      "area": "Sourcing run",
+      "kind": "toast",
+      "text": "Search stopped — {people} found before it did"
+    },
+    {
+      "key": "sourcing.useSourcingRun.uncavaLostTrackOfThis",
+      "page": "Sourcing",
+      "area": "Sourcing run",
+      "kind": "error",
+      "text": "Uncava lost track of this search"
+    },
+    {
       "key": "strategy.companyResultsTable.noCompaniesMatchThisFilter",
       "page": "Strategy",
       "area": "Company results table",
@@ -10102,6 +11530,538 @@
       "text": "{name} updated"
     },
     {
+      "key": "talentMap.talentMapView.addACompanyWithA",
+      "page": "Talent map",
+      "area": "Talent map view",
+      "kind": "empty-state",
+      "text": "Add a company with a city or country and it will appear here."
+    },
+    {
+      "key": "talentMap.talentMapView.nothingMappedYet",
+      "page": "Talent map",
+      "area": "Talent map view",
+      "kind": "empty-state",
+      "text": "Nothing mapped yet."
+    },
+    {
+      "key": "talentMap.talentMapView.nothingMatchesThatSearch",
+      "page": "Talent map",
+      "area": "Talent map view",
+      "kind": "empty-state",
+      "text": "Nothing matches that search."
+    },
+    {
+      "key": "talentMap.talentMapView.nothingToPlaceOnThe",
+      "page": "Talent map",
+      "area": "Talent map view",
+      "kind": "empty-state",
+      "text": "Nothing to place on the map yet"
+    },
+    {
+      "key": "talentMap.talentMapView.ofTheMandatesRowsHave",
+      "page": "Talent map",
+      "area": "Talent map view",
+      "kind": "empty-state",
+      "text": "{unlocated} of the mandate's rows have no city or country the map can use."
+    },
+    {
+      "key": "talentMap.talentMapView.showingOfCompaniesAndOf",
+      "page": "Talent map",
+      "area": "Talent map view",
+      "kind": "description",
+      "text": "Showing {companiesCount} of {totalCompanies} companies and {candidatesCount} of {totalCandidates} executives."
+    },
+    {
+      "key": "talentMap.talentMapView.theMapNeedsWebglWhich",
+      "page": "Talent map",
+      "area": "Talent map view",
+      "kind": "error",
+      "text": "The map needs WebGL, which this browser has turned off or does not support. The table shows the same mapping."
+    },
+    {
+      "key": "talentMap.talentMapView.theMappingCouldNotBe",
+      "page": "Talent map",
+      "area": "Talent map view",
+      "kind": "error",
+      "text": "The mapping could not be read. Switch back to the table, or try again in a moment."
+    },
+    {
+      "key": "talentMap.talentMapView.withoutALocationOnThe",
+      "page": "Talent map",
+      "area": "Talent map view",
+      "kind": "description",
+      "text": "{unlocated} without a location on the map."
+    },
+    {
+      "key": "tasks.myTasksCard.someoneAlreadyDeletedThisTaskToast",
+      "page": "Tasks",
+      "area": "My tasks card",
+      "kind": "toast",
+      "text": "Someone already deleted this task"
+    },
+    {
+      "key": "tasks.myTasksPage.acrossEveryPositionYouWork",
+      "page": "Tasks",
+      "area": "My tasks page",
+      "kind": "description",
+      "text": "Across every position you work on"
+    },
+    {
+      "key": "tasks.nextActionBar.doneSetTheNextOne",
+      "page": "Tasks",
+      "area": "Next action bar",
+      "kind": "description",
+      "text": "Done. Set the next one?"
+    },
+    {
+      "key": "tasks.nextActionBar.doneToast",
+      "page": "Tasks",
+      "area": "Next action bar",
+      "kind": "toast",
+      "text": "Done · {title}"
+    },
+    {
+      "key": "tasks.nextActionBar.noNextActionFor",
+      "page": "Tasks",
+      "area": "Next action bar",
+      "kind": "description",
+      "text": "No next action for {firstName}"
+    },
+    {
+      "key": "tasks.nextActionBar.nothingOpenEveryExecutiveIn",
+      "page": "Tasks",
+      "area": "Next action bar",
+      "kind": "empty-state",
+      "text": "Nothing open. Every executive in play should have a next action."
+    },
+    {
+      "key": "tasks.nextActionModal.assignedToTheyveBeenNotifiedToast",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "toast",
+      "text": "Assigned to {fullName} · they've been notified"
+    },
+    {
+      "key": "tasks.nextActionModal.doneTheTimelineHasAToast",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "toast",
+      "text": "Done · the timeline has a line for it"
+    },
+    {
+      "key": "tasks.nextActionModal.nextActionReopenedToast",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "toast",
+      "text": "Next action reopened"
+    },
+    {
+      "key": "tasks.nextActionModal.nextActionSavedToast",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "toast",
+      "text": "Next action saved"
+    },
+    {
+      "key": "tasks.nextActionModal.nextActionSetDueToast",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "toast",
+      "text": "Next action set · due {instantDateTime}"
+    },
+    {
+      "key": "tasks.nextActionModal.noPresetMatchesYourText",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "dialog",
+      "text": "No preset matches. Your text is saved as written."
+    },
+    {
+      "key": "tasks.nextActionModal.onlyWhoeverSetThisWhoever",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "dialog",
+      "text": "Only whoever set this, whoever it's assigned to, or the lead can change it. Anyone on the team can mark it done."
+    },
+    {
+      "key": "tasks.nextActionModal.taskDeletedToast",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "toast",
+      "text": "Task deleted"
+    },
+    {
+      "key": "tasks.nextActionModal.thisNextActionIsDone",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "dialog",
+      "text": "This next action is done. Reopen it to change it."
+    },
+    {
+      "key": "tasks.nextActionModal.thisNextActionIsNo",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "dialog",
+      "text": "This next action is no longer open."
+    },
+    {
+      "key": "tasks.nextActionModal.thisNextActionWasDeleted",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "dialog",
+      "text": "This next action was deleted."
+    },
+    {
+      "key": "tasks.nextActionModal.thisPositionsTeamOnly",
+      "page": "Tasks",
+      "area": "Next action modal",
+      "kind": "dialog",
+      "text": "This position's team only"
+    },
+    {
+      "key": "templates.chipListField.isAlreadyInTheList",
+      "page": "Templates",
+      "area": "Chip list field",
+      "kind": "error",
+      "text": "“{duplicate}” is already in the list."
+    },
+    {
+      "key": "templates.competencyPanel.noCompetenciesYet",
+      "page": "Templates",
+      "area": "Competency panel",
+      "kind": "empty-state",
+      "text": "No competencies yet."
+    },
+    {
+      "key": "templates.competencyPanel.weightedMustTotal",
+      "page": "Templates",
+      "area": "Competency panel",
+      "kind": "description",
+      "text": "Weighted — must total 100%"
+    },
+    {
+      "key": "templates.importTemplatesDialog.aiPromptCopiedPasteItToast",
+      "page": "Templates",
+      "area": "Import templates dialog",
+      "kind": "toast",
+      "text": "AI prompt copied — paste it with the schema into ChatGPT or Claude"
+    },
+    {
+      "key": "templates.importTemplatesDialog.exportTheCurrentTemplatesEdit",
+      "page": "Templates",
+      "area": "Import templates dialog",
+      "kind": "dialog",
+      "text": "Export the current templates, edit the file, import it back. Templates you didn't change are skipped."
+    },
+    {
+      "key": "templates.importTemplatesDialog.giveChatgptOrClaudeThe",
+      "page": "Templates",
+      "area": "Import templates dialog",
+      "kind": "dialog",
+      "text": "Give ChatGPT or Claude the schema and the prompt, describe the role, and import what it writes."
+    },
+    {
+      "key": "templates.importTemplatesDialog.importedTemplatesToast",
+      "page": "Templates",
+      "area": "Import templates dialog",
+      "kind": "toast",
+      "text": "Imported {written} templates"
+    },
+    {
+      "key": "templates.importTemplatesDialog.importedTemplateToast",
+      "page": "Templates",
+      "area": "Import templates dialog",
+      "kind": "toast",
+      "text": "Imported {written} template"
+    },
+    {
+      "key": "templates.importTemplatesDialog.nothingIsWrittenUntilEvery",
+      "page": "Templates",
+      "area": "Import templates dialog",
+      "kind": "dialog",
+      "text": "Nothing is written until every template in the file passes. Fix the invalid one and choose the file again."
+    },
+    {
+      "key": "templates.importTemplatesDialog.yourBrowserWouldNotCopy",
+      "page": "Templates",
+      "area": "Import templates dialog",
+      "kind": "error",
+      "text": "Your browser would not copy to the clipboard."
+    },
+    {
+      "key": "templates.templateDraft.behaviouralCompetencyWeightsMustTotal",
+      "page": "Templates",
+      "area": "Template draft",
+      "kind": "error",
+      "text": "Behavioural competency weights must total 100."
+    },
+    {
+      "key": "templates.templateDraft.everyCriterionNeedsItsText",
+      "page": "Templates",
+      "area": "Template draft",
+      "kind": "error",
+      "text": "Every criterion needs its text."
+    },
+    {
+      "key": "templates.templateDraft.giveTheTemplateATitle",
+      "page": "Templates",
+      "area": "Template draft",
+      "kind": "error",
+      "text": "Give the template a title."
+    },
+    {
+      "key": "templates.templateDraft.nameEveryBenefit",
+      "page": "Templates",
+      "area": "Template draft",
+      "kind": "error",
+      "text": "Name every benefit."
+    },
+    {
+      "key": "templates.templateDraft.nameEveryCompetency",
+      "page": "Templates",
+      "area": "Template draft",
+      "kind": "error",
+      "text": "Name every competency."
+    },
+    {
+      "key": "templates.templateDraft.technicalCompetencyWeightsMustTotal",
+      "page": "Templates",
+      "area": "Template draft",
+      "kind": "error",
+      "text": "Technical competency weights must total 100."
+    },
+    {
+      "key": "templates.templateEditorPage.aNewLibraryTemplateBanner",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "banner",
+      "text": "A new library template. Once saved, every workspace sees it in the picker."
+    },
+    {
+      "key": "templates.templateEditorPage.aNewMandateWhoseRole",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "help",
+      "text": "A new mandate whose role title has any of these as whole words, in order, is drafted from this template: group cfo matches Group CFO – Energy, never Group CFOs. Case doesn't matter."
+    },
+    {
+      "key": "templates.templateEditorPage.aNewTemplateForYourFirmBanner",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "banner",
+      "text": "A new template for your firm only."
+    },
+    {
+      "key": "templates.templateEditorPage.archivedNoWorkspaceCanPick",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Archived — no workspace can pick it now"
+    },
+    {
+      "key": "templates.templateEditorPage.archivedNoWorkspaceSeesItBanner",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "banner",
+      "text": "Archived. No workspace sees it in the picker or matches a title against it until it is restored. Workspace copies are unaffected."
+    },
+    {
+      "key": "templates.templateEditorPage.backInYourFirmsPicker",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Back in your firm's picker"
+    },
+    {
+      "key": "templates.templateEditorPage.hiddenFromYourFirmsPicker",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Hidden from your firm's picker"
+    },
+    {
+      "key": "templates.templateEditorPage.hiddenFromYourFirmsPickerBanner",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "banner",
+      "text": "Hidden from your firm's picker and title matching. Saving an edit makes it your firm's own copy."
+    },
+    {
+      "key": "templates.templateEditorPage.howThePickerListsThis",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "description",
+      "text": "How the picker lists this template, and which role titles are drafted from it"
+    },
+    {
+      "key": "templates.templateEditorPage.resetToTheLibraryVersion",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Reset to the library version"
+    },
+    {
+      "key": "templates.templateEditorPage.restoredToTheLibrary",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Restored to the library"
+    },
+    {
+      "key": "templates.templateEditorPage.saved",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Saved"
+    },
+    {
+      "key": "templates.templateEditorPage.savedAsYourFirmsCopy",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Saved as your firm's copy"
+    },
+    {
+      "key": "templates.templateEditorPage.savedLiveForEveryWorkspace",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Saved — live for every workspace without its own copy"
+    },
+    {
+      "key": "templates.templateEditorPage.seedsStepSOrgChart",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "description",
+      "text": "Seeds step 3's org chart: the seat above the role, and the seats beneath it"
+    },
+    {
+      "key": "templates.templateEditorPage.stepOfTheBriefRole",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "description",
+      "text": "Step 1 of the brief. Role title and location stay the mandate's own"
+    },
+    {
+      "key": "templates.templateEditorPage.templateCreatedToast",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Template created"
+    },
+    {
+      "key": "templates.templateEditorPage.templateDeletedToast",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "toast",
+      "text": "Template deleted"
+    },
+    {
+      "key": "templates.templateEditorPage.thePackagesShapeNeverIts",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "description",
+      "text": "The package's shape, never its figures. The salary band is the client's budget, set on each mandate"
+    },
+    {
+      "key": "templates.templateEditorPage.theStrategicPriorityPaletteStep",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "description",
+      "text": "The strategic-priority palette step 2 offers. Reason for hire and business driver stay per mandate"
+    },
+    {
+      "key": "templates.templateEditorPage.uncavaLibraryAndTheFallbackBanner",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "banner",
+      "text": "Uncava library — and the fallback: a role title no keyword matches is drafted from this template, so it can't be archived."
+    },
+    {
+      "key": "templates.templateEditorPage.whatACandidateIsScored",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "description",
+      "text": "What a candidate is scored against. Each panel with competencies must total exactly 100%"
+    },
+    {
+      "key": "templates.templateEditorPage.whatYouChangedSinceThe",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "dialog",
+      "text": "What you changed since the last save will be lost."
+    },
+    {
+      "key": "templates.templateEditorPage.youreViewingTheLibraryVersionBanner",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "banner",
+      "text": "You're viewing the Uncava library version. Saving creates your firm's own copy; library updates stop reaching it until you reset."
+    },
+    {
+      "key": "templates.templateEditorPage.yourFirmsCopyLibraryUpdatedBanner",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "banner",
+      "text": "Your firm's copy. Uncava has updated the library version since you customised it. Reset to take the new version, or keep yours."
+    },
+    {
+      "key": "templates.templateEditorPage.yourFirmsCopyOfALibraryTemplateBanner",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "banner",
+      "text": "Your firm's copy of a library template. Library updates don't reach it until you reset."
+    },
+    {
+      "key": "templates.templateEditorPage.yourFirmsOwnTemplateBanner",
+      "page": "Templates",
+      "area": "Template editor page",
+      "kind": "banner",
+      "text": "Your firm's own template — it isn't in the Uncava library."
+    },
+    {
+      "key": "templates.templateListPage.archivedNoWorkspaceCanPick",
+      "page": "Templates",
+      "area": "Template list page",
+      "kind": "toast",
+      "text": "Archived — no workspace can pick it now"
+    },
+    {
+      "key": "templates.templateListPage.backInYourFirmsPicker",
+      "page": "Templates",
+      "area": "Template list page",
+      "kind": "toast",
+      "text": "Back in your firm's picker"
+    },
+    {
+      "key": "templates.templateListPage.hiddenFromYourFirmsPicker",
+      "page": "Templates",
+      "area": "Template list page",
+      "kind": "toast",
+      "text": "Hidden from your firm's picker"
+    },
+    {
+      "key": "templates.templateListPage.restoredToTheLibrary",
+      "page": "Templates",
+      "area": "Template list page",
+      "kind": "toast",
+      "text": "Restored to the library"
+    },
+    {
+      "key": "templates.templatesList.noTemplatesMatchClearThe",
+      "page": "Templates",
+      "area": "Templates list",
+      "kind": "empty-state",
+      "text": "No templates match. Clear the search or pick another filter."
+    },
+    {
+      "key": "templates.templatesList.theTemplatesCouldNotBe",
+      "page": "Templates",
+      "area": "Templates list",
+      "kind": "error",
+      "text": "The templates could not be loaded. Refresh to try again."
+    },
+    {
       "key": "units.agencyClientView.clientSavedToast",
       "page": "Business units",
       "area": "Agency client view",
@@ -10387,6 +12347,104 @@
       "area": "New client modal",
       "kind": "error",
       "text": "That name is too long — keep it to {limit} characters or fewer"
+    },
+    {
+      "key": "webhooks.addWebhookDialog.itHearsAboutEveryPosition",
+      "page": "Webhooks",
+      "area": "Add webhook dialog",
+      "kind": "dialog",
+      "text": "It hears about every position in {workspaceName}, including the ones you are not on. Uncava retries a failed delivery for a day, then gives up on it."
+    },
+    {
+      "key": "webhooks.settingsWebhooksPage.addAnHttpsAddressAnd",
+      "page": "Webhooks",
+      "area": "Settings webhooks page",
+      "kind": "description",
+      "text": "Add an HTTPS address and choose what it hears about. Uncava tells it within a minute of each change, made on screen, through a key or by an AI app."
+    },
+    {
+      "key": "webhooks.settingsWebhooksPage.itsLastDeliveriesFailedSo",
+      "page": "Webhooks",
+      "area": "Settings webhooks page",
+      "kind": "description",
+      "text": "Its last {consecutiveFailures} deliveries failed, so Uncava stopped sending to it. Fix the address, then turn it back on."
+    },
+    {
+      "key": "webhooks.settingsWebhooksPage.tellYourAtsHrisOr",
+      "page": "Webhooks",
+      "area": "Settings webhooks page",
+      "kind": "description",
+      "text": "Tell your ATS, HRIS or automation tool when something happens on a position: an executive's status changes, a company moves stage, a position opens. Uncava posts a signed JSON message to each address you add here."
+    },
+    {
+      "key": "webhooks.settingsWebhooksPage.testEventSentItAppearsToast",
+      "page": "Webhooks",
+      "area": "Settings webhooks page",
+      "kind": "toast",
+      "text": "Test event sent. It appears under Deliveries within a minute."
+    },
+    {
+      "key": "webhooks.settingsWebhooksPage.uncavaSendsItNothingUntil",
+      "page": "Webhooks",
+      "area": "Settings webhooks page",
+      "kind": "description",
+      "text": "Uncava sends it nothing until it is turned back on."
+    },
+    {
+      "key": "webhooks.settingsWebhooksPage.uncavaStopsTellingAnythingAnd",
+      "page": "Webhooks",
+      "area": "Settings webhooks page",
+      "kind": "dialog",
+      "text": "Uncava stops telling {url} anything, and drops the deliveries still waiting to be retried."
+    },
+    {
+      "key": "webhooks.settingsWebhooksPage.wasSwitchedOff",
+      "page": "Webhooks",
+      "area": "Settings webhooks page",
+      "kind": "description",
+      "text": "{url} was switched off."
+    },
+    {
+      "key": "webhooks.webhookDeliveriesDialog.nothingSentInTheLast",
+      "page": "Webhooks",
+      "area": "Webhook deliveries dialog",
+      "kind": "empty-state",
+      "text": "Nothing sent in the last 30 days."
+    },
+    {
+      "key": "webhooks.webhookDeliveriesDialog.sentAgainItAppearsHereToast",
+      "page": "Webhooks",
+      "area": "Webhook deliveries dialog",
+      "kind": "toast",
+      "text": "Sent again. It appears here within a minute."
+    },
+    {
+      "key": "webhooks.webhookDeliveriesDialog.theLastDays",
+      "page": "Webhooks",
+      "area": "Webhook deliveries dialog",
+      "kind": "description",
+      "text": "{url} · the last 30 days"
+    },
+    {
+      "key": "webhooks.webhookSecretDialog.couldntCopySelectItAndToast",
+      "page": "Webhooks",
+      "area": "Webhook secret dialog",
+      "kind": "toast",
+      "text": "Couldn't copy — select it and copy it yourself"
+    },
+    {
+      "key": "webhooks.webhookSecretDialog.secretCopiedToast",
+      "page": "Webhooks",
+      "area": "Webhook secret dialog",
+      "kind": "toast",
+      "text": "Secret copied"
+    },
+    {
+      "key": "webhooks.webhookSecretDialog.uncavaSignsEveryMessageTo",
+      "page": "Webhooks",
+      "area": "Webhook secret dialog",
+      "kind": "dialog",
+      "text": "Uncava signs every message to {url} with this secret. Paste it where the endpoint checks signatures."
     },
     {
       "key": "workspace.firmNameField.isThisYouOptionalIt",

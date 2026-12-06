@@ -14,6 +14,7 @@ import { AddWebhookDialog } from "../components/AddWebhookDialog";
 import { WebhookDeliveriesDialog } from "../components/WebhookDeliveriesDialog";
 import { WebhookSecretDialog } from "../components/WebhookSecretDialog";
 import { addedLineOf, lastLineOf } from "../lib/webhooks";
+import { webhooksWording } from "../wording";
 
 const DOCS_URL = "/api/v1/public/docs";
 
@@ -52,7 +53,7 @@ export function SettingsWebhooksPage() {
   });
   const test = useMutation({
     mutationFn: webhooksApi.sendTest,
-    onSuccess: () => toast("Test event sent. It appears under Deliveries within a minute."),
+    onSuccess: () => toast(webhooksWording.text("settingsWebhooksPage.testEventSentItAppearsToast")),
     onError: (error) => toast.error(messageFor(error)),
   });
   const turnOn = useMutation({
@@ -87,7 +88,7 @@ export function SettingsWebhooksPage() {
     <>
       <PageHeader
         title="Webhooks"
-        subtitle="Tell your ATS, HRIS or automation tool when something happens on a position: an executive's status changes, a company moves stage, a position opens. Uncava posts a signed JSON message to each address you add here."
+        subtitle={webhooksWording.text("settingsWebhooksPage.tellYourAtsHrisOr")}
         action={endpoints.isSuccess && rows.length > 0 ? addButton : undefined}
       />
 
@@ -98,10 +99,16 @@ export function SettingsWebhooksPage() {
         >
           <Icon d={ICONS.warning} size={16} className="mt-px flex-none text-u-offlimits" />
           <span className="[overflow-wrap:anywhere]">
-            <b className="text-u-text">{switchedOff.url} was switched off.</b>{" "}
+            <b className="text-u-text">
+              {webhooksWording.text("settingsWebhooksPage.wasSwitchedOff", {
+                url: switchedOff.url,
+              })}
+            </b>{" "}
             {switchedOff.consecutiveFailures > 0
-              ? `Its last ${switchedOff.consecutiveFailures} deliveries failed, so Uncava stopped sending to it. Fix the address, then turn it back on.`
-              : "Uncava sends it nothing until it is turned back on."}
+              ? webhooksWording.text("settingsWebhooksPage.itsLastDeliveriesFailedSo", {
+                consecutiveFailures: switchedOff.consecutiveFailures,
+              })
+              : webhooksWording.text("settingsWebhooksPage.uncavaSendsItNothingUntil")}
           </span>
         </div>
       )}
@@ -117,8 +124,7 @@ export function SettingsWebhooksPage() {
           </span>
           <div className="text-body font-semibold">No webhooks yet</div>
           <div className="mx-auto mt-1.5 max-w-[440px] font-mono text-note text-u-text3">
-            Add an HTTPS address and choose what it hears about. Uncava tells it within a minute of each change, made
-            on screen, through a key or by an AI app.
+            {webhooksWording.text("settingsWebhooksPage.addAnHttpsAddressAnd")}
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3.5">
             {addButton}
@@ -206,7 +212,9 @@ export function SettingsWebhooksPage() {
         onClose={() => setDeleting(null)}
       >
         <span className="[overflow-wrap:anywhere]">
-          Uncava stops telling {deleting?.url} anything, and drops the deliveries still waiting to be retried.
+          {webhooksWording.text("settingsWebhooksPage.uncavaStopsTellingAnythingAnd", {
+            url: deleting?.url ?? "",
+          })}
         </span>
       </ConfirmDialog>
     </>

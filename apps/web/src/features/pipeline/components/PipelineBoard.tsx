@@ -20,6 +20,7 @@ import { useExitReasonPrompt } from "../../candidates/lib/useExitReasonPrompt";
 import { OutOfProcessBandHeader } from "./OutOfProcessBand";
 import { OutOfProcessCard, PipelineCard, type CardDrag } from "./PipelineCard";
 import { PipelineCardActions, type CardActionKind, type CardActionsUnavailable } from "./PipelineCardActions";
+import { pipelineWording } from "../wording";
 
 /** The drop the pointer is over: a column and the card it would land before, or a cell of the band. */
 interface DropSlot {
@@ -146,7 +147,7 @@ export function PipelineBoard({
     const placement = boardPlacementOf(board.current.shown, row.candidateId, { stage, status, beforeId: null });
     if (!placement) {
       // A colleague moved or removed them while the reason was being chosen: say so rather than drop the answer.
-      toast.error(`${row.fullName} changed on the board while you chose why. Nothing was saved; check their card.`);
+      toast.error(pipelineWording.text("pipelineBoard.changedOnTheBoardWhileToast", { fullName: row.fullName }));
       return;
     }
     land({ ...placement, reason });
@@ -287,7 +288,9 @@ export function PipelineBoard({
                       restages ? "border-u-accent bg-u-accent-tint text-u-accent" : "border-u-border text-u-text3",
                     )}
                   >
-                    {fallback ? "Drop an executive here" : "No default status to give"}
+                    {fallback
+                      ? pipelineWording.text("pipelineBoard.dropAnExecutiveHere")
+                      : pipelineWording.text("pipelineBoard.noDefaultStatusToGive")}
                   </div>
                 )}
               </div>

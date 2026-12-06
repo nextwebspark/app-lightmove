@@ -1,16 +1,23 @@
 import type { CompanyProgress, SourcingRun } from "../api/sourcingApi";
+import { sourcingWording } from "../wording";
 
 /** What a company in the running search is doing, in plain words that never name where people are read from. */
 export function stepLineOf(step: CompanyProgress | undefined): string {
   switch (step?.stage) {
     case "CHECKING":
-      return step.total > 0 ? `Checking titles · ${step.done} of ${step.total}` : "Checking titles…";
+      return step.total > 0 ? sourcingWording.text("searchProgress.checkingTitlesOf", {
+        done: step.done,
+        total: step.total,
+      }) : sourcingWording.text("searchProgress.checkingTitles");
     case "CONFIRMING":
-      return step.total > 0 ? `Reading confirmed profiles · ${step.done} of ${step.total}` : "Reading confirmed profiles…";
+      return step.total > 0 ? sourcingWording.text("searchProgress.readingConfirmedProfilesOf", {
+        done: step.done,
+        total: step.total,
+      }) : sourcingWording.text("searchProgress.readingConfirmedProfiles");
     case "RANKING":
       return "Ranking who fits…";
     default:
-      return "Looking for people in the role…";
+      return sourcingWording.text("searchProgress.lookingForPeopleInThe");
   }
 }
 
@@ -65,7 +72,7 @@ const millisOf = (instant: string | null) => (instant === null ? Number.NaN : Da
 
 /** "About 40 s left": rounded so the line does not flicker, and never a precise-looking promise. */
 export function timeLeftLine(seconds: number | null): string {
-  if (seconds === null) return "Usually a minute or two";
+  if (seconds === null) return sourcingWording.text("searchProgress.usuallyAMinuteOrTwo");
   if (seconds < 15) return "Almost done";
   if (seconds < 60) return `About ${Math.round(seconds / 10) * 10} s left`;
   const minutes = Math.round(seconds / 60);

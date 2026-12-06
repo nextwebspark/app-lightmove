@@ -12,6 +12,7 @@ import { FilledVariable } from "../../outreach/components/FilledVariable";
 import * as emailTemplatesApi from "../api/emailTemplatesApi";
 import type { EmailTemplate } from "../api/emailTemplatesApi";
 import { matchesTemplateSearch } from "../lib/templateSearch";
+import { emailTemplatesWording } from "../wording";
 
 interface TemplateGroup {
   label: string;
@@ -117,7 +118,9 @@ function TemplatePickerPanel({
             </p>
           ) : shown.length === 0 ? (
             <p className="p-2 text-note text-u-text3">
-              {query.trim() ? `No template matches “${query.trim()}”.` : "No templates yet. Save this email as one."}
+              {query.trim() ? emailTemplatesWording.text("templatePicker.noTemplateMatches", {
+                query: query.trim(),
+              }) : emailTemplatesWording.text("templatePicker.noTemplatesYetSaveThis")}
             </p>
           ) : (
             groups.map((group) => (
@@ -157,7 +160,7 @@ function TemplatePickerPanel({
           {highlighted ? (
             <TemplatePreview template={highlighted} tokens={tokens} />
           ) : (
-            <p className="text-note text-u-text3">Pick a template to read it with this executive's details.</p>
+            <p className="text-note text-u-text3">{emailTemplatesWording.text("templatePicker.pickATemplateToRead")}</p>
           )}
         </div>
       </div>

@@ -8,6 +8,7 @@ import * as emailTemplatesApi from "../api/emailTemplatesApi";
 import type { EmailTemplate } from "../api/emailTemplatesApi";
 import { stepRefusalOf } from "../lib/stepTemplates";
 import { matchesTemplateSearch, mineFirst } from "../lib/templateSearch";
+import { emailTemplatesWording } from "../wording";
 
 /**
  * From template on a sequence step (`Outreach.dc.html?page=sequence`): a search over the caller's templates and the
@@ -50,7 +51,7 @@ export function StepTemplatePicker({
           className="w-full rounded-u-control border border-u-border bg-u-surface px-2 py-1.5 text-note text-u-text outline-none focus:border-u-accent sm:w-56"
         />
         <span className="min-w-0 flex-1 text-meta text-u-text3">
-          Sequence emails are plain text: bold, lists and links come in as plain words.
+          {emailTemplatesWording.text("stepTemplatePicker.sequenceEmailsArePlainText")}
         </span>
         <button
           type="button"
@@ -71,7 +72,7 @@ export function StepTemplatePicker({
         ) : shown.length === 0 ? (
           <p className="p-2 text-note text-u-text3">
             {needle ? (
-              `No template matches “${query.trim()}”.`
+              emailTemplatesWording.text("stepTemplatePicker.noTemplateMatches", { query: query.trim() })
             ) : (
               <>
                 No templates yet.{" "}
@@ -120,8 +121,8 @@ export function StepTemplatePicker({
       </div>
       <p className="mt-1.5 border-t border-u-border pt-1.5 text-meta text-u-text3">
         {isFirstStep
-          ? "The template's subject comes into the first email too. A copy: editing the template later changes no step."
-          : "Follow-ups reply in the thread, so a template's subject is left out. A copy: editing the template later changes no step."}
+          ? emailTemplatesWording.text("stepTemplatePicker.theTemplatesSubjectComesInto")
+          : emailTemplatesWording.text("stepTemplatePicker.followUpsReplyInThe")}
       </p>
     </div>
   );

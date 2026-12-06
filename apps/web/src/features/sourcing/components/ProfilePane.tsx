@@ -4,6 +4,7 @@ import { CareerTimeline } from "../../candidates/components/CareerTimeline";
 import { ClampedText, EducationList } from "../../candidates/components/ProfileParts";
 import type { SuggestedPerson } from "../api/sourcingApi";
 import { reasonChip } from "../lib/suggestionReasons";
+import { sourcingWording } from "../wording";
 
 /** A found person's profile, opened inside the panel: what was read of them, and the box that ticks them to add. */
 export function ProfilePane({
@@ -36,7 +37,9 @@ export function ProfilePane({
           <div className="min-w-0">
             <h3 className="text-lead font-semibold">{name}</h3>
             <p className="mt-0.5 text-body text-u-text2">
-              {[profile.title ?? "Title not on record", profile.companyName].filter(Boolean).join(" · ")}
+              {[profile.title ?? sourcingWording.text("profilePane.titleNotOnRecord"), profile.companyName]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             {profile.location && <p className="mt-0.5 font-mono text-note text-u-text3">{profile.location}</p>}
           </div>
@@ -70,7 +73,7 @@ export function ProfilePane({
         )}
         <section className="mt-4">
           <h4 className="text-meta font-semibold uppercase tracking-[.06em] text-u-text3">Contact</h4>
-          <p className="mt-1.5 text-note text-u-text2">A work email and a phone can be found once added.</p>
+          <p className="mt-1.5 text-note text-u-text2">{sourcingWording.text("profilePane.aWorkEmailAndA")}</p>
         </section>
       </div>
       {person.candidateId === null && (

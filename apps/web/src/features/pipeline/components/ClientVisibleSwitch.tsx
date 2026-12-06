@@ -10,6 +10,7 @@ import { ShareConsentPromptDialog } from "../../candidates/components/consent/Sh
 import { useShareConsents } from "../../candidates/lib/useShareConsents";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import { useClientVisibility } from "../lib/usePipelineWrites";
+import { pipelineWording } from "../wording";
 
 const CLIENT_VISIBLE_HINT = "Client-visible profile only. Emails and private notes remain internal.";
 
@@ -43,7 +44,7 @@ export function ClientVisibleSwitch({
     mutationFn: () => shareConsentApi.requestShareConsent(projectId, candidateId, false),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: shareConsentApi.SHARE_CONSENTS_KEY(projectId) });
-      toast.success(`Request sent to ${fullName.split(" ")[0]}.`);
+      toast.success(pipelineWording.text("clientVisibleSwitch.requestSentToToast", { split: fullName.split(" ")[0] }));
       setSharePrompt(false);
     },
     onError: (failure) => {

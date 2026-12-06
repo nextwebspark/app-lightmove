@@ -1,4 +1,5 @@
 import { formatAed, formatResetDate, type SeatCharge } from "../lib/billingView";
+import { billingWording } from "../wording";
 
 /** The confirm step before a staff invitation that will add a paid seat: what the card is charged, and when. */
 export function SeatChargeConfirm({ email, roleLabel, charge }: { email: string; roleLabel: string; charge: SeatCharge }) {
@@ -16,13 +17,23 @@ export function SeatChargeConfirm({ email, roleLabel, charge }: { email: string;
         </li>
         {charge.nowFils !== null && charge.until && (
           <li>
-            About {formatAed(charge.nowFils)} at once for the rest of this period, to {formatResetDate(charge.until)}
+            {billingWording.text("seatChargeConfirm.aboutAtOnceForThe", {
+              aed: formatAed(charge.nowFils),
+              resetDate: formatResetDate(charge.until),
+            })}
           </li>
         )}
       </ul>
       <p>
-        This seat takes your bill to {charge.seatsAfter} seats · {formatAed(charge.monthlyTotalFils)} a month
-        {billedYearly}, and each other invitation accepted adds one more. Removing them later refunds nothing.
+        {charge.annual
+          ? billingWording.text("seatChargeConfirm.thisSeatTakesYourBillYearly", {
+            seatsAfter: charge.seatsAfter,
+            aed: formatAed(charge.monthlyTotalFils),
+          })
+          : billingWording.text("seatChargeConfirm.thisSeatTakesYourBillMonthly", {
+            seatsAfter: charge.seatsAfter,
+            aed: formatAed(charge.monthlyTotalFils),
+          })}
       </p>
     </div>
   );
