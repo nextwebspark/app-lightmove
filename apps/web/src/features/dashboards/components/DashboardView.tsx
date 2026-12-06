@@ -18,6 +18,7 @@ import { ChartCard } from "./ChartCard";
 import { ChartLibraryDrawer, draftFor, type ChartDraft } from "./ChartLibraryDrawer";
 import { DashboardGrid } from "./DashboardGrid";
 import { DashboardNameDialog } from "./DashboardNameDialog";
+import { dashboardsWording } from "../wording";
 
 export const MAX_CHARTS = 30;
 
@@ -89,7 +90,7 @@ export function DashboardView({
       {
         onSuccess: () => {
           setDraft(null);
-          toast.success("Dashboard saved");
+          toast.success(dashboardsWording.text("dashboardView.dashboardSavedToast"));
         },
       },
     );
@@ -108,7 +109,7 @@ export function DashboardView({
     };
     if (chart.index === null) {
       if (items.length >= MAX_CHARTS) {
-        toast.error(`A dashboard can hold up to ${MAX_CHARTS} charts. Remove one to add another.`);
+        toast.error(dashboardsWording.text("dashboardView.aDashboardCanHoldUpToast", { maxCharts: MAX_CHARTS }));
         return;
       }
       startEditing([widget]);
@@ -121,7 +122,9 @@ export function DashboardView({
       return;
     }
     const widgets = updated.map((item) => item.widget);
-    save.mutate({ id: dashboard.id, body: bodyOf(dashboard, { widgets }) }, { onSuccess: () => toast.success("Chart updated") });
+    save.mutate({ id: dashboard.id, body: bodyOf(dashboard, { widgets }) }, {
+      onSuccess: () => toast.success(dashboardsWording.text("dashboardView.chartUpdatedToast")),
+    });
   };
 
   const removeChart = (index: number) => {
@@ -137,7 +140,7 @@ export function DashboardView({
   const handleDuplicate = () =>
     duplicate.mutate(dashboard.id, {
       onSuccess: (copy) => {
-        toast.success("Dashboard duplicated");
+        toast.success(dashboardsWording.text("dashboardView.dashboardDuplicatedToast"));
         onOpen(copy.id);
       },
     });
@@ -146,10 +149,10 @@ export function DashboardView({
     <p className={cn("flex items-center gap-1.5 text-note text-u-text3", tabs ? "mt-4" : "mt-1.5")}>
       <Icon d={dashboard.shared ? ICONS.team : ICONS.lock} size={13} />
       {!dashboard.owned
-        ? `Shared by a teammate — read only · ${liveNote}`
+        ? dashboardsWording.text("dashboardView.sharedByATeammateRead", { liveNote })
         : dashboard.shared
-          ? `Shared with ${sharedWith} · ${liveNote}`
-          : `Only you can see this dashboard · ${liveNote}`}
+          ? dashboardsWording.text("dashboardView.sharedWith", { sharedWith, liveNote })
+          : dashboardsWording.text("dashboardView.onlyYouCanSeeThis", { liveNote })}
     </p>
   );
 
@@ -167,7 +170,11 @@ export function DashboardView({
                 <MenuItem icon={ICONS.team} onSelect={() => {
                   close();
                   save.mutate({ id: dashboard.id, body: bodyOf(dashboard, { shared: !dashboard.shared }) }, {
-                    onSuccess: () => toast.success(dashboard.shared ? "Only you can see this dashboard now" : `Shared with ${sharedWith}`),
+                    onSuccess: () => toast.success(dashboard.shared
+                      ? dashboardsWording.text("dashboardView.onlyYouCanSeeThisToast")
+                      : dashboardsWording.text("dashboardView.sharedWithToast", {
+                        sharedWith,
+                      })),
                   });
                 }}>
                   {dashboard.shared ? "Stop sharing" : "Share with team"}
@@ -227,8 +234,7 @@ export function DashboardView({
         {tabs && status}
         {editing && (
           <p className="mt-4 rounded-u-chip bg-u-accent-tint px-3.5 py-2.5 text-note text-u-text2">
-            Drag a chart anywhere to move it, and its edge or corner to resize it. The pencil changes its chart type and
-            options. Nothing changes for anyone else until you save.
+            {dashboardsWording.text("dashboardView.dragAChartAnywhereTo")}
           </p>
         )}
 
@@ -237,9 +243,11 @@ export function DashboardView({
             <div className="mb-4 grid size-12 place-items-center rounded-u-card bg-u-accent-tint text-u-accent">
               <Icon d={ICONS.dashboard} size={22} />
             </div>
-            <div className="text-lead font-semibold">Nothing on this dashboard yet</div>
+            <div className="text-lead font-semibold">
+              {dashboardsWording.text("dashboardView.nothingOnThisDashboardYet")}
+            </div>
             <p className="mb-4 mt-2 max-w-[420px] text-body text-u-text2">
-              Pick from the library of ready-made charts, choose how each one is drawn, then arrange them your way.
+              {dashboardsWording.text("dashboardView.pickFromTheLibraryOf")}
             </p>
             {dashboard.owned && (
               <Button onClick={() => setLibraryDraft("library")}>
@@ -325,7 +333,7 @@ export function DashboardView({
                 save.mutate({ id: dashboard.id, body: bodyOf(dashboard, { name }) }, {
                   onSuccess: () => {
                     setDialog(null);
-                    toast.success("Dashboard renamed");
+                    toast.success(dashboardsWording.text("dashboardView.dashboardRenamedToast"));
                   },
                 })
               }
@@ -342,14 +350,12 @@ export function DashboardView({
               remove.mutate(dashboard.id, {
                 onSuccess: () => {
                   setDialog(null);
-                  toast.success(`${dashboard.name} deleted`);
+                  toast.success(dashboardsWording.text("dashboardView.deletedToast", { name: dashboard.name }));
                   onDeleted();
                 },
               })
             }
-          >
-            Only this arrangement goes. No data is touched. Anyone it was shared with loses it too.
-          </ConfirmDialog>
+          >{dashboardsWording.text("dashboardView.onlyThisArrangementGoesNo")}</ConfirmDialog>
         </>,
         document.body,
       )}

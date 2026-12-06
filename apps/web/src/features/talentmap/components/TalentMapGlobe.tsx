@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { boundsOf, type PinCollection } from "../lib/talentMapFeatures";
 import { MAPBOX_PRIVACY_OPTIONS } from "../../../lib/mapboxPrivacy";
+import { talentMapWording } from "../wording";
 
 const SOURCE = "talent-map";
 const LIGHT_STYLE = "mapbox://styles/mapbox/light-v11";
@@ -352,7 +353,7 @@ function ensureLayers(map: mapboxgl.Map, data: PinCollection, palette: PinPalett
         ["to-string", ["get", "executives"]],
       ],
       "text-size": 11,
-      "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
+      "text-font": ["DIN Pro Medium", talentMapWording.text("talentMapGlobe.arialUnicodeMsRegular")],
       "text-allow-overlap": true,
     },
     paint: { "text-color": ground },
@@ -410,7 +411,7 @@ function ensureLayers(map: mapboxgl.Map, data: PinCollection, palette: PinPalett
     layout: {
       "text-field": ["get", "hoverLabel"],
       "text-size": 12,
-      "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
+      "text-font": ["DIN Pro Medium", talentMapWording.text("talentMapGlobe.arialUnicodeMsRegular")],
       "text-anchor": "bottom",
       "text-offset": [0, -1.4],
       "text-allow-overlap": true,

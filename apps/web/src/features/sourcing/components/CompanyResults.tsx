@@ -6,6 +6,7 @@ import type { CompanyCount, CompanyProgress, CompanySuggestions, SuggestedPerson
 import { stepLineOf } from "../lib/searchProgress";
 import { titleLevelOf } from "../lib/suggestionReasons";
 import { SuggestionRow } from "./SuggestionRow";
+import { sourcingWording } from "../wording";
 
 /** Where a company stands in the search on screen. */
 export type CompanyStatus =
@@ -100,10 +101,16 @@ export function CompanyResults({
         <span className="text-body font-semibold text-u-text">{companyName}</span>
         {count && status === "unsearched" && (
           <span className="font-mono text-note text-u-text3">
-            {count.match} match · {count.toBuy} to buy · {count.onFile} already on file
+            {sourcingWording.text("companyResults.matchToBuyAlreadyOn", {
+              match: count.match,
+              toBuy: count.toBuy,
+              onFile: count.onFile,
+            })}
           </span>
         )}
-        {leftOut && <span className="text-note font-medium text-u-text3">Left out of this search</span>}
+        {leftOut && <span className="text-note font-medium text-u-text3">
+          {sourcingWording.text("companyResults.leftOutOfThisSearch")}
+        </span>}
         {result && status === "searched" && (
           <span className="font-mono text-note text-u-text3">
             {result.found} found · {result.fits} fit{onPosition > 0 ? ` · ${onPosition} on this position` : ""}
@@ -121,7 +128,9 @@ export function CompanyResults({
             Nobody found
           </span>
         )}
-        {found?.expired && <span className="text-note font-medium text-u-text3">Results expired — search again</span>}
+        {found?.expired && <span className="text-note font-medium text-u-text3">
+          {sourcingWording.text("companyResults.resultsExpiredSearchAgain")}
+        </span>}
         <span className="flex-1" />
         {result && status === "searched" && (
           <button
@@ -142,8 +151,10 @@ export function CompanyResults({
             {result.cached} already on file
           </span>
           <span>
-            Profile index — {result.indexFound} here mention the function; {result.titleChecks} with no title checked
-            free by name; listed only where a title or a check places them in the role
+            {sourcingWording.text("companyResults.profileIndexHereMentionThe", {
+              indexFound: result.indexFound,
+              titleChecks: result.titleChecks,
+            })}
           </span>
         </div>
       )}
@@ -153,8 +164,8 @@ export function CompanyResults({
         <div className="border-t border-u-border py-3 pl-12 pr-3">
           <p className="text-note text-u-text2">
             {result.found === 0
-              ? "Nobody here has these title words at these levels where the role is."
-              : "Somebody was found, but nobody whose current title fits the role."}
+              ? sourcingWording.text("companyResults.nobodyHereHasTheseTitle")
+              : sourcingWording.text("companyResults.somebodyWasFoundButNobody")}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {tryWords.length > 0 && <span className="text-note font-medium text-u-text3">Try</span>}

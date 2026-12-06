@@ -12,6 +12,7 @@ import * as signaturesApi from "../api/signaturesApi";
 import type { PictureShape, SignatureFields, SignatureLayout, SignatureSources } from "../api/signaturesApi";
 import { customBodyFor, drawsLogo, drawsPhoto, LAYOUT_DETAILS, payloadOf, type SignatureDraft } from "../lib/signatureDraft";
 import { SignaturePreviewFrame } from "./SignaturePreviewFrame";
+import { signaturesWording } from "../wording";
 
 /** How long typing settles before the server draws the preview again. */
 const PREVIEW_DELAY_MS = 350;
@@ -68,7 +69,7 @@ export function SignatureEditor({
       signatureId ? signaturesApi.updateSignature(signatureId, payload) : signaturesApi.createSignature(payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: signaturesApi.SIGNATURES_KEY });
-      toast("Signature saved");
+      toast(signaturesWording.text("signatureEditor.signatureSavedToast"));
       onDone();
     },
     onError: (error) => {
@@ -86,7 +87,7 @@ export function SignatureEditor({
 
   const sendTest = useMutation({
     mutationFn: () => signaturesApi.sendSignatureTest(payload),
-    onSuccess: ({ sentTo }) => toast(`Test sent to ${sentTo}`),
+    onSuccess: ({ sentTo }) => toast(signaturesWording.text("signatureEditor.testSentToToast", { sentTo })),
     onError: (error) => {
       if (error instanceof ApiRequestError && Object.keys(error.fieldErrors).length > 0) {
         setFieldErrors(error.fieldErrors);
@@ -98,7 +99,9 @@ export function SignatureEditor({
   const [pictures] = useState<NotePictures>(() => ({
     upload: signaturesApi.uploadSignaturePicture,
     max: MAX_PICTURES,
-    onLimit: () => toast.error(`A signature holds up to ${MAX_PICTURES} pictures`),
+    onLimit: () => toast.error(signaturesWording.text("signatureEditor.aSignatureHoldsUpToToast", {
+      maxPictures: MAX_PICTURES,
+    })),
     onError: (error) => toast.error(messageFor(error)),
   }));
 
@@ -109,14 +112,18 @@ export function SignatureEditor({
   const words = draft.layout === "CUSTOM" ? draft.customBody : draft.extras;
   const customBodyTooLong = words.length > CUSTOM_BODY_MAX_LENGTH;
   const customBodyError =
-    fieldErrors.customBody || (customBodyTooLong ? `Keep it to ${CUSTOM_BODY_MAX_LENGTH.toLocaleString()} characters` : "");
+    fieldErrors.customBody || (customBodyTooLong ? signaturesWording.text("signatureEditor.keepItToCharacters", {
+      customBodyMaxLength: CUSTOM_BODY_MAX_LENGTH.toLocaleString(),
+    }) : "");
 
   const editFreely = useMutation({
     mutationFn: () => signaturesApi.signatureStarter(payload),
     onSuccess: ({ customBody }) => {
       // The photo and logo become pictures in the words, so they now count against the six.
       if ((customBody.match(/!\[/g) ?? []).length > MAX_PICTURES) {
-        toast.error(`That would hold more than ${MAX_PICTURES} pictures. Remove one from Anything else first.`);
+        toast.error(signaturesWording.text("signatureEditor.thatWouldHoldMoreThanToast", {
+          maxPictures: MAX_PICTURES,
+        }));
         return;
       }
       // The logo is in the words now; the Custom switch would draw it a second time.
@@ -225,8 +232,7 @@ export function SignatureEditor({
               )}
             </span>
             <p className="mt-1.5 font-mono text-meta text-u-text3">
-              Type anything and insert pictures — your group's logo, a membership badge — and pick each one's size.
-              These are your own words: a later change to your profile won't update them.
+              {signaturesWording.text("signatureEditor.typeAnythingAndInsertPictures")}
             </p>
           </div>
         ) : (
@@ -238,7 +244,14 @@ export function SignatureEditor({
               {sourcedRow("name", "Name", sources.name, "profile")}
               {sourcedRow("title", "Title", sources.title, "profile")}
               {sourcedRow("phone", "Phone", sources.phone, "profile", "tel")}
-              {sourcedRow("mobile", "Mobile", null, "profile", "tel", "A second number · optional")}
+              {sourcedRow(
+                "mobile",
+                "Mobile",
+                null,
+                "profile",
+                "tel",
+                signaturesWording.text("signatureEditor.aSecondNumberOptional"),
+              )}
               {sourcedRow("linkedinUrl", "LinkedIn", sources.linkedinUrl, "profile", "url")}
               <DetailRow label="Email">
                 <div className="flex min-h-6 items-center gap-3">
@@ -274,11 +287,15 @@ export function SignatureEditor({
                   placeholder="Office address"
                   onChange={(event) => setField("address", event.target.value)}
                 />
-                <RowNote error={errorOf("address")}>Only on this signature · optional</RowNote>
+                <RowNote error={errorOf("address")}>
+                  {signaturesWording.text("signatureEditor.onlyOnThisSignatureOptional")}
+                </RowNote>
               </DetailRow>
             </RowGroup>
             <div className="mb-4">
-              <span className="type-micro-label mb-1.5 block font-mono text-u-text3">Anything else · optional</span>
+              <span className="type-micro-label mb-1.5 block font-mono text-u-text3">
+                {signaturesWording.text("signatureEditor.anythingElseOptional")}
+              </span>
               <div className="rounded-u-card border border-u-border-strong bg-u-surface px-3 py-2 transition focus-within:border-u-accent">
                 <NoteEditor
                   value={draft.extras}
@@ -312,7 +329,7 @@ export function SignatureEditor({
                   onClick={() => {
                     if (
                       window.confirm(
-                        "Turn this into a Custom signature you can edit freely? Your details become words you edit, and stop following your profile.",
+                        signaturesWording.text("signatureEditor.turnThisIntoACustom"),
                       )
                     )
                       editFreely.mutate();
@@ -329,7 +346,9 @@ export function SignatureEditor({
           {drawsPhoto(draft.layout) && (
             <SwitchRow
               label="Show my photo"
-              hint={hasPhoto ? "Your profile photo. Change it in Profile." : "Upload a photo in Profile to show it here."}
+              hint={hasPhoto
+                ? signaturesWording.text("signatureEditor.yourProfilePhotoChangeIt")
+                : signaturesWording.text("signatureEditor.uploadAPhotoInProfile")}
               checked={draft.showPhoto && hasPhoto}
               disabled={!hasPhoto}
               onChange={(showPhoto) => setDraft({ ...draft, showPhoto })}
@@ -351,8 +370,8 @@ export function SignatureEditor({
               label="Show the company logo"
               hint={
                 sources.logoAvailable
-                  ? `${sources.company}'s logo, from your workspace`
-                  : "Your workspace has no logo yet. An admin picks the company in Settings → General."
+                  ? signaturesWording.text("signatureEditor.sLogoFromYourWorkspace", { company: sources.company })
+                  : signaturesWording.text("signatureEditor.yourWorkspaceHasNoLogo")
               }
               checked={draft.showLogo && sources.logoAvailable}
               disabled={!sources.logoAvailable}
@@ -363,8 +382,8 @@ export function SignatureEditor({
             label='Add "Book a call with me"'
             hint={
               sources.bookingLinkOffered
-                ? "Your booking link, so an executive can pick a time"
-                : "Connect your mailbox on the Outreach page to get a booking link."
+                ? signaturesWording.text("signatureEditor.yourBookingLinkSoAn")
+                : signaturesWording.text("signatureEditor.connectYourMailboxOnThe")
             }
             checked={draft.showBookingLink && sources.bookingLinkOffered}
             disabled={!sources.bookingLinkOffered}
@@ -374,8 +393,8 @@ export function SignatureEditor({
             label="Use as my default"
             hint={
               initial.isDefault && signatureId
-                ? "This is your default. Make another one the default to change it."
-                : "Ticked on every new email and reply. You can switch it per email."
+                ? signaturesWording.text("signatureEditor.thisIsYourDefaultMake")
+                : signaturesWording.text("signatureEditor.tickedOnEveryNewEmail")
             }
             checked={draft.isDefault}
             disabled={initial.isDefault && signatureId !== null}
@@ -435,8 +454,7 @@ export function SignatureEditor({
           <div className="h-24 animate-pulse rounded-lg bg-u-surface" />
         )}
         <p className="mt-2.5 font-mono text-meta text-u-text3">
-          Drawn as Gmail and Outlook show it. Your photo, logo and pictures are hosted by Uncava, so they show in
-          replies and forwards too.
+          {signaturesWording.text("signatureEditor.drawnAsGmailAndOutlook")}
         </p>
       </div>
     </div>
@@ -529,7 +547,11 @@ function SourcedRow({
           onChange={(event) => onChange(event.target.value)}
         />
         <span className="mt-1.5 flex flex-wrap items-baseline gap-x-2 font-mono text-meta">
-          {error ? <span aria-live="polite" className="text-u-offlimits">{error}</span> : <span className="text-u-text3">Only on this signature</span>}
+          {error
+            ? <span aria-live="polite" className="text-u-offlimits">{error}</span>
+            : <span className="text-u-text3">
+              {signaturesWording.text("signatureEditor.onlyOnThisSignature")}
+            </span>}
           <button type="button" onClick={onFollowSource} className="font-sans font-medium text-u-accent hover:underline">
             {source ? `Use ${origin}'s` : "Remove"}
           </button>

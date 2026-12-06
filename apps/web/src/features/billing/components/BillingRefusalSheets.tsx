@@ -22,6 +22,7 @@ import {
 } from "../lib/billingView";
 import { useIsWorkspaceAdmin } from "../../auth/useIsWorkspaceAdmin";
 import { useBilling } from "../lib/useBilling";
+import { billingWording } from "../wording";
 
 /**
  * The out-of-credits, trial-ended and fair-use sheets, opened by a 402 `INSUFFICIENT_CREDITS` or `TRIAL_ENDED`, or a
@@ -91,7 +92,7 @@ function OutOfCreditsSheet({
       billing={billing.data}
       admin={admin}
       adminSettled={settled}
-      subject="Contact credits are used up"
+      subject={billingWording.text("billingRefusalSheets.contactCreditsAreUsedUp")}
       onClose={onClose}
       onOpen={onOpen}
     />
@@ -131,7 +132,7 @@ function TrialEndedSheet({
       billing={billing.data}
       admin={admin}
       adminSettled={settled}
-      subject="Our Uncava trial has ended"
+      subject={billingWording.text("billingRefusalSheets.ourUncavaTrialHasEnded")}
       onClose={onClose}
       onOpen={onOpen}
     />
@@ -233,7 +234,9 @@ function FairUseSheet({
       body={body}
       primary={
         billing.data && (
-          <PrimaryLink href={mailtoBilling(billing.data, `More fair use for ${feature}`)} onClick={onClose}>
+          <PrimaryLink href={mailtoBilling(billing.data, billingWording.text("billingRefusalSheets.moreFairUseFor", {
+            feature,
+          }))} onClick={onClose}>
             Talk to us
           </PrimaryLink>
         )

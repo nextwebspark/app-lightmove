@@ -12,6 +12,7 @@ import { SignatureEditor } from "../components/SignatureEditor";
 import { SignatureMailboxNote } from "../components/SignatureMailboxNote";
 import { SignaturePreviewFrame } from "../components/SignaturePreviewFrame";
 import { draftOf, duplicateOf, LAYOUT_DETAILS, newDraft, type SignatureDraft } from "../lib/signatureDraft";
+import { signaturesWording } from "../wording";
 
 type View =
   | { kind: "list" }
@@ -34,10 +35,10 @@ export function SettingsSignaturesPage() {
     view.kind === "gallery" ? "New signature" : view.kind === "editor" ? (view.signatureId ? "Edit signature" : "New signature") : "Email signature";
   const subtitle =
     view.kind === "gallery"
-      ? "Pick a layout. Uncava fills it in from your profile and your workspace, and you can change anything after."
+      ? signaturesWording.text("settingsSignaturesPage.pickALayoutUncavaFills")
       : view.kind === "editor"
-        ? "What you don't change follows your profile and workspace, so an edit there reaches every signature."
-        : "What closes every email you send from Uncava";
+        ? signaturesWording.text("settingsSignaturesPage.whatYouDontChangeFollows")
+        : signaturesWording.text("settingsSignaturesPage.whatClosesEveryEmailYou");
   const data = signatures.data;
   const atLimit = data ? data.signatures.length >= data.limit : false;
 
@@ -120,7 +121,7 @@ function SignatureList({
     mutationFn: (id: string) => signaturesApi.makeDefaultSignature(id),
     onSuccess: () => {
       void refresh();
-      toast("Default signature changed");
+      toast(signaturesWording.text("settingsSignaturesPage.defaultSignatureChangedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -128,7 +129,7 @@ function SignatureList({
     mutationFn: (signature: EmailSignature) => signaturesApi.createSignature(duplicateOf(signature)),
     onSuccess: () => {
       void refresh();
-      toast("Signature duplicated");
+      toast(signaturesWording.text("settingsSignaturesPage.signatureDuplicatedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -136,7 +137,7 @@ function SignatureList({
     mutationFn: (signature: EmailSignature) => signaturesApi.deleteSignature(signature.id),
     onSuccess: (_, signature) => {
       void refresh();
-      toast(`${signature.name} deleted`);
+      toast(signaturesWording.text("settingsSignaturesPage.deletedToast", { name: signature.name }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -146,7 +147,7 @@ function SignatureList({
       <EmptyState
         icon={<Icon d={ICONS.pencil} size={22} />}
         title="No signature yet"
-        body="Your emails go without one. Pick a layout and Uncava fills it in from your profile."
+        body={signaturesWording.text("settingsSignaturesPage.yourEmailsGoWithoutOne")}
       >
         <Button onClick={onNew}>New signature</Button>
       </EmptyState>
@@ -210,7 +211,9 @@ function SignatureList({
       </ul>
       {atLimit && (
         <p className="mt-3 font-mono text-meta text-u-text3">
-          You keep {data.limit} signatures, the most there can be. Delete one to make another.
+          {signaturesWording.text("settingsSignaturesPage.youKeepSignaturesTheMost", {
+            limit: data.limit,
+          })}
         </p>
       )}
     </>

@@ -1,6 +1,7 @@
 import type { SequenceStep } from "../../outreach/api/sequenceApi";
 import { tokenUsesIn } from "../../outreach/lib/sequenceTokens";
 import type { EmailTemplate } from "../api/emailTemplatesApi";
+import { emailTemplatesWording } from "../wording";
 
 /** A sequence email's own limit (`SequenceStepRequest`), half a template's. */
 export const STEP_BODY_LIMIT = 5000;
@@ -24,7 +25,10 @@ export function stepFromTemplate(
 export function stepRefusalOf(template: EmailTemplate): string | null {
   const length = template.plainBody.trim().length;
   return length > STEP_BODY_LIMIT
-    ? `${length.toLocaleString()} characters as plain text: a sequence email holds ${STEP_BODY_LIMIT.toLocaleString()}.`
+    ? emailTemplatesWording.text("stepTemplates.charactersAsPlainTextA", {
+      length: length.toLocaleString(),
+      stepBodyLimit: STEP_BODY_LIMIT.toLocaleString(),
+    })
     : null;
 }
 
@@ -38,5 +42,5 @@ export function templateRefusalOf(step: SequenceStep): string | null {
   if (tokenUsesIn(step.body).some((use) => use.name === "opener")) {
     return "This step uses {{opener}}, the line AI writes for each person when the sequence starts. A template can't fill it: take it out of the step to save the step as a template.";
   }
-  return step.body.trim() === "" ? "This step has no words of its own to save." : null;
+  return step.body.trim() === "" ? emailTemplatesWording.text("stepTemplates.thisStepHasNoWords") : null;
 }

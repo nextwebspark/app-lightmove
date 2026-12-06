@@ -9,6 +9,7 @@ import { messageFor } from "../../../lib/errorCodes";
 import * as templateApi from "../api/templateAdminApi";
 import type { TemplateImportAction, TemplateImportResult, TemplateScope } from "../api/types";
 import { AI_TEMPLATE_PROMPT } from "../lib/aiPrompt";
+import { templatesWording } from "../wording";
 
 const ACTION_BADGES: Record<TemplateImportAction, { label: string; className: string }> = {
   CREATE: { label: "Create", className: "bg-u-direct-tint text-u-direct" },
@@ -71,7 +72,9 @@ export function ImportTemplatesDialog({
     onMutate: () => setFailure(null),
     onSuccess: (result) => {
       const written = writesIn(result);
-      toast(`Imported ${written} template${written === 1 ? "" : "s"}`);
+      toast(written === 1
+        ? templatesWording.text("importTemplatesDialog.importedTemplateToast", { written })
+        : templatesWording.text("importTemplatesDialog.importedTemplatesToast", { written }));
       onImported();
       close();
     },
@@ -92,9 +95,9 @@ export function ImportTemplatesDialog({
   const handleCopyPrompt = async () => {
     try {
       await navigator.clipboard.writeText(AI_TEMPLATE_PROMPT);
-      toast("AI prompt copied — paste it with the schema into ChatGPT or Claude");
+      toast(templatesWording.text("importTemplatesDialog.aiPromptCopiedPasteItToast"));
     } catch {
-      setFailure("Your browser would not copy to the clipboard.");
+      setFailure(templatesWording.text("importTemplatesDialog.yourBrowserWouldNotCopy"));
     }
   };
 
@@ -138,7 +141,7 @@ export function ImportTemplatesDialog({
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
             <HelpCard
               title="Start from an export"
-              body="Export the current templates, edit the file, import it back. Templates you didn't change are skipped."
+              body={templatesWording.text("importTemplatesDialog.exportTheCurrentTemplatesEdit")}
             >
               <button
                 type="button"
@@ -151,7 +154,7 @@ export function ImportTemplatesDialog({
             </HelpCard>
             <HelpCard
               title="Write one with AI"
-              body="Give ChatGPT or Claude the schema and the prompt, describe the role, and import what it writes."
+              body={templatesWording.text("importTemplatesDialog.giveChatgptOrClaudeThe")}
             >
               <button
                 type="button"
@@ -218,8 +221,7 @@ export function ImportTemplatesDialog({
           <p className="mt-3 font-mono text-xs font-medium text-u-text2">{summaryOf(plan)}</p>
           {invalid && (
             <p className="mt-2.5 rounded-lg border border-u-offlimits bg-u-offlimits-tint px-3 py-2.5 font-mono text-xs text-u-text2">
-              Nothing is written until every template in the file passes. Fix the invalid one and choose the
-              file again.
+              {templatesWording.text("importTemplatesDialog.nothingIsWrittenUntilEvery")}
             </p>
           )}
         </>

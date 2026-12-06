@@ -3,6 +3,7 @@ import { cn } from "../../../lib/cn";
 import type { SourcingRun } from "../api/sourcingApi";
 import { consideredOf, secondsLeftOf, timeLeftLine } from "../lib/searchProgress";
 import { peopleOf } from "../lib/sourcingSummary";
+import { sourcingWording } from "../wording";
 
 /** What the panel is doing now, in the order it happens. */
 export type SearchPhase =
@@ -52,7 +53,9 @@ function PhaseLine({ phase }: { phase: SearchPhase }) {
     case "draftFailed":
       return (
         <>
-          <span className="font-medium text-u-signal">Couldn&apos;t draft the search from the brief</span>
+          <span className="font-medium text-u-signal">
+            {sourcingWording.text("searchStatus.couldntDraftTheSearchFrom")}
+          </span>
           <button
             type="button"
             onClick={phase.onRetry}
@@ -65,7 +68,7 @@ function PhaseLine({ phase }: { phase: SearchPhase }) {
     case "counting":
       return (
         <span className="text-u-text2">
-          <span className="font-medium">Counting who matches at each company</span>
+          <span className="font-medium">{sourcingWording.text("searchStatus.countingWhoMatchesAtEach")}</span>
           <span className="text-u-text3"> · free, nothing is bought</span>
           {elapsed >= 3 && <span className="font-mono tabular-nums text-u-text3"> · {elapsed}s</span>}
           {elapsed >= 20 && <span className="text-u-text3"> · still working</span>}
@@ -78,7 +81,10 @@ function PhaseLine({ phase }: { phase: SearchPhase }) {
         <>
           <span className="text-u-text2">
             <span className="font-medium text-u-text">
-              Searching · {run.companiesDone} of {run.companiesTotal} done
+              {sourcingWording.text("searchStatus.searchingOfDone", {
+                companiesDone: run.companiesDone,
+                companiesTotal: run.companiesTotal,
+              })}
             </span>
             <span className="font-mono text-u-text3">
               {" "}
@@ -112,7 +118,9 @@ function PhaseLine({ phase }: { phase: SearchPhase }) {
     case "ready":
       return (
         <span className="font-mono text-u-text3">
-          Counting is free · Search buys at most {phase.perCompany} profiles a company
+          {sourcingWording.text("searchStatus.countingIsFreeSearchBuys", {
+            perCompany: phase.perCompany,
+          })}
         </span>
       );
   }

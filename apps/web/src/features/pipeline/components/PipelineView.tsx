@@ -24,6 +24,7 @@ import { useBoardMove, useClientVisibility } from "../lib/usePipelineWrites";
 import { PipelineBoard } from "./PipelineBoard";
 import type { CardActionKind, CardActionsUnavailable } from "./PipelineCardActions";
 import { ScheduleCallLauncher } from "./ScheduleCallLauncher";
+import { pipelineWording } from "../wording";
 
 /**
  * In universe read as the position's pipeline (`Position.dc.html`, `view=pipeline`): every executive on the position
@@ -120,8 +121,8 @@ export function PipelineView({
           {rows.length === 0 && (
             <p role="status" className="px-5 pt-3 text-note text-u-text3">
               {search.trim()
-                ? "No executives match that search."
-                : "No executives on this position yet. Add one, or find executives from Table."}
+                ? pipelineWording.text("pipelineView.noExecutivesMatchThatSearch")
+                : pipelineWording.text("pipelineView.noExecutivesOnThisPosition")}
             </p>
           )}
           <PipelineBoard
@@ -226,20 +227,25 @@ export function PipelineView({
 
 /** Why a card's Email or Schedule cannot be pressed now, in the words the composer itself would use. */
 function cardActionsUnavailableOf(mailbox: MailboxState, archived: boolean): CardActionsUnavailable {
-  if (archived) return { email: "This position is archived", schedule: "This position is archived" };
+  if (archived) {
+    return {
+      email: pipelineWording.text("pipelineView.thisPositionIsArchived"),
+      schedule: pipelineWording.text("pipelineView.thisPositionIsArchived"),
+    };
+  }
   if (mailbox.kind === "unavailable") {
-    const off = "Outreach email isn't switched on for your workspace";
+    const off = pipelineWording.text("pipelineView.outreachEmailIsntSwitchedOn");
     return { email: off, schedule: off };
   }
   const schedule =
     mailbox.kind === "loading"
       ? "Checking your mailbox…"
       : mailbox.kind === "refused"
-        ? "Your mailbox couldn't be read just now"
+        ? pipelineWording.text("pipelineView.yourMailboxCouldntBeRead")
         : mailbox.kind === "none"
-          ? "Connect your mailbox to book a call"
+          ? pipelineWording.text("pipelineView.connectYourMailboxToBook")
           : mailbox.kind === "error"
-            ? "Your mailbox needs reconnecting before a call can be booked"
+            ? pipelineWording.text("pipelineView.yourMailboxNeedsReconnectingBefore")
             : null;
   return { email: null, schedule };
 }

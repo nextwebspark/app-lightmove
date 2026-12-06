@@ -1,13 +1,16 @@
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, Modal, useToast } from "../../../components/ui";
 import { copyText } from "../../../lib/clipboard";
+import { webhooksWording } from "../wording";
 
 /** The one time an endpoint's signing secret is shown; only its own button closes it. */
 export function WebhookSecretDialog({ url, secret, onDone }: { url: string; secret: string; onDone: () => void }) {
   const toast = useToast();
 
   const handleCopy = async () => {
-    toast((await copyText(secret)) ? "Secret copied" : "Couldn't copy — select it and copy it yourself");
+    toast((await copyText(secret))
+      ? webhooksWording.text("webhookSecretDialog.secretCopiedToast")
+      : webhooksWording.text("webhookSecretDialog.couldntCopySelectItAndToast"));
   };
 
   return (
@@ -20,7 +23,9 @@ export function WebhookSecretDialog({ url, secret, onDone }: { url: string; secr
       footer={<Button onClick={onDone}>I've copied it</Button>}
     >
       <p className="mb-4 text-body text-u-text2 [overflow-wrap:anywhere]">
-        Uncava signs every message to {url} with this secret. Paste it where the endpoint checks signatures.
+        {webhooksWording.text("webhookSecretDialog.uncavaSignsEveryMessageTo", {
+          url,
+        })}
       </p>
       <div className="flex gap-2">
         <code
