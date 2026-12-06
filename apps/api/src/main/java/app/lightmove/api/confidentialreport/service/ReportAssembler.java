@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -40,8 +41,6 @@ import org.jspecify.annotations.Nullable;
  */
 final class ReportAssembler {
 
-    static final String COMPETENCY_INTRO = "Scored out of 10 against the competencies in the position's brief,"
-            + " weighted as agreed for this appointment.";
     private static final String STUDY_SEPARATOR = " · ";
     private static final Pattern LINE = Pattern.compile("\\R");
     private static final Pattern BULLET = Pattern.compile("^[-•*]\\s*");
@@ -66,19 +65,11 @@ final class ReportAssembler {
     }
 
     private static List<ReportFact> detailsOf(ReportDraft draft) {
-        return List.of(
-                fact(draft, DraftFieldKey.CURRENT_ROLE, "Current role"),
-                fact(draft, DraftFieldKey.LOCATION, "Location"),
-                fact(draft, DraftFieldKey.NATIONALITY, "Nationality"),
-                fact(draft, DraftFieldKey.LANGUAGES, "Languages"),
-                fact(draft, DraftFieldKey.CONTACT, "Contact"),
-                fact(draft, DraftFieldKey.NOTICE_PERIOD, "Notice period"),
-                fact(draft, DraftFieldKey.AVAILABLE_FROM, "Available from"),
-                fact(draft, DraftFieldKey.MOBILITY, "Mobility"));
-    }
-
-    private static ReportFact fact(ReportDraft draft, DraftFieldKey key, String label) {
-        return new ReportFact(label, draft.valueOf(key).orElse(null));
+        return Stream.of(DraftFieldKey.CURRENT_ROLE, DraftFieldKey.LOCATION, DraftFieldKey.NATIONALITY,
+                        DraftFieldKey.LANGUAGES, DraftFieldKey.CONTACT, DraftFieldKey.NOTICE_PERIOD,
+                        DraftFieldKey.AVAILABLE_FROM, DraftFieldKey.MOBILITY)
+                .map(key -> new ReportFact(key, draft.valueOf(key).orElse(null)))
+                .toList();
     }
 
     private static ReportPackage packageOf(CandidateCompensationDto pay) {
@@ -157,7 +148,7 @@ final class ReportAssembler {
                 .filter(panel -> !panel.criteria().isEmpty())
                 .map(ReportAssembler::groupOf)
                 .toList();
-        return new ReportCompetencies(COMPETENCY_INTRO, BigDecimal.valueOf(scorecard.overall()), groups);
+        return new ReportCompetencies(BigDecimal.valueOf(scorecard.overall()), groups);
     }
 
     private static ReportCompetencyGroup groupOf(ScorecardPanelResponse panel) {

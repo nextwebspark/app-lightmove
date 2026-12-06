@@ -1,0 +1,292 @@
+{
+  "entries": [
+    {
+      "key": "reports.cover.title",
+      "page": "Confidential reports",
+      "area": "Cover",
+      "kind": "report",
+      "text": "Confidential report"
+    },
+    {
+      "key": "reports.cover.candidateFor",
+      "page": "Confidential reports",
+      "area": "Cover",
+      "kind": "report",
+      "text": "Candidate for {positionTitle}"
+    },
+    {
+      "key": "reports.details.heading",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Candidate details"
+    },
+    {
+      "key": "reports.details.currentRole",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Current role"
+    },
+    {
+      "key": "reports.details.location",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Location"
+    },
+    {
+      "key": "reports.details.nationality",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Nationality"
+    },
+    {
+      "key": "reports.details.languages",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Languages"
+    },
+    {
+      "key": "reports.details.contact",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Contact"
+    },
+    {
+      "key": "reports.details.noticePeriod",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Notice period"
+    },
+    {
+      "key": "reports.details.availableFrom",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Available from"
+    },
+    {
+      "key": "reports.details.mobility",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Mobility"
+    },
+    {
+      "key": "reports.details.notDisclosed",
+      "page": "Confidential reports",
+      "area": "Candidate details",
+      "kind": "report",
+      "text": "Not disclosed"
+    },
+    {
+      "key": "reports.package.heading",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "Package"
+    },
+    {
+      "key": "reports.package.current",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "Current"
+    },
+    {
+      "key": "reports.package.expected",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "Expected"
+    },
+    {
+      "key": "reports.package.total",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "Total"
+    },
+    {
+      "key": "reports.package.annualInCurrency",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "{currency}, annual"
+    },
+    {
+      "key": "reports.package.annual",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "annual"
+    },
+    {
+      "key": "reports.package.base",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "Base"
+    },
+    {
+      "key": "reports.package.bonus",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "Bonus"
+    },
+    {
+      "key": "reports.package.allowances",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "Allowances"
+    },
+    {
+      "key": "reports.package.longTermIncentive",
+      "page": "Confidential reports",
+      "area": "Package",
+      "kind": "report",
+      "text": "LTIP"
+    },
+    {
+      "key": "reports.career.heading",
+      "page": "Confidential reports",
+      "area": "Career",
+      "kind": "report",
+      "text": "Career summary"
+    },
+    {
+      "key": "reports.education.heading",
+      "page": "Confidential reports",
+      "area": "Education",
+      "kind": "report",
+      "text": "Education and training"
+    },
+    {
+      "key": "reports.education.trainingHeading",
+      "page": "Confidential reports",
+      "area": "Education",
+      "kind": "report",
+      "text": "Training and certificates"
+    },
+    {
+      "key": "reports.evaluation.heading",
+      "page": "Confidential reports",
+      "area": "Evaluation",
+      "kind": "report",
+      "text": "Evaluation"
+    },
+    {
+      "key": "reports.evaluation.summary",
+      "page": "Confidential reports",
+      "area": "Evaluation",
+      "kind": "report",
+      "text": "Summary"
+    },
+    {
+      "key": "reports.evaluation.brings",
+      "page": "Confidential reports",
+      "area": "Evaluation",
+      "kind": "report",
+      "text": "What the candidate brings"
+    },
+    {
+      "key": "reports.evaluation.workingStyle",
+      "page": "Confidential reports",
+      "area": "Evaluation",
+      "kind": "report",
+      "text": "Personality and working style"
+    },
+    {
+      "key": "reports.evaluation.motivation",
+      "page": "Confidential reports",
+      "area": "Evaluation",
+      "kind": "report",
+      "text": "Motivation"
+    },
+    {
+      "key": "reports.competencies.heading",
+      "page": "Confidential reports",
+      "area": "Competencies",
+      "kind": "report",
+      "text": "Competency assessment"
+    },
+    {
+      "key": "reports.competencies.intro",
+      "page": "Confidential reports",
+      "area": "Competencies",
+      "kind": "report",
+      "text": "Scored out of 10 against the competencies in the position's brief, weighted as agreed for this appointment."
+    },
+    {
+      "key": "reports.competencies.overallScore",
+      "page": "Confidential reports",
+      "area": "Competencies",
+      "kind": "report",
+      "text": "Overall score"
+    },
+    {
+      "key": "reports.competencies.groupShare",
+      "page": "Confidential reports",
+      "area": "Competencies",
+      "kind": "report",
+      "text": "{share}% of the overall score"
+    },
+    {
+      "key": "reports.consultant.heading",
+      "page": "Confidential reports",
+      "area": "Consultant",
+      "kind": "report",
+      "text": "Consultant contact"
+    },
+    {
+      "key": "reports.page.confidential",
+      "page": "Confidential reports",
+      "area": "Header and footer",
+      "kind": "report",
+      "text": "Confidential"
+    },
+    {
+      "key": "reports.page.runningFooter",
+      "page": "Confidential reports",
+      "area": "Header and footer",
+      "kind": "report",
+      "text": "{candidateName} · {positionTitle} · Confidential"
+    },
+    {
+      "key": "reports.page.date",
+      "page": "Confidential reports",
+      "area": "Header and footer",
+      "kind": "report",
+      "text": "Date"
+    },
+    {
+      "key": "reports.page.preparedBy",
+      "page": "Confidential reports",
+      "area": "Header and footer",
+      "kind": "report",
+      "text": "Prepared by"
+    },
+    {
+      "key": "reports.page.noticeForClient",
+      "page": "Confidential reports",
+      "area": "Header and footer",
+      "kind": "report",
+      "text": "Confidential. Prepared for {clientName} for the {positionTitle} appointment only. It holds personal data: do not forward or copy it, or keep it once the appointment is made."
+    },
+    {
+      "key": "reports.page.notice",
+      "page": "Confidential reports",
+      "area": "Header and footer",
+      "kind": "report",
+      "text": "Confidential. Prepared for the {positionTitle} appointment only. It holds personal data: do not forward or copy it, or keep it once the appointment is made."
+    }
+  ],
+  "neverOnScreen": []
+}

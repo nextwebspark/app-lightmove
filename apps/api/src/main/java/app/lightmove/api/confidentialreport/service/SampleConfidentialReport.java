@@ -1,5 +1,6 @@
 package app.lightmove.api.confidentialreport.service;
 
+import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ReportCompetencies;
 import app.lightmove.api.confidentialreport.model.ReportCompetency;
@@ -44,13 +45,13 @@ final class SampleConfidentialReport {
                 new ReportPosition("Chief Financial Officer", clientLabel, "Group Finance"),
                 consultant,
                 "Alex Morgan",
-                List.of(new ReportFact("Current role", "Group Finance Director, Harbourline Holdings"),
-                        new ReportFact("Location", "Abu Dhabi, United Arab Emirates"),
-                        new ReportFact("Languages", "English, Arabic"),
-                        new ReportFact("Contact", "alex.morgan@example.com · +971 50 000 0000"),
-                        new ReportFact("Notice period", "3 months"),
-                        new ReportFact("Available from", "From January 2027"),
-                        new ReportFact("Mobility", "Open to relocating within the region")),
+                List.of(new ReportFact(DraftFieldKey.CURRENT_ROLE, "Group Finance Director, Harbourline Holdings"),
+                        new ReportFact(DraftFieldKey.LOCATION, "Abu Dhabi, United Arab Emirates"),
+                        new ReportFact(DraftFieldKey.LANGUAGES, "English, Arabic"),
+                        new ReportFact(DraftFieldKey.CONTACT, "alex.morgan@example.com · +971 50 000 0000"),
+                        new ReportFact(DraftFieldKey.NOTICE_PERIOD, "3 months"),
+                        new ReportFact(DraftFieldKey.AVAILABLE_FROM, "From January 2027"),
+                        new ReportFact(DraftFieldKey.MOBILITY, "Open to relocating within the region")),
                 new ReportPackage("AED", 1_450_000L, 580_000L, 560_000L, 1_010_000L, 1_700_000L, 4_000_000L,
                         "Figures as the candidate stated them to the consultant, before tax."),
                 List.of(new ReportEmployer("Harbourline Holdings", "2018 – Present", List.of(
@@ -82,8 +83,6 @@ final class SampleConfidentialReport {
                                 + " relations. Open to relocating within the region, and available from January 2027"
                                 + " after a three-month notice period.")),
                 new ReportCompetencies(
-                        "Scored out of 10 against the competencies in the position's brief, weighted as agreed for this"
-                                + " appointment.",
                         new BigDecimal("70.2"),
                         List.of(new ReportCompetencyGroup("Technical", 60, new BigDecimal("42.0"), List.of(
                                         new ReportCompetency("Treasury and capital markets", 35, BigDecimal.valueOf(8)),

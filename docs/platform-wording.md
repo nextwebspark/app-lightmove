@@ -78,6 +78,25 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   changed, Screens · Emails · Reports), the editor drawer, Review and publish, and Releases. Publishing and moving a
   release go through `PlatformStepUp` like every high-impact platform act.
 
+## The reports' side (`confidentialreport`)
+
+- **`ReportLabel` holds every label and line of a confidential report a super admin may reword**: the Standard
+  template's headings, page header and footer, a candidate's detail rows, the package's lines, the competencies' intro
+  and share, the notice (one text with a client, one without) and "Not disclosed". Keys are `reports.<area>.<label>`
+  on page Confidential reports; `report.catalogue.json` is written from it and `ReportLabelCatalogueTest` fails while
+  it is stale (`UPDATE_WORDING_CATALOGUE=1` rewrites it).
+- **A label the Standard template holds is reworded where the template is drawn** (`StandardReportTemplate`'s
+  `branded` and the starting point an admin downloads): a text run whose words, past its section tags, are the shipped
+  label is replaced and its tags kept (`{positionTitle}` is `{{position.title}}`). Nothing edited, the template is the
+  shipped file byte for byte, and a test holds every such label to be a whole run of it. A tagged upload is checked
+  against the shipped tags (`shipped()`).
+- **The rest are filled in through `ReportLabels`** as a report is drawn (`ServedReportLabels` in the app,
+  `ReportLabels.shipped()` in a unit test); the detail rows reach an uploaded template too. A detail is found by its
+  field, never by its label, so a reworded label never loses its value.
+- **Stays in code**: the credit line ("Prepared with Uncava"), "Page n of m", "total package" beside its figure, the
+  workspace's words ("Business unit" / "Client", `ReportWording`) and the file's properties. An uploaded template's own
+  words are the workspace's and are never reworded.
+
 ## Routes
 
 All under `/api/v1/platform/wording`; `PlatformRouteGate` answers everyone without a platform action 404.

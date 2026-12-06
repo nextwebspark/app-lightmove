@@ -5,10 +5,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import app.lightmove.api.IntegrationTest;
+import app.lightmove.api.confidentialreport.constant.ReportAccent;
+import app.lightmove.api.confidentialreport.constant.ReportLabel;
+import app.lightmove.api.confidentialreport.service.ReportLabels;
+import app.lightmove.api.confidentialreport.service.StandardReportTemplate;
+import app.lightmove.api.core.docx.service.DocxPackage;
 import app.lightmove.api.core.reload.PlatformConfigReload;
 import app.lightmove.api.core.wording.WordingFixtures;
 import app.lightmove.api.core.wording.service.Wording;
 import app.lightmove.api.positiontemplate.PositionTemplateFlowSupport;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,12 +36,16 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
     private static final String CLIENTS = "test.clients.emptyBody";
     private static final String EMAIL = "test.email.invitationBody";
     private static final String CONTACT = "test.privacy.contactHelp";
+    private static final String DETAILS_HEADING = ReportLabel.DETAILS_HEADING.key();
+    private static final String LOCATION = ReportLabel.DETAIL_LOCATION.key();
     private static final String DRAFT = """
             {"text":%s,"note":"%s"}
             """;
 
     @Autowired Wording wording;
     @Autowired PlatformConfigReload reload;
+    @Autowired StandardReportTemplate standardTemplate;
+    @Autowired ReportLabels reportLabels;
 
     @BeforeEach
     @AfterEach
@@ -225,6 +235,24 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
         MvcResult again = mvc.perform(get("/api/v1/wording").header("If-None-Match", tag)).andReturn();
         assertThat(again.getResponse().getStatus()).isEqualTo(304);
         assertThat(again.getResponse().getContentAsString()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a published report label is in the next report drawn, the template's heading and a row alike")
+    void aPublishedReportLabelReachesTheReport() throws Exception {
+        String admin = superAdmin();
+        assertThat(entryOf(getJson(admin, WORDING + "/entries"), DETAILS_HEADING).get("surface").asString())
+                .isEqualTo("REPORTS");
+        expect(200, putJson(admin, draftOf(DETAILS_HEADING), DRAFT.formatted("\"Profile\"", "Shorter")));
+        expect(200, putJson(admin, draftOf(LOCATION), DRAFT.formatted("\"Based in\"", "")));
+        expect(201, postJson(admin, WORDING + "/releases", "{\"note\":\"Report labels\"}"));
+        reload.recheck();
+
+        String body = new String(DocxPackage.read(standardTemplate.branded(ReportAccent.DEFAULT))
+                .part(DocxPackage.DOCUMENT).orElseThrow(), StandardCharsets.UTF_8);
+        assertThat(body).contains("{{#details}}Profile<").doesNotContain("Candidate details");
+        assertThat(reportLabels.text(ReportLabel.DETAIL_LOCATION)).isEqualTo("Based in");
+        assertThat(bundle().get("texts").has(DETAILS_HEADING)).isFalse();
     }
 
     @Test
