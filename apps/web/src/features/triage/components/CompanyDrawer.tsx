@@ -21,6 +21,7 @@ import { AddCompanyPanel } from "./AddCompanyPanel";
 import { CompanyFactsForm, editPayloadOf } from "./CompanyFactsForm";
 import { CompanyFactsSections } from "./CompanyFactsSections";
 import { CompanyNotesTab } from "./CompanyNotesTab";
+import { companiesWording } from "../wording";
 
 export type CompanyDrawerTab = "overview" | "notes";
 
@@ -98,7 +99,7 @@ export function CompanyDrawer({
       triageApi.editCompanyCustomFields(projectId, company!.id, values),
     onSuccess: (saved) => {
       onSaved(saved);
-      toast("Columns saved");
+      toast(companiesWording.text("companyDrawer.columnsSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -235,7 +236,7 @@ export function CompanyDrawer({
           }
           onSaved={(saved) => {
             onSaved(saved);
-            toast(`${saved.companyName} updated`);
+            toast(companiesWording.text("companyDrawer.updatedToast", { companyName: saved.companyName }));
             setEditing(false);
           }}
           onCancel={() => setEditing(false)}
@@ -282,8 +283,7 @@ export function CompanyDrawer({
               </DetailGrid>
               {!isMandateSupplied && (
                 <p className="mt-3 font-mono text-[11px]/[1.6] text-u-text3">
-                  These fields come from the market export and are refreshed by it, so they are not
-                  editable here. Your team's notes are yours.
+                  {companiesWording.text("companyDrawer.theseFieldsComeFromThe")}
                 </p>
               )}
             </DrawerSection>

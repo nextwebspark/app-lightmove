@@ -3,6 +3,7 @@ import { cn } from "../../../../lib/cn";
 import { formatInstantDate } from "../../../../lib/datetime";
 import type { ShareConsentRow } from "../../api/shareConsentApi";
 import type { ShareConsentBadgeState } from "../../lib/useShareConsents";
+import { candidatesWording } from "../../wording";
 
 const LABELS: Record<ShareConsentBadgeState, string> = {
   none: "No consent to share",
@@ -51,14 +52,26 @@ export function ShareConsentBadge({
 function titleOf(state: ShareConsentBadgeState, row: ShareConsentRow | undefined, clientName: string): string {
   switch (state) {
     case "given":
-      return `Agreed on ${formatInstantDate(row?.answeredAt ?? null) ?? ""} to be shared with ${clientName}`;
+      return candidatesWording.text("shareConsentBadge.agreedOnToBeShared", {
+        answeredOn: formatInstantDate(row?.answeredAt ?? null) ?? "",
+        clientName,
+      });
     case "declined":
-      return `Said no on ${formatInstantDate(row?.answeredAt ?? null) ?? ""} to being shared with ${clientName}`;
+      return candidatesWording.text("shareConsentBadge.saidNoOnToBeing", {
+        answeredOn: formatInstantDate(row?.answeredAt ?? null) ?? "",
+        clientName,
+      });
     case "withdrawn":
-      return `Withdrew on ${formatInstantDate(row?.answeredAt ?? null) ?? ""} their consent to be shared with ${clientName}`;
+      return candidatesWording.text("shareConsentBadge.withdrewOnTheirConsentTo", {
+        answeredOn: formatInstantDate(row?.answeredAt ?? null) ?? "",
+        clientName,
+      });
     case "asked":
-      return `Asked on ${formatInstantDate(row?.requestedAt ?? null) ?? ""} · answer by ${formatInstantDate(row?.requestOpenUntil ?? null) ?? ""}`;
+      return candidatesWording.text("shareConsentBadge.askedOnAnswerBy", {
+        askedOn: formatInstantDate(row?.requestedAt ?? null) ?? "",
+        answerBy: formatInstantDate(row?.requestOpenUntil ?? null) ?? "",
+      });
     case "none":
-      return `No consent to share with ${clientName}`;
+      return candidatesWording.text("shareConsentBadge.noConsentToShareWith", { clientName });
   }
 }

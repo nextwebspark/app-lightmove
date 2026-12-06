@@ -21,6 +21,7 @@ import { cn } from "../../../lib/cn";
 import { NextActionsPanel, useCandidateTasks, useTaskCompletion } from "../../tasks/components/NextActionBar";
 import { DueText } from "../../tasks/components/TaskBits";
 import { taskKindOf } from "../../tasks/lib/taskKinds";
+import { candidatesWording } from "../wording";
 
 /** Opens the Next action modal on one position's mapping: a task to edit, or a new one for null. */
 export type SetNextActionOn = (position: PersonPosition, taskId: string | null) => void;
@@ -90,7 +91,14 @@ function PositionCard({
     mutationFn: ({ next, reason }: { next: CandidateStatus; reason: ExitReasonChoice | null }) =>
       changeCandidateStatus(position.projectId, position.candidateId, next, reason),
     onSuccess: (_, { next }) => {
-      toast(`Marked ${styleOf(next).label} on ${position.positionTitle ?? "the position"}`);
+      toast(
+        position.positionTitle != null
+          ? candidatesWording.text("personPositions.markedOnToast", {
+            label: styleOf(next).label,
+            positionTitle: position.positionTitle,
+          })
+          : candidatesWording.text("personPositions.markedOnThePositionToast", { label: styleOf(next).label }),
+      );
       void queryClient.invalidateQueries({ queryKey: poolApi.POOL_KEY });
       void queryClient.invalidateQueries({ queryKey: CANDIDATES_KEY_PREFIX(position.projectId) });
       onStatusChanged?.();
@@ -173,7 +181,7 @@ function PositionNextAction({
     return (
       <div className={cn(foot, "text-u-text3")}>
         <Icon d={ICONS.calendar} size={13} className="flex-none" />
-        <span className="min-w-0 flex-1 truncate">No next action here</span>
+        <span className="min-w-0 flex-1 truncate">{candidatesWording.text("personPositions.noNextActionHere")}</span>
         <button
           type="button"
           onClick={() => onSetNextAction(position, null)}

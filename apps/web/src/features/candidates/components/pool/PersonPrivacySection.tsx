@@ -18,6 +18,7 @@ import {
 import { standingLineOf } from "../../lib/consentStanding";
 import { ConsentStandingChip } from "../consent/ConsentStandingChip";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
+import { candidatesWording } from "../../wording";
 
 const DEFAULT = "default";
 
@@ -87,7 +88,7 @@ export function PersonPrivacySection({
     mutationFn: (basis: LawfulBasis | null) => poolApi.setLawfulBasis(person.personId, basis),
     onSuccess: (record) => {
       onChanged(record);
-      toast.success("Lawful basis recorded");
+      toast.success(candidatesWording.text("personPrivacySection.lawfulBasisRecordedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });

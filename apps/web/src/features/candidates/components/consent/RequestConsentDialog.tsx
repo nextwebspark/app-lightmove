@@ -24,6 +24,7 @@ import { useDataProtection } from "../../lib/useDataProtection";
 import { UNCAVA_NOTICE_LABEL } from "../../../privacy/lib/privacyPageCopy";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
 import { AI_DISCLOSURE } from "../../../privacy/lib/aiDisclosure";
+import { candidatesWording } from "../../wording";
 
 /** One person from the drawer, or the Candidates selection. */
 export type ConsentRequestTarget =
@@ -45,8 +46,10 @@ function lockOf(consent: PersonConsent | undefined, renewalDaysBefore: number, n
   }
   const held = recentAnswerOrAskOf(consent, now);
   if (!held) return null;
-  const did = held.kind === "asked" ? "Asked" : held.kind === "declined" ? "Declined" : "Withdrawn";
-  return `${did} on ${held.on}. You can ask again from ${held.againFrom}`;
+  const values = { date: held.on, againFrom: held.againFrom };
+  if (held.kind === "asked") return candidatesWording.text("requestConsentDialog.askedOnYouCanAskAgain", values);
+  if (held.kind === "declined") return candidatesWording.text("requestConsentDialog.declinedOnYouCanAskAgain", values);
+  return candidatesWording.text("requestConsentDialog.withdrawnOnYouCanAskAgain", values);
 }
 
 /** Why the one person cannot be asked at all, before the server is; the rest the server answers. */
@@ -151,12 +154,14 @@ export function RequestConsentDialog({
     onSuccess: ({ record, bulk }) => {
       onSent(record);
       if (record) {
-        toast.success("Consent request sent");
+        toast.success(candidatesWording.text("requestConsentDialog.consentRequestSentToast"));
         onClose();
         return;
       }
       if (bulk && bulk.skipped.length === 0) {
-        toast.success(`${bulk.sent} consent ${bulk.sent === 1 ? "request" : "requests"} sent`);
+        toast.success(bulk.sent === 1
+          ? candidatesWording.text("requestConsentDialog.oneConsentRequestSentToast")
+          : candidatesWording.text("requestConsentDialog.consentRequestsSentToast", { sent: bulk.sent }));
         onClose();
         return;
       }
@@ -235,8 +240,15 @@ export function RequestConsentDialog({
         <FormError message={error} />
         <p>
           {single
-            ? `${single.fullName.split(" ")[0]} gets one email at ${email ?? "their address"} from Uncava in your firm's name, and answers each on the page it links to.`
-            : "Each gets one email from Uncava in your firm's name, asking about what you tick, and answers each on the page it links to."}
+            ? email != null
+              ? candidatesWording.text("requestConsentDialog.getsOneEmailAtFrom", {
+                firstName: single.fullName.split(" ")[0],
+                email,
+              })
+              : candidatesWording.text("requestConsentDialog.getsOneEmailAtTheirAddress", {
+                firstName: single.fullName.split(" ")[0],
+              })
+            : candidatesWording.text("requestConsentDialog.eachGetsOneEmailFrom")}
         </p>
         <div>
           <div className="type-label text-u-text3">Ask about</div>
@@ -362,10 +374,7 @@ export function RequestConsentDialog({
         )}
         <div className="flex gap-2.5 rounded-u-chip border border-u-border bg-u-raised px-3 py-2.5 font-mono text-meta text-u-text2">
           <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
-          <span>
-            The Yes and No for each are on the page the link opens. The request closes after 30 days, and no answer
-            changes nothing.
-          </span>
+          <span>{candidatesWording.text("requestConsentDialog.theYesAndNoFor")}</span>
         </div>
       </div>
     </Modal>

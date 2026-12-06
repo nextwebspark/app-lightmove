@@ -8,6 +8,7 @@ import { cn } from "../../../../lib/cn";
 import { messageFor } from "../../../../lib/errorCodes";
 import type { Member } from "../../../workspace/api/types";
 import * as poolApi from "../../api/poolApi";
+import { candidatesWording } from "../../wording";
 
 const NOBODY = "nobody";
 
@@ -38,7 +39,12 @@ export function SetOwnerDialog({
     mutationFn: (ownerUserId: string | null) => poolApi.assignOwners(personIds, ownerUserId),
     onSuccess: (_, ownerUserId) => {
       const name = staff.find((member) => member.userId === ownerUserId)?.fullName;
-      toast(name ? `${name} now owns ${target}` : `Cleared the owner of ${target}`);
+      toast(name ? candidatesWording.text("setOwnerDialog.nowOwnsToast", {
+        name,
+        target,
+      }) : candidatesWording.text("setOwnerDialog.clearedTheOwnerOfToast", {
+        target,
+      }));
       void queryClient.invalidateQueries({ queryKey: poolApi.POOL_KEY });
       onDone?.();
       onClose();
@@ -74,7 +80,7 @@ export function SetOwnerDialog({
       }
     >
       <p className="mb-3 text-[13px]/[1.55] text-u-text2">
-        The owner keeps the relationship across searches. It changes nobody&apos;s access.
+        {candidatesWording.text("setOwnerDialog.theOwnerKeepsTheRelationship")}
       </p>
       <div
         ref={keys.ref}

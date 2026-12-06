@@ -13,6 +13,7 @@ import { NextActionModal, type NextActionTarget } from "../../../tasks/component
 import { NOTE_MAX_STORED, NOTE_TOO_LONG, withoutMentionTokens } from "../../../tasks/lib/mentions";
 import { usePositionTeam } from "../../../tasks/lib/usePositionTeam";
 import { invalidateNoteReadsOf } from "../../lib/invalidateNoteReads";
+import { candidatesWording } from "../../wording";
 
 /**
  * The Notes tab: a plain note about a position or about the person, and the team's plain notes, pinned first. Calls,
@@ -50,7 +51,7 @@ export function PersonNotesTab({
       setDraft("");
       refresh();
       if (nextActionOn) {
-        toast("Note saved");
+        toast(candidatesWording.text("personNotesTab.noteSavedToast"));
         setNextAction({
           projectId: nextActionOn.projectId,
           candidateId: nextActionOn.candidateId,
@@ -59,7 +60,9 @@ export function PersonNotesTab({
           note: taskNoteOf(note),
         });
       } else {
-        toast(note.projectId ? "Note saved" : "Note saved — your team sees it on every position");
+        toast(note.projectId
+          ? candidatesWording.text("personNotesTab.noteSavedToast")
+          : candidatesWording.text("personNotesTab.noteSavedYourTeamSeesToast"));
       }
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -136,9 +139,7 @@ export function PersonNotesTab({
       ) : notes.isPending ? (
         <LinesSkeleton />
       ) : list.length === 0 ? (
-        <p className="text-[13px]/[1.6] text-u-text3">
-          No notes yet. What you write here sits with the whole team.
-        </p>
+        <p className="text-[13px]/[1.6] text-u-text3">{candidatesWording.text("personNotesTab.noNotesYetWhatYou")}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {list.map((note) => (

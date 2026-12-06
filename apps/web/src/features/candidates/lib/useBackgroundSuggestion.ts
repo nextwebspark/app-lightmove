@@ -5,6 +5,7 @@ import { isBillingRefusal } from "../../billing/lib/billingView";
 import * as candidatesApi from "../api/candidatesApi";
 import { PERSON_TIMELINE_KEY } from "../api/personCrmApi";
 import type { Candidate } from "../api/types";
+import { candidatesWording } from "../wording";
 
 /**
  * The Background section's Suggest with AI — offered only while years of experience or seniority is still missing.
@@ -24,7 +25,7 @@ export function useBackgroundSuggestion(
     onSuccess: (saved) => {
       onSaved(saved);
       void queryClient.invalidateQueries({ queryKey: PERSON_TIMELINE_KEY(projectId, candidate.id) });
-      toast("The AI has read the background — what it suggests is marked AI");
+      toast(candidatesWording.text("useBackgroundSuggestion.theAiHasReadTheToast"));
     },
     onError: (error) => {
       if (!isBillingRefusal(error)) toast.error(messageFor(error));

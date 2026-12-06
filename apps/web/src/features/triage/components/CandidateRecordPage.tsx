@@ -11,6 +11,7 @@ import { CORNER_BUTTON } from "../../candidates/components/RecordCornerControls"
 import { pipelineSwatchClass, statusStyle } from "../../candidates/lib/pipelineStatus";
 import type { PipelineCatalog } from "../../workspace/api/types";
 import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
+import { companiesWording } from "../wording";
 
 /** One executive in the full page's list, with the logo of the company the grid's row drew them at. */
 export interface RecordListEntry {
@@ -119,7 +120,9 @@ export function CandidateRecordPage({
               />
             </li>
           ))}
-          {entries.length === 0 && <li className="px-4 py-6 text-note text-u-text3">No executives on this page.</li>}
+          {entries.length === 0 && <li className="px-4 py-6 text-note text-u-text3">
+            {companiesWording.text("candidateRecordPage.noExecutivesOnThisPage")}
+          </li>}
         </ul>
         {footer}
       </nav>
@@ -158,10 +161,10 @@ export function RecordPageEmpty({
 }
 
 const EMPTY_MESSAGES: Record<Exclude<RecordPageWaiting, "loading">, (stageLabel: string) => string> = {
-  error: () => "This list could not be loaded.",
-  filtered: () => "No executives match that search.",
-  pageEmpty: () => "No executives on this page.",
-  empty: (stageLabel) => `No executives on ${stageLabel} yet.`,
+  error: () => companiesWording.text("candidateRecordPage.thisListCouldNotBe"),
+  filtered: () => companiesWording.text("candidateRecordPage.noExecutivesMatchThatSearch"),
+  pageEmpty: () => companiesWording.text("candidateRecordPage.noExecutivesOnThisPage"),
+  empty: (stageLabel) => companiesWording.text("candidateRecordPage.noExecutivesOnYet", { stageLabel }),
 };
 
 /** The Executives view's list runs a page of the grid at a time; this turns it. */
