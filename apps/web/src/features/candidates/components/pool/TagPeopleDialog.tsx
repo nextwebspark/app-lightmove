@@ -8,6 +8,7 @@ import { messageFor } from "../../../../lib/errorCodes";
 import * as poolApi from "../../api/poolApi";
 import type { CandidateTag } from "../../api/types";
 import { TagPill } from "./TagPill";
+import { candidatesWording } from "../../wording";
 
 const TAG_MODES = [
   { value: "add", label: "Add tags" },
@@ -40,7 +41,9 @@ export function TagPeopleDialog({
   const saving = useMutation({
     mutationFn: () => poolApi.retagPeople(personIds, chosen, remove),
     onSuccess: () => {
-      toast(`${remove ? "Untagged" : "Tagged"} ${target}`);
+      toast(remove
+        ? candidatesWording.text("tagPeopleDialog.untaggedToast", { target })
+        : candidatesWording.text("tagPeopleDialog.taggedToast", { target }));
       void queryClient.invalidateQueries({ queryKey: poolApi.POOL_KEY });
       void queryClient.invalidateQueries({ queryKey: poolApi.TAGS_KEY });
       onDone?.();

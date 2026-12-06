@@ -11,6 +11,7 @@ import type { PersonDocument, PersonDocumentVersion } from "../../api/types";
 import { formatBytes } from "../../lib/documents";
 import type { PersonDocuments } from "../../lib/usePersonDocuments";
 import { formatInstantDateTime } from "../../../../lib/datetime";
+import { candidatesWording } from "../../wording";
 
 export interface PreviewTarget {
   documentId: string;
@@ -124,7 +125,7 @@ export function DocumentPreviewSheet({
               <div>
                 <p className="text-[14px] font-semibold text-u-text">This file can’t be previewed yet</p>
                 <p className="mb-3.5 mt-1 font-mono text-[12px] text-u-text3">
-                  Download it to read it. PDFs and images open here.
+                  {candidatesWording.text("documentPreviewSheet.downloadItToReadIt")}
                 </p>
                 <Button type="button" className="mx-auto" onClick={() => void documents.download(document, version)}>
                   Download
@@ -134,7 +135,7 @@ export function DocumentPreviewSheet({
           )}
         </div>
         <p className="flex-none border-t border-u-border px-4 py-2 font-mono text-[11px] text-u-text3">
-          Served by Uncava itself, never through a shareable link. Opening and downloading are both recorded.
+          {candidatesWording.text("documentPreviewSheet.servedByUncavaItselfNever")}
         </p>
       </section>
     </div>,

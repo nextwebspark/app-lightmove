@@ -8,6 +8,7 @@ import { meetingWhenOf } from "../../outreach/lib/meetingTimes";
 import { recordingIdOfCall } from "../../outreach/lib/notetakerChip";
 import type { PersonNoteKind } from "../api/types";
 import { dayKeyOf, formatClock, formatInstantDate, formatShortDate, instantOf, shiftDay, wallClockOf } from "../../../lib/datetime";
+import { candidatesWording } from "../wording";
 
 /** When a logged call, message or meeting happened, its title, and for a meeting which one it was. */
 export interface LogDetails {
@@ -87,7 +88,7 @@ export function LogDetailsFields({
       </div>
       {inFuture && (
         <p id={WHEN_ERROR_ID} role="alert" className="text-meta text-u-offlimits">
-          This time hasn&rsquo;t happened yet.
+          {candidatesWording.text("logDetailsFields.thisTimeHasntHappenedYet")}
         </p>
       )}
       <input
@@ -233,7 +234,7 @@ function MeetingChip({
             <MeetingOption
               selected={chosen === null}
               title="Outside Uncava"
-              detail="Set the date and time yourself"
+              detail={candidatesWording.text("logDetailsFields.setTheDateAndTime")}
               onSelect={() => choose(null)}
             />
           </div>

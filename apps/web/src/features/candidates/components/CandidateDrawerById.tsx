@@ -15,6 +15,7 @@ import type { Project } from "../../projects/api/types";
 import { canExecuteProjectWork } from "../../projects/lib/access";
 import type { DrawerSection, DrawerTab } from "../lib/drawerTabs";
 import { useExecutivesAtCompany } from "../lib/useExecutivesAtCompany";
+import { candidatesWording } from "../wording";
 
 /**
  * The Companies grid's executive panel, opened from somewhere that holds only the executive's id — a
@@ -96,8 +97,11 @@ export function CandidateDrawerById({
       refreshRows();
       toast(
         withCompany
-          ? `${removed.fullName} and ${removed.companyName} removed from this mandate`
-          : `${removed.fullName} removed from this mandate`,
+          ? candidatesWording.text("candidateDrawerById.andRemovedFromThisMandateToast", {
+            fullName: removed.fullName,
+            companyName: removed.companyName,
+          })
+          : candidatesWording.text("candidateDrawerById.removedFromThisMandateToast", { fullName: removed.fullName }),
       );
     },
     onError: (error) => {

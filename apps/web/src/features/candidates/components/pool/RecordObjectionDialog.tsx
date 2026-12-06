@@ -5,6 +5,7 @@ import { ConfirmDialog } from "../../../../components/ui/ConfirmDialog";
 import { messageFor } from "../../../../lib/errorCodes";
 import * as poolApi from "../../api/poolApi";
 import type { PersonRecord } from "../../api/types";
+import { candidatesWording } from "../../wording";
 
 /**
  * Do not contact as the person's objection (B16, `CandidatesRestrictEraseDialogs.dc.html`): the same stop as the link
@@ -24,7 +25,7 @@ export function RecordObjectionDialog({
   const recording = useMutation({
     mutationFn: () => poolApi.setDoNotContact(person.personId, true),
     onSuccess: (record) => {
-      toast.success("Marked do not contact. Their emails have stopped and your admins have been told.");
+      toast.success(candidatesWording.text("recordObjectionDialog.markedDoNotContactTheirToast"));
       onRecorded(record);
     },
     onError: (failure) => setError(messageFor(failure)),
@@ -40,14 +41,9 @@ export function RecordObjectionDialog({
       onClose={onClose}
     >
       <FormError message={error} />
-      <p>
-        Use this when they&apos;ve asked us to stop — in a reply, on a call or in person. It works like the stop link in
-        our emails: every sequence and scheduled email to them stops now, they join the suppression list so no one can
-        add them again, and your workspace admins are told.
-      </p>
+      <p>{candidatesWording.text("recordObjectionDialog.useThisWhenTheyveAsked")}</p>
       <p className="font-mono text-meta text-u-text3">
-        Only an admin can undo this, by removing them from the suppression list in Settings → Data &amp; retention. The
-        audit log records who marked it.
+        {candidatesWording.text("recordObjectionDialog.onlyAnAdminCanUndo")}
       </p>
     </ConfirmDialog>
   );
