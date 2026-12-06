@@ -29,7 +29,9 @@ export type PlatformAction =
   | "EVAL_RUN"
   | "PLATFORM_SETTINGS_MANAGE"
   | "SUBPROCESSOR_NOTICE_MANAGE"
-  | "MIGRATION_MANAGE";
+  | "MIGRATION_MANAGE"
+  | "WORDING_MANAGE"
+  | "WORDING_PUBLISH";
 
 export interface WorkspaceSummary {
   id: string;

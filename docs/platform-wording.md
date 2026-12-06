@@ -19,8 +19,8 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
 - **What an edit must keep** (`WordingTextRules`): exactly the shipped text's `{placeholders}` and no stray brace;
   plain text, no `<`, `>` or invisible character; no link, web or email address the shipped text does not already
   carry (an email carries these words, so a link would be one we sent; any letters-dot-letters run counts, not a list
-  of domain endings); none of the never-on-screen words (`docs/glossary.md`); within the text's limit (its kind's,
-  or the catalogue's).
+  of domain endings); none of the never-on-screen words (`docs/glossary.md`) the shipped text does not already
+  carry; within the text's limit (its kind's, or the catalogue's).
 - **A shipped text that changes under an edit.** The edit still serves while its placeholders match the new shipped
   text's (Shipped text changed); when they no longer match, the shipped text serves (Edit set aside). A draft written
   against an older shipped text is outdated and must be saved again before it can be published; saving the live
@@ -42,6 +42,26 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
   unchanged copy answers 304. With the release unreadable it answers 503, never an empty bundle, so a browser keeps
   the copy it holds. An email's or a report's text never reaches it: a catalogue entry of those kinds on the screens
   fails the boot.
+
+## The screens' side (`apps/web/src/lib/wording`)
+
+- **A wording module holds a screen's shipped text**: `defineWording(namespace, { page, area }, { entry: { kind, text } })`
+  in a `wording.ts` beside the feature (the error messages are `lib/errorCodes.ts`'s, keyed by code). A component reads
+  them through `useWording(module, entries)`, which draws again when an edit arrives; code outside React calls
+  `module.text(entry, values)`. Placeholders are `{name}`; a workspace's own words (`{unit}`, `{contact}`, …) are
+  passed in from `useWorkspaceVocabulary`, never written into the text.
+- **What a screen draws**: the published edit when its placeholders match the shipped text's, else the shipped text.
+  `restoreStoredWording()` applies this browser's last copy (`localStorage`, `lm.wording.v1`: public text, never a
+  token) before the first paint; `WordingRefresh` revalidates at start, every five minutes and whenever the tab is
+  shown again, with `If-None-Match`, and keeps what it holds on any failure.
+- **The catalogue** the API reads (`apps/api/src/main/resources/wording/web.catalogue.json`) is generated from every
+  wording module: `npm run wording:catalogue` in `apps/web`. `wordingCatalogue.test.ts` fails while it is stale.
+- **No screen gains long hard-coded English** (`lib/wordingRatchet.test.ts`): a sentence of four words or more, or one
+  that ends like a sentence, belongs in a wording module. Labels, placeholders, titles and buttons are out of scope and
+  not counted. Counts only go down: `UPDATE_WORDING_BASELINE=1 npx vitest run src/lib/wordingRatchet.test.ts`.
+- **Platform → Wording** (`features/platform/wording`): the grid (search, Page, Kind, All · Edited · Drafts · Shipped text
+  changed, Screens · Emails · Reports), the editor drawer, Review and publish, and Releases. Publishing and moving a
+  release go through `PlatformStepUp` like every high-impact platform act.
 
 ## Routes
 

@@ -1,0 +1,116 @@
+import { vocabularyFor } from "../../../workspace/lib/vocabulary";
+import type { WordingEntry, WordingKind, WordingSurface } from "../api/types";
+
+export const WORDING_PATH = "/platform/wording";
+export const WORDING_RELEASES_PATH = `${WORDING_PATH}/releases`;
+export const DRAFT_NOTE_LIMIT = 300;
+export const RELEASE_NOTE_LIMIT = 500;
+
+export const KIND_LABELS: Record<WordingKind, string> = {
+  error: "Error",
+  toast: "Toast",
+  "empty-state": "Empty state",
+  description: "Description",
+  help: "Help",
+  dialog: "Dialog",
+  banner: "Banner",
+  email: "Email",
+  report: "Report",
+};
+
+export const SURFACE_LABELS: Record<WordingSurface, string> = { SCREENS: "Screens", EMAILS: "Emails", REPORTS: "Reports" };
+
+export type WordingFilter = "all" | "edited" | "drafts" | "changed";
+
+export type WordingPillTone = "plain" | "edited" | "draft" | "changed" | "danger";
+
+/** What a row says of itself: a draft first, since it is what a super admin is in the middle of. */
+export function statusOf(entry: WordingEntry): { label: string; tone: WordingPillTone } {
+  if (entry.draft) return { label: "Draft", tone: "draft" };
+  switch (entry.status) {
+    case "EDITED":
+      return { label: "Edited", tone: "edited" };
+    case "SHIPPED_TEXT_CHANGED":
+      return { label: "Shipped text changed", tone: "changed" };
+    case "EDIT_SET_ASIDE":
+      return { label: "Edit set aside", tone: "danger" };
+    default:
+      return { label: "Shipped", tone: "plain" };
+  }
+}
+
+export function matchesFilter(entry: WordingEntry, filter: WordingFilter): boolean {
+  if (filter === "edited") return entry.liveText !== null;
+  if (filter === "drafts") return entry.draft !== null;
+  if (filter === "changed") return entry.status === "SHIPPED_TEXT_CHANGED" || entry.status === "EDIT_SET_ASIDE";
+  return true;
+}
+
+export function matchesSearch(entry: WordingEntry, query: string): boolean {
+  const sought = query.trim().toLowerCase();
+  if (!sought) return true;
+  return [entry.key, entry.page, entry.area, entry.shippedText, entry.servedText, entry.draft?.text ?? ""].some((field) =>
+    field.toLowerCase().includes(sought),
+  );
+}
+
+/** The text a draft would serve: a reset is the shipped text. */
+export function draftTextOf(entry: WordingEntry): string | null {
+  if (!entry.draft) return null;
+  return entry.draft.text ?? entry.shippedText;
+}
+
+/** Placeholders the shipped text has that the edit lost, and ones the edit added. */
+export function placeholderProblems(entry: WordingEntry, text: string): { missing: string[]; extra: string[] } {
+  const present = new Set([...text.matchAll(/\{([A-Za-z][A-Za-z0-9]*)\}/g)].map((match) => match[1]));
+  return {
+    missing: entry.placeholders.filter((name) => !present.has(name)),
+    extra: [...present].filter((name) => !entry.placeholders.includes(name)),
+  };
+}
+
+const PLACEHOLDER_HINTS: Record<string, string> = {
+  name: "The position's or person's name",
+  email: "The reader's address",
+  inviter: "Who sent the invitation",
+  workspace: "The workspace's name",
+  count: "A number",
+  unit: "Business unit, or Client in an agency workspace",
+  units: "Business units, or Clients in an agency workspace",
+  contact: "Hiring manager, or Client contact in an agency workspace",
+  contacts: "Hiring managers, or Client contacts in an agency workspace",
+};
+
+export function placeholderHint(name: string): string {
+  return PLACEHOLDER_HINTS[name] ?? "Filled in for each reader";
+}
+
+const SAMPLE_VALUES: Record<string, string> = {
+  name: "VP Finance, EMEA",
+  email: "amara@northwind.co",
+  inviter: "Daniel Okafor",
+  workspace: "Meridian Search Partners",
+  count: "3",
+};
+
+/** The preview's two readers: the same text in a company workspace and an agency one. */
+export function previewsOf(text: string): { mode: string; text: string }[] {
+  return (["COMPANY", "AGENCY"] as const).map((mode) => {
+    const vocabulary = vocabularyFor(mode);
+    const values: Record<string, string> = {
+      ...SAMPLE_VALUES,
+      unit: vocabulary.unit,
+      units: vocabulary.units,
+      unitLower: vocabulary.unitLower,
+      unitsLower: vocabulary.unitsLower,
+      contact: vocabulary.contact,
+      contacts: vocabulary.contacts,
+      contactLower: vocabulary.contactLower,
+      contactsLower: vocabulary.contactsLower,
+    };
+    return {
+      mode: mode === "COMPANY" ? "Company workspace" : "Agency workspace",
+      text: text.replace(/\{([A-Za-z][A-Za-z0-9]*)\}/g, (whole, name: string) => values[name] ?? whole),
+    };
+  });
+}

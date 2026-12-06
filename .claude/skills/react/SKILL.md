@@ -136,6 +136,11 @@ Copy no mockup draws — a toast, an error, a banner, an empty state — uses `d
 Position, the workspace's own unit and contact words from `useWorkspaceVocabulary`, never a vendor name,
 "this deployment" or "triage". `src/lib/copyGuard.test.ts` fails on the last three.
 
+A sentence a screen shows (a toast, an error, an empty state, a description, help, a dialog's body, a banner) goes in
+the feature's `wording.ts` through `defineWording` and is drawn with `useWording`, so Platform → Wording can reword it
+(`docs/platform-wording.md`); then `npm run wording:catalogue`. `src/lib/wordingRatchet.test.ts` fails when a screen
+gains long hard-coded English. Buttons, labels, placeholders and titles stay in the component.
+
 ## Traps this codebase has already fallen into
 
 - **A refused read is not an empty list.** `useQuery` with `data: rows = []` renders the *empty state*
