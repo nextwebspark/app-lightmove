@@ -111,8 +111,7 @@ export const homeWording = defineWording(
       area: "Today panel",
       text: "That's everything for today.",
     },
-    "todayPanel.beforeYourNextCall": { kind: "description", area: "Today panel", text: "Before your next call" },
-    "todayPanel.reviewTheirProfileAndNotes": {
+    "todayPanel.reviewFirstNamesProfileAndNotes": {
       kind: "description",
       area: "Today panel",
       text: "Review {firstName}'s profile and notes.",
@@ -127,12 +126,6 @@ export const homeWording = defineWording(
       area: "Home page",
       text: "You may no longer have access, or the request failed. Reload the page, and ask an admin if it keeps happening.",
     },
-    "homePage.nothingNeedsYourAttention": {
-      kind: "description",
-      area: "Home page",
-      text: "Nothing needs your attention",
-    },
-    "homePage.nothingOnTodaysCalendar": { kind: "description", area: "Home page", text: "Nothing on today's calendar" },
     "homePage.positionSharedWithYouBy": {
       kind: "description",
       area: "Home page",

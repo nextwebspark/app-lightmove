@@ -50,7 +50,7 @@ export function ProgressSection({
 
   return (
     <ReportSection
-      question={"Are we going to hit the deadline?"}
+      question="Are we going to hit the deadline?"
       lede={
         <>
           Coverage against the scoped universe, weekly research momentum, and a completion date{" "}

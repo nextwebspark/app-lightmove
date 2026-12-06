@@ -98,10 +98,10 @@ export const signInWording = defineWording(
     "loginPage.yourAccountWasDeleted": { kind: "description", area: "Login page", text: "Your account was deleted." },
     "oAuthCallbackPage.youCanCloseThisWindow": {
       kind: "description",
-      area: "O auth callback page",
+      area: "OAuth callback page",
       text: "You can close this window.",
     },
-    "oAuthCallbackPage.signingYouIn": { kind: "description", area: "O auth callback page", text: "Signing you in…" },
+    "oAuthCallbackPage.signingYouIn": { kind: "description", area: "OAuth callback page", text: "Signing you in…" },
     "providerTermsPage.createYourAccountWith": {
       kind: "description",
       area: "Provider terms page",

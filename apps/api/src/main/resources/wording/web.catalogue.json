@@ -4747,20 +4747,6 @@
       "text": "No positions shared with you yet"
     },
     {
-      "key": "home.homePage.nothingNeedsYourAttention",
-      "page": "Home",
-      "area": "Home page",
-      "kind": "description",
-      "text": "Nothing needs your attention"
-    },
-    {
-      "key": "home.homePage.nothingOnTodaysCalendar",
-      "page": "Home",
-      "area": "Home page",
-      "kind": "description",
-      "text": "Nothing on today's calendar"
-    },
-    {
       "key": "home.homePage.onceAPositionIsOpen",
       "page": "Home",
       "area": "Home page",
@@ -4964,13 +4950,6 @@
       "text": "A clear day"
     },
     {
-      "key": "home.todayPanel.beforeYourNextCall",
-      "page": "Home",
-      "area": "Today panel",
-      "kind": "description",
-      "text": "Before your next call"
-    },
-    {
       "key": "home.todayPanel.connectYourMailboxAndTodays",
       "page": "Home",
       "area": "Today panel",
@@ -5034,7 +5013,7 @@
       "text": "Reload the page. Your calendar and the calls you set are still on each executive."
     },
     {
-      "key": "home.todayPanel.reviewTheirProfileAndNotes",
+      "key": "home.todayPanel.reviewFirstNamesProfileAndNotes",
       "page": "Home",
       "area": "Today panel",
       "kind": "description",
@@ -7976,14 +7955,14 @@
     {
       "key": "signIn.oAuthCallbackPage.signingYouIn",
       "page": "Sign-in",
-      "area": "O auth callback page",
+      "area": "OAuth callback page",
       "kind": "description",
       "text": "Signing you in…"
     },
     {
       "key": "signIn.oAuthCallbackPage.youCanCloseThisWindow",
       "page": "Sign-in",
-      "area": "O auth callback page",
+      "area": "OAuth callback page",
       "kind": "description",
       "text": "You can close this window."
     },

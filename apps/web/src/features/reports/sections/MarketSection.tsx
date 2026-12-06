@@ -55,7 +55,7 @@ export function MarketSection({
 
   return (
     <ReportSection
-      question={"Where does the universe actually sit?"}
+      question="Where does the universe actually sit?"
       lede={
         stats.deepest ? (
           <>

@@ -187,13 +187,9 @@ function StaffHome({ projects, header }: { projects: Project[]; header: HeaderFn
     needsPending || needsRefused
       ? null
       : lines.length === 0
-        ? homeWording.text("homePage.nothingNeedsYourAttention")
+        ? "Nothing needs your attention"
         : `${plural(lines.length, "action needs", "actions need")} attention`,
-    todayPending || todayRefused
-      ? null
-      : events.length === 0
-        ? homeWording.text("homePage.nothingOnTodaysCalendar")
-        : `${plural(events.length, "event", "events")} today`,
+    todayPending || todayRefused ? null : events.length === 0 ? "Nothing on today's calendar" : `${plural(events.length, "event", "events")} today`,
     active.length === 0 ? "No positions yet" : plural(active.length, "active position", "active positions"),
   ]
     .filter(Boolean)

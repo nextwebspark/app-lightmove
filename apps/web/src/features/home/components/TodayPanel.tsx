@@ -156,11 +156,11 @@ function BeforeNextCall({ event }: { event: TodayEvent }) {
     <div className="mt-auto rounded-u-chip border border-u-border bg-u-raised px-4 py-3">
       <div className="flex items-center gap-2 text-body font-medium">
         <Icon d={ICONS.fileText} size={14} className="text-u-text2" />
-        {homeWording.text("todayPanel.beforeYourNextCall")}
+        Before your next call
       </div>
       <p className="mt-1 text-note text-u-text3">
         {firstName != null
-          ? homeWording.text("todayPanel.reviewTheirProfileAndNotes", { firstName })
+          ? homeWording.text("todayPanel.reviewFirstNamesProfileAndNotes", { firstName })
           : homeWording.text("todayPanel.reviewThemProfileAndNotes")}
       </p>
       <Link

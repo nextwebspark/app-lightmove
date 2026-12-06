@@ -45,7 +45,7 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
 
   return (
     <ReportSection
-      question={"What does the mapped talent pool actually look like?"}
+      question="What does the mapped talent pool actually look like?"
       findingLabel="At these settings"
       finding={
         <>
