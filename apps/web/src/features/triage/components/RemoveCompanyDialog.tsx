@@ -28,7 +28,7 @@ export function RemoveCompanyDialog({
     <Modal open onClose={onCancel} title={`Remove ${company.companyName}?`}>
       <p className="text-[13px]/[1.6] text-u-text2">
         {companiesWording.text("removeCompanyDialog.thisRemovesFromThisMandate", {
-          companyName: company.companyName ?? "",
+          companyName: company.companyName,
         })}
       </p>
       {!!executiveCount && (

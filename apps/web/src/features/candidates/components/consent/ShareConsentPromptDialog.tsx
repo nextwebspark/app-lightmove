@@ -60,7 +60,7 @@ export function ShareConsentPromptDialog({
         </p>
         <p>
           {candidatesWording.text("shareConsentPromptDialog.askFirstEmailsThemA", {
-            unitLower: vocabulary.unitLower ?? "",
+            unitLower: vocabulary.unitLower,
           })}
         </p>
       </div>

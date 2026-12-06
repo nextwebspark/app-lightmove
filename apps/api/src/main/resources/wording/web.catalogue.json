@@ -25,8 +25,8 @@
       "key": "candidates.activityDetailDialog.couldntLoadTheDetails",
       "page": "Candidates",
       "area": "Activity detail dialog",
-      "kind": "description",
-      "text": "Couldn't load the details. {reason}"
+      "kind": "error",
+      "text": "Couldn't load the details."
     },
     {
       "key": "candidates.activityDetailDialog.deletedTheHistoryKeepsNo",
@@ -207,8 +207,8 @@
       "key": "candidates.activityTimeline.couldntLoadTheActivity",
       "page": "Candidates",
       "area": "Activity timeline",
-      "kind": "description",
-      "text": "Couldn't load the activity. {reason}"
+      "kind": "error",
+      "text": "Couldn't load the activity."
     },
     {
       "key": "candidates.activityTimeline.endOfTheMatchingActivity",
@@ -662,8 +662,8 @@
       "key": "candidates.candidateProfile.couldntLoadTheBackground",
       "page": "Candidates",
       "area": "Candidate profile",
-      "kind": "description",
-      "text": "Couldn't load the background. {reason}"
+      "kind": "error",
+      "text": "Couldn't load the background."
     },
     {
       "key": "candidates.candidateProfile.detailsSavedToast",
@@ -928,14 +928,14 @@
       "key": "candidates.exitReasonDialog.movingThemOutOfProcess",
       "page": "Candidates",
       "area": "Exit reason dialog",
-      "kind": "description",
+      "kind": "dialog",
       "text": "Moving them out of process at {stageLabel}."
     },
     {
       "key": "candidates.exitReasonDialog.movingThemOutOfProcess2",
       "page": "Candidates",
       "area": "Exit reason dialog",
-      "kind": "description",
+      "kind": "dialog",
       "text": "Moving them out of process."
     },
     {
@@ -1468,7 +1468,7 @@
       "page": "Candidates",
       "area": "Request consent dialog",
       "kind": "toast",
-      "text": "{sent} consent request sent"
+      "text": "1 consent request sent"
     },
     {
       "key": "candidates.requestConsentDialog.theYesAndNoFor",
@@ -1580,7 +1580,7 @@
       "page": "Candidates",
       "area": "Send privacy notice dialog",
       "kind": "toast",
-      "text": "{sent} privacy notice sent"
+      "text": "1 privacy notice sent"
     },
     {
       "key": "candidates.sendPrivacyNoticeDialog.privacyNoticeSentToast",
@@ -1725,7 +1725,7 @@
     {
       "key": "candidates.useBackgroundSuggestion.theAiHasReadTheToast",
       "page": "Candidates",
-      "area": "Use background suggestion",
+      "area": "Background suggestion",
       "kind": "toast",
       "text": "The AI has read the background — what it suggests is marked AI"
     },
@@ -1739,35 +1739,35 @@
     {
       "key": "candidates.useExitReasonChange.nobodyHasSaidWhyYet",
       "page": "Candidates",
-      "area": "Use exit reason change",
+      "area": "Exit reason change",
       "kind": "description",
       "text": "Nobody has said why yet"
     },
     {
       "key": "candidates.useExitReasonChange.reasonSavedToast",
       "page": "Candidates",
-      "area": "Use exit reason change",
+      "area": "Exit reason change",
       "kind": "toast",
       "text": "Reason saved: {label}"
     },
     {
       "key": "candidates.useNoteCardActions.noteDeletedToast",
       "page": "Candidates",
-      "area": "Use note card actions",
+      "area": "Note card actions",
       "kind": "toast",
       "text": "Note deleted"
     },
     {
       "key": "candidates.useNoteCardActions.noteRestoredToast",
       "page": "Candidates",
-      "area": "Use note card actions",
+      "area": "Note card actions",
       "kind": "toast",
       "text": "Note restored"
     },
     {
       "key": "candidates.usePersonDocuments.documentDeletedTheTimelineKeepsToast",
       "page": "Candidates",
-      "area": "Use person documents",
+      "area": "Person documents",
       "kind": "toast",
       "text": "Document deleted — the timeline keeps a line, without its name"
     },
@@ -2108,13 +2108,6 @@
       "text": "Add to sequence from Table or Pipeline"
     },
     {
-      "key": "companies.triageStagePage.andExecutivesMovedToToast",
-      "page": "Companies",
-      "area": "Stage page",
-      "kind": "toast",
-      "text": "{companyName} and {executives} moved to {stage}"
-    },
-    {
       "key": "companies.triageStagePage.andRemovedFromThisMandateToast",
       "page": "Companies",
       "area": "Stage page",
@@ -2122,11 +2115,46 @@
       "text": "{companyName} and {executives} removed from this mandate"
     },
     {
-      "key": "companies.triageStagePage.companyMovedToToast",
+      "key": "companies.triageStagePage.companyAndExecutivesMovedToDeclinedToast",
       "page": "Companies",
       "area": "Stage page",
       "kind": "toast",
-      "text": "{companyName} moved to {stage}"
+      "text": "{companyName} and {executives} moved to declined"
+    },
+    {
+      "key": "companies.triageStagePage.companyAndExecutivesMovedToShortlistToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} and {executives} moved to the shortlist"
+    },
+    {
+      "key": "companies.triageStagePage.companyAndExecutivesMovedToUniverseToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} and {executives} moved to the universe"
+    },
+    {
+      "key": "companies.triageStagePage.companyMovedToDeclinedToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} moved to declined"
+    },
+    {
+      "key": "companies.triageStagePage.companyMovedToShortlistToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} moved to the shortlist"
+    },
+    {
+      "key": "companies.triageStagePage.companyMovedToUniverseToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companyName} moved to the universe"
     },
     {
       "key": "companies.triageStagePage.csvOrExcelCompaniesAnd",
@@ -2150,11 +2178,25 @@
       "text": "Every row of this stage"
     },
     {
-      "key": "companies.triageStagePage.executiveMovedToToast",
+      "key": "companies.triageStagePage.executiveMovedToDeclinedToast",
       "page": "Companies",
       "area": "Stage page",
       "kind": "toast",
-      "text": "{fullName} moved to {stage}"
+      "text": "{fullName} moved to declined"
+    },
+    {
+      "key": "companies.triageStagePage.executiveMovedToShortlistToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{fullName} moved to the shortlist"
+    },
+    {
+      "key": "companies.triageStagePage.executiveMovedToUniverseToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{fullName} moved to the universe"
     },
     {
       "key": "companies.triageStagePage.findExecutivesWorksOnAt",

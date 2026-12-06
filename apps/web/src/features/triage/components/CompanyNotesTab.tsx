@@ -95,7 +95,7 @@ export function CompanyNotesTab({
       ) : list.length === 0 ? (
         <p className="text-note text-u-text3">
           {companiesWording.text("companyNotesTab.noNotesYetWhatYour", {
-            contacts: vocabulary.contacts ?? "",
+            contacts: vocabulary.contacts,
           })}
         </p>
       ) : (

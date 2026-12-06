@@ -857,9 +857,7 @@ export function CandidateProfile({
                       className="mt-3 flex flex-col items-start gap-2 rounded-xl border border-u-border bg-u-bg p-4 text-note text-u-text2"
                     >
                       <span>
-                        {candidatesWording.text("candidateProfile.couldntLoadTheBackground", {
-                          reason: messageFor(background.error),
-                        })}
+                        {candidatesWording.text("candidateProfile.couldntLoadTheBackground")} {messageFor(background.error)}
                       </span>
                       <button
                         type="button"

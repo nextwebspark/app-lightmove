@@ -59,12 +59,12 @@ function RemoveCandidateConfirmation({
     <Modal open onClose={onCancel} title={`Remove ${candidate.fullName}?`}>
       <p className="text-[13px]/[1.6] text-u-text2">
         {candidatesWording.text("removeCandidateDialog.thisRemovesThisMandatesResearch", {
-          fullName: candidate.fullName ?? "",
+          fullName: candidate.fullName,
         })}
       </p>
       <p className="mt-2.5 text-[13px]/[1.6] text-u-text3">
         {candidatesWording.text("removeCandidateDialog.ifTheyAreSimplyNot", {
-          outOfScopeLabel: outOfScopeLabel ?? "",
+          outOfScopeLabel: outOfScopeLabel,
         })}
       </p>
       {offersCompany && (

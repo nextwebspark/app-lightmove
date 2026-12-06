@@ -87,9 +87,7 @@ export function ActivityTimeline({
     return (
       <div role="alert" className="flex flex-col items-start gap-2 rounded-xl border border-u-border bg-u-bg p-4 text-note text-u-text2">
         <span>
-          {candidatesWording.text("activityTimeline.couldntLoadTheActivity", {
-            reason: messageFor(history.error),
-          })}
+          {candidatesWording.text("activityTimeline.couldntLoadTheActivity")} {messageFor(history.error)}
         </span>
         <button
           type="button"

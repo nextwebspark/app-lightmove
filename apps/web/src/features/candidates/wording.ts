@@ -89,9 +89,9 @@ export const candidatesWording = defineWording(
       text: "No email address yet",
     },
     "candidateProfile.couldntLoadTheBackground": {
-      kind: "description",
+      kind: "error",
       area: "Candidate profile",
-      text: "Couldn't load the background. {reason}",
+      text: "Couldn't load the background.",
     },
     "candidateProfile.columnsSavedToast": { kind: "toast", area: "Candidate profile", text: "Columns saved" },
     "careerTimeline.noHistoryCapturedYet": {
@@ -110,12 +110,12 @@ export const candidatesWording = defineWording(
       text: "Out of process. Their status stays; only the reason changes.",
     },
     "exitReasonDialog.movingThemOutOfProcess": {
-      kind: "description",
+      kind: "dialog",
       area: "Exit reason dialog",
       text: "Moving them out of process at {stageLabel}.",
     },
     "exitReasonDialog.movingThemOutOfProcess2": {
-      kind: "description",
+      kind: "dialog",
       area: "Exit reason dialog",
       text: "Moving them out of process.",
     },
@@ -350,9 +350,9 @@ export const candidatesWording = defineWording(
       text: "This document, or this version of it, was deleted since.",
     },
     "activityDetailDialog.couldntLoadTheDetails": {
-      kind: "description",
+      kind: "error",
       area: "Activity detail dialog",
-      text: "Couldn't load the details. {reason}",
+      text: "Couldn't load the details.",
     },
     "activityItems.thisNoteWasDeleted": { kind: "description", area: "Activity items", text: "This note was deleted." },
     "activityItems.alreadyInYourCandidatesSo": {
@@ -361,9 +361,9 @@ export const candidatesWording = defineWording(
       text: "Already in your candidates, so added rather than duplicated",
     },
     "activityTimeline.couldntLoadTheActivity": {
-      kind: "description",
+      kind: "error",
       area: "Activity timeline",
-      text: "Couldn't load the activity. {reason}",
+      text: "Couldn't load the activity.",
     },
     "activityTimeline.nothingRecordedOnThisPosition": {
       kind: "description",
@@ -618,7 +618,7 @@ export const candidatesWording = defineWording(
     "requestConsentDialog.oneConsentRequestSentToast": {
       kind: "toast",
       area: "Request consent dialog",
-      text: "{sent} consent request sent",
+      text: "1 consent request sent",
     },
     "requestConsentDialog.consentRequestsSentToast": {
       kind: "toast",
@@ -937,7 +937,7 @@ export const candidatesWording = defineWording(
     "sendPrivacyNoticeDialog.onePrivacyNoticeSentToast": {
       kind: "toast",
       area: "Send privacy notice dialog",
-      text: "{sent} privacy notice sent",
+      text: "1 privacy notice sent",
     },
     "sendPrivacyNoticeDialog.privacyNoticesSentToast": {
       kind: "toast",
@@ -1091,24 +1091,24 @@ export const candidatesWording = defineWording(
     },
     "useBackgroundSuggestion.theAiHasReadTheToast": {
       kind: "toast",
-      area: "Use background suggestion",
+      area: "Background suggestion",
       text: "The AI has read the background — what it suggests is marked AI",
     },
     "useExitReasonChange.reasonSavedToast": {
       kind: "toast",
-      area: "Use exit reason change",
+      area: "Exit reason change",
       text: "Reason saved: {label}",
     },
     "useExitReasonChange.nobodyHasSaidWhyYet": {
       kind: "description",
-      area: "Use exit reason change",
+      area: "Exit reason change",
       text: "Nobody has said why yet",
     },
-    "useNoteCardActions.noteRestoredToast": { kind: "toast", area: "Use note card actions", text: "Note restored" },
-    "useNoteCardActions.noteDeletedToast": { kind: "toast", area: "Use note card actions", text: "Note deleted" },
+    "useNoteCardActions.noteRestoredToast": { kind: "toast", area: "Note card actions", text: "Note restored" },
+    "useNoteCardActions.noteDeletedToast": { kind: "toast", area: "Note card actions", text: "Note deleted" },
     "usePersonDocuments.documentDeletedTheTimelineKeepsToast": {
       kind: "toast",
-      area: "Use person documents",
+      area: "Person documents",
       text: "Document deleted — the timeline keeps a line, without its name",
     },
     "useScorecardEditor.assessmentMarkedReviewedToast": {

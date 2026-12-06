@@ -790,9 +790,7 @@ function ReadFailed({ error, onRetry }: { error: unknown; onRetry: () => void })
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-u-offlimits-tint bg-u-offlimits-tint px-3 py-2.5 text-note text-u-offlimits">
       <span className="flex-1">
-        {candidatesWording.text("activityDetailDialog.couldntLoadTheDetails", {
-          reason: messageFor(error),
-        })}
+        {candidatesWording.text("activityDetailDialog.couldntLoadTheDetails")} {messageFor(error)}
       </span>
       <button type="button" onClick={onRetry} className="font-medium underline-offset-2 hover:underline">
         Try again

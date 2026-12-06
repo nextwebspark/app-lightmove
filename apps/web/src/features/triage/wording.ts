@@ -334,17 +334,6 @@ export const companiesWording = defineWording(
       area: "Stage page",
       text: "This stage is larger than one read can sort, so not every company or executive is listed. Search or filter to narrow it.",
     },
-    "triageStagePage.companyMovedToToast": {
-      kind: "toast",
-      area: "Stage page",
-      text: "{companyName} moved to {stage}",
-    },
-    "triageStagePage.andExecutivesMovedToToast": {
-      kind: "toast",
-      area: "Stage page",
-      text: "{companyName} and {executives} moved to {stage}",
-    },
-    "triageStagePage.executiveMovedToToast": { kind: "toast", area: "Stage page", text: "{fullName} moved to {stage}" },
     "removeCompanyDialog.removingIsNotRememberedDecline": {
       kind: "dialog",
       area: "Remove company dialog",
@@ -354,6 +343,51 @@ export const companiesWording = defineWording(
       kind: "dialog",
       area: "Remove company dialog",
       text: "Removing is not remembered, so a later bulk add from Strategy could bring it back.",
+    },
+    "triageStagePage.companyMovedToUniverseToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companyName} moved to the universe",
+    },
+    "triageStagePage.companyAndExecutivesMovedToUniverseToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companyName} and {executives} moved to the universe",
+    },
+    "triageStagePage.executiveMovedToUniverseToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{fullName} moved to the universe",
+    },
+    "triageStagePage.companyMovedToShortlistToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companyName} moved to the shortlist",
+    },
+    "triageStagePage.companyAndExecutivesMovedToShortlistToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companyName} and {executives} moved to the shortlist",
+    },
+    "triageStagePage.executiveMovedToShortlistToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{fullName} moved to the shortlist",
+    },
+    "triageStagePage.companyMovedToDeclinedToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companyName} moved to declined",
+    },
+    "triageStagePage.companyAndExecutivesMovedToDeclinedToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companyName} and {executives} moved to declined",
+    },
+    "triageStagePage.executiveMovedToDeclinedToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{fullName} moved to declined",
     },
   },
 );

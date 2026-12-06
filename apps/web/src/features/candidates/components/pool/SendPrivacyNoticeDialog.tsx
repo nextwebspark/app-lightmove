@@ -58,7 +58,7 @@ export function SendPrivacyNoticeDialog({
       }
       if (bulk && bulk.skipped.length === 0) {
         toast.success(bulk.sent === 1
-          ? candidatesWording.text("sendPrivacyNoticeDialog.onePrivacyNoticeSentToast", { sent: bulk.sent })
+          ? candidatesWording.text("sendPrivacyNoticeDialog.onePrivacyNoticeSentToast")
           : candidatesWording.text("sendPrivacyNoticeDialog.privacyNoticesSentToast", { sent: bulk.sent }));
         onClose();
         return;

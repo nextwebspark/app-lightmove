@@ -111,12 +111,22 @@ const GEOCODING_POLL_MS = 3_000;
 /** Newest first, matching the server's default, so the first paint is not a re-sort. */
 const DEFAULT_SORT: GridSort<TriageSortField> = { field: "added", direction: "desc" };
 
-/** Where a move sends a company, in words, for the toast that confirms it. */
-const MOVE_LABELS: Record<TriageCompanyStatus, string> = {
-  inUniverse: "the universe",
-  shortlisted: "the shortlist",
-  declined: "declined",
-};
+/** The toast that confirms a move, one whole sentence for each place it can send a company or an executive. */
+const COMPANY_MOVED = {
+  inUniverse: "triageStagePage.companyMovedToUniverseToast",
+  shortlisted: "triageStagePage.companyMovedToShortlistToast",
+  declined: "triageStagePage.companyMovedToDeclinedToast",
+} as const satisfies Record<TriageCompanyStatus, string>;
+const COMPANY_AND_EXECUTIVES_MOVED = {
+  inUniverse: "triageStagePage.companyAndExecutivesMovedToUniverseToast",
+  shortlisted: "triageStagePage.companyAndExecutivesMovedToShortlistToast",
+  declined: "triageStagePage.companyAndExecutivesMovedToDeclinedToast",
+} as const satisfies Record<TriageCompanyStatus, string>;
+const EXECUTIVE_MOVED = {
+  inUniverse: "triageStagePage.executiveMovedToUniverseToast",
+  shortlisted: "triageStagePage.executiveMovedToShortlistToast",
+  declined: "triageStagePage.executiveMovedToDeclinedToast",
+} as const satisfies Record<TriageCompanyStatus, string>;
 
 /**
  * One stage of a mandate's companies as its own page, the stage from the URL so one added to
@@ -711,15 +721,11 @@ function TriageStage() {
       void rowsChanged(project.id);
       const message =
         carried && carried.length > 0
-          ? companiesWording.text("triageStagePage.andExecutivesMovedToToast", {
+          ? companiesWording.text(COMPANY_AND_EXECUTIVES_MOVED[status], {
             companyName: company.companyName,
             executives: executivesOf(carried.length),
-            stage: MOVE_LABELS[status],
           })
-          : companiesWording.text("triageStagePage.companyMovedToToast", {
-            companyName: company.companyName,
-            stage: MOVE_LABELS[status],
-          });
+          : companiesWording.text(COMPANY_MOVED[status], { companyName: company.companyName });
       if (isUndo) {
         toast(message);
         return;
@@ -800,10 +806,7 @@ function TriageStage() {
       candidatesApi.moveCandidateToStage(project.id, candidate.id, status),
     onSuccess: (_result, { candidate, status, isUndo }) => {
       void rowsChanged(project.id);
-      const message = companiesWording.text("triageStagePage.executiveMovedToToast", {
-        fullName: candidate.fullName,
-        stage: MOVE_LABELS[status],
-      });
+      const message = companiesWording.text(EXECUTIVE_MOVED[status], { fullName: candidate.fullName });
       if (isUndo) {
         toast(message);
         return;

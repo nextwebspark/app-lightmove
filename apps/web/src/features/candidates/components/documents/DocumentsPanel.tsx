@@ -298,7 +298,7 @@ export function DocumentsPanel({
             <Icon d={ICONS.uploadCloud} size={26} className="mx-auto text-u-accent" />
             <p className="mt-2 text-[14px] font-semibold text-u-text">
               {candidatesWording.text("documentsPanel.dropToAddToS", {
-                personName: personName ?? "",
+                personName: personName,
               })}
             </p>
             <p className="mt-0.5 font-mono text-[11.5px] text-u-text3">

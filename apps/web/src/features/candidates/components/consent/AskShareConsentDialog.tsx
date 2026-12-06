@@ -89,8 +89,8 @@ export function AskShareConsentDialog({
         <FormError message={error} />
         <p>
           {candidatesWording.text("askShareConsentDialog.getsOneEmailFromUncava", {
-            firstName: firstName ?? "",
-            roleTitle: roleTitle ?? "",
+            firstName: firstName,
+            roleTitle: roleTitle,
           })}
         </p>
         <button
@@ -125,7 +125,7 @@ export function AskShareConsentDialog({
           <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
           <span>
             {candidatesWording.text("askShareConsentDialog.noAnswerChangesNothingAnd", {
-              unitLower: vocabulary.unitLower ?? "",
+              unitLower: vocabulary.unitLower,
             })}
           </span>
         </div>

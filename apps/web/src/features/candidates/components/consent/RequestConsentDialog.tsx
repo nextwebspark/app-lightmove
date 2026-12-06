@@ -160,7 +160,7 @@ export function RequestConsentDialog({
       }
       if (bulk && bulk.skipped.length === 0) {
         toast.success(bulk.sent === 1
-          ? candidatesWording.text("requestConsentDialog.oneConsentRequestSentToast", { sent: bulk.sent })
+          ? candidatesWording.text("requestConsentDialog.oneConsentRequestSentToast")
           : candidatesWording.text("requestConsentDialog.consentRequestsSentToast", { sent: bulk.sent }));
         onClose();
         return;
