@@ -13158,7 +13158,7 @@
       "page": "Tasks",
       "area": "Next action modal",
       "kind": "toast",
-      "text": "Next action set · due {instantDateTime}"
+      "text": "Next action set · due {due}"
     },
     {
       "key": "tasks.nextActionModal.noPresetMatchesYourText",

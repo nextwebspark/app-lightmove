@@ -237,7 +237,7 @@ function NextActionForm({
       }));
       else if (editing) succeed(tasksWording.text("nextActionModal.nextActionSavedToast"));
       else succeed(tasksWording.text("nextActionModal.nextActionSetDueToast", {
-        instantDateTime: formatInstantDateTime(dueAt),
+        due: formatInstantDateTime(dueAt),
       }));
     },
     onError: fail,
