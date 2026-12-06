@@ -1,5 +1,8 @@
 package app.lightmove.api.notification.service;
 
+import static app.lightmove.api.core.email.constant.EmailWording.DAILY_DIGEST_GONE_QUIET_BODY;
+import static app.lightmove.api.core.email.constant.EmailWording.DAILY_DIGEST_NOTE;
+
 import app.lightmove.api.common.time.service.DateTimeFormats;
 import app.lightmove.api.core.email.constant.EmailCardStyle;
 import app.lightmove.api.core.email.constant.EmailTone;
@@ -9,11 +12,11 @@ import app.lightmove.api.core.email.render.EmailCard;
 import app.lightmove.api.core.email.render.EmailChip;
 import app.lightmove.api.core.email.render.EmailChips;
 import app.lightmove.api.core.email.render.EmailContent;
-import app.lightmove.api.core.email.render.EmailNote;
 import app.lightmove.api.core.email.render.EmailParagraph;
 import app.lightmove.api.core.email.render.EmailPhrase;
 import app.lightmove.api.core.email.render.EmailRow;
 import app.lightmove.api.core.email.render.EmailSectionTitle;
+import app.lightmove.api.core.email.service.EmailWords;
 import app.lightmove.api.notification.model.DigestBuckets;
 import app.lightmove.api.notification.model.DigestMention;
 import app.lightmove.api.task.model.DueDigestLine;
@@ -48,6 +51,7 @@ public class TaskDigestComposer {
     private static final int PICKS = 3;
 
     private final NotificationLinks links;
+    private final EmailWords words;
 
     /** {@code mentions} are the ones to name, newest first; {@code unreadMentions} counts them all. */
     public EmailContent compose(DigestBuckets buckets, DateTimeFormats formats, List<DigestMention> mentions,
@@ -113,8 +117,7 @@ public class TaskDigestComposer {
             if (!stale.isEmpty()) {
                 blocks.add(new EmailSectionTitle("Gone quiet · " + DigestBuckets.STALE_AFTER_DAYS + "+ days",
                         EmailTone.NEUTRAL, null));
-                blocks.add(EmailParagraph.of("Still relevant? Close it or give it a new date in Uncava and it "
-                        + "leaves this email."));
+                blocks.add(words.paragraph(DAILY_DIGEST_GONE_QUIET_BODY));
                 blocks.add(new EmailCard(EmailCardStyle.QUIET, null, null, null, stale.stream().limit(STALE_ROWS)
                         .map(line -> EmailRow.of(nameOf(line), line.title() + " · " + positionOf(line)
                                         + " · was due " + formats.date(line.dueAt()), linkOf(line))
@@ -126,8 +129,7 @@ public class TaskDigestComposer {
                 blocks.add(new EmailCard(EmailCardStyle.PLAIN, null, null, null, comingUpRows(), null));
             }
             blocks.add(new EmailAction("Open my tasks", links.myTasks()));
-            blocks.add(EmailNote.of("A digest goes each weekday morning there is something on your list. Change it "
-                    + "or turn it off in Settings → Notifications."));
+            blocks.add(words.note(DAILY_DIGEST_NOTE));
             return new EmailContent(headlineOf(late.size(), dueToday.size(), unreadMentions), blocks);
         }
 

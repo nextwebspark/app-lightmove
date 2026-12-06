@@ -3,8 +3,11 @@ package app.lightmove.api.core.email.service;
 import static app.lightmove.api.core.email.render.EmailPhrase.plain;
 import static app.lightmove.api.core.email.render.EmailPhrase.strong;
 
+import static app.lightmove.api.core.email.constant.EmailWording.*;
+
 import app.lightmove.api.common.constant.AiDisclosure;
 import app.lightmove.api.core.config.LightMoveProperties;
+import app.lightmove.api.core.email.constant.EmailWording;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
 import app.lightmove.api.core.email.render.EmailAction;
@@ -12,12 +15,14 @@ import app.lightmove.api.core.email.render.EmailBlock;
 import app.lightmove.api.core.email.render.EmailContent;
 import app.lightmove.api.core.email.render.EmailNote;
 import app.lightmove.api.core.email.render.EmailParagraph;
+import app.lightmove.api.core.email.render.EmailPhrase;
 import app.lightmove.api.core.email.render.EmailRenderer;
 import app.lightmove.api.core.email.render.IndefiniteArticle;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
@@ -30,55 +35,46 @@ public class EmailTemplates {
 
     private final EmailRenderer renderer;
     private final Duration invitationTtl;
+    private final EmailWords words;
 
-    public EmailTemplates(LightMoveProperties properties) {
+    public EmailTemplates(LightMoveProperties properties, EmailWords words) {
         this.renderer = new EmailRenderer(properties.web().baseUrl(), properties.legal().candidateNoticeUrl());
         this.invitationTtl = properties.auth().invitationTtl();
+        this.words = words;
     }
 
     public EmailMessage buildVerificationEmail(String recipient, String recipientName, String verifyLink) {
-        return renderer.render(recipient, "Confirm your Uncava email", EmailContent.of(
-                "Confirm your email",
-                EmailParagraph.of("Hi %s — confirm this address to carry on setting up your Uncava "
-                                + "account. You will be signed in and taken straight to the next step.",
-                        plain(firstName(recipientName))),
+        return renderer.render(recipient, words.text(VERIFICATION_SUBJECT), EmailContent.of(
+                words.text(VERIFICATION_HEADING),
+                words.paragraph(VERIFICATION_BODY, Map.of("firstName", plain(firstName(recipientName)))),
                 new EmailAction("Confirm email", verifyLink),
-                EmailNote.of("This link expires in 24 hours. If you didn't create a Uncava account, "
-                        + "ignore this email — no account will be activated.")));
+                words.note(VERIFICATION_NOTE)));
     }
 
     public EmailMessage buildPasswordResetEmail(String recipient, String recipientName, String resetLink) {
-        return renderer.render(recipient, "Reset your Uncava password", EmailContent.of(
-                "Reset your password",
-                EmailParagraph.of("Hi %s — we received a request to reset your Uncava password.",
-                        plain(firstName(recipientName))),
+        return renderer.render(recipient, words.text(PASSWORD_RESET_SUBJECT), EmailContent.of(
+                words.text(PASSWORD_RESET_HEADING),
+                words.paragraph(PASSWORD_RESET_BODY, Map.of("firstName", plain(firstName(recipientName)))),
                 new EmailAction("Reset password", resetLink),
-                EmailNote.of("This link expires in 30 minutes and can be used once. If you didn't "
-                        + "request this, ignore this email — your password is unchanged.")));
+                words.note(PASSWORD_RESET_NOTE)));
     }
 
     /** The only place a lockout is explained: login deliberately will not. No link, no token. */
     public EmailMessage buildAccountLockedEmail(String recipient, String recipientName, String lockedUntil) {
-        return renderer.render(recipient, "Your Uncava account is temporarily locked", EmailContent.of(
-                "Your account is temporarily locked",
-                EmailParagraph.of("Hi %s — too many sign-in attempts failed, so we locked your Uncava "
-                                + "account until %s. Signing in before then will be refused even with "
-                                + "the right password.",
-                        plain(firstName(recipientName)), strong(lockedUntil)),
-                EmailNote.of("Resetting your password lifts the lock immediately. If none of these "
-                        + "attempts were yours, reset it anyway — somebody knows your address and is "
-                        + "guessing.")));
+        return renderer.render(recipient, words.text(ACCOUNT_LOCKED_SUBJECT), EmailContent.of(
+                words.text(ACCOUNT_LOCKED_HEADING),
+                words.paragraph(ACCOUNT_LOCKED_BODY, Map.of(
+                        "firstName", plain(firstName(recipientName)), "lockedUntil", strong(lockedUntil))),
+                words.note(ACCOUNT_LOCKED_NOTE)));
     }
 
     /** To the mailbox, the one channel an attacker who changed the password does not control. */
     public EmailMessage buildPasswordChangedEmail(String recipient, String recipientName, String resetLink) {
-        return renderer.render(recipient, "Your Uncava password was changed", EmailContent.of(
-                "Your password was changed",
-                EmailParagraph.of("Hi %s — your Uncava password was just changed, and every other "
-                        + "signed-in device was signed out.", plain(firstName(recipientName))),
+        return renderer.render(recipient, words.text(PASSWORD_CHANGED_SUBJECT), EmailContent.of(
+                words.text(PASSWORD_CHANGED_HEADING),
+                words.paragraph(PASSWORD_CHANGED_BODY, Map.of("firstName", plain(firstName(recipientName)))),
                 new EmailAction("Reset your password", resetLink),
-                EmailNote.of("If this was you, nothing more to do. If it was not, reset your password "
-                        + "now and tell your workspace admin.")));
+                words.note(PASSWORD_CHANGED_NOTE)));
     }
 
     /**
@@ -86,76 +82,66 @@ public class EmailTemplates {
      * had, since the row keeps none afterwards. No link — there is nothing left to sign in to.
      */
     public EmailMessage buildAccountDeletedEmail(String recipient, String recipientName) {
-        return renderer.render(recipient, "Your Uncava account was deleted", EmailContent.of(
-                "Your account was deleted",
-                EmailParagraph.of("Hi %s — your Uncava account was deleted. You left every workspace you were in, "
-                        + "and your sign-in, sessions, API keys and connected AI apps are gone.",
-                        plain(firstName(recipientName))),
-                EmailNote.of("What you added inside a workspace stays with that workspace. If you didn't delete "
-                        + "your account, tell your workspace admin.")));
+        return renderer.render(recipient, words.text(ACCOUNT_DELETED_SUBJECT), EmailContent.of(
+                words.text(ACCOUNT_DELETED_HEADING),
+                words.paragraph(ACCOUNT_DELETED_BODY, Map.of("firstName", plain(firstName(recipientName)))),
+                words.note(ACCOUNT_DELETED_NOTE)));
     }
 
     /** To the mailbox, as a password change is: a stolen session that turned it on would lock the owner out. */
     public EmailMessage buildTwoFactorEnabledEmail(String recipient, String recipientName, String securityLink) {
-        return renderer.render(recipient, "Two-factor authentication is on for your Uncava account", EmailContent.of(
-                "Two-factor authentication is on",
-                EmailParagraph.of("Hi %s — signing in to Uncava now asks for a code from your authenticator "
-                        + "app, and every other signed-in device was signed out.", plain(firstName(recipientName))),
+        return renderer.render(recipient, words.text(TWO_FACTOR_ON_SUBJECT), EmailContent.of(
+                words.text(TWO_FACTOR_ON_HEADING),
+                words.paragraph(TWO_FACTOR_ON_BODY, Map.of("firstName", plain(firstName(recipientName)))),
                 new EmailAction("Review your security settings", securityLink),
-                EmailNote.of("If this was you, keep your recovery codes somewhere safe. If it was not, reset "
-                        + "your password now and tell your workspace admin.")));
+                words.note(TWO_FACTOR_ON_NOTE)));
     }
 
     public EmailMessage buildTwoFactorDisabledEmail(String recipient, String recipientName, String resetLink) {
-        return renderer.render(recipient, "Two-factor authentication is off for your Uncava account", EmailContent.of(
-                "Two-factor authentication is off",
-                EmailParagraph.of("Hi %s — signing in to Uncava no longer asks for a code, and every other "
-                        + "signed-in device was signed out.", plain(firstName(recipientName))),
+        return renderer.render(recipient, words.text(TWO_FACTOR_OFF_SUBJECT), EmailContent.of(
+                words.text(TWO_FACTOR_OFF_HEADING),
+                words.paragraph(TWO_FACTOR_OFF_BODY, Map.of("firstName", plain(firstName(recipientName)))),
                 new EmailAction("Reset your password", resetLink),
-                EmailNote.of("If this was you, nothing more to do. If it was not, reset your password now "
-                        + "and tell your workspace admin.")));
+                words.note(TWO_FACTOR_OFF_NOTE)));
     }
 
     public EmailMessage buildInvitationEmail(String recipient, String inviterName, String workspaceName,
                                              String role, String acceptLink) {
-        return renderer.render(recipient,
-                "%s invited you to %s on Uncava".formatted(inviterName, workspaceName),
+        Map<String, String> who = Map.of("inviterName", inviterName, "workspaceName", workspaceName);
+        String roleName = role.toLowerCase();
+        return renderer.render(recipient, words.text(INVITATION_SUBJECT, who),
                 EmailContent.of(
-                        "%s invited you to %s".formatted(inviterName, workspaceName),
-                        EmailParagraph.of("You've been invited to join the %s workspace on Uncava as %s.",
-                                strong(workspaceName), plain(withArticle(role.toLowerCase()))),
+                        words.text(INVITATION_HEADING, who),
+                        words.paragraph(startsWithVowel(roleName) ? INVITATION_BODY_AN : INVITATION_BODY_A, Map.of(
+                                "workspaceName", strong(workspaceName), "role", plain(roleName))),
                         new EmailAction("Accept invitation", acceptLink),
-                        EmailNote.of("This invitation expires in %s.".formatted(invitationLifetime()))));
+                        words.note(INVITATION_NOTE, Map.of("lifetime", plain(invitationLifetime())))));
     }
 
     /** Framed around the client they represent: a read-only guest, not staff. */
     public EmailMessage buildClientInvitationEmail(String recipient, String inviterName, String workspaceName,
                                                    String clientName, String acceptLink) {
-        return renderer.render(recipient,
-                "%s invited you to the %s portal on Uncava".formatted(inviterName, clientName),
+        Map<String, String> who = Map.of("inviterName", inviterName, "clientName", clientName);
+        return renderer.render(recipient, words.text(CLIENT_INVITATION_SUBJECT, who),
                 EmailContent.of(
-                        "%s invited you to the %s portal".formatted(inviterName, clientName),
-                        EmailParagraph.of("%s works with %s on Uncava and has invited you to follow the "
-                                        + "searches they are running for you. Set a password to open "
-                                        + "your portal.",
-                                plain(workspaceName), strong(clientName)),
+                        words.text(CLIENT_INVITATION_HEADING, who),
+                        words.paragraph(CLIENT_INVITATION_BODY, Map.of(
+                                "workspaceName", plain(workspaceName), "clientName", strong(clientName))),
                         new EmailAction("Open your portal", acceptLink),
-                        EmailNote.of("This invitation expires in %s.".formatted(invitationLifetime()))));
+                        words.note(CLIENT_INVITATION_NOTE, Map.of("lifetime", plain(invitationLifetime())))));
     }
 
     /** A notice to an existing member; an external contact gets {@link #buildInvitationEmail} instead. */
     public EmailMessage buildRepresentativeAddedEmail(String recipient, String recipientName,
                                                       String adderName, String workspaceName,
                                                       String clientName) {
-        return renderer.render(recipient, "You now represent %s on Uncava".formatted(clientName),
+        Map<String, String> client = Map.of("clientName", clientName);
+        return renderer.render(recipient, words.text(REPRESENTATIVE_ADDED_SUBJECT, client),
                 EmailContent.of(
-                        "You now represent %s".formatted(clientName),
-                        EmailParagraph.of("Hi %s — %s added you as a representative for %s in the %s "
-                                        + "workspace on Uncava. You'll see the mandates you're given "
-                                        + "access to next time you sign in. Nothing to do — your "
-                                        + "existing login already works.",
-                                plain(firstName(recipientName)), plain(adderName), strong(clientName),
-                                plain(workspaceName))));
+                        words.text(REPRESENTATIVE_ADDED_HEADING, client),
+                        words.paragraph(REPRESENTATIVE_ADDED_BODY, Map.of(
+                                "firstName", plain(firstName(recipientName)), "adderName", plain(adderName),
+                                "clientName", strong(clientName), "workspaceName", plain(workspaceName)))));
     }
 
     /** Active representatives only: accepting an invitation already seats an INVITED one on every parked mandate. */
@@ -163,41 +149,43 @@ public class EmailTemplates {
                                                     String adderName, String clientName,
                                                     String positionTitle) {
         return renderer.render(recipient,
-                "The %s search was shared with you on Uncava".formatted(positionTitle),
+                words.text(SEARCH_SHARED_SUBJECT, Map.of("positionTitle", positionTitle)),
                 EmailContent.of(
-                        "A search was shared with you",
-                        EmailParagraph.of("Hi %s — %s gave you access to the %s search for %s on Uncava. "
-                                        + "You'll find it in your portal next time you sign in. Nothing "
-                                        + "to do — your existing login already works.",
-                                plain(firstName(recipientName)), plain(adderName), strong(positionTitle),
-                                strong(clientName))));
+                        words.text(SEARCH_SHARED_HEADING),
+                        words.paragraph(SEARCH_SHARED_BODY, Map.of(
+                                "firstName", plain(firstName(recipientName)), "adderName", plain(adderName),
+                                "positionTitle", strong(positionTitle), "clientName", strong(clientName)))));
     }
 
     public EmailMessage buildAddedToProjectEmail(String recipient, String recipientName, String adderName,
                                                  String positionTitle, String clientName, String role,
                                                  String projectLink) {
+        String roleName = role.toLowerCase();
         return renderer.render(recipient,
-                "You were added to the %s search on Uncava".formatted(positionTitle),
+                words.text(ADDED_TO_SEARCH_SUBJECT, Map.of("positionTitle", positionTitle)),
                 EmailContent.of(
-                        "You were added to a search",
-                        EmailParagraph.of("Hi %s — %s added you to the %s search for %s as %s.",
-                                plain(firstName(recipientName)), plain(adderName), strong(positionTitle),
-                                strong(clientName), plain(withArticle(role.toLowerCase()))),
+                        words.text(ADDED_TO_SEARCH_HEADING),
+                        words.paragraph(startsWithVowel(roleName) ? ADDED_TO_SEARCH_BODY_AN : ADDED_TO_SEARCH_BODY_A,
+                                Map.of("firstName", plain(firstName(recipientName)), "adderName", plain(adderName),
+                                        "positionTitle", strong(positionTitle), "clientName", strong(clientName),
+                                        "role", plain(roleName))),
                         new EmailAction("Open the search", projectLink),
-                        EmailNote.of("You'll also find it under your projects next time you sign in.")));
+                        words.note(ADDED_TO_SEARCH_NOTE)));
     }
 
     public EmailMessage buildProjectRoleChangedEmail(String recipient, String recipientName, String actorName,
                                                      String positionTitle, String clientName, String role,
                                                      String projectLink) {
+        String roleName = role.toLowerCase();
         return renderer.render(recipient,
-                "Your role on the %s search changed".formatted(positionTitle),
+                words.text(SEARCH_ROLE_CHANGED_SUBJECT, Map.of("positionTitle", positionTitle)),
                 EmailContent.of(
-                        "Your role on a search changed",
-                        EmailParagraph.of("Hi %s — %s changed your role on the %s search for %s. "
-                                        + "You are now %s %s on it.",
-                                plain(firstName(recipientName)), plain(actorName), strong(positionTitle),
-                                strong(clientName), plain(articleFor(role)), strong(role.toLowerCase())),
+                        words.text(SEARCH_ROLE_CHANGED_HEADING),
+                        words.paragraph(
+                                startsWithVowel(roleName) ? SEARCH_ROLE_CHANGED_BODY_AN : SEARCH_ROLE_CHANGED_BODY_A,
+                                Map.of("firstName", plain(firstName(recipientName)), "actorName", plain(actorName),
+                                        "positionTitle", strong(positionTitle), "clientName", strong(clientName),
+                                        "role", strong(roleName))),
                         new EmailAction("Open the search", projectLink)));
     }
 
@@ -206,32 +194,23 @@ public class EmailTemplates {
                                                           String providerName, String expiresOn, long daysLeft,
                                                           String settingsLink) {
         boolean expired = daysLeft < 0;
-        String subject = expired
-                ? "Your %s app's client secret has expired".formatted(providerName)
-                : daysLeft == 0
-                        ? "Your %s app's client secret expires today".formatted(providerName)
-                        : "Your %s app's client secret expires on %s".formatted(providerName, expiresOn);
-        EmailParagraph lead = expired
-                ? EmailParagraph.of("Hi %s — the client secret of %s's own %s app expired on %s. Mail, calendars "
-                                + "and links that go through it stop working until a new secret is saved.",
-                        plain(firstName(recipientName)), strong(workspaceName), plain(providerName), strong(expiresOn))
-                : daysLeft == 0
-                ? EmailParagraph.of("Hi %s — the client secret of %s's own %s app expires today, %s. When it "
-                                + "does, mail, calendars and links that go through it stop working until a new "
-                                + "secret is saved.",
-                        plain(firstName(recipientName)), strong(workspaceName), plain(providerName), strong(expiresOn))
-                : EmailParagraph.of("Hi %s — the client secret of %s's own %s app expires on %s, in %s %s. "
-                                + "When it does, mail, calendars and links that go through it stop working until "
-                                + "a new secret is saved.",
-                        plain(firstName(recipientName)), strong(workspaceName), plain(providerName), strong(expiresOn),
-                        plain(String.valueOf(daysLeft)), plain(daysLeft == 1 ? "day" : "days"));
-        return renderer.render(recipient, subject, EmailContent.of(
-                expired ? "A client secret has expired" : daysLeft == 0 ? "A client secret expires today"
-                        : "A client secret expires soon",
-                lead,
-                new EmailAction("Open Integrations", settingsLink),
-                EmailNote.of("Create a new secret in the provider's console, then paste it and its new expiry "
-                        + "date into Settings → Integrations. You get this because you manage the workspace.")));
+        boolean today = daysLeft == 0;
+        Map<String, String> secret = Map.of("providerName", providerName, "expiresOn", expiresOn);
+        Map<String, EmailPhrase> lead = Map.of("firstName", plain(firstName(recipientName)),
+                "workspaceName", strong(workspaceName), "providerName", plain(providerName),
+                "expiresOn", strong(expiresOn), "daysLeft", plain(String.valueOf(daysLeft)));
+        EmailWording body = expired ? SECRET_EXPIRED_BODY
+                : today ? SECRET_EXPIRES_TODAY_BODY
+                : daysLeft == 1 ? SECRET_EXPIRES_IN_A_DAY_BODY : SECRET_EXPIRES_IN_DAYS_BODY;
+        return renderer.render(recipient,
+                words.text(expired ? SECRET_EXPIRED_SUBJECT : today ? SECRET_EXPIRES_TODAY_SUBJECT
+                        : SECRET_EXPIRES_SOON_SUBJECT, secret),
+                EmailContent.of(
+                        words.text(expired ? SECRET_EXPIRED_HEADING : today ? SECRET_EXPIRES_TODAY_HEADING
+                                : SECRET_EXPIRES_SOON_HEADING),
+                        words.paragraph(body, lead),
+                        new EmailAction("Open Integrations", settingsLink),
+                        words.note(SECRET_EXPIRY_NOTE)));
     }
 
     /**
@@ -262,93 +241,86 @@ public class EmailTemplates {
                                                     EmailAction moreCredits) {
         boolean urgent = usedPercent >= 90;
         return renderer.render(recipient,
-                "%d%% of this month's contact credits used".formatted(usedPercent), EmailContent.of(
-                        urgent ? "Contact credits are nearly gone" : "Contact credits are running low",
-                        EmailParagraph.of("Hi %s — %s has used %s of this month's contact credits: %s left until "
-                                        + "they reset on %s.%s",
-                                plain(firstName(recipientName)), strong(workspaceName),
-                                strong(usedPercent + "%"), strong(creditsLeftOf(creditsLeft)), strong(resetsOn),
-                                plain(urgent ? " Once they are gone, Find email and Find phone stop until then." : "")),
+                words.text(CREDITS_LOW_SUBJECT, Map.of("usedPercent", usedPercent + "%")), EmailContent.of(
+                        words.text(urgent ? CREDITS_NEARLY_GONE_HEADING : CREDITS_RUNNING_LOW_HEADING),
+                        words.paragraph(urgent ? CREDITS_NEARLY_GONE_BODY : CREDITS_RUNNING_LOW_BODY, Map.of(
+                                "firstName", plain(firstName(recipientName)), "workspaceName", strong(workspaceName),
+                                "usedPercent", strong(usedPercent + "%"),
+                                "creditsLeft", strong(creditsLeftOf(creditsLeft)), "resetsOn", strong(resetsOn))),
                         moreCredits,
-                        EmailNote.of("You get this because you manage billing for the workspace.")));
+                        words.note(CREDITS_LOW_NOTE)));
     }
 
     public EmailMessage buildContactCreditsUsedUpEmail(String recipient, String recipientName, String workspaceName,
                                                        String resetsOn, EmailAction moreCredits) {
-        return renderer.render(recipient, "Contact credits used up", EmailContent.of(
-                "Contact credits used up",
-                EmailParagraph.of("Hi %s — %s has no contact credits left, so Find email and Find phone are "
-                                + "paused until the credits reset on %s, or until more are added.",
-                        plain(firstName(recipientName)), strong(workspaceName), strong(resetsOn)),
+        return renderer.render(recipient, words.text(CREDITS_USED_UP_SUBJECT), EmailContent.of(
+                words.text(CREDITS_USED_UP_HEADING),
+                words.paragraph(CREDITS_USED_UP_BODY, Map.of("firstName", plain(firstName(recipientName)),
+                        "workspaceName", strong(workspaceName), "resetsOn", strong(resetsOn))),
                 moreCredits,
-                EmailNote.of("You get this because you manage billing for the workspace.")));
+                words.note(CREDITS_USED_UP_NOTE)));
     }
 
     /** Once per failed invoice: Stripe retries the card on its own, and each attempt is another event. */
     public EmailMessage buildPaymentFailedEmail(String recipient, String recipientName, String workspaceName,
                                                 long graceDays, String billingLink) {
-        return renderer.render(recipient, "Your Uncava payment failed", EmailContent.of(
-                "A payment failed",
-                EmailParagraph.of("Hi %s — the latest payment for %s's Uncava subscription did not go through. "
-                                + "Update the card from Settings → Billing and the invoice is retried.",
-                        plain(firstName(recipientName)), strong(workspaceName)),
-                EmailParagraph.of("If it is still unpaid after %s %s, no new month of contact credits is granted "
-                                + "until it is.",
-                        plain(String.valueOf(graceDays)), plain(graceDays == 1 ? "day" : "days")),
+        return renderer.render(recipient, words.text(PAYMENT_FAILED_SUBJECT), EmailContent.of(
+                words.text(PAYMENT_FAILED_HEADING),
+                words.paragraph(PAYMENT_FAILED_BODY, Map.of(
+                        "firstName", plain(firstName(recipientName)), "workspaceName", strong(workspaceName))),
+                words.paragraph(graceDays == 1 ? PAYMENT_FAILED_GRACE_DAY : PAYMENT_FAILED_GRACE_DAYS,
+                        Map.of("graceDays", plain(String.valueOf(graceDays)))),
                 new EmailAction("Open billing", billingLink),
-                EmailNote.of("You get this because you manage billing for the workspace.")));
+                words.note(PAYMENT_FAILED_NOTE)));
     }
 
     /** Once per pack bought, a week before what is left of it lapses. */
     public EmailMessage buildPurchasedCreditsExpiringEmail(String recipient, String recipientName,
                                                            String workspaceName, long credits, String expiresOn,
                                                            String billingLink) {
-        return renderer.render(recipient, "Bought contact credits expire on %s".formatted(expiresOn),
+        return renderer.render(recipient,
+                words.text(BOUGHT_CREDITS_EXPIRING_SUBJECT, Map.of("expiresOn", expiresOn)),
                 EmailContent.of(
-                        "Bought credits expire soon",
-                        EmailParagraph.of("Hi %s — %s of the contact credits %s bought expire on %s. Bought credits "
-                                        + "are spent after the month's plan credits, so they lapse unless lookups "
-                                        + "run past the plan's before then.",
-                                plain(firstName(recipientName)), strong(creditsLeftOf(credits)),
-                                strong(workspaceName), strong(expiresOn)),
+                        words.text(BOUGHT_CREDITS_EXPIRING_HEADING),
+                        words.paragraph(BOUGHT_CREDITS_EXPIRING_BODY, Map.of(
+                                "firstName", plain(firstName(recipientName)), "credits", strong(creditsLeftOf(credits)),
+                                "workspaceName", strong(workspaceName), "expiresOn", strong(expiresOn))),
                         new EmailAction("Open billing", billingLink),
-                        EmailNote.of("You get this because you manage billing for the workspace.")));
+                        words.note(BOUGHT_CREDITS_EXPIRING_NOTE)));
     }
 
     /** Once per trial, a few days before it ends. */
     public EmailMessage buildTrialEndingEmail(String recipient, String recipientName, String workspaceName,
                                               String endsOn, String billingLink) {
-        return renderer.render(recipient, "Your Uncava trial ends on %s".formatted(endsOn), EmailContent.of(
-                "Your trial ends soon",
-                EmailParagraph.of("Hi %s — %s's Uncava trial ends on %s. Choose a plan before then and your team "
-                                + "keeps finding contacts, searching and using AI without a break.",
-                        plain(firstName(recipientName)), strong(workspaceName), strong(endsOn)),
-                new EmailAction("Choose a plan", billingLink),
-                EmailNote.of("You get this because you manage billing for the workspace.")));
+        return renderer.render(recipient, words.text(TRIAL_ENDING_SUBJECT, Map.of("endsOn", endsOn)),
+                EmailContent.of(
+                        words.text(TRIAL_ENDING_HEADING),
+                        words.paragraph(TRIAL_ENDING_BODY, Map.of("firstName", plain(firstName(recipientName)),
+                                "workspaceName", strong(workspaceName), "endsOn", strong(endsOn))),
+                        new EmailAction("Choose a plan", billingLink),
+                        words.note(TRIAL_ENDING_NOTE)));
     }
 
     /** Once per trial, the day it ends unpaid. */
     public EmailMessage buildTrialEndedEmail(String recipient, String recipientName, String workspaceName,
                                              String billingLink) {
-        return renderer.render(recipient, "Your Uncava trial has ended", EmailContent.of(
-                "Your trial has ended",
-                EmailParagraph.of("Hi %s — %s's Uncava trial has ended. Everything your team mapped is still there; "
-                                + "finding contacts, searching and AI resume once a plan is chosen.",
-                        plain(firstName(recipientName)), strong(workspaceName)),
+        return renderer.render(recipient, words.text(TRIAL_ENDED_SUBJECT), EmailContent.of(
+                words.text(TRIAL_ENDED_HEADING),
+                words.paragraph(TRIAL_ENDED_BODY, Map.of(
+                        "firstName", plain(firstName(recipientName)), "workspaceName", strong(workspaceName))),
                 new EmailAction("Choose a plan", billingLink),
-                EmailNote.of("You get this because you manage billing for the workspace.")));
+                words.note(TRIAL_ENDED_NOTE)));
     }
 
     /** To whoever started a whole-workspace export, once its zip is built. */
     public EmailMessage buildWorkspaceExportReadyEmail(String recipient, String recipientName, String workspaceName,
                                                        String expiresOn, String dataLink) {
-        return renderer.render(recipient, "Your Uncava export is ready", EmailContent.of(
-                "Your export is ready",
-                EmailParagraph.of("Hi %s — the export of everything in %s is ready. Download it from Settings → Data "
-                                + "& retention before %s, when it is deleted.",
-                        plain(firstName(recipientName)), strong(workspaceName), strong(expiresOn)),
+        return renderer.render(recipient, words.text(EXPORT_READY_SUBJECT), EmailContent.of(
+                words.text(EXPORT_READY_HEADING),
+                words.paragraph(EXPORT_READY_BODY, Map.of("firstName", plain(firstName(recipientName)),
+                        "workspaceName", strong(workspaceName), "expiresOn", strong(expiresOn))),
                 new EmailAction("Open Data & retention", dataLink),
-                EmailNote.of("Only an admin can download it, and every download is recorded in the audit log.")));
+                words.note(EXPORT_READY_NOTE)));
     }
 
     /**
@@ -357,47 +329,47 @@ public class EmailTemplates {
      */
     public EmailMessage buildWorkspacePurgedEmail(String recipient, String workspaceName, String purgedOn,
                                                   String certificateId, long rows, long files, String sha256) {
-        return renderer.render(recipient, "%s has been permanently deleted".formatted(workspaceName),
+        return renderer.render(recipient, words.text(WORKSPACE_PURGED_SUBJECT, Map.of("workspaceName", workspaceName)),
                 EmailContent.of(
-                        "Your workspace is deleted for good",
-                        EmailParagraph.of("Everything %s held in Uncava was permanently deleted on %s: "
-                                        + "%s and %s, including positions, candidates, notes, documents and "
-                                        + "recordings.",
-                                strong(workspaceName), strong(purgedOn),
-                                plain(String.format(Locale.ENGLISH, rows == 1 ? "%,d record" : "%,d records", rows)),
-                                plain(String.format(Locale.ENGLISH, files == 1 ? "%,d file" : "%,d files", files))),
-                        EmailParagraph.of("Deletion certificate %s, SHA-256 %s. Uncava keeps the certificate, so "
-                                        + "this one can be checked against it.",
-                                plain(certificateId), plain(sha256)),
-                        EmailNote.of("The audit trail and billing records are kept by id and name no one. Copies "
-                                + "in Uncava's backups age out on their usual schedule.")));
+                        words.text(WORKSPACE_PURGED_HEADING),
+                        words.paragraph(WORKSPACE_PURGED_BODY, Map.of(
+                                "workspaceName", strong(workspaceName), "purgedOn", strong(purgedOn),
+                                "records", plain(String.format(Locale.ENGLISH,
+                                        rows == 1 ? "%,d record" : "%,d records", rows)),
+                                "files", plain(String.format(Locale.ENGLISH,
+                                        files == 1 ? "%,d file" : "%,d files", files)))),
+                        words.paragraph(WORKSPACE_PURGED_CERTIFICATE, Map.of(
+                                "certificateId", plain(certificateId), "sha256", plain(sha256))),
+                        words.note(WORKSPACE_PURGED_NOTE)));
     }
 
     /** A task someone else put on the recipient, still unread in the bell after the email delay. */
     public EmailMessage buildTaskAssignedEmail(String recipient, String recipientName, String actorName,
                                                String taskTitle, String executiveName, String positionTitle,
                                                String due, String link) {
-        return renderer.render(recipient, "%s assigned you: %s".formatted(actorName, taskTitle), EmailContent.of(
-                "A task for you",
-                EmailParagraph.of("Hi %s — %s assigned you %s on %s for the %s search, due %s.",
-                        plain(firstName(recipientName)), plain(actorName), strong(taskTitle), strong(executiveName),
-                        plain(positionTitle), strong(due)),
-                new EmailAction("Open the task", link),
-                EmailNote.of("You get this because it was still unread in Uncava. Change what Uncava emails you "
-                        + "in Settings → Notifications.")));
+        return renderer.render(recipient,
+                words.text(TASK_ASSIGNED_SUBJECT, Map.of("actorName", actorName, "taskTitle", taskTitle)),
+                EmailContent.of(
+                        words.text(TASK_ASSIGNED_HEADING),
+                        words.paragraph(TASK_ASSIGNED_BODY, Map.of("firstName", plain(firstName(recipientName)),
+                                "actorName", plain(actorName), "taskTitle", strong(taskTitle),
+                                "executiveName", strong(executiveName), "positionTitle", plain(positionTitle),
+                                "due", strong(due))),
+                        new EmailAction("Open the task", link),
+                        words.note(TASK_ASSIGNED_NOTE)));
     }
 
     /** A mention in a note, still unread after the email delay. Names the note and never quotes it. */
     public EmailMessage buildMentionedEmail(String recipient, String recipientName, String actorName,
                                             String executiveName, String positionTitle, String link) {
-        return renderer.render(recipient, "%s mentioned you in a note".formatted(actorName), EmailContent.of(
-                "You were mentioned",
-                EmailParagraph.of("Hi %s — %s mentioned you in a note on %s for the %s search.",
-                        plain(firstName(recipientName)), plain(actorName), strong(executiveName),
-                        plain(positionTitle)),
-                new EmailAction("Read the note", link),
-                EmailNote.of("Notes stay in Uncava, so this email doesn't carry it. Change what Uncava emails you "
-                        + "in Settings → Notifications.")));
+        return renderer.render(recipient, words.text(MENTIONED_SUBJECT, Map.of("actorName", actorName)),
+                EmailContent.of(
+                        words.text(MENTIONED_HEADING),
+                        words.paragraph(MENTIONED_BODY, Map.of("firstName", plain(firstName(recipientName)),
+                                "actorName", plain(actorName), "executiveName", strong(executiveName),
+                                "positionTitle", plain(positionTitle))),
+                        new EmailAction("Read the note", link),
+                        words.note(MENTIONED_NOTE)));
     }
 
     /**
@@ -540,27 +512,22 @@ public class EmailTemplates {
     /** To each admin, when a person asks from their privacy page; the request itself is answered by a person. */
     public EmailMessage buildPrivacyRequestEmail(String recipient, String recipientName, String executiveName,
                                                  PrivacyRequestEmailKind kind, String link) {
-        String first = firstName(recipientName);
+        Map<String, EmailPhrase> who = Map.of(
+                "firstName", plain(firstName(recipientName)), "executiveName", strong(executiveName));
         return switch (kind) {
-            case COPY -> renderer.render(recipient, "A candidate asked for a copy of their data", EmailContent.of(
-                    "A candidate asked for their data",
-                    EmailParagraph.of("Hi %s — %s asked, from their privacy page, for a copy of what your workspace "
-                            + "holds about them. Answer within one month.", plain(first), strong(executiveName)),
+            case COPY -> renderer.render(recipient, words.text(DATA_COPY_REQUESTED_SUBJECT), EmailContent.of(
+                    words.text(DATA_COPY_REQUESTED_HEADING),
+                    words.paragraph(DATA_COPY_REQUESTED_BODY, who),
                     new EmailAction("Open their record", link),
-                    EmailNote.of("Export everything held from the ⋯ menu on their record, then send it to them.")));
-            case DELETION -> renderer.render(recipient, "A candidate asked for their data to be deleted",
-                    EmailContent.of("A candidate asked to be deleted",
-                            EmailParagraph.of("Hi %s — %s asked, from their privacy page, for what your workspace "
-                                            + "holds about them to be deleted. Answer within one month.",
-                                    plain(first), strong(executiveName)),
-                            new EmailAction("Open their record", link),
-                            EmailNote.of("Delete them permanently from the ⋯ menu on their record, or tell them "
-                                    + "what you must keep and why.")));
-            case OBJECTION -> renderer.render(recipient, "A candidate objected to being contacted", EmailContent.of(
-                    "A candidate objected",
-                    EmailParagraph.of("Hi %s — %s objected, from their privacy page, to your workspace holding and "
-                                    + "using their details. They are marked do not contact and on your suppression "
-                                    + "list.", plain(first), strong(executiveName)),
+                    words.note(DATA_COPY_REQUESTED_NOTE)));
+            case DELETION -> renderer.render(recipient, words.text(DELETION_REQUESTED_SUBJECT), EmailContent.of(
+                    words.text(DELETION_REQUESTED_HEADING),
+                    words.paragraph(DELETION_REQUESTED_BODY, who),
+                    new EmailAction("Open their record", link),
+                    words.note(DELETION_REQUESTED_NOTE)));
+            case OBJECTION -> renderer.render(recipient, words.text(OBJECTION_REQUESTED_SUBJECT), EmailContent.of(
+                    words.text(OBJECTION_REQUESTED_HEADING),
+                    words.paragraph(OBJECTION_REQUESTED_BODY, who),
                     new EmailAction("Open their record", link)));
         };
     }
@@ -568,18 +535,17 @@ public class EmailTemplates {
     /** To each other admin, when a colleague records that a person asked not to be contacted (B16). */
     public EmailMessage buildObjectionRecordedEmail(String recipient, String recipientName, String colleagueName,
                                                     String executiveName, String link) {
-        return renderer.render(recipient, "A candidate asked not to be contacted", EmailContent.of(
-                "A candidate asked not to be contacted",
-                EmailParagraph.of("Hi %s — %s recorded that %s asked not to be contacted. They are marked do not "
-                                + "contact and on your suppression list, and every email to them has stopped.",
-                        plain(firstName(recipientName)), plain(colleagueName), strong(executiveName)),
+        return renderer.render(recipient, words.text(OBJECTION_RECORDED_SUBJECT), EmailContent.of(
+                words.text(OBJECTION_RECORDED_HEADING),
+                words.paragraph(OBJECTION_RECORDED_BODY, Map.of("firstName", plain(firstName(recipientName)),
+                        "colleagueName", plain(colleagueName), "executiveName", strong(executiveName))),
                 new EmailAction("Open their record", link),
-                EmailNote.of("Only an admin can lift it, from the suppression list in Settings.")));
+                words.note(OBJECTION_RECORDED_NOTE)));
     }
 
     /** The morning's digest; its layout is the notification feature's, since only it knows what a task is. */
     public EmailMessage buildNotificationDigestEmail(String recipient, String date, EmailContent content) {
-        return renderer.render(recipient, "Your Uncava day — %s".formatted(date), content);
+        return renderer.render(recipient, words.text(DAILY_DIGEST_SUBJECT, Map.of("date", date)), content);
     }
 
     private static String escaped(String text) {
@@ -590,13 +556,9 @@ public class EmailTemplates {
         return credits == 1 ? "1 credit" : String.format(Locale.ENGLISH, "%,d credits", credits);
     }
 
-    /** "an admin", "a member": the role name alone decides, so a role added later reads right too. */
-    private static String withArticle(String noun) {
-        return articleFor(noun) + " " + noun;
-    }
-
-    private static String articleFor(String noun) {
-        return !noun.isEmpty() && "aeiou".indexOf(Character.toLowerCase(noun.charAt(0))) >= 0 ? "an" : "a";
+    /** "an admin", "a member": the role name alone picks the text, so a role added later reads right too. */
+    private static boolean startsWithVowel(String noun) {
+        return !noun.isEmpty() && "aeiou".indexOf(Character.toLowerCase(noun.charAt(0))) >= 0;
     }
 
     /** The configured lifetime, so an email never promises seven days a deployment does not keep. */
