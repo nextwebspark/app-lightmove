@@ -52,7 +52,7 @@ export function SettingsProfilePage() {
   /** Resolves once the upload has: the dialog closes on a saved photo, whatever the redraw meets. */
   const handleSavePhoto = async (photo: Blob) => {
     await authApi.uploadAvatar(photo);
-    afterPhotoChange("Profile photo saved");
+    afterPhotoChange(settingsWording.text("settingsProfilePage.profilePhotoSavedToast"));
   };
 
   const handleRemovePhoto = async () => {
@@ -64,7 +64,7 @@ export function SettingsProfilePage() {
       });
       return;
     }
-    afterPhotoChange("Profile photo removed");
+    afterPhotoChange(settingsWording.text("settingsProfilePage.profilePhotoRemovedToast"));
   };
 
   return (

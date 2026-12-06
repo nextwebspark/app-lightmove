@@ -3914,6 +3914,20 @@
       "text": "How you appear across the workspace"
     },
     {
+      "key": "settings.settingsProfilePage.profilePhotoRemovedToast",
+      "page": "Settings",
+      "area": "Settings profile page",
+      "kind": "toast",
+      "text": "Profile photo removed"
+    },
+    {
+      "key": "settings.settingsProfilePage.profilePhotoSavedToast",
+      "page": "Settings",
+      "area": "Settings profile page",
+      "kind": "toast",
+      "text": "Profile photo saved"
+    },
+    {
       "key": "settings.settingsProfilePage.profileSavedToast",
       "page": "Settings",
       "area": "Settings profile page",

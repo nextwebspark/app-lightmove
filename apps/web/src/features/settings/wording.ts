@@ -1401,6 +1401,8 @@ export const settingsWording = defineWording(
       area: "Settings notifications page",
       text: "When outreach needs a person, Uncava files a task for whoever started the sequence.",
     },
+    "settingsProfilePage.profilePhotoSavedToast": { kind: "toast", area: "Settings profile page", text: "Profile photo saved" },
+    "settingsProfilePage.profilePhotoRemovedToast": { kind: "toast", area: "Settings profile page", text: "Profile photo removed" },
     "settingsProfilePage.profileSavedToast": { kind: "toast", area: "Settings profile page", text: "Profile saved" },
     "settingsProfilePage.couldNotRemoveYourPhotoToast": {
       kind: "toast",
