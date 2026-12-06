@@ -3,6 +3,7 @@ import { useToast } from "../../../components/ui";
 import { messageFor } from "../../../lib/errorCodes";
 import { TASKS_KEY_PREFIX } from "../../tasks/api/tasksApi";
 import type { NoteCardActions, NoteCardNote, NoteRevision } from "../components/NoteParts";
+import { candidatesWording } from "../wording";
 
 /** One drawer's routes to a note, so both drawers' cards behave alike whatever they are keyed under. */
 export interface NoteRoutes<N extends NoteCardNote> {
@@ -43,13 +44,13 @@ export function useNoteCardActions<N extends NoteCardNote>(
   const restore = () =>
     routes.restore(note.id).then(() => {
       removing.reset();
-      toast("Note restored");
+      toast(candidatesWording.text("useNoteCardActions.noteRestoredToast"));
       refreshAll();
     }, fail);
   const removing = useMutation({
     mutationFn: () => routes.remove(note.id),
     onSuccess: () => {
-      toast.success("Note deleted", { undo: () => void restore() });
+      toast.success(candidatesWording.text("useNoteCardActions.noteDeletedToast"), { undo: () => void restore() });
       refreshAll();
     },
     onError: fail,

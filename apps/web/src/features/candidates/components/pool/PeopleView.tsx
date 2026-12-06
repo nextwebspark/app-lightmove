@@ -41,6 +41,7 @@ import { RequestConsentDialog } from "../consent/RequestConsentDialog";
 import { useConsentMode } from "../../lib/useConsentMode";
 import { useDataProtection } from "../../lib/useDataProtection";
 import { withoutConsentOf } from "../../lib/consentStanding";
+import { candidatesWording } from "../../wording";
 
 const POOL_LAYOUT_COLUMNS = layoutColumnsOf(poolColumnsFor(new Map(), new Map()));
 const HIDEABLE_POOL_COLUMNS = hideableColumnsOf(poolColumnsFor(new Map(), new Map()));
@@ -93,8 +94,10 @@ export function PeopleView({
     onSuccess: (sent) =>
       toast.success(
         sent === 0
-          ? "Nobody ticked has a LinkedIn profile to research"
-          : `Refreshing research for ${sent === 1 ? "1 person" : `${sent} people`} — profiles update in a minute or two`,
+          ? candidatesWording.text("peopleView.nobodyTickedHasALinkedinToast")
+          : sent === 1
+            ? candidatesWording.text("peopleView.refreshingResearchForOnePersonToast")
+            : candidatesWording.text("peopleView.refreshingResearchForProfilesUpdateToast", { sent }),
       ),
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -215,7 +218,7 @@ export function PeopleView({
             <EmptyState
               icon={<Icon d={ICONS.candidates} size={22} />}
               title="No candidates yet"
-              body="Everyone your team maps on a position lands here — added by hand, captured with the plugin, imported from a spreadsheet, or found by Find executives. Someone who is already here is added to the next position, never duplicated."
+              body={candidatesWording.text("peopleView.everyoneYourTeamMapsOn")}
             >
               <Link to="/positions" className="font-mono text-[12.5px] font-semibold text-u-accent hover:underline">
                 Go to your positions
@@ -232,8 +235,10 @@ export function PeopleView({
                   onLayoutChange={setLayout}
                   loading={page.isPending}
                   error={page.isError}
-                  errorMessage={page.isError ? messageFor(page.error) : "The candidates could not be loaded."}
-                  emptyMessage="Nobody matches. Loosen a filter or clear the search."
+                  errorMessage={page.isError
+                    ? messageFor(page.error)
+                    : candidatesWording.text("peopleView.theCandidatesCouldNotBe")}
+                  emptyMessage={candidatesWording.text("peopleView.nobodyMatchesLoosenAFilter")}
                   onRowClick={(row) => onOpen(row.personId)}
                   renderCard={asCards ? (row) => (
                     <PersonCard

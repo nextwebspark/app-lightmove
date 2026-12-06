@@ -1,5 +1,6 @@
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import type { TriageCompany } from "../api/types";
+import { companiesWording } from "../wording";
 
 /** Asked before declining a company with people mapped at it: they are declined with it, and come back with it. */
 export function DeclineCompanyDialog({
@@ -34,7 +35,7 @@ export function DeclineCompanyDialog({
           with it.
         </span>
       </p>
-      <p>Back to universe brings the company and everyone at it back.</p>
+      <p>{companiesWording.text("declineCompanyDialog.backToUniverseBringsThe")}</p>
     </ConfirmDialog>
   );
 }

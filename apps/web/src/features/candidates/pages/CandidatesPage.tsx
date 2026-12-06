@@ -13,6 +13,7 @@ import { NO_POOL_FILTERS } from "../lib/poolFilters";
 import { PersonDrawer } from "../components/pool/PersonDrawer";
 import { drawerTabOf, rememberDrawerTab, rememberedDrawerTab, WORKSPACE_TABS, type DrawerTab } from "../lib/drawerTabs";
 import { useAddressedPanel } from "../../../lib/useAddressedPanel";
+import { candidatesWording } from "../wording";
 
 const VIEWS = [
   { value: "people", label: "People" },
@@ -64,8 +65,10 @@ export function CandidatesPage() {
     onSuccess: (count) =>
       toast(
         count > 0
-          ? `Exported ${count} ${count === 1 ? "person" : "people"} as a CSV — recorded in the audit trail`
-          : "Exported as a CSV — recorded in the audit trail",
+          ? count === 1
+            ? candidatesWording.text("candidatesPage.exportedPersonAsACsvToast", { count })
+            : candidatesWording.text("candidatesPage.exportedPeopleAsACsvToast", { count })
+          : candidatesWording.text("candidatesPage.exportedAsACsvRecordedToast"),
       ),
     onError: (error) => toast.error(messageFor(error)),
   });

@@ -17,6 +17,7 @@ import { NoteReaderModal } from "../../notes/components/NoteReaderModal";
 import { NOTE_MAX_STORED, NOTE_TOO_LONG } from "../../tasks/lib/mentions";
 import type { TeammateOption } from "../../tasks/lib/team";
 import { formatFull, formatInstantTime } from "../../../lib/datetime";
+import { candidatesWording } from "../wording";
 
 /** Who reads a note written inside a position: that position's team, or every position's. */
 export type NoteScope = "position" | "everywhere";
@@ -486,7 +487,7 @@ export function NoteCard({
           }}
           onClose={() => setConfirmingRemove(false)}
         >
-          <p>It is removed for everyone on the team. You can undo it straight after.</p>
+          <p>{candidatesWording.text("noteParts.itIsRemovedForEveryone")}</p>
         </ConfirmDialog>
       )}
     </li>

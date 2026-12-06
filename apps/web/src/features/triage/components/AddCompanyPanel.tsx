@@ -16,6 +16,7 @@ import { stageByStatus } from "../lib/triageStages";
 import { isStageOffered } from "../lib/triageVocabulary";
 import { capturePayloadOf, CompanyFactsForm } from "./CompanyFactsForm";
 import { CompanyFactsSections } from "./CompanyFactsSections";
+import { companiesWording } from "../wording";
 
 /** Below this the market answers half the alphabet; the picker says so rather than asking for it. */
 const MIN_SEARCH_LENGTH = 2;
@@ -94,10 +95,18 @@ export function AddCompanyPanel({
       // than that one is called out, because it is why the grid will not show what was just added.
       toast(
         saved.status === landingStatus
-          ? `${saved.companyName} is in this mandate — ${stageByStatus(saved.status).label}`
+          ? companiesWording.text("addCompanyPanel.isInThisMandateToast", {
+            companyName: saved.companyName,
+            label: stageByStatus(saved.status).label,
+          })
           : isStageOffered(saved.status)
-            ? `${saved.companyName} is already in this mandate — ${stageByStatus(saved.status).label}`
-            : `${saved.companyName} is already in this mandate`,
+            ? companiesWording.text("addCompanyPanel.isAlreadyInThisMandateToast", {
+              companyName: saved.companyName,
+              label: stageByStatus(saved.status).label,
+            })
+            : companiesWording.text("addCompanyPanel.alreadyInThisMandateToast", {
+              companyName: saved.companyName,
+            }),
       );
       onClose();
     },
@@ -106,8 +115,8 @@ export function AddCompanyPanel({
 
   const heading =
     draft.step === "byHand"
-      ? "For a company the market export does not carry. Only the name is required."
-      : "Search the market first — a company it carries brings its own figures with it.";
+      ? companiesWording.text("addCompanyPanel.forACompanyTheMarket")
+      : companiesWording.text("addCompanyPanel.searchTheMarketFirstA");
 
   return (
     <>
@@ -131,7 +140,7 @@ export function AddCompanyPanel({
           }
           onSaved={(saved) => {
             onSaved();
-            toast(`${saved.companyName} added`);
+            toast(companiesWording.text("addCompanyPanel.addedToast", { companyName: saved.companyName }));
             onClose();
           }}
           onCancel={() => setDraft({ step: "search" })}
@@ -152,7 +161,9 @@ export function AddCompanyPanel({
 
             {settled.length < MIN_SEARCH_LENGTH ? (
               <p className="font-mono text-[11.5px] text-u-text3">
-                Type at least {MIN_SEARCH_LENGTH} characters to search the company universe.
+                {companiesWording.text("addCompanyPanel.typeAtLeastCharactersTo", {
+                  minSearchLength: MIN_SEARCH_LENGTH,
+                })}
               </p>
             ) : (
               <ul
@@ -184,7 +195,7 @@ export function AddCompanyPanel({
                 ))}
                 {matches.isError && (
                   <li className="px-3 py-3 font-mono text-[11.5px] text-u-offlimits">
-                    The company universe could not be searched. Try again in a moment.
+                    {companiesWording.text("addCompanyPanel.theCompanyUniverseCouldNot")}
                   </li>
                 )}
                 {matches.isFetching && matches.data === undefined && (
@@ -192,7 +203,9 @@ export function AddCompanyPanel({
                 )}
                 {matches.isSuccess && matches.data.companies.length === 0 && (
                   <li className="px-3 py-3 font-mono text-[11.5px] text-u-text3">
-                    Nothing in the market matches “{settled}”.
+                    {companiesWording.text("addCompanyPanel.nothingInTheMarketMatches", {
+                      query: settled,
+                    })}
                   </li>
                 )}
                 {/* Offered even when the market read failed — this door exists for companies the export lacks.
@@ -265,8 +278,7 @@ export function AddCompanyPanel({
                 from its id either way, so this is a preview failing, not the company. */}
             {picked.isError ? (
               <p className="mt-4 font-mono text-[11.5px] text-u-text3">
-                The rest of its record could not be read. Adding it still takes the market's own
-                figures.
+                {companiesWording.text("addCompanyPanel.theRestOfItsRecord")}
               </p>
             ) : (
               <div aria-busy={picked.isPending}>
@@ -274,15 +286,15 @@ export function AddCompanyPanel({
                   company={factsOf(draft.company)}
                   emptyDescription={
                     picked.isPending
-                      ? "Reading the rest of its record…"
-                      : "The export carries no description for this company."
+                      ? companiesWording.text("addCompanyPanel.readingTheRestOfIts")
+                      : companiesWording.text("addCompanyPanel.theExportCarriesNoDescription")
                   }
                 />
               </div>
             )}
 
             <div className="mt-4">
-              <Field label="Note" hint="Your own remark on this company, for this mandate.">
+              <Field label="Note" hint={companiesWording.text("addCompanyPanel.yourOwnRemarkOnThis")}>
                 <TextArea
                   value={note}
                   onChange={(event) => setNote(event.target.value)}

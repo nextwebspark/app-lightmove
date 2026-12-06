@@ -85,6 +85,7 @@ import { useExecutivesVisit } from "../lib/useExecutivesVisit";
 import { useOpenRecord } from "../lib/useOpenRecord";
 import { executivesOf } from "../lib/triageVocabulary";
 import { useProjectStream, type ProjectStreamKind } from "../../../lib/useProjectStream";
+import { companiesWording } from "../wording";
 
 /**
  * The grid's built-in columns for the layout hook. A mandate's own custom columns are deliberately
@@ -110,12 +111,22 @@ const GEOCODING_POLL_MS = 3_000;
 /** Newest first, matching the server's default, so the first paint is not a re-sort. */
 const DEFAULT_SORT: GridSort<TriageSortField> = { field: "added", direction: "desc" };
 
-/** Where a move sends a company, in words, for the toast that confirms it. */
-const MOVE_LABELS: Record<TriageCompanyStatus, string> = {
-  inUniverse: "the universe",
-  shortlisted: "the shortlist",
-  declined: "declined",
-};
+/** The toast that confirms a move, one whole sentence for each place it can send a company or an executive. */
+const COMPANY_MOVED = {
+  inUniverse: "triageStagePage.companyMovedToUniverseToast",
+  shortlisted: "triageStagePage.companyMovedToShortlistToast",
+  declined: "triageStagePage.companyMovedToDeclinedToast",
+} as const satisfies Record<TriageCompanyStatus, string>;
+const COMPANY_AND_EXECUTIVES_MOVED = {
+  inUniverse: "triageStagePage.companyAndExecutivesMovedToUniverseToast",
+  shortlisted: "triageStagePage.companyAndExecutivesMovedToShortlistToast",
+  declined: "triageStagePage.companyAndExecutivesMovedToDeclinedToast",
+} as const satisfies Record<TriageCompanyStatus, string>;
+const EXECUTIVE_MOVED = {
+  inUniverse: "triageStagePage.executiveMovedToUniverseToast",
+  shortlisted: "triageStagePage.executiveMovedToShortlistToast",
+  declined: "triageStagePage.executiveMovedToDeclinedToast",
+} as const satisfies Record<TriageCompanyStatus, string>;
 
 /**
  * One stage of a mandate's companies as its own page, the stage from the URL so one added to
@@ -481,10 +492,15 @@ function TriageStage() {
    */
   const findExecutivesUnavailable = (): string | undefined => {
     if (sourcing.button.kind !== "idle") return undefined;
-    if (view === "map" || isRecordView) return "Tick companies on the Table to find executives there";
-    if (tickedCompanies.length === 0) return `Tick up to ${companiesOf(findExecutivesCap)} to find executives there`;
+    if (view === "map" || isRecordView) return companiesWording.text("triageStagePage.tickCompaniesOnTheTable");
+    if (tickedCompanies.length === 0) return companiesWording.text("triageStagePage.tickUpToToFind", {
+      companies: companiesOf(findExecutivesCap),
+    });
     if (tickedCompanies.length > findExecutivesCap) {
-      return `Find executives works on ${companiesOf(findExecutivesCap)} at most — ${tickedCompanies.length} are ticked`;
+      return companiesWording.text("triageStagePage.findExecutivesWorksOnAt", {
+        companies: companiesOf(findExecutivesCap),
+        tickedCompaniesCount: tickedCompanies.length,
+      });
     }
     return undefined;
   };
@@ -703,8 +719,13 @@ function TriageStage() {
     },
     onSuccess: (carried, { company, status, isUndo }) => {
       void rowsChanged(project.id);
-      const withThem = carried && carried.length > 0 ? ` and ${executivesOf(carried.length)}` : "";
-      const message = `${company.companyName}${withThem} moved to ${MOVE_LABELS[status]}`;
+      const message =
+        carried && carried.length > 0
+          ? companiesWording.text(COMPANY_AND_EXECUTIVES_MOVED[status], {
+            companyName: company.companyName,
+            executives: executivesOf(carried.length),
+          })
+          : companiesWording.text(COMPANY_MOVED[status], { companyName: company.companyName });
       if (isUndo) {
         toast(message);
         return;
@@ -785,7 +806,7 @@ function TriageStage() {
       candidatesApi.moveCandidateToStage(project.id, candidate.id, status),
     onSuccess: (_result, { candidate, status, isUndo }) => {
       void rowsChanged(project.id);
-      const message = `${candidate.fullName} moved to ${MOVE_LABELS[status]}`;
+      const message = companiesWording.text(EXECUTIVE_MOVED[status], { fullName: candidate.fullName });
       if (isUndo) {
         toast(message);
         return;
@@ -810,8 +831,11 @@ function TriageStage() {
       setPendingRemoval(null);
       toast(
         executives > 0
-          ? `${company.companyName} and ${executivesOf(executives)} removed from this mandate`
-          : `${company.companyName} removed from this mandate`,
+          ? companiesWording.text("triageStagePage.andRemovedFromThisMandateToast", {
+            companyName: company.companyName,
+            executives: executivesOf(executives),
+          })
+          : companiesWording.text("triageStagePage.removedFromThisMandateToast", { companyName: company.companyName }),
       );
     },
     onError: recountWhenRefused,
@@ -824,7 +848,9 @@ function TriageStage() {
   const consentRegister = useMutation({
     mutationFn: () => shareConsentApi.saveConsentRegister(project.id),
     onSuccess: () =>
-      toast.success(`Downloading the consent register for ${project.positionTitle} as a CSV — recorded in the audit log`),
+      toast.success(companiesWording.text("triageStagePage.downloadingTheConsentRegisterForToast", {
+        positionTitle: project.positionTitle,
+      })),
     onError: (error) => toast.error(messageFor(error)),
   });
   const exportCsv = useMutation({
@@ -849,8 +875,13 @@ function TriageStage() {
       queryClient.removeQueries({ queryKey: candidatesApi.CANDIDATE_KEY(project.id, candidate.id), exact: true });
       toast(
         withCompany
-          ? `${candidate.fullName} and ${candidate.companyName} removed from this mandate`
-          : `${candidate.fullName} removed from this mandate`,
+          ? companiesWording.text("triageStagePage.fullnameAndCompanynameRemovedFromThisMandateToast", {
+            fullName: candidate.fullName,
+            companyName: candidate.companyName,
+          })
+          : companiesWording.text("triageStagePage.fullnameRemovedFromThisMandateToast", {
+            fullName: candidate.fullName,
+          }),
       );
     },
     onError: recountWhenRefused,
@@ -863,7 +894,7 @@ function TriageStage() {
       triageApi.updateTriageCompany(project.id, company.id, { noExecutiveFound: true }),
     onSuccess: (_result, company) => {
       refreshEveryStage();
-      toast(`${company.companyName}: marked no executive found`);
+      toast(companiesWording.text("triageStagePage.markedNoExecutiveFoundToast", { companyName: company.companyName }));
     },
     onError: (error) => toast.error(messageFor(error)),
     onSettled: (_data, _error, company) => clearBusy(company.id),
@@ -886,25 +917,38 @@ function TriageStage() {
       const ids = [...pipelineSelection];
       setEnrolment({
         scope: { candidateIds: ids },
-        source: `From the ${ids.length === 1 ? "executive" : `${ids.length} executives`} you ticked on the pipeline`,
+        source:
+          ids.length === 1
+            ? companiesWording.text("triageStagePage.fromTheExecutiveYouTickedOn")
+            : companiesWording.text("triageStagePage.fromTheExecutivesYouTickedOn", { count: ids.length }),
       });
       return;
     }
     const ids = lineSelection.candidateIds;
     setEnrolment({
       scope: { candidateIds: ids },
-      source: `From the ${ids.length === 1 ? "executive" : `${ids.length} executives`} you ticked on ${stage.label}`,
+      source:
+        ids.length === 1
+          ? companiesWording.text("triageStagePage.fromTheExecutiveYouTickedOnLabel", { label: stage.label })
+          : companiesWording.text("triageStagePage.fromTheExecutivesYouTickedOnLabel", {
+            count: ids.length,
+            label: stage.label,
+          }),
     });
   };
 
   /** The toolbar's Add to sequence, greyed with the way in until something is ticked; the map ticks nothing. */
   const toolbarEnrolUnavailable = (): UnavailableAction | undefined => {
-    if (view === "map") return { reason: "Add to sequence from Table or Pipeline" };
+    if (view === "map") return { reason: companiesWording.text("triageStagePage.addToSequenceFromTable") };
     if (view === "pipeline") {
-      return pipelineSelection.size > 0 ? undefined : { reason: "Tick executives on the board first" };
+      return pipelineSelection.size > 0
+        ? undefined
+        : { reason: companiesWording.text("triageStagePage.tickExecutivesOnTheBoard") };
     }
     if (lineSelection.candidateIds.length > 0) return undefined;
-    return { reason: lineSelection.size > 0 ? "The ticked rows have no executives yet" : "Tick executives first" };
+    return { reason: lineSelection.size > 0
+      ? companiesWording.text("triageStagePage.theTickedRowsHaveNo")
+      : companiesWording.text("triageStagePage.tickExecutivesFirst") };
   };
 
   /** What Advanced ▾ holds on Table and Map (`Position.dc.html`'s `advancedItems`): only what that view can use. */
@@ -935,7 +979,7 @@ function TriageStage() {
                   key: "manageColumns",
                   label: "Manage custom columns…",
                   icon: ICONS.settings,
-                  hint: "This position's own fields",
+                  hint: companiesWording.text("triageStagePage.thisPositionsOwnFields"),
                   onSelect: () => setManagingColumns(true),
                 },
               ]
@@ -988,7 +1032,7 @@ function TriageStage() {
                 key: "import",
                 label: "Import spreadsheet…",
                 icon: ICONS.importInto,
-                hint: "CSV or Excel · companies and people",
+                hint: companiesWording.text("triageStagePage.csvOrExcelCompaniesAnd"),
                 onSelect: () => setImporting(true),
               },
             ]
@@ -998,7 +1042,9 @@ function TriageStage() {
           label: exportCsv.isPending ? "Exporting…" : "Export CSV",
           icon: ICONS.exportOut,
           disabled: exportCsv.isPending,
-          hint: debouncedSearch.trim() ? "This stage, as searched" : "Every row of this stage",
+          hint: debouncedSearch.trim()
+            ? companiesWording.text("triageStagePage.thisStageAsSearched")
+            : companiesWording.text("triageStagePage.everyRowOfThisStage"),
           onSelect: () => exportCsv.mutate(),
         },
         ...(canWrite && asksToShare
@@ -1008,7 +1054,7 @@ function TriageStage() {
                 label: "Consent register",
                 icon: ICONS.shield,
                 disabled: consentRegister.isPending,
-                hint: `Who agreed to be shared with the ${vocabulary.unitLower} · CSV`,
+                hint: companiesWording.text("triageStagePage.whoAgreedToBeShared", { unitLower: vocabulary.unitLower }),
                 onSelect: () => consentRegister.mutate(),
               },
             ]
@@ -1256,7 +1302,9 @@ function TriageStage() {
           onLayoutChange={setLayout}
           loading={lines.isFetching}
           error={lines.isError}
-          emptyMessage={searchNarrowed ? "No companies match that search." : stage.emptyMessage}
+          emptyMessage={searchNarrowed
+            ? companiesWording.text("triageStagePage.noCompaniesMatchThatSearch")
+            : stage.emptyMessage}
           columnFilters={columnFilters}
           onEditColumn={
             declinedStage
@@ -1312,7 +1360,7 @@ function TriageStage() {
 
         {lines.data?.truncated && (
           <p role="status" className="flex-none font-mono text-[11.5px] text-u-text3">
-            This stage is larger than one read can sort, so not every company or executive is listed. Search or filter to narrow it.
+            {companiesWording.text("triageStagePage.thisStageIsLargerThan")}
           </p>
         )}
 

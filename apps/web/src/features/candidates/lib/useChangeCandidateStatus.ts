@@ -5,6 +5,7 @@ import * as candidatesApi from "../api/candidatesApi";
 import type { Candidate, CandidateStatus, ExitReasonChoice } from "../api/types";
 import { statusStyle } from "./pipelineStatus";
 import { useExitReasonPrompt } from "./useExitReasonPrompt";
+import { candidatesWording } from "../wording";
 
 /**
  * A status change on its own — the same write the profile's header pill and the Companies grid's
@@ -21,7 +22,10 @@ export function useChangeCandidateStatus(projectId: string, onSaved: (saved: Can
     onSuccess: (saved, { candidateId, previous }) => {
       onSaved(saved);
       void queryClient.invalidateQueries({ queryKey: candidatesApi.EXIT_REASONS_OF_KEY(projectId) });
-      const message = `${saved.fullName} is now ${statusStyle(saved.status, saved).label.toLowerCase()}`;
+      const message = candidatesWording.text("useChangeCandidateStatus.isNowToast", {
+        fullName: saved.fullName,
+        status: statusStyle(saved.status, saved).label.toLowerCase(),
+      });
       if (previous === undefined || previous === saved.status) {
         toast(message);
         return;
