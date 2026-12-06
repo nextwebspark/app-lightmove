@@ -16,6 +16,7 @@ import * as projectsApi from "../api/projectsApi";
 import type { Project } from "../api/types";
 import { canArchivePosition } from "../lib/access";
 import { isArchived } from "../lib/filtering";
+import { positionsWording } from "../wording";
 
 const MORE_BUTTON =
   "grid flex-none place-items-center rounded-md p-1.5 text-u-text3 transition hover:bg-u-raised hover:text-u-text";
@@ -100,7 +101,7 @@ export function ArchivePositionDialog({
     >
       <FormError message={error} />
       <ul className="flex list-disc flex-col gap-1.5 ps-5">
-        <li>It leaves every list of positions, the pickers and the counts, for the whole team.</li>
+        <li>{positionsWording.text("positionArchive.itLeavesEveryListOf")}</li>
         {runs > 0 && (
           <li>
             <b className="font-semibold text-u-text">
@@ -115,7 +116,7 @@ export function ArchivePositionDialog({
             restored.
           </li>
         )}
-        <li>Nothing is deleted. Only its lead can restore it.</li>
+        <li>{positionsWording.text("positionArchive.nothingIsDeletedOnlyIts")}</li>
       </ul>
       <p className="mt-2">
         Type <b className="font-semibold text-u-text">{project.positionTitle}</b> to confirm.
@@ -135,7 +136,7 @@ export function useRestorePosition(project: Project) {
     mutationFn: () => projectsApi.restoreProject(project.id),
     onSuccess: () => {
       refreshAfterArchiving(queryClient, project.id);
-      toast.success(`${project.positionTitle} restored`);
+      toast.success(positionsWording.text("positionArchive.restoredToast", { positionTitle: project.positionTitle }));
     },
     onError: (failure) => toast.error(messageFor(failure)),
   });

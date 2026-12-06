@@ -10,6 +10,7 @@ import { REVIEWABLE_STEPS, placeLineOf, readinessOf, type StepKey } from "../../
 import { BriefPanel } from "../BriefFields";
 import { ReadinessBar } from "../ReadinessBar";
 import { ReviewCard, type ReviewField } from "../ReviewCard";
+import { briefWording } from "../../wording";
 
 /**
  * Step five: the brief read back. The checks report and gate nothing (V38 retired the gate); publishing is the rail's
@@ -65,7 +66,7 @@ export function ReviewStep({
       <BriefPanel className="px-4 py-3.5">
         <span className="block type-heading text-u-text">Publication readiness</span>
         <span className="mt-0.5 block text-note text-u-text3">
-          What a complete brief states, so a client reads a position and not a draft.
+          {briefWording.text("reviewStep.whatACompleteBriefStates")}
         </span>
         <ul className="mt-3 flex flex-col gap-2.5">
           {readinessOf(position).map((item) => (

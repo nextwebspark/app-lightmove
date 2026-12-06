@@ -18,6 +18,7 @@ import { CompanySearchCombobox } from "../CompanySearchCombobox";
 import { FacetsUnavailable } from "../FacetsUnavailable";
 import { FilterAccordion, type SelectedTag } from "../../../../components/ui/FilterAccordion";
 import { LocationFilter } from "./LocationFilter";
+import { strategyWording } from "../../wording";
 
 type AccordionKey =
   | "title"
@@ -264,7 +265,7 @@ export function PeopleFilterSidebar({
                 }
               }}
             />
-            <Hint>A company picked here is matched by its website, which is surer than its name.</Hint>
+            <Hint>{strategyWording.text("peopleFilterSidebar.aCompanyPickedHereIs")}</Hint>
             <Label>By name</Label>
             <TagListInput
               values={filter.companies}
@@ -297,7 +298,7 @@ export function PeopleFilterSidebar({
               ariaLabel="Excluded companies"
               maxItems={50}
             />
-            <Hint>Companies this mandate already ruled out are always left out.</Hint>
+            <Hint>{strategyWording.text("peopleFilterSidebar.companiesThisMandateAlreadyRuled")}</Hint>
             <Label>Company size</Label>
             <CheckRows
               options={facets?.companySizes}
@@ -366,9 +367,9 @@ export function PeopleFilterSidebar({
           onReset={() => onChange({ ...filter, yearsInCurrentRole: [], yearsOfExperience: [] })}
         >
           <Stack>
-            <Label>Years in current role</Label>
+            <Label>{strategyWording.text("peopleFilterSidebar.yearsInCurrentRole")}</Label>
             {filter.recentlyChangedJobs ? (
-              <Hint>Not with &ldquo;Changed jobs in the last 3 months&rdquo; — ContactOut takes one or the other.</Hint>
+              <Hint>{strategyWording.text("peopleFilterSidebar.notWithChangedJobsIn")}</Hint>
             ) : (
               <CheckRows
                 options={facets?.yearsInCurrentRole}
@@ -377,7 +378,7 @@ export function PeopleFilterSidebar({
                 onToggle={(value) => toggleValue("yearsInCurrentRole", value)}
               />
             )}
-            <Label>Total years of experience</Label>
+            <Label>{strategyWording.text("peopleFilterSidebar.totalYearsOfExperience")}</Label>
             <CheckRows
               options={facets?.yearsOfExperience}
               unavailable={facetsError}
@@ -403,7 +404,7 @@ export function PeopleFilterSidebar({
               ariaLabel="Skills"
               maxItems={50}
             />
-            <Label>Keyword anywhere on the profile</Label>
+            <Label>{strategyWording.text("peopleFilterSidebar.keywordAnywhereOnTheProfile")}</Label>
             <input
               value={filter.keyword ?? ""}
               onChange={(event) => onChange({ ...filter, keyword: event.target.value || null })}
@@ -480,7 +481,7 @@ export function PeopleFilterSidebar({
               selected={filter.contactTypes}
               onToggle={(value) => toggleValue("contactTypes", value as ContactDataType)}
             />
-            <Hint>Only people ContactOut holds one for. Nothing is revealed or bought by it.</Hint>
+            <Hint>{strategyWording.text("peopleFilterSidebar.onlyPeopleContactoutHoldsOne")}</Hint>
           </Stack>
         </FilterAccordion>
       </div>
@@ -508,14 +509,14 @@ function MatchCount({ count, pending, isEmpty }: { count: PeopleCount | undefine
   if (count?.offered === false) {
     return (
       <div className="border-b border-u-border px-4 py-3 text-note text-u-text3">
-        People search isn't switched on for your workspace. Contact Uncava support to turn it on.
+        {strategyWording.text("peopleFilterSidebar.peopleSearchIsntSwitchedOn")}
       </div>
     );
   }
   return (
     <div className="border-b border-u-border px-4 py-3" aria-live="polite">
       {isEmpty ? (
-        <p className="text-note text-u-text3">Add a filter to count who matches.</p>
+        <p className="text-note text-u-text3">{strategyWording.text("peopleFilterSidebar.addAFilterToCount")}</p>
       ) : (
         <>
           <div className="flex items-center justify-between gap-2">

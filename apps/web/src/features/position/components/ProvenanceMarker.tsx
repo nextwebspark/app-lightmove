@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { cn } from "../../../lib/cn";
 import type { FieldSource, ProposalConfidence } from "../api/types";
+import { briefWording } from "../wording";
 
 const CONFIDENCE_LABEL: Record<ProposalConfidence, string> = {
   high: "High confidence",
@@ -186,7 +187,9 @@ export function ProvenanceMarker({
             <span className="flex items-start gap-1.5 font-medium text-u-text">
               <Icon d={ICONS.sparkle} size={12} className="mt-px flex-none text-u-inferred" />
               <span className="min-w-0 break-words">
-                {fileName ? `Read from ${fileName}` : "Read from the document"}
+                {fileName
+                  ? briefWording.text("provenanceMarker.readFrom", { fileName })
+                  : briefWording.text("provenanceMarker.readFromTheDocument")}
               </span>
             </span>
             {confidence && (

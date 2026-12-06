@@ -2,6 +2,7 @@ import { cn } from "../../../lib/cn";
 import type { Compensation } from "../api/types";
 import { formatAmount, packageMix, packageTotal } from "../lib/compensation";
 import { BriefPanel, Eyebrow } from "./BriefFields";
+import { briefWording } from "../wording";
 
 /** The mix bar's three colours, in the order `packageMix` lists its rows: base, bonus, the rest. */
 const SEGMENTS = ["bg-u-accent", "bg-u-direct", "bg-u-signal"] as const;
@@ -14,7 +15,7 @@ export function PackageSummary({ compensation }: { compensation: Compensation })
 
   return (
     <BriefPanel tone="accent" className="px-6 py-5">
-      <Eyebrow>Total target annual package</Eyebrow>
+      <Eyebrow>{briefWording.text("packageSummary.totalTargetAnnualPackage")}</Eyebrow>
       <div className="mt-3 type-figure tracking-figure text-u-text">
         {total.min === null || total.max === null
           ? "—"

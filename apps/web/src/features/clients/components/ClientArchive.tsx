@@ -13,6 +13,7 @@ import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import * as clientsApi from "../api/clientsApi";
 import type { ClientDetail } from "../api/types";
 import { isArchivedClient } from "../lib/filtering";
+import { unitsWording } from "../wording";
 
 /** Archiving a record is the firm's own call: a workspace admin's, as `WORKSPACE_MANAGE` is. */
 export function useMayArchiveClients(): boolean {
@@ -64,7 +65,7 @@ export function ClientDrawerActions({
           onClose={() => setConfirming(false)}
           onArchived={() => {
             setConfirming(false);
-            toast.success(`${client.name} archived`);
+            toast.success(unitsWording.text("clientArchive.archivedToast", { name: client.name }));
             onClose();
           }}
         />
@@ -132,10 +133,16 @@ function ArchiveClientDialog({
         <>
           <ul className="flex list-disc flex-col gap-1.5 ps-5">
             <li>
-              It leaves the {vocabulary.unitsLower} list and the New position picker, for the whole team.
+              {unitsWording.text("clientArchive.itLeavesTheListAnd", {
+                unitsLower: vocabulary.unitsLower,
+              })}
             </li>
-            <li>Its archived positions, {vocabulary.contactsLower} and history stay as they are.</li>
-            <li>Nothing is deleted. An admin can restore it.</li>
+            <li>
+              {unitsWording.text("clientArchive.itsArchivedPositionsAndHistory", {
+                contactsLower: vocabulary.contactsLower,
+              })}
+            </li>
+            <li>{unitsWording.text("clientArchive.nothingIsDeletedAnAdmin")}</li>
           </ul>
           <p className="mt-2">
             Type <b className="font-semibold text-u-text">{client.name}</b> to confirm.
@@ -179,7 +186,7 @@ function useRestoreClient(client: ClientDetail) {
     mutationFn: () => clientsApi.restoreClient(client.id),
     onSuccess: () => {
       refreshAfterArchiving(queryClient);
-      toast.success(`${client.name} restored`);
+      toast.success(unitsWording.text("clientArchive.restoredToast", { name: client.name }));
     },
     onError: (failure) => toast.error(messageFor(failure)),
   });

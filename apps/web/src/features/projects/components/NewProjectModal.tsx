@@ -28,6 +28,7 @@ import { useWorkspaceMode, useWorkspaceVocabulary } from "../../workspace/lib/vo
 import * as projectsApi from "../api/projectsApi";
 import type { NewClientPayload, ProjectType } from "../api/types";
 import { addDays, daysBetween, mappingTargetFits, todayIso } from "../lib/timeline";
+import { positionsWording } from "../wording";
 
 /** Mirrors `@Size(max = 160)` on CreateProjectRequest.positionTitle, so the cap is met at the field. */
 const MAX_POSITION_TITLE_LENGTH = 160;
@@ -113,7 +114,9 @@ export function NewProjectModal({
   const windowDays = startDate && deliveryDate ? daysBetween(startDate, deliveryDate) : null;
   const dateOrderError =
     windowDays !== null && windowDays <= 0
-      ? `${isMapping ? "Map" : "Shortlist"} delivery date must be after the project start date.`
+      ? isMapping
+        ? positionsWording.text("newProjectModal.mapDeliveryDateMustBe")
+        : positionsWording.text("newProjectModal.shortlistDeliveryDateMustBe")
       : undefined;
 
   const create = useMutation({
@@ -147,7 +150,7 @@ export function NewProjectModal({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: projectsApi.PROJECTS_KEY });
       void queryClient.invalidateQueries({ queryKey: clientsApi.CLIENTS_KEY });
-      toast("Position created — you're its lead");
+      toast(positionsWording.text("newProjectModal.positionCreatedYoureItsLeadToast"));
       onClose();
     },
     onError: (mutationError) => {
@@ -207,14 +210,20 @@ export function NewProjectModal({
     const title = positionTitle.trim();
     const refused: Partial<Record<ProjectField, string>> = {};
     if (!lockedClientId && !unitName) {
-      refused.businessUnit = `Choose a ${vocabulary.unitLower} or name a new one`;
+      refused.businessUnit = positionsWording.text("newProjectModal.chooseAOrNameA", {
+        unitLower: vocabulary.unitLower,
+      });
     } else if (creatingClient && unitName.length > MAX_BUSINESS_UNIT_NAME_LENGTH) {
-      refused.businessUnit = `That name is too long — keep it to ${MAX_BUSINESS_UNIT_NAME_LENGTH} characters or fewer`;
+      refused.businessUnit = positionsWording.text("newProjectModal.thatNameIsTooLong", {
+        maxBusinessUnitNameLength: MAX_BUSINESS_UNIT_NAME_LENGTH,
+      });
     }
     if (!title) {
-      refused.positionTitle = "Enter the position title";
+      refused.positionTitle = positionsWording.text("newProjectModal.enterThePositionTitle");
     } else if (title.length > MAX_POSITION_TITLE_LENGTH) {
-      refused.positionTitle = `That title is too long — keep it to ${MAX_POSITION_TITLE_LENGTH} characters or fewer`;
+      refused.positionTitle = positionsWording.text("newProjectModal.thatTitleIsTooLong", {
+        maxPositionTitleLength: MAX_POSITION_TITLE_LENGTH,
+      });
     }
     if (
       !isMapping &&
@@ -223,7 +232,7 @@ export function NewProjectModal({
       deliveryDate &&
       !mappingTargetFits(startDate, deliveryDate, mappingTargetDate)
     ) {
-      refused.mappingTargetDate = "The mapping target must fall after the start and by the delivery date";
+      refused.mappingTargetDate = positionsWording.text("newProjectModal.theMappingTargetMustFall");
     }
     setFieldErrors(refused);
     if (Object.keys(refused).length > 0 || dateOrderError) return;
@@ -231,10 +240,12 @@ export function NewProjectModal({
   };
 
   const unitHint = (() => {
-    if (locked) return `This position belongs to ${locked.name}.`;
+    if (locked) return positionsWording.text("newProjectModal.thisPositionBelongsTo", { name: locked.name });
     if (companyToFile)
-      return `A new ${vocabulary.unitLower} from the company database — it is created with the position.`;
-    if (creatingClient) return `A new ${vocabulary.unitLower} — it is created with the position.`;
+      return positionsWording.text("newProjectModal.aNewFromTheCompany", { unitLower: vocabulary.unitLower });
+    if (creatingClient) return positionsWording.text("newProjectModal.aNewItIsCreated", {
+      unitLower: vocabulary.unitLower,
+    });
     return undefined;
   })();
 
@@ -331,7 +342,7 @@ export function NewProjectModal({
 
       <Field
         label="Project start date"
-        hint="Defaults to today. Edit if the position starts later or was kicked off earlier."
+        hint={positionsWording.text("newProjectModal.defaultsToTodayEditIf")}
         error={fieldErrors.startDate}
       >
         <DateInput value={startDate} onChange={handleStartDateChange} />
@@ -340,7 +351,7 @@ export function NewProjectModal({
       {!isMapping && (
         <Field
           label="Mapping target date"
-          hint="When should the universe be mapped?"
+          hint={positionsWording.text("newProjectModal.whenShouldTheUniverseBe")}
           error={fieldErrors.mappingTargetDate}
         >
           <DateInput
@@ -356,8 +367,10 @@ export function NewProjectModal({
         label={isMapping ? "Map delivery date" : "Shortlist delivery date"}
         hint={
           isMapping
-            ? `When does the ${vocabulary.unitLower} expect the completed universe map?`
-            : `When does the ${vocabulary.unitLower} expect the shortlist?`
+            ? positionsWording.text("newProjectModal.whenDoesTheExpectThe", { unitLower: vocabulary.unitLower })
+            : positionsWording.text("newProjectModal.whenDoesTheExpectTheShortlist", {
+              unitLower: vocabulary.unitLower,
+            })
         }
         error={dateOrderError ?? fieldErrors.deliveryDate}
       >

@@ -6,6 +6,7 @@ import * as workspaceApi from "../../workspace/api/workspaceApi";
 import * as projectsApi from "../api/projectsApi";
 import { STAFF_ROLES, type Project, type StaffRole } from "../api/types";
 import { ROLE_STYLES } from "./ProjectRoleChips";
+import { positionsWording } from "../wording";
 
 /**
  * The "Add team member" modal: the staff roster minus this mandate's team, added per row with the list left open. A
@@ -29,7 +30,12 @@ export function AddTeamMemberModal({ project, onClose }: { project: Project; onC
     onSuccess: (_project, memberId) => {
       void queryClient.invalidateQueries({ queryKey: projectsApi.PROJECTS_KEY });
       const person = directory.find((candidate) => candidate.memberId === memberId);
-      toast(`${person?.fullName ?? "Member"} added as ${ROLE_STYLES[roleFor[memberId] ?? "RESEARCHER"].label}`);
+      const label = ROLE_STYLES[roleFor[memberId] ?? "RESEARCHER"].label;
+      toast(
+        person?.fullName != null
+          ? positionsWording.text("addTeamMemberModal.addedAsToast", { fullName: person.fullName, label })
+          : positionsWording.text("addTeamMemberModal.memberAddedAsToast", { label }),
+      );
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -45,7 +51,7 @@ export function AddTeamMemberModal({ project, onClose }: { project: Project; onC
   return (
     <Modal open onClose={onClose} title="Add team member" className="md:w-[480px]">
       <p className="-mt-3 mb-4 font-mono text-xs text-u-text3">
-        Pick from the firm directory and set the role they join with
+        {positionsWording.text("addTeamMemberModal.pickFromTheFirmDirectory")}
       </p>
 
       {addable.length > 0 ? (
@@ -97,7 +103,7 @@ export function AddTeamMemberModal({ project, onClose }: { project: Project; onC
         </div>
       ) : (
         <p className="px-4 py-[26px] text-center font-mono text-[12.5px] text-u-text3">
-          Everyone in the directory is already on this project.
+          {positionsWording.text("addTeamMemberModal.everyoneInTheDirectoryIs")}
         </p>
       )}
 

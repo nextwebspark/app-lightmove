@@ -28,6 +28,7 @@ import {
   memberColumns,
   type MemberSortField,
 } from "../lib/memberColumns";
+import { workspaceWording } from "../wording";
 
 const MEMBER_LAYOUT_COLUMNS = layoutColumnsOf(memberColumns);
 const HIDEABLE_MEMBER_COLUMNS = hideableColumnsOf(memberColumns);
@@ -114,11 +115,11 @@ export function TeamPage() {
   if (isError) {
     return (
       <>
-        <PageHeader title="Team" subtitle="Each position has its own lead" />
+        <PageHeader title="Team" subtitle={workspaceWording.text("teamPage.eachPositionHasItsOwn")} />
         <EmptyState
           icon={<Icon d={ICONS.lock} size={24} />}
           title="Couldn't load the roster"
-          body="You may no longer have access to it, or the request failed. Reload the page, and ask an admin if it keeps happening."
+          body={workspaceWording.text("teamPage.youMayNoLongerHave")}
         />
       </>
     );

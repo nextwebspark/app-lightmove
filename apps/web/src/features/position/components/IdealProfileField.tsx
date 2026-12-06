@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { BRIEF_LIMITS } from "../lib/briefLimits";
 import { BriefPanel, FieldBlock } from "./BriefFields";
+import { briefWording } from "../wording";
 
 const CLAMPED_LINES = 2;
 
@@ -70,7 +71,7 @@ export function IdealProfileField({
             onClick={() => setEditing(true)}
             className={text ? "cursor-text text-body leading-narrative text-u-text2" : "cursor-text text-body leading-narrative text-u-text3"}
           >
-            {text || "Describe the ideal profile — the person this mandate is looking for."}
+            {text || briefWording.text("idealProfileField.describeTheIdealProfileThe")}
           </p>
           <div className="mt-2 flex items-center gap-3">
             {(clipped || expanded) && (

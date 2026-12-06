@@ -10,6 +10,7 @@ import { PersonaFields } from "../../workspace/components/PersonaFields";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import * as clientsApi from "../api/clientsApi";
 import type { ClientDetail, ClientMandate, ClientRepresentative } from "../api/types";
+import { unitsWording } from "../wording";
 
 /** The parts of a client record both drawers draw: its people, its positions, and the drawer's foot. */
 
@@ -29,8 +30,8 @@ export function ClientPositions({
       {live.length === 0 ? (
         <p className="py-2 font-mono text-[12px] text-u-text3">
           {archived.length > 0 || client.archivedAt
-            ? "No open positions."
-            : `No positions yet — open one for this ${vocabulary.unitLower}.`}
+            ? unitsWording.text("clientRecordParts.noOpenPositions")
+            : unitsWording.text("clientRecordParts.noPositionsYetOpenOne", { unitLower: vocabulary.unitLower })}
         </p>
       ) : (
         live.map((mandate) => <MandateRow key={mandate.id} mandate={mandate} onOpen={onOpenMandate} />)
@@ -84,7 +85,7 @@ export function ClientPersonaSection({
     onSuccess: (updated) => {
       queryClient.setQueryData(clientsApi.clientKey(client.id), updated);
       setDraft(updated.persona);
-      toast(`${vocabulary.unit} persona saved`);
+      toast(unitsWording.text("clientRecordParts.personaSavedToast", { unit: vocabulary.unit }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -127,7 +128,7 @@ export function Representatives({ client }: { client: ClientDetail }) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clientsApi.clientKey(client.id) });
       void queryClient.invalidateQueries({ queryKey: clientsApi.CLIENTS_KEY });
-      toast(`Invite sent to ${email.trim()}`);
+      toast(unitsWording.text("clientRecordParts.inviteSentToToast", { email: email.trim() }));
       setFullName("");
       setPosition("");
       setEmail("");
@@ -140,11 +141,11 @@ export function Representatives({ client }: { client: ClientDetail }) {
     setError(null);
     // All three move together, matching the New-client modal and the mockup's repDraftValid.
     if (!fullName.trim() || !position.trim() || !email.trim()) {
-      setError("Name, title and work email are required.");
+      setError(unitsWording.text("clientRecordParts.nameTitleAndWorkEmail"));
       return;
     }
     if (!isValidEmail(email)) {
-      setError("Enter a valid work email address.");
+      setError(unitsWording.text("clientRecordParts.enterAValidWorkEmail"));
       return;
     }
     invite.mutate();
@@ -167,7 +168,9 @@ export function Representatives({ client }: { client: ClientDetail }) {
 
       {client.representatives.length === 0 && !open && (
         <p className="py-1 font-mono text-[12px] text-u-text3">
-          No {vocabulary.contactsLower} yet. Invite one to give them access to their positions.
+          {unitsWording.text("clientRecordParts.noYetInviteOneTo", {
+            contactsLower: vocabulary.contactsLower,
+          })}
         </p>
       )}
 
@@ -232,7 +235,7 @@ function RepRow({ clientId, rep }: { clientId: string; rep: ClientRepresentative
     mutationFn: () => clientsApi.resendRepresentativeInvitation(clientId, rep.id),
     onSuccess: () => {
       settle();
-      toast.success(`Invitation re-sent to ${rep.email}`);
+      toast.success(unitsWording.text("clientRecordParts.invitationReSentToToast", { email: rep.email }));
     },
     onError: (error) => {
       toast.error(messageFor(error));
@@ -244,7 +247,7 @@ function RepRow({ clientId, rep }: { clientId: string; rep: ClientRepresentative
     onSuccess: () => {
       setConfirmingCancel(false);
       settle();
-      toast.success("Invitation cancelled");
+      toast.success(unitsWording.text("clientRecordParts.invitationCancelledToast"));
     },
     onError: (error) => {
       toast.error(messageFor(error));
@@ -302,8 +305,10 @@ function RepRow({ clientId, rep }: { clientId: string; rep: ClientRepresentative
         onClose={() => setConfirmingCancel(false)}
       >
         <p>
-          The link sent to {rep.email} stops working, and they are taken off this record and any position waiting
-          for them. You can invite them again as a {vocabulary.contactLower} later.
+          {unitsWording.text("clientRecordParts.theLinkSentToStops", {
+            email: rep.email,
+            contactLower: vocabulary.contactLower,
+          })}
         </p>
       </ConfirmDialog>
     </div>

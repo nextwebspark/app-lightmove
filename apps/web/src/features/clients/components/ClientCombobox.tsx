@@ -8,6 +8,7 @@ import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import type { Client } from "../api/types";
 import { clientHolding, companyLocation } from "../lib/companyPick";
 import { ComboboxGroupLabel, ComboboxNote, ComboboxOption, NewNameOption } from "./ComboboxRows";
+import { unitsWording } from "../wording";
 
 const LIST_ID = "client-options";
 const MIN_QUERY_LENGTH = 2;
@@ -109,11 +110,13 @@ export function ClientCombobox({
           ))}
 
           {(hits.length > 0 || isSearching || isError) && (
-            <ComboboxGroupLabel>From the company database</ComboboxGroupLabel>
+            <ComboboxGroupLabel>{unitsWording.text("clientCombobox.fromTheCompanyDatabase")}</ComboboxGroupLabel>
           )}
           {isSearching && <ComboboxNote>Searching…</ComboboxNote>}
           {/* A refused read is not an empty universe: say so rather than leave only the new-client row. */}
-          {isError && <ComboboxNote tone="error">Couldn&apos;t reach the company database.</ComboboxNote>}
+          {isError && <ComboboxNote tone="error">
+            {unitsWording.text("clientCombobox.couldntReachTheCompanyDatabase")}
+          </ComboboxNote>}
           {hits.map((company, offset) => (
             <ComboboxOption
               key={company.apolloAccountId}

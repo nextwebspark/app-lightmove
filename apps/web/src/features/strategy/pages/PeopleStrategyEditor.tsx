@@ -42,6 +42,7 @@ import { PersonCardGrid } from "../components/people/PersonCardGrid";
 import { PersonResultsTable } from "../components/people/PersonResultsTable";
 import { samePeopleFilter } from "../lib/peopleFilterIdentity";
 import { usePeopleView, type PeopleView } from "../lib/usePeopleView";
+import { strategyWording } from "../wording";
 
 export const PERSON_PARAM = "person";
 
@@ -243,10 +244,24 @@ export function PeopleStrategyEditor({
       // Mirrors the Companies bar: an employer the mandate already holds keeps its stage, and saying
       // so is the difference between "moved" and "joined it where it was".
       toast(
-        `${result.added} ${result.added === 1 ? "person" : "people"} added to ${stageByStatus(status).label}` +
-          (result.elsewhere > 0 ? `, ${result.elsewhere} at a company already at another stage` : "") +
-          (result.skipped > 0 ? `, ${result.skipped} already in this mandate` : "") +
-          (result.unavailable > 0 ? `, ${result.unavailable} need a fresh search` : ""),
+        (result.added === 1
+          ? strategyWording.text("peopleStrategyEditor.personAddedToToast", {
+            added: result.added,
+            label: stageByStatus(status).label,
+          })
+          : strategyWording.text("peopleStrategyEditor.peopleAddedToToast", {
+            added: result.added,
+            label: stageByStatus(status).label,
+          })) +
+          (result.elsewhere > 0 ? strategyWording.text("peopleStrategyEditor.atACompanyAlreadyAtToast", {
+            elsewhere: result.elsewhere,
+          }) : "") +
+          (result.skipped > 0 ? strategyWording.text("peopleStrategyEditor.alreadyInThisMandateToast", {
+            skipped: result.skipped,
+          }) : "") +
+          (result.unavailable > 0 ? strategyWording.text("peopleStrategyEditor.needAFreshSearchToast", {
+            unavailable: result.unavailable,
+          }) : ""),
       );
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -259,7 +274,7 @@ export function PeopleStrategyEditor({
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: strategyApi.STRATEGY_KEY(projectId) });
-      toast("Search saved");
+      toast(strategyWording.text("peopleStrategyEditor.searchSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -276,7 +291,7 @@ export function PeopleStrategyEditor({
     },
     onSuccess: (search) => {
       void queryClient.invalidateQueries({ queryKey: strategyApi.STRATEGY_KEY(projectId) });
-      toast(`${search.name} updated`);
+      toast(strategyWording.text("peopleStrategyEditor.updatedToast", { name: search.name }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -284,13 +299,15 @@ export function PeopleStrategyEditor({
     mutationFn: (searchId: string) => strategyApi.deleteSearch(projectId, searchId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: strategyApi.STRATEGY_KEY(projectId) });
-      toast("Search deleted");
+      toast(strategyWording.text("peopleStrategyEditor.searchDeletedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
 
   if (strategy.isError) {
-    return <div className="p-10 text-center text-note text-u-text3">This mandate&rsquo;s search could not be loaded.</div>;
+    return <div className="p-10 text-center text-note text-u-text3">
+      {strategyWording.text("peopleStrategyEditor.thisMandatesSearchCouldNot")}
+    </div>;
   }
 
   const renderResults = (shown: PersonResult[], loading: boolean) =>
@@ -389,15 +406,15 @@ export function PeopleStrategyEditor({
                 title="Search ContactOut for people"
                 body={
                   isEmptyFilter(filter)
-                    ? "Search a name above or build a filter on the left — the count follows every change."
-                    : "Press Search to bring in the top 25."
+                    ? strategyWording.text("peopleStrategyEditor.searchANameAboveOr")
+                    : strategyWording.text("peopleStrategyEditor.pressSearchToBringIn")
                 }
               />
             ) : people.length === 0 ? (
               <EmptyState
                 icon={<Icon d={ICONS.search} size={22} />}
                 title="Nobody matched"
-                body="Loosen the filter and search again."
+                body={strategyWording.text("peopleStrategyEditor.loosenTheFilterAndSearch")}
               />
             ) : (
               renderResults(people, results.isFetchingNextPage)
