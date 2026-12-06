@@ -24,6 +24,7 @@ import {
   type TemplateRefusal,
 } from "../lib/reportTemplates";
 import { TemplateRefusalNotice, TemplateSummaryLines } from "./TemplateNotices";
+import { confidentialReportsWording } from "../wording";
 
 const LONGEST_NAME = 120;
 
@@ -140,7 +141,7 @@ export function UploadTemplateDialog({
       open={open}
       onClose={close}
       title="Upload a report template"
-      subtitle="Upload your firm's report layout as it is: example text and empty boxes are fine. Uncava reads where each part goes, and you check it before anyone can use it."
+      subtitle={confidentialReportsWording.text("uploadTemplateDialog.uploadYourFirmsReportLayout")}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" size="md" onClick={close}>
@@ -174,8 +175,7 @@ export function UploadTemplateDialog({
             onFile={handleFile}
           />
           <p className="mt-3 text-note text-u-text3">
-            Changed a template you downloaded from here? Upload it back: its tags are used as they are, without reading it
-            again.
+            {confidentialReportsWording.text("uploadTemplateDialog.changedATemplateYouDownloaded")}
           </p>
         </>
       )}
@@ -239,7 +239,7 @@ function ReadingSteps({ template }: { template: ReportTemplate | undefined }) {
         ))}
       </ol>
       <p className="mt-3 text-note text-u-text3">
-        Usually under a minute. You can close this: the template waits in the list as a Draft.
+        {confidentialReportsWording.text("uploadTemplateDialog.usuallyUnderAMinuteYou")}
       </p>
     </div>
   );
@@ -268,13 +268,18 @@ function ReadSummary({
             ✧
           </span>
           <span>
-            {countOfParts(template.unconfirmed)} to confirm before researchers can use it. Review the fields to see what
-            fills each part.
+            {confidentialReportsWording.text("uploadTemplateDialog.toConfirmBeforeResearchersCan", {
+              countOfParts: countOfParts(template.unconfirmed),
+            })}
           </span>
         </div>
       )}
       <div className="mt-4">
-        <Field label="Name" hint="What researchers see when they pick a template." error={renameError}>
+        <Field
+          label="Name"
+          hint={confidentialReportsWording.text("uploadTemplateDialog.whatResearchersSeeWhenThey")}
+          error={renameError}
+        >
           <Input value={name} maxLength={LONGEST_NAME} onChange={(event) => onName(event.target.value)} />
         </Field>
       </div>

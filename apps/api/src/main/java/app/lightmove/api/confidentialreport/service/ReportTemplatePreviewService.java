@@ -44,6 +44,7 @@ public class ReportTemplatePreviewService {
     private final UserRepository users;
     private final PdfConverter pdfConverter;
     private final RateLimitGuard rateLimit;
+    private final ReportLabels labels;
     private final Clock clock;
 
     public ReportFile preview(UUID userId, UUID workspaceId, UUID templateId, ReportPreviewFormat format,
@@ -64,11 +65,12 @@ public class ReportTemplatePreviewService {
                 ReportWording.clientLabel(firms.brandOf(workspaceId).mode()), consultant);
         TemplateFields fields;
         if (mapping.standardTags()) {
-            fields = StandardReportFields.of(sample, brand);
+            fields = StandardReportFields.of(sample, brand, labels);
         } else {
             TemplateRanges ranges = TemplateRanges.of(DocxOutline.of(DocxPackage.read(
                     files.read(version.getOriginalStorageKey()))));
-            fields = TemplateReportFields.sample(mapping, TemplateTagger.customTags(mapping, ranges), sample, brand);
+            fields = TemplateReportFields.sample(mapping, TemplateTagger.customTags(mapping, ranges), sample, brand,
+                    labels);
         }
         byte[] docx = renderer.render(files.read(version.getTaggedStorageKey()), fields,
                 new DocxProperties("Preview: " + template.getName(), "", consultant.name(), brand.firmName()))

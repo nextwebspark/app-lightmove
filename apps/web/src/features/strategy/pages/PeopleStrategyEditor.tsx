@@ -42,6 +42,7 @@ import { PersonCardGrid } from "../components/people/PersonCardGrid";
 import { PersonResultsTable } from "../components/people/PersonResultsTable";
 import { samePeopleFilter } from "../lib/peopleFilterIdentity";
 import { usePeopleView, type PeopleView } from "../lib/usePeopleView";
+import { strategyWording } from "../wording";
 
 export const PERSON_PARAM = "person";
 
@@ -259,7 +260,7 @@ export function PeopleStrategyEditor({
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: strategyApi.STRATEGY_KEY(projectId) });
-      toast("Search saved");
+      toast(strategyWording.text("peopleStrategyEditor.searchSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -276,7 +277,7 @@ export function PeopleStrategyEditor({
     },
     onSuccess: (search) => {
       void queryClient.invalidateQueries({ queryKey: strategyApi.STRATEGY_KEY(projectId) });
-      toast(`${search.name} updated`);
+      toast(strategyWording.text("peopleStrategyEditor.updatedToast", { name: search.name }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -284,13 +285,15 @@ export function PeopleStrategyEditor({
     mutationFn: (searchId: string) => strategyApi.deleteSearch(projectId, searchId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: strategyApi.STRATEGY_KEY(projectId) });
-      toast("Search deleted");
+      toast(strategyWording.text("peopleStrategyEditor.searchDeletedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
 
   if (strategy.isError) {
-    return <div className="p-10 text-center text-note text-u-text3">This mandate&rsquo;s search could not be loaded.</div>;
+    return <div className="p-10 text-center text-note text-u-text3">
+      {strategyWording.text("peopleStrategyEditor.thisMandatesSearchCouldNot")}
+    </div>;
   }
 
   const renderResults = (shown: PersonResult[], loading: boolean) =>
@@ -386,18 +389,18 @@ export function PeopleStrategyEditor({
             ) : !results.data ? (
               <EmptyState
                 icon={<Icon d={ICONS.members} size={22} />}
-                title="Search ContactOut for people"
+                title={strategyWording.text("peopleStrategyEditor.searchContactoutForPeopleTitle")}
                 body={
                   isEmptyFilter(filter)
-                    ? "Search a name above or build a filter on the left — the count follows every change."
-                    : "Press Search to bring in the top 25."
+                    ? strategyWording.text("peopleStrategyEditor.searchANameAboveOr")
+                    : strategyWording.text("peopleStrategyEditor.pressSearchToBringIn")
                 }
               />
             ) : people.length === 0 ? (
               <EmptyState
                 icon={<Icon d={ICONS.search} size={22} />}
-                title="Nobody matched"
-                body="Loosen the filter and search again."
+                title={strategyWording.text("peopleStrategyEditor.nobodyMatchedTitle")}
+                body={strategyWording.text("peopleStrategyEditor.loosenTheFilterAndSearch")}
               />
             ) : (
               renderResults(people, results.isFetchingNextPage)

@@ -33,6 +33,7 @@ import {
   SectionLabel,
 } from "./ClientRecordParts";
 import { usePositionsOriginState } from "../../projects/lib/positionsOrigin";
+import { unitsWording } from "../wording";
 
 /**
  * The client record drawer (`Clients.dc.html`): an agency's client as a company panel, an in-house
@@ -119,7 +120,7 @@ function ClientRecordView({
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clientsApi.clientKey(client.id) });
       void queryClient.invalidateQueries({ queryKey: clientsApi.CLIENTS_KEY });
-      toast(`${vocabulary.unit} saved`);
+      toast(unitsWording.text("clientDrawer.savedToast", { unit: vocabulary.unit }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -210,7 +211,7 @@ function ClientRecordView({
         <div className="mt-2 border-t border-u-border">
           <ClientPersonaSection
             client={client}
-            hint="What this business unit does — Uncava's assistant tailors research for its positions to it. Sectors, competitors or geographies left empty are taken from the firm persona in Settings → General."
+            hint={unitsWording.text("clientDrawer.whatThisBusinessUnitDoes")}
             summaryPlaceholder="e.g. The group's healthcare division, running 12 hospitals across the UAE and Oman"
           />
         </div>

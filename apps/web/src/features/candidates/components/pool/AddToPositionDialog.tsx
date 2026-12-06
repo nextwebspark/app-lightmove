@@ -9,6 +9,7 @@ import type { Project } from "../../../projects/api/types";
 import { CANDIDATES_KEY_PREFIX } from "../../api/candidatesApi";
 import * as poolApi from "../../api/poolApi";
 import type { MapToPositionResult } from "../../api/types";
+import { candidatesWording } from "../../wording";
 
 /**
  * Adds the people named to a position as Identified, from the selection bar or one person's drawer.
@@ -89,11 +90,10 @@ export function AddToPositionDialog({
       }
     >
       <p className="mb-3 text-[13px]/[1.55] text-u-text2">
-        They are added as Identified and appear on that position&apos;s In universe page. Their notes, contacts and
-        history come with them.
+        {candidatesWording.text("addToPositionDialog.theyAreAddedAsIdentified")}
       </p>
       {positions.length === 0 && (
-        <p className="text-[13px] text-u-text3">You are not on any position you can add people to.</p>
+        <p className="text-[13px] text-u-text3">{candidatesWording.text("addToPositionDialog.youAreNotOnAny")}</p>
       )}
       <div
         ref={keys.ref}

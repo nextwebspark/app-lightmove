@@ -18,6 +18,7 @@ import {
   type PresetEditorFocus,
 } from "../components/TaskPresetRow";
 import { inPresetOrder, openSuggestions, PRESET_LABEL_MAX, timesLabel } from "../lib/taskPresetView";
+import { settingsWording } from "../wording";
 
 const PRESET_ORDER_KEY = ["task-presets", "order"] as const;
 const NEW_PRESET: TaskPresetDraft = { label: "", kind: "todo", dueOffsetDays: 1 };
@@ -57,7 +58,7 @@ export function SettingsTaskPresetsPage() {
     mutationFn: (preset: TaskPresetDraft) => tasksApi.createTaskPreset(preset),
     onSuccess: () => {
       setEditor(null);
-      toast("Preset added for the whole team");
+      toast(settingsWording.text("settingsTaskPresetsPage.presetAddedForTheWholeToast"));
     },
     onError: refuse,
     onSettled: refresh,
@@ -67,11 +68,11 @@ export function SettingsTaskPresetsPage() {
     mutationFn: ({ presetId, change }: { presetId: string; change: TaskPresetChange }) =>
       tasksApi.updateTaskPreset(presetId, change),
     onSuccess: (_, { change }) => {
-      if (change.retired === true) toast("Retired — tasks that use it keep it");
-      else if (change.retired === false) toast("Preset offered again");
+      if (change.retired === true) toast(settingsWording.text("settingsTaskPresetsPage.retiredTasksThatUseItToast"));
+      else if (change.retired === false) toast(settingsWording.text("settingsTaskPresetsPage.presetOfferedAgainToast"));
       else {
         setEditor(null);
-        toast("Preset saved");
+        toast(settingsWording.text("settingsTaskPresetsPage.presetSavedToast"));
       }
     },
     onError: refuse,
@@ -151,7 +152,7 @@ export function SettingsTaskPresetsPage() {
     <>
       <PageHeader
         title="Task presets"
-        subtitle="Presets your team picks from when setting a next action. Anyone can still type their own."
+        subtitle={settingsWording.text("settingsTaskPresetsPage.presetsYourTeamPicksFrom")}
         action={
           <Button size="sm" disabled={editor !== null || !presets.isSuccess} onClick={() => openEditor(null, "label")}>
             <Icon d={ICONS.plus} size={14} />
@@ -200,7 +201,9 @@ export function SettingsTaskPresetsPage() {
               </SortableContext>
             </DndContext>
             {live.length === 0 && editor?.presetId !== null && (
-              <p className="py-3 font-mono text-note text-u-text3">No presets are offered. Add one, or restore a retired one.</p>
+              <p className="py-3 font-mono text-note text-u-text3">
+                {settingsWording.text("settingsTaskPresetsPage.noPresetsAreOfferedAdd")}
+              </p>
             )}
             {editor?.presetId === null && (
               <div className={cn(live.length > 0 && "border-t border-u-border")}>
@@ -241,8 +244,7 @@ export function SettingsTaskPresetsPage() {
           )}
 
           <p className="mx-0.5 mt-3 max-w-[620px] font-mono text-meta text-u-text3">
-            A retired preset stays on the tasks that already use it, but is no longer offered. Changing a preset never
-            changes a task already set from it.
+            {settingsWording.text("settingsTaskPresetsPage.aRetiredPresetStaysOn")}
           </p>
 
           {offered.length > 0 && (
@@ -251,7 +253,9 @@ export function SettingsTaskPresetsPage() {
               className="mt-5 rounded-u-card border border-dashed border-u-border-strong bg-u-raised px-[18px] py-4"
             >
               <div className="text-body font-semibold text-u-text">Most typed, not a preset</div>
-              <div className="mt-0.5 font-mono text-meta text-u-text3">Titles your team typed by hand in the last 90 days.</div>
+              <div className="mt-0.5 font-mono text-meta text-u-text3">
+                {settingsWording.text("settingsTaskPresetsPage.titlesYourTeamTypedBy")}
+              </div>
               <ul className="mt-2 divide-y divide-u-border">
                 {offered.map((suggestion) => (
                   <li key={suggestion.label} className="flex flex-wrap items-center gap-3 py-2">

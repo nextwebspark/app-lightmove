@@ -32,6 +32,7 @@ import { useTasksChanged } from "../lib/useTasksChanged";
 import { AssigneePicker } from "./AssigneePicker";
 import { TimeInput } from "../../../components/ui/TimeInput";
 import { zoneCityLabel } from "../../../lib/datetime";
+import { tasksWording } from "../wording";
 
 /** Whose next action the modal sets, and the task it edits when there is one. */
 export interface NextActionTarget {
@@ -108,7 +109,7 @@ function NextActionLoader({
     return (
       <Modal open onClose={onClose} title={heading} closeButton>
         <p className="text-body text-u-text3">
-          {tasks.isError ? messageFor(tasks.error) : "This next action is no longer open."}
+          {tasks.isError ? messageFor(tasks.error) : tasksWording.text("nextActionModal.thisNextActionIsNo")}
         </p>
       </Modal>
     );
@@ -231,9 +232,13 @@ function NextActionForm({
       });
     },
     onSuccess: () => {
-      if (notifies && assignee) succeed(`Assigned to ${assignee.fullName} · they've been notified`);
-      else if (editing) succeed("Next action saved");
-      else succeed(`Next action set · due ${formatInstantDateTime(dueAt)}`);
+      if (notifies && assignee) succeed(tasksWording.text("nextActionModal.assignedToTheyveBeenNotifiedToast", {
+        fullName: assignee.fullName,
+      }));
+      else if (editing) succeed(tasksWording.text("nextActionModal.nextActionSavedToast"));
+      else succeed(tasksWording.text("nextActionModal.nextActionSetDueToast", {
+        due: formatInstantDateTime(dueAt),
+      }));
     },
     onError: fail,
   });
@@ -253,18 +258,18 @@ function NextActionForm({
     mutationFn: () => tasksApi.updateTask(task!.id, { status: "done" }),
     onSuccess: () => {
       onCompleted?.();
-      succeed("Done · the timeline has a line for it");
+      succeed(tasksWording.text("nextActionModal.doneTheTimelineHasAToast"));
     },
     onError: fail,
   });
   const remove = useMutation({
     mutationFn: () => tasksApi.cancelTask(task!.id),
-    onSuccess: () => succeed("Task deleted"),
+    onSuccess: () => succeed(tasksWording.text("nextActionModal.taskDeletedToast")),
     onError: fail,
   });
   const reopen = useMutation({
     mutationFn: () => tasksApi.updateTask(task!.id, { status: "open" }),
-    onSuccess: () => succeed("Next action reopened"),
+    onSuccess: () => succeed(tasksWording.text("nextActionModal.nextActionReopenedToast")),
     onError: fail,
   });
 
@@ -425,7 +430,9 @@ function NextActionForm({
                 })}
               </ul>
               {matches.length === 0 && (
-                <p className="px-2 py-1.5 text-note text-u-text3">No preset matches. Your text is saved as written.</p>
+                <p className="px-2 py-1.5 text-note text-u-text3">
+                  {tasksWording.text("nextActionModal.noPresetMatchesYourText")}
+                </p>
               )}
               <p className="mt-1 border-t border-u-border px-2 pb-1 pt-1.5 text-meta text-u-text3">
                 Presets are your workspace's
@@ -457,7 +464,7 @@ function NextActionForm({
             disabled={readOnly}
             footer={
               <>
-                <span>This position's team only</span>
+                <span>{tasksWording.text("nextActionModal.thisPositionsTeamOnly")}</span>
                 {canManageTeam && (
                   <Link
                     to={`/projects/${target.projectId}/team`}
@@ -542,13 +549,12 @@ function NextActionForm({
             </span>
           </p>
         )}
-        {done && <p className="text-note text-u-text3">This next action is done. Reopen it to change it.</p>}
-        {finished && !done && <p className="text-note text-u-text3">This next action was deleted.</p>}
+        {done && <p className="text-note text-u-text3">{tasksWording.text("nextActionModal.thisNextActionIsDone")}</p>}
+        {finished && !done && <p className="text-note text-u-text3">
+          {tasksWording.text("nextActionModal.thisNextActionWasDeleted")}
+        </p>}
         {readOnly && !finished && (
-          <p className="text-note text-u-text3">
-            Only whoever set this, whoever it's assigned to, or the lead can change it. Anyone on the team can mark it
-            done.
-          </p>
+          <p className="text-note text-u-text3">{tasksWording.text("nextActionModal.onlyWhoeverSetThisWhoever")}</p>
         )}
         {linkedNote && (
           <p className="flex items-center gap-2 text-meta text-u-text3">

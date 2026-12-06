@@ -1,5 +1,6 @@
 import { daysUntil } from "../../../lib/format";
 import type { WorkspaceIntegration } from "../api/types";
+import { settingsWording } from "../wording";
 
 /** The same 30 days the admins' warning emails start at. */
 export const EXPIRY_WARNING_DAYS = 30;
@@ -21,13 +22,16 @@ export function integrationStatus(
   { openedOwn = false }: { openedOwn?: boolean } = {},
 ): IntegrationStatus {
   if (integration.mode === "SHARED") {
-    if (openedOwn) return { pill: "Not saved yet", tone: "neutral", summary: "Your own app, not saved yet" };
+    if (openedOwn) {
+      const summary = settingsWording.text("integrationStatus.yourOwnAppNotSaved");
+      return { pill: "Not saved yet", tone: "neutral", summary };
+    }
     return integration.sharedOffered
       ? { pill: "Shared app", tone: "neutral", summary: "Uncava's shared app" }
       : {
           pill: "Not set up",
           tone: "muted",
-          summary: "Not connected yet. Uncava's shared app isn't available here, so use your own.",
+          summary: settingsWording.text("integrationStatus.notConnectedYetUncavasShared"),
         };
   }
 

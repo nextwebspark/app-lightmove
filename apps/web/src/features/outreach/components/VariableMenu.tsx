@@ -4,6 +4,7 @@ import { cn } from "../../../lib/cn";
 import type { RecipientTokens } from "../api/sequenceApi";
 import { tokenNameOf, type SequenceTokenOption } from "../lib/sequenceTokens";
 import { chipOf, VARIABLE_LABELS } from "../lib/variableChips";
+import { outreachWording } from "../wording";
 
 const GROUP_OF: Record<string, "person" | "position" | "you"> = {
   firstName: "person",
@@ -114,7 +115,11 @@ export function VariableList({
         aria-label="Find a variable"
         className="m-1 rounded-u-control border border-u-border bg-u-raised px-2.5 py-1.5 text-note text-u-text outline-none focus:border-u-accent"
       />
-      {groups.length === 0 && <p className="p-2 text-note text-u-text3">No variable matches “{query.trim()}”.</p>}
+      {groups.length === 0 && <p className="p-2 text-note text-u-text3">
+        {outreachWording.text("variableMenu.noVariableMatches", {
+          query: query.trim(),
+        })}
+      </p>}
       <div ref={listRef} role="menu" aria-label="Insert a variable">
       {groups.map((group) => (
         <div key={group.label}>

@@ -8,6 +8,7 @@ import * as availabilityApi from "../api/availabilityApi";
 import type { MyAvailability } from "../api/availabilityApi";
 import { WeeklyHoursEditor } from "../components/WeeklyHoursEditor";
 import { draftOf, weekLabelOf, weekProblemOf, workingDaysOf } from "../lib/weeklyHours";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → Availability (`Settings.dc.html`, `availability`): the consultant's own working hours and email limit,
@@ -26,8 +27,10 @@ export function SettingsAvailabilityPage() {
         title="Availability"
         subtitle={
           availability.data
-            ? `When your booking link offers times, and how much you send a day · ${availability.data.timeZone}`
-            : "When your booking link offers times, and how much you send a day"
+            ? settingsWording.text("settingsAvailabilityPage.whenYourBookingLinkOffers", {
+              timeZone: availability.data.timeZone,
+            })
+            : settingsWording.text("settingsAvailabilityPage.whenYourBookingLinkOffersTimes")
         }
       />
       {availability.isError ? (
@@ -53,7 +56,9 @@ function AvailabilityForm({ saved }: { saved: MyAvailability }) {
   const capProblem =
     !usesWorkspaceCap &&
     (!Number.isInteger(capNumber) || capNumber < 1 || capNumber > saved.workspaceDailyEmailCap)
-      ? `Choose a limit from 1 to your workspace's ${saved.workspaceDailyEmailCap}.`
+      ? settingsWording.text("settingsAvailabilityPage.chooseALimitFromOneTo", {
+        workspaceDailyEmailCap: saved.workspaceDailyEmailCap,
+      })
       : null;
   const weekProblem = usesWorkspaceHours ? null : weekProblemOf(week);
 
@@ -66,7 +71,7 @@ function AvailabilityForm({ saved }: { saved: MyAvailability }) {
     onSuccess: (next) => {
       queryClient.setQueryData(availabilityApi.MY_AVAILABILITY_KEY, next);
       void queryClient.invalidateQueries({ queryKey: MAILBOX_KEY });
-      toast("Availability saved");
+      toast(settingsWording.text("settingsAvailabilityPage.availabilitySavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -75,8 +80,7 @@ function AvailabilityForm({ saved }: { saved: MyAvailability }) {
     <>
       {saved.calendarStatesHours && usesWorkspaceHours && (
         <p className="mb-4 rounded-u-card border border-u-border bg-u-surface px-4 py-3 font-mono text-note text-u-text2">
-          Until you set your own hours here, your booking link follows your Outlook working hours where Outlook states
-          them, and the workspace's where it doesn't.
+          {settingsWording.text("settingsAvailabilityPage.untilYouSetYourOwn")}
         </p>
       )}
 
@@ -107,8 +111,9 @@ function AvailabilityForm({ saved }: { saved: MyAvailability }) {
           <div className="min-w-0 flex-1">
             <div className="text-body font-semibold text-u-text">Daily email limit</div>
             <div className="mt-0.5 font-mono text-meta text-u-text3">
-              Workspace limit: {saved.workspaceDailyEmailCap} a day. You can set a lower one, for a new mailbox warming
-              up.
+              {settingsWording.text("settingsAvailabilityPage.workspaceLimitADayYou", {
+                workspaceDailyEmailCap: saved.workspaceDailyEmailCap ?? "",
+              })}
             </div>
           </div>
           <span className="flex items-center gap-2 text-note text-u-text2">

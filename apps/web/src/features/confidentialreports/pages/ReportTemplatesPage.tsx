@@ -26,6 +26,7 @@ import {
   templateFileRefusal,
   WORD_FILES,
 } from "../lib/reportTemplates";
+import { confidentialReportsWording } from "../wording";
 
 const ROW =
   "grid grid-cols-[minmax(0,1fr)_76px_32px] items-center gap-3 px-3.5 md:grid-cols-[minmax(0,1fr)_76px_100px_32px]";
@@ -66,7 +67,7 @@ export function ReportTemplatesPage() {
     mutationFn: ({ id }: { id: string | null; name: string }) => reportTemplatesApi.makeDefaultTemplate(id),
     onSuccess: (_, { name }) => {
       void queryClient.invalidateQueries({ queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY });
-      toast(`${name} is now the default for new reports`);
+      toast(confidentialReportsWording.text("reportTemplatesPage.isNowTheDefaultForToast", { name }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -91,7 +92,9 @@ export function ReportTemplatesPage() {
       setDeleting(null);
       queryClient.removeQueries({ queryKey: reportTemplatesApi.reportTemplateKey(template.id) });
       void refreshList();
-      toast(`${template.name} deleted. Reports already created from it stay in Documents.`);
+      toast(confidentialReportsWording.text("reportTemplatesPage.deletedReportsAlreadyCreatedFromToast", {
+        name: template.name,
+      }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -116,7 +119,7 @@ export function ReportTemplatesPage() {
     <>
       <PageHeader
         title="Confidential report templates"
-        subtitle="The Word layouts your confidential reports on candidates are written in. Researchers create one from a candidate's Assessment tab, in the default unless they pick another. Standard is built in, so reports work before you upload anything."
+        subtitle={confidentialReportsWording.text("reportTemplatesPage.theWordLayoutsYourConfidential")}
         action={
           <Button size="sm" className="whitespace-nowrap" onClick={() => setUploading(true)}>
             <Icon d={ICONS.uploadCloud} size={14} />
@@ -160,7 +163,7 @@ export function ReportTemplatesPage() {
                   {standardIsDefault && <TemplatePill tone="accent">Default</TemplatePill>}
                 </>
               }
-              line="Uncava's layout in your branding: your logo, accent colour and contact"
+              line={confidentialReportsWording.text("reportTemplatesPage.uncavasLayoutInYourBranding")}
               status="ready"
               updated={formatInstantDate(settings.data?.updatedAt ?? null) ?? "—"}
               last={uploaded.length === 0}
@@ -290,8 +293,7 @@ export function ReportTemplatesPage() {
             })}
           </div>
           <p className="mt-2.5 font-mono text-note text-u-text3">
-            A report already created keeps the template it was made in. Replacing or deleting a template changes only
-            reports created after.
+            {confidentialReportsWording.text("reportTemplatesPage.aReportAlreadyCreatedKeeps")}
           </p>
         </>
       )}
@@ -315,10 +317,11 @@ export function ReportTemplatesPage() {
         onClose={() => setDeleting(null)}
       >
         {deleting?.isDefault && (
-          <span className="mb-2 block text-body text-u-text">It's the default. New reports go back to Standard.</span>
+          <span className="mb-2 block text-body text-u-text">
+            {confidentialReportsWording.text("reportTemplatesPage.itsTheDefaultNewReports")}
+          </span>
         )}
-        Researchers can no longer create reports in it. Reports already created from it stay in each candidate's
-        Documents, unchanged. This can't be undone.
+        {confidentialReportsWording.text("reportTemplatesPage.researchersCanNoLongerCreate")}
       </ConfirmDialog>
     </>
   );

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
+    "wording:catalogue": "UPDATE_WORDING_CATALOGUE=1 vitest run src/lib/wording/wordingCatalogue.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

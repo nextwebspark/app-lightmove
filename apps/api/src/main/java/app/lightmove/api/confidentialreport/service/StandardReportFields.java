@@ -1,5 +1,17 @@
 package app.lightmove.api.confidentialreport.service;
 
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.COMPETENCIES_GROUP_SHARE;
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.COMPETENCIES_INTRO;
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.NOTICE;
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.NOTICE_FOR_CLIENT;
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.PACKAGE_ALLOWANCES;
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.PACKAGE_ANNUAL;
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.PACKAGE_ANNUAL_IN_CURRENCY;
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.PACKAGE_BASE;
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.PACKAGE_BONUS;
+import static app.lightmove.api.confidentialreport.constant.ReportLabel.PACKAGE_LONG_TERM_INCENTIVE;
+
+import app.lightmove.api.confidentialreport.constant.ReportLabel;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ReportBranding;
 import app.lightmove.api.confidentialreport.model.ReportCompetencies;
@@ -22,14 +34,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.util.StringUtils;
 
 /**
  * A report worded as the Standard template prints it: figures grouped in thousands, dates spelled out, the cover's
- * notice and the consultant's lines put together, every part left out that has nothing in it. English, from one place,
- * so another language is another wording of this class's sentences.
+ * notice and the consultant's lines put together, every part left out that has nothing in it. Its labels are
+ * {@link ReportLabel}s, as Platform → Wording has them now.
  */
 final class StandardReportFields {
 
@@ -40,11 +53,11 @@ final class StandardReportFields {
     private StandardReportFields() {
     }
 
-    static TemplateFields of(ConfidentialReport report, ReportBranding branding) {
+    static TemplateFields of(ConfidentialReport report, ReportBranding branding, ReportLabels labels) {
         return TemplateFields.builder()
                 .fields("report", TemplateFields.builder()
                         .text("date", REPORT_DATE.format(report.date()))
-                        .text("notice", noticeOf(report))
+                        .text("notice", noticeOf(report, labels))
                         .flag("creditLine", branding.creditLine())
                         .build())
                 .fields("firm", firmOf(branding))
@@ -55,20 +68,20 @@ final class StandardReportFields {
                         .build())
                 .fields("consultant", consultantOf(report.consultant(), branding.firmName()))
                 .fields("candidate", candidateOf(report))
-                .fields("details", detailsOf(report.details()))
-                .fields("package", packageOf(report.pay()))
+                .fields("details", detailsOf(report.details(), labels))
+                .fields("package", packageOf(report.pay(), labels))
                 .fields("career", careerOf(report.career()))
                 .fields("education", educationOf(report.education(), report.training()))
                 .fields("evaluation", evaluationOf(report.evaluation()))
-                .fields("competencies", competenciesOf(report.competencies(), branding.accentColour()))
+                .fields("competencies", competenciesOf(report.competencies(), branding.accentColour(), labels))
                 .build();
     }
 
-    private static String noticeOf(ConfidentialReport report) {
+    private static String noticeOf(ConfidentialReport report, ReportLabels labels) {
         String client = report.position().clientName();
-        return "Confidential. Prepared for " + (client == null || client.isBlank() ? "" : client + " for ")
-                + "the " + report.position().title() + " appointment only. It holds personal data: do not forward or"
-                + " copy it, or keep it once the appointment is made.";
+        return client == null || client.isBlank()
+                ? labels.text(NOTICE, Map.of("positionTitle", report.position().title()))
+                : labels.text(NOTICE_FOR_CLIENT, Map.of("clientName", client, "positionTitle", report.position().title()));
     }
 
     private static TemplateFields firmOf(ReportBranding branding) {
@@ -90,33 +103,38 @@ final class StandardReportFields {
                 .build();
     }
 
-    private static TemplateFields detailsOf(List<ReportFact> details) {
+    private static TemplateFields detailsOf(List<ReportFact> details, ReportLabels labels) {
         List<TemplateFields> rows = details.stream()
                 .filter(fact -> StringUtils.hasText(fact.value()))
-                .map(fact -> TemplateFields.builder().text("label", fact.label()).text("value", fact.value()).build())
+                .map(fact -> TemplateFields.builder()
+                        .text("label", labels.text(ReportLabel.detailOf(fact.field())))
+                        .text("value", fact.value())
+                        .build())
                 .toList();
         return TemplateFields.builder().items("rows", rows).build();
     }
 
-    private static TemplateFields packageOf(ReportPackage pay) {
+    private static TemplateFields packageOf(ReportPackage pay, ReportLabels labels) {
         if (pay == null || (!pay.holdsCurrent() && !pay.holdsExpected())) {
             return null;
         }
         TemplateFieldsBuilder fields = TemplateFields.builder()
-                .text("currency", StringUtils.hasText(pay.currency()) ? pay.currency() + ", annual" : "annual")
+                .text("currency", StringUtils.hasText(pay.currency())
+                        ? labels.text(PACKAGE_ANNUAL_IN_CURRENCY, Map.of("currency", pay.currency()))
+                        : labels.text(PACKAGE_ANNUAL))
                 .text("note", pay.note());
         if (pay.holdsCurrent()) {
             List<TemplateFields> lines = new ArrayList<>();
-            addLine(lines, "Base", pay.baseSalary());
-            addLine(lines, "Bonus", pay.bonus());
-            addLine(lines, "Allowances", pay.allowances());
-            addLine(lines, "LTIP", pay.longTermIncentive());
+            addLine(lines, labels.text(PACKAGE_BASE), pay.baseSalary());
+            addLine(lines, labels.text(PACKAGE_BONUS), pay.bonus());
+            addLine(lines, labels.text(PACKAGE_ALLOWANCES), pay.allowances());
+            addLine(lines, labels.text(PACKAGE_LONG_TERM_INCENTIVE), pay.longTermIncentive());
             fields.fields("current", TemplateFields.builder().items("lines", lines)
                     .text("total", figure(pay.currentTotal())).build());
         }
         if (pay.holdsExpected()) {
             List<TemplateFields> lines = new ArrayList<>();
-            addLine(lines, "Base", pay.expectedBaseSalary());
+            addLine(lines, labels.text(PACKAGE_BASE), pay.expectedBaseSalary());
             fields.fields("expected", TemplateFields.builder()
                     .textOrEmpty("total", pay.expectedTotalPackage() == null ? null : figure(pay.expectedTotalPackage()))
                     .items("lines", lines)
@@ -176,25 +194,27 @@ final class StandardReportFields {
                 .build();
     }
 
-    private static TemplateFields competenciesOf(ReportCompetencies competencies, String accentColour) {
+    private static TemplateFields competenciesOf(ReportCompetencies competencies, String accentColour,
+                                                 ReportLabels labels) {
         if (competencies == null || competencies.groups().stream().allMatch(group -> group.competencies().isEmpty())) {
             return null;
         }
         List<TemplateFields> groups = competencies.groups().stream()
                 .filter(group -> !group.competencies().isEmpty())
-                .map(group -> groupOf(group, accentColour))
+                .map(group -> groupOf(group, accentColour, labels))
                 .toList();
         return TemplateFields.builder()
-                .text("intro", competencies.intro())
+                .text("intro", labels.text(COMPETENCIES_INTRO))
                 .text("overall", oneDecimal(competencies.overall()))
                 .items("groups", groups)
                 .build();
     }
 
-    private static TemplateFields groupOf(ReportCompetencyGroup group, String accentColour) {
+    private static TemplateFields groupOf(ReportCompetencyGroup group, String accentColour, ReportLabels labels) {
         return TemplateFields.builder()
                 .text("label", group.label())
-                .text("share", group.sharePercent() + "% of the overall score")
+                .text("share", labels.text(COMPETENCIES_GROUP_SHARE,
+                        Map.of("share", Integer.toString(group.sharePercent()))))
                 .text("points", oneDecimal(group.points()))
                 .text("max", Integer.toString(group.sharePercent()))
                 .items("rows", group.competencies().stream().map(competency -> competencyOf(competency, accentColour))

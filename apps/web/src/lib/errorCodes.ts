@@ -1,5 +1,6 @@
 import { ApiRequestError } from "./apiClient";
 import { AutosaveFailedError } from "./useAutosave";
+import { defineWording, type WordingEntrySpec } from "./wording/wording";
 
 /** The terms tick's words when left unticked, on every door that asks (#928). */
 export const TERMS_REQUIRED_MESSAGE = "Tick the box to accept the Terms and Privacy Policy.";
@@ -52,6 +53,13 @@ export type ApiErrorCode =
   | "EVAL_CALIBRATION_INCOMPLETE"
   | "EVAL_JUDGE_CHECK_IN_PROGRESS"
   | "PLATFORM_SETTING_NOT_CHANGED"
+  | "WORDING_PLACEHOLDERS_CHANGED"
+  | "WORDING_FORBIDDEN_WORD"
+  | "WORDING_NOTHING_TO_PUBLISH"
+  | "WORDING_DRAFT_OUTDATED"
+  | "WORDING_DRAFTS_CHANGE_NOTHING"
+  | "WORDING_ALREADY_LIVE"
+  | "WORDING_RELEASE_BREAKS_RULES"
   | "SUBPROCESSOR_NOTICE_CLOSED"
   | "MIGRATION_FIRM_NOT_ELIGIBLE"
   | "MIGRATION_UPLOAD_NOT_OPEN"
@@ -390,6 +398,15 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   EVAL_CALIBRATION_INCOMPLETE: "Label every pair before checking the judge.",
   EVAL_JUDGE_CHECK_IN_PROGRESS: "The judge is being checked already.",
   PLATFORM_SETTING_NOT_CHANGED: "That value is already on its default.",
+  WORDING_PLACEHOLDERS_CHANGED: "Keep the words in braces exactly as written.",
+  WORDING_FORBIDDEN_WORD: "That word can't appear on screen. Say it in the product's own words.",
+  WORDING_NOTHING_TO_PUBLISH: "There are no drafts to publish.",
+  WORDING_DRAFT_OUTDATED:
+    "Some drafts were written against wording that has since changed. Open them, check them and save them again.",
+  WORDING_DRAFTS_CHANGE_NOTHING: "These drafts already say what serves now. Discard them, or change one first.",
+  WORDING_ALREADY_LIVE: "That release is already live.",
+  WORDING_RELEASE_BREAKS_RULES:
+    "That release has wording the rules no longer allow. Publish a release that fixes it instead of putting it live.",
   SUBPROCESSOR_NOTICE_CLOSED: "This change has already taken effect, so it can no longer be objected to.",
   MIGRATION_FIRM_NOT_ELIGIBLE: "That workspace cannot take a migration.",
   MIGRATION_UPLOAD_NOT_OPEN: "This upload is no longer open. Choose the file again.",
@@ -651,6 +668,19 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   TASK_PRESET_EXISTS: "Your team already has that preset.",
 };
 
+/** Every message above is the shipped text of an error a super admin may reword (Platform → Wording), by its code. */
+const errorWording = defineWording(
+  "errors",
+  { page: "Errors" },
+  Object.fromEntries(
+    Object.entries(MESSAGES).map(([code, text]) => [code, { kind: "error", text: text as string, area: code } satisfies WordingEntrySpec]),
+  ),
+);
+
+function errorMessageOf(code: string): string | undefined {
+  return errorWording.has(code) ? errorWording.text(code) : undefined;
+}
+
 /**
  * Everything the server can reject about an email address, all of which belong under the email field
  * rather than in a banner above the form — a consumer address, a disposable one, a domain with no
@@ -703,7 +733,7 @@ const GENERIC_MESSAGE = "Something went wrong. Try again.";
 export function messageFor(error: unknown): string {
   if (error instanceof AutosaveFailedError) return UNSAVED_CHANGES_MESSAGE;
   if (!(error instanceof ApiRequestError)) return GENERIC_MESSAGE;
-  const known = MESSAGES[error.code as ApiErrorCode];
+  const known = errorMessageOf(error.code);
   if (known) return known;
   const namedField = firstFieldError(error);
   if (namedField) return namedField;
@@ -736,7 +766,7 @@ function unexpectedFailureMessage(correlationId: string | undefined): string {
 
 /** The sentence for a code that arrived without a response, such as a redirect's `?error=`. */
 export function messageForCode(code: string): string {
-  return MESSAGES[code as ApiErrorCode] ?? GENERIC_MESSAGE;
+  return errorMessageOf(code) ?? GENERIC_MESSAGE;
 }
 
 /** The code of a failed request, if it was one — for switching on special-cased failures. */

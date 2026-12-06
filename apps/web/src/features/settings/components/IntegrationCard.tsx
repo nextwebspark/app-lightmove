@@ -16,13 +16,14 @@ import type {
   WorkspaceIntegration,
   WorkspaceIntegrations,
 } from "../api/types";
-import { connectionsThroughYourApp, reconnectsAsked } from "../lib/integrationConnections";
+import { accountsOf, connectionsThroughYourApp } from "../lib/integrationConnections";
 import { INTEGRATION_PROVIDERS, type IntegrationProviderCopy } from "../lib/integrationProviders";
 import { integrationStatus, type IntegrationTone } from "../lib/integrationStatus";
 import type { OwnAppValues, ReplaceSecretValues } from "../lib/ownAppSchema";
 import { CopyableValue } from "./CopyableValue";
 import { OwnAppSetupForm } from "./OwnAppSetupForm";
 import { SavedOwnApp } from "./SavedOwnApp";
+import { settingsWording } from "../wording";
 
 const MODE_OPTIONS: readonly SegmentedOption<CredentialMode>[] = [
   { value: "SHARED", label: "Shared app" },
@@ -89,8 +90,16 @@ export function IntegrationCard({
       setSettingUp(false);
       toast(
         connections > 0
-          ? `${copy.title} uses the shared app. ${reconnectsAsked(integration.provider, connections)}`
-          : `${copy.title} uses the shared app`,
+          ? connections === 1
+            ? settingsWording.text("integrationCard.usesTheSharedAppOneAccountAskedToast", {
+              title: copy.title,
+              accounts: accountsOf(integration.provider, connections),
+            })
+            : settingsWording.text("integrationCard.usesTheSharedAppAccountsAskedToast", {
+              title: copy.title,
+              accounts: accountsOf(integration.provider, connections),
+            })
+          : settingsWording.text("integrationCard.titleUsesTheSharedAppToast", { title: copy.title }),
       );
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -121,7 +130,7 @@ export function IntegrationCard({
         tenantId: values.tenantId || undefined,
         secretExpiresOn: integration.provider === "MICROSOFT" ? values.secretExpiresOn : null,
       },
-      `${copy.title} uses your own app. ${copy.short} accepted the keys`,
+      settingsWording.text("integrationCard.usesYourOwnAppToast", { title: copy.title, short: copy.short }),
     );
     setSettingUp(false);
   };
@@ -135,7 +144,7 @@ export function IntegrationCard({
         tenantId: integration.tenantId ?? undefined,
         secretExpiresOn: integration.provider === "MICROSOFT" ? values.secretExpiresOn : null,
       },
-      `Secret replaced. ${copy.short} accepted it`,
+      settingsWording.text("integrationCard.secretReplacedAcceptedIt", { short: copy.short }),
     );
 
   return (
@@ -240,7 +249,9 @@ function SharedAppDetails({ integration, copy }: { integration: WorkspaceIntegra
   if (!integration.sharedOffered) {
     return (
       <p className={CAPTION}>
-        Uncava's shared {copy.short} app isn't available yet. Use your own app to connect now.
+        {settingsWording.text("integrationCard.uncavasSharedAppIsntAvailable", {
+          short: copy.short ?? "",
+        })}
       </p>
     );
   }

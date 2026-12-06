@@ -13,6 +13,7 @@ import { providerLabel } from "../components/OAuthButtons";
 import { landingAfterSignIn, safeReturnTo } from "../returnTo";
 import { useRequiredTick } from "../useRequiredTick";
 import { TWO_FACTOR_SIGN_IN_PATH } from "./TwoFactorChallengePage";
+import { signInWording } from "../wording";
 
 const UNREACHABLE = "Could not reach Uncava. Check your connection and try again.";
 
@@ -94,7 +95,9 @@ export function ProviderTermsPage() {
           <>
             <h1 className="type-title">One more step</h1>
             <p className="mb-5 mt-1 font-mono text-note text-u-text3">
-              Create your account with {providerLabel(pending.data.provider)}
+              {signInWording.text("providerTermsPage.createYourAccountWith", {
+                providerLabel: providerLabel(pending.data.provider),
+              })}
             </p>
 
             <FormError message={formError} />

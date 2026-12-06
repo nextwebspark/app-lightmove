@@ -9,6 +9,7 @@ import { useDashboardWrites } from "../lib/useDashboardWrites";
 import { DashboardNameDialog } from "./DashboardNameDialog";
 import { DASHBOARD_PARAM, DashboardRailSection } from "./DashboardRailSection";
 import { DashboardView } from "./DashboardView";
+import { dashboardsWording } from "../wording";
 
 /** A position's dashboards for its rail: the list, and the New dashboard dialog it opens. Staff only. */
 export function useProjectDashboards(projectId: string, enabled: boolean) {
@@ -42,7 +43,7 @@ export function ProjectDashboardRail({
       {naming && (
         <DashboardNameDialog
           title="New dashboard"
-          subtitle="Only you see it until you share it with the position's team."
+          subtitle={dashboardsWording.text("projectDashboards.onlyYouSeeItUntil")}
           submitLabel="Create and add charts"
           pending={create.isPending}
           onClose={() => setNaming(false)}
@@ -50,7 +51,7 @@ export function ProjectDashboardRail({
             create.mutate({ name, shared: false, widgets: [], version: null }, {
               onSuccess: (created) => {
                 setNaming(false);
-                toast.success("Dashboard created");
+                toast.success(dashboardsWording.text("projectDashboards.dashboardCreatedToast"));
                 navigate({ search: `?${DASHBOARD_PARAM}=${created.id}` });
               },
             })
@@ -76,7 +77,7 @@ export function ProjectDashboardBody({ projectId, dashboardId }: { projectId: st
   if (list.isError || library.isError || !dashboard) {
     return (
       <p className="rounded-u-chip bg-u-sunken px-4 py-3.5 text-body text-u-text2">
-        This dashboard no longer exists, or it is no longer shared with you. Pick another under Your dashboards.
+        {dashboardsWording.text("projectDashboards.thisDashboardNoLongerExists")}
       </p>
     );
   }

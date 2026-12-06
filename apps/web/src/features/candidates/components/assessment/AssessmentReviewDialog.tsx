@@ -15,6 +15,7 @@ import {
 import { PANEL_LOOK, reportSectionsOf } from "./assessmentVocabulary";
 import { ScoreStepper } from "./ScoreStepper";
 import { SourceList } from "./SourceList";
+import { candidatesWording } from "../../wording";
 
 const MAX_EVIDENCE = 2000;
 const MAX_SECTION = 4000;
@@ -112,7 +113,9 @@ export function AssessmentReviewDialog({
       className="md:w-[760px]"
       footer={
         <div className="flex w-full flex-wrap items-center justify-end gap-2">
-          <span className="me-auto hidden text-meta text-u-text3 sm:inline">Nothing is saved until you save.</span>
+          <span className="me-auto hidden text-meta text-u-text3 sm:inline">
+            {candidatesWording.text("assessmentReviewDialog.nothingIsSavedUntilYou")}
+          </span>
           <Button variant="secondary" disabled={pending} onClick={editor.closeReview}>
             Not now
           </Button>
@@ -147,8 +150,7 @@ export function AssessmentReviewDialog({
             className="flex items-center gap-2 rounded-u-control bg-u-offlimits-tint px-3 py-2 text-note text-u-offlimits"
           >
             <span className="flex-1">
-              Someone saved this assessment after you opened it. Reload to see their changes — your decisions here
-              stay.
+              {candidatesWording.text("assessmentReviewDialog.someoneSavedThisAssessmentAfter")}
             </span>
             <button
               type="button"
@@ -187,7 +189,9 @@ export function AssessmentReviewDialog({
           </div>
         </div>
         {editor.isDirty && (
-          <p className="text-meta text-u-text3">Your other unsaved changes to this assessment are saved with these.</p>
+          <p className="text-meta text-u-text3">
+            {candidatesWording.text("assessmentReviewDialog.yourOtherUnsavedChangesTo")}
+          </p>
         )}
 
         {(["technical", "behavioural", "report", "retired"] as const).map((group) => {
@@ -226,7 +230,9 @@ export function AssessmentReviewDialog({
             </section>
           );
         })}
-        {total === 0 && <p className="py-4 text-note text-u-text2">Every AI draft has been decided.</p>}
+        {total === 0 && <p className="py-4 text-note text-u-text2">
+          {candidatesWording.text("assessmentReviewDialog.everyAiDraftHasBeen")}
+        </p>}
 
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-u-border pt-3 text-note">
           <span className="type-micro-label font-mono text-u-text3">After save</span>
@@ -287,7 +293,10 @@ function ReviewRow({
             <span className="text-body font-semibold text-u-text">{item.name}</span>
             {item.kind === "criterion" && !isRetired && (
               <span className="font-mono text-meta text-u-text3">
-                {item.criterion.weightInPanel}% in group · up to {item.criterion.maxPoints} pts
+                {candidatesWording.text("assessmentReviewDialog.inGroupUpToPts", {
+                  weightInPanel: item.criterion.weightInPanel,
+                  maxPoints: item.criterion.maxPoints,
+                })}
               </span>
             )}
           </div>
@@ -315,8 +324,7 @@ function ReviewRow({
       {isZeroWithSources && (
         <p className="mt-2 flex items-start gap-1.5 rounded-u-control bg-u-signal-tint px-2.5 py-1.5 text-meta text-u-signal">
           <Icon d={ICONS.warning} size={12} className="mt-0.5 flex-none" />
-          Scored 0 while citing sources. A 0 usually means the AI found nothing to go on — clear it to leave the question
-          open, or set a score you can defend.
+          {candidatesWording.text("assessmentReviewDialog.scoredZeroWhileCitingSources")}
         </p>
       )}
 
@@ -354,7 +362,9 @@ function ReviewRow({
         )}
         {kind === "clear" && (
           <span className="text-meta text-u-text3">
-            {item.kind === "criterion" ? "Left unscored — an open question, not a zero" : "Left empty for you to write"}
+            {item.kind === "criterion"
+              ? candidatesWording.text("assessmentReviewDialog.leftUnscoredAnOpenQuestion")
+              : candidatesWording.text("assessmentReviewDialog.leftEmptyForYouTo")}
           </span>
         )}
       </div>

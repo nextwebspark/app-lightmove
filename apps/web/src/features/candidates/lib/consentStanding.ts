@@ -1,5 +1,6 @@
 import type { RowSelectionState } from "@tanstack/react-table";
 import type { ConsentStanding, ConsentStandingTone, PoolRow } from "../api/types";
+import { candidatesWording } from "../wording";
 
 /**
  * A person's consent colour (#1475, `Candidates.dc.html`'s standing pill and `SettingsDataRetention.dc.html`'s clocks):
@@ -31,9 +32,15 @@ export function warnsOfNoConsent(tone: ConsentStandingTone | null | undefined): 
 
 /** The line beside the pill: when the retention review lists them, or why it does not yet. */
 export function standingLineOf(standing: ConsentStanding, day: (instant: string) => string): string {
-  if (standing.tone === "do_not_contact") return "They objected: never contacted again.";
-  if (standing.heldWhileOpen || !standing.reviewFrom) return "Not listed for review while their position is open.";
-  return `Listed for review from ${day(standing.reviewFrom)}${standing.tone === "no_consent" ? " unless they consent" : ""}.`;
+  if (standing.tone === "do_not_contact") {
+    return candidatesWording.text("consentStanding.theyObjectedNeverContactedAgain");
+  }
+  if (standing.heldWhileOpen || !standing.reviewFrom) {
+    return candidatesWording.text("consentStanding.notListedForReviewWhile");
+  }
+  return standing.tone === "no_consent"
+    ? candidatesWording.text("consentStanding.listedForReviewFromUnless", { reviewFrom: day(standing.reviewFrom) })
+    : candidatesWording.text("consentStanding.listedForReviewFrom", { reviewFrom: day(standing.reviewFrom) });
 }
 
 /** How many of the selected rows the no-consent warning applies to (#1476). */

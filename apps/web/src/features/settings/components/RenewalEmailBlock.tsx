@@ -5,6 +5,7 @@ import { ApiRequestError } from "../../../lib/apiClient";
 import { formatInstantDate } from "../../../lib/datetime";
 import { messageFor } from "../../../lib/errorCodes";
 import * as templateApi from "../api/privacyEmailTemplateApi";
+import { settingsWording } from "../wording";
 
 const VARIABLE = /\{\{\s*([^{}]*?)\s*\}\}/g;
 
@@ -54,7 +55,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
   };
   const save = useMutation({
     mutationFn: () => templateApi.putRenewalTemplate(subject.trim(), body.trim()),
-    onSuccess: (next) => onSaved(next, "Renewal email saved — recorded in the audit log"),
+    onSuccess: (next) => onSaved(next, settingsWording.text("renewalEmailBlock.renewalEmailSavedRecordedIn")),
     onError: (failure) =>
       setError(
         failure instanceof ApiRequestError && Object.values(failure.fieldErrors).length > 0
@@ -64,7 +65,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
   });
   const reset = useMutation({
     mutationFn: () => templateApi.resetRenewalTemplate(),
-    onSuccess: (next) => onSaved(next, "Back to Uncava's wording"),
+    onSuccess: (next) => onSaved(next, settingsWording.text("renewalEmailBlock.backToUncavasWording")),
     onError: (failure) => setError(messageFor(failure)),
   });
 
@@ -148,7 +149,9 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
               </div>
               {unknown.length > 0 && (
                 <p role="alert" className="mt-2 font-mono text-meta text-u-offlimits">
-                  Not a variable: {unknown.map((name) => `{{${name}}}`).join(", ")}. Use one of those offered.
+                  {settingsWording.text("renewalEmailBlock.notAVariableUseOne", {
+                    variables: unknown.map((name) => `{{${name}}}`).join(", "),
+                  })}
                 </p>
               )}
             </div>

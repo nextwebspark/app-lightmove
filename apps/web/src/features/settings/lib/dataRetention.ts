@@ -1,6 +1,7 @@
 import { isLinkedInProfileUrl } from "../../../lib/linkedinUrls";
 import { formatInstantDate, formatInstantDateTime } from "../../../lib/datetime";
 import type { RetentionErased, SuppressionKind, SuppressionReason } from "../api/dataRetentionApi";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → Data & retention's words (`Settings.dc.html`, `data`), worked out from the period alone so every
@@ -14,31 +15,41 @@ export function periodLabel(months: number | null): string {
 }
 
 export function retentionNote(months: number | null): string {
-  return months === null ? "Retention is off: candidates stay until someone deletes them." : "Nobody is deleted without your review.";
+  return months === null
+    ? settingsWording.text("dataRetention.retentionIsOffCandidatesStay")
+    : settingsWording.text("dataRetention.nobodyIsDeletedWithoutYour");
 }
 
 /** In consent mode each consent standing keeps its own clock (#1475), and the period goes unused. */
-export const CONSENT_CLOCKS_NOTE = "In consent mode each person's consent sets their clock, not this period.";
+export function consentClocksNote(): string {
+  return settingsWording.text("dataRetention.consentClocksNote");
+}
 
 /** The rule that deletes without review (#1490); an admin's Keep holds against it for good. */
 export function neverContactedNote(months: number): string {
   const period = months === 1 ? "1 month" : `${months} months`;
-  return `Anyone never contacted and without consent is deleted ${period} after being added.`;
+  return settingsWording.text("dataRetention.anyoneNeverContactedAndWithout", { period });
 }
 
 export function dueSubtitle(savedMonths: number | null): string {
-  if (savedMonths === null) return "Retention is off, so nobody becomes due.";
-  return `Untouched for ${savedMonths} months, in no live position. Keep them or delete them.`;
+  if (savedMonths === null) return settingsWording.text("dataRetention.retentionIsOffSoNobody");
+  return settingsWording.text("dataRetention.dueSubtitle", { savedMonths });
 }
 
 /** The Due for deletion row on the retention card, beside its count. */
 export function dueSummary(savedMonths: number | null, total: number): string {
-  if (savedMonths === null) return "Retention is off, so nobody becomes due.";
-  return total === 0 ? "Nobody is due." : `Untouched for ${savedMonths} months, in no live position.`;
+  if (savedMonths === null) return settingsWording.text("dataRetention.retentionIsOffSoNobody");
+  return total === 0
+    ? settingsWording.text("dataRetention.nobodyIsDue")
+    : settingsWording.text("dataRetention.dueSummary", {
+      savedMonths,
+    });
 }
 
 export function dueEmptyBody(savedMonths: number | null): string {
-  return savedMonths === null ? "Retention is off. Choose a period to start reviewing." : "Nothing is deleted until you say so.";
+  return savedMonths === null
+    ? settingsWording.text("dataRetention.retentionIsOffChooseA")
+    : settingsWording.text("dataRetention.nothingIsDeletedUntilYou");
 }
 
 export function suppressionSummary(count: number): string {
@@ -47,7 +58,11 @@ export function suppressionSummary(count: number): string {
 }
 
 export function savedToast(months: number | null): string {
-  return months === null ? "Retention turned off" : `Candidates are now kept for ${months} months untouched`;
+  return months === null
+    ? settingsWording.text("dataRetention.retentionTurnedOff")
+    : settingsWording.text("dataRetention.candidatesAreNowKeptFor", {
+      months,
+    });
 }
 
 /** The positions a due person was on, none of them live, or they would not be due. */
@@ -135,8 +150,8 @@ export function suppressionReasonLabel(reason: SuppressionReason): string {
 
 export function suppressionRemoveBody(reason: SuppressionReason): string {
   return reason === "erased"
-    ? "This entry came from a permanent deletion. Once it goes, anyone can add that person again — from the browser plugin, an import or by hand."
-    : "Anyone can then add this person again — from the browser plugin, an import or by hand.";
+    ? settingsWording.text("dataRetention.thisEntryCameFromA")
+    : settingsWording.text("dataRetention.anyoneCanThenAddThis");
 }
 
 /** The client's half of the server's rule: a member profile link, `https://` optional. */
@@ -145,7 +160,7 @@ export function linkedinProfileProblem(value: string): string | null {
   if (!trimmed) return null;
   return isLinkedInProfileUrl(trimmed)
     ? null
-    : "Paste a LinkedIn profile link, such as linkedin.com/in/name";
+    : settingsWording.text("dataRetention.pasteALinkedinProfileLink");
 }
 
 /** "1.4 GB", "318 MB", "54 KB": an export runs from a few kilobytes to gigabytes. */

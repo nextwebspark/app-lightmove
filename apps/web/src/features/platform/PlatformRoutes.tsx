@@ -18,6 +18,7 @@ import PromptPage from "./prompts/pages/PromptPage";
 import SubprocessorNoticePage from "./subprocessors/pages/SubprocessorNoticePage";
 import SubprocessorNoticesPage from "./subprocessors/pages/SubprocessorNoticesPage";
 import VariablesPage from "./variables/pages/VariablesPage";
+import WordingPage from "./wording/pages/WordingPage";
 
 /** Everything under `/platform`, as one chunk nobody but its holders downloads. */
 export default function PlatformRoutes() {
@@ -36,6 +37,10 @@ export default function PlatformRoutes() {
         <Route element={<RequirePlatformAction action="PROMPT_MANAGE"><Outlet /></RequirePlatformAction>}>
           <Route path="prompts" element={<PromptListPage />} />
           <Route path="prompts/:promptId" element={<PromptPage />} />
+        </Route>
+        <Route element={<RequirePlatformAction action="WORDING_MANAGE"><Outlet /></RequirePlatformAction>}>
+          <Route path="wording" element={<WordingPage tab="texts" />} />
+          <Route path="wording/releases" element={<WordingPage tab="releases" />} />
         </Route>
         <Route element={<RequirePlatformAction action="EVAL_RUN"><Outlet /></RequirePlatformAction>}>
           <Route path="evals" element={<EvalsPage />} />

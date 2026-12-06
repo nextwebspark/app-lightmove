@@ -6,6 +6,7 @@ import { cn } from "../../../lib/cn";
 import { formatInstantDate } from "../../../lib/datetime";
 import { messageFor } from "../../../lib/errorCodes";
 import * as candidatePrivacyApi from "../../candidates/api/candidatePrivacyApi";
+import { settingsWording } from "../wording";
 
 const HTTPS_LINK = /^https:\/\/\S+\.\S+/i;
 const VERSION_MAX = 32;
@@ -34,7 +35,9 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       void queryClient.invalidateQueries({ queryKey: candidatePrivacyApi.CANDIDATE_PRIVACY_KEY, exact: true });
       setPublishing(false);
       setVersion("");
-      toast.success(`Notice ${next.versions[0]?.version ?? ""} published — recorded in the audit log`);
+      toast.success(settingsWording.text("noticeVersionsBlock.noticePublishedRecordedInTheToast", {
+        version: next.versions[0]?.version ?? "",
+      }));
     },
     onError: (failure) =>
       setError(
@@ -94,8 +97,9 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       )}
       {older > 0 && (
         <p className="mt-1.5 font-mono text-meta text-u-text3">
-          {older === 1 ? "1 person was" : `${older} people were`} told under an older version: Candidates → Show → On
-          an older notice.
+          {older === 1
+            ? settingsWording.text("noticeVersionsBlock.onePersonWasToldUnderAnOlder")
+            : settingsWording.text("noticeVersionsBlock.peopleWereToldUnderAnOlder", { older })}
         </p>
       )}
       {publishing && (
@@ -124,7 +128,7 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
             </Field>
           </div>
           <p className="mb-3 font-mono text-meta text-u-text3">
-            A name can't be reused. People told before keep the version they saw.
+            {settingsWording.text("noticeVersionsBlock.aNameCantBeReused")}
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" size="sm" onClick={() => setPublishing(false)}>

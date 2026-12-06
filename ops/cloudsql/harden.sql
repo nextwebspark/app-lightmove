@@ -98,6 +98,21 @@ BEGIN
     END IF;
 END $$;
 
+-- 2f. The platform wording's releases and live-label moves (V280) are append-only on the same terms: what every reader
+--     was shown, and who published it, must not be rewritable from a foothold in the app. V280's trigger refuses
+--     UPDATE and DELETE; this takes the privilege away besides. The drafts and the label stay lm_app's: it writes them.
+DO $$
+BEGIN
+    IF to_regclass('public.app_lm_platform_wording_release') IS NOT NULL THEN
+        EXECUTE 'ALTER TABLE app_lm_platform_wording_release OWNER TO postgres';
+        EXECUTE format('REVOKE ALL ON app_lm_platform_wording_release FROM %I', current_setting('harden.app_role'));
+        EXECUTE format('GRANT  INSERT, SELECT ON app_lm_platform_wording_release TO %I', current_setting('harden.app_role'));
+        EXECUTE 'ALTER TABLE app_lm_platform_wording_label_move OWNER TO postgres';
+        EXECUTE format('REVOKE ALL ON app_lm_platform_wording_label_move FROM %I', current_setting('harden.app_role'));
+        EXECUTE format('GRANT  INSERT, SELECT ON app_lm_platform_wording_label_move TO %I', current_setting('harden.app_role'));
+    END IF;
+END $$;
+
 -- 2c. Row-level security on the two tables this file owns (V190, #1085). Where they were already postgres's when V190
 --     ran, it skipped them with a warning; where they were still lm_app's it applied the same policies, which the
 --     ownership change keeps. Either way this leaves both forced with their policies; until it has, every API boot

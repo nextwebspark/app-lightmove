@@ -22,6 +22,7 @@ import { NoticeVersionsBlock } from "./NoticeVersionsBlock";
 import { RenewalEmailBlock } from "./RenewalEmailBlock";
 import { CONTACT_LOOKUP_CONFIG_KEY } from "../../contactlookup/api/contactLookupApi";
 import { SettingsCard } from "./SettingsCard";
+import { settingsWording } from "../wording";
 
 type Errors = Partial<Record<"privacyContactEmail" | "noticeUrl" | "renewalDaysBefore", string>>;
 
@@ -64,23 +65,23 @@ function draftOf(saved: CandidatePrivacySettings): CandidatePrivacySettingsChang
 }
 
 function modeHintOf(locked: boolean, required: boolean, mode: CandidatePrivacyMode): string {
-  if (required) return "Your jurisdiction requires consent requests.";
-  if (locked) return "Save your firm's details first.";
+  if (required) return settingsWording.text("candidatePrivacyCard.yourJurisdictionRequiresConsentRequests");
+  if (locked) return settingsWording.text("candidatePrivacyCard.saveYourFirmsDetailsFirst");
   return mode === "consent"
-    ? "Candidates are told, and asked to agree to the uses below."
-    : "Candidates are told you hold their details.";
+    ? settingsWording.text("candidatePrivacyCard.candidatesAreToldAndAsked")
+    : settingsWording.text("candidatePrivacyCard.candidatesAreToldYouHold");
 }
 
 function errorsOf(draft: CandidatePrivacySettingsChange): Errors {
   const errors: Errors = {};
   if (draft.privacyContactEmail.trim() && !EMAIL.test(draft.privacyContactEmail.trim())) {
-    errors.privacyContactEmail = "Enter an email address";
+    errors.privacyContactEmail = settingsWording.text("candidatePrivacyCard.enterAnEmailAddress");
   }
   if (draft.noticeUrl.trim() && !HTTPS_LINK.test(draft.noticeUrl.trim())) {
-    errors.noticeUrl = "Enter a link starting with https://";
+    errors.noticeUrl = settingsWording.text("candidatePrivacyCard.enterALinkStartingWith");
   }
   if (!Number.isInteger(draft.renewalDaysBefore) || draft.renewalDaysBefore < 0 || draft.renewalDaysBefore > 90) {
-    errors.renewalDaysBefore = "Enter 0 to 90 days";
+    errors.renewalDaysBefore = settingsWording.text("candidatePrivacyCard.enterZeroToNinetyDays");
   }
   return errors;
 }
@@ -99,7 +100,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
 
   const register = useMutation({
     mutationFn: () => shareConsentApi.saveConsentRegister(),
-    onSuccess: () => toast.success("Downloading the consent register as a CSV — recorded in the audit log"),
+    onSuccess: () => toast.success(settingsWording.text("candidatePrivacyCard.downloadingTheConsentRegisterAsToast")),
     onError: (error) => toast.error(messageFor(error)),
   });
   const save = useMutation({
@@ -110,7 +111,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
       // The jurisdiction also decides whether contact lookup is held off (#1480).
       void queryClient.invalidateQueries({ queryKey: CONTACT_LOOKUP_CONFIG_KEY });
       setDraft(draftOf(next));
-      toast("Candidate privacy saved");
+      toast(settingsWording.text("candidatePrivacyCard.candidatePrivacySavedToast"));
     },
     onError: (error) => {
       if (error instanceof ApiRequestError && Object.keys(error.fieldErrors).length > 0) {
@@ -148,17 +149,17 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     {
       key: "keepOnFile",
       label: "Keep my details on file for future roles",
-      description: "Kept past your retention period until the consent ends.",
+      description: settingsWording.text("candidatePrivacyCard.keptPastYourRetentionPeriod"),
     },
     {
       key: "shareWithClient",
       label: "Share my profile with a client for a specific role",
-      description: `Asked per position. The ${unitLower} stays unnamed unless you name it.`,
+      description: settingsWording.text("candidatePrivacyCard.askedPerPositionTheStays", { unitLower }),
     },
     {
       key: "marketing",
       label: "Career and market updates",
-      description: "Recorded only. Uncava sends no updates.",
+      description: settingsWording.text("candidatePrivacyCard.recordedOnlyUncavaSendsNo"),
     },
   ] as const;
 
@@ -174,7 +175,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
   return (
     <SettingsCard
       title="Candidate privacy"
-      description="Who answers for the people you hold, and what they are told."
+      description={settingsWording.text("candidatePrivacyCard.whoAnswersForThePeople")}
       learnMoreHref={dataRetentionDocsUrl("candidate-privacy")}
       footerAction={
         <Button type="button" size="md" loading={save.isPending} disabled={unchanged} onClick={handleSave}>
@@ -185,7 +186,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
       {!saved.readyForNotices && (
         <p className="mt-3.5 flex max-w-[680px] items-center gap-2 rounded-u-chip bg-u-signal-tint px-3 py-2 text-note font-medium text-u-signal">
           <Icon d={ICONS.info} size={15} className="flex-none" />
-          Add your firm's legal name, privacy contact and notice link to send privacy notices.
+          {settingsWording.text("candidatePrivacyCard.addYourFirmsLegalName")}
         </p>
       )}
       <div className="mt-3.5 grid max-w-[680px] gap-x-4 md:grid-cols-2">
@@ -242,7 +243,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
           <Field
             label="Privacy notice link"
             error={errors.noticeUrl}
-            hint={saved.noticeVersion ? "To change it, publish a new version." : undefined}
+            hint={saved.noticeVersion ? settingsWording.text("candidatePrivacyCard.toChangeItPublishA") : undefined}
           >
             <Input
               type="url"
@@ -343,7 +344,9 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             <div className="mt-3 flex flex-wrap items-center gap-2.5 border-t border-u-border pt-3">
               <span className="min-w-0 flex-1">
                 <span className="block text-note font-medium text-u-text">Consent register</span>
-                <span className="mt-0.5 block font-mono text-meta text-u-text3">Every request and answer, as a CSV.</span>
+                <span className="mt-0.5 block font-mono text-meta text-u-text3">
+                  {settingsWording.text("candidatePrivacyCard.everyRequestAndAnswerAs")}
+                </span>
               </span>
               <Button
                 type="button"

@@ -32,6 +32,7 @@ import type { PastCalls } from "./MeetingsSection";
 import { EntryActor, EntryLeadMark, OutreachEntryCard, RecordedBadge } from "./OutreachEntryCard";
 import { kindOfLine, linesOf, matches, type TimelineKind, type TimelineLine as Line } from "../lib/drawerTimeline";
 import { formatLongMonthYear } from "../../../lib/datetime";
+import { outreachWording } from "../wording";
 
 const KINDS: readonly { kind: TimelineKind; label: string; icon: string | null }[] = [
   { kind: "email", label: "Email", icon: ICONS.mail },
@@ -126,7 +127,7 @@ export function DrawerOutreachTimeline({
               selected={kinds}
               onChange={chooseKinds}
               summary={<KindSummary selected={kinds} options={kindOptions} />}
-              footnote="Tick several to combine, or choose Only. Nothing ticked shows everything."
+              footnote={outreachWording.text("drawerOutreachTimeline.tickSeveralToCombineOr")}
             />
             {isFiltering && (
               <button
@@ -190,7 +191,9 @@ export function DrawerOutreachTimeline({
             </div>
           )}
           {conversation.data.truncated && page.length === visible.length && (
-            <p className="text-meta text-u-text3">Older history is in the Activity tab.</p>
+            <p className="text-meta text-u-text3">
+              {outreachWording.text("drawerOutreachTimeline.olderHistoryIsInThe")}
+            </p>
           )}
         </>
       )}
@@ -405,11 +408,14 @@ function EmptyTimeline({ firstName, filtered }: { firstName: string; filtered: b
     <div className="flex flex-col items-center gap-2 rounded-u-card border border-dashed border-u-border-strong px-6 py-7 text-center">
       <Icon d={ICONS.activity} size={20} className="text-u-text3" />
       <p className="text-body font-semibold text-u-text">
-        {filtered ? "Nothing of this kind yet" : `No contact with ${firstName} yet`}
+        {filtered
+          ? outreachWording.text("drawerOutreachTimeline.nothingOfThisKindYet")
+          : outreachWording.text("drawerOutreachTimeline.noContactWithYet", {
+            firstName,
+          })}
       </p>
       <p className="max-w-[380px] text-note text-u-text3">
-        Emails you send, replies, the calls, LinkedIn and WhatsApp messages and meetings you log, and recorded calls with their
-        notes all land here, newest first.
+        {outreachWording.text("drawerOutreachTimeline.emailsYouSendRepliesThe")}
       </p>
     </div>
   );

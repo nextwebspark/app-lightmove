@@ -18,6 +18,7 @@ import {
   suppressionReasonLabel,
   suppressionRemoveBody,
 } from "../lib/dataRetention";
+import { settingsWording } from "../wording";
 
 const NOTE_LIMIT = 500;
 
@@ -46,7 +47,7 @@ export function SuppressionListDrawer({ onClose }: { onClose: () => void }) {
     onSuccess: () => {
       setRemoving(null);
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.SUPPRESSIONS_KEY });
-      toast("Removed from the suppression list");
+      toast(settingsWording.text("suppressionListDrawer.removedFromTheSuppressionListToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -56,7 +57,9 @@ export function SuppressionListDrawer({ onClose }: { onClose: () => void }) {
       <PanelCloseButton onClose={onClose} />
       <div className="flex-none border-b border-u-border px-5 py-4 pr-12">
         <h2 className="text-lead font-semibold text-u-text">Suppression list</h2>
-        <p className="mt-0.5 font-mono text-meta text-u-text3">People nobody in your workspace can add again.</p>
+        <p className="mt-0.5 font-mono text-meta text-u-text3">
+          {settingsWording.text("suppressionListDrawer.peopleNobodyInYourWorkspace")}
+        </p>
       </div>
       <div className="flex flex-none items-center border-b border-u-border px-5 py-2.5">
         <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
@@ -73,7 +76,9 @@ export function SuppressionListDrawer({ onClose }: { onClose: () => void }) {
             <LinesSkeleton />
           </div>
         ) : list.data.length === 0 ? (
-          <p className="pt-7 text-center font-mono text-meta text-u-text3">Nobody is on the list.</p>
+          <p className="pt-7 text-center font-mono text-meta text-u-text3">
+            {settingsWording.text("suppressionListDrawer.nobodyIsOnTheList")}
+          </p>
         ) : (
           <div role="table" aria-label="Suppression list">
             {list.data.map((entry, index) => (
@@ -132,7 +137,9 @@ export function SuppressionListDrawer({ onClose }: { onClose: () => void }) {
         onClose={() => setRemoving(null)}
       >
         <p>{removing ? suppressionRemoveBody(removing.reason) : ""}</p>
-        <p className="font-mono text-meta text-u-text3">The audit log records that you removed it.</p>
+        <p className="font-mono text-meta text-u-text3">
+          {settingsWording.text("suppressionListDrawer.theAuditLogRecordsThat")}
+        </p>
       </ConfirmDialog>
     </Drawer>
   );
@@ -157,7 +164,9 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
       }),
     onSuccess: (added) => {
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.SUPPRESSIONS_KEY });
-      toast(added.length === 2 ? "Added the profile and the email to the suppression list" : "Added to the suppression list");
+      toast(added.length === 2
+        ? settingsWording.text("suppressionListDrawer.addedTheProfileAndTheToast")
+        : settingsWording.text("suppressionListDrawer.addedToTheSuppressionListToast"));
       onClose();
     },
     onError: (error) => {
@@ -180,7 +189,7 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       dismissible={!add.isPending}
       title="Add to suppression list"
-      subtitle="Nobody in your workspace can add this person again. Someone already on file stays until you delete them from Candidates."
+      subtitle={settingsWording.text("suppressionListDrawer.nobodyInYourWorkspaceCan")}
       footer={
         <>
           <Button variant="secondary" disabled={add.isPending} onClick={onClose}>
@@ -204,7 +213,7 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
           }}
         />
       </Field>
-      <Field label="Email" hint="Give one or both. They are hashed when you save, and Uncava keeps nothing it could read back.">
+      <Field label="Email" hint={settingsWording.text("suppressionListDrawer.giveOneOrBothThey")}>
         <Input
           type="email"
           value={email}

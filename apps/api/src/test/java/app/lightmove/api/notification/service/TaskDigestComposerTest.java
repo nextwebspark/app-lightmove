@@ -10,6 +10,7 @@ import app.lightmove.api.core.email.render.EmailCard;
 import app.lightmove.api.core.email.render.EmailContent;
 import app.lightmove.api.core.email.render.EmailRow;
 import app.lightmove.api.core.email.render.EmailSectionTitle;
+import app.lightmove.api.core.email.service.EmailWords;
 import app.lightmove.api.notification.model.DigestBuckets;
 import app.lightmove.api.notification.model.DigestMention;
 import app.lightmove.api.task.model.DueDigest;
@@ -38,7 +39,7 @@ class TaskDigestComposerTest {
 
     private static final DateTimeFormats FORMATS = DateTimeFormats.of(DateTimePreferences.STANDARD);
 
-    private final TaskDigestComposer composer = new TaskDigestComposer(NotificationLinks.at(BASE_URL));
+    private final TaskDigestComposer composer = new TaskDigestComposer(NotificationLinks.at(BASE_URL), EmailWords.shipped());
 
     private final UUID amit = UUID.randomUUID();
 

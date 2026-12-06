@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button, Modal } from "../ui";
+import { appShellWording } from "./wording";
 
 /**
  * Guards unsaved edits: a tab close asks the browser's question, a link saves first and asks only if refused. Links are
@@ -82,9 +83,7 @@ export function LeaveGuard({
         </>
       }
     >
-      <p className="text-body text-u-text2">
-        Your last change hasn't been saved. If you leave now, it will be lost.
-      </p>
+      <p className="text-body text-u-text2">{appShellWording.text("leaveGuard.yourLastChangeHasntBeen")}</p>
     </Modal>
   );
 }

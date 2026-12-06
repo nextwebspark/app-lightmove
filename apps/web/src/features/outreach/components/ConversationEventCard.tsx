@@ -16,6 +16,7 @@ import { actorOfEvent, addressLineOf, eventFaceOf, tileOfEvent, TONE_TEXT } from
 import { sendTimeOf } from "../lib/runVocabulary";
 import { EntryActor, OutreachEntryCard } from "./OutreachEntryCard";
 import { NoteOutcomePill } from "../../candidates/components/NoteParts";
+import { outreachWording } from "../wording";
 
 /**
  * One line of an executive's communication history (`Outreach.dc.html`'s history cards): an email that went or is
@@ -135,10 +136,14 @@ function MessageBody({
   viewerUserId: string | null;
 }) {
   if (message.kind === "BOUNCE") {
-    return <p className="mt-1 text-body text-u-text2">The recipient&rsquo;s server rejected the message.</p>;
+    return <p className="mt-1 text-body text-u-text2">
+      {outreachWording.text("conversationEventCard.theRecipientsServerRejectedThe")}
+    </p>;
   }
   if (message.direction === "INBOUND" && !message.text) {
-    return <p className="mt-1 text-body text-u-text3">What they wrote isn&rsquo;t kept for this mailbox.</p>;
+    return <p className="mt-1 text-body text-u-text3">
+      {outreachWording.text("conversationEventCard.whatTheyWroteIsntKept")}
+    </p>;
   }
   return (
     <>
@@ -199,7 +204,7 @@ function ScheduledLine({
   const toast = useToast();
   const cancel = useMutation({
     mutationFn: () => conversationApi.cancelMessage(projectId, message.id),
-    onSuccess: () => toast("Scheduled email cancelled."),
+    onSuccess: () => toast(outreachWording.text("conversationEventCard.scheduledEmailCancelledToast")),
     onError: (error) => toast.error(messageFor(error)),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["outreach", projectId] }),
   });

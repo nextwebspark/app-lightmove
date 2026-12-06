@@ -1038,3 +1038,14 @@ walk, any draft in review or failed and unchanged since the cutoff, wider than i
 
 V279 turns V216's defaults back to `true` for `ai_draft_assessments` and `ai_enrich_automatically`: a workspace founded
 from here on starts with both on; existing workspaces keep what they have.
+
+V280 adds the platform wording (`docs/platform-wording.md`), four platform tables, and seeds `WORDING_MANAGE` and
+`WORDING_PUBLISH` for `SUPER_ADMIN`. `app_lm_platform_wording_draft`: one unpublished edit per text (`key`, the
+catalogue's; `text`, null to put the shipped text back; `shipped_sha256` of the shipped text it was written against;
+`note`, `updated_by`, `updated_at`). `app_lm_platform_wording_release`: every published release (`version`; `overrides`,
+the full set of edited texts it serves, `{key: {text, shippedSha256}}`; `changes`, `[{key, from, to}]`; `note`, who and
+when). Release 1 is seeded empty: the shipped wording, so a roll back can always reach it. `app_lm_platform_wording_label`
+(`live` → version) and `app_lm_platform_wording_label_move` (every move, with its reason) mirror V235's production
+label. Releases and moves are append-only by trigger, an UPDATE of the author column alone let through for account
+erasure, and `harden.sql` step 2f takes UPDATE and DELETE from the runtime role besides. No workspace and no reference
+into a tenant table. The catalogue of texts, their kinds and limits is code (`wording/*.catalogue.json`), never data.

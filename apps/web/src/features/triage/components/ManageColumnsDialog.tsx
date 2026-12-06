@@ -12,6 +12,7 @@ import type {
   CustomColumnTarget,
   CustomColumnType,
 } from "../../customcolumns/api/types";
+import { companiesWording } from "../wording";
 
 const TYPE_LABELS: Record<CustomColumnType, string> = {
   text: "Text",
@@ -80,7 +81,7 @@ export function ManageColumnsDialog({
     onSuccess: (column) => {
       refresh();
       setNewLabel("");
-      toast(`${column.label} added to the grid`);
+      toast(companiesWording.text("manageColumnsDialog.addedToTheGridToast", { label: column.label }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -123,8 +124,7 @@ export function ManageColumnsDialog({
       <div className="flex flex-col gap-4">
         {columns.length === 0 ? (
           <p className="font-sans text-[13px] text-u-text3">
-            This mandate has only the built-in columns. Add one below, or import a spreadsheet and any
-            column it carries that we do not have becomes one.
+            {companiesWording.text("manageColumnsDialog.thisMandateHasOnlyThe")}
           </p>
         ) : (
           <ul className="flex flex-col rounded-lg border border-u-border">

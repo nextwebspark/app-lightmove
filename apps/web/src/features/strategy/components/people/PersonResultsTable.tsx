@@ -6,6 +6,7 @@ import { layoutColumnsOf, useGridLayout } from "../../../../lib/useGridLayout";
 import type { PersonResult } from "../../api/types";
 import { PersonCard } from "./PersonCard";
 import { PERSON_COLUMN_PINNING, personColumns, personTableFeatures } from "../../lib/personColumns";
+import { strategyWording } from "../../wording";
 
 const PERSON_LAYOUT_COLUMNS = layoutColumnsOf(personColumns);
 
@@ -60,8 +61,8 @@ export function PersonResultsTable({
       onLayoutChange={setLayout}
       loading={loading}
       error={false}
-      errorMessage="Those people could not be loaded."
-      emptyMessage="Nobody matched."
+      errorMessage={strategyWording.text("personResultsTable.thosePeopleCouldNotBe")}
+      emptyMessage={strategyWording.text("personResultsTable.nobodyMatched")}
       onRowClick={onOpen}
       renderCard={(person) => (
         <PersonCard

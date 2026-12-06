@@ -6,6 +6,7 @@ import type { AiControls } from "../../workspace/api/types";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
 import { AI_SWITCHES } from "../lib/aiOnPeople";
 import { SettingsCard } from "./SettingsCard";
+import { settingsWording } from "../wording";
 
 /** Settings → Data & retention's AI on people (#922): what the AI may do with the workspace's people. */
 export function AiOnPeopleCard({ controls }: { controls: AiControls }) {
@@ -16,7 +17,7 @@ export function AiOnPeopleCard({ controls }: { controls: AiControls }) {
     mutationFn: (next: AiControls) => workspaceApi.changeAiControls(next),
     onSuccess: (saved) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, saved);
-      toast("AI on people saved");
+      toast(settingsWording.text("aiOnPeopleCard.aiOnPeopleSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -29,7 +30,7 @@ export function AiOnPeopleCard({ controls }: { controls: AiControls }) {
   return (
     <SettingsCard
       title="AI on people"
-      description="What the AI may do with the people you hold. A consultant reviews every suggestion."
+      description={settingsWording.text("aiOnPeopleCard.whatTheAiMayDo")}
       learnMoreHref={AI_ON_PEOPLE_DOCS_URL}
     >
       <ul className="mt-3.5 flex flex-col divide-y divide-u-border">

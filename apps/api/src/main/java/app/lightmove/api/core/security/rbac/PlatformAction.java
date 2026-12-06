@@ -31,5 +31,11 @@ public enum PlatformAction {
     SUBPROCESSOR_NOTICE_MANAGE,
 
     /** Run a firm's data migration: create it, upload and check its export, and load it into its sandbox. */
-    MIGRATION_MANAGE
+    MIGRATION_MANAGE,
+
+    /** Read the wording people see, and save or discard a draft of a text. Changes nothing anyone reads. */
+    WORDING_MANAGE,
+
+    /** Publish the drafts as a wording release, or put an earlier release back. */
+    WORDING_PUBLISH
 }

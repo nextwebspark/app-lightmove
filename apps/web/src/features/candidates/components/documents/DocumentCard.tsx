@@ -8,6 +8,7 @@ import { DOCUMENT_CATEGORIES, formatBytes } from "../../lib/documents";
 import type { PersonDocuments } from "../../lib/usePersonDocuments";
 import { CategoryPill, FileTypeBadge, VersionPill } from "./DocumentParts";
 import { formatFull, formatInstantDateTime } from "../../../../lib/datetime";
+import { candidatesWording } from "../../wording";
 
 const ICON_BUTTON =
   "grid flex-none place-items-center rounded-[5px] p-1.5 text-u-text3 hover:bg-u-raised hover:text-u-text disabled:opacity-40";
@@ -229,7 +230,7 @@ export function DocumentCard({
 
       {confirming === "document" ? (
         <ConfirmRow
-          question="Delete this document and every version?"
+          question={candidatesWording.text("documentCard.deleteThisDocumentAndEvery")}
           onYes={() => {
             setConfirming(null);
             documents.removing.mutate(document.id);

@@ -9,6 +9,7 @@ import { useAuth } from "../AuthProvider";
 import { homeFor } from "../homeFor";
 import { resetPasswordSchema, type ResetPasswordValues } from "../schemas";
 import { TWO_FACTOR_SIGN_IN_PATH } from "./TwoFactorChallengePage";
+import { signInWording } from "../wording";
 
 /**
  * Where the emailed reset link lands: choose a new password, typed twice, and walk straight into the
@@ -85,8 +86,7 @@ export function ResetPasswordPage() {
               {token ? "This link has expired or was already used" : "This link is incomplete"}
             </h1>
             <p className="mb-6 mt-2 font-mono text-xs text-u-text3">
-              Reset links work once and expire after 30 minutes. Request a fresh one — it only takes
-              a moment.
+              {signInWording.text("resetPasswordPage.resetLinksWorkOnceAnd")}
             </p>
 
             <Button className="w-full" onClick={() => navigate("/forgot-password")}>
@@ -103,7 +103,7 @@ export function ResetPasswordPage() {
           <>
             <h1 className="text-[19px] font-semibold leading-tight">Choose a new password</h1>
             <p className="mb-6 mt-1 font-mono text-xs text-u-text3">
-              You&rsquo;ll be signed in as soon as it&rsquo;s set.
+              {signInWording.text("resetPasswordPage.youllBeSignedInAs")}
             </p>
 
             <FormError message={formError} />
@@ -131,7 +131,7 @@ export function ResetPasswordPage() {
               </Field>
 
               <p className="mb-3 font-mono text-[11px] text-u-text3">
-                Use at least 8 characters, with one number.
+                {signInWording.text("resetPasswordPage.useAtLeastEightCharacters")}
               </p>
 
               <Button type="submit" loading={isSubmitting} className="mt-1 w-full">

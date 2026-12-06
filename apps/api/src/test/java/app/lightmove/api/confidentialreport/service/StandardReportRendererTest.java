@@ -2,7 +2,9 @@ package app.lightmove.api.confidentialreport.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.ReportAccent;
+import app.lightmove.api.confidentialreport.constant.ReportLabel;
 import app.lightmove.api.confidentialreport.constant.ReportLogoKind;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ReportBranding;
@@ -24,6 +26,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import javax.imageio.ImageIO;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.DisplayName;
@@ -38,9 +41,9 @@ class StandardReportRendererTest {
     private static final ConfidentialReport FULL = SampleConfidentialReport.of(LocalDate.of(2026, 10, 4),
             "Business unit", CONSULTANT);
 
-    private final StandardReportTemplate template = new StandardReportTemplate();
+    private final StandardReportTemplate template = new StandardReportTemplate(ReportLabels.shipped());
     private final DocxTemplateRenderer docx = new DocxTemplateRenderer(Clock.systemUTC());
-    private final StandardReportRenderer renderer = new StandardReportRenderer(template, docx);
+    private final StandardReportRenderer renderer = new StandardReportRenderer(template, docx, ReportLabels.shipped());
 
     @Test
     @DisplayName("a full report fills every section, cover to consultant, with no tag left and none unresolved")
@@ -66,7 +69,7 @@ class StandardReportRendererTest {
         ConfidentialReport thin = new ConfidentialReport(LocalDate.of(2026, 10, 4),
                 new ReportPosition("Chief Financial Officer", "Client", null), new ReportConsultant("Yara Haddad",
                 null, null, null), "Alex Morgan",
-                List.of(new ReportFact("Location", "Abu Dhabi"), new ReportFact("Nationality", " ")),
+                List.of(new ReportFact(DraftFieldKey.LOCATION, "Abu Dhabi"), new ReportFact(DraftFieldKey.NATIONALITY, " ")),
                 null, FULL.career(), List.of(), List.of(), null, null);
 
         DocxRendering rendering = renderedWithFields(thin, branding(ReportLogo.NONE, ReportAccent.DEFAULT, true));
@@ -150,8 +153,55 @@ class StandardReportRendererTest {
                 .doesNotContain("Prepared with Uncava", "report.creditLine");
     }
 
+    @Test
+    @DisplayName("a reworded label is drawn wherever the report puts it: a heading, a page header, a row and the notice")
+    void rewordedLabelsAreDrawn() {
+        Map<ReportLabel, String> edits = Map.of(
+                ReportLabel.DETAILS_HEADING, "Profile",
+                ReportLabel.COVER_CANDIDATE_FOR, "Shortlisted for {positionTitle}",
+                ReportLabel.PAGE_CONFIDENTIAL, "Strictly confidential",
+                ReportLabel.DETAIL_LOCATION, "Based in",
+                ReportLabel.NOTICE_FOR_CLIENT, "For {clientName} and the {positionTitle} appointment only.");
+        ReportLabels edited = label -> edits.getOrDefault(label, label.shippedText());
+        StandardReportRenderer reworded = new StandardReportRenderer(new StandardReportTemplate(edited), docx, edited);
+
+        byte[] report = reworded.render(FULL, branding(ReportLogo.NONE, ReportAccent.DEFAULT, true));
+
+        assertThat(allText(report)).contains("Profile", "Shortlisted for Chief Financial Officer", "Based in",
+                        "For Group Finance and the Chief Financial Officer appointment only.")
+                .doesNotContain("Candidate details", "Candidate for", "{{", "}}");
+        assertThat(headerLines(report)).containsExactly("Northwind PartnersStrictly confidential");
+    }
+
+    @Test
+    @DisplayName("every label the Standard template draws is a whole run of it, every copy reworded by one edit")
+    void everyTemplateLabelIsARunOfTheTemplate() {
+        ReportLabels marked = label -> "[" + label.ordinal() + "]";
+
+        String text = allText(new StandardReportTemplate(marked).startingPoint(ReportAccent.DEFAULT));
+
+        for (ReportLabel label : ReportLabel.values()) {
+            if (label.inStandardTemplate()) {
+                assertThat(text).as(label.key()).contains("[" + label.ordinal() + "]")
+                        .doesNotContain(StandardReportTemplate.runOf(label.shippedText()));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("with no label edited the Standard template is drawn from the shipped parts byte for byte")
+    void anUneditedTemplateIsTheShippedOne() {
+        DocxPackage branded = DocxPackage.read(template.branded(ReportAccent.DEFAULT));
+        DocxPackage shipped = DocxPackage.read(template.shipped());
+
+        assertThat(branded.partNames()).isEqualTo(shipped.partNames());
+        for (String part : shipped.partNames()) {
+            assertThat(branded.part(part).orElseThrow()).as(part).isEqualTo(shipped.part(part).orElseThrow());
+        }
+    }
+
     private DocxRendering renderedWithFields(ConfidentialReport report, ReportBranding branding) {
-        return docx.render(template.branded(branding.accentColour()), StandardReportFields.of(report, branding),
+        return docx.render(template.branded(branding.accentColour()), StandardReportFields.of(report, branding, ReportLabels.shipped()),
                 new DocxProperties("Confidential report", "Chief Financial Officer", "Yara Haddad", "Northwind"));
     }
 

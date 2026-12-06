@@ -5,6 +5,7 @@ import { codeOf, messageFor } from "../../../lib/errorCodes";
 import * as reportApi from "../api/reportApi";
 import type { Ranking, RankingScenario } from "../api/types";
 import { baselineOf, isBaseline, panelsOffHundred, type Weighting } from "./ranking";
+import { reportsWording } from "../wording";
 
 /** What the screen holds: a weighting and its rationale, and which saved version it was started from. */
 export interface ScenarioDraft extends Weighting {
@@ -51,7 +52,9 @@ export function useRankingScenario(projectId: string, ranking: Ranking) {
       queryClient.setQueryData<Ranking>(reportApi.RANKING_KEY(projectId), (held) => (held ? { ...held, scenario } : held));
       setDraft(null);
       setStale(false);
-      toast(scenario ? "Scenario saved · baseline unchanged" : "Scenario cleared · back to the agreed baseline");
+      toast(scenario
+        ? reportsWording.text("useRankingScenario.scenarioSavedBaselineUnchangedToast")
+        : reportsWording.text("useRankingScenario.scenarioClearedBackToTheToast"));
     },
     onError: (error) => {
       if (codeOf(error) === "RANKING_SCENARIO_STALE") {

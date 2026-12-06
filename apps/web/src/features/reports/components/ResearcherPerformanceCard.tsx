@@ -15,6 +15,7 @@ import { ChartEmpty } from "./ChartEmpty";
 import { CoverageDonut, type DonutSegment } from "./CoverageDonut";
 import { ReportCard } from "./ReportCard";
 import { CoverageCompanyDrawer, ResearcherDrawer } from "./TeamDrawers";
+import { reportsWording } from "../wording";
 
 // The mock's four researcher hues first, then the categorical ramp; the palette has no ninth.
 const SERIES = [
@@ -85,7 +86,7 @@ export function ResearcherPerformanceCard({ projectId, progress }: { projectId: 
       }
     >
       {isError && !isBackwards ? (
-        <ChartEmpty>Researcher performance could not be loaded. Reload the page to try again.</ChartEmpty>
+        <ChartEmpty>{reportsWording.text("researcherPerformanceCard.researcherPerformanceCouldNotBe")}</ChartEmpty>
       ) : !team ? (
         <div className="mt-[18px] h-[220px] animate-pulse rounded-[9px] bg-u-sunken" aria-label="Loading researcher performance" />
       ) : (
@@ -183,7 +184,7 @@ function TeamBody({
 
       <div className={cn(EYEBROW, "mt-[18px]")}>Company coverage status</div>
       {team.companies.length === 0 ? (
-        <ChartEmpty>No company of the universe has an executive mapped yet.</ChartEmpty>
+        <ChartEmpty>{reportsWording.text("researcherPerformanceCard.noCompanyOfTheUniverse")}</ChartEmpty>
       ) : (
         <CompanyCoverageGrid
           companies={team.companies}
@@ -231,7 +232,9 @@ function ResearcherTable({
           <span className="text-right">Share</span>
         </div>
         {team.researchers.length === 0 && (
-          <div className="px-3.5 py-4 text-xs text-u-text3">Nobody on the team has filed an executive yet.</div>
+          <div className="px-3.5 py-4 text-xs text-u-text3">
+            {reportsWording.text("researcherPerformanceCard.nobodyOnTheTeamHas")}
+          </div>
         )}
         {team.researchers.map((row) => (
           <button
@@ -325,7 +328,10 @@ function CompanyCoverageGrid({
       </div>
       {total > companies.length && (
         <div className="mt-2 text-[11px] text-u-text3">
-          The {companies.length} most-mapped of {total} covered companies.
+          {reportsWording.text("researcherPerformanceCard.theMostMappedOfCovered", {
+            companiesCount: companies.length,
+            total,
+          })}
         </div>
       )}
     </>
@@ -430,7 +436,7 @@ function RangePills({
       )}
       {active === "custom" && isBackwards && (
         <p role="alert" className="text-[11.5px] font-medium text-u-signal">
-          The start date must be on or before the end date.
+          {reportsWording.text("researcherPerformanceCard.theStartDateMustBe")}
         </p>
       )}
     </div>

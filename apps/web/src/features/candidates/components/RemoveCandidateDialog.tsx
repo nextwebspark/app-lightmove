@@ -3,6 +3,7 @@ import { Button, Modal } from "../../../components/ui";
 import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
 import type { Candidate } from "../api/types";
 import { statusLabelOf } from "../lib/pipelineStatus";
+import { candidatesWording } from "../wording";
 
 /**
  * Confirms removing an executive from the mandate: only this mandate's row goes, the Research way out is offered
@@ -57,12 +58,14 @@ function RemoveCandidateConfirmation({
   return (
     <Modal open onClose={onCancel} title={`Remove ${candidate.fullName}?`}>
       <p className="text-[13px]/[1.6] text-u-text2">
-        This removes this mandate's research on {candidate.fullName} — their status, note and
-        compensation go with it.
+        {candidatesWording.text("removeCandidateDialog.thisRemovesThisMandatesResearch", {
+          fullName: candidate.fullName,
+        })}
       </p>
       <p className="mt-2.5 text-[13px]/[1.6] text-u-text3">
-        If they are simply not right for this brief, set their status to {outOfScopeLabel} instead. The map
-        keeps the work, and the next mandate sees they were already found.
+        {candidatesWording.text("removeCandidateDialog.ifTheyAreSimplyNot", {
+          outOfScopeLabel,
+        })}
       </p>
       {offersCompany && (
         <label className="mt-4 flex items-start gap-2.5 text-body text-u-text2">
