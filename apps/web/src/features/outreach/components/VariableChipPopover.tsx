@@ -4,6 +4,7 @@ import { Button } from "../../../components/ui";
 import { EDGE_GAP, verticalPlacement } from "../../../components/ui/anchoredPlacement";
 import { useEscapeKey } from "../../../lib/useEscapeKey";
 import type { VariableChip, VariableChipKind } from "../lib/variableChips";
+import { outreachWording } from "../wording";
 
 const WIDTH = 300;
 
@@ -83,7 +84,9 @@ export function VariableChipPopover({
           }}
         >
           <p className="mt-0.5 text-meta text-u-offlimits">
-            Nothing on file for {forWhom}. Type it for this email, or remove it.
+            {outreachWording.text("variableChipPopover.nothingOnFileForType", {
+              forWhom: forWhom,
+            })}
           </p>
           <input
             autoFocus
@@ -106,16 +109,16 @@ export function VariableChipPopover({
         <>
           <p className="mt-0.5 text-meta text-u-text3">
             {chip.kind === "fallback"
-              ? `Nothing on file for ${forWhom}: the fallback stands in.`
+              ? outreachWording.text("variableChipPopover.nothingOnFileForThe", { forWhom })
               : target.name === "bookingLink"
-                ? "Made for you when it is sent."
+                ? outreachWording.text("variableChipPopover.madeForYouWhenIt")
                 : target.name === "senderFirstName"
                   ? "From your profile:"
                   : `From ${forWhom}'s profile:`}{" "}
             {chip.kind === "value" && target.name !== "bookingLink" && <span className="text-u-text">{chip.text}</span>}
           </p>
           <p className="mt-2 text-meta text-u-text3">
-            Save as template keeps it a variable, so it fills in for whoever you write to next.
+            {outreachWording.text("variableChipPopover.saveAsTemplateKeepsIt")}
           </p>
           <div className="mt-2.5 flex items-center gap-1.5">
             {target.name !== "bookingLink" && (

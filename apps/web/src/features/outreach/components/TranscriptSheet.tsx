@@ -6,6 +6,7 @@ import { PanelCloseButton } from "../../../components/ui/PanelCloseButton";
 import { LinesSkeleton } from "../../../components/ui/Skeleton";
 import * as notetakerApi from "../api/notetakerApi";
 import { elapsedOf, meetingDayOf } from "../lib/meetingTimes";
+import { outreachWording } from "../wording";
 
 /**
  * A recorded call's transcript, opened from its row in Meetings. Times count from the first word said. Portalled: the
@@ -58,9 +59,11 @@ export function TranscriptSheet({
         {transcript.isPending ? (
           <LinesSkeleton />
         ) : transcript.isError ? (
-          <p className="mt-4 text-note text-u-text3">The transcript couldn't be loaded.</p>
+          <p className="mt-4 text-note text-u-text3">
+            {outreachWording.text("transcriptSheet.theTranscriptCouldntBeLoaded")}
+          </p>
         ) : lines.length === 0 ? (
-          <p className="mt-4 text-note text-u-text3">Nothing was heard on this call.</p>
+          <p className="mt-4 text-note text-u-text3">{outreachWording.text("transcriptSheet.nothingWasHeardOnThis")}</p>
         ) : (
           <ol>
             {shown.map((line) => (
@@ -77,11 +80,11 @@ export function TranscriptSheet({
           </ol>
         )}
         {needle && shown.length === 0 && lines.length > 0 && (
-          <p className="mt-4 text-note text-u-text3">No line matches.</p>
+          <p className="mt-4 text-note text-u-text3">{outreachWording.text("transcriptSheet.noLineMatches")}</p>
         )}
       </div>
       <footer className="border-t border-u-border px-5 py-2.5 font-mono text-meta text-u-text3">
-        Only your team can read this. Speakers are named as they joined the call.
+        {outreachWording.text("transcriptSheet.onlyYourTeamCanRead")}
       </footer>
     </Drawer>,
     document.body,

@@ -7,6 +7,7 @@ import type { Billing } from "../api/types";
 import { rememberBoughtBefore } from "../lib/checkoutReturn";
 import { formatAed, withVat } from "../lib/billingView";
 import { useStripeRedirect } from "../lib/useStripeRedirect";
+import { billingWording } from "../wording";
 
 /**
  * Buy more credits (`Billing.dc.html`): one of the packs Stripe sells, its price with VAT, then Checkout. Bought
@@ -25,7 +26,7 @@ export function BuyCreditsDialog({ billing, onClose }: { billing: Billing; onClo
       open
       onClose={onClose}
       title="Buy more credits"
-      subtitle="Used after this month's credits run out, and kept for 12 months."
+      subtitle={billingWording.text("buyCreditsDialog.usedAfterThisMonthsCredits")}
       className="md:w-[460px]"
       footer={
         <>

@@ -12,6 +12,7 @@ import type {
 } from "../../position/api/types";
 import { forWire, identify, type IdentifiedCompetency } from "../../position/lib/competencyRows";
 import type { CompetencyPanelKind, TemplateDetail, TemplateWriteRequest } from "../api/types";
+import { templatesWording } from "../wording";
 
 export interface DraftBenefit {
   /** Client-side only: keys the row, so removing one never hands its inputs to the next. */
@@ -166,17 +167,21 @@ export function panelTotal(rows: IdentifiedCompetency[]): number {
 /** What stops a save before the server is asked. The server checks the rest, and the same again. */
 export function draftProblems(draft: TemplateDraft): string[] {
   const problems: string[] = [];
-  if (!draft.title.trim()) problems.push("Give the template a title.");
+  if (!draft.title.trim()) problems.push(templatesWording.text("templateDraft.giveTheTemplateATitle"));
   if (draft.technical.length > 0 && panelTotal(draft.technical) !== 100) {
-    problems.push("Technical competency weights must total 100.");
+    problems.push(templatesWording.text("templateDraft.technicalCompetencyWeightsMustTotal"));
   }
   if (draft.behavioural.length > 0 && panelTotal(draft.behavioural) !== 100) {
-    problems.push("Behavioural competency weights must total 100.");
+    problems.push(templatesWording.text("templateDraft.behaviouralCompetencyWeightsMustTotal"));
   }
   if ([...draft.technical, ...draft.behavioural].some((row) => !row.name.trim())) {
-    problems.push("Name every competency.");
+    problems.push(templatesWording.text("templateDraft.nameEveryCompetency"));
   }
-  if (draft.criteria.some((criterion) => !criterion.text.trim())) problems.push("Every criterion needs its text.");
-  if (draft.benefits.some((benefit) => !benefit.name.trim())) problems.push("Name every benefit.");
+  if (draft.criteria.some((criterion) => !criterion.text.trim())) {
+    problems.push(templatesWording.text("templateDraft.everyCriterionNeedsItsText"));
+  }
+  if (draft.benefits.some((benefit) => !benefit.name.trim())) {
+    problems.push(templatesWording.text("templateDraft.nameEveryBenefit"));
+  }
   return problems;
 }

@@ -7,6 +7,7 @@ import { useSortableSensors, VERTICAL_LIST_MODIFIERS } from "../../../lib/sortab
 import type { IdentifiedCompetency } from "../../position/lib/competencyRows";
 import { rebalance } from "../../position/lib/rebalance";
 import { AddRowButton, ColumnLabel, RemoveRowButton } from "./fields";
+import { templatesWording } from "../wording";
 
 /** What PutCompetenciesRequest accepts; an 11th row would fail the autosave, not just the step. */
 const MAX_ROWS = 10;
@@ -94,7 +95,7 @@ export function CompetencyPanel({
         <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-u-text2">
           {title}
         </span>
-        <span className="text-[12.5px] text-u-text3">Weighted — must total 100%</span>
+        <span className="text-[12.5px] text-u-text3">{templatesWording.text("competencyPanel.weightedMustTotal")}</span>
         <span
           className={cn(
             "ms-auto rounded-md border px-2.5 py-[3px] font-mono text-xs font-bold",
@@ -150,7 +151,7 @@ export function CompetencyPanel({
 
       {rows.length === 0 && (
         <p className="border-b border-u-border px-4 py-3 text-[12.5px] text-u-text3">
-          No competencies yet.
+          {templatesWording.text("competencyPanel.noCompetenciesYet")}
         </p>
       )}
 

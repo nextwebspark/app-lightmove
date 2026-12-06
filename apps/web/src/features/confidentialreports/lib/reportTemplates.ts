@@ -13,6 +13,7 @@ import type {
   TemplateReadStatus,
   TemplateRepeat,
 } from "../api/types";
+import { confidentialReportsWording } from "../wording";
 
 export const REPORT_TEMPLATES_PATH = "/settings/report-templates";
 export const STANDARD_PATH = `${REPORT_TEMPLATES_PATH}/standard`;
@@ -200,13 +201,17 @@ export function countOfLines(count: number): string {
 /** What a repeat says of the template's further examples, and of a block nothing inside fills. */
 export function repeatLineOf(repeat: TemplateRepeat): string | null {
   if (!repeat.filled) {
-    return "Nothing inside is filled yet, so each item would print the template's example. Read the template again and say what the AI missed.";
+    return confidentialReportsWording.text("reportTemplates.nothingInsideIsFilledYet");
   }
   if (repeat.examples === 0) return null;
-  const blocks = repeat.examples === 1 ? "1 more example block follows" : `${repeat.examples} more example blocks follow`;
+  if (repeat.examples === 1) {
+    return repeat.keepExamples
+      ? confidentialReportsWording.text("reportTemplates.oneMoreExampleBlockKept")
+      : confidentialReportsWording.text("reportTemplates.oneMoreExampleBlockTakenOut");
+  }
   return repeat.keepExamples
-    ? `${blocks} the first, and each report keeps ${repeat.examples === 1 ? "it" : "them"}.`
-    : `${blocks} the first, taken out of each report.`;
+    ? confidentialReportsWording.text("reportTemplates.moreExampleBlocksKept", { examples: repeat.examples })
+    : confidentialReportsWording.text("reportTemplates.moreExampleBlocksTakenOut", { examples: repeat.examples });
 }
 
 export function countOfParts(count: number): string {
@@ -232,19 +237,28 @@ export function readFailureOf(failure: TemplateReadFailure | null): { title: str
     case "tooLarge":
       return {
         title: "Too long to read",
-        line: "The template has more text than one reading takes. Remove example passages it repeats, then replace the file.",
+        line: confidentialReportsWording.text("reportTemplates.theTemplateHasMoreText"),
       };
     case "aiUnavailable":
-      return { title: "Couldn't be read", line: "The AI couldn't be reached. Read it again in a few minutes." };
+      return {
+        title: "Couldn't be read",
+        line: confidentialReportsWording.text("reportTemplates.theAiCouldntBeReached"),
+      };
     case "nothingFound":
       return {
         title: "Nothing to fill found",
-        line: "No part of the template matched what Uncava knows about a candidate. Read it again with a hint, or tag it in Word.",
+        line: confidentialReportsWording.text("reportTemplates.noPartOfTheTemplate"),
       };
     case "unreadable":
-      return { title: "Couldn't be opened", line: "Save the template again in Word and replace the file." };
+      return {
+        title: "Couldn't be opened",
+        line: confidentialReportsWording.text("reportTemplates.saveTheTemplateAgainIn"),
+      };
     default:
-      return { title: "Couldn't be read", line: "The reading stopped before it finished. Read it again." };
+      return {
+        title: "Couldn't be read",
+        line: confidentialReportsWording.text("reportTemplates.theReadingStoppedBeforeIt"),
+      };
   }
 }
 
@@ -283,8 +297,8 @@ export function ratingLineOf(rating: TemplateRating): string {
 
 /** Why Publish waits, or null when it can go ahead. */
 export function publishBlockedBy(template: ReportTemplate): string | null {
-  if (isBeingRead(template.readStatus)) return "Wait for the reading to finish to publish";
-  if (template.readStatus === "failed") return "Read it again, or replace the file, to publish";
+  if (isBeingRead(template.readStatus)) return confidentialReportsWording.text("reportTemplates.waitForTheReadingTo");
+  if (template.readStatus === "failed") return confidentialReportsWording.text("reportTemplates.readItAgainOrReplace");
   const lines = undecidedLeftoversOf(template).length;
   const flagged = template.unconfirmed - lines;
   const confirm = `confirm the ${flagged} flagged ${flagged === 1 ? "part" : "parts"}`;

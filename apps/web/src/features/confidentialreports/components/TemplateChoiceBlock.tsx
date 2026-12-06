@@ -3,6 +3,7 @@ import { useRadioGroupKeys } from "../../../components/ui/useRadioGroupKeys";
 import { cn } from "../../../lib/cn";
 import type { TemplateChoice } from "../api/types";
 import { TemplatePill } from "./TemplatePills";
+import { confidentialReportsWording } from "../wording";
 
 /** A place the template offers two layouts for, joined by "or": each report keeps the one picked here. */
 export function TemplateChoiceBlock({
@@ -62,7 +63,9 @@ export function TemplateChoiceBlock({
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <TemplatePill tone="inferred">AI unsure · confirm</TemplatePill>
           <span className="min-w-0 flex-1 text-note text-u-text2">
-            The reading kept “{choice.options[choice.keep]}”. The other is removed from each report.
+            {confidentialReportsWording.text("templateChoiceBlock.theReadingKeptTheOther", {
+              options: choice.options[choice.keep],
+            })}
           </span>
           <Button size="xs" variant="secondary" disabled={pending} onClick={() => onKeep(choice.keep)}>
             Confirm

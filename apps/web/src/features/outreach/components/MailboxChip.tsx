@@ -11,6 +11,7 @@ import { providerLabel, type MailboxState } from "../lib/mailboxState";
 import type { MailboxConnect } from "../lib/useMailboxConnect";
 import { MailboxProviderMark } from "./MailboxProviderMark";
 import { ZoomConnectControl } from "./ZoomConnectControl";
+import { outreachWording } from "../wording";
 
 /** Whether {@link MailboxChip} draws anything for this state, so the header knows to divide it from the action. */
 export function mailboxChipShows(
@@ -111,7 +112,7 @@ function ConnectedChip({
   const [isConfirmingDisconnect, setIsConfirmingDisconnect] = useState(false);
   const sendTest = useMutation({
     mutationFn: mailboxApi.sendMailboxTest,
-    onSuccess: () => toast("Test email sent. Check your inbox."),
+    onSuccess: () => toast(outreachWording.text("mailboxChip.testEmailSentCheckYourToast")),
     onError: (error) => {
       toast.error(messageFor(error));
       void queryClient.invalidateQueries({ queryKey: mailboxApi.MAILBOX_KEY });
@@ -121,7 +122,7 @@ function ConnectedChip({
     mutationFn: mailboxApi.disconnectMailbox,
     onSuccess: () => {
       setIsConfirmingDisconnect(false);
-      toast("Mailbox disconnected.");
+      toast(outreachWording.text("mailboxChip.mailboxDisconnectedToast"));
       void queryClient.invalidateQueries({ queryKey: mailboxApi.MAILBOX_KEY });
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -154,8 +155,13 @@ function ConnectedChip({
               <div className="truncate font-mono text-note text-u-text">{connection.address}</div>
               <div className="mt-0.5 text-meta text-u-text3">
                 {isWithdrawn
-                  ? `${providerLabel(connection.provider)} withdrew access. Reconnect to send again.`
-                  : `${connection.sentToday} of ${connection.dailyCap} sent today. Replies land in your own inbox.`}
+                  ? outreachWording.text("mailboxChip.withdrewAccessReconnectToSend", {
+                    providerLabel: providerLabel(connection.provider),
+                  })
+                  : outreachWording.text("mailboxChip.ofSentTodayRepliesLand", {
+                    sentToday: connection.sentToday,
+                    dailyCap: connection.dailyCap,
+                  })}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -206,7 +212,7 @@ function ConnectedChip({
             <strong className="font-semibold text-u-text">{stoppedLine(connection)}</strong>
           </p>
         )}
-        <p>You can reconnect later, but sequences that stop don&rsquo;t restart.</p>
+        <p>{outreachWording.text("mailboxChip.youCanReconnectLaterBut")}</p>
       </ConfirmDialog>
     </>
   );

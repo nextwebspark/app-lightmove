@@ -413,11 +413,6 @@ export const settingsWording = defineWording(
       area: "Exit reasons card",
       text: "Not offered at any status yet",
     },
-    "integrationCard.usesTheSharedAppToast": {
-      kind: "toast",
-      area: "Integration card",
-      text: "{title} uses the shared app. {accountsAskedToReconnect}",
-    },
     "integrationCard.titleUsesTheSharedAppToast": {
       kind: "toast",
       area: "Integration card",
@@ -1491,6 +1486,46 @@ export const settingsWording = defineWording(
       kind: "description",
       area: "Settings task presets page",
       text: "Titles your team typed by hand in the last 90 days.",
+    },
+    "noticeVersionsBlock.onePersonWasLastToldUnderAnOlder": {
+      kind: "description",
+      area: "Notice versions block",
+      text: "1 person was last told under an older version, or before the first. Find them in Candidates → Show → On an older notice.",
+    },
+    "noticeVersionsBlock.peopleWereLastToldUnderAnOlder": {
+      kind: "description",
+      area: "Notice versions block",
+      text: "{older} people were last told under an older version, or before the first. Find them in Candidates → Show → On an older notice.",
+    },
+    "pipelineStageCard.andItsStatusesRetiredToast": {
+      kind: "toast",
+      area: "Pipeline stage card",
+      text: "{label} and its statuses retired",
+    },
+    "integrationConnections.accountsConnectedThroughThisApp": {
+      kind: "description",
+      area: "Integration connections",
+      text: "{accounts} connected through this app.",
+    },
+    "integrationConnections.oneAccountIsConnectedThroughYourApp": {
+      kind: "dialog",
+      area: "Integration connections",
+      text: "{accounts} is connected through your app.",
+    },
+    "integrationConnections.accountsAreConnectedThroughYourApp": {
+      kind: "dialog",
+      area: "Integration connections",
+      text: "{accounts} are connected through your app.",
+    },
+    "integrationCard.usesTheSharedAppOneAccountAskedToast": {
+      kind: "toast",
+      area: "Integration card",
+      text: "{title} uses the shared app. {accounts} was asked to connect again",
+    },
+    "integrationCard.usesTheSharedAppAccountsAskedToast": {
+      kind: "toast",
+      area: "Integration card",
+      text: "{title} uses the shared app. {accounts} were asked to connect again",
     },
   },
 );

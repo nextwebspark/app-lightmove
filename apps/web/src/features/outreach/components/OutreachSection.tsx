@@ -13,6 +13,7 @@ import { useStopRun } from "../lib/useStopRun";
 import { findStatus } from "../../candidates/lib/pipelineStatus";
 import { usePipelineCatalog, useStatusStyle } from "../../workspace/lib/usePipelineCatalog";
 import { StopRunDialog } from "./StopRunDialog";
+import { outreachWording } from "../wording";
 
 /** What a reply asks the consultant to record — three built-in statuses. Uncava never infers it from what they wrote. */
 const REPLY_CHOICES: CandidateStatus[] = ["engaged", "interested", "notInterested"];
@@ -81,7 +82,7 @@ export function OutreachSection({
           {replyText ? (
             <>
               <q className="mt-1 block whitespace-pre-wrap text-u-text2">{replyText}</q>
-              {candidateStatus === "contacted" ? "Record where they stand." : null}
+              {candidateStatus === "contacted" ? outreachWording.text("outreachSection.recordWhereTheyStand") : null}
             </>
           ) : (
             <>
@@ -262,7 +263,7 @@ function StepDots({ run }: { run: OutreachRun }) {
 }
 
 function StepNode({ step, isLast }: { step: OutreachStep; isLast: boolean }) {
-  const subject = step.subject ?? "Follow-up in the same thread";
+  const subject = step.subject ?? outreachWording.text("outreachSection.followUpInTheSame");
   const meta = stepMetaOf(step);
   return (
     <li className="flex min-w-0 flex-col gap-1.5" title={subject}>

@@ -16,6 +16,7 @@ import {
   valueTextOf,
   withKept,
 } from "../../lib/callSuggestions";
+import { outreachWording } from "../../wording";
 
 const MAX_TEXT = 1000;
 const MAX_TASK_TITLE = 200;
@@ -69,8 +70,8 @@ export function SuggestionRow({
         {!suggestion.available && (
           <p className="mt-3 rounded-u-control bg-u-raised px-3 py-2 text-note text-u-text2">
             {suggestion.kind === "OPEN_TO_RELOCATE"
-              ? "Can't be applied any more: the Open to relocate tag was renamed or retired."
-              : "Can't be applied any more: the package on file is in another currency. Edit it on the Compensation section."}
+              ? outreachWording.text("suggestionRow.cantBeAppliedAnyMore")
+              : outreachWording.text("suggestionRow.cantBeAppliedAnyMoreThe")}
           </p>
         )}
         {error && (

@@ -57,6 +57,7 @@ import {
 } from "../lib/provenance";
 import { loadReceipts, saveReceipts } from "../lib/receiptStore";
 import { STEP_PARAM, openingStepOf, stepOf, type PositionStep, type StepKey } from "../lib/steps";
+import { briefWording } from "../wording";
 
 const GROUND = "flex flex-1 bg-u-bg text-u-text";
 
@@ -114,9 +115,10 @@ export function PositionPage() {
     return (
       <div className={`${GROUND} items-start justify-center px-4 pt-16`}>
         <div className="max-w-[440px] rounded-[11px] bg-u-surface px-5 py-4 text-body text-u-text2 shadow-u-e1">
-          <span className="mb-1 block text-lead font-semibold text-u-text">Couldn't load this brief</span>
-          You may no longer have access to this mandate, or the request failed. Reload the page, and ask the
-          project lead if it keeps happening.
+          <span className="mb-1 block text-lead font-semibold text-u-text">
+            {briefWording.text("positionPage.couldntLoadThisBrief")}
+          </span>
+          {briefWording.text("positionPage.youMayNoLongerHaveAccess")}
         </div>
       </div>
     );
@@ -130,7 +132,7 @@ export function PositionPage() {
         <div className="min-w-0 flex-1 px-4 pb-[100px] pt-[30px] sm:px-10">
           <h1 className="type-title">Position brief</h1>
           <p className="mb-6 mt-1.5 max-w-[620px] text-body text-u-text2">
-            The role as the search team has briefed it.
+            {briefWording.text("positionPage.theRoleAsTheSearch")}
           </p>
           <ReviewStep position={position} readBack onWithdraw={() => undefined} />
         </div>
@@ -560,7 +562,7 @@ function PositionBrief({ projectId, position }: { projectId: string; position: P
       detailsSave.schedule(titled);
       detailsSave.saveNow();
       void queryClient.invalidateQueries({ queryKey: projectsApi.PROJECTS_KEY });
-      toast(`Brief drafted from the ${template.title} template.`);
+      toast(briefWording.text("positionPage.briefDraftedFromTheTemplateToast", { title: template.title }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -573,7 +575,7 @@ function PositionBrief({ projectId, position }: { projectId: string; position: P
     onSuccess: (saved) => {
       queryClient.setQueryData(key, saved);
       setReopened(false);
-      toast("Position profile published");
+      toast(briefWording.text("positionPage.positionProfilePublishedToast"));
     },
     onError: (error) => toast.error(saveMessageFor(error)),
   });
@@ -595,7 +597,7 @@ function PositionBrief({ projectId, position }: { projectId: string; position: P
     onSuccess: (saved) => {
       setIsConfirmingWithdraw(false);
       queryClient.setQueryData(key, saved);
-      toast("Publication withdrawn");
+      toast(briefWording.text("positionPage.publicationWithdrawnToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -617,7 +619,7 @@ function PositionBrief({ projectId, position }: { projectId: string; position: P
       return;
     }
     setReopened(false);
-    toast("Changes published");
+    toast(briefWording.text("positionPage.changesPublishedToast"));
   };
 
   const saveDraft = async () => {
@@ -627,7 +629,7 @@ function PositionBrief({ projectId, position }: { projectId: string; position: P
       toast.error(saveMessageFor(error));
       return;
     }
-    toast("Draft saved");
+    toast(briefWording.text("positionPage.draftSavedToast"));
   };
 
   /** Where a published brief leads: the mandate's own market, which is the next thing to be done. */
@@ -899,7 +901,7 @@ function PositionBrief({ projectId, position }: { projectId: string; position: P
               onPickTemplate={pickTemplate}
               onAttachDocument={(file) => {
                 if (file.size > BRIEF_LIMITS.documentBytes) {
-                  toast.error("That file is too large. Attach one under 10 MB.");
+                  toast.error(briefWording.text("positionPage.thatFileIsTooLargeToast"));
                   return;
                 }
                 attachDocument.mutate(file);
@@ -963,11 +965,7 @@ function PositionBrief({ projectId, position }: { projectId: string; position: P
             }}
             onClose={() => setTemplateToConfirm(null)}
           >
-            <p>
-              The template&rsquo;s responsibilities, reporting line, competencies and benefits replace the
-              brief&rsquo;s, and every field it fills in is overwritten. What it leaves blank, your own criteria and
-              priorities, and the salary band stay as they are.
-            </p>
+            <p>{briefWording.text("positionPage.theTemplatesResponsibilitiesReportingLine")}</p>
           </ConfirmDialog>
           <ConfirmDialog
             open={isConfirmingWithdraw}
@@ -977,10 +975,7 @@ function PositionBrief({ projectId, position }: { projectId: string; position: P
             onConfirm={() => withdraw.mutate()}
             onClose={() => setIsConfirmingWithdraw(false)}
           >
-            <p>
-              The brief goes back to a draft, and the date it was published on is cleared. Publishing again
-              stamps today&rsquo;s date.
-            </p>
+            <p>{briefWording.text("positionPage.theBriefGoesBackTo")}</p>
           </ConfirmDialog>
 
           <StepFooter
@@ -1036,9 +1031,9 @@ function readProblemOf(
   );
   if (readings.some((reading) => reading.fields.length > 0)) return null;
   if (readings.every((reading) => reading.extractionSource !== "model")) {
-    return "The document reader couldn't be reached, so nothing was filled. Try again in a moment.";
+    return briefWording.text("positionPage.theDocumentReaderCouldntBe");
   }
-  return `Nothing could be read from ${fileName} — check it is the position description.`;
+  return briefWording.text("positionPage.nothingCouldBeReadFrom", { fileName });
 }
 
 /** "a", "a and b", "a, b and c" — capitalised as a sentence unless it sits mid-line. */

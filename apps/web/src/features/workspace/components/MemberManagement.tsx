@@ -11,6 +11,7 @@ import { INVITE_ROLES } from "../../auth/schemas";
 import { PROJECTS_KEY } from "../../projects/api/projectsApi";
 import * as workspaceApi from "../api/workspaceApi";
 import type { Invitation, Member } from "../api/types";
+import { workspaceWording } from "../wording";
 
 /** Reloads what a roster change touches: yourself first when it was you, since your token's claims moved. */
 function useRosterRefresh(member: Member) {
@@ -42,7 +43,7 @@ export function MemberRoleSelect({ member }: { member: Member }) {
     onSuccess: async () => {
       setConfirmDemote(false);
       await refresh();
-      toast.success("Role updated");
+      toast.success(workspaceWording.text("memberManagement.roleUpdatedToast"));
     },
     onError: (error) => {
       setConfirmDemote(false);
@@ -86,8 +87,8 @@ export function MemberRoleSelect({ member }: { member: Member }) {
       >
         <p>
           {isLastAdmin
-            ? "You're the only admin. Make someone else an admin first, so the workspace keeps one."
-            : "You'll no longer manage the team, billing or workspace settings. Another admin can make you one again."}
+            ? workspaceWording.text("memberManagement.youreTheOnlyAdminMake")
+            : workspaceWording.text("memberManagement.youllNoLongerManageThe")}
         </p>
       </ConfirmDialog>
     </>
@@ -105,7 +106,11 @@ export function RemoveMemberButton({ member, labelled = false }: { member: Membe
     onSuccess: async () => {
       setConfirmRemove(false);
       await refresh();
-      toast.success(isSelf ? "You left the workspace" : `${member.fullName} removed`);
+      toast.success(isSelf
+        ? workspaceWording.text("memberManagement.youLeftTheWorkspaceToast")
+        : workspaceWording.text("memberManagement.removedToast", {
+          fullName: member.fullName,
+        }));
     },
     onError: (error) => {
       setConfirmRemove(false);
@@ -138,8 +143,8 @@ export function RemoveMemberButton({ member, labelled = false }: { member: Membe
       >
         <p>
           {isSelf
-            ? "You'll lose access to this workspace and everything in it."
-            : `${member.fullName} loses access immediately. If they lead live positions, hand those over first.`}
+            ? workspaceWording.text("memberManagement.youllLoseAccessToThis")
+            : workspaceWording.text("memberManagement.losesAccessImmediatelyIfThey", { fullName: member.fullName })}
         </p>
       </ConfirmDialog>
     </>
@@ -166,7 +171,7 @@ export function PendingInvitations({ canManage }: { canManage: boolean }) {
   if ((canManage ? list : pending).isError) {
     return (
       <p className="mt-5 text-note text-u-text3">
-        Couldn't load the invitations waiting to be accepted.{" "}
+        {workspaceWording.text("memberManagement.couldntLoadTheInvitationsWaiting")}{" "}
         <button
           type="button"
           onClick={() => void (canManage ? list : pending).refetch()}
@@ -182,7 +187,9 @@ export function PendingInvitations({ canManage }: { canManage: boolean }) {
     if (count === 0) return null;
     return (
       <p className="mt-5 text-note text-u-text3">
-        {count === 1 ? "1 invitation is" : `${count} invitations are`} waiting to be accepted. An admin manages them.
+        {count === 1
+          ? workspaceWording.text("memberManagement.oneInvitationIsWaiting")
+          : workspaceWording.text("memberManagement.invitationsAreWaiting", { count })}
       </p>
     );
   }
@@ -219,7 +226,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
     mutationFn: () => workspaceApi.resendInvitation(invitation.id),
     onSuccess: () => {
       settle();
-      toast.success(`Invitation re-sent to ${invitation.email}`);
+      toast.success(workspaceWording.text("memberManagement.invitationReSentToToast", { email: invitation.email }));
     },
     onError: (error) => {
       toast.error(messageFor(error));
@@ -231,7 +238,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
     onSuccess: () => {
       setIsConfirmingRevoke(false);
       settle();
-      toast.success("Invitation revoked");
+      toast.success(workspaceWording.text("memberManagement.invitationRevokedToast"));
     },
     onError: (error) => {
       toast.error(messageFor(error));
@@ -290,7 +297,7 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
         onConfirm={() => revoke.mutate()}
         onClose={() => setIsConfirmingRevoke(false)}
       >
-        <p>The link in their email will stop working. You can invite them again later.</p>
+        <p>{workspaceWording.text("memberManagement.theLinkInTheirEmail")}</p>
       </ConfirmDialog>
     </div>
   );
