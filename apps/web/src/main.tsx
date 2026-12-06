@@ -10,7 +10,6 @@ import { AssistantProvider } from "./features/assistant/AssistantProvider";
 import { AuthProvider } from "./features/auth/AuthProvider";
 import { PlatformStepUp } from "./features/platform/components/PlatformStepUp";
 import { PendingContactsBoundary } from "./features/outreach/calling/PendingContactsBoundary";
-import { DpaUpdateSheet } from "./features/auth/components/DpaUpdateSheet";
 import { TermsUpdateSheet } from "./features/auth/components/TermsUpdateSheet";
 import { BillingRefusalSheets } from "./features/billing/components/BillingRefusalSheets";
 import { applyStoredTheme } from "./features/theme/useTheme";
@@ -57,7 +56,8 @@ createRoot(document.getElementById("root")!).render(
             {/* Over every signed-in screen, the signup steps and the extension's pairing included, until changed
                 terms are accepted: beside the routes rather than in each guard, so no route is added without it. */}
             <TermsUpdateSheet />
-            <DpaUpdateSheet />
+            {/* DpaUpdateSheet is hidden for now: admins are not asked to re-accept the DPA after sign-in. Mount it
+                here, after the terms sheet, to bring the prompt back. */}
           </ToastProvider>
         </AuthProvider>
       </BrowserRouter>
