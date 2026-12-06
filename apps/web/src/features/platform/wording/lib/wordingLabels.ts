@@ -69,6 +69,22 @@ export function placeholderProblems(entry: WordingEntry, text: string): { missin
   };
 }
 
+const PLACEHOLDER_HINTS: Record<string, string> = {
+  name: "The position's or person's name",
+  email: "The reader's address",
+  inviter: "Who sent the invitation",
+  workspace: "The workspace's name",
+  count: "A number",
+  unit: "Business unit, or Client in an agency workspace",
+  units: "Business units, or Clients in an agency workspace",
+  contact: "Hiring manager, or Client contact in an agency workspace",
+  contacts: "Hiring managers, or Client contacts in an agency workspace",
+};
+
+export function placeholderHint(name: string): string {
+  return PLACEHOLDER_HINTS[name] ?? "Filled in for each reader";
+}
+
 const SAMPLE_VALUES: Record<string, string> = {
   name: "VP Finance, EMEA",
   email: "amara@northwind.co",

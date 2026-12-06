@@ -3,13 +3,14 @@ import { useState } from "react";
 import { Button, Field, FormError, Modal, TextArea, useToast } from "../../../../components/ui";
 import { codeOf, messageFor } from "../../../../lib/errorCodes";
 import { useWording } from "../../../../lib/wording/useWording";
+import { refreshWording } from "../../../../lib/wording/wordingStore";
 import * as wordingApi from "../api/wordingApi";
 import type { WordingEntry } from "../api/types";
 import { draftTextOf, RELEASE_NOTE_LIMIT } from "../lib/wordingLabels";
 import { platformWording } from "../wording";
 import { ChangeLines } from "./ChangeLines";
 
-const TEXTS = ["publishBody", "published"] as const;
+const TEXTS = ["publishBody", "published", "outdatedInRelease"] as const;
 
 /** Review and publish: every draft from and to, a required note; the server asks for a fresh code first. */
 export function PublishWordingDialog({
@@ -33,6 +34,8 @@ export function PublishWordingDialog({
     mutationFn: () => wordingApi.publish(note.trim()),
     onSuccess: (release) => {
       void queryClient.invalidateQueries({ queryKey: wordingApi.WORDING_KEY });
+      // This tab, too, reads the new wording now rather than at its next check.
+      void refreshWording().catch(() => undefined);
       toast.success(words.published({ version: release.version }));
       onClose();
     },
@@ -41,6 +44,7 @@ export function PublishWordingDialog({
   });
 
   const count = `${drafts.length} ${drafts.length === 1 ? "change" : "changes"}`;
+  const outdated = drafts.some((entry) => entry.draft?.outdated);
   return (
     <Modal
       open
@@ -53,7 +57,7 @@ export function PublishWordingDialog({
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" loading={publish.isPending} disabled={!note.trim()}>
+          <Button type="submit" loading={publish.isPending} disabled={!note.trim() || outdated}>
             Publish release {nextVersion}
           </Button>
         </>
@@ -69,6 +73,7 @@ export function PublishWordingDialog({
           from={entry.servedText}
           to={draftTextOf(entry) ?? entry.servedText}
           meta={[entry.draft?.note ? `“${entry.draft.note}”` : null, entry.draft?.updatedBy].filter(Boolean).join(" · ")}
+          warning={entry.draft?.outdated ? words.outdatedInRelease() : undefined}
         />
       ))}
       <Field label="What this release changes">

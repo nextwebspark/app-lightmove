@@ -1,4 +1,6 @@
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useWording } from "./useWording";
 import { defineWording, fillPlaceholders, placeholdersOf, servedText } from "./wording";
 import { refreshWording, resetWordingForTests } from "./wordingStore";
 
@@ -28,6 +30,22 @@ describe("wording", () => {
   it("leaves a placeholder with no value as written", () => {
     expect(fillPlaceholders("{name} archived.", {})).toBe("{name} archived.");
     expect(placeholdersOf("{b} and {a} and {a}")).toEqual(["a", "b"]);
+  });
+
+  it("refuses a second, different text under a key already defined", () => {
+    expect(() => defineWording("test.sample", { page: "Positions" }, { empty: { kind: "toast", text: "Something else." } })).toThrow(
+      /defined twice/,
+    );
+  });
+
+  it("draws a hook's texts again once an edit arrives", async () => {
+    const { result } = renderHook(() => useWording(sample, ["empty"]));
+    expect(result.current.empty()).toBe("No positions yet.");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(answer(200, { version: 3, texts: { "test.sample.empty": "Nothing yet." } }, '"w3"'));
+
+    await act(() => refreshWording());
+
+    expect(result.current.empty()).toBe("Nothing yet.");
   });
 
   it("draws a published edit once fetched, and the shipped text when its placeholders differ", async () => {

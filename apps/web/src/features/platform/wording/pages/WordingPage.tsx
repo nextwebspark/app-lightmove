@@ -36,7 +36,7 @@ import { platformWording } from "../wording";
 
 type WordingTab = "texts" | "releases";
 
-const TEXTS = ["subtitle", "draftsBanner", "cannotPublish", "legend", "noMatch", "noReleaseChanges"] as const;
+const TEXTS = ["subtitle", "draftsBanner", "cannotPublish", "legend", "noMatch", "noReleaseChanges", "readFailed", "readFailedBody"] as const;
 
 const FILTERS: readonly { key: WordingFilter; label: string }[] = [
   { key: "all", label: "All" },
@@ -56,7 +56,7 @@ export default function WordingPage({ tab }: { tab: WordingTab }) {
   const words = useWording(platformWording, TEXTS);
   const [publishing, setPublishing] = useState(false);
 
-  const { data, isPending, isError, error } = useQuery({
+  const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: wordingApi.WORDING_ENTRIES_KEY,
     queryFn: ({ signal }) => wordingApi.listEntries(signal),
   });
@@ -97,7 +97,8 @@ export default function WordingPage({ tab }: { tab: WordingTab }) {
             <span className="text-u-text2"> · {words.draftsBanner({ version: data.liveVersion })}</span>
           </span>
           {canPublish ? (
-            <Button size="sm" onClick={() => setPublishing(true)}>
+            // Held until the releases are read: the dialog names the release it will publish.
+            <Button size="sm" disabled={!releases.isSuccess} onClick={() => setPublishing(true)}>
               Review and publish
             </Button>
           ) : (
@@ -109,7 +110,13 @@ export default function WordingPage({ tab }: { tab: WordingTab }) {
       {isPending ? (
         <LinesSkeleton lines={8} />
       ) : isError ? (
-        <FormError message={messageFor(error)} />
+        <div role="alert" className="my-6 rounded-lg border border-u-border bg-u-sunken px-5 py-10 text-center">
+          <div className="text-body font-semibold">{words.readFailed()}</div>
+          <p className="mx-auto mb-3.5 mt-1.5 max-w-[420px] text-xs text-u-text3">{words.readFailedBody()}</p>
+          <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+            Try again
+          </Button>
+        </div>
       ) : tab === "texts" ? (
         <TextsTab entries={data.entries} noMatch={words.noMatch()} legend={words.legend()} />
       ) : (
@@ -155,7 +162,9 @@ function TextsTab({ entries, noMatch, legend }: { entries: WordingEntry[]; noMat
       ),
     [entries, surface, page, kind, filter, query],
   );
-  const shown = rows.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
+  // A discard or a narrower filter can leave the page past the end: draw the last one rather than nothing.
+  const shownPage = Math.min(pageIndex, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
+  const shown = rows.slice(shownPage * pageSize, (shownPage + 1) * pageSize);
   const open = entries.find((entry) => entry.key === panel.value) ?? null;
   const narrow = (apply: () => void) => {
     apply();
@@ -239,11 +248,31 @@ function TextsTab({ entries, noMatch, legend }: { entries: WordingEntry[]; noMat
           {shown.map((entry) => (
             <WordingRow key={entry.key} entry={entry} isOpen={entry.key === panel.value} onOpen={() => panel.open(entry.key)} />
           ))}
-          {rows.length === 0 && <div className="px-4 py-10 text-center text-body text-u-text3">{noMatch}</div>}
+          {rows.length === 0 && (
+            <div className="px-4 py-10 text-center">
+              <div className="text-body text-u-text3">{noMatch}</div>
+              <Button
+                size="xs"
+                variant="secondary"
+                className="mx-auto mt-3"
+                onClick={() =>
+                  narrow(() => {
+                    setQuery("");
+                    setFilter("all");
+                    setPage("all");
+                    setKind("all");
+                    setSurface("all");
+                  })
+                }
+              >
+                Clear filters
+              </Button>
+            </div>
+          )}
         </div>
       </div>
       <div className="mt-3">
-        <PaginationBar page={pageIndex} size={pageSize} totalCount={rows.length} onPage={setPageIndex} onSize={setPageSize} autoHide />
+        <PaginationBar page={shownPage} size={pageSize} totalCount={rows.length} onPage={setPageIndex} onSize={setPageSize} autoHide />
       </div>
       <div className="mt-2 flex flex-wrap gap-4 text-xs text-u-text3">
         <span>
@@ -389,7 +418,9 @@ function ReleasesTab({ canMove, liveVersion, emptyChanges }: { canMove: boolean;
           <FormError message={messageFor(release.error)} />
         ) : (
           <>
-            <p className="mb-3.5 mt-1 text-xs text-u-text3">{release.data.note}</p>
+            <p className="mb-3.5 mt-1 text-xs text-u-text3">
+              {release.data.note} · {formatInstantDate(release.data.publishedAt)} · {release.data.publishedBy ?? "Shipped"}
+            </p>
             {release.data.changes.length === 0 && <p className="text-body text-u-text3">{emptyChanges}</p>}
             {release.data.changes.map((change) => (
               <ChangeLines key={change.key} where={whereOf(change.key)} textKey={change.key} from={change.from} to={change.to} />

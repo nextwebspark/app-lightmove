@@ -3,13 +3,13 @@ import { useState } from "react";
 import { Button, Field, FormError, LinesSkeleton, TextArea, useToast } from "../../../../components/ui";
 import { Drawer, DrawerFooter } from "../../../../components/ui/Drawer";
 import { PanelCloseButton } from "../../../../components/ui/PanelCloseButton";
-import { formatInstantDateTime } from "../../../../lib/datetime/format";
+import { formatInstantDate, formatInstantDateTime } from "../../../../lib/datetime/format";
 import { codeOf, messageFor } from "../../../../lib/errorCodes";
 import { fieldErrorsFrom } from "../../../../lib/formErrors";
 import { useWording } from "../../../../lib/wording/useWording";
 import * as wordingApi from "../api/wordingApi";
 import type { WordingEntry } from "../api/types";
-import { DRAFT_NOTE_LIMIT, KIND_LABELS, placeholderProblems, previewsOf, statusOf } from "../lib/wordingLabels";
+import { DRAFT_NOTE_LIMIT, KIND_LABELS, placeholderHint, placeholderProblems, previewsOf, statusOf } from "../lib/wordingLabels";
 import { platformWording } from "../wording";
 import { WordingPill } from "./WordingPill";
 
@@ -65,13 +65,16 @@ export function WordingEditorDrawer({ entry, onClose }: { entry: WordingEntry; o
 
   const { missing, extra } = placeholderProblems(entry, text);
   const tooLong = text.trim().length > entry.maxLength;
-  const servedWithoutDraft = entry.liveText !== null && entry.status !== "EDIT_SET_ASIDE" ? entry.liveText : entry.shippedText;
-  const changesText = text.trim() !== current;
+  // What the server would store and whether it would take it (PlatformWordingService.changesNothing): a save that
+  // changes nothing is refused there, except re-checking an edit the shipped text moved under, or an outdated draft.
+  const trimmed = text.trim();
+  const stored = trimmed === entry.shippedText ? null : trimmed;
+  const changesNothing = entry.liveText === null ? stored === null : stored !== null && stored === entry.liveText && entry.status === "EDITED";
+  const sameAsDraft = entry.draft !== null && stored === entry.draft.text;
   const changesNote = entry.draft !== null && note.trim() !== (entry.draft.note ?? "");
-  const rechecksEdit = entry.status === "SHIPPED_TEXT_CHANGED" && text.trim() === entry.liveText;
   const saveHeld =
-    !text.trim() || tooLong || missing.length > 0 || extra.length > 0 ||
-    (text.trim() === servedWithoutDraft && !rechecksEdit) || (!changesText && !changesNote && !rechecksEdit);
+    !trimmed || tooLong || missing.length > 0 || extra.length > 0 || changesNothing ||
+    (sameAsDraft && !changesNote && !entry.draft?.outdated);
   const placeholderLine =
     missing.length > 0
       ? `Keep ${missing.map((name) => `{${name}}`).join(" and ")} exactly as written. It is filled in for each reader.`
@@ -104,7 +107,11 @@ export function WordingEditorDrawer({ entry, onClose }: { entry: WordingEntry; o
         <p className="rounded-md bg-u-sunken px-3 py-2 text-body text-u-text2">{entry.shippedText}</p>
         {entry.liveText !== null && (
           <>
-            <Label>Live now</Label>
+            <Label>
+              {entry.lastChangedAt
+                ? `Live now · release ${entry.lastChangedVersion} · ${formatInstantDate(entry.lastChangedAt)} · ${entry.lastChangedBy ?? "Former member"}`
+                : "Live now"}
+            </Label>
             <p className="rounded-md bg-u-inferred-tint px-3 py-2 text-body text-u-text">{entry.liveText}</p>
           </>
         )}
@@ -127,6 +134,7 @@ export function WordingEditorDrawer({ entry, onClose }: { entry: WordingEntry; o
             <button
               key={name}
               type="button"
+              title={placeholderHint(name)}
               onClick={() => setText((held) => `${held}${held.endsWith(" ") ? "" : " "}{${name}}`)}
               className="rounded-full border border-u-border-strong px-2 py-0.5 font-u-num text-xs text-u-accent hover:border-u-accent"
             >
@@ -142,7 +150,13 @@ export function WordingEditorDrawer({ entry, onClose }: { entry: WordingEntry; o
         <Label>Preview</Label>
         {entry.kind === "email" ? (
           <>
-            <div className="rounded-lg border border-u-border bg-u-sunken p-4 text-body text-u-text">{previewsOf(text)[0].text}</div>
+            <div className="rounded-lg bg-u-sunken p-4">
+              <div className="mx-auto max-w-[420px] rounded-md border border-u-border bg-u-surface px-5 py-4 text-body text-u-text">
+                <div className="font-semibold">Uncava</div>
+                <p className="mt-3">Hi Amara,</p>
+                <p className="mt-2 rounded outline-2 outline-offset-2 outline-dashed outline-u-accent">{previewsOf(text)[0].text}</p>
+              </div>
+            </div>
             <p className="mt-1.5 text-xs text-u-text3">{words.emailFrame()}</p>
           </>
         ) : (
@@ -192,7 +206,7 @@ export function WordingEditorDrawer({ entry, onClose }: { entry: WordingEntry; o
         )}
       </div>
       <DrawerFooter>
-        {(entry.liveText !== null || entry.draft !== null) && text !== entry.shippedText && (
+        {(entry.liveText !== null || entry.draft !== null) && text.trim() !== entry.shippedText && (
           <button type="button" onClick={() => setText(entry.shippedText)} className="text-body font-medium text-u-accent">
             Reset to shipped
           </button>

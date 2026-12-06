@@ -1,5 +1,19 @@
 /** One text's change, from and to, as Compare versions draws a line diff. */
-export function ChangeLines({ where, textKey, from, to, meta }: { where: string; textKey: string; from: string; to: string; meta?: string }) {
+export function ChangeLines({
+  where,
+  textKey,
+  from,
+  to,
+  meta,
+  warning,
+}: {
+  where: string;
+  textKey: string;
+  from: string;
+  to: string;
+  meta?: string;
+  warning?: string;
+}) {
   return (
     <div className="mb-2.5 rounded-lg border border-u-border bg-u-sunken p-3">
       <div className="text-body font-medium text-u-text2">
@@ -20,6 +34,7 @@ export function ChangeLines({ where, textKey, from, to, meta }: { where: string;
         {to}
       </div>
       {meta && <div className="mt-1.5 text-xs text-u-text3">{meta}</div>}
+      {warning && <div className="mt-1.5 text-xs text-u-offlimits">{warning}</div>}
     </div>
   );
 }

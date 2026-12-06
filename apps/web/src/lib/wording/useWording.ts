@@ -4,12 +4,12 @@ import { subscribeWording, wordingRevision } from "./wordingStore";
 
 export type WordingTexts<E extends string> = Readonly<Record<E, (values?: WordingValues) => string>>;
 
-/** A module's texts as they serve now, drawn again when a published edit arrives. */
-export function useWording<E extends string>(module: WordingModule<E>, entries: readonly E[]): WordingTexts<E> {
+/** The listed texts of a module as they serve now, drawn again when a published edit arrives. */
+export function useWording<E extends string, K extends E>(module: WordingModule<E>, entries: readonly K[]): WordingTexts<K> {
   const revision = useSyncExternalStore(subscribeWording, wordingRevision, wordingRevision);
   return useMemo(
     () => Object.fromEntries(entries.map((entry) => [entry, (values?: WordingValues) => module.text(entry, values)])) as Record<
-      E,
+      K,
       (values?: WordingValues) => string
     >,
     // The revision is what changes the answer: the functions read the store when called.

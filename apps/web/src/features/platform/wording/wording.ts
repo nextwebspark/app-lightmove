@@ -49,5 +49,14 @@ export const platformWording = defineWording(
     published: { kind: "toast", text: "Release {version} published. Every workspace has it within seconds." },
     moved: { kind: "toast", text: "Release {version} is live. Every workspace has it within seconds." },
     noReleaseChanges: { kind: "empty-state", text: "The shipped wording: nothing changed yet." },
+    readFailed: { kind: "error", text: "Wording couldn't be read just now" },
+    readFailedBody: {
+      kind: "error",
+      text: "Every screen, email and report is showing its shipped text meanwhile. Nothing you have saved is lost.",
+    },
+    outdatedInRelease: {
+      kind: "banner",
+      text: "Written against an older shipped text. Open it, check it and save it again before publishing.",
+    },
   },
 );

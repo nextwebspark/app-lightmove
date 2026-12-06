@@ -41,9 +41,7 @@ export function restoreStoredWording(): void {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const stored = JSON.parse(raw) as Partial<StoredWording>;
-    if (typeof stored.tag === "string" && stored.texts && typeof stored.texts === "object") {
-      apply(stored.texts, stored.tag);
-    }
+    if (typeof stored.tag === "string") apply(onlyTexts(stored.texts), stored.tag);
   } catch {
     // A copy that no longer reads is dropped; the next fetch writes a good one.
   }
@@ -51,8 +49,8 @@ export function restoreStoredWording(): void {
 
 export async function refreshWording(signal?: AbortSignal): Promise<void> {
   const answer = await requestRevalidated<WordingBundle>("/wording", tag, signal);
-  if (answer.notModified || !answer.body) return;
-  apply(answer.body.texts ?? {}, answer.tag);
+  if (answer.notModified || !answer.body || (answer.tag !== null && answer.tag === tag)) return;
+  apply(onlyTexts(answer.body.texts), answer.tag);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...answer.body, tag: answer.tag }));
   } catch {
@@ -78,6 +76,12 @@ export function startWordingRefresh(): () => void {
 /** For tests: the shipped text again, with nothing held. */
 export function resetWordingForTests(): void {
   apply({}, null);
+}
+
+/** Anything but a string is dropped: a bad value would otherwise fail every screen on every load, kept in storage. */
+function onlyTexts(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object") return {};
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
 
 function apply(next: Record<string, string>, nextTag: string | null): void {

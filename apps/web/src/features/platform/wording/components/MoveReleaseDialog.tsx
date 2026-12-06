@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button, Field, FormError, Modal, TextArea, useToast } from "../../../../components/ui";
 import { codeOf, messageFor } from "../../../../lib/errorCodes";
 import { useWording } from "../../../../lib/wording/useWording";
+import { refreshWording } from "../../../../lib/wording/wordingStore";
 import * as wordingApi from "../api/wordingApi";
 import { RELEASE_NOTE_LIMIT } from "../lib/wordingLabels";
 import { platformWording } from "../wording";
@@ -23,6 +24,7 @@ export function MoveReleaseDialog({ version, liveVersion, onClose }: { version: 
     mutationFn: () => wordingApi.putLive(version, reason.trim()),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: wordingApi.WORDING_KEY });
+      void refreshWording().catch(() => undefined);
       toast.success(words.moved({ version }));
       onClose();
     },

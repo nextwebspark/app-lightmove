@@ -52,7 +52,10 @@ public class WordingTextRules {
             throw refused("Links and web addresses can't be added here. Take the address out.");
         }
         requirePlaceholders(entry, edited);
-        catalogue.neverOnScreenWordIn(edited).ifPresent(word -> {
+        // A word the shipped text already carries is the release's to change, not a reason to freeze the text.
+        catalogue.neverOnScreenWordIn(edited)
+                .filter(word -> !catalogue.neverOnScreenWordIn(entry.shippedText()).map(word::equals).orElse(false))
+                .ifPresent(word -> {
             throw ApiException.withField(ErrorCode.WORDING_FORBIDDEN_WORD, FIELD,
                     "“" + word + "” can't appear on screen. Say it in the product's own"
                             + " words.");

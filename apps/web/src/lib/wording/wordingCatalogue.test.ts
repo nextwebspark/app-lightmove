@@ -8,7 +8,14 @@ import { cataloguedTexts } from "./wording";
  * what these modules say, or the console offers texts no screen draws. Rewrite it with
  *   npm run wording:catalogue
  */
+const WORDING_MODULES = ["../../**/wording.ts", "../errorCodes.ts"];
 import.meta.glob(["../../**/wording.ts", "../errorCodes.ts"], { eager: true });
+
+const sources = import.meta.glob<string>(["../../**/*.{ts,tsx}", "!../../**/*.test.{ts,tsx}"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 const generated = `${JSON.stringify(
   {
@@ -29,6 +36,15 @@ describe("wording catalogue", () => {
   it("is what the wording modules say", () => {
     if (import.meta.env.UPDATE_WORDING_CATALOGUE) return;
     expect(written, "rerun npm run wording:catalogue").toBe(generated);
+  });
+
+  it("reads every module that defines wording, so none draws text the console cannot offer", () => {
+    const defining = Object.entries(sources)
+      .filter(([path, source]) => path !== "./wording.ts" && source.includes("defineWording("))
+      .map(([path]) => path);
+    const covered = (path: string) => path.endsWith("/wording.ts") || path === "../errorCodes.ts";
+    expect(defining.filter((path) => !covered(path)), `name the file wording.ts, or add it to ${WORDING_MODULES.join(", ")}`).toEqual([]);
+    expect(defining.length).toBeGreaterThan(1);
   });
 
   it("holds the error messages", () => {

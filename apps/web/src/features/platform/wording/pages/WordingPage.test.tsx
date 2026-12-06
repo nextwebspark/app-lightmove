@@ -131,6 +131,65 @@ describe("WordingPage", () => {
     await waitFor(() => expect(wordingApi.saveDraft).toHaveBeenCalledWith("positions.archive.archivedToast", "{name} is archived.", ""));
   });
 
+  it("lets an outdated draft be saved again as it is, and a set-aside edit be reset to the shipped text", async () => {
+    const user = userEvent.setup();
+    vi.mocked(wordingApi.listEntries).mockResolvedValue({
+      liveVersion: 14,
+      entries: [
+        { ...drafted, draft: { ...drafted.draft!, outdated: true } },
+        entry({ status: "EDIT_SET_ASIDE", liveText: "Archived.", servedText: "{name} archived. It stays in Reports." }),
+      ],
+    });
+    vi.mocked(wordingApi.saveDraft).mockResolvedValue(entry());
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Edit Clients, List" }));
+    expect(await screen.findByText(/written against an older shipped text/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(wordingApi.saveDraft).toHaveBeenCalledWith("clients.list.emptyBody", "No {units} here yet.", "Softer"));
+
+    await user.click(await screen.findByRole("button", { name: "Edit Positions, Archive" }));
+    await user.click(await screen.findByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(wordingApi.saveDraft).toHaveBeenCalledWith("positions.archive.archivedToast", null, ""));
+  });
+
+  it("holds Save draft for the text that serves now, but not for re-checking an edit the shipped text moved under", async () => {
+    const user = userEvent.setup();
+    vi.mocked(wordingApi.listEntries).mockResolvedValue({
+      liveVersion: 14,
+      entries: [
+        entry({ status: "EDITED", liveText: "{name} is archived.", servedText: "{name} is archived." }),
+        entry({
+          key: "positions.list.emptyBody",
+          area: "List",
+          placeholders: [],
+          shippedText: "Nothing here.",
+          status: "SHIPPED_TEXT_CHANGED",
+          liveText: "Nothing yet.",
+          servedText: "Nothing yet.",
+        }),
+      ],
+    });
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Edit Positions, Archive" }));
+    expect(await screen.findByRole("button", { name: "Save draft" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Positions, List" }));
+    expect(await screen.findByRole("button", { name: "Save draft" })).toBeEnabled();
+  });
+
+  it("says the wording could not be read, with a way to try again, rather than listing nothing", async () => {
+    const user = userEvent.setup();
+    vi.mocked(wordingApi.listEntries).mockRejectedValueOnce(new ApiRequestError({ code: "INTERNAL_ERROR", detail: "", status: 500, correlationId: "c" }));
+    renderPage();
+
+    expect(await screen.findByText("Wording couldn't be read just now")).toBeInTheDocument();
+    expect(screen.queryByText(/No wording matches/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("1 unpublished change")).toBeInTheDocument();
+  });
+
   it("shows the server's refusal under the field", async () => {
     const user = userEvent.setup();
     vi.mocked(wordingApi.saveDraft).mockRejectedValue(

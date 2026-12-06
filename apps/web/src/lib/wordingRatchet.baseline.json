@@ -221,6 +221,7 @@
   "features/platform/variables/components/VariableEditForm.tsx": 1,
   "features/platform/variables/pages/VariablesPage.tsx": 2,
   "features/platform/wording/components/MoveReleaseDialog.tsx": 1,
+  "features/platform/wording/components/WordingEditorDrawer.tsx": 1,
   "features/platform/wording/pages/WordingPage.tsx": 1,
   "features/position/components/BriefRail.tsx": 1,
   "features/position/components/CompetencyTable.tsx": 1,

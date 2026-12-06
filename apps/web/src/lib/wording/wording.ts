@@ -58,7 +58,9 @@ export function defineWording<E extends string>(
   for (const [entry, spec] of Object.entries(entries) as [E, WordingEntrySpec][]) {
     const key = keyOf(entry);
     const known = catalogue.get(key);
-    if (known && known.text !== spec.text) throw new Error(`Wording ${key} is defined twice`);
+    // A module edited under the dev server runs again and redefines its own texts; anywhere else a key is one text.
+    const same = known && known.text === spec.text && known.kind === spec.kind && known.page === meta.page;
+    if (known && !same && !(import.meta.hot && import.meta.env.MODE !== "test")) throw new Error(`Wording ${key} is defined twice`);
     catalogue.set(key, {
       key,
       page: meta.page,

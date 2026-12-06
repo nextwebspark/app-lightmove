@@ -19,8 +19,8 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
 - **What an edit must keep** (`WordingTextRules`): exactly the shipped text's `{placeholders}` and no stray brace;
   plain text, no `<`, `>` or invisible character; no link, web or email address the shipped text does not already
   carry (an email carries these words, so a link would be one we sent; any letters-dot-letters run counts, not a list
-  of domain endings); none of the never-on-screen words (`docs/glossary.md`); within the text's limit (its kind's,
-  or the catalogue's).
+  of domain endings); none of the never-on-screen words (`docs/glossary.md`) the shipped text does not already
+  carry; within the text's limit (its kind's, or the catalogue's).
 - **A shipped text that changes under an edit.** The edit still serves while its placeholders match the new shipped
   text's (Shipped text changed); when they no longer match, the shipped text serves (Edit set aside). A draft written
   against an older shipped text is outdated and must be saved again before it can be published; saving the live

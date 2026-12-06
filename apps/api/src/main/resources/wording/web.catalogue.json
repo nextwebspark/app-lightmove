@@ -2115,6 +2115,13 @@
       "text": "This draft was written against an older shipped text. Check it against the text above and save it again before publishing."
     },
     {
+      "key": "platform.wording.outdatedInRelease",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "banner",
+      "text": "Written against an older shipped text. Open it, check it and save it again before publishing."
+    },
+    {
       "key": "platform.wording.plainTextHint",
       "page": "Platform",
       "area": "Wording",
@@ -2134,6 +2141,20 @@
       "area": "Wording",
       "kind": "toast",
       "text": "Release {version} published. Every workspace has it within seconds."
+    },
+    {
+      "key": "platform.wording.readFailed",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "error",
+      "text": "Wording couldn't be read just now"
+    },
+    {
+      "key": "platform.wording.readFailedBody",
+      "page": "Platform",
+      "area": "Wording",
+      "kind": "error",
+      "text": "Every screen, email and report is showing its shipped text meanwhile. Nothing you have saved is lost."
     },
     {
       "key": "platform.wording.setAside",
