@@ -3,6 +3,7 @@ import { Button, EmptyState } from "../../../components/ui";
 import { providerLabel } from "../lib/mailboxState";
 import type { MailboxConnect } from "../lib/useMailboxConnect";
 import { MailboxProviderMark } from "./MailboxProviderMark";
+import { outreachWording } from "../wording";
 
 /** Where the Outreach page's conversation goes while there is nobody to open and no mailbox is connected: one way in. */
 export function MailboxSetupCard({
@@ -16,7 +17,7 @@ export function MailboxSetupCard({
     <EmptyState
       icon={<Icon d={ICONS.mail} size={22} />}
       title="Connect your mailbox"
-      body="Send from your own email. Replies show up here."
+      body={outreachWording.text("mailboxSetupCard.sendFromYourOwnEmail")}
     >
       <div className="flex w-full max-w-[280px] flex-col gap-2">
         {providers.map((provider) => (
@@ -35,7 +36,7 @@ export function MailboxSetupCard({
         ))}
       </div>
       <p className="mt-4 max-w-[340px] text-meta text-u-text3">
-        Uncava only reads threads it starts, and only keeps meetings with people you&rsquo;ve mapped.
+        {outreachWording.text("mailboxSetupCard.uncavaOnlyReadsThreadsIt")}
       </p>
     </EmptyState>
   );

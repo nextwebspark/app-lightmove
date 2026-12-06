@@ -3,6 +3,7 @@ import { Icon, ICONS } from "../../../components/layout/Icon";
 import { cn } from "../../../lib/cn";
 import { formatInstantDate } from "../../../lib/format";
 import type { SavedSearch, SearchVisibility } from "../api/types";
+import { strategyWording } from "../wording";
 
 const ROW_ACTION =
   "grid size-6 flex-none place-items-center rounded-[5px] text-u-text3 opacity-0 transition " +
@@ -80,7 +81,7 @@ export function SavedSearchRow({
       ? search.visibility === "PRIVATE"
         ? "Only me"
         : "Shared"
-      : (search.createdByName ?? "Someone on the team");
+      : (search.createdByName ?? strategyWording.text("savedSearchRow.someoneOnTheTeam"));
 
   return (
     <div className="group flex items-center gap-1 rounded-[7px] px-1 transition hover:bg-u-raised">

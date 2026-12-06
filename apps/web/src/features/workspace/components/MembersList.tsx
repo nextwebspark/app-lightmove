@@ -15,6 +15,7 @@ import {
   type MemberSortField,
 } from "../lib/memberColumns";
 import { MemberRoleSelect, RemoveMemberButton } from "./MemberManagement";
+import { workspaceWording } from "../wording";
 
 /** The roster: the shared grid on a wide screen, a stack of cards below `md`. */
 export function MembersList({
@@ -77,8 +78,10 @@ export function MembersList({
       // The page answers the refused read before it renders this.
       loading={false}
       error={false}
-      errorMessage="The roster could not be loaded. Refresh, or check you still have access."
-      emptyMessage={filtered ? "No members match these filters." : "No one is on the roster yet."}
+      errorMessage={workspaceWording.text("membersList.theRosterCouldNotBe")}
+      emptyMessage={filtered
+        ? workspaceWording.text("membersList.noMembersMatchTheseFilters")
+        : workspaceWording.text("membersList.noOneIsOnThe")}
       columnFilters={columnFilters}
       renderCard={(member) => (
         <MemberCard

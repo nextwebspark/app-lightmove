@@ -2,6 +2,7 @@ import { Icon, ICONS } from "../../../../components/layout/Icon";
 import { Button, useToast } from "../../../../components/ui";
 import { closeCopilotWindow, openCopilotWindow, useCopilotWindowOpen } from "../../lib/copilotWindow";
 import { CopilotPanel } from "./CopilotPanel";
+import { outreachWording } from "../../wording";
 
 /**
  * The executive drawer's Copilot tab: the call's copilot at the drawer's own width, or — while it is popped out over
@@ -26,7 +27,7 @@ export function CopilotTab({
 
   const handlePopOut = () => {
     void openCopilotWindow({ projectId, candidateId, recordingId }, onShow).then((opened) => {
-      if (opened === "blocked") toast.error("Your browser blocked the window. Allow pop-ups for Uncava and try again.");
+      if (opened === "blocked") toast.error(outreachWording.text("copilotTab.yourBrowserBlockedTheWindowToast"));
     });
   };
 
@@ -39,7 +40,9 @@ export function CopilotTab({
           </span>
           <p className="text-body font-semibold">Copilot is in its own window</p>
           <p className="mt-1 text-note text-u-text3">
-            It stays on top of your call. Show it here to keep it beside {firstName}'s record.
+            {outreachWording.text("copilotTab.itStaysOnTopOf", {
+              firstName: firstName,
+            })}
           </p>
           <div className="mt-4 flex justify-center">
             <Button size="sm" onClick={() => closeCopilotWindow(recordingId)}>

@@ -19,6 +19,7 @@ import {
   type TemplateKey,
 } from "../lib/templatePicker";
 import type { ConfidentialReportActions } from "../lib/useConfidentialReport";
+import { confidentialReportsWording } from "../wording";
 
 const NO_CV = "";
 
@@ -113,11 +114,16 @@ export function CreateConfidentialReportDialog({
       open={open}
       onClose={handleClose}
       title="Create confidential report"
-      subtitle={`For ${candidateName} on ${positionTitle}. You check every value before it is created.`}
+      subtitle={confidentialReportsWording.text("createConfidentialReportDialog.forOnYouCheckEvery", {
+        candidateName,
+        positionTitle,
+      })}
       className="md:w-[500px]"
       footer={
         <div className="flex w-full flex-wrap items-center justify-end gap-2">
-          <span className="me-auto font-mono text-meta text-u-text3">Seen by your team only</span>
+          <span className="me-auto font-mono text-meta text-u-text3">
+            {confidentialReportsWording.text("createConfidentialReportDialog.seenByYourTeamOnly")}
+          </span>
           <Button variant="secondary" onClick={handleClose}>
             Cancel
           </Button>
@@ -216,7 +222,7 @@ export function CreateConfidentialReportDialog({
             >
               <Icon d={ICONS.warning} size={14} className="mt-px flex-none text-u-signal" />
               <span className="flex-1 text-meta text-u-text2">
-                No CV on file. Career and education will come from the record, which can be out of date.
+                {confidentialReportsWording.text("createConfidentialReportDialog.noCvOnFileCareer")}
               </span>
               <button
                 type="button"
@@ -243,8 +249,7 @@ export function CreateConfidentialReportDialog({
         )}
 
         <p className="mt-3.5 text-meta text-u-text3">
-          Career and education come from the CV first. Package, notice, mobility and motivation come from the record,
-          then this assessment, then your calls and notes. Where they disagree, you choose.
+          {confidentialReportsWording.text("createConfidentialReportDialog.careerAndEducationComeFrom")}
         </p>
         <FormError message={error ? messageFor(error) : null} />
       </div>

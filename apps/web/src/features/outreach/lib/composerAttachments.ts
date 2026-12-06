@@ -1,5 +1,6 @@
 import { formatBytes } from "../../candidates/lib/documents";
 import type { AttachmentLimits } from "../api/conversationApi";
+import { outreachWording } from "../wording";
 
 /** A file the composer will send: uploaded from this computer, or a version of the person's own document. */
 export type ComposerAttachment =
@@ -21,11 +22,19 @@ export function withAttachment(current: readonly ComposerAttachment[], added: Co
 
 /** Why the server would refuse these files, in its own order: how many, each one's size, then all of them together. */
 export function attachmentProblemOf(attachments: readonly ComposerAttachment[], limits: AttachmentLimits): string | null {
-  if (attachments.length > limits.maxFiles) return `One email can carry up to ${limits.maxFiles} files.`;
+  if (attachments.length > limits.maxFiles) return outreachWording.text("composerAttachments.oneEmailCanCarryUp", {
+    maxFiles: limits.maxFiles,
+  });
   const oversized = attachments.find((attachment) => attachment.sizeBytes > limits.maxFileBytes);
-  if (oversized) return `${oversized.fileName} is larger than ${formatBytes(limits.maxFileBytes)}, the most one file can be.`;
+  if (oversized) return outreachWording.text("composerAttachments.isLargerThanTheMost", {
+    fileName: oversized.fileName,
+    bytes: formatBytes(limits.maxFileBytes),
+  });
   const total = attachments.reduce((sum, attachment) => sum + attachment.sizeBytes, 0);
-  if (total > limits.maxTotalBytes) return `These files come to ${formatBytes(total)}. Keep them to ${formatBytes(limits.maxTotalBytes)} together.`;
+  if (total > limits.maxTotalBytes) return outreachWording.text("composerAttachments.theseFilesComeToKeep", {
+    bytes: formatBytes(total),
+    bytes2: formatBytes(limits.maxTotalBytes),
+  });
   return null;
 }
 

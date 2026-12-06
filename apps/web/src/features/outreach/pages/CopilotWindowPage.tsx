@@ -1,5 +1,6 @@
 import { useParams } from "react-router-dom";
 import { CopilotPanel } from "../components/copilot/CopilotPanel";
+import { outreachWording } from "../wording";
 
 /**
  * The copilot as a page of its own, for the popup a browser without floating windows opens: no app chrome, the panel
@@ -15,7 +16,7 @@ export default function CopilotWindowPage() {
         recordingId={recordingId}
         variant="window"
         onClose={() => window.close()}
-        notice="This window won't stay on top in this browser. Keep it beside the call."
+        notice={outreachWording.text("copilotWindowPage.thisWindowWontStayOn")}
       />
     </div>
   );
