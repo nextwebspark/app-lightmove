@@ -10,6 +10,9 @@ import app.lightmove.api.confidentialreport.constant.ReportLabel;
 import app.lightmove.api.confidentialreport.service.ReportLabels;
 import app.lightmove.api.confidentialreport.service.StandardReportTemplate;
 import app.lightmove.api.core.docx.service.DocxPackage;
+import app.lightmove.api.core.email.constant.EmailWording;
+import app.lightmove.api.core.email.model.EmailMessage;
+import app.lightmove.api.core.email.service.EmailTemplates;
 import app.lightmove.api.core.reload.PlatformConfigReload;
 import app.lightmove.api.core.wording.WordingFixtures;
 import app.lightmove.api.core.wording.service.Wording;
@@ -38,6 +41,8 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
     private static final String CONTACT = "test.privacy.contactHelp";
     private static final String DETAILS_HEADING = ReportLabel.DETAILS_HEADING.key();
     private static final String LOCATION = ReportLabel.DETAIL_LOCATION.key();
+    private static final String VERIFY_SUBJECT = EmailWording.VERIFICATION_SUBJECT.key();
+    private static final String VERIFY_BODY = EmailWording.VERIFICATION_BODY.key();
     private static final String DRAFT = """
             {"text":%s,"note":"%s"}
             """;
@@ -46,6 +51,7 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
     @Autowired PlatformConfigReload reload;
     @Autowired StandardReportTemplate standardTemplate;
     @Autowired ReportLabels reportLabels;
+    @Autowired EmailTemplates emailTemplates;
 
     @BeforeEach
     @AfterEach
@@ -257,6 +263,22 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
         assertThat(body).contains("{{#details}}Profile<").doesNotContain("Candidate details");
         assertThat(reportLabels.text(ReportLabel.DETAIL_LOCATION)).isEqualTo("Based in");
         assertThat(bundle().get("texts").has(DETAILS_HEADING)).isFalse();
+    @DisplayName("a published email edit is in the next email sent, its placeholder filled and its words escaped")
+    void aPublishedEmailEditReachesTheEmailSent() throws Exception {
+        String admin = superAdmin();
+        assertThat(entryOf(getJson(admin, WORDING + "/entries"), VERIFY_BODY).get("surface").asString())
+                .isEqualTo("EMAILS");
+        expect(200, putJson(admin, draftOf(VERIFY_SUBJECT), DRAFT.formatted("\"Confirm your email for Uncava\"", "")));
+        expect(200, putJson(admin, draftOf(VERIFY_BODY),
+                DRAFT.formatted("\"Hi {firstName} — confirm this address & you are 100% set up.\"", "Shorter")));
+        expect(201, postJson(admin, WORDING + "/releases", "{\"note\":\"Verification email\"}"));
+        reload.recheck();
+
+        EmailMessage email = emailTemplates.buildVerificationEmail("nadia@example.com", "Nadia Haddad", "https://x.test/v");
+        assertThat(email.subject()).isEqualTo("Confirm your email for Uncava");
+        assertThat(email.textBody()).contains("Hi Nadia — confirm this address & you are 100% set up.");
+        assertThat(email.htmlBody()).contains("Hi Nadia — confirm this address &amp; you are 100% set up.");
+        assertThat(bundle().get("texts").has(VERIFY_BODY)).isFalse();
     }
 
     @Test

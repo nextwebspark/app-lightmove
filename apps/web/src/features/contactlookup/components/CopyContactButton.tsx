@@ -2,6 +2,7 @@ import { Icon, ICONS } from "../../../components/layout/Icon";
 import { useToast } from "../../../components/ui";
 import { cn } from "../../../lib/cn";
 import { copyText } from "../../../lib/clipboard";
+import { contactLookupWording } from "../wording";
 
 export function CopyContactButton({
   what,
@@ -18,7 +19,11 @@ export function CopyContactButton({
   onPress?: (copy: () => void) => void;
 }) {
   const toast = useToast();
-  const copy = async () => toast((await copyText(value)) ? `${what} copied` : "Couldn't copy");
+  const copy = async () => {
+    if (!(await copyText(value))) toast(contactLookupWording.text("copyContactButton.couldntCopyToast"));
+    else if (what === "Email") toast(contactLookupWording.text("copyContactButton.emailCopiedToast"));
+    else toast(contactLookupWording.text("copyContactButton.phoneCopiedToast"));
+  };
   return (
     <button
       type="button"

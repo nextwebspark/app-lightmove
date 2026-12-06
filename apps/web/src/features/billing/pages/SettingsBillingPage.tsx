@@ -37,6 +37,7 @@ import {
 import { useIsWorkspaceAdmin } from "../../auth/useIsWorkspaceAdmin";
 import { useBilling } from "../lib/useBilling";
 import { useStripeRedirect } from "../lib/useStripeRedirect";
+import { billingWording } from "../wording";
 
 type Dialog = "plans" | "buy" | null;
 
@@ -67,8 +68,8 @@ export function SettingsBillingPage() {
         title="Billing"
         subtitle={
           isAdmin
-            ? "Your plan and this month's contact credits. Search and AI are part of the plan."
-            : "Your team's plan and this month's contact credits. Only an admin can change the plan or add credits."
+            ? billingWording.text("settingsBillingPage.yourPlanAndThisMonths")
+            : billingWording.text("settingsBillingPage.yourTeamsPlanAndThis")
         }
       />
 
@@ -135,7 +136,7 @@ function useCheckoutReturn() {
       { replace: true },
     );
     if (returned === "cancelled") {
-      toast("Checkout cancelled — nothing was charged");
+      toast(billingWording.text("settingsBillingPage.checkoutCancelledNothingWasChargedToast"));
       return;
     }
     setAwaited({ kind: returned, boughtBefore: returned === "credits" ? boughtBeforeCheckout() : null, since: Date.now() });
@@ -145,7 +146,7 @@ function useCheckoutReturn() {
     if (!awaited) return;
     const timer = window.setTimeout(() => {
       setAwaited(null);
-      toast("Stripe has not confirmed the payment yet. It will show here once it does.");
+      toast(billingWording.text("settingsBillingPage.stripeHasNotConfirmedTheToast"));
     }, CHECKOUT_WAIT_MS - (Date.now() - awaited.since));
     return () => window.clearTimeout(timer);
   }, [awaited, toast]);
@@ -160,7 +161,9 @@ function useCheckoutLanding(awaited: AwaitedCheckout | null, billing: Billing | 
   const landed = !!awaited && !!billing && hasLanded(awaited.kind, billing, awaited.boughtBefore);
   useEffect(() => {
     if (!landed || !awaited) return;
-    toast(awaited.kind === "subscribed" ? "Your plan is active" : "Credits added");
+    toast(awaited.kind === "subscribed"
+      ? billingWording.text("settingsBillingPage.yourPlanIsActiveToast")
+      : billingWording.text("settingsBillingPage.creditsAddedToast"));
     settle();
   }, [landed, awaited, toast, settle]);
 }
@@ -169,8 +172,8 @@ function AwaitingStripe({ kind }: { kind: AwaitedCheckout["kind"] }) {
   return (
     <div role="status" className="mb-3 rounded-[10px] border border-u-accent/35 bg-u-accent-tint px-3.5 py-3 text-[13px]">
       {kind === "subscribed"
-        ? "Payment received — waiting for Stripe to confirm the plan…"
-        : "Payment received — waiting for Stripe to confirm the credits…"}
+        ? billingWording.text("settingsBillingPage.paymentReceivedWaitingForStripe")
+        : billingWording.text("settingsBillingPage.paymentReceivedWaitingForStripeTo")}
     </div>
   );
 }
@@ -233,7 +236,9 @@ function PlanCard({ billing, isAdmin, onPlans }: { billing: Billing; isAdmin: bo
   const includes = [
     "Search and AI included",
     ...(credits.monthly > 0
-      ? [`${formatNumber(credits.monthly)} contact credits ${trial ? "for the trial" : "a month"}`]
+      ? [trial
+        ? `${formatNumber(credits.monthly)} contact credits for the trial`
+        : `${formatNumber(credits.monthly)} contact credits a month`]
       : []),
     "Client contacts free",
   ];
@@ -261,7 +266,9 @@ function PlanCard({ billing, isAdmin, onPlans }: { billing: Billing; isAdmin: bo
         {seatPriceFils !== null && !trial && (
           <div className="text-right">
             <div className="font-u-num text-xl font-medium">{formatAed(seatPriceFils * seats)}</div>
-            <div className="font-mono text-[11.5px] text-u-text3">a month, before VAT</div>
+            <div className="font-mono text-[11.5px] text-u-text3">
+              {billingWording.text("settingsBillingPage.aMonthBeforeVat")}
+            </div>
           </div>
         )}
       </div>
@@ -317,7 +324,10 @@ function CreditMeter({
       <div className="flex flex-wrap items-baseline gap-x-2.5">
         <span className="text-sm font-semibold">Contact credits</span>
         <span className="font-mono text-xs text-u-text3">
-          Email found {prices.email} · Phone found {prices.phone}
+          {billingWording.text("settingsBillingPage.emailFoundPhoneFound", {
+            email: prices.email,
+            phone: prices.phone,
+          })}
         </span>
       </div>
       <div className="mt-2.5 flex items-baseline gap-2">
@@ -345,14 +355,27 @@ function CreditMeter({
         <span>
           {trial
             ? trial.ended
-              ? `Trial credits lapsed when the trial ended on ${formatResetDate(trial.endsAt)}`
-              : `Trial credits lapse when the trial ends on ${formatResetDate(trial.endsAt)}`
+              ? billingWording.text("settingsBillingPage.trialCreditsLapsedWhenThe", {
+                resetDate: formatResetDate(trial.endsAt),
+              })
+              : billingWording.text("settingsBillingPage.trialCreditsLapseWhenThe", {
+                resetDate: formatResetDate(trial.endsAt),
+              })
             : credits.monthly > 0
-              ? `Resets to ${formatNumber(credits.monthly)} on ${formatResetDate(credits.resetsAt)} · unused credits don't carry over`
-              : `The month resets on ${formatResetDate(credits.resetsAt)}`}
+              ? billingWording.text("settingsBillingPage.resetsToOnUnusedCredits", {
+                number: formatNumber(credits.monthly),
+                resetDate: formatResetDate(credits.resetsAt),
+              })
+              : billingWording.text("settingsBillingPage.theMonthResetsOn", {
+                resetDate: formatResetDate(credits.resetsAt),
+              })}
         </span>
         {credits.bought > 0 && <span>Includes {formatNumber(credits.bought)} bought credits</span>}
-        {credits.given > 0 && <span>Includes {formatNumber(credits.given)} credits from Uncava</span>}
+        {credits.given > 0 && <span>
+          {billingWording.text("settingsBillingPage.includesCreditsFromUncava", {
+            number: formatNumber(credits.given),
+          })}
+        </span>}
       </div>
       {buy && <BuyControl option={buy} onBuy={onBuy} onPlans={onPlans} className="mt-3.5" />}
     </section>
@@ -375,11 +398,15 @@ function UsedThisMonth({ members, failed }: { members: MemberCreditSpend[] | und
           <span className="text-right">Credits</span>
         </div>
         {failed ? (
-          <p className="border-t border-u-border px-4 py-3 text-[13px] text-u-text3">This month's use could not be loaded.</p>
+          <p className="border-t border-u-border px-4 py-3 text-[13px] text-u-text3">
+            {billingWording.text("settingsBillingPage.thisMonthsUseCouldNot")}
+          </p>
         ) : !members ? (
           <LinesSkeleton className="border-t border-u-border px-4 py-3" />
         ) : members.length === 0 ? (
-          <p className="border-t border-u-border px-4 py-3 text-[13px] text-u-text3">No contact credits used yet this month.</p>
+          <p className="border-t border-u-border px-4 py-3 text-[13px] text-u-text3">
+            {billingWording.text("settingsBillingPage.noContactCreditsUsedYet")}
+          </p>
         ) : (
           members.map((member) => {
             const name = member.name ?? "Former member";
@@ -404,8 +431,7 @@ function UsedThisMonth({ members, failed }: { members: MemberCreditSpend[] | und
         )}
       </div>
       <p className="mx-0.5 mt-2.5 font-mono text-[11.5px]/[1.55] text-u-text3">
-        A credit is spent only when an email or phone is found. A lookup that finds nothing, or a contact already on
-        file, is free.
+        {billingWording.text("settingsBillingPage.aCreditIsSpentOnly")}
       </p>
     </section>
   );
@@ -421,10 +447,12 @@ function NoPlan({ billing, isAdmin, onPlans }: { billing: Billing; isAdmin: bool
       <div className="text-[15px] font-semibold">Choose a plan</div>
       <div className="mx-auto mt-1.5 max-w-[440px] font-mono text-xs/[1.55] text-u-text3">
         {!isAdmin
-          ? "An admin hasn't chosen a plan yet."
+          ? billingWording.text("settingsBillingPage.anAdminHasntChosenA")
           : planOption?.kind === "plans"
-            ? "Pick Core, Pro or Enterprise. Every plan includes search and AI; the plan sets how many contact credits your team gets each month."
-            : `Every plan includes search and AI; the plan sets how many contact credits your team gets each month. Write to ${billing.contactEmail} to choose one.`}
+            ? billingWording.text("settingsBillingPage.pickCoreProOrEnterprise")
+            : billingWording.text("settingsBillingPage.everyPlanIncludesSearchAnd", {
+              contactEmail: billing.contactEmail,
+            })}
       </div>
       {planOption?.kind === "plans" && (
         <Button type="button" onClick={onPlans} className="mx-auto mt-4 inline-flex">
@@ -450,11 +478,11 @@ function PaymentRow({ billing, isAdmin }: { billing: Billing; isAdmin: boolean }
     kind === "CARD"
       ? {
           title: card?.brand && card.last4 ? `${cardBrandLabel(card.brand)} •••• ${card.last4}` : "Paid by card",
-          sub: pastDue ? "The last payment failed — update the card" : null,
+          sub: pastDue ? billingWording.text("settingsBillingPage.theLastPaymentFailedUpdate") : null,
         }
       : kind === "INVOICED"
         ? { title: "Paid by bank transfer", sub: `Invoices come from ${billing.contactEmail}` }
-        : { title: "No card yet", sub: "Added when you choose a plan" };
+        : { title: "No card yet", sub: billingWording.text("settingsBillingPage.addedWhenYouChooseA") };
 
   return (
     <section

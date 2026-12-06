@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Input } from "../../../components/ui";
 import { cn } from "../../../lib/cn";
 import { AddRowButton, RemoveRowButton } from "./fields";
+import { templatesWording } from "../wording";
 
 const LABEL = "mb-1.5 block font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-u-text3";
 
@@ -88,7 +89,9 @@ export function ChipListField({
         )}
         {duplicate && (
           <p role="status" className="mt-2.5 font-mono text-[11px] text-u-accent">
-            &ldquo;{duplicate}&rdquo; is already in the list.
+            {templatesWording.text("chipListField.isAlreadyInTheList", {
+              duplicate,
+            })}
           </p>
         )}
         {hint && <p className="mt-2.5 font-mono text-[11px] text-u-text3">{hint}</p>}

@@ -221,7 +221,10 @@ function StageHeader({
         pending={isPending}
         onConfirm={() => {
           setPreview(null);
-          change({ retired: true, retireStatuses: true }, `${stage.label} and its statuses retired`);
+          change(
+            { retired: true, retireStatuses: true },
+            settingsWording.text("pipelineStageCard.andItsStatusesRetiredToast", { label: stage.label }),
+          );
         }}
         onClose={() => setPreview(null)}
       />

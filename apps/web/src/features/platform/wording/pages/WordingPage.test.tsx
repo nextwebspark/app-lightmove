@@ -131,6 +131,33 @@ describe("WordingPage", () => {
     await waitFor(() => expect(wordingApi.saveDraft).toHaveBeenCalledWith("positions.archive.archivedToast", "{name} is archived.", ""));
   });
 
+  it("previews an email's text with the reader's details filled in", async () => {
+    const user = userEvent.setup();
+    const verification = "Hi {firstName} — confirm this address to carry on setting up your Uncava account.";
+    vi.mocked(wordingApi.listEntries).mockResolvedValue({
+      liveVersion: 14,
+      entries: [
+        entry({
+          key: "emails.verification.body",
+          page: "Emails",
+          area: "Email confirmation",
+          kind: "email",
+          surface: "EMAILS",
+          shippedText: verification,
+          servedText: verification,
+          placeholders: ["firstName"],
+          maxLength: 1500,
+        }),
+      ],
+    });
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "Edit Emails, Email confirmation" }));
+
+    expect(await screen.findByText("Hi Amara — confirm this address to carry on setting up your Uncava account."))
+      .toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "{firstName}" })).toHaveAttribute("title", "Reader's first name");
+  });
+
   it("lets an outdated draft be saved again as it is, and a set-aside edit be reset to the shipped text", async () => {
     const user = userEvent.setup();
     vi.mocked(wordingApi.listEntries).mockResolvedValue({

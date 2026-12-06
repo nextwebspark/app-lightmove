@@ -5,6 +5,7 @@ import { ApiRequestError } from "../../../lib/apiClient";
 import { messageFor } from "../../../lib/errorCodes";
 import type { NewWebhookEndpoint, WebhookEventType } from "../api/types";
 import { DEFAULT_EVENTS, isHttpsAddress, WEBHOOK_EVENTS } from "../lib/webhooks";
+import { webhooksWording } from "../wording";
 
 const URL_HINT = "An https:// address on the public internet. Uncava never follows a redirect from it.";
 const URL_INVALID = "Enter an https:// address on the public internet.";
@@ -103,8 +104,9 @@ export function AddWebhookDialog({
         </div>
 
         <p className="rounded-lg border border-u-border bg-u-raised px-3 py-2.5 font-mono text-meta text-u-text3">
-          It hears about every position in {workspaceName}, including the ones you are not on. Uncava retries a failed
-          delivery for a day, then gives up on it.
+          {webhooksWording.text("addWebhookDialog.itHearsAboutEveryPosition", {
+            workspaceName,
+          })}
         </p>
         {error != null && !serverUrlError && (
           <div className="mt-3">
