@@ -26,7 +26,7 @@ export const dashboardsWording = defineWording(
       text: "This data no longer fits the {chartLabels} chart type. Use the pencil to pick another way to show it.",
     },
     "chartLibraryDrawer.noChartMatchesThatSearch": {
-      kind: "description",
+      kind: "empty-state",
       area: "Chart library drawer",
       text: "No chart matches that search.",
     },
@@ -36,7 +36,7 @@ export const dashboardsWording = defineWording(
       text: "Only the chart types that fit this data can be picked.",
     },
     "chartLibraryDrawer.couldntLoadAPreviewThe": {
-      kind: "description",
+      kind: "error",
       area: "Chart library drawer",
       text: "Couldn't load a preview. The chart can still be added.",
     },
@@ -65,16 +65,6 @@ export const dashboardsWording = defineWording(
     },
     "dashboardView.chartUpdatedToast": { kind: "toast", area: "Dashboard view", text: "Chart updated" },
     "dashboardView.dashboardDuplicatedToast": { kind: "toast", area: "Dashboard view", text: "Dashboard duplicated" },
-    "dashboardView.sharedByATeammateRead": {
-      kind: "description",
-      area: "Dashboard view",
-      text: "Shared by a teammate — read only · {liveNote}",
-    },
-    "dashboardView.onlyYouCanSeeThis": {
-      kind: "description",
-      area: "Dashboard view",
-      text: "Only you can see this dashboard · {liveNote}",
-    },
     "dashboardView.onlyYouCanSeeThisToast": {
       kind: "toast",
       area: "Dashboard view",

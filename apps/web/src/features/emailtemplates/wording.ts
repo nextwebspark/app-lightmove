@@ -173,7 +173,7 @@ export const emailTemplatesWording = defineWording(
       text: "No template matches “{query}”.",
     },
     "settingsEmailTemplatesPage.noneHereYet": {
-      kind: "description",
+      kind: "empty-state",
       area: "Settings email templates page",
       text: "None here yet.",
     },

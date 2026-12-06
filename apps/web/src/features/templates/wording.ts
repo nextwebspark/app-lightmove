@@ -6,7 +6,7 @@ export const templatesWording = defineWording(
   { page: "Templates" },
   {
     "chipListField.isAlreadyInTheList": {
-      kind: "description",
+      kind: "error",
       area: "Chip list field",
       text: "“{duplicate}” is already in the list.",
     },

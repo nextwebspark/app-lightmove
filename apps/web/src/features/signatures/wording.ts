@@ -7,7 +7,7 @@ export const signaturesWording = defineWording(
   {
     "layoutSketch.writeItYourOwnWay": { kind: "description", area: "Layout sketch", text: "Write it your own way" },
     "signatureChooser.yourSignaturesCouldNotBe": {
-      kind: "description",
+      kind: "error",
       area: "Signature chooser",
       text: "Your signatures could not be read, so this email goes without one.",
     },

@@ -26,7 +26,7 @@ export const pipelineWording = defineWording(
       text: "No default status to give",
     },
     "pipelineView.noExecutivesMatchThatSearch": {
-      kind: "description",
+      kind: "empty-state",
       area: "Pipeline view",
       text: "No executives match that search.",
     },

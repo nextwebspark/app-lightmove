@@ -12,12 +12,12 @@ export const notificationsWording = defineWording(
     },
     "notificationPanel.nothingHereYet": { kind: "empty-state", area: "Notification panel", text: "Nothing here yet" },
     "notificationPanel.newTasksMentionsAndReplies": {
-      kind: "description",
+      kind: "empty-state",
       area: "Notification panel",
       text: "New tasks, mentions and replies show up here.",
     },
     "notificationPanel.tasksMentionsAndRepliesOn": {
-      kind: "description",
+      kind: "empty-state",
       area: "Notification panel",
       text: "Tasks, mentions and replies on your positions show up here.",
     },

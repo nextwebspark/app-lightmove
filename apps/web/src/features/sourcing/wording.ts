@@ -105,14 +105,9 @@ export const sourcingWording = defineWording(
       text: "A credit a profile, the role's own level first. People already on file come back free.",
     },
     "searchStatus.couldntDraftTheSearchFrom": {
-      kind: "description",
+      kind: "error",
       area: "Search status",
       text: "Couldn't draft the search from the brief",
-    },
-    "searchStatus.searchingOfDone": {
-      kind: "description",
-      area: "Search status",
-      text: "Searching · {companiesDone} of {companiesTotal} done",
     },
     "searchStatus.countingIsFreeSearchBuys": {
       kind: "description",
@@ -146,7 +141,7 @@ export const sourcingWording = defineWording(
       text: "Usually a minute or two",
     },
     "useSourcingRun.uncavaLostTrackOfThis": {
-      kind: "description",
+      kind: "error",
       area: "Sourcing run",
       text: "Uncava lost track of this search",
     },

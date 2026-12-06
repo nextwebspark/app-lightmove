@@ -227,12 +227,7 @@ export function PipelineView({
 
 /** Why a card's Email or Schedule cannot be pressed now, in the words the composer itself would use. */
 function cardActionsUnavailableOf(mailbox: MailboxState, archived: boolean): CardActionsUnavailable {
-  if (archived) {
-    return {
-      email: "This position is archived",
-      schedule: "This position is archived",
-    };
-  }
+  if (archived) return { email: "This position is archived", schedule: "This position is archived" };
   if (mailbox.kind === "unavailable") {
     const off = "Outreach email isn't switched on for your workspace";
     return { email: off, schedule: off };

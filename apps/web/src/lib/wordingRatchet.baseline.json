@@ -127,6 +127,7 @@
   "features/contactlookup/lib/useContactLookupConfig.ts": 2,
   "features/dashboards/components/DashboardGrid.tsx": 1,
   "features/dashboards/components/DashboardNameDialog.tsx": 2,
+  "features/dashboards/components/DashboardView.tsx": 2,
   "features/dashboards/components/ProjectDashboards.tsx": 1,
   "features/dashboards/lib/chartRules.ts": 8,
   "features/dashboards/pages/WorkspaceDashboardsPage.tsx": 1,

@@ -11,7 +11,7 @@ export const notesWording = defineWording(
       text: "Everyone on this position",
     },
     "mentionPickerList.noOneOnThisPositions": {
-      kind: "description",
+      kind: "empty-state",
       area: "Mention picker list",
       text: "No one on this position's team matches.",
     },

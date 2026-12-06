@@ -149,10 +149,10 @@ export function DashboardView({
     <p className={cn("flex items-center gap-1.5 text-note text-u-text3", tabs ? "mt-4" : "mt-1.5")}>
       <Icon d={dashboard.shared ? ICONS.team : ICONS.lock} size={13} />
       {!dashboard.owned
-        ? dashboardsWording.text("dashboardView.sharedByATeammateRead", { liveNote })
+        ? `Shared by a teammate — read only · ${liveNote}`
         : dashboard.shared
           ? `Shared with ${sharedWith} · ${liveNote}`
-          : dashboardsWording.text("dashboardView.onlyYouCanSeeThis", { liveNote })}
+          : `Only you can see this dashboard · ${liveNote}`}
     </p>
   );
 

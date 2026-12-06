@@ -2713,14 +2713,14 @@
       "key": "dashboards.chartLibraryDrawer.couldntLoadAPreviewThe",
       "page": "Dashboards",
       "area": "Chart library drawer",
-      "kind": "description",
+      "kind": "error",
       "text": "Couldn't load a preview. The chart can still be added."
     },
     {
       "key": "dashboards.chartLibraryDrawer.noChartMatchesThatSearch",
       "page": "Dashboards",
       "area": "Chart library drawer",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No chart matches that search."
     },
     {
@@ -2829,13 +2829,6 @@
       "text": "Only this arrangement goes. No data is touched. Anyone it was shared with loses it too."
     },
     {
-      "key": "dashboards.dashboardView.onlyYouCanSeeThis",
-      "page": "Dashboards",
-      "area": "Dashboard view",
-      "kind": "description",
-      "text": "Only you can see this dashboard · {liveNote}"
-    },
-    {
       "key": "dashboards.dashboardView.onlyYouCanSeeThisToast",
       "page": "Dashboards",
       "area": "Dashboard view",
@@ -2848,13 +2841,6 @@
       "area": "Dashboard view",
       "kind": "description",
       "text": "Pick from the library of ready-made charts, choose how each one is drawn, then arrange them your way."
-    },
-    {
-      "key": "dashboards.dashboardView.sharedByATeammateRead",
-      "page": "Dashboards",
-      "area": "Dashboard view",
-      "kind": "description",
-      "text": "Shared by a teammate — read only · {liveNote}"
     },
     {
       "key": "dashboards.projectDashboards.dashboardCreatedToast",
@@ -3035,7 +3021,7 @@
       "key": "emailTemplates.settingsEmailTemplatesPage.noneHereYet",
       "page": "Email templates",
       "area": "Settings email templates page",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "None here yet."
     },
     {
@@ -5212,7 +5198,7 @@
       "key": "notes.mentionPickerList.noOneOnThisPositions",
       "page": "Notes",
       "area": "Mention picker list",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No one on this position's team matches."
     },
     {
@@ -5233,7 +5219,7 @@
       "key": "notifications.notificationPanel.newTasksMentionsAndReplies",
       "page": "Notifications",
       "area": "Notification panel",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "New tasks, mentions and replies show up here."
     },
     {
@@ -5247,7 +5233,7 @@
       "key": "notifications.notificationPanel.tasksMentionsAndRepliesOn",
       "page": "Notifications",
       "area": "Notification panel",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "Tasks, mentions and replies on your positions show up here."
     },
     {
@@ -5303,7 +5289,7 @@
       "key": "pipeline.pipelineView.noExecutivesMatchThatSearch",
       "page": "Pipeline",
       "area": "Pipeline view",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No executives match that search."
     },
     {
@@ -7753,7 +7739,7 @@
       "key": "signatures.signatureChooser.yourSignaturesCouldNotBe",
       "page": "Email signatures",
       "area": "Signature chooser",
-      "kind": "description",
+      "kind": "error",
       "text": "Your signatures could not be read, so this email goes without one."
     },
     {
@@ -8138,7 +8124,7 @@
       "key": "sourcing.searchStatus.couldntDraftTheSearchFrom",
       "page": "Sourcing",
       "area": "Search status",
-      "kind": "description",
+      "kind": "error",
       "text": "Couldn't draft the search from the brief"
     },
     {
@@ -8147,13 +8133,6 @@
       "area": "Search status",
       "kind": "description",
       "text": "Counting is free · Search buys at most {perCompany} profiles a company"
-    },
-    {
-      "key": "sourcing.searchStatus.searchingOfDone",
-      "page": "Sourcing",
-      "area": "Search status",
-      "kind": "description",
-      "text": "Searching · {companiesDone} of {companiesTotal} done"
     },
     {
       "key": "sourcing.useSourcingRun.foundAtOpenFindExecutivesToast",
@@ -8180,7 +8159,7 @@
       "key": "sourcing.useSourcingRun.uncavaLostTrackOfThis",
       "page": "Sourcing",
       "area": "Sourcing run",
-      "kind": "description",
+      "kind": "error",
       "text": "Uncava lost track of this search"
     },
     {
@@ -8376,7 +8355,7 @@
       "key": "templates.chipListField.isAlreadyInTheList",
       "page": "Templates",
       "area": "Chip list field",
-      "kind": "description",
+      "kind": "error",
       "text": "“{duplicate}” is already in the list."
     },
     {

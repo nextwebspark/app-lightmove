@@ -81,10 +81,7 @@ function PhaseLine({ phase }: { phase: SearchPhase }) {
         <>
           <span className="text-u-text2">
             <span className="font-medium text-u-text">
-              {sourcingWording.text("searchStatus.searchingOfDone", {
-                companiesDone: run.companiesDone,
-                companiesTotal: run.companiesTotal,
-              })}
+              Searching · {run.companiesDone} of {run.companiesTotal} done
             </span>
             <span className="font-mono text-u-text3">
               {" "}
