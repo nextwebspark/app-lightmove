@@ -47,8 +47,8 @@ export function MarketSliceDrawer({
         <ReportGap icon={ICONS.searchX} title="No executives identified in this slice yet.">
           <DrawerContext label="Context">
             {reportsWording.text("marketSliceDrawer.isInScopeButHas", {
-              sector: sector,
-              level: level,
+              sector,
+              level,
               sector2: sector.toLowerCase(),
             })}
           </DrawerContext>
@@ -68,12 +68,7 @@ export function MarketSliceDrawer({
               </DrawerSection>
               <DrawerSection label={`Executives in this slice${sampled}`}>
                 {executives.map((e) => (
-                  <DrawerPersonRow
-                    key={e.id}
-                    name={e.fullName}
-                    detail={`${e.company ?? reportsWording.text("marketSliceDrawer.noEmployerOnFile")} · ${level}`}
-                    status={e}
-                  />
+                  <DrawerPersonRow key={e.id} name={e.fullName} detail={`${e.company ?? "No employer on file"} · ${level}`} status={e} />
                 ))}
               </DrawerSection>
             </>

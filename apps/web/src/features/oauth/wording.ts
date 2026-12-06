@@ -5,16 +5,6 @@ export const connectAppWording = defineWording(
   "connectApp",
   { page: "Connect an app" },
   {
-    "consentOutcomes.itCanNowReadIn": {
-      kind: "description",
-      area: "Consent outcomes",
-      text: "It can now read {grantedSummary} in {workspaceName}. You can close this window.",
-    },
-    "consentOutcomes.itAppearsInSettingsConnected": {
-      kind: "description",
-      area: "Consent outcomes",
-      text: "It appears in Settings → Connected AI apps, where you can disconnect it at any time.",
-    },
     "consentOutcomes.wasToldNoAndCan": {
       kind: "description",
       area: "Consent outcomes",
@@ -70,15 +60,14 @@ export const connectAppWording = defineWording(
       area: "Consent request",
       text: "The app's request was incomplete or not one Uncava accepts.",
     },
-    "oAuthConsentPage.whatItCanRead": { kind: "description", area: "O auth consent page", text: "What it can read" },
     "oAuthConsentPage.readOnlyItCantAdd": {
       kind: "description",
-      area: "O auth consent page",
+      area: "OAuth consent page",
       text: "Read-only: it can't add, change or delete anything. It reaches only the positions you can open today, and loses them when you do. Disconnect it any time in Settings → Connected AI apps.",
     },
     "oAuthConsentPage.eitherWayYouGoBack": {
       kind: "description",
-      area: "O auth consent page",
+      area: "OAuth consent page",
       text: "Either way you go back to {redirectHost}.",
     },
   },

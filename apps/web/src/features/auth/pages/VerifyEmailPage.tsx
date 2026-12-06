@@ -174,7 +174,7 @@ function SendNewLink({ knownEmail }: { knownEmail: string | null }) {
     return (
       <p role="status" className="rounded-lg bg-u-direct-tint px-3 py-2.5 text-left font-mono text-meta text-u-direct">
         {signInWording.text("verifyEmailPage.ifHasAnAccountWaiting", {
-          sentTo: sentTo,
+          sentTo,
         })}
       </p>
     );

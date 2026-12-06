@@ -151,7 +151,7 @@ function TimelineItem({ event, past, isNext, last }: { event: TodayEvent; past: 
 }
 
 function BeforeNextCall({ event }: { event: TodayEvent }) {
-  const firstName = event.personName?.split(/\s+/)[0] ?? "them";
+  const firstName = event.personName?.split(/\s+/)[0];
   return (
     <div className="mt-auto rounded-u-chip border border-u-border bg-u-raised px-4 py-3">
       <div className="flex items-center gap-2 text-body font-medium">
@@ -159,9 +159,9 @@ function BeforeNextCall({ event }: { event: TodayEvent }) {
         {homeWording.text("todayPanel.beforeYourNextCall")}
       </div>
       <p className="mt-1 text-note text-u-text3">
-        {homeWording.text("todayPanel.reviewSProfileAndNotes", {
-          firstName: firstName,
-        })}
+        {firstName != null
+          ? homeWording.text("todayPanel.reviewTheirProfileAndNotes", { firstName })
+          : homeWording.text("todayPanel.reviewThemProfileAndNotes")}
       </p>
       <Link
         to={recordPath(event.projectId ?? "", event.candidateId, event.personId)}

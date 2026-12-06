@@ -431,7 +431,7 @@ function ConfirmAddressFirst({ email }: { email: string }) {
   return (
     <>
       <FormError message={error} />
-      <Notice>{signInWording.text("acceptInvitePage.confirmFirstOpenTheLinkWe", { email: email })}</Notice>
+      <Notice>{signInWording.text("acceptInvitePage.confirmFirstOpenTheLinkWe", { email })}</Notice>
       <Button variant="secondary" className="w-full" loading={sending} disabled={sent} onClick={() => void resend()}>
         {sent ? "Confirmation link sent" : "Send the confirmation link again"}
       </Button>

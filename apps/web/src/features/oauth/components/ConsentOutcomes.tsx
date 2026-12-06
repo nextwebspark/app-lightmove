@@ -15,13 +15,10 @@ export function OutcomeView({ outcome, clientName }: { outcome: ConsentOutcome; 
           </span>
           <h1 className="mt-4 text-lg font-semibold text-u-text">{clientName} is connected</h1>
           <p className="mt-2 text-sm leading-relaxed text-u-text2">
-            {connectAppWording.text("consentOutcomes.itCanNowReadIn", {
-              grantedSummary: grantedSummary(outcome.scopes),
-              workspaceName: outcome.workspaceName,
-            })}
+            It can now read {grantedSummary(outcome.scopes)} in {outcome.workspaceName}. You can close this window.
           </p>
           <p className="mt-3.5 text-xs text-u-text3">
-            {connectAppWording.text("consentOutcomes.itAppearsInSettingsConnected")}
+            It appears in Settings → Connected AI apps, where you can disconnect it at any time.
           </p>
         </div>
       );
@@ -31,7 +28,7 @@ export function OutcomeView({ outcome, clientName }: { outcome: ConsentOutcome; 
           <h1 className="text-lg font-semibold text-u-text">Not connected</h1>
           <p className="mt-2 text-sm leading-relaxed text-u-text2">
             {connectAppWording.text("consentOutcomes.wasToldNoAndCan", {
-              clientName: clientName,
+              clientName,
             })}
           </p>
         </div>
@@ -42,7 +39,7 @@ export function OutcomeView({ outcome, clientName }: { outcome: ConsentOutcome; 
           <h1 className="text-lg font-semibold text-u-text">Not connected</h1>
           <p className="mt-2 text-sm leading-relaxed text-u-text2">
             {connectAppWording.text("consentOutcomes.uncavaCouldntConnectAndIt", {
-              clientName: clientName,
+              clientName,
             })}
           </p>
         </div>
@@ -58,8 +55,8 @@ export function RefusedOutcome({ clientName, workspaceName }: { clientName: stri
       <h1 className="text-lg font-semibold text-u-text">AI apps are for your firm's staff</h1>
       <p className="mt-2 text-sm leading-relaxed text-u-text2">
         {connectAppWording.text("consentOutcomes.youreSignedInAsA", {
-          workspaceName: workspaceName,
-          clientName: clientName,
+          workspaceName,
+          clientName,
         })}
       </p>
       <OutcomeLink />

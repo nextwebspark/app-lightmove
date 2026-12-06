@@ -230,9 +230,7 @@ function ConsentAsk({
       </div>
 
       <div className="mt-[18px]">
-        <span className="type-micro-label mb-1.5 block font-mono text-u-text3">
-          {connectAppWording.text("oAuthConsentPage.whatItCanRead")}
-        </span>
+        <span className="type-micro-label mb-1.5 block font-mono text-u-text3">What it can read</span>
         <ScopeChoices requested={context.requestedScopes} ticked={ticked} onToggle={toggle} />
       </div>
 

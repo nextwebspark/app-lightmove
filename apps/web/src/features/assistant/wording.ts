@@ -5,18 +5,8 @@ export const assistantWording = defineWording(
   "assistant",
   { page: "Assistant" },
   {
-    "assistantApi.theAnswerIsStillBeing": {
-      kind: "description",
-      area: "Assistant API",
-      text: "The answer is still being written",
-    },
-    "assistantApi.theAssistantCouldNotAnswer": {
-      kind: "description",
-      area: "Assistant API",
-      text: "The assistant could not answer",
-    },
     "assistantChangesCard.theReasonsCouldNotBe": {
-      kind: "description",
+      kind: "error",
       area: "Assistant changes card",
       text: "The reasons could not be read. Try again in a moment.",
     },
@@ -50,26 +40,11 @@ export const assistantWording = defineWording(
       area: "Assistant changes card",
       text: "Company · its executives still at its old stage move with it",
     },
-    "assistantPanel.chatsInThisProject": {
-      kind: "description",
-      area: "Assistant panel",
-      text: "Chats in this project",
-    },
     "assistantPanel.noChatsYet": { kind: "empty-state", area: "Assistant panel", text: "No chats yet." },
     "assistantProposalCard.allAlreadyInThisMandate": {
       kind: "description",
       area: "Assistant proposal card",
       text: "All already in this mandate",
-    },
-    "assistantProposalCard.alreadyInThisMandate": {
-      kind: "description",
-      area: "Assistant proposal card",
-      text: "{filed}, {skipped} already in this mandate",
-    },
-    "assistantProposalCard.alreadyInThisPosition": {
-      kind: "description",
-      area: "Assistant proposal card",
-      text: "{held} already in this position",
     },
     "assistantQuestionCard.readyToSend": {
       kind: "description",
@@ -81,12 +56,6 @@ export const assistantWording = defineWording(
       area: "Assistant question card",
       text: "Pick an answer to each",
     },
-    "assistantStarters.adjacentTransferableTalent": {
-      kind: "description",
-      area: "Assistant starters",
-      text: "Adjacent · transferable talent",
-    },
-    "assistantStarters.similarSize": { kind: "description", area: "Assistant starters", text: "Similar size" },
     "assistantStarters.findCompaniesForThisMandate": {
       kind: "description",
       area: "Assistant starters",

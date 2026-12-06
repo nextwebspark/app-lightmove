@@ -5,48 +5,33 @@ export const signInWording = defineWording(
   "signIn",
   { page: "Sign-in" },
   {
-    "dpaUpdateSheet.onlyAdminsAreAskedYour": {
-      kind: "dialog",
-      area: "DPA update sheet",
-      text: "Only admins are asked. Your colleagues keep working as usual.",
-    },
-    "dpaUpdateSheet.asAnAdminAcceptIt": {
-      kind: "dialog",
-      area: "DPA update sheet",
-      text: "As an admin, accept it for {firm} to keep using this workspace.",
-    },
-    "dpaUpdateSheet.iAcceptTheDataProcessing": {
-      kind: "dialog",
-      area: "DPA update sheet",
-      text: "I accept the Data Processing Agreement on behalf of this organization.",
-    },
     "oauthErrors.pleaseSignInWithYour": {
-      kind: "description",
+      kind: "error",
       area: "OAuth errors",
       text: "Please sign in with your work account. Uncava is for search firms.",
     },
     "oauthErrors.yourProviderReportsThatAddress": {
-      kind: "description",
+      kind: "error",
       area: "OAuth errors",
       text: "Your provider reports that address as unverified. Verify it with them, then try again.",
     },
     "oauthErrors.thisAccountHasBeenSuspended": {
-      kind: "description",
+      kind: "error",
       area: "OAuth errors",
       text: "This account has been suspended.",
     },
     "oauthErrors.pleaseUseYourWorkEmail": {
-      kind: "description",
+      kind: "error",
       area: "OAuth errors",
       text: "Please use your work email address.",
     },
     "oauthErrors.thatAddressDoesNotAppear": {
-      kind: "description",
+      kind: "error",
       area: "OAuth errors",
       text: "That address does not appear to exist. Check it with your provider, then try again.",
     },
     "oauthErrors.signInDidntCompletePlease": {
-      kind: "description",
+      kind: "error",
       area: "OAuth errors",
       text: "Sign-in didn't complete. Please try again.",
     },
@@ -148,7 +133,7 @@ export const signInWording = defineWording(
       text: "Use at least 8 characters, with one number.",
     },
     "signupVerifyStepPage.sentToItCanTake": {
-      kind: "error",
+      kind: "description",
       area: "Signup verify step page",
       text: "Sent to {email} — it can take a minute. Check spam and promotions.",
     },
@@ -188,12 +173,12 @@ export const signInWording = defineWording(
       text: "Enter the 6-digit code from your authenticator app.",
     },
     "verifyEmailPage.thisLinkIsMissingIts": {
-      kind: "description",
+      kind: "error",
       area: "Verify email page",
       text: "This link is missing its verification code.",
     },
     "verifyEmailPage.couldNotVerifyYourEmail": {
-      kind: "description",
+      kind: "error",
       area: "Verify email page",
       text: "Could not verify your email. Please try again.",
     },
@@ -204,12 +189,12 @@ export const signInWording = defineWording(
       text: "Your account is confirmed.",
     },
     "verifyEmailPage.thatDoesntLookLikeA": {
-      kind: "description",
+      kind: "error",
       area: "Verify email page",
       text: "That doesn't look like a valid email",
     },
     "verifyEmailPage.enterTheEmailYouSigned": {
-      kind: "description",
+      kind: "error",
       area: "Verify email page",
       text: "Enter the email you signed up with",
     },
@@ -229,24 +214,30 @@ export const signInWording = defineWording(
       text: "Step 3 of 3 · this becomes your workspace",
     },
     "workspaceMoveNotice.youNoLongerHaveAccess": {
-      kind: "description",
+      kind: "toast",
       area: "Workspace move notice",
       text: "You no longer have access to {name}.",
     },
     "workspaceMoveNotice.youNoLongerHaveAccessToThatWorkspace": {
-      kind: "description",
+      kind: "toast",
       area: "Workspace move notice",
       text: "You no longer have access to that workspace.",
     },
     "workspaceMoveNotice.youreNowIn": {
-      kind: "description",
+      kind: "toast",
       area: "Workspace move notice",
       text: "You're now in {name}.",
     },
     "workspaceMoveNotice.youNoLongerHaveAccessTo": {
-      kind: "description",
+      kind: "toast",
       area: "Workspace move notice",
       text: "You no longer have access to {name} — you're now in {name2}.",
+    },
+    "signupPage.stepOfYourDetails": { kind: "description", area: "Signup page", text: "Step 1 of 3 · your details" },
+    "forgotPasswordPage.wellEmailYouALink": {
+      kind: "description",
+      area: "Forgot password page",
+      text: "We’ll email you a link to choose a new one.",
     },
   },
 );

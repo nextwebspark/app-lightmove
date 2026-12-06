@@ -186,7 +186,7 @@ function ExecutivePicker({ projectId, onPick }: { projectId: string; onPick: (ca
           {unlisted > 0 && (
             <li className="px-3 py-3 text-center text-meta text-u-text3">
               {appShellWording.text("positionQuickActions.keepTypingToNarrowMore", {
-                unlisted: unlisted,
+                unlisted,
               })}
             </li>
           )}

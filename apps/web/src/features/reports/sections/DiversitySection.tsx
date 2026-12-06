@@ -45,7 +45,7 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
 
   return (
     <ReportSection
-      question={reportsWording.text("diversitySection.whatDoesTheMappedTalent")}
+      question={"What does the mapped talent pool actually look like?"}
       findingLabel="At these settings"
       finding={
         <>
@@ -66,9 +66,9 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
           )}
           {nothingConfirmed ? (
             local.heldBack > 0 ? (
-              <>Too few executives have local-national status confirmed to report a localisation figure yet.</>
+              <>{reportsWording.text("diversitySection.tooFewExecutivesHaveLocalNational")}</>
             ) : (
-              <>Nobody&apos;s local-national status is confirmed yet, so there is no localisation figure to report.</>
+              <>{reportsWording.text("diversitySection.nobodysLocalNationalStatusIsConfirmed")}</>
             )
           ) : (
             <>
@@ -134,12 +134,7 @@ export function DiversitySection({ diversity }: { diversity: ReportDiversity }) 
           label="GCC nationals, overall"
           value={nothingConfirmed ? "—" : local.gccPct}
           unit={nothingConfirmed ? undefined : "%"}
-          sub={reportsWording.text("diversitySection.ofWithLocalNationalStatus", {
-            gcc: local.gcc,
-            base: local.base,
-            unconfirmed: local.unconfirmed,
-            heldBackNote: heldBackNote(local.heldBack),
-          })}
+          sub={`${local.gcc} of ${local.base} with local-national status confirmed · ${local.unconfirmed} not confirmed — not counted${heldBackNote(local.heldBack)}`}
         />
       </KpiTileRow>
 
@@ -313,20 +308,16 @@ function FeasibilityBody({ fit, requirement, level }: { fit: Feasibility; requir
           label="Share of this scope"
           value={Math.round(share)}
           unit="%"
-          sub={`of ${level === ALL_LEVELS_FILTER
-            ? reportsWording.text("diversitySection.everyoneWithLocalNationalStatus")
-            : reportsWording.text("diversitySection.executivesWithItConfirmed", {
-              level,
-            })}`}
+          sub={`of ${level === ALL_LEVELS_FILTER ? "everyone with local-national status confirmed" : `${level} executives with it confirmed`}`}
         />
       </KpiTileRow>
       {fit.byLevel.length === 0 ? (
-        <ChartEmpty>{reportsWording.text("diversitySection.noExecutiveWithLocalNational")}</ChartEmpty>
+        <ChartEmpty>No executive with local-national status confirmed has a seniority level yet.</ChartEmpty>
       ) : (
         <>
           <div className="mb-3 mt-5 text-xs text-u-text3">
             {reportsWording.text("diversitySection.whereTheySitByLevel", {
-              requirement: requirement,
+              requirement,
             })}
           </div>
           <NationalityDots feasibility={fit} />

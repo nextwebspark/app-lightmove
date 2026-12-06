@@ -330,7 +330,7 @@ function CompanyCoverageGrid({
         <div className="mt-2 text-[11px] text-u-text3">
           {reportsWording.text("researcherPerformanceCard.theMostMappedOfCovered", {
             companiesCount: companies.length,
-            total: total,
+            total,
           })}
         </div>
       )}

@@ -8,9 +8,7 @@ import { assistantWording } from "../wording";
 
 function kindTagOf(kind: AssistantStarter["kind"], vocabulary: WorkspaceVocabulary): string {
   if (kind === "SECTOR") return vocabulary.sectorStarterTag;
-  return kind === "ADJACENT"
-    ? assistantWording.text("assistantStarters.adjacentTransferableTalent")
-    : assistantWording.text("assistantStarters.similarSize");
+  return kind === "ADJACENT" ? "Adjacent · transferable talent" : "Similar size";
 }
 
 const FALLBACK: AssistantStarter[] = [{ kind: "SECTOR", prompt: "Top 10 Retail companies" }];

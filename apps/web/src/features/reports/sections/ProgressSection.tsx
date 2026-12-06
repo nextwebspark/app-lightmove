@@ -50,7 +50,7 @@ export function ProgressSection({
 
   return (
     <ReportSection
-      question={reportsWording.text("progressSection.areWeGoingToHit")}
+      question={"Are we going to hit the deadline?"}
       lede={
         <>
           Coverage against the scoped universe, weekly research momentum, and a completion date{" "}
@@ -98,10 +98,7 @@ export function ProgressSection({
         note={
           firstWeek ? (
             complete ? (
-              <>
-                Every company of the scoped universe already has an executive mapped, inside the kickoff week — there is
-                nothing to project.
-              </>
+              <>{reportsWording.text("progressSection.everyCompanyAlreadyHasAnExecutive")}</>
             ) : (
               <>
                 The line runs from kickoff to today. A pace needs two weeks to measure, so the completion date is{" "}

@@ -42,7 +42,7 @@ export const appShellWording = defineWording(
       text: "Move someone along the pipeline",
     },
     "positionQuickActions.weCouldntLoadThisPositions": {
-      kind: "description",
+      kind: "error",
       area: "Position quick actions",
       text: "We couldn't load this position's executives.",
     },

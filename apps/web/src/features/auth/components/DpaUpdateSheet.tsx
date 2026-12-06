@@ -5,7 +5,6 @@ import { messageFor } from "../../../lib/errorCodes";
 import type { DpaUpdate } from "../api/types";
 import { useAuth } from "../AuthProvider";
 import { OUTSIDE_THE_APP } from "./TermsUpdateSheet";
-import { signInWording } from "../wording";
 
 /**
  * Login.dc.html `screen=updated-dpa` (#1332, B18): a workspace that has not accepted the current Data Processing
@@ -75,17 +74,13 @@ function DpaUpdateDialog({ update, firm }: { update: DpaUpdate; firm: string }) 
           >
             Sign out
           </button>
-          <p className="font-mono text-meta text-u-text3">
-            {signInWording.text("dpaUpdateSheet.onlyAdminsAreAskedYour")}
-          </p>
+          <p className="font-mono text-meta text-u-text3">Only admins are asked. Your colleagues keep working as usual.</p>
         </div>
       }
     >
       <FormError message={formError} />
       <p className="text-body text-u-text2">
-        {signInWording.text("dpaUpdateSheet.asAnAdminAcceptIt", {
-          firm: firm,
-        })}
+        As an admin, accept it for {firm} to keep using this workspace.
       </p>
       <a
         href={update.url}
@@ -100,7 +95,9 @@ function DpaUpdateDialog({ update, firm }: { update: DpaUpdate; firm: string }) 
         checked={ticked}
         onChange={setTicked}
         className="mb-0"
-      >{signInWording.text("dpaUpdateSheet.iAcceptTheDataProcessing")}</ConsentCheckbox>
+      >
+        I accept the Data Processing Agreement on behalf of this organization.
+      </ConsentCheckbox>
     </Modal>
   );
 }

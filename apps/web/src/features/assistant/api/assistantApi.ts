@@ -10,7 +10,6 @@ import type {
   ConfirmedChange,
   LiveStep,
 } from "./types";
-import { assistantWording } from "../wording";
 
 export const ASSISTANT_THREAD_KEY = (threadId: string) => ["assistant", "thread", threadId] as const;
 export const ASSISTANT_THREADS_KEY = (projectId: string) => ["assistant", "threads", projectId] as const;
@@ -33,12 +32,7 @@ export class AnswerStillComing extends ApiRequestError {
   readonly threadId: string | null;
 
   constructor(threadId: string | null) {
-    super({
-      code: "ASSISTANT_STILL_ANSWERING",
-      detail: assistantWording.text("assistantApi.theAnswerIsStillBeing"),
-      status: 202,
-      correlationId: "none",
-    });
+    super({ code: "ASSISTANT_STILL_ANSWERING", detail: "The answer is still being written", status: 202, correlationId: "none" });
     this.threadId = threadId;
   }
 }
@@ -78,7 +72,7 @@ export async function ask(
   }
   throw new ApiRequestError({
     code: received.failedCode,
-    detail: assistantWording.text("assistantApi.theAssistantCouldNotAnswer"),
+    detail: "The assistant could not answer",
     status: 503,
     correlationId: "none",
   });

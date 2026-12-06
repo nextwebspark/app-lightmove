@@ -188,14 +188,12 @@ function StaffHome({ projects, header }: { projects: Project[]; header: HeaderFn
       ? null
       : lines.length === 0
         ? homeWording.text("homePage.nothingNeedsYourAttention")
-        : homeWording.text("homePage.attention", { plural: plural(lines.length, "action needs", "actions need") }),
+        : `${plural(lines.length, "action needs", "actions need")} attention`,
     todayPending || todayRefused
       ? null
       : events.length === 0
         ? homeWording.text("homePage.nothingOnTodaysCalendar")
-        : homeWording.text("homePage.today", {
-          plural: plural(events.length, "event", "events"),
-        }),
+        : `${plural(events.length, "event", "events")} today`,
     active.length === 0 ? "No positions yet" : plural(active.length, "active position", "active positions"),
   ]
     .filter(Boolean)
@@ -244,23 +242,30 @@ function ClientHome({ projects, header }: { projects: Project[]; header: HeaderF
   const vocabulary = useWorkspaceVocabulary();
   const { user } = useAuth();
   const live = projects.filter((project) => !project.archivedAt);
-  const sharer = vocabulary.positionSharer ?? user?.workspace?.name ?? "your search firm";
+  const sharer = vocabulary.positionSharer ?? user?.workspace?.name;
   const steps = STAGE_ORDER.filter((stage) => stage !== "LOCKED" && stage !== "CLOSED");
 
   return (
     <>
-      {header(live.length === 1 ? homeWording.text("homePage.positionSharedWithYouBy", {
-        sharer,
-      }) : homeWording.text("homePage.positionsSharedWithYouBy", {
-        liveCount: live.length,
-        sharer,
-      }))}
+      {header(
+        live.length === 1
+          ? sharer != null
+            ? homeWording.text("homePage.positionSharedWithYouBy", { sharer })
+            : homeWording.text("homePage.positionSharedWithYouByYourSearchFirm")
+          : sharer != null
+            ? homeWording.text("homePage.positionsSharedWithYouBy", { liveCount: live.length, sharer })
+            : homeWording.text("homePage.positionsSharedWithYouByYourSearchFirm", { liveCount: live.length }),
+      )}
       <StartPageNotice />
       {live.length === 0 ? (
         <EmptyState
           icon={<Icon d={ICONS.briefcase} size={24} />}
           title={homeWording.text("homePage.noPositionsSharedWithYou")}
-          body={homeWording.text("homePage.whenSharesAPositionWith", { sharer })}
+          body={
+            sharer != null
+              ? homeWording.text("homePage.whenSharesAPositionWith", { sharer })
+              : homeWording.text("homePage.whenSharesAPositionWithYourSearchFirm")
+          }
         />
       ) : (
         <section aria-label="Your positions" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

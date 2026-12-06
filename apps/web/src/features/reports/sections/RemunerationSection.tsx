@@ -56,7 +56,7 @@ export function RemunerationSection({ project, remuneration }: { project: Projec
 
   return (
     <ReportSection
-      question={reportsWording.text("remunerationSection.areWeUnderpayingAgainstReal")}
+      question={"Are we underpaying — against real evidence, not an estimate?"}
       findingLabel="At these settings"
       finding={
         stats.band === null ? (

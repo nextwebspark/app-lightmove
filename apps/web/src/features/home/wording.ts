@@ -32,12 +32,12 @@ export const homeWording = defineWording(
       text: "Your mailbox needs reconnecting, so new replies may be missing.",
     },
     "needsAttention.reloadThePageYourTasks": {
-      kind: "description",
+      kind: "error",
       area: "Needs attention",
       text: "Reload the page. Your tasks and outreach are still on each position.",
     },
     "needsAttention.repliesAndTasksOnThe": {
-      kind: "description",
+      kind: "empty-state",
       area: "Needs attention",
       text: "Replies and tasks on the positions you lead land here.",
     },
@@ -57,7 +57,7 @@ export const homeWording = defineWording(
       text: "Replies, follow-ups and tasks land here as they come in.",
     },
     "needsAttention.onceYoureOnAPosition": {
-      kind: "description",
+      kind: "empty-state",
       area: "Needs attention",
       text: "Once you're on a position, replies from executives, follow-ups and your tasks gather here, most urgent first.",
     },
@@ -82,7 +82,7 @@ export const homeWording = defineWording(
       text: "Reload the page. The calls you set for today are still on My tasks.",
     },
     "todayPanel.connectYourMailboxAndTodays": {
-      kind: "description",
+      kind: "empty-state",
       area: "Today panel",
       text: "Connect your mailbox and today's meetings with executives show here, with a link to read up before each one.",
     },
@@ -112,10 +112,15 @@ export const homeWording = defineWording(
       text: "That's everything for today.",
     },
     "todayPanel.beforeYourNextCall": { kind: "description", area: "Today panel", text: "Before your next call" },
-    "todayPanel.reviewSProfileAndNotes": {
+    "todayPanel.reviewTheirProfileAndNotes": {
       kind: "description",
       area: "Today panel",
       text: "Review {firstName}'s profile and notes.",
+    },
+    "todayPanel.reviewThemProfileAndNotes": {
+      kind: "description",
+      area: "Today panel",
+      text: "Review them's profile and notes.",
     },
     "homePage.youMayNoLongerHave": {
       kind: "empty-state",
@@ -127,18 +132,26 @@ export const homeWording = defineWording(
       area: "Home page",
       text: "Nothing needs your attention",
     },
-    "homePage.attention": { kind: "description", area: "Home page", text: "{plural} attention" },
     "homePage.nothingOnTodaysCalendar": { kind: "description", area: "Home page", text: "Nothing on today's calendar" },
-    "homePage.today": { kind: "description", area: "Home page", text: "{plural} today" },
     "homePage.positionSharedWithYouBy": {
       kind: "description",
       area: "Home page",
       text: "1 position shared with you by {sharer}",
     },
+    "homePage.positionSharedWithYouByYourSearchFirm": {
+      kind: "description",
+      area: "Home page",
+      text: "1 position shared with you by your search firm",
+    },
     "homePage.positionsSharedWithYouBy": {
       kind: "description",
       area: "Home page",
       text: "{liveCount} positions shared with you by {sharer}",
+    },
+    "homePage.positionsSharedWithYouByYourSearchFirm": {
+      kind: "description",
+      area: "Home page",
+      text: "{liveCount} positions shared with you by your search firm",
     },
     "homePage.noPositionsSharedWithYou": {
       kind: "empty-state",
@@ -149,6 +162,11 @@ export const homeWording = defineWording(
       kind: "empty-state",
       area: "Home page",
       text: "When {sharer} shares a position with you, it'll appear here.",
+    },
+    "homePage.whenSharesAPositionWithYourSearchFirm": {
+      kind: "empty-state",
+      area: "Home page",
+      text: "When your search firm shares a position with you, it'll appear here.",
     },
     "homePage.dropInTheBriefAnd": {
       kind: "description",
@@ -181,7 +199,7 @@ export const homeWording = defineWording(
       text: "Once a position is open, this page fills with replies and what needs you each day.",
     },
     "needsAttention.couldntLoadWhatNeedsYouTitle": {
-      kind: "empty-state",
+      kind: "error",
       area: "Needs attention",
       text: "Couldn't load what needs you",
     },
@@ -205,9 +223,9 @@ export const homeWording = defineWording(
       area: "Positions table",
       text: "You're not on any position yet",
     },
-    "todayPanel.couldntLoadTodayTitle": { kind: "empty-state", area: "Today panel", text: "Couldn't load today" },
+    "todayPanel.couldntLoadTodayTitle": { kind: "error", area: "Today panel", text: "Couldn't load today" },
     "todayPanel.noCalendarConnectedTitle": { kind: "empty-state", area: "Today panel", text: "No calendar connected" },
     "todayPanel.aClearDayTitle": { kind: "empty-state", area: "Today panel", text: "A clear day" },
-    "homePage.couldntLoadHomeTitle": { kind: "empty-state", area: "Home page", text: "Couldn't load Home" },
+    "homePage.couldntLoadHomeTitle": { kind: "error", area: "Home page", text: "Couldn't load Home" },
   },
 );

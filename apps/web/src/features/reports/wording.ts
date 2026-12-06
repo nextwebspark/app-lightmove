@@ -15,11 +15,6 @@ export const reportsWording = defineWording(
       area: "Market slice drawer",
       text: "{sector} · {level} is in scope but has not produced an executive. Worth a targeted pass on {sector2} companies at this level before assuming the market is genuinely empty here.",
     },
-    "marketSliceDrawer.noEmployerOnFile": {
-      kind: "description",
-      area: "Market slice drawer",
-      text: "No employer on file",
-    },
     "rankingTable.tickOneMoreToCompare": {
       kind: "description",
       area: "Ranking table",
@@ -56,7 +51,7 @@ export const reportsWording = defineWording(
       text: "The brief scores one group of competencies, so the split moves nothing.",
     },
     "researcherPerformanceCard.researcherPerformanceCouldNotBe": {
-      kind: "description",
+      kind: "error",
       area: "Researcher performance card",
       text: "Researcher performance could not be loaded. Reload the page to try again.",
     },
@@ -136,11 +131,6 @@ export const reportsWording = defineWording(
       area: "Reports page",
       text: "You may no longer have access to this mandate, or the request failed. Reload the page, and ask the project lead if it keeps happening.",
     },
-    "diversitySection.whatDoesTheMappedTalent": {
-      kind: "description",
-      area: "Diversity section",
-      text: "What does the mapped talent pool actually look like?",
-    },
     "diversitySection.recordedHeldBackSoNo": {
       kind: "description",
       area: "Diversity section",
@@ -151,18 +141,13 @@ export const reportsWording = defineWording(
       area: "Diversity section",
       text: "no gender recorded yet",
     },
-    "diversitySection.ofWithLocalNationalStatus": {
-      kind: "description",
-      area: "Diversity section",
-      text: "{gcc} of {base} with local-national status confirmed · {unconfirmed} not confirmed — not counted{heldBackNote}",
-    },
     "diversitySection.tooFewExecutivesHaveLocal": {
-      kind: "description",
+      kind: "empty-state",
       area: "Diversity section",
       text: "Too few executives have local-national status confirmed to show without singling someone out.",
     },
     "diversitySection.nobodyOnThisMandateHas": {
-      kind: "description",
+      kind: "empty-state",
       area: "Diversity section",
       text: "Nobody on this mandate has local-national status confirmed.",
     },
@@ -172,12 +157,12 @@ export const reportsWording = defineWording(
       text: "no nationality recorded on this mandate yet",
     },
     "diversitySection.tooFewNationalitiesAreRecorded": {
-      kind: "description",
+      kind: "empty-state",
       area: "Diversity section",
       text: "Too few nationalities are recorded to show without singling someone out.",
     },
     "diversitySection.nobodyOnThisMandateHasA": {
-      kind: "description",
+      kind: "empty-state",
       area: "Diversity section",
       text: "Nobody on this mandate has a nationality recorded.",
     },
@@ -192,44 +177,19 @@ export const reportsWording = defineWording(
       text: "{femalePct}% female of {recorded} recorded · aggregate only, no individual identifiable",
     },
     "diversitySection.nobodyOnThisMandateHasAGender": {
-      kind: "description",
+      kind: "empty-state",
       area: "Diversity section",
       text: "Nobody on this mandate has a gender recorded.",
     },
     "diversitySection.tooFewGendersAreRecorded": {
-      kind: "description",
-      area: "Diversity section",
-      text: "Too few genders are recorded at any level to show without singling someone out.",
-    },
-    "diversitySection.everyoneWithLocalNationalStatus": {
-      kind: "description",
-      area: "Diversity section",
-      text: "everyone with local-national status confirmed",
-    },
-    "diversitySection.executivesWithItConfirmed": {
-      kind: "description",
-      area: "Diversity section",
-      text: "{level} executives with it confirmed",
-    },
-    "diversitySection.noExecutiveWithLocalNational": {
       kind: "empty-state",
       area: "Diversity section",
-      text: "No executive with local-national status confirmed has a seniority level yet.",
+      text: "Too few genders are recorded at any level to show without singling someone out.",
     },
     "diversitySection.whereTheySitByLevel": {
       kind: "description",
       area: "Diversity section",
       text: "{requirement} — where they sit by level · one square per executive",
-    },
-    "marketSection.whereDoesTheUniverseActually": {
-      kind: "description",
-      area: "Market section",
-      text: "Where does the universe actually sit?",
-    },
-    "marketSection.nobodyIsMappedAtBoard": {
-      kind: "description",
-      area: "Market section",
-      text: "Nobody is mapped at Board level",
     },
     "marketSection.noExecutiveHasBothA": {
       kind: "empty-state",
@@ -260,11 +220,6 @@ export const reportsWording = defineWording(
       kind: "description",
       area: "Market section",
       text: "Nobody has a country on file yet.",
-    },
-    "progressSection.areWeGoingToHit": {
-      kind: "description",
-      area: "Progress section",
-      text: "Are we going to hit the deadline?",
     },
     "progressSection.ofTheScopedUniverse": {
       kind: "description",
@@ -331,11 +286,6 @@ export const reportsWording = defineWording(
       area: "Ranking section",
       text: "Someone saved this scenario after you opened it.",
     },
-    "remunerationSection.areWeUnderpayingAgainstReal": {
-      kind: "description",
-      area: "Remuneration section",
-      text: "Are we underpaying — against real evidence, not an estimate?",
-    },
     "remunerationSection.ofDisclosedPackages": {
       kind: "description",
       area: "Remuneration section",
@@ -367,7 +317,7 @@ export const reportsWording = defineWording(
       text: "Nobody in this slice{scope} has said no yet — too few data points to read into.",
     },
     "remunerationSection.noDisclosedPackagesInThis": {
-      kind: "description",
+      kind: "empty-state",
       area: "Remuneration section",
       text: "No disclosed packages in this slice.",
     },
@@ -375,6 +325,21 @@ export const reportsWording = defineWording(
       kind: "description",
       area: "Remuneration section",
       text: "Too few disclosures per local-national group to compare reliably — shown for completeness, not as a finding.",
+    },
+    "diversitySection.tooFewExecutivesHaveLocalNational": {
+      kind: "empty-state",
+      area: "Diversity section",
+      text: "Too few executives have local-national status confirmed to report a localisation figure yet.",
+    },
+    "diversitySection.nobodysLocalNationalStatusIsConfirmed": {
+      kind: "empty-state",
+      area: "Diversity section",
+      text: "Nobody's local-national status is confirmed yet, so there is no localisation figure to report.",
+    },
+    "progressSection.everyCompanyAlreadyHasAnExecutive": {
+      kind: "description",
+      area: "Progress section",
+      text: "Every company of the scoped universe already has an executive mapped, inside the kickoff week — there is nothing to project.",
     },
   },
 );

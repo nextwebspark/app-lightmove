@@ -97,7 +97,7 @@ export function SignupPage() {
     <AuthShell
       wide
       title="Create your account"
-      subtitle="Step 1 of 3 · your details"
+      subtitle={signInWording.text("signupPage.stepOfYourDetails")}
       above={<Stepper steps={SIGNUP_STEPS} current={1} />}
       accountPrompt={
         <>

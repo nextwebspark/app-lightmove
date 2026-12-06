@@ -55,13 +55,13 @@ export function MarketSection({
 
   return (
     <ReportSection
-      question={reportsWording.text("marketSection.whereDoesTheUniverseActually")}
+      question={"Where does the universe actually sit?"}
       lede={
         stats.deepest ? (
           <>
             <b>{stats.deepest.sector} leads</b> the universe, deepest at {stats.deepest.level}.{" "}
             {stats.boardTotal === 0 ? (
-              <b>{reportsWording.text("marketSection.nobodyIsMappedAtBoard")}</b>
+              <b>Nobody is mapped at Board level</b>
             ) : (
               <>
                 Board-level coverage is <b>{stats.boardTotal} executives</b>

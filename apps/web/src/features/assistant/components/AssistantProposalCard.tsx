@@ -166,10 +166,7 @@ export function AssistantProposalCard({
 export function outcomeLine(outcome: ProposalOutcome): string {
   const stage = TRIAGE_STAGES.find((one) => one.status === (outcome.status ?? "inUniverse"));
   const filed = `${outcome.added} ${outcome.added === 1 ? "company" : "companies"} filed to ${stage?.label ?? "In universe"}`;
-  return outcome.skipped > 0 ? assistantWording.text("assistantProposalCard.alreadyInThisMandate", {
-    filed,
-    skipped: outcome.skipped,
-  }) : filed;
+  return outcome.skipped > 0 ? `${filed}, ${outcome.skipped} already in this mandate` : filed;
 }
 
 /** "6 suggested · 2 already in this position · 3 from LinkedIn", per the mockup's line under the title. */
@@ -178,7 +175,7 @@ export function compositionLine(companies: ProposedCompany[]): string {
   const researched = companies.filter((company) => !company.apolloAccountId).length;
   return [
     `${companies.length} suggested`,
-    held > 0 ? assistantWording.text("assistantProposalCard.alreadyInThisPosition", { held }) : null,
+    held > 0 ? `${held} already in this position` : null,
     researched > 0 ? `${researched} from LinkedIn` : null,
   ]
     .filter(Boolean)

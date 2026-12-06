@@ -261,7 +261,7 @@ export function AssistantPanel({ contextLabel, projectId }: { contextLabel: stri
       {historyOpen && (
         <div className="flex-none border-b border-u-border-strong bg-u-raised px-2 py-2">
           <p className="px-1.5 pb-1 font-mono text-[10.5px] uppercase tracking-[0.04em] text-u-text3">
-            {assistantWording.text("assistantPanel.chatsInThisProject")}
+            Chats in this project
           </p>
           {history.isLoading && <LinesSkeleton className="px-1.5 py-1" lines={2} />}
           {history.isError && (

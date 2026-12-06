@@ -21,7 +21,6 @@ import {
   type PrivacyChoice,
   UNCAVA_NOTICE_LABEL,
 } from "../lib/privacyPageCopy";
-import { privacyWording } from "../wording";
 
 type Stage =
   | { step: "consent" }
@@ -91,7 +90,7 @@ export default function PrivacyLinkPage() {
         </div>
         {(firm || uncavaNoticeUrl) && (
           <p className="mx-1 mt-4 font-mono text-meta text-u-text3">
-            {firm && privacyWording.text("privacyLinkPage.isResponsibleForYourData", { firm })}
+            {firm && `${firm} is responsible for your data. This page is provided by Uncava, the software they use.`}
             {uncavaNoticeUrl && (
               <>
                 {firm && " "}
@@ -135,11 +134,7 @@ function Notice({ token, page }: { token: string; page: PrivacyPage }) {
     onError: (failure) =>
       setError(
         codeOf(failure) === "PRIVACY_LINK_EXPIRED"
-          ? (page.privacyContactEmail != null
-            ? privacyWording.text("privacyLinkPage.thisLinkHasExpiredWrite", {
-              privacyContactEmail: page.privacyContactEmail,
-            })
-            : privacyWording.text("privacyLinkPage.thisLinkHasExpiredWriteToUs"))
+          ? `This link has expired. Write to ${page.privacyContactEmail ?? "us"} instead.`
           : messageFor(failure),
       ),
   });
@@ -194,9 +189,8 @@ function Notice({ token, page }: { token: string; page: PrivacyPage }) {
     <>
       <h1 className="m-0 text-title font-semibold">What we hold about you, and your choices</h1>
       <p className="mt-2 text-body text-u-text2">
-        {privacyWording.text("privacyLinkPage.holdsSomeOfYourProfessional", {
-          firm: firm,
-        })}
+        {firm} holds some of your professional details so we can consider you for senior roles our clients ask us to
+        fill. This page says what we hold, where it came from, and what you can do about it.
       </p>
 
       <h2 className="type-label mt-5 text-u-text3">What we hold</h2>
@@ -295,7 +289,10 @@ function Unavailable() {
   return (
     <div role="alert">
       <h1 className="m-0 text-title font-semibold">This link isn&apos;t valid</h1>
-      <p className="mt-2 text-body text-u-text2">{privacyWording.text("privacyLinkPage.checkThatYouCopiedThe")}</p>
+      <p className="mt-2 text-body text-u-text2">
+        Check that you copied the whole link from the email. If it still doesn&apos;t open, reply to the email it came
+        in.
+      </p>
     </div>
   );
 }

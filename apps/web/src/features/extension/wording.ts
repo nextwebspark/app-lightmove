@@ -16,12 +16,12 @@ export const extensionWording = defineWording(
       text: "Handing the session to the extension.",
     },
     "extensionConnectPage.tooManyAttemptsToConnect": {
-      kind: "description",
+      kind: "error",
       area: "Extension connect page",
       text: "Too many attempts to connect the extension. Try again in an hour.",
     },
     "extensionConnectPage.theWorkspaceCouldNotCreate": {
-      kind: "description",
+      kind: "error",
       area: "Extension connect page",
       text: "The workspace could not create a session for the extension.",
     },
