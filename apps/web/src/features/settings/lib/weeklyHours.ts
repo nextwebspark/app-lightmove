@@ -33,8 +33,8 @@ export function presetOf(draft: WeekDraft, days: readonly Weekday[]): WeekDraft 
 /** Why the week cannot be saved, or null: what the server refuses, said before the round trip. */
 export function weekProblemOf(draft: WeekDraft): string | null {
   const open = WEEKDAYS.map(({ day }) => draft[day]).filter((hours) => hours !== null);
-  if (open.length === 0) return settingsWording.text("chooseAtLeastOneWorking");
-  if (open.some((hours) => hours.start >= hours.end)) return settingsWording.text("aWorkingDayHasTo");
+  if (open.length === 0) return settingsWording.text("weeklyHours.chooseAtLeastOneWorking");
+  if (open.some((hours) => hours.start >= hours.end)) return settingsWording.text("weeklyHours.aWorkingDayHasTo");
   return null;
 }
 

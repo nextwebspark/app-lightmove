@@ -45,7 +45,7 @@ export function SuppressionListCard() {
     onSuccess: () => {
       setRemoving(null);
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.SUPPRESSIONS_KEY });
-      toast(settingsWording.text("removedFromTheSuppressionListToast"));
+      toast(settingsWording.text("suppressionListCard.removedFromTheSuppressionListToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -55,7 +55,9 @@ export function SuppressionListCard() {
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="text-body font-semibold text-u-text">Suppression list</div>
-          <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">{settingsWording.text("peopleWhoMustNeverBe")}</p>
+          <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">
+            {settingsWording.text("suppressionListCard.peopleWhoMustNeverBe")}
+          </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
           <Icon d={ICONS.plus} size={14} />
@@ -64,7 +66,7 @@ export function SuppressionListCard() {
       </div>
       <div className="mt-3 flex gap-2.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-2.5 font-mono text-meta text-u-text2">
         <Icon d={ICONS.lock} size={15} className="mt-px flex-none text-u-text3" />
-        <span>{settingsWording.text("eachEntryIsKeptAs")}</span>
+        <span>{settingsWording.text("suppressionListCard.eachEntryIsKeptAs")}</span>
       </div>
 
       {list.isError ? (
@@ -74,7 +76,9 @@ export function SuppressionListCard() {
           <LinesSkeleton />
         </div>
       ) : list.data.length === 0 ? (
-        <p className="mt-3.5 pb-1 pt-4 text-center font-mono text-meta text-u-text3">{settingsWording.text("nobodyIsOnTheList")}</p>
+        <p className="mt-3.5 pb-1 pt-4 text-center font-mono text-meta text-u-text3">
+          {settingsWording.text("suppressionListCard.nobodyIsOnTheList")}
+        </p>
       ) : (
         <div role="table" aria-label="Suppression list" className="mt-3.5">
           <div
@@ -134,7 +138,9 @@ export function SuppressionListCard() {
           ))}
         </div>
       )}
-      <p className="mt-3 font-mono text-meta text-u-text3">{settingsWording.text("everyEntryAddedOrRemoved")}</p>
+      <p className="mt-3 font-mono text-meta text-u-text3">
+        {settingsWording.text("suppressionListCard.everyEntryAddedOrRemoved")}
+      </p>
 
       {adding && <AddSuppressionModal onClose={() => setAdding(false)} />}
       <ConfirmDialog
@@ -146,7 +152,9 @@ export function SuppressionListCard() {
         onClose={() => setRemoving(null)}
       >
         <p>{removing ? suppressionRemoveBody(removing.reason) : ""}</p>
-        <p className="font-mono text-meta text-u-text3">{settingsWording.text("theAuditLogRecordsThat2")}</p>
+        <p className="font-mono text-meta text-u-text3">
+          {settingsWording.text("suppressionListCard.theAuditLogRecordsThat")}
+        </p>
       </ConfirmDialog>
     </section>
   );
@@ -171,7 +179,7 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
       }),
     onSuccess: (added) => {
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.SUPPRESSIONS_KEY });
-      toast(added.length === 2 ? settingsWording.text("addedTheProfileAndTheToast") : settingsWording.text("addedToTheSuppressionListToast"));
+      toast(added.length === 2 ? settingsWording.text("suppressionListCard.addedTheProfileAndTheToast") : settingsWording.text("suppressionListCard.addedToTheSuppressionListToast"));
       onClose();
     },
     onError: (error) => {
@@ -194,7 +202,7 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       dismissible={!add.isPending}
       title="Add to suppression list"
-      subtitle={settingsWording.text("nobodyInYourWorkspaceCan")}
+      subtitle={settingsWording.text("suppressionListCard.nobodyInYourWorkspaceCan")}
       footer={
         <>
           <Button variant="secondary" disabled={add.isPending} onClick={onClose}>
@@ -218,7 +226,7 @@ function AddSuppressionModal({ onClose }: { onClose: () => void }) {
           }}
         />
       </Field>
-      <Field label="Email" hint={settingsWording.text("giveOneOrBothThey")}>
+      <Field label="Email" hint={settingsWording.text("suppressionListCard.giveOneOrBothThey")}>
         <Input
           type="email"
           value={email}

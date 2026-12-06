@@ -29,9 +29,11 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
   return (
     <section aria-label="Candidate retention" className="rounded-u-card border border-u-border bg-u-raised p-5">
       <div className="text-body font-semibold text-u-text">Candidate retention</div>
-      <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("howLongACandidateStays")}</p>
+      <p className="mt-0.5 font-mono text-meta text-u-text3">
+        {settingsWording.text("candidateRetentionCard.howLongACandidateStays")}
+      </p>
       <label className="mt-3.5 flex flex-wrap items-center gap-2.5 text-note text-u-text2">
-        <span>{settingsWording.text("keepCandidatesUntouchedFor")}</span>
+        <span>{settingsWording.text("candidateRetentionCard.keepCandidatesUntouchedFor")}</span>
         <Select
           aria-label="Retention period"
           density="compact"
@@ -46,7 +48,7 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
           ))}
           <option value={NEVER}>{periodLabel(null)}</option>
         </Select>
-        <span>{settingsWording.text("afterTheirLastActivityOnce")}</span>
+        <span>{settingsWording.text("candidateRetentionCard.afterTheirLastActivityOnce")}</span>
       </label>
       {saved.consentClocks && (
         <div
@@ -54,7 +56,9 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
           aria-label="Consent clocks"
           className="mt-3.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-1.5"
         >
-          <p className="py-1.5 text-note font-medium text-u-text2">{settingsWording.text("inConsentModeEachCandidate")}</p>
+          <p className="py-1.5 text-note font-medium text-u-text2">
+            {settingsWording.text("candidateRetentionCard.inConsentModeEachCandidate")}
+          </p>
           <ul className="divide-y divide-u-border">
             {STANDING_CLOCKS.map((clock) => (
               <li key={clock.tone} className="flex flex-wrap items-center gap-3 py-2">
@@ -71,7 +75,9 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
               </li>
             ))}
           </ul>
-          <p className="py-1.5 font-mono text-meta text-u-text3">{settingsWording.text("theLongestClockWinsThe")}</p>
+          <p className="py-1.5 font-mono text-meta text-u-text3">
+            {settingsWording.text("candidateRetentionCard.theLongestClockWinsThe")}
+          </p>
         </div>
       )}
       {saved.neverContactedMonths !== null && (

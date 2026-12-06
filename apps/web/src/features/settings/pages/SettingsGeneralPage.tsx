@@ -68,7 +68,7 @@ export function SettingsGeneralPage() {
       void queryClient.invalidateQueries({ queryKey: workspaceApi.WORKSPACE_KEY });
       // The name, logo mark and company logo also live in the auth summary the topbar reads.
       await reload();
-      toast(settingsWording.text("workspaceSettingsSavedToast"));
+      toast(settingsWording.text("settingsGeneralPage.workspaceSettingsSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -77,7 +77,7 @@ export function SettingsGeneralPage() {
 
   return (
     <>
-      <PageHeader title="General" subtitle={settingsWording.text("workspaceIdentityAndDefaults")} />
+      <PageHeader title="General" subtitle={settingsWording.text("settingsGeneralPage.workspaceIdentityAndDefaults")} />
 
       <div className="rounded-[10px] border border-u-border bg-u-raised p-5">
         <div className="mb-5 flex items-center gap-3.5">
@@ -110,7 +110,9 @@ export function SettingsGeneralPage() {
         <div className={pick ? undefined : "mb-4"}>
           <CompanyPicker label="Organization" pick={pick} onPick={setPick} asksCustomDetails={false} />
           {pickedAnotherCompany && (
-            <p className="mt-1.5 font-mono text-[11.5px] text-u-text3">{settingsWording.text("savingFillsThePersonasSectors")}</p>
+            <p className="mt-1.5 font-mono text-[11.5px] text-u-text3">
+              {settingsWording.text("settingsGeneralPage.savingFillsThePersonasSectors")}
+            </p>
           )}
         </div>
 
@@ -131,7 +133,7 @@ export function SettingsGeneralPage() {
           </Field>
           <Field
             label="Default currency"
-            hint={settingsWording.text("newPositionsExecutivesAndTemplates")}
+            hint={settingsWording.text("settingsGeneralPage.newPositionsExecutivesAndTemplates")}
           >
             <CurrencySelect aria-label="Default currency" value={currency} onChange={setCurrency} className="bg-u-surface" />
           </Field>
@@ -226,19 +228,19 @@ function DeleteWorkspaceModal({
       <div className="mb-3.5 flex flex-col gap-2 text-body text-u-text2">
         <div className="flex gap-2.5">
           <span className="w-8 flex-none font-mono text-meta font-semibold leading-[19.5px] text-u-offlimits">Now</span>
-          <span>{settingsWording.text("everyMemberLosesAccessPending")}</span>
+          <span>{settingsWording.text("settingsGeneralPage.everyMemberLosesAccessPending")}</span>
         </div>
         <div className="flex gap-2.5">
           <span className="w-8 flex-none font-mono text-meta font-semibold leading-[19.5px] text-u-offlimits">
             {graceDays}d
           </span>
-          <span>{settingsWording.text("everythingIsPermanentlyDeletedPositions")}</span>
+          <span>{settingsWording.text("settingsGeneralPage.everythingIsPermanentlyDeletedPositions")}</span>
         </div>
       </div>
       <div className="mb-4 flex items-start gap-2.5 rounded-u-chip border border-u-accent bg-u-accent-tint px-3 py-2.5 text-note text-u-text2">
         <Icon d={ICONS.download} size={16} className="mt-px flex-none text-u-accent" />
         <span className="flex-1">
-          <b className="font-semibold text-u-text">{settingsWording.text("exportFirst")}</b> Once members lose access nobody can download
+          <b className="font-semibold text-u-text">Export first.</b> Once members lose access nobody can download
           anything. Take a full copy from Data &amp; retention before you delete.
         </span>
         <Link to={DATA_PAGE} className="flex-none whitespace-nowrap font-medium text-u-accent hover:underline">

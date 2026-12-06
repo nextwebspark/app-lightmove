@@ -32,7 +32,7 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
     onSuccess: (started) => {
       queryClient.setQueryData(dataRetentionApi.WORKSPACE_EXPORT_KEY, started);
       void queryClient.invalidateQueries({ queryKey: dataRetentionApi.WORKSPACE_EXPORT_KEY });
-      toast(settingsWording.text("exportStartedWellEmailYouToast"));
+      toast(settingsWording.text("workspaceExportCard.exportStartedWellEmailYouToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -57,7 +57,11 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="text-body font-semibold text-u-text">Export workspace data</div>
-          <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">{settingsWording.text("aZipOfEverythingIn", { workspaceName: workspaceName ?? "" })}</p>
+          <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">
+            {settingsWording.text("workspaceExportCard.aZipOfEverythingIn", {
+              workspaceName: workspaceName ?? "",
+            })}
+          </p>
         </div>
         {current?.status !== "READY" && (
           <Button size="sm" loading={isBuilding} disabled={isBuilding || latest.isPending} onClick={() => start.mutate()}>
@@ -114,12 +118,22 @@ export function WorkspaceExportCard({ workspaceName }: { workspaceName: string }
           </Button>
         </div>
       ) : current?.status === "FAILED" ? (
-        <p className="mt-3.5 font-mono text-meta text-u-offlimits">{settingsWording.text("theExportStartedCouldNot", { value: dayOf(current.requestedAt) ?? "" })}</p>
+        <p className="mt-3.5 font-mono text-meta text-u-offlimits">
+          {settingsWording.text("workspaceExportCard.theExportStartedCouldNot", {
+            day: dayOf(current.requestedAt),
+          })}
+        </p>
       ) : current?.status === "EXPIRED" && current.expiresAt ? (
-        <p className="mt-3.5 font-mono text-meta text-u-text3">{settingsWording.text("theLastExportExpiredOn", { value: dayOf(current.expiresAt) ?? "" })}</p>
+        <p className="mt-3.5 font-mono text-meta text-u-text3">
+          {settingsWording.text("workspaceExportCard.theLastExportExpiredOn", {
+            day: dayOf(current.expiresAt),
+          })}
+        </p>
       ) : null}
 
-      <p className="mx-0.5 mt-3 font-mono text-meta text-u-text3">{settingsWording.text("startingAnExportAndEvery")}</p>
+      <p className="mx-0.5 mt-3 font-mono text-meta text-u-text3">
+        {settingsWording.text("workspaceExportCard.startingAnExportAndEvery")}
+      </p>
     </section>
   );
 }

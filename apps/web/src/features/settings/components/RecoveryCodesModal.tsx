@@ -13,7 +13,7 @@ export function RecoveryCodesModal({ codes, onDone }: { codes: string[]; onDone:
   const asText = codes.join("\n");
 
   const handleCopy = async () => {
-    toast((await copyText(asText)) ? settingsWording.text("recoveryCodesCopiedToast") : settingsWording.text("couldntCopySelectThemAndToast"));
+    toast((await copyText(asText)) ? settingsWording.text("recoveryCodesModal.recoveryCodesCopiedToast") : settingsWording.text("recoveryCodesModal.couldntCopySelectThemAndToast"));
   };
 
   const handleDownload = () =>
@@ -31,7 +31,7 @@ export function RecoveryCodesModal({ codes, onDone }: { codes: string[]; onDone:
       className="md:w-[480px]"
       footer={<Button onClick={onDone}>I've saved them</Button>}
     >
-      <p className="mb-4 text-body text-u-text2">{settingsWording.text("ifYouLoseYourPhone")}</p>
+      <p className="mb-4 text-body text-u-text2">{settingsWording.text("recoveryCodesModal.ifYouLoseYourPhone")}</p>
       <ul
         aria-label="Recovery codes"
         className="grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-u-control border border-u-border-strong bg-u-raised px-4 py-3 font-mono text-body font-medium text-u-text"
@@ -52,7 +52,7 @@ export function RecoveryCodesModal({ codes, onDone }: { codes: string[]; onDone:
       <div className="mt-3 flex gap-2.5 rounded-lg border border-u-signal bg-u-signal-tint px-3 py-2.5 text-note text-u-text2">
         <Icon d={ICONS.warning} size={16} className="mt-px flex-none text-u-signal" />
         <span>
-          <b className="text-u-text">{settingsWording.text("youWontSeeTheseCodes")}</b> Keep them somewhere safe, apart from your
+          <b className="text-u-text">You won't see these codes again.</b> Keep them somewhere safe, apart from your
           phone. Getting new codes stops these working.
         </span>
       </div>

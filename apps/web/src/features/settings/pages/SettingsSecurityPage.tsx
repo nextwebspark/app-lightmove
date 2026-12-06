@@ -60,7 +60,7 @@ export function SettingsSecurityPage() {
     mutationFn: (sessionId: string) => authApi.revokeSession(sessionId),
     onSuccess: async () => {
       await refreshSessions();
-      toast(settingsWording.text("sessionSignedOutToast"));
+      toast(settingsWording.text("settingsSecurityPage.sessionSignedOutToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -69,7 +69,9 @@ export function SettingsSecurityPage() {
     mutationFn: () => authApi.revokeOtherSessions(),
     onSuccess: async ({ revoked }) => {
       await refreshSessions();
-      toast(revoked === 1 ? settingsWording.text("t1OtherSessionSignedOutToast") : settingsWording.text("otherSessionsSignedOutToast", { revoked }));
+      toast(revoked === 1 ? settingsWording.text("settingsSecurityPage.otherSessionSignedOutToast") : settingsWording.text("settingsSecurityPage.otherSessionsSignedOutToast", {
+        revoked,
+      }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -84,7 +86,7 @@ export function SettingsSecurityPage() {
     });
     // The change revoked every other session, so the list on screen is now wrong.
     await refreshSessions();
-    toast(settingsWording.text("passwordUpdatedToast"));
+    toast(settingsWording.text("settingsSecurityPage.passwordUpdatedToast"));
   };
 
   const account = (
@@ -124,8 +126,8 @@ export function SettingsSecurityPage() {
         title="Security"
         subtitle={
           isAdmin
-            ? settingsWording.text("passwordTwoFactorAuthenticationSessions")
-            : settingsWording.text("passwordTwoFactorAuthenticationAnd")
+            ? settingsWording.text("settingsSecurityPage.passwordTwoFactorAuthenticationSessions")
+            : settingsWording.text("settingsSecurityPage.passwordTwoFactorAuthenticationAnd")
         }
       />
       {isAdmin ? (

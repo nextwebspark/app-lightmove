@@ -48,7 +48,7 @@ export function AuditLogPanel() {
   const exportCsv = useMutation({
     mutationFn: () => auditLogApi.saveAuditLogCsv(filters),
     onSuccess: () => {
-      toast(settingsWording.text("exportedAsACsvRecordedToast"));
+      toast(settingsWording.text("auditLogPanel.exportedAsACsvRecordedToast"));
       void log.refetch();
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -57,7 +57,7 @@ export function AuditLogPanel() {
   return (
     <div className="rounded-u-card border border-u-border bg-u-raised p-5">
       <div className="mb-1 text-body font-semibold">Audit log</div>
-      <p className="mb-4 text-note text-u-text3">{settingsWording.text("signInsChangesToMembers")}</p>
+      <p className="mb-4 text-note text-u-text3">{settingsWording.text("auditLogPanel.signInsChangesToMembers")}</p>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <DateInput
@@ -122,7 +122,9 @@ export function AuditLogPanel() {
       ) : log.isPending ? (
         <TableSkeleton columns={COLUMNS} rows={5} />
       ) : entries.length === 0 ? (
-        <p className="py-6 text-center text-body text-u-text3">{settingsWording.text("noActivityMatchesTheseFilters")}</p>
+        <p className="py-6 text-center text-body text-u-text3">
+          {settingsWording.text("auditLogPanel.noActivityMatchesTheseFilters")}
+        </p>
       ) : (
         <>
           <div className="overflow-x-auto">

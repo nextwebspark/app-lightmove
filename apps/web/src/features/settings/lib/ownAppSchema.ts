@@ -51,49 +51,53 @@ export function replaceSecretSchema({ provider, today }: OwnAppRules) {
 
 function checkClientId(provider: IntegrationProvider, clientId: string, refuse: Refuse) {
   if (!clientId) {
-    refuse("clientId", settingsWording.text("enterYourApps", { value: provider === "MICROSOFT" ? "application (client) ID" : "client ID" }));
+    refuse("clientId", settingsWording.text("ownAppSchema.enterYourApps", {
+      applicationClientId: provider === "MICROSOFT" ? "application (client) ID" : "client ID",
+    }));
   } else if (clientId.length > 255) {
-    refuse("clientId", settingsWording.text("thatClientIdIsToo"));
+    refuse("clientId", settingsWording.text("ownAppSchema.thatClientIdIsToo"));
   } else if (!CLIENT_ID_CHARACTERS.test(clientId)) {
-    refuse("clientId", settingsWording.text("thatDoesntLookLikeA"));
+    refuse("clientId", settingsWording.text("ownAppSchema.thatDoesntLookLikeA"));
   } else if (provider === "GOOGLE" && !clientId.endsWith(GOOGLE_CLIENT_ID_SUFFIX)) {
-    refuse("clientId", settingsWording.text("aGoogleClientIdEnds"));
+    refuse("clientId", settingsWording.text("ownAppSchema.aGoogleClientIdEnds"));
   } else if (provider === "MICROSOFT" && !GUID.test(clientId)) {
-    refuse("clientId", settingsWording.text("anApplicationClientIdIs"));
+    refuse("clientId", settingsWording.text("ownAppSchema.anApplicationClientIdIs"));
   }
 }
 
 function checkTenant(tenantId: string, refuse: Refuse) {
   if (!tenantId) {
-    refuse("tenantId", settingsWording.text("enterYourDirectorysTenantId"));
+    refuse("tenantId", settingsWording.text("ownAppSchema.enterYourDirectorysTenantId"));
   } else if (MULTI_TENANT_ALIASES.has(tenantId.toLowerCase())) {
-    refuse("tenantId", settingsWording.text("useYourOwnDirectoryNot", { tenantId: tenantId.toLowerCase() }));
+    refuse("tenantId", settingsWording.text("ownAppSchema.useYourOwnDirectoryNot", {
+      tenantId: tenantId.toLowerCase(),
+    }));
   } else if (tenantId.length > 64) {
-    refuse("tenantId", settingsWording.text("thatTenantIdIsToo"));
+    refuse("tenantId", settingsWording.text("ownAppSchema.thatTenantIdIsToo"));
   } else if (!GUID.test(tenantId) && !DIRECTORY_DOMAIN.test(tenantId)) {
-    refuse("tenantId", settingsWording.text("thatDoesntLookLikeA2"));
+    refuse("tenantId", settingsWording.text("ownAppSchema.thatDoesntLookLikeATenant"));
   }
 }
 
 function checkSecret(provider: IntegrationProvider, secret: string, refuse: Refuse) {
   if (!secret.trim()) {
-    refuse("clientSecret", settingsWording.text("enterYourAppsClientSecret"));
+    refuse("clientSecret", settingsWording.text("ownAppSchema.enterYourAppsClientSecret"));
   } else if (secret.length > 2048) {
-    refuse("clientSecret", settingsWording.text("thatSecretIsTooLong"));
+    refuse("clientSecret", settingsWording.text("ownAppSchema.thatSecretIsTooLong"));
   } else if (NOT_IN_A_SECRET.test(secret)) {
-    refuse("clientSecret", settingsWording.text("aSecretHasNoSpaces"));
+    refuse("clientSecret", settingsWording.text("ownAppSchema.aSecretHasNoSpaces"));
   } else if (provider === "MICROSOFT" && GUID.test(secret)) {
-    refuse("clientSecret", settingsWording.text("thatsTheSecretIdPaste"));
+    refuse("clientSecret", settingsWording.text("ownAppSchema.thatsTheSecretIdPaste"));
   }
 }
 
 function checkExpiry(expiresOn: string, today: string, refuse: Refuse) {
   if (!expiresOn) {
-    refuse("secretExpiresOn", settingsWording.text("enterWhenTheSecretExpires"));
+    refuse("secretExpiresOn", settingsWording.text("ownAppSchema.enterWhenTheSecretExpires"));
   } else if (expiresOn < today) {
-    refuse("secretExpiresOn", settingsWording.text("thatDateHasPassed"));
+    refuse("secretExpiresOn", settingsWording.text("ownAppSchema.thatDateHasPassed"));
   } else if (expiresOn > isoMonthsAfter(today, LONGEST_MICROSOFT_SECRET_MONTHS)) {
-    refuse("secretExpiresOn", settingsWording.text("entraSecretsLast24Months"));
+    refuse("secretExpiresOn", settingsWording.text("ownAppSchema.entraSecretsLastMonthsAt"));
   }
 }
 

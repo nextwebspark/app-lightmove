@@ -127,7 +127,7 @@ export function OwnAppSetupForm({
                 <KeysRefusedAlert
                   short={copy.short}
                   providerError={failure.refusedWith}
-                  consequence={settingsWording.text("nothingWasSaved")}
+                  consequence={settingsWording.text("ownAppSetupForm.nothingWasSaved")}
                 />
               </div>
             )}
@@ -145,7 +145,7 @@ export function OwnAppSetupForm({
                 <Field
                   label="Directory (tenant) ID"
                   error={errors.tenantId?.message}
-                  hint={settingsWording.text("yourDirectorysIdOrPrimary")}
+                  hint={settingsWording.text("ownAppSetupForm.yourDirectorysIdOrPrimary")}
                 >
                   <Input autoComplete="off" spellCheck={false} invalid={!!errors.tenantId} {...register("tenantId")} />
                 </Field>
@@ -160,7 +160,7 @@ export function OwnAppSetupForm({
                 <Field
                   label="Secret expires"
                   error={errors.secretExpiresOn?.message}
-                  hint={settingsWording.text("theExpiresColumnInCertificates")}
+                  hint={settingsWording.text("ownAppSetupForm.theExpiresColumnInCertificates")}
                 >
                   <Controller
                     control={control}
@@ -178,7 +178,9 @@ export function OwnAppSetupForm({
       </ol>
 
       {!canStoreKeys && (
-        <p role="alert" className="mt-4 font-mono text-meta text-u-offlimits">{settingsWording.text("yourOwnAppsKeysCant")}</p>
+        <p role="alert" className="mt-4 font-mono text-meta text-u-offlimits">
+          {settingsWording.text("ownAppSetupForm.yourOwnAppsKeysCant")}
+        </p>
       )}
 
       <div className="mt-4.5 flex flex-wrap justify-end gap-2">

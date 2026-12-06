@@ -72,8 +72,8 @@ function HandOverFirst({ preview, onClose }: { preview: AccountDeletionPreview; 
 
   const onlyAdminLine =
     preview.soleAdminOf.length === 1
-      ? settingsWording.text("youreTheOnlyAdminOf")
-      : settingsWording.text("youreTheOnlyAdminOf2");
+      ? settingsWording.text("deleteAccountModal.youreTheOnlyAdminOf")
+      : settingsWording.text("deleteAccountModal.youreTheOnlyAdminOfThe");
 
   return (
     <Modal
@@ -139,7 +139,9 @@ function HandoverWorkspaceRow({
       </span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-body font-medium text-u-text">{workspace.name}</div>
-        <div className="font-mono text-meta text-u-text3">{settingsWording.text("youreItsOnlyAdmin")}</div>
+        <div className="font-mono text-meta text-u-text3">
+          {settingsWording.text("deleteAccountModal.youreItsOnlyAdmin")}
+        </div>
       </div>
       <Button size="xs" variant="ghost" className="text-u-accent" onClick={onMakeAdmin}>
         Make an admin
@@ -235,11 +237,13 @@ function ConfirmDeletion({
       <ul className="mb-4 list-disc ps-4.5 text-body text-u-text2">
         <li>
           {preview.workspaces.length > 0
-            ? settingsWording.text("youLeaveNowAndAre", { value: listOfNames(preview.workspaces.map((workspace) => workspace.name)) })
-            : settingsWording.text("youAreSignedOutEverywhere")}
+            ? settingsWording.text("deleteAccountModal.youLeaveNowAndAre", {
+              listOfNames: listOfNames(preview.workspaces.map((workspace) => workspace.name)),
+            })
+            : settingsWording.text("deleteAccountModal.youAreSignedOutEverywhere")}
         </li>
-        <li>{settingsWording.text("yourSignInProfileSessions")}</li>
-        <li>{settingsWording.text("theNotesCandidatesAndPositions")}</li>
+        <li>{settingsWording.text("deleteAccountModal.yourSignInProfileSessions")}</li>
+        <li>{settingsWording.text("deleteAccountModal.theNotesCandidatesAndPositions")}</li>
       </ul>
 
       {usesPassword ? (
@@ -332,7 +336,7 @@ function SignInAgain({
       // A provider account nobody here holds: no session changed, and it is certainly not this one.
       onTermsRequired: () => {
         setPending(null);
-        setError(settingsWording.text("signInWithTheAccount", { email }));
+        setError(settingsWording.text("deleteAccountModal.signInWithTheAccount", { email }));
       },
       onError: (errorCode) => {
         setPending(null);
@@ -381,10 +385,14 @@ function SignInAgain({
           </Button>
         </>
       ) : preview.signInProviders.length === 0 ? (
-        <p className="text-note text-u-text2">{settingsWording.text("thereIsNoPasswordTo")}</p>
+        <p className="text-note text-u-text2">{settingsWording.text("deleteAccountModal.thereIsNoPasswordTo")}</p>
       ) : (
         <>
-          <p className="text-note text-u-text2">{settingsWording.text("youSignInWithSo", { value: listOfNames(preview.signInProviders.map(providerLabel), "or") ?? "" })}</p>
+          <p className="text-note text-u-text2">
+            {settingsWording.text("deleteAccountModal.youSignInWithSo", {
+              listOfNames: listOfNames(preview.signInProviders.map(providerLabel), "or"),
+            })}
+          </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             {preview.signInProviders.map((providerId) => (
               <Button

@@ -17,8 +17,8 @@ export function RevokeApiKeyModal({
 }) {
   const whatStops =
     apiKey.kind === "SERVICE"
-      ? settingsWording.text("everyIntegrationUsingThisWorkspace")
-      : `${whoseUse(apiKey, ownKey)} stops at once. This cannot be undone; create a new key to reconnect it.`;
+      ? settingsWording.text("revokeApiKeyModal.everyIntegrationUsingThisWorkspace")
+      : settingsWording.text("revokeApiKeyModal.stopsAtOnceThisCannot", { whoseUse: whoseUse(apiKey, ownKey) });
 
   return (
     <Modal
@@ -46,6 +46,6 @@ export function RevokeApiKeyModal({
 }
 
 function whoseUse(apiKey: ApiKey, ownKey: boolean): string {
-  if (ownKey || !apiKey.ownerName) return settingsWording.text("anythingUsingThisKey");
-  return settingsWording.text("anythingUsingSKey", { ownerName: apiKey.ownerName });
+  if (ownKey || !apiKey.ownerName) return settingsWording.text("revokeApiKeyModal.anythingUsingThisKey");
+  return settingsWording.text("revokeApiKeyModal.anythingUsingSKey", { ownerName: apiKey.ownerName });
 }

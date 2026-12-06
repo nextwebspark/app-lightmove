@@ -38,7 +38,7 @@ export default function EnableTwoFactorModal({
   return (
     <TwoFactorChangeModal
       title="Turn on two-factor authentication"
-      intro={settingsWording.text("scanTheQrCodeWith")}
+      intro={settingsWording.text("enableTwoFactorModal.scanTheQrCodeWith")}
       confirmLabel="Turn on"
       authenticatorOnly
       hasPassword={hasPassword}

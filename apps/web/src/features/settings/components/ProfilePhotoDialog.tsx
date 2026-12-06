@@ -55,7 +55,7 @@ export default function ProfilePhotoDialog({
       open
       onClose={onClose}
       title="Profile photo"
-      subtitle={settingsWording.text("dragToPositionZoomTo")}
+      subtitle={settingsWording.text("profilePhotoDialog.dragToPositionZoomTo")}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

@@ -92,9 +92,9 @@ try {
   // api/22 published it; a browser opened after that reads it from the public bundle at start.
   const reader = await signIn(cast.PLATFORM_MEMBER_EMAIL, "member-reworded");
   await reader.goto(`${WEB}/settings/security`);
-  await reader.waitForTimeout(2500);
-  check("PL2.1", "the Security page draws the published wording, not the shipped line", true,
-    (await reader.locator("body").innerText()).includes(cast.PLATFORM_REWORDED_TEXT));
+  const drawn = await reader.getByText(cast.PLATFORM_REWORDED_TEXT, { exact: true }).waitFor({ timeout: 10000 })
+    .then(() => true, () => false);
+  check("PL2.1", "the Security page draws the published wording, not the shipped line", true, drawn);
   await reader.screenshot({ path: join(SHOTS, "platform-reworded-security.png"), fullPage: true });
 } catch (error) {
   fail("SPA", "the browser run completed", String(error).slice(0, 400));

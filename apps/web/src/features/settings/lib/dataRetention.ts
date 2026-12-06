@@ -16,33 +16,35 @@ export function periodLabel(months: number | null): string {
 
 export function retentionNote(months: number | null): string {
   if (months === null) {
-    return settingsWording.text("retentionIsOffCandidatesAre");
+    return settingsWording.text("dataRetention.retentionIsOffCandidatesAre");
   }
   const period = `${months} months`;
-  return settingsWording.text("nobodyIsDeletedWithoutReview", { period, period2: period });
+  return settingsWording.text("dataRetention.nobodyIsDeletedWithoutReview", { period });
 }
 
 /** The rule that deletes without review (#1490); an admin's Keep holds against it for good. */
 export function neverContactedNote(months: number): string {
   const period = months === 1 ? "1 month" : `${months} months`;
-  return settingsWording.text("separatelyAnyoneNeverContactedAnd", { period });
+  return settingsWording.text("dataRetention.separatelyAnyoneNeverContactedAnd", { period });
 }
 
 export function dueSubtitle(savedMonths: number | null): string {
-  if (savedMonths === null) return settingsWording.text("retentionIsOffSoNobody");
+  if (savedMonths === null) return settingsWording.text("dataRetention.retentionIsOffSoNobody");
   const period = `${savedMonths} months`;
-  return settingsWording.text("untouchedForAndInNo", { period, period2: period });
+  return settingsWording.text("dataRetention.untouchedForAndInNo", { period });
 }
 
 export function dueEmptyBody(savedMonths: number | null): string {
   if (savedMonths === null) {
-    return settingsWording.text("retentionIsOffSoNobody2");
+    return settingsWording.text("dataRetention.retentionIsOffSoNobodyBecomes");
   }
-  return settingsWording.text("candidatesUntouchedForMonthsAnd", { savedMonths });
+  return settingsWording.text("dataRetention.candidatesUntouchedForMonthsAnd", { savedMonths });
 }
 
 export function savedToast(months: number | null): string {
-  return months === null ? "Retention turned off" : settingsWording.text("candidatesAreNowKeptFor", { months });
+  return months === null ? settingsWording.text("dataRetention.retentionTurnedOff") : settingsWording.text("dataRetention.candidatesAreNowKeptFor", {
+    months,
+  });
 }
 
 export function peopleCount(count: number): string {
@@ -56,7 +58,9 @@ export function namesSentence(names: readonly string[]): string {
 }
 
 export function deleteTitle(count: number): string {
-  return count === 1 ? settingsWording.text("delete1CandidatePermanently") : settingsWording.text("deleteCandidatesPermanently", { count });
+  return count === 1 ? settingsWording.text("dataRetention.deleteCandidatePermanently") : settingsWording.text("dataRetention.deleteCandidatesPermanently", {
+    count,
+  });
 }
 
 /** What a delete did, including who it left for the next review and why. */
@@ -119,14 +123,14 @@ export function suppressionReasonLabel(reason: SuppressionReason): string {
     case "objected":
       return "Objected";
     case "manual":
-      return settingsWording.text("addedByAnAdmin");
+      return settingsWording.text("dataRetention.addedByAnAdmin");
   }
 }
 
 export function suppressionRemoveBody(reason: SuppressionReason): string {
   return reason === "erased"
-    ? settingsWording.text("thisEntryCameFromA")
-    : settingsWording.text("anyoneCanThenAddThis");
+    ? settingsWording.text("dataRetention.thisEntryCameFromA")
+    : settingsWording.text("dataRetention.anyoneCanThenAddThis");
 }
 
 /** The client's half of the server's rule: a member profile link, `https://` optional. */
@@ -135,7 +139,7 @@ export function linkedinProfileProblem(value: string): string | null {
   if (!trimmed) return null;
   return isLinkedInProfileUrl(trimmed)
     ? null
-    : settingsWording.text("pasteALinkedinProfileLink");
+    : settingsWording.text("dataRetention.pasteALinkedinProfileLink");
 }
 
 /** "1.4 GB", "318 MB", "54 KB": an export runs from a few kilobytes to gigabytes. */

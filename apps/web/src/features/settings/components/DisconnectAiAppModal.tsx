@@ -37,7 +37,12 @@ export function DisconnectAiAppModal({
         </>
       }
     >
-      <p className="text-[13px] text-u-text2">{settingsWording.text("losesAccessAtOnceIts", { whose: whose ?? "", asked: asked ?? "" })}</p>
+      <p className="text-[13px] text-u-text2">
+        {settingsWording.text("disconnectAiAppModal.losesAccessAtOnceIts", {
+          whose: whose ?? "",
+          asked: asked ?? "",
+        })}
+      </p>
     </Modal>
   );
 }

@@ -227,8 +227,9 @@ check 22.5k "the release published is kept, for putting live again" "true" \
 # --- a reworded screen, for the browser ---------------------------------------------
 section "22.6  a reworded screen text is published for spa/platform.mjs to read in a browser"
 
-SCREEN_TEXT=settings.passwordTwoFactorAuthenticationAnd
-SCREEN_WORDING="Your password, two-factor sign-in and the sessions you have open"
+SCREEN_TEXT=settings.settingsSecurityPage.passwordTwoFactorAuthenticationAnd
+# Stamped, so a second run on a kept stack drafts a text that differs from the one the first run left live.
+SCREEN_WORDING="Your password, two-factor sign-in and the sessions you have open ($(date +%s))"
 mutate PUT "/platform/wording/drafts/$SCREEN_TEXT" "$(jq -nc --arg t "$SCREEN_WORDING" '{text:$t, note:"e2e"}')"
 check_status 22.6a "the Security page's line is drafted" 200
 mutate POST /platform/wording/releases '{"note":"e2e: the Security page reads in full"}'

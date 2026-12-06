@@ -30,7 +30,7 @@ export function StatusAutomationCard({ catalog, isAdmin }: { catalog: PipelineCa
       pipelineApi.updateStatusAutomation(trigger, change),
     onSuccess: (next) => {
       queryClient.setQueryData(pipelineApi.STATUS_AUTOMATIONS_KEY, next);
-      toast(settingsWording.text("savedForTheWholeWorkspaceToast"));
+      toast(settingsWording.text("statusAutomationCard.savedForTheWholeWorkspaceToast"));
     },
     onError: (error) => {
       toast.error(messageFor(error));
@@ -55,7 +55,9 @@ export function StatusAutomationCard({ catalog, isAdmin }: { catalog: PipelineCa
           </span>
         )}
       </div>
-      <p className="mt-0.5 max-w-[620px] font-mono text-meta text-u-text3">{settingsWording.text("whenOutreachMovesOnUncava")}</p>
+      <p className="mt-0.5 max-w-[620px] font-mono text-meta text-u-text3">
+        {settingsWording.text("statusAutomationCard.whenOutreachMovesOnUncava")}
+      </p>
       {automations.isError ? (
         <p className="mt-3 text-note text-u-text3">{messageFor(automations.error)}</p>
       ) : (

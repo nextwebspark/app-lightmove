@@ -27,8 +27,10 @@ export function SettingsAvailabilityPage() {
         title="Availability"
         subtitle={
           availability.data
-            ? settingsWording.text("whenYourBookingLinkOffers", { timeZone: availability.data.timeZone })
-            : settingsWording.text("whenYourBookingLinkOffers2")
+            ? settingsWording.text("settingsAvailabilityPage.whenYourBookingLinkOffers", {
+              timeZone: availability.data.timeZone,
+            })
+            : settingsWording.text("settingsAvailabilityPage.whenYourBookingLinkOffersTimes")
         }
       />
       {availability.isError ? (
@@ -54,7 +56,9 @@ function AvailabilityForm({ saved }: { saved: MyAvailability }) {
   const capProblem =
     !usesWorkspaceCap &&
     (!Number.isInteger(capNumber) || capNumber < 1 || capNumber > saved.workspaceDailyEmailCap)
-      ? settingsWording.text("chooseALimitFrom1", { workspaceDailyEmailCap: saved.workspaceDailyEmailCap })
+      ? settingsWording.text("settingsAvailabilityPage.chooseALimitFromTo", {
+        workspaceDailyEmailCap: saved.workspaceDailyEmailCap,
+      })
       : null;
   const weekProblem = usesWorkspaceHours ? null : weekProblemOf(week);
 
@@ -67,7 +71,7 @@ function AvailabilityForm({ saved }: { saved: MyAvailability }) {
     onSuccess: (next) => {
       queryClient.setQueryData(availabilityApi.MY_AVAILABILITY_KEY, next);
       void queryClient.invalidateQueries({ queryKey: MAILBOX_KEY });
-      toast(settingsWording.text("availabilitySavedToast"));
+      toast(settingsWording.text("settingsAvailabilityPage.availabilitySavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -75,7 +79,9 @@ function AvailabilityForm({ saved }: { saved: MyAvailability }) {
   return (
     <>
       {saved.calendarStatesHours && usesWorkspaceHours && (
-        <p className="mb-4 rounded-u-card border border-u-border bg-u-surface px-4 py-3 font-mono text-note text-u-text2">{settingsWording.text("untilYouSetYourOwn")}</p>
+        <p className="mb-4 rounded-u-card border border-u-border bg-u-surface px-4 py-3 font-mono text-note text-u-text2">
+          {settingsWording.text("settingsAvailabilityPage.untilYouSetYourOwn")}
+        </p>
       )}
 
       <section aria-label="Working hours" className="rounded-u-card border border-u-border bg-u-raised p-5">
@@ -104,7 +110,11 @@ function AvailabilityForm({ saved }: { saved: MyAvailability }) {
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <div className="text-body font-semibold text-u-text">Daily email limit</div>
-            <div className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("workspaceLimitADayYou", { workspaceDailyEmailCap: saved.workspaceDailyEmailCap ?? "" })}</div>
+            <div className="mt-0.5 font-mono text-meta text-u-text3">
+              {settingsWording.text("settingsAvailabilityPage.workspaceLimitADayYou", {
+                workspaceDailyEmailCap: saved.workspaceDailyEmailCap ?? "",
+              })}
+            </div>
           </div>
           <span className="flex items-center gap-2 text-note text-u-text2">
             Use workspace limit

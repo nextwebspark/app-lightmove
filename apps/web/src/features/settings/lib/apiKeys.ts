@@ -1,6 +1,5 @@
 import { formatInstantDate, formatTimeAgo } from "../../../lib/format";
 import type { ApiKey, ApiKeyKind, ApiKeyScope } from "../api/types";
-import { settingsWording } from "../wording";
 
 /** Lets a key reach the MCP server; it reads nothing by itself. */
 export const MCP_SCOPE: ApiKeyScope = "mcp:use";
@@ -112,7 +111,7 @@ export function statusOf(key: ApiKey, now: Date = new Date()): { label: string; 
   const days = Math.ceil((new Date(key.expiresAt).getTime() - now.getTime()) / 86_400_000);
   if (days <= 0) return { label: "Expired", tone: "expired" };
   if (days <= EXPIRING_SOON_DAYS) {
-    return { label: settingsWording.text("expiresIn", { days, value: days === 1 ? "day" : "days" }), tone: "soon" };
+    return { label: `Expires in ${days} ${days === 1 ? "day" : "days"}`, tone: "soon" };
   }
   return { label: "Active", tone: "active" };
 }

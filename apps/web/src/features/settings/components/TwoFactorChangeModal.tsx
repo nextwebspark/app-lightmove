@@ -57,7 +57,7 @@ export function TwoFactorChangeModal({
       );
     } catch (error) {
       if (!(error instanceof ApiRequestError)) {
-        setFormError(settingsWording.text("couldNotReachUncavaCheck"));
+        setFormError(settingsWording.text("twoFactorChangeModal.couldNotReachUncavaCheck"));
         return;
       }
       const fieldErrors = error.fieldErrors;
@@ -103,7 +103,7 @@ export function TwoFactorChangeModal({
         </Field>
       )}
       <Field
-        label={authenticatorOnly ? settingsWording.text("codeFromYourApp") : settingsWording.text("codeFromYourAppOr")}
+        label={authenticatorOnly ? "Code from your app" : "Code from your app, or a recovery code"}
         error={errors.code?.message}
       >
         <Input

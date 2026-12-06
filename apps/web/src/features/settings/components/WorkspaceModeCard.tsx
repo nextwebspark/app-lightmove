@@ -27,7 +27,7 @@ export function WorkspaceModeCard({ mode }: { mode: WorkspaceMode }) {
       setProposed(null);
       // The labels every screen draws read the mode from the auth summary.
       await reload();
-      toast(settingsWording.text("workspaceTypeChangedToast"));
+      toast(settingsWording.text("workspaceModeCard.workspaceTypeChangedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -42,7 +42,9 @@ export function WorkspaceModeCard({ mode }: { mode: WorkspaceMode }) {
     <div className="mt-4 rounded-[10px] border border-u-border bg-u-raised p-5">
       <div className="mb-4">
         <div className="text-sm font-semibold">Workspace type</div>
-        <div className="mt-0.5 font-mono text-[11.5px] text-u-text3">{settingsWording.text("whoYouHireForIt")}</div>
+        <div className="mt-0.5 font-mono text-[11.5px] text-u-text3">
+          {settingsWording.text("workspaceModeCard.whoYouHireForIt")}
+        </div>
       </div>
 
       <ChoiceCardGroup label="Workspace type" options={WORKSPACE_MODE_OPTIONS} value={mode} onChange={handleChoose} />
@@ -70,11 +72,11 @@ export function WorkspaceModeCard({ mode }: { mode: WorkspaceMode }) {
             <span className="mt-0.5 flex-none text-u-signal">
               <Icon d={ICONS.warning} size={15} />
             </span>
-            <span>{settingsWording.text("thisChangesTheWorkspaceFor")}</span>
+            <span>{settingsWording.text("workspaceModeCard.thisChangesTheWorkspaceFor")}</span>
           </div>
           <ul className="list-disc space-y-1 ps-5 text-[13px] text-u-text2">
-            <li>{settingsWording.text("everyColleagueAndClientContact")}</li>
-            <li>{settingsWording.text("clientsPositionsAndEverythingMapped")}</li>
+            <li>{settingsWording.text("workspaceModeCard.everyColleagueAndClientContact")}</li>
+            <li>{settingsWording.text("workspaceModeCard.clientsPositionsAndEverythingMapped")}</li>
           </ul>
         </Modal>
       )}

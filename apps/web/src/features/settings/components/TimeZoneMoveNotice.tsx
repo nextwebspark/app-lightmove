@@ -33,7 +33,7 @@ export function TimeZoneMoveNotice() {
       });
       clearTimeZoneMove();
       await reload();
-      toast(settingsWording.text("stayingOnTimeToast", { value: zoneCityOf(move.from) }));
+      toast(settingsWording.text("timeZoneMoveNotice.stayingOnTimeToast", { zoneCity: zoneCityOf(move.from) }));
     } catch (error) {
       toast.error(messageFor(error));
     } finally {
@@ -44,7 +44,11 @@ export function TimeZoneMoveNotice() {
   return (
     <div role="status" className="px-3.5 pb-2.5">
       <Notice className="mb-0 flex-wrap gap-y-2">
-        <span className="min-w-0 flex-1">{settingsWording.text("nowOnTimeSequencesYour", { value: zoneCityOf(move.to) ?? "" })}</span>
+        <span className="min-w-0 flex-1">
+          {settingsWording.text("timeZoneMoveNotice.nowOnTimeSequencesYour", {
+            zoneCity: zoneCityOf(move.to),
+          })}
+        </span>
         <span className="flex flex-none gap-2">
           <Button size="xs" variant="secondary" onClick={clearTimeZoneMove}>
             Keep {zoneCityOf(move.to)}

@@ -72,7 +72,7 @@ export function PipelineStagesPage() {
         const added = liveStages(catalog).find((stage) => stage.label.toLowerCase() === label.toLowerCase());
         if (added) setOpenIds((current) => new Set([...current, added.id]));
         setNewStage("");
-        toast(settingsWording.text("stageAddedToEveryPositionToast"));
+        toast(settingsWording.text("pipelineStagesPage.stageAddedToEveryPositionToast"));
       },
       onError: (error) => toast.error(messageFor(error)),
     });
@@ -82,7 +82,7 @@ export function PipelineStagesPage() {
     <>
       <PageHeader
         title="Pipeline stages"
-        subtitle={settingsWording.text("stagesAreTheColumnsOf")}
+        subtitle={settingsWording.text("pipelineStagesPage.stagesAreTheColumnsOf")}
       />
       {!isAdmin && (
         <p className="-mt-2 mb-4 inline-flex items-center gap-2 rounded-u-control border border-u-border bg-u-raised px-2.5 py-1.5 font-mono text-meta text-u-text2">
@@ -98,8 +98,8 @@ export function PipelineStagesPage() {
         >
           <Icon d={ICONS.warning} size={13} className="text-u-signal" />
           {pausedAutomations === 1
-            ? settingsWording.text("anAutomationIsPausedThe")
-            : `${pausedAutomations} automations are paused: the statuses they move people to were retired.`}
+            ? settingsWording.text("pipelineStagesPage.anAutomationIsPausedThe")
+            : settingsWording.text("pipelineStagesPage.automationsArePausedTheStatuses", { pausedAutomations })}
           <a href={`#${AUTOMATION_CARD_ID}`} className="font-medium text-u-accent hover:underline">
             Choose another status
           </a>
@@ -113,7 +113,9 @@ export function PipelineStagesPage() {
       ) : (
         <>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-meta text-u-text3">{settingsWording.text("openAStageToSee")}</p>
+            <p className="font-mono text-meta text-u-text3">
+              {settingsWording.text("pipelineStagesPage.openAStageToSee")}
+            </p>
             <Button
               variant="ghost"
               size="xs"
@@ -163,7 +165,9 @@ export function PipelineStagesPage() {
               Add stage
             </Button>
           </form>
-          <p className="mt-3 max-w-[620px] font-mono text-meta text-u-text3">{settingsWording.text("aNewStageGoesIn")}</p>
+          <p className="mt-3 max-w-[620px] font-mono text-meta text-u-text3">
+            {settingsWording.text("pipelineStagesPage.aNewStageGoesIn")}
+          </p>
         </>
       )}
 

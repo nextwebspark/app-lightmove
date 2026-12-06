@@ -16,7 +16,7 @@ export function AiOnPeopleCard({ controls }: { controls: AiControls }) {
     mutationFn: (next: AiControls) => workspaceApi.changeAiControls(next),
     onSuccess: (saved) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, saved);
-      toast(settingsWording.text("aiOnPeopleSavedToast"));
+      toast(settingsWording.text("aiOnPeopleCard.aiOnPeopleSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -29,7 +29,9 @@ export function AiOnPeopleCard({ controls }: { controls: AiControls }) {
   return (
     <section aria-label="AI on people" className="rounded-u-card border border-u-border bg-u-raised p-5">
       <div className="text-body font-semibold text-u-text">AI on people</div>
-      <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("whatTheAiMayWork")}</p>
+      <p className="mt-0.5 font-mono text-meta text-u-text3">
+        {settingsWording.text("aiOnPeopleCard.whatTheAiMayWork")}
+      </p>
       <ul className="mt-3.5 flex flex-col divide-y divide-u-border">
         {AI_SWITCHES.map((item) => (
           <li key={item.key} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -48,9 +50,9 @@ export function AiOnPeopleCard({ controls }: { controls: AiControls }) {
       </ul>
       <div className="mt-3.5 flex gap-2.5 rounded-u-chip border border-u-border bg-u-surface px-3 py-2.5 font-mono text-meta text-u-text2">
         <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
-        <span>{settingsWording.text("aConsultantReviewsEverySuggestion")}</span>
+        <span>{settingsWording.text("aiOnPeopleCard.aConsultantReviewsEverySuggestion")}</span>
       </div>
-      <p className="mt-3 text-note text-u-text3">{settingsWording.text("uncavaNeverGuessesAPersons")}</p>
+      <p className="mt-3 text-note text-u-text3">{settingsWording.text("aiOnPeopleCard.uncavaNeverGuessesAPersons")}</p>
     </section>
   );
 }

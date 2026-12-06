@@ -20,7 +20,7 @@ export function WorkspacePersonaCard({ persona }: { persona: HiringPersona }) {
     onSuccess: (saved) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, saved);
       setDraft(saved.persona);
-      toast(settingsWording.text("firmPersonaSavedToast"));
+      toast(settingsWording.text("workspacePersonaCard.firmPersonaSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });

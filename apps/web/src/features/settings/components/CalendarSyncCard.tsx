@@ -22,7 +22,7 @@ export function CalendarSyncCard({ calendarSync, recallOffered }: { calendarSync
     mutationFn: (next: CalendarSync) => workspaceApi.changeCalendarSync(next),
     onSuccess: (saved) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, saved);
-      toast(saved.calendarSync === "RECALL" ? settingsWording.text("calendarsSyncThroughRecallToast") : settingsWording.text("calendarsAreReadDirectlyToast"));
+      toast(saved.calendarSync === "RECALL" ? settingsWording.text("calendarSyncCard.calendarsSyncThroughRecallToast") : settingsWording.text("calendarSyncCard.calendarsAreReadDirectlyToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -36,7 +36,9 @@ export function CalendarSyncCard({ calendarSync, recallOffered }: { calendarSync
       <div className="mb-3.5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-[12rem] flex-1">
           <div className="text-sm font-semibold">Calendar sync</div>
-          <div className="mt-0.5 font-mono text-[11.5px] text-u-text3">{settingsWording.text("howMeetingsWithCandidatesReach")}</div>
+          <div className="mt-0.5 font-mono text-[11.5px] text-u-text3">
+            {settingsWording.text("calendarSyncCard.howMeetingsWithCandidatesReach")}
+          </div>
         </div>
         <SegmentedControl label="Calendar sync" options={OPTIONS} value={calendarSync} onChange={handleChoose} />
       </div>
@@ -44,7 +46,9 @@ export function CalendarSyncCard({ calendarSync, recallOffered }: { calendarSync
         {calendarSync === "RECALL" ? (
           <>
             Calendar changes arrive as they happen, through Recall.ai. To do that,{" "}
-            <strong className="font-semibold text-u-text">{settingsWording.text("theAppsClientIdAnd")}</strong>
+            <strong className="font-semibold text-u-text">
+              {settingsWording.text("calendarSyncCard.theAppsClientIdAnd")}
+            </strong>
             . Choose Direct to keep them here.
           </>
         ) : (
@@ -55,7 +59,9 @@ export function CalendarSyncCard({ calendarSync, recallOffered }: { calendarSync
         )}
       </p>
       {!recallOffered && (
-        <p className="mt-2.5 font-mono text-[11.5px] text-u-text3">{settingsWording.text("recallIsntAvailableForYour")}</p>
+        <p className="mt-2.5 font-mono text-[11.5px] text-u-text3">
+          {settingsWording.text("calendarSyncCard.recallIsntAvailableForYour")}
+        </p>
       )}
     </section>
   );

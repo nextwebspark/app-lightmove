@@ -52,7 +52,9 @@ export function ActiveSessionsCard({
       </div>
 
       {isError ? (
-        <p role="alert" className="border-t border-u-border pt-3 font-mono text-[11.5px] text-u-offlimits">{settingsWording.text("yourSessionsCouldNotBe")}</p>
+        <p role="alert" className="border-t border-u-border pt-3 font-mono text-[11.5px] text-u-offlimits">
+          {settingsWording.text("activeSessionsCard.yourSessionsCouldNotBe")}
+        </p>
       ) : isLoading ? (
         <Skeleton className="h-12 w-full bg-u-border-strong" />
       ) : (

@@ -44,7 +44,9 @@ export function CopyButton({
   const toast = useToast();
 
   const handleCopy = async () => {
-    toast((await copyText(value)) ? settingsWording.text("copiedToast", { what }) : settingsWording.text("couldntCopySelectItAndToast"));
+    toast((await copyText(value)) ? settingsWording.text("copyableValue.copiedToast", {
+      what,
+    }) : settingsWording.text("copyableValue.couldntCopySelectItAndToast"));
   };
 
   return (

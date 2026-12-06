@@ -78,7 +78,9 @@ export function ProfileIdentityRow({
           )}
         </div>
       ) : (
-        <div className="font-mono text-meta text-u-text3">{settingsWording.text("yourPhotoComesFromYour")}</div>
+        <div className="font-mono text-meta text-u-text3">
+          {settingsWording.text("profileIdentityRow.yourPhotoComesFromYour")}
+        </div>
       )}
       {picked && (
         <Suspense fallback={null}>

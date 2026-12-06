@@ -26,41 +26,40 @@ export function profileSchemaFor(savedTimezone: string | null) {
     fullName: z
       .string()
       .trim()
-      .min(1, settingsWording.text("enterYourFullName"))
-      .max(160, settingsWording.text("thatNameIsTooLong")),
+      .min(1, settingsWording.text("profileSchema.enterYourFullName"))
+      .max(160, settingsWording.text("profileSchema.thatNameIsTooLong")),
 
     // Optional and free text. Trimmed, and an empty box means "no title" — the server stores null.
-    title: z.string().trim().max(120, settingsWording.text("thatTitleIsTooLong")),
+    title: z.string().trim().max(120, settingsWording.text("profileSchema.thatTitleIsTooLong")),
 
     timezone: z.string().refine((value) => value === "" || value === savedTimezone || isOfferedTimeZone(value), {
-      message: settingsWording.text("pickATimezoneFromThe"),
+      message: settingsWording.text("profileSchema.pickATimezoneFromThe"),
     }),
 
-    dateFormat: z.enum(["", ...DATE_FORMATS], { message: settingsWording.text("pickADateFormatFrom") }),
+    dateFormat: z.enum(["", ...DATE_FORMATS], { message: settingsWording.text("profileSchema.pickADateFormatFrom") }),
 
-    timeFormat: z.enum(["", ...TIME_FORMATS], { message: settingsWording.text("pickATimeFormatFrom") }),
+    timeFormat: z.enum(["", ...TIME_FORMATS], { message: settingsWording.text("profileSchema.pickATimeFormatFrom") }),
 
     locale: z.string().refine((value) => languageValues.includes(value), {
-      message: settingsWording.text("pickALanguageFromThe"),
+      message: settingsWording.text("profileSchema.pickALanguageFromThe"),
     }),
 
     // Both optional, shown in the email signature; an empty box clears them.
     phone: z
       .string()
       .trim()
-      .max(40, settingsWording.text("thatPhoneNumberIsToo"))
-      .refine((value) => value === "" || isPhoneNumber(value), { message: settingsWording.text("enterAPhoneNumber") }),
+      .max(40, settingsWording.text("profileSchema.thatPhoneNumberIsToo"))
+      .refine((value) => value === "" || isPhoneNumber(value), { message: settingsWording.text("profileSchema.enterAPhoneNumber") }),
 
     linkedinUrl: z
       .string()
       .trim()
-      .max(255, settingsWording.text("thatAddressIsTooLong"))
+      .max(255, settingsWording.text("profileSchema.thatAddressIsTooLong"))
       .refine((value) => value === "" || LINKEDIN_PROFILE.test(value), {
-        message: settingsWording.text("enterYourLinkedinProfileAddress"),
+        message: settingsWording.text("profileSchema.enterYourLinkedinProfileAddress"),
       }),
   });
 }
 
-export const profileSchema = profileSchemaFor(null);
-
-export type ProfileValues = z.infer<typeof profileSchema>;
+// Built where it is used, never at import: its messages are wording, read when the form draws.
+export type ProfileValues = z.infer<ReturnType<typeof profileSchemaFor>>;

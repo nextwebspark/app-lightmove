@@ -90,8 +90,11 @@ export function IntegrationCard({
       setSettingUp(false);
       toast(
         connections > 0
-          ? settingsWording.text("usesTheSharedAppToast", { title: copy.title, value: reconnectsAsked(integration.provider, connections) })
-          : settingsWording.text("usesTheSharedAppToast2", { title: copy.title }),
+          ? settingsWording.text("integrationCard.usesTheSharedAppToast", {
+            title: copy.title,
+            reconnectsAsked: reconnectsAsked(integration.provider, connections),
+          })
+          : settingsWording.text("integrationCard.titleUsesTheSharedAppToast", { title: copy.title }),
       );
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -136,7 +139,7 @@ export function IntegrationCard({
         tenantId: integration.tenantId ?? undefined,
         secretExpiresOn: integration.provider === "MICROSOFT" ? values.secretExpiresOn : null,
       },
-      settingsWording.text("secretReplacedAcceptedIt", { short: copy.short }),
+      settingsWording.text("integrationCard.secretReplacedAcceptedIt", { short: copy.short }),
     );
 
   return (
@@ -214,7 +217,7 @@ export function IntegrationCard({
       <ConfirmDialog
         open={confirmingReturn}
         title={`Return ${copy.title} to the shared app?`}
-        confirmLabel={settingsWording.text("useTheSharedApp")}
+        confirmLabel="Use the shared app"
         pending={returning.isPending}
         onConfirm={() => returning.mutate(integration.connectionsThroughApp)}
         onClose={() => setConfirmingReturn(false)}
@@ -240,7 +243,11 @@ export function IntegrationCard({
 function SharedAppDetails({ integration, copy }: { integration: WorkspaceIntegration; copy: IntegrationProviderCopy }) {
   if (!integration.sharedOffered) {
     return (
-      <p className={CAPTION}>{settingsWording.text("uncavasSharedAppIsntAvailable", { short: copy.short ?? "" })}</p>
+      <p className={CAPTION}>
+        {settingsWording.text("integrationCard.uncavasSharedAppIsntAvailable", {
+          short: copy.short ?? "",
+        })}
+      </p>
     );
   }
   return (

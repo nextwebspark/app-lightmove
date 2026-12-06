@@ -28,7 +28,7 @@ export function SettingsCandidateTagsPage() {
     mutationFn: () => poolApi.createTag(label.trim()),
     onSuccess: () => {
       setLabel("");
-      toast(settingsWording.text("tagAddedForTheWholeToast"));
+      toast(settingsWording.text("settingsCandidateTagsPage.tagAddedForTheWholeToast"));
       refresh();
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -38,7 +38,7 @@ export function SettingsCandidateTagsPage() {
     <>
       <PageHeader
         title="Candidate tags"
-        subtitle={settingsWording.text("yourTeamsOwnLabelsOn")}
+        subtitle={settingsWording.text("settingsCandidateTagsPage.yourTeamsOwnLabelsOn")}
       />
 
       <form
@@ -73,7 +73,9 @@ export function SettingsCandidateTagsPage() {
         </ul>
       )}
 
-      <p className="mt-3 max-w-[680px] text-[12px]/[1.6] text-u-text3">{settingsWording.text("aRetiredTagStaysOn")}</p>
+      <p className="mt-3 max-w-[680px] text-[12px]/[1.6] text-u-text3">
+        {settingsWording.text("settingsCandidateTagsPage.aRetiredTagStaysOn")}
+      </p>
     </>
   );
 }
@@ -89,7 +91,7 @@ function TagRow({ tag, onChanged }: { tag: CandidateTag; onChanged: () => void }
     onSuccess: (_, change) => {
       if (change.label !== undefined) {
         setRenaming(false);
-        toast(settingsWording.text("renamedOnEveryPersonWhoToast"));
+        toast(settingsWording.text("settingsCandidateTagsPage.renamedOnEveryPersonWhoToast"));
       }
       onChanged();
     },
@@ -174,7 +176,7 @@ function TagRow({ tag, onChanged }: { tag: CandidateTag; onChanged: () => void }
         <Button
           variant="ghost"
           className="px-3 py-1 text-[12px]"
-          title={tag.retired ? settingsWording.text("offerThisTagAgain") : settingsWording.text("stopOfferingThisTagPeople")}
+          title={tag.retired ? "Offer this tag again" : "Stop offering this tag; people keep it"}
           disabled={updating.isPending}
           onClick={() => updating.mutate({ retired: !tag.retired })}
         >

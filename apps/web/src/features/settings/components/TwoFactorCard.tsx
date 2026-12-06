@@ -40,7 +40,7 @@ export function TwoFactorCard({
     setRevealedCodes(codes);
     void refreshStatus();
     onSessionsChanged();
-    toast(settingsWording.text("twoFactorAuthenticationIsOnToast"));
+    toast(settingsWording.text("twoFactorCard.twoFactorAuthenticationIsOnToast"));
   };
 
   const handleDisable = async (values: MfaChangeRequest) => {
@@ -48,7 +48,7 @@ export function TwoFactorCard({
     setOpenDialog(null);
     void refreshStatus();
     onSessionsChanged();
-    toast(settingsWording.text("twoFactorAuthenticationIsOffToast"));
+    toast(settingsWording.text("twoFactorCard.twoFactorAuthenticationIsOffToast"));
   };
 
   const handleRegenerate = async (values: MfaChangeRequest) => {
@@ -66,7 +66,9 @@ export function TwoFactorCard({
       <div className="flex items-center gap-3">
         <div className="flex-1">
           <div className="text-[13px] font-semibold">Two-factor authentication</div>
-          <div className="mt-[3px] font-mono text-[11.5px] text-u-text3">{settingsWording.text("requireACodeFromYour")}</div>
+          <div className="mt-[3px] font-mono text-[11.5px] text-u-text3">
+            {settingsWording.text("twoFactorCard.requireACodeFromYour")}
+          </div>
         </div>
 
         {status.isSuccess && !enabled && !status.data.offered && (
@@ -81,7 +83,9 @@ export function TwoFactorCard({
       </div>
 
       {status.isError && (
-        <p className="mt-3 font-mono text-meta text-u-text3">{settingsWording.text("couldntLoadYourTwoFactor")}</p>
+        <p className="mt-3 font-mono text-meta text-u-text3">
+          {settingsWording.text("twoFactorCard.couldntLoadYourTwoFactor")}
+        </p>
       )}
 
       {status.isSuccess && enabled && (
@@ -115,7 +119,7 @@ export function TwoFactorCard({
       {openDialog === "disable" && (
         <TwoFactorChangeModal
           title="Turn off two-factor authentication?"
-          intro={settingsWording.text("signingInWillAskFor")}
+          intro={settingsWording.text("twoFactorCard.signingInWillAskFor")}
           confirmLabel="Turn off"
           tone="danger"
           hasPassword={hasPassword}
@@ -127,7 +131,7 @@ export function TwoFactorCard({
       {openDialog === "regenerate" && (
         <TwoFactorChangeModal
           title="Get new recovery codes"
-          intro={settingsWording.text("yourCurrentRecoveryCodesWill")}
+          intro={settingsWording.text("twoFactorCard.yourCurrentRecoveryCodesWill")}
           confirmLabel="Get new codes"
           hasPassword={hasPassword}
           onConfirm={handleRegenerate}

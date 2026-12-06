@@ -58,7 +58,7 @@ export function SettingsTaskPresetsPage() {
     mutationFn: (preset: TaskPresetDraft) => tasksApi.createTaskPreset(preset),
     onSuccess: () => {
       setEditor(null);
-      toast(settingsWording.text("presetAddedForTheWholeToast"));
+      toast(settingsWording.text("settingsTaskPresetsPage.presetAddedForTheWholeToast"));
     },
     onError: refuse,
     onSettled: refresh,
@@ -68,11 +68,11 @@ export function SettingsTaskPresetsPage() {
     mutationFn: ({ presetId, change }: { presetId: string; change: TaskPresetChange }) =>
       tasksApi.updateTaskPreset(presetId, change),
     onSuccess: (_, { change }) => {
-      if (change.retired === true) toast(settingsWording.text("retiredTasksThatUseItToast"));
-      else if (change.retired === false) toast(settingsWording.text("presetOfferedAgainToast"));
+      if (change.retired === true) toast(settingsWording.text("settingsTaskPresetsPage.retiredTasksThatUseItToast"));
+      else if (change.retired === false) toast(settingsWording.text("settingsTaskPresetsPage.presetOfferedAgainToast"));
       else {
         setEditor(null);
-        toast(settingsWording.text("presetSavedToast"));
+        toast(settingsWording.text("settingsTaskPresetsPage.presetSavedToast"));
       }
     },
     onError: refuse,
@@ -152,7 +152,7 @@ export function SettingsTaskPresetsPage() {
     <>
       <PageHeader
         title="Task presets"
-        subtitle={settingsWording.text("presetsYourTeamPicksFrom")}
+        subtitle={settingsWording.text("settingsTaskPresetsPage.presetsYourTeamPicksFrom")}
         action={
           <Button size="sm" disabled={editor !== null || !presets.isSuccess} onClick={() => openEditor(null, "label")}>
             <Icon d={ICONS.plus} size={14} />
@@ -201,11 +201,13 @@ export function SettingsTaskPresetsPage() {
               </SortableContext>
             </DndContext>
             {live.length === 0 && editor?.presetId !== null && (
-              <p className="py-3 font-mono text-note text-u-text3">{settingsWording.text("noPresetsAreOfferedAdd")}</p>
+              <p className="py-3 font-mono text-note text-u-text3">
+                {settingsWording.text("settingsTaskPresetsPage.noPresetsAreOfferedAdd")}
+              </p>
             )}
             {editor?.presetId === null && (
               <div className={cn(live.length > 0 && "border-t border-u-border")}>
-                {editorFor(settingsWording.text("newPresetEGCheck"))}
+                {editorFor(settingsWording.text("settingsTaskPresetsPage.newPresetEGCheck"))}
               </div>
             )}
           </div>
@@ -241,15 +243,21 @@ export function SettingsTaskPresetsPage() {
             </div>
           )}
 
-          <p className="mx-0.5 mt-3 max-w-[620px] font-mono text-meta text-u-text3">{settingsWording.text("aRetiredPresetStaysOn")}</p>
+          <p className="mx-0.5 mt-3 max-w-[620px] font-mono text-meta text-u-text3">
+            {settingsWording.text("settingsTaskPresetsPage.aRetiredPresetStaysOn")}
+          </p>
 
           {offered.length > 0 && (
             <section
               aria-label="Most typed, not a preset"
               className="mt-5 rounded-u-card border border-dashed border-u-border-strong bg-u-raised px-[18px] py-4"
             >
-              <div className="text-body font-semibold text-u-text">{settingsWording.text("mostTypedNotAPreset")}</div>
-              <div className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("titlesYourTeamTypedBy")}</div>
+              <div className="text-body font-semibold text-u-text">
+                {settingsWording.text("settingsTaskPresetsPage.mostTypedNotAPreset")}
+              </div>
+              <div className="mt-0.5 font-mono text-meta text-u-text3">
+                {settingsWording.text("settingsTaskPresetsPage.titlesYourTeamTypedBy")}
+              </div>
               <ul className="mt-2 divide-y divide-u-border">
                 {offered.map((suggestion) => (
                   <li key={suggestion.label} className="flex flex-wrap items-center gap-3 py-2">

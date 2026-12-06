@@ -34,8 +34,8 @@ export function SettingsDataRetentionPage() {
         title="Data & retention"
         subtitle={
           dataProtection.offered
-            ? settingsWording.text("whatTheAiMayWork2")
-            : settingsWording.text("whatTheAiMayWork")
+            ? settingsWording.text("settingsDataRetentionPage.whatTheAiMayWork")
+            : settingsWording.text("settingsDataRetentionPage.whatTheAiMayWorkOut")
         }
       />
       {workspace.isError ? (

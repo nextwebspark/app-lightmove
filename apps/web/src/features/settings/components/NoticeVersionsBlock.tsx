@@ -34,7 +34,9 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       void queryClient.invalidateQueries({ queryKey: candidatePrivacyApi.CANDIDATE_PRIVACY_KEY, exact: true });
       setPublishing(false);
       setVersion("");
-      toast.success(settingsWording.text("noticePublishedRecordedInTheToast", { value: next.versions[0]?.version ?? "" }));
+      toast.success(settingsWording.text("noticeVersionsBlock.noticePublishedRecordedInTheToast", {
+        value: next.versions[0]?.version ?? "",
+      }));
     },
     onError: (failure) =>
       setError(
@@ -54,7 +56,9 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       {versions.isError ? (
         <p className="text-note text-u-text3">{messageFor(versions.error)}</p>
       ) : versions.isSuccess && list.length === 0 ? (
-        <p className="text-note text-u-text3">{settingsWording.text("noVersionPublishedYetTellings")}</p>
+        <p className="text-note text-u-text3">
+          {settingsWording.text("noticeVersionsBlock.noVersionPublishedYetTellings")}
+        </p>
       ) : (
         <ul className="divide-y divide-u-border rounded-u-chip border border-u-border bg-u-surface px-3">
           {list.map((entry) => (
@@ -86,7 +90,7 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       {publishing ? (
         <div className="mt-2 rounded-u-chip border border-u-border bg-u-surface p-3">
           <FormError message={error} />
-          <Field label="Version" hint={settingsWording.text("aNameYouWillRecognise")}>
+          <Field label="Version" hint={settingsWording.text("noticeVersionsBlock.aNameYouWillRecognise")}>
             <Input
               value={version}
               maxLength={VERSION_MAX}
@@ -106,7 +110,9 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
               onChange={(event) => setNoticeUrl(event.target.value)}
             />
           </Field>
-          <p className="mb-3 font-mono text-meta text-u-text3">{settingsWording.text("fromNowOnEveryNotice")}</p>
+          <p className="mb-3 font-mono text-meta text-u-text3">
+            {settingsWording.text("noticeVersionsBlock.fromNowOnEveryNotice")}
+          </p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" size="sm" onClick={() => setPublishing(false)}>
               Cancel

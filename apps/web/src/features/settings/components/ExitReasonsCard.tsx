@@ -53,7 +53,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
   const create = useMutation({
     mutationFn: (label: string) => pipelineApi.createExitReason(label),
     onSuccess: (next, label) => {
-      settle(next, settingsWording.text("reasonAddedTickWhereIt"));
+      settle(next, settingsWording.text("exitReasonsCard.reasonAddedTickWhereIt"));
       setNewReason("");
       setOpenId(next.reasons.find((reason) => reason.label === label)?.id ?? null);
     },
@@ -75,7 +75,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
     const label = draft.trim();
     if (!label) return;
     update.mutate(
-      { id: reason.id, change: { label }, message: settingsWording.text("renamedEverywhereItIsOffered") },
+      { id: reason.id, change: { label }, message: settingsWording.text("exitReasonsCard.renamedEverywhereItIsOffered") },
       { onSuccess: () => setRenamingId(null) },
     );
   };
@@ -96,12 +96,16 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
       className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-body font-semibold text-u-text">{settingsWording.text("reasonsForLeavingTheProcess")}</span>
+        <span className="text-body font-semibold text-u-text">
+          {settingsWording.text("exitReasonsCard.reasonsForLeavingTheProcess")}
+        </span>
         {!isAdmin && (
           <span className="rounded bg-u-surface px-1.5 py-px font-mono text-meta font-medium text-u-text3">Admin</span>
         )}
       </div>
-      <p className="mt-0.5 max-w-[620px] font-mono text-meta text-u-text3">{settingsWording.text("whenSomeoneIsMovedTo")}</p>
+      <p className="mt-0.5 max-w-[620px] font-mono text-meta text-u-text3">
+        {settingsWording.text("exitReasonsCard.whenSomeoneIsMovedTo")}
+      </p>
 
       {query.isError ? (
         <p className="mt-3 text-note text-u-text3">{messageFor(query.error)}</p>
@@ -128,7 +132,9 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                   <span className="w-40 flex-none text-body text-u-text">{reason.label}</span>
                 )}
                 {reason.requiresNote && (
-                  <span className="flex-none rounded bg-u-accent-tint px-1.5 py-px font-mono text-meta font-medium text-u-accent">{settingsWording.text("asksForANote")}</span>
+                  <span className="flex-none rounded bg-u-accent-tint px-1.5 py-px font-mono text-meta font-medium text-u-accent">
+                    {settingsWording.text("exitReasonsCard.asksForANote")}
+                  </span>
                 )}
                 <span
                   title={offeredAt(catalog, reason)}
@@ -170,11 +176,11 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                               update.mutate({
                                 id: reason.id,
                                 change: { requiresNote: !reason.requiresNote },
-                                message: reason.requiresNote ? settingsWording.text("noNoteAskedFor") : settingsWording.text("aNoteIsAskedFor"),
+                                message: reason.requiresNote ? settingsWording.text("exitReasonsCard.noNoteAskedFor") : settingsWording.text("exitReasonsCard.aNoteIsAskedFor"),
                               });
                             }}
                           >
-                            {reason.requiresNote ? settingsWording.text("stopAskingForANote") : settingsWording.text("askForANote")}
+                            {reason.requiresNote ? settingsWording.text("exitReasonsCard.stopAskingForANote") : settingsWording.text("exitReasonsCard.askForANote")}
                           </MenuItem>
                           <MenuSeparator />
                           <MenuItem
@@ -187,7 +193,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                               update.mutate({
                                 id: reason.id,
                                 change: { retired: true },
-                                message: settingsWording.text("retiredCandidatesGivenItKeep"),
+                                message: settingsWording.text("exitReasonsCard.retiredCandidatesGivenItKeep"),
                               });
                             }}
                           >
@@ -236,7 +242,9 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
             {retired.map((reason) => (
               <li key={reason.id} className="flex flex-wrap items-center gap-2.5 py-2.5 opacity-60">
                 <span className="w-40 flex-none text-body text-u-text">{reason.label}</span>
-                <span className="min-w-0 flex-1 truncate font-mono text-meta text-u-text3">{settingsWording.text("candidatesGivenItKeepIt")}</span>
+                <span className="min-w-0 flex-1 truncate font-mono text-meta text-u-text3">
+                  {settingsWording.text("exitReasonsCard.candidatesGivenItKeepIt")}
+                </span>
                 {isAdmin && (
                   <Button
                     variant="ghost"
@@ -275,7 +283,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
 
 /** Where a reason is offered, a name two stages share told apart by its stage. */
 function offeredAt(catalog: PipelineCatalog, reason: ExitReason): string {
-  if (reason.statusIds.length === 0) return settingsWording.text("notOfferedAtAnyStatus");
+  if (reason.statusIds.length === 0) return settingsWording.text("exitReasonsCard.notOfferedAtAnyStatus");
   const statuses = catalog.stages.flatMap((stage) => stage.statuses.map((status) => ({ stage, status })));
   const shared = (label: string) =>
     statuses.filter(({ status }) => status.outOfProcess && !status.retired && status.label === label).length > 1;

@@ -94,7 +94,7 @@ export function ProfileForm({
       await onSave(values);
     } catch (error) {
       if (!(error instanceof ApiRequestError)) {
-        setFormError(settingsWording.text("couldNotReachUncavaCheck"));
+        setFormError(settingsWording.text("profileForm.couldNotReachUncavaCheck"));
         return;
       }
 
@@ -124,7 +124,7 @@ export function ProfileForm({
           />
         </Field>
 
-        <Field label="Work email" hint={settingsWording.text("yourSignInAddressAsk")}>
+        <Field label="Work email" hint={settingsWording.text("profileForm.yourSignInAddressAsk")}>
           <ReadOnlyValue>{email}</ReadOnlyValue>
         </Field>
 
@@ -137,7 +137,7 @@ export function ProfileForm({
           />
         </Field>
 
-        <Field label="Phone" error={errors.phone?.message} hint={settingsWording.text("shownInYourEmailSignature")}>
+        <Field label="Phone" error={errors.phone?.message} hint={settingsWording.text("profileForm.shownInYourEmailSignature")}>
           <Input
             type="tel"
             autoComplete="tel"
@@ -148,7 +148,7 @@ export function ProfileForm({
           />
         </Field>
 
-        <Field label="LinkedIn" error={errors.linkedinUrl?.message} hint={settingsWording.text("yourOwnProfilePage")}>
+        <Field label="LinkedIn" error={errors.linkedinUrl?.message} hint={settingsWording.text("profileForm.yourOwnProfilePage")}>
           <Input
             type="url"
             placeholder="linkedin.com/in/…"
@@ -178,14 +178,16 @@ export function ProfileForm({
         <h3 id="profile-date-time" className="text-sm font-semibold">
           Date &amp; time
         </h3>
-        <p className="mb-4 mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("yourTimeZoneFollowsThis")}</p>
+        <p className="mb-4 mt-0.5 font-mono text-meta text-u-text3">
+          {settingsWording.text("profileForm.yourTimeZoneFollowsThis")}
+        </p>
 
         <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
           <div>
             <Field
               label="Timezone"
               error={errors.timezone?.message}
-              hint={settingsWording.text("sequencesScheduledEmailsAndYour")}
+              hint={settingsWording.text("profileForm.sequencesScheduledEmailsAndYour")}
             >
               <ListboxSelect
                 aria-label="Timezone"
@@ -194,8 +196,8 @@ export function ProfileForm({
                 invalid={!!errors.timezone}
                 onChange={choose("timezone")}
                 searchable
-                searchPlaceholder={settingsWording.text("searchByCityCountryOr")}
-                noMatch={settingsWording.text("noTimeZoneMatches")}
+                searchPlaceholder="Search by city, country or GMT offset"
+                noMatch={settingsWording.text("profileForm.noTimeZoneMatches")}
                 width={340}
                 className="bg-u-surface"
               />

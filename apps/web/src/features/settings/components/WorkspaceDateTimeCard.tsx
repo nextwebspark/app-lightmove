@@ -72,7 +72,7 @@ export function WorkspaceDateTimeCard({
       // A follower's mailbox sends by the new zone, and the auth summary carries the admin's own clock.
       void queryClient.invalidateQueries({ queryKey: mailboxApi.MAILBOX_KEY });
       await reload();
-      toast(settingsWording.text("dateAndTimeSavedToast"));
+      toast(settingsWording.text("workspaceDateTimeCard.dateAndTimeSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -90,7 +90,11 @@ export function WorkspaceDateTimeCard({
           <h2 id="workspace-date-time" className="text-sm font-semibold">
             Date &amp; time
           </h2>
-          <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("howDatesAndTimesRead", { workspaceName: workspaceName ?? "" })}</p>
+          <p className="mt-0.5 font-mono text-meta text-u-text3">
+            {settingsWording.text("workspaceDateTimeCard.howDatesAndTimesRead", {
+              workspaceName: workspaceName ?? "",
+            })}
+          </p>
         </div>
         {!isStandard && (
           <button
@@ -108,8 +112,10 @@ export function WorkspaceDateTimeCard({
           label="Default time zone"
           hint={
             timeZone === dateTime.suggestedTimeZone && dateTime.suggestedFrom
-              ? settingsWording.text("fromUntilAMembersDevice", { suggestedFrom: dateTime.suggestedFrom })
-              : settingsWording.text("untilAMembersDeviceIs")
+              ? settingsWording.text("workspaceDateTimeCard.fromUntilAMembersDevice", {
+                suggestedFrom: dateTime.suggestedFrom,
+              })
+              : settingsWording.text("workspaceDateTimeCard.untilAMembersDeviceIs")
           }
         >
           <ListboxSelect
@@ -118,8 +124,8 @@ export function WorkspaceDateTimeCard({
             options={zoneOptions}
             onChange={setTimeZone}
             searchable
-            searchPlaceholder={settingsWording.text("searchByCityCountryOr")}
-            noMatch={settingsWording.text("noTimeZoneMatches")}
+            searchPlaceholder="Search by city, country or GMT offset"
+            noMatch={settingsWording.text("workspaceDateTimeCard.noTimeZoneMatches")}
             width={340}
             className="bg-u-surface"
           />
@@ -145,12 +151,18 @@ export function WorkspaceDateTimeCard({
         preferences={{ timeZone, dateFormat, timeFormat }}
         note={
           pinned > 0
-            ? `${dateTime.membersAutomatic} of ${memberCount} members follow their device · ${pinned} chose a zone`
-            : settingsWording.text("everyMembersTimeZoneFollows")
+            ? settingsWording.text("workspaceDateTimeCard.ofMembersFollowTheirDevice", {
+              membersAutomatic: dateTime.membersAutomatic,
+              memberCount,
+              pinned,
+            })
+            : settingsWording.text("workspaceDateTimeCard.everyMembersTimeZoneFollows")
         }
       />
 
-      <p className="mt-3 text-meta text-u-text3">{settingsWording.text("aMembersTimeZoneAlso")}</p>
+      <p className="mt-3 text-meta text-u-text3">
+        {settingsWording.text("workspaceDateTimeCard.aMembersTimeZoneAlso")}
+      </p>
 
       <div className="mt-5 flex justify-end">
         <Button loading={save.isPending} disabled={!isDirty} onClick={() => save.mutate()}>

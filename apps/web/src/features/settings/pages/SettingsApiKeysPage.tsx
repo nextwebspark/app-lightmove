@@ -59,7 +59,7 @@ export function SettingsApiKeysPage() {
     mutationFn: (key: ApiKey) => apiKeysApi.revokeApiKey(key.id),
     onSuccess: (_, key) => {
       setRevoking(null);
-      toast(settingsWording.text("revokedToast", { name: key.name }));
+      toast(settingsWording.text("settingsApiKeysPage.revokedToast", { name: key.name }));
       refresh();
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -82,7 +82,7 @@ export function SettingsApiKeysPage() {
     <>
       <PageHeader
         title="API keys"
-        subtitle={settingsWording.text("connectAnAtsABi")}
+        subtitle={settingsWording.text("settingsApiKeysPage.connectAnAtsABi")}
         action={keys.isSuccess && rows.length > 0 ? createButton : undefined}
       />
 
@@ -96,7 +96,7 @@ export function SettingsApiKeysPage() {
           onChange={setView}
           options={[
             { value: "mine", label: "Your keys" },
-            { value: "all", label: settingsWording.text("allKeysIn", { value: user?.workspace?.name ?? "the workspace" }) },
+            { value: "all", label: `All keys in ${user?.workspace?.name ?? "the workspace"}` },
           ]}
         />
       )}
@@ -110,8 +110,10 @@ export function SettingsApiKeysPage() {
           <span className="mx-auto mb-3 grid size-10 place-items-center rounded-[10px] bg-u-accent-tint text-u-accent">
             <Icon d={ICONS.key} size={18} />
           </span>
-          <div className="text-[14px] font-semibold">{settingsWording.text("noApiKeysYet")}</div>
-          <div className="mx-auto mt-1.5 max-w-[440px] font-mono text-[12px]/[1.55] text-u-text3">{settingsWording.text("createAKeyForEach")}</div>
+          <div className="text-[14px] font-semibold">{settingsWording.text("settingsApiKeysPage.noApiKeysYet")}</div>
+          <div className="mx-auto mt-1.5 max-w-[440px] font-mono text-[12px]/[1.55] text-u-text3">
+            {settingsWording.text("settingsApiKeysPage.createAKeyForEach")}
+          </div>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3.5">
             {createButton}
             <a href={DOCS_URL} target="_blank" rel="noreferrer" className="text-[12.5px] font-medium text-u-accent">
@@ -135,8 +137,8 @@ export function SettingsApiKeysPage() {
 
       <p className="mx-0.5 mt-3 max-w-[620px] font-mono text-[11.5px]/[1.5] text-u-text3">
         {isAdmin
-          ? settingsWording.text("aPersonalKeyReadsOnly")
-          : settingsWording.text("aKeyReadsOnlyThe")}{" "}
+          ? settingsWording.text("settingsApiKeysPage.aPersonalKeyReadsOnly")
+          : settingsWording.text("settingsApiKeysPage.aKeyReadsOnlyThe")}{" "}
         <a href={DOCS_URL} target="_blank" rel="noreferrer" className="text-u-accent">
           API docs ↗
         </a>

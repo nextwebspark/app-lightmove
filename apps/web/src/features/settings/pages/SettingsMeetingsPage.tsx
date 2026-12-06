@@ -28,7 +28,7 @@ export function SettingsMeetingsPage() {
     <>
       <PageHeader
         title="Meetings & email"
-        subtitle={settingsWording.text("yourTeamsDefaultWorkingHours")}
+        subtitle={settingsWording.text("settingsMeetingsPage.yourTeamsDefaultWorkingHours")}
       />
       {availability.isError || workspace.isError ? (
         <p className="text-note text-u-text3">{messageFor(availability.error ?? workspace.error)}</p>
@@ -57,7 +57,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
   const capNumber = Number(cap);
   const capProblem =
     !Number.isInteger(capNumber) || capNumber < 1 || capNumber > saved.maxDailyEmailCap
-      ? settingsWording.text("chooseALimitFrom12", { maxDailyEmailCap: saved.maxDailyEmailCap })
+      ? settingsWording.text("settingsMeetingsPage.chooseALimitFromTo", { maxDailyEmailCap: saved.maxDailyEmailCap })
       : null;
   const approachDaysNumber = Number(approachDays);
   const approachProblem =
@@ -65,7 +65,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
     !Number.isInteger(approachDaysNumber) ||
     approachDaysNumber < 0 ||
     approachDaysNumber > MAX_APPROACH_DAYS
-      ? settingsWording.text("chooseFrom0ToDays", { MAXAPPROACHDAYS: MAX_APPROACH_DAYS })
+      ? settingsWording.text("settingsMeetingsPage.chooseFromToDays", { maxApproachDays: MAX_APPROACH_DAYS })
       : null;
 
   const save = useMutation({
@@ -86,7 +86,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
       queryClient.setQueryData(availabilityApi.WORKSPACE_AVAILABILITY_KEY, next);
       void queryClient.invalidateQueries({ queryKey: availabilityApi.MY_AVAILABILITY_KEY });
       void queryClient.invalidateQueries({ queryKey: MAILBOX_KEY });
-      toast(settingsWording.text("meetingsEmailSavedToast"));
+      toast(settingsWording.text("settingsMeetingsPage.meetingsEmailSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -95,7 +95,9 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
     <>
       <section aria-label="Working hours" className="rounded-u-card border border-u-border bg-u-raised p-5">
         <div className="text-body font-semibold text-u-text">Working hours</div>
-        <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("bookingLinksOfferTimesInside")}</p>
+        <p className="mt-0.5 font-mono text-meta text-u-text3">
+          {settingsWording.text("settingsMeetingsPage.bookingLinksOfferTimesInside")}
+        </p>
         {saved.suggestedFromCountry && (
           <p className="mt-3 inline-flex rounded-full bg-u-accent-tint px-2.5 py-0.5 font-mono text-meta text-u-text2">
             Suggested from {saved.suggestedFromCountry}
@@ -108,7 +110,9 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
 
       <section aria-label="Daily email limit" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
         <div className="text-body font-semibold text-u-text">Daily email limit</div>
-        <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("theMostEachMailboxSends")}</p>
+        <p className="mt-0.5 font-mono text-meta text-u-text3">
+          {settingsWording.text("settingsMeetingsPage.theMostEachMailboxSends")}
+        </p>
         <label className="mt-3 flex flex-wrap items-center gap-2.5 font-mono text-note text-u-text3">
           <Input
             type="number"
@@ -130,7 +134,9 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
 
       <section aria-label="Recently approached" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
         <div className="text-body font-semibold text-u-text">Recently approached</div>
-        <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("beforeAnEmailOrA")}</p>
+        <p className="mt-0.5 font-mono text-meta text-u-text3">
+          {settingsWording.text("settingsMeetingsPage.beforeAnEmailOrA")}
+        </p>
         <label className="mt-3 flex flex-wrap items-center gap-2.5 font-mono text-note text-u-text3">
           <Input
             type="number"

@@ -55,7 +55,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
   };
   const save = useMutation({
     mutationFn: () => templateApi.putRenewalTemplate(subject.trim(), body.trim()),
-    onSuccess: (next) => onSaved(next, settingsWording.text("renewalEmailSavedRecordedIn")),
+    onSuccess: (next) => onSaved(next, settingsWording.text("renewalEmailBlock.renewalEmailSavedRecordedIn")),
     onError: (failure) =>
       setError(
         failure instanceof ApiRequestError && Object.values(failure.fieldErrors).length > 0
@@ -65,7 +65,7 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
   });
   const reset = useMutation({
     mutationFn: () => templateApi.resetRenewalTemplate(),
-    onSuccess: (next) => onSaved(next, settingsWording.text("backToUncavasWording")),
+    onSuccess: (next) => onSaved(next, settingsWording.text("renewalEmailBlock.backToUncavasWording")),
     onError: (failure) => setError(messageFor(failure)),
   });
 
@@ -148,11 +148,19 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
                 ))}
               </div>
               {unknown.length > 0 && (
-                <p role="alert" className="mt-2 font-mono text-meta text-u-offlimits">{settingsWording.text("notAVariableUseOne", { value: unknown.map((name) => `{{${name}}}`).join(", ") ?? "" })}</p>
+                <p role="alert" className="mt-2 font-mono text-meta text-u-offlimits">
+                  {settingsWording.text("renewalEmailBlock.notAVariableUseOne", {
+                    map: unknown.map((name) => `{{${name}}}`).join(", "),
+                  })}
+                </p>
               )}
             </div>
             <div aria-label="Renewal preview" role="region" className="rounded-u-chip border border-u-border bg-u-surface px-3.5 py-3">
-              <div className="font-mono text-meta text-u-text3">{settingsWording.text("fromViaUncava", { firmName: firmName ?? "" })}</div>
+              <div className="font-mono text-meta text-u-text3">
+                {settingsWording.text("renewalEmailBlock.fromViaUncava", {
+                  firmName: firmName ?? "",
+                })}
+              </div>
               <div className="mt-1 text-note font-semibold text-u-text">{filled(subject, values)}</div>
               {filled(body, values)
                 .split(/\n\s*\n/)
@@ -162,7 +170,11 @@ export function RenewalEmailBlock({ firmName, keepOnFileMonths }: { firmName: st
                     {paragraph.trim()}
                   </p>
                 ))}
-              <p className="mt-2.5 border-t border-dashed border-u-border pt-2 font-mono text-meta text-u-text3">{settingsWording.text("alwaysAddedTheChooseYour", { firmName: firmName ?? "" })}</p>
+              <p className="mt-2.5 border-t border-dashed border-u-border pt-2 font-mono text-meta text-u-text3">
+                {settingsWording.text("renewalEmailBlock.alwaysAddedTheChooseYour", {
+                  firmName: firmName ?? "",
+                })}
+              </p>
             </div>
           </div>
           <div className="mt-3 flex flex-wrap justify-end gap-2">

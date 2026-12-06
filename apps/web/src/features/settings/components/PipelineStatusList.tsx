@@ -63,7 +63,7 @@ export function PipelineStatusList({ stage, isAdmin }: { stage: PipelineStage; i
     addStatus.mutate(label, {
       onSuccess: () => {
         setNewStatus("");
-        toast(settingsWording.text("statusAddedToast"));
+        toast(settingsWording.text("pipelineStatusList.statusAddedToast"));
       },
       onError: (error) => toast.error(messageFor(error)),
     });
@@ -72,7 +72,9 @@ export function PipelineStatusList({ stage, isAdmin }: { stage: PipelineStage; i
   return (
     <>
       {statuses.length === 0 && (
-        <p className="px-4 py-3 ps-10 font-mono text-meta text-u-text3">{settingsWording.text("noStatusesYetTheFirst")}</p>
+        <p className="px-4 py-3 ps-10 font-mono text-meta text-u-text3">
+          {settingsWording.text("pipelineStatusList.noStatusesYetTheFirst")}
+        </p>
       )}
       <DndContext
         sensors={sensors}
@@ -148,12 +150,12 @@ function StatusRow({
     rename,
   );
   const renameFormId = `rename-status-${status.id}`;
-  const retire = () => change({ retired: true }, settingsWording.text("statusRetiredCandidatesWhoHold"));
-  const markOut = () => change({ outOfProcess: true }, settingsWording.text("outOfProcessWhoeverHolds"));
+  const retire = () => change({ retired: true }, settingsWording.text("pipelineStatusList.statusRetiredCandidatesWhoHold"));
+  const markOut = () => change({ outOfProcess: true }, settingsWording.text("pipelineStatusList.outOfProcessWhoeverHolds"));
 
   const handleOutOfProcess = async (out: boolean) => {
     if (!out) {
-      change({ outOfProcess: false }, settingsWording.text("backInProcessWhoeverHolds"));
+      change({ outOfProcess: false }, settingsWording.text("pipelineStatusList.backInProcessWhoeverHolds"));
       return;
     }
     setChecking(true);
@@ -198,7 +200,7 @@ function StatusRow({
           formId={renameFormId}
           label="Status name"
           rename={rename}
-          onSave={(label) => change({ label }, settingsWording.text("renamedOnEveryPosition"))}
+          onSave={(label) => change({ label }, settingsWording.text("pipelineStatusList.renamedOnEveryPosition"))}
         />
       ) : (
         <span className="text-note text-u-text">{status.label}</span>
@@ -260,7 +262,7 @@ function StatusRow({
                     {status.outOfProcess ? (
                       <MenuItem
                         icon={ICONS.back}
-                        note={settingsWording.text("whoeverHoldsItReturnsTo", { stageLabel })}
+                        note={settingsWording.text("pipelineStatusList.whoeverHoldsItReturnsTo", { stageLabel })}
                         disabled={isPending || checking}
                         onSelect={choose(() => void handleOutOfProcess(false))}
                       >
@@ -269,7 +271,7 @@ function StatusRow({
                     ) : (
                       <MenuItem
                         icon={ICONS.ban}
-                        note={isDefault ? settingsWording.text("theDefaultStaysInProcess") : settingsWording.text("whoeverHoldsItMovesOut")}
+                        note={isDefault ? settingsWording.text("pipelineStatusList.theDefaultStaysInProcess") : settingsWording.text("pipelineStatusList.whoeverHoldsItMovesOut")}
                         disabled={isDefault || isPending || checking}
                         onSelect={choose(() => void handleOutOfProcess(true))}
                       >
@@ -280,7 +282,7 @@ function StatusRow({
                     <MenuItem
                       icon={ICONS.archive}
                       tone="danger"
-                      note={settingsWording.text("stopOfferingItCandidatesKeep")}
+                      note={settingsWording.text("pipelineStatusList.stopOfferingItCandidatesKeep")}
                       disabled={isPending || checking}
                       onSelect={choose(() => void handleRetire())}
                     >
@@ -310,11 +312,11 @@ function StatusRow({
       <PipelineRetireDialog
         open={outPreview !== null}
         title={`Mark ${status.label} out of process?`}
-        confirmLabel={settingsWording.text("markOutOfProcess")}
+        confirmLabel="Mark out of process"
         catalog={catalog}
         preview={outPreview}
         pending={isPending}
-        explanation={settingsWording.text("theyMoveOutOfProcess")}
+        explanation={settingsWording.text("pipelineStatusList.theyMoveOutOfProcess")}
         onConfirm={() => {
           setOutPreview(null);
           markOut();

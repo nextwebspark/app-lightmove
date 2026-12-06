@@ -47,7 +47,7 @@ export function ChangePasswordForm({
       reset(EMPTY_FORM);
     } catch (error) {
       if (!(error instanceof ApiRequestError)) {
-        setFormError(settingsWording.text("couldNotReachUncavaCheck"));
+        setFormError(settingsWording.text("changePasswordForm.couldNotReachUncavaCheck"));
         return;
       }
 

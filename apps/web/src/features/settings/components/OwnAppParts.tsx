@@ -23,7 +23,9 @@ export function KeysRefusedAlert({
 
 export function RecallKeysNote() {
   return (
-    <p className="mt-3 font-mono text-meta text-u-text3">{settingsWording.text("calendarSyncIsOnRecall")}</p>
+    <p className="mt-3 font-mono text-meta text-u-text3">
+      {settingsWording.text("ownAppParts.calendarSyncIsOnRecall")}
+    </p>
   );
 }
 

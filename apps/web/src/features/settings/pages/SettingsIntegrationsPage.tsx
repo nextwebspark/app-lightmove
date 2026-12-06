@@ -26,7 +26,7 @@ export function SettingsIntegrationsPage() {
     <>
       <PageHeader
         title="Integrations"
-        subtitle={settingsWording.text("howYourTeamsMailboxesCalendars")}
+        subtitle={settingsWording.text("settingsIntegrationsPage.howYourTeamsMailboxesCalendars")}
       />
 
       {consentNotice && (
@@ -79,7 +79,7 @@ function useAdminConsentReturn(): { notice: string | null; returned: boolean } {
       integrationsApi.recordMicrosoftAdminConsent(tenantId, state),
     onSuccess: (updated) => {
       queryClient.setQueryData(integrationsApi.INTEGRATIONS_KEY, updated);
-      toast(settingsWording.text("uncavaIsApprovedForYourToast"));
+      toast(settingsWording.text("settingsIntegrationsPage.uncavaIsApprovedForYourToast"));
     },
     onError: (error) => setNotice(messageFor(error)),
   });
@@ -95,7 +95,7 @@ function useAdminConsentReturn(): { notice: string | null; returned: boolean } {
     if (consented?.toLowerCase() === "true" && tenant && state) {
       record.mutate({ tenantId: tenant, state });
     } else {
-      setNotice(settingsWording.text("microsoftDidNotApproveUncava"));
+      setNotice(settingsWording.text("settingsIntegrationsPage.microsoftDidNotApproveUncava"));
     }
     setSearchParams({}, { replace: true });
   }, [consented, tenant, state, error, record, setSearchParams]);

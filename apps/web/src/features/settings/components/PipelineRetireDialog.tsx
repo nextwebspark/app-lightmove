@@ -17,7 +17,7 @@ export function PipelineRetireDialog({
   catalog,
   preview,
   pending,
-  explanation = settingsWording.text("itWontBeOfferedAgain"),
+  explanation = settingsWording.text("pipelineRetireDialog.itWontBeOfferedAgain"),
   retiring = false,
   onConfirm,
   onClose,
