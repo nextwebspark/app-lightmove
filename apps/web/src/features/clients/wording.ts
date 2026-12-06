@@ -28,13 +28,8 @@ export const unitsWording = defineWording(
       text: "Nothing is deleted. An admin can restore it.",
     },
     "clientArchive.restoredToast": { kind: "toast", area: "Client archive", text: "{name} restored" },
-    "clientCombobox.fromTheCompanyDatabase": {
-      kind: "description",
-      area: "Client combobox",
-      text: "From the company database",
-    },
     "clientCombobox.couldntReachTheCompanyDatabase": {
-      kind: "description",
+      kind: "error",
       area: "Client combobox",
       text: "Couldn't reach the company database.",
     },
@@ -45,7 +40,7 @@ export const unitsWording = defineWording(
       text: "What this business unit does — Uncava's assistant tailors research for its positions to it. Sectors, competitors or geographies left empty are taken from the firm persona in Settings → General.",
     },
     "clientRecordParts.noOpenPositions": {
-      kind: "description",
+      kind: "empty-state",
       area: "Client record parts",
       text: "No open positions.",
     },
@@ -70,7 +65,7 @@ export const unitsWording = defineWording(
       area: "Client record parts",
       text: "Enter a valid work email address.",
     },
-    "clientRecordParts.noYetInviteOneTo": {
+    "clientRecordParts.noContactsYetInviteOne": {
       kind: "empty-state",
       area: "Client record parts",
       text: "No {contactsLower} yet. Invite one to give them access to their positions.",
@@ -103,33 +98,33 @@ export const unitsWording = defineWording(
     "companyPicker.typeAtLeastCharactersTo": {
       kind: "description",
       area: "Company picker",
-      text: "Type at least {minQueryLength} characters to search the company database.",
+      text: "Type at least {min} characters to search the company database.",
     },
     "companyPicker.couldntReachTheCompanyDatabase": {
-      kind: "description",
+      kind: "error",
       area: "Company picker",
       text: "Couldn't reach the company database. Try again.",
     },
     "companyPicker.noCompanyFoundFor": {
       kind: "description",
       area: "Company picker",
-      text: "No company found for “{debounced}”.",
+      text: "No company found for “{query}”.",
     },
     "companyPicker.enterTheCompanyName": { kind: "error", area: "Company picker", text: "Enter the company name" },
     "newClientModal.isAnArchivedRestoreIt": {
-      kind: "description",
+      kind: "error",
       area: "New client modal",
-      text: "{trimmedUnitName} is an archived {unitLower} — restore it from the Archived list",
+      text: "{name} is an archived {unitLower} — restore it from the Archived list",
     },
-    "newClientModal.isAlreadyA": {
-      kind: "description",
+    "newClientModal.isAlreadyAUnit": {
+      kind: "error",
       area: "New client modal",
-      text: "{trimmedUnitName} is already a {unitLower}",
+      text: "{name} is already a {unitLower}",
     },
     "newClientModal.thatNameIsTooLong": {
-      kind: "description",
+      kind: "error",
       area: "New client modal",
-      text: "That name is too long — keep it to {maxUnitNameLength} characters or fewer",
+      text: "That name is too long — keep it to {limit} characters or fewer",
     },
     "newClientModal.addedInviteSentToToast": {
       kind: "toast",
@@ -152,7 +147,7 @@ export const unitsWording = defineWording(
       area: "New client modal",
       text: "Search the company database first — or add a {unitLower} that isn't listed.",
     },
-    "newClientModal.nameTheItIsAdded": {
+    "newClientModal.nameTheUnitItIsAdded": {
       kind: "dialog",
       area: "New client modal",
       text: "Name the {unitLower} — it is added to your organisation.",
@@ -166,6 +161,22 @@ export const unitsWording = defineWording(
       kind: "empty-state",
       area: "Clients page",
       text: "You may no longer have access to it, or the request failed. Reload the page, and ask an admin if it keeps happening.",
+    },
+    "clientsPage.couldntLoadTheTitle": {
+      kind: "empty-state",
+      area: "Clients page",
+      text: "Couldn't load the {unitsLower}",
+    },
+    "clientsPage.addYourFirstTitle": { kind: "empty-state", area: "Clients page", text: "Add your first {unitLower}" },
+    "clientArchive.onePositionHereIsStillOpen": {
+      kind: "dialog",
+      area: "Client archive",
+      text: "1 position here is still open. Each one's lead archives it first:",
+    },
+    "clientArchive.positionsHereAreStillOpen": {
+      kind: "dialog",
+      area: "Client archive",
+      text: "{count} positions here are still open. Each one's lead archives it first:",
     },
   },
 );

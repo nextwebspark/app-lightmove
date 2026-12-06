@@ -161,8 +161,8 @@ export function TeamAccessPage() {
         <PageHeader
           title="Team & access"
           subtitle={staff.length === 1
-            ? positionsWording.text("teamAccessPage.whoWorksThisMandateAnd", { staffCount: staff.length })
-            : positionsWording.text("teamAccessPage.whoWorksThisMandateAndWhat", { staffCount: staff.length })}
+            ? positionsWording.text("teamAccessPage.whoWorksThisMandateOneMember", { count: staff.length })
+            : positionsWording.text("teamAccessPage.whoWorksThisMandateMembers", { count: staff.length })}
           action={
             canManage && (
               <button

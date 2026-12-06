@@ -52,10 +52,13 @@ export function NewClientModal({
   const holder = holdersByName.get(trimmedUnitName.toLowerCase());
   const unitNameError = holder
     ? holder.archivedAt
-      ? unitsWording.text("newClientModal.isAnArchivedRestoreIt", { trimmedUnitName, unitLower: vocabulary.unitLower })
-      : unitsWording.text("newClientModal.isAlreadyA", { trimmedUnitName, unitLower: vocabulary.unitLower })
+      ? unitsWording.text("newClientModal.isAnArchivedRestoreIt", {
+        name: trimmedUnitName,
+        unitLower: vocabulary.unitLower,
+      })
+      : unitsWording.text("newClientModal.isAlreadyAUnit", { name: trimmedUnitName, unitLower: vocabulary.unitLower })
     : trimmedUnitName.length > MAX_UNIT_NAME_LENGTH
-      ? unitsWording.text("newClientModal.thatNameIsTooLong", { maxUnitNameLength: MAX_UNIT_NAME_LENGTH })
+      ? unitsWording.text("newClientModal.thatNameIsTooLong", { limit: MAX_UNIT_NAME_LENGTH })
       : undefined;
   const isReady = isAgency ? pick !== null : trimmedUnitName !== "" && !unitNameError;
 
@@ -134,7 +137,7 @@ export function NewClientModal({
       <p className="-mt-2 mb-4 font-mono text-[11.5px] text-u-text3">
         {isAgency
           ? unitsWording.text("newClientModal.searchTheCompanyDatabaseFirst", { unitLower: vocabulary.unitLower })
-          : unitsWording.text("newClientModal.nameTheItIsAdded", { unitLower: vocabulary.unitLower })}
+          : unitsWording.text("newClientModal.nameTheUnitItIsAdded", { unitLower: vocabulary.unitLower })}
       </p>
       <FormError message={error} />
 

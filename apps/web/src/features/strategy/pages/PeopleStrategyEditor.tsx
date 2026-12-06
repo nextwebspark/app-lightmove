@@ -245,23 +245,11 @@ export function PeopleStrategyEditor({
       // so is the difference between "moved" and "joined it where it was".
       toast(
         (result.added === 1
-          ? strategyWording.text("peopleStrategyEditor.personAddedToToast", {
-            added: result.added,
-            label: stageByStatus(status).label,
-          })
-          : strategyWording.text("peopleStrategyEditor.peopleAddedToToast", {
-            added: result.added,
-            label: stageByStatus(status).label,
-          })) +
-          (result.elsewhere > 0 ? strategyWording.text("peopleStrategyEditor.atACompanyAlreadyAtToast", {
-            elsewhere: result.elsewhere,
-          }) : "") +
-          (result.skipped > 0 ? strategyWording.text("peopleStrategyEditor.alreadyInThisMandateToast", {
-            skipped: result.skipped,
-          }) : "") +
-          (result.unavailable > 0 ? strategyWording.text("peopleStrategyEditor.needAFreshSearchToast", {
-            unavailable: result.unavailable,
-          }) : ""),
+          ? `${result.added} person added to ${stageByStatus(status).label}`
+          : `${result.added} people added to ${stageByStatus(status).label}`) +
+          (result.elsewhere > 0 ? `, ${result.elsewhere} at a company already at another stage` : "") +
+          (result.skipped > 0 ? `, ${result.skipped} already in this mandate` : "") +
+          (result.unavailable > 0 ? `, ${result.unavailable} need a fresh search` : ""),
       );
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -403,7 +391,7 @@ export function PeopleStrategyEditor({
             ) : !results.data ? (
               <EmptyState
                 icon={<Icon d={ICONS.members} size={22} />}
-                title="Search ContactOut for people"
+                title={strategyWording.text("peopleStrategyEditor.searchContactoutForPeopleTitle")}
                 body={
                   isEmptyFilter(filter)
                     ? strategyWording.text("peopleStrategyEditor.searchANameAboveOr")
@@ -413,7 +401,7 @@ export function PeopleStrategyEditor({
             ) : people.length === 0 ? (
               <EmptyState
                 icon={<Icon d={ICONS.search} size={22} />}
-                title="Nobody matched"
+                title={strategyWording.text("peopleStrategyEditor.nobodyMatchedTitle")}
                 body={strategyWording.text("peopleStrategyEditor.loosenTheFilterAndSearch")}
               />
             ) : (

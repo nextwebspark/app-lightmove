@@ -118,7 +118,7 @@ export function TeamPage() {
         <PageHeader title="Team" subtitle={workspaceWording.text("teamPage.eachPositionHasItsOwn")} />
         <EmptyState
           icon={<Icon d={ICONS.lock} size={24} />}
-          title="Couldn't load the roster"
+          title={workspaceWording.text("teamPage.couldntLoadTheRosterTitle")}
           body={workspaceWording.text("teamPage.youMayNoLongerHave")}
         />
       </>

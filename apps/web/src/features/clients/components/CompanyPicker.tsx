@@ -153,7 +153,7 @@ export function CompanyPicker({
       {trimmed.length < MIN_QUERY_LENGTH ? (
         <p className="font-mono text-[11.5px] text-u-text3">
           {unitsWording.text("companyPicker.typeAtLeastCharactersTo", {
-            minQueryLength: MIN_QUERY_LENGTH,
+            min: MIN_QUERY_LENGTH,
           })}
         </p>
       ) : (
@@ -183,7 +183,7 @@ export function CompanyPicker({
           {isAnswered && hits.length === 0 && (
             <p className="px-3 py-3 font-mono text-[11.5px] text-u-text3">
               {unitsWording.text("companyPicker.noCompanyFoundFor", {
-                debounced: debounced,
+                query: debounced,
               })}
             </p>
           )}

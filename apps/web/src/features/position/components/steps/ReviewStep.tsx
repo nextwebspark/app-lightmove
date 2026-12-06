@@ -85,7 +85,7 @@ export function ReviewStep({
         </ul>
         <p className="mt-3 flex items-center gap-2 border-t border-u-border pt-3 text-note text-u-text3">
           <Icon d={ICONS.info} size={13} className="flex-none" />
-          These checks report. Publishing records that the brief is ready and freezes nothing.
+          {briefWording.text("reviewStep.theseChecksReport")}
         </p>
       </BriefPanel>
     </div>

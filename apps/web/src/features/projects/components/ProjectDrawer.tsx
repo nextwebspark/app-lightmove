@@ -122,7 +122,7 @@ function ProjectDrawerPanel({ project, onClose }: { project: Project; onClose: (
         </SectionLabel>
         <div className="overflow-hidden rounded-[10px] border border-u-border">
           {project.representatives.length === 0 ? (
-            <EmptyRow>{positionsWording.text("projectDrawer.noOnThisPosition", {
+            <EmptyRow>{positionsWording.text("projectDrawer.noContactsOnThisPosition", {
               contactsLower: vocabulary.contactsLower,
             })}</EmptyRow>
           ) : (
@@ -364,7 +364,7 @@ function RecentActivity({ projectId }: { projectId: string }) {
       ) : activity.isError ? (
         <div className="text-meta text-u-text3">{positionsWording.text("projectDrawer.activityCouldNotBeLoaded")}</div>
       ) : lines.length === 0 ? (
-        <div className="text-meta text-u-text3">No recent activity</div>
+        <div className="text-meta text-u-text3">{positionsWording.text("projectDrawer.noRecentActivity")}</div>
       ) : (
         <>
           <ul className="flex flex-col gap-2.5">

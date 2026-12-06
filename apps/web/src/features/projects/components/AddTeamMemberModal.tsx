@@ -30,11 +30,15 @@ export function AddTeamMemberModal({ project, onClose }: { project: Project; onC
     onSuccess: (_project, memberId) => {
       void queryClient.invalidateQueries({ queryKey: projectsApi.PROJECTS_KEY });
       const person = directory.find((candidate) => candidate.memberId === memberId);
-      const label = ROLE_STYLES[roleFor[memberId] ?? "RESEARCHER"].label;
+      const lead = (roleFor[memberId] ?? "RESEARCHER") === "LEAD";
       toast(
         person?.fullName != null
-          ? positionsWording.text("addTeamMemberModal.addedAsToast", { fullName: person.fullName, label })
-          : positionsWording.text("addTeamMemberModal.memberAddedAsToast", { label }),
+          ? lead
+            ? positionsWording.text("addTeamMemberModal.addedAsLeadToast", { fullName: person.fullName })
+            : positionsWording.text("addTeamMemberModal.addedAsResearcherToast", { fullName: person.fullName })
+          : lead
+            ? positionsWording.text("addTeamMemberModal.memberAddedAsLeadToast")
+            : positionsWording.text("addTeamMemberModal.memberAddedAsResearcherToast"),
       );
     },
     onError: (error) => toast.error(messageFor(error)),

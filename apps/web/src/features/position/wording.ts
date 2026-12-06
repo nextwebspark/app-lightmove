@@ -15,16 +15,6 @@ export const briefWording = defineWording(
       area: "Document card",
       text: "Read once to fill the brief, then kept with the mandate.",
     },
-    "idealProfileField.describeTheIdealProfileThe": {
-      kind: "description",
-      area: "Ideal profile field",
-      text: "Describe the ideal profile — the person this mandate is looking for.",
-    },
-    "packageSummary.totalTargetAnnualPackage": {
-      kind: "description",
-      area: "Package summary",
-      text: "Total target annual package",
-    },
     "provenanceMarker.readFrom": { kind: "description", area: "Provenance marker", text: "Read from {fileName}" },
     "provenanceMarker.readFromTheDocument": {
       kind: "description",
@@ -42,7 +32,7 @@ export const briefWording = defineWording(
       text: "What a complete brief states, so a client reads a position and not a draft.",
     },
     "roleBriefStep.giveTheRoleATitle": {
-      kind: "description",
+      kind: "error",
       area: "Role brief step",
       text: "Give the role a title. Nothing on this step saves until it has one.",
     },
@@ -88,21 +78,6 @@ export const briefWording = defineWording(
     "positionPage.publicationWithdrawnToast": { kind: "toast", area: "Position page", text: "Publication withdrawn" },
     "positionPage.changesPublishedToast": { kind: "toast", area: "Position page", text: "Changes published" },
     "positionPage.draftSavedToast": { kind: "toast", area: "Position page", text: "Draft saved" },
-    "positionPage.someReportingLinesDidntFitToast": {
-      kind: "toast",
-      area: "Position page",
-      text: "{summary} — some reporting lines didn't fit because {reason}.",
-    },
-    "positionPage.reportingLinesFromDidntFitToast": {
-      kind: "toast",
-      area: "Position page",
-      text: "Reporting lines from {fileName} didn't fit because {reason}.",
-    },
-    "positionPage.nothingNewToReadFromToast": {
-      kind: "toast",
-      area: "Position page",
-      text: "Nothing new to read from this document",
-    },
     "positionPage.thatFileIsTooLargeToast": {
       kind: "toast",
       area: "Position page",
@@ -118,16 +93,6 @@ export const briefWording = defineWording(
       area: "Position page",
       text: "The brief goes back to a draft, and the date it was published on is cleared. Publishing again stamps today’s date.",
     },
-    "positionPage.couldntReadFromTheRest": {
-      kind: "description",
-      area: "Position page",
-      text: "Couldn't read {list} from {fileName}. The rest was filled.",
-    },
-    "positionPage.couldntReadFromTheRestWas": {
-      kind: "description",
-      area: "Position page",
-      text: "Couldn't read {list} from {fileName}. The rest was read, with nothing new in it.",
-    },
     "positionPage.theDocumentReaderCouldntBe": {
       kind: "description",
       area: "Position page",
@@ -137,6 +102,17 @@ export const briefWording = defineWording(
       kind: "description",
       area: "Position page",
       text: "Nothing could be read from {fileName} — check it is the position description.",
+    },
+    "positionPage.couldntLoadThisBrief": { kind: "error", area: "Position page", text: "Couldn't load this brief" },
+    "positionPage.youMayNoLongerHaveAccess": {
+      kind: "error",
+      area: "Position page",
+      text: "You may no longer have access to this mandate, or the request failed. Reload the page, and ask the project lead if it keeps happening.",
+    },
+    "reviewStep.theseChecksReport": {
+      kind: "help",
+      area: "Review step",
+      text: "These checks report. Publishing records that the brief is ready and freezes nothing.",
     },
   },
 );

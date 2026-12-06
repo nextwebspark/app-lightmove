@@ -40,16 +40,6 @@ export const positionsWording = defineWording(
       area: "Add client contact modal",
       text: "We'll email an invite. They join the project as a client contact once they accept.",
     },
-    "addTeamMemberModal.addedAsToast": {
-      kind: "toast",
-      area: "Add team member modal",
-      text: "{fullName} added as {label}",
-    },
-    "addTeamMemberModal.memberAddedAsToast": {
-      kind: "toast",
-      area: "Add team member modal",
-      text: "Member added as {label}",
-    },
     "addTeamMemberModal.pickFromTheFirmDirectory": {
       kind: "dialog",
       area: "Add team member modal",
@@ -61,12 +51,12 @@ export const positionsWording = defineWording(
       text: "Everyone in the directory is already on this project.",
     },
     "newProjectModal.mapDeliveryDateMustBe": {
-      kind: "description",
+      kind: "error",
       area: "New project modal",
       text: "Map delivery date must be after the project start date.",
     },
     "newProjectModal.shortlistDeliveryDateMustBe": {
-      kind: "description",
+      kind: "error",
       area: "New project modal",
       text: "Shortlist delivery date must be after the project start date.",
     },
@@ -76,27 +66,27 @@ export const positionsWording = defineWording(
       text: "Position created — you're its lead",
     },
     "newProjectModal.chooseAOrNameA": {
-      kind: "description",
+      kind: "error",
       area: "New project modal",
       text: "Choose a {unitLower} or name a new one",
     },
     "newProjectModal.thatNameIsTooLong": {
-      kind: "description",
+      kind: "error",
       area: "New project modal",
-      text: "That name is too long — keep it to {maxBusinessUnitNameLength} characters or fewer",
+      text: "That name is too long — keep it to {limit} characters or fewer",
     },
     "newProjectModal.enterThePositionTitle": {
-      kind: "description",
+      kind: "error",
       area: "New project modal",
       text: "Enter the position title",
     },
     "newProjectModal.thatTitleIsTooLong": {
-      kind: "description",
+      kind: "error",
       area: "New project modal",
-      text: "That title is too long — keep it to {maxPositionTitleLength} characters or fewer",
+      text: "That title is too long — keep it to {limit} characters or fewer",
     },
     "newProjectModal.theMappingTargetMustFall": {
-      kind: "description",
+      kind: "error",
       area: "New project modal",
       text: "The mapping target must fall after the start and by the delivery date",
     },
@@ -147,29 +137,29 @@ export const positionsWording = defineWording(
     },
     "positionArchive.restoredToast": { kind: "toast", area: "Position archive", text: "{positionTitle} restored" },
     "projectDrawer.noOneStaffedYet": { kind: "empty-state", area: "Project drawer", text: "No one staffed yet" },
-    "projectDrawer.noOnThisPosition": {
-      kind: "dialog",
+    "projectDrawer.noContactsOnThisPosition": {
+      kind: "empty-state",
       area: "Project drawer",
       text: "No {contactsLower} on this position",
     },
     "projectDrawer.archivedToast": { kind: "toast", area: "Project drawer", text: "{positionTitle} archived" },
     "projectDrawer.theTargetDatePassedDay": {
-      kind: "description",
+      kind: "banner",
       area: "Project drawer",
       text: "The target date passed {daysAgo} day ago. Move it or close the position.",
     },
     "projectDrawer.theTargetDatePassedDays": {
-      kind: "description",
+      kind: "banner",
       area: "Project drawer",
       text: "The target date passed {daysAgo} days ago. Move it or close the position.",
     },
     "projectDrawer.theTargetIsDayAway": {
-      kind: "description",
+      kind: "banner",
       area: "Project drawer",
       text: "The target is {daysRemaining} day away and {coveragePercent}% of the universe is mapped.",
     },
     "projectDrawer.theTargetIsDaysAway": {
-      kind: "description",
+      kind: "banner",
       area: "Project drawer",
       text: "The target is {daysRemaining} days away and {coveragePercent}% of the universe is mapped.",
     },
@@ -192,16 +182,6 @@ export const positionsWording = defineWording(
       kind: "error",
       area: "Projects list",
       text: "That list could not be loaded. Refresh, or check you still have access.",
-    },
-    "activity.findExecutivesFoundWhoFit": {
-      kind: "description",
-      area: "Activity",
-      text: "Find executives found {plural} who fit",
-    },
-    "activity.findExecutivesFoundNoOne": {
-      kind: "description",
-      area: "Activity",
-      text: "Find executives found no one who fits",
     },
     "projectsPage.youMayNoLongerHave": {
       kind: "empty-state",
@@ -264,15 +244,15 @@ export const positionsWording = defineWording(
       area: "Team access page",
       text: "{fullName} removed from this position",
     },
-    "teamAccessPage.whoWorksThisMandateAnd": {
+    "teamAccessPage.whoWorksThisMandateOneMember": {
       kind: "description",
       area: "Team access page",
-      text: "Who works this mandate and what they can do · {staffCount} member",
+      text: "Who works this mandate and what they can do · {count} member",
     },
-    "teamAccessPage.whoWorksThisMandateAndWhat": {
+    "teamAccessPage.whoWorksThisMandateMembers": {
       kind: "description",
       area: "Team access page",
-      text: "Who works this mandate and what they can do · {staffCount} members",
+      text: "Who works this mandate and what they can do · {count} members",
     },
     "teamAccessPage.aMandateAlwaysKeepsAt": {
       kind: "description",
@@ -300,14 +280,67 @@ export const positionsWording = defineWording(
       text: "They'll no longer be able to read this position.",
     },
     "teamAccessPage.youreALeadOnThis": {
-      kind: "description",
+      kind: "banner",
       area: "Team access page",
       text: "You're a lead on this mandate — you can add members and change their roles.",
     },
     "teamAccessPage.youHaveViewOnlyAccess": {
-      kind: "description",
+      kind: "banner",
       area: "Team access page",
       text: "You have view-only access to team roles. Ask a project lead to make changes.",
+    },
+    "projectsPage.couldntLoadThePositionsTitle": {
+      kind: "empty-state",
+      area: "Projects page",
+      text: "Couldn't load the positions",
+    },
+    "projectsPage.noPositionsSharedWithYouTitle": {
+      kind: "empty-state",
+      area: "Projects page",
+      text: "No positions shared with you yet",
+    },
+    "projectsPage.startYourFirstSearchTitle": {
+      kind: "empty-state",
+      area: "Projects page",
+      text: "Start your first search",
+    },
+    "projectsPage.youreNotOnAnyPositionTitle": {
+      kind: "empty-state",
+      area: "Projects page",
+      text: "You're not on any position yet",
+    },
+    "projectsPage.noPositionsMatchTitle": { kind: "empty-state", area: "Projects page", text: "No positions match" },
+    "projectsPage.noActivePositionsTitle": { kind: "empty-state", area: "Projects page", text: "No active positions" },
+    "positionArchive.oneOpenTaskLeaves": {
+      kind: "dialog",
+      area: "Position archive",
+      text: "1 open task leaves My tasks and notifications until it is restored.",
+    },
+    "positionArchive.openTasksLeave": {
+      kind: "dialog",
+      area: "Position archive",
+      text: "{tasks} open tasks leave My tasks and notifications until it is restored.",
+    },
+    "projectDrawer.noRecentActivity": { kind: "empty-state", area: "Project drawer", text: "No recent activity" },
+    "addTeamMemberModal.addedAsLeadToast": {
+      kind: "toast",
+      area: "Add team member modal",
+      text: "{fullName} added as Lead",
+    },
+    "addTeamMemberModal.addedAsResearcherToast": {
+      kind: "toast",
+      area: "Add team member modal",
+      text: "{fullName} added as Researcher",
+    },
+    "addTeamMemberModal.memberAddedAsLeadToast": {
+      kind: "toast",
+      area: "Add team member modal",
+      text: "Member added as Lead",
+    },
+    "addTeamMemberModal.memberAddedAsResearcherToast": {
+      kind: "toast",
+      area: "Add team member modal",
+      text: "Member added as Researcher",
     },
   },
 );

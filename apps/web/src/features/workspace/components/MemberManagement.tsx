@@ -171,7 +171,7 @@ export function PendingInvitations({ canManage }: { canManage: boolean }) {
   if ((canManage ? list : pending).isError) {
     return (
       <p className="mt-5 text-note text-u-text3">
-        Couldn't load the invitations waiting to be accepted.{" "}
+        {workspaceWording.text("memberManagement.couldntLoadTheInvitationsWaiting")}{" "}
         <button
           type="button"
           onClick={() => void (canManage ? list : pending).refetch()}
@@ -187,7 +187,9 @@ export function PendingInvitations({ canManage }: { canManage: boolean }) {
     if (count === 0) return null;
     return (
       <p className="mt-5 text-note text-u-text3">
-        {count === 1 ? "1 invitation is" : `${count} invitations are`} waiting to be accepted. An admin manages them.
+        {count === 1
+          ? workspaceWording.text("memberManagement.oneInvitationIsWaiting")
+          : workspaceWording.text("memberManagement.invitationsAreWaiting", { count })}
       </p>
     );
   }

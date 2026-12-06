@@ -110,7 +110,7 @@ export function ClientCombobox({
           ))}
 
           {(hits.length > 0 || isSearching || isError) && (
-            <ComboboxGroupLabel>{unitsWording.text("clientCombobox.fromTheCompanyDatabase")}</ComboboxGroupLabel>
+            <ComboboxGroupLabel>From the company database</ComboboxGroupLabel>
           )}
           {isSearching && <ComboboxNote>Searching…</ComboboxNote>}
           {/* A refused read is not an empty universe: say so rather than leave only the new-client row. */}

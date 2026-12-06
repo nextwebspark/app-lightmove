@@ -252,9 +252,7 @@ function ContactSection({ projectId, person, fold }: { projectId: string; person
   let body: ReactNode;
   if (candidateId === null) {
     body = <p className="text-[13px]/[1.6] text-u-text2">
-      {strategyWording.text("personPreviewDrawer.addThemToTheMandate", {
-        availability: availability ?? "",
-      })}
+      {availability ?? ""} Add them to the mandate to find it.
     </p>;
   } else if (candidate.data) {
     body = (
@@ -272,7 +270,7 @@ function ContactSection({ projectId, person, fold }: { projectId: string; person
       <p className="font-mono text-[12px] text-u-text3">
         {candidate.isError
           ? strategyWording.text("personPreviewDrawer.theirContactsCouldNotBe")
-          : strategyWording.text("personPreviewDrawer.loadingContacts")}
+          : "Loading contacts…"}
       </p>
     );
   }
@@ -294,6 +292,6 @@ function availabilityLine(details: PersonDetails | null): string | null {
   ].filter((kind): kind is string => Boolean(kind));
   if (held.length === 0) return null;
   const listed = held.length === 1 ? held[0] : `${held.slice(0, -1).join(", ")} and ${held.at(-1)}`;
-  return strategyWording.text("personPreviewDrawer.contactoutHasForThisPerson", { listed });
+  return `ContactOut has ${listed} for this person.`;
 }
 

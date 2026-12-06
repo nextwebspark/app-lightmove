@@ -187,7 +187,7 @@ export function ProjectsPage() {
         />
         <EmptyState
           icon={<Icon d={ICONS.lock} size={24} />}
-          title="Couldn't load the positions"
+          title={positionsWording.text("projectsPage.couldntLoadThePositionsTitle")}
           body={positionsWording.text("projectsPage.youMayNoLongerHave")}
         />
       </>
@@ -209,7 +209,7 @@ export function ProjectsPage() {
           {header}
           <EmptyState
             icon={<Icon d={ICONS.briefcase} size={24} />}
-            title="No positions shared with you yet"
+            title={positionsWording.text("projectsPage.noPositionsSharedWithYouTitle")}
             body={
               (vocabulary.positionSharer ?? user?.workspace?.name) != null
                 ? positionsWording.text("projectsPage.whenSharesAPositionWith", {
@@ -228,11 +228,15 @@ export function ProjectsPage() {
       <>
         {header}
         {workspaceWide ? (
-          <EmptyState icon={<Icon d={ICONS.briefcase} size={24} />} title="Start your first search" body={startCopy} />
+          <EmptyState
+            icon={<Icon d={ICONS.briefcase} size={24} />}
+            title={positionsWording.text("projectsPage.startYourFirstSearchTitle")}
+            body={startCopy}
+          />
         ) : (
           <EmptyState
             icon={<Icon d={ICONS.briefcase} size={24} />}
-            title="You're not on any position yet"
+            title={positionsWording.text("projectsPage.youreNotOnAnyPositionTitle")}
             body={positionsWording.text("projectsPage.whenALeadAddsYou")}
           />
         )}
@@ -335,7 +339,7 @@ function ListEmptyState({
     return (
       <EmptyState
         icon={<Icon d={ICONS.searchX} size={24} />}
-        title="No positions match"
+        title={positionsWording.text("projectsPage.noPositionsMatchTitle")}
         body={positionsWording.text("projectsPage.nothingFitsThisSearchAnd")}
       >
         <Button variant="secondary" onClick={onClearFilters}>
@@ -347,7 +351,7 @@ function ListEmptyState({
   return (
     <EmptyState
       icon={<Icon d={ICONS.briefcase} size={24} />}
-      title="No active positions"
+      title={positionsWording.text("projectsPage.noActivePositionsTitle")}
       body={
         archivedCount > 0
           ? positionsWording.text("projectsPage.everyPositionHereIsDelivered")

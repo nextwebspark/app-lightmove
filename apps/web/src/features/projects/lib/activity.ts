@@ -1,7 +1,6 @@
 import { statusLabelOf } from "../../candidates/lib/pipelineStatus";
 import type { ProjectActivityEntry } from "../api/types";
 import { formatDate } from "../../../lib/datetime";
-import { positionsWording } from "../wording";
 
 /** One line of the side panel's Recent activity: a run of the same act by the same person, merged. */
 export interface ActivityLine {
@@ -145,10 +144,8 @@ function phraseOf(entry: ProjectActivityEntry): Phrase | null {
       const suggested = Number(details.suggested) || 0;
       if (filed > 0) return fixed(entry.type, `Find executives added ${plural(filed, "executive", "executives")}`);
       return fixed(entry.type, suggested > 0
-        ? positionsWording.text("activity.findExecutivesFoundWhoFit", {
-          plural: plural(suggested, "executive", "executives"),
-        })
-        : positionsWording.text("activity.findExecutivesFoundNoOne"));
+        ? `Find executives found ${plural(suggested, "executive", "executives")} who fit`
+        : "Find executives found no one who fits");
     }
     case "EXECUTIVE_SOURCING_ADDED": {
       const added = Number(details.added) || 0;

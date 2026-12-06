@@ -115,9 +115,10 @@ export function PositionPage() {
     return (
       <div className={`${GROUND} items-start justify-center px-4 pt-16`}>
         <div className="max-w-[440px] rounded-[11px] bg-u-surface px-5 py-4 text-body text-u-text2 shadow-u-e1">
-          <span className="mb-1 block text-lead font-semibold text-u-text">Couldn't load this brief</span>
-          You may no longer have access to this mandate, or the request failed. Reload the page, and ask the
-          project lead if it keeps happening.
+          <span className="mb-1 block text-lead font-semibold text-u-text">
+            {briefWording.text("positionPage.couldntLoadThisBrief")}
+          </span>
+          {briefWording.text("positionPage.youMayNoLongerHaveAccess")}
         </div>
       </div>
     );
@@ -755,10 +756,10 @@ function PositionBrief({ projectId, position }: { projectId: string; position: P
             : "this mandate has no seat yet";
         toast(
           summary
-            ? briefWording.text("positionPage.someReportingLinesDidntFitToast", { summary, reason })
-            : briefWording.text("positionPage.reportingLinesFromDidntFitToast", { fileName, reason }),
+            ? `${summary} — some reporting lines didn't fit because ${reason}.`
+            : `Reporting lines from ${fileName} didn't fit because ${reason}.`,
         );
-      } else toast(summary ?? briefWording.text("positionPage.nothingNewToReadFromToast"));
+      } else toast(summary ?? "Nothing new to read from this document");
     },
     onError: (error) => setReadProblem(messageFor(error)),
   });
@@ -1022,8 +1023,8 @@ function readProblemOf(
   if (rejected.length > 0) {
     const list = sentenceOf(rejected.map((section) => SECTION_NAMES[section]), false);
     return changedAnything
-      ? briefWording.text("positionPage.couldntReadFromTheRest", { list, fileName })
-      : briefWording.text("positionPage.couldntReadFromTheRestWas", { list, fileName });
+      ? `Couldn't read ${list} from ${fileName}. The rest was filled.`
+      : `Couldn't read ${list} from ${fileName}. The rest was read, with nothing new in it.`;
   }
   if (changedAnything) return null;
 

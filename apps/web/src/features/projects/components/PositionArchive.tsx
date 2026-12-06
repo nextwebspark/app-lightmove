@@ -112,8 +112,9 @@ export function ArchivePositionDialog({
         )}
         {tasks > 0 && (
           <li>
-            {tasks === 1 ? "1 open task leaves" : `${tasks} open tasks leave`} My tasks and notifications until it is
-            restored.
+            {tasks === 1
+              ? positionsWording.text("positionArchive.oneOpenTaskLeaves")
+              : positionsWording.text("positionArchive.openTasksLeave", { tasks })}
           </li>
         )}
         <li>{positionsWording.text("positionArchive.nothingIsDeletedOnlyIts")}</li>

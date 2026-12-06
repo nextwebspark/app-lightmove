@@ -89,10 +89,10 @@ export function FirmNameField({
         {suggestions.length > 0
           ? suggestions.length === 1
             ? workspaceWording.text("firmNameField.possibleMatchBelowOptional", {
-              suggestionsCount: suggestions.length,
+              count: suggestions.length,
             })
             : workspaceWording.text("firmNameField.possibleMatchesBelowOptional", {
-              suggestionsCount: suggestions.length,
+              count: suggestions.length,
             })
           : ""}
       </p>

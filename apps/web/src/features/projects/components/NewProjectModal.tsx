@@ -215,14 +215,14 @@ export function NewProjectModal({
       });
     } else if (creatingClient && unitName.length > MAX_BUSINESS_UNIT_NAME_LENGTH) {
       refused.businessUnit = positionsWording.text("newProjectModal.thatNameIsTooLong", {
-        maxBusinessUnitNameLength: MAX_BUSINESS_UNIT_NAME_LENGTH,
+        limit: MAX_BUSINESS_UNIT_NAME_LENGTH,
       });
     }
     if (!title) {
       refused.positionTitle = positionsWording.text("newProjectModal.enterThePositionTitle");
     } else if (title.length > MAX_POSITION_TITLE_LENGTH) {
       refused.positionTitle = positionsWording.text("newProjectModal.thatTitleIsTooLong", {
-        maxPositionTitleLength: MAX_POSITION_TITLE_LENGTH,
+        limit: MAX_POSITION_TITLE_LENGTH,
       });
     }
     if (

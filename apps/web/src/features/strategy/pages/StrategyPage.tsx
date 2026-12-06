@@ -348,7 +348,7 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
               companyName: company.companyName,
               label: stageByStatus(added.status).label,
             })
-            : strategyWording.text("strategyPage.companynameIsAlreadyInThisMandateToast", {
+            : strategyWording.text("strategyPage.companyAlreadyInThisMandateToast", {
               companyName: company.companyName,
             }),
       );
@@ -374,17 +374,9 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
       // so saying so is the difference between "nothing happened" and "they were already there".
       toast(
         (result.added === 1
-          ? strategyWording.text("strategyPage.companyMovedToToast", {
-            added: result.added,
-            label: stageByStatus(status).label,
-          })
-          : strategyWording.text("strategyPage.companiesMovedToToast", {
-            added: result.added,
-            label: stageByStatus(status).label,
-          })) +
-          (result.skipped > 0 ? strategyWording.text("strategyPage.alreadyInThisMandateToast", {
-            skipped: result.skipped,
-          }) : ""),
+          ? `${result.added} company moved to ${stageByStatus(status).label}`
+          : `${result.added} companies moved to ${stageByStatus(status).label}`) +
+          (result.skipped > 0 ? `, ${result.skipped} already in this mandate` : ""),
       );
     },
     onError: (error) => toast.error(messageFor(error)),

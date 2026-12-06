@@ -367,9 +367,9 @@ export function PeopleFilterSidebar({
           onReset={() => onChange({ ...filter, yearsInCurrentRole: [], yearsOfExperience: [] })}
         >
           <Stack>
-            <Label>{strategyWording.text("peopleFilterSidebar.yearsInCurrentRole")}</Label>
+            <Label>Years in current role</Label>
             {filter.recentlyChangedJobs ? (
-              <Hint>{strategyWording.text("peopleFilterSidebar.notWithChangedJobsIn")}</Hint>
+              <Hint>Not with “Changed jobs in the last 3 months” — ContactOut takes one or the other.</Hint>
             ) : (
               <CheckRows
                 options={facets?.yearsInCurrentRole}
@@ -378,7 +378,7 @@ export function PeopleFilterSidebar({
                 onToggle={(value) => toggleValue("yearsInCurrentRole", value)}
               />
             )}
-            <Label>{strategyWording.text("peopleFilterSidebar.totalYearsOfExperience")}</Label>
+            <Label>Total years of experience</Label>
             <CheckRows
               options={facets?.yearsOfExperience}
               unavailable={facetsError}
@@ -404,7 +404,7 @@ export function PeopleFilterSidebar({
               ariaLabel="Skills"
               maxItems={50}
             />
-            <Label>{strategyWording.text("peopleFilterSidebar.keywordAnywhereOnTheProfile")}</Label>
+            <Label>Keyword anywhere on the profile</Label>
             <input
               value={filter.keyword ?? ""}
               onChange={(event) => onChange({ ...filter, keyword: event.target.value || null })}

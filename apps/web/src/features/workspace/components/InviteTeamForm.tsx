@@ -96,7 +96,7 @@ export function InviteTeamForm({
     const repeats = addresses.length - pasted.length;
     const note =
       pasted.length === 0
-        ? workspaceWording.text("inviteTeamForm.noNewAddressesTheyreAll")
+        ? "No new addresses: they're all listed already"
         : `${pasted.length} ${pasted.length === 1 ? "address" : "addresses"} added` +
           (repeats > 0 ? `, ${repeats} already listed` : "");
     // Cleared first, so the same words twice in a row are still announced twice.

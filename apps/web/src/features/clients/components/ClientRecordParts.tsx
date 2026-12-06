@@ -168,7 +168,7 @@ export function Representatives({ client }: { client: ClientDetail }) {
 
       {client.representatives.length === 0 && !open && (
         <p className="py-1 font-mono text-[12px] text-u-text3">
-          {unitsWording.text("clientRecordParts.noYetInviteOneTo", {
+          {unitsWording.text("clientRecordParts.noContactsYetInviteOne", {
             contactsLower: vocabulary.contactsLower,
           })}
         </p>

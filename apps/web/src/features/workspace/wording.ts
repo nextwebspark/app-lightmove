@@ -8,12 +8,12 @@ export const workspaceWording = defineWording(
     "firmNameField.possibleMatchBelowOptional": {
       kind: "description",
       area: "Firm name field",
-      text: "{suggestionsCount} possible match below, optional",
+      text: "{count} possible match below, optional",
     },
     "firmNameField.possibleMatchesBelowOptional": {
       kind: "description",
       area: "Firm name field",
-      text: "{suggestionsCount} possible matches below, optional",
+      text: "{count} possible matches below, optional",
     },
     "firmNameField.isThisYouOptionalIt": {
       kind: "description",
@@ -22,16 +22,11 @@ export const workspaceWording = defineWording(
     },
     "inviteModal.invitationSentToast": { kind: "toast", area: "Invite modal", text: "Invitation sent" },
     "inviteModal.theyreAlreadyAMemberToast": { kind: "toast", area: "Invite modal", text: "They're already a member" },
-    "inviteModal.enterAnEmailAddress": { kind: "description", area: "Invite modal", text: "Enter an email address" },
+    "inviteModal.enterAnEmailAddress": { kind: "error", area: "Invite modal", text: "Enter an email address" },
     "inviteModal.theyllGetAccessWhenThey": {
       kind: "help",
       area: "Invite modal",
       text: "They'll get access when they accept.",
-    },
-    "inviteTeamForm.noNewAddressesTheyreAll": {
-      kind: "description",
-      area: "Invite team form",
-      text: "No new addresses: they're all listed already",
     },
     "inviteTeamForm.onePersonWasAlreadyAMemberToast": {
       kind: "toast",
@@ -108,19 +103,9 @@ export const workspaceWording = defineWording(
       text: "Optional — invite people later from Team",
     },
     "organisationForm.couldNotLoadTheSign": {
-      kind: "description",
+      kind: "error",
       area: "Organisation form",
       text: "Could not load the sign-up details. Check your connection and try again.",
-    },
-    "workspaceModeChoice.whoDoYouHireFor": {
-      kind: "description",
-      area: "Workspace mode choice",
-      text: "Who do you hire for?",
-    },
-    "invitationDelivery.theInvitationToIsSaved": {
-      kind: "description",
-      area: "Invitation delivery",
-      text: "The invitation to {who} is saved, but the email didn't go out. Resend it from Team.",
     },
     "teamPage.eachPositionHasItsOwn": {
       kind: "description",
@@ -131,6 +116,32 @@ export const workspaceWording = defineWording(
       kind: "empty-state",
       area: "Team page",
       text: "You may no longer have access to it, or the request failed. Reload the page, and ask an admin if it keeps happening.",
+    },
+    "teamPage.couldntLoadTheRosterTitle": { kind: "empty-state", area: "Team page", text: "Couldn't load the roster" },
+    "memberManagement.couldntLoadTheInvitationsWaiting": {
+      kind: "error",
+      area: "Member management",
+      text: "Couldn't load the invitations waiting to be accepted.",
+    },
+    "memberManagement.oneInvitationIsWaiting": {
+      kind: "description",
+      area: "Member management",
+      text: "1 invitation is waiting to be accepted. An admin manages them.",
+    },
+    "memberManagement.invitationsAreWaiting": {
+      kind: "description",
+      area: "Member management",
+      text: "{count} invitations are waiting to be accepted. An admin manages them.",
+    },
+    "invitationDelivery.theInvitationToAddressIsSavedToast": {
+      kind: "toast",
+      area: "Invitation delivery",
+      text: "The invitation to {address} is saved, but the email didn't go out. Resend it from Team.",
+    },
+    "invitationDelivery.theInvitationToPeopleIsSavedToast": {
+      kind: "toast",
+      area: "Invitation delivery",
+      text: "The invitation to {count} people is saved, but the email didn't go out. Resend it from Team.",
     },
   },
 );
