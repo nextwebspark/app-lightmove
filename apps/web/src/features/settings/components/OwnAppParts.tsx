@@ -1,3 +1,4 @@
+import { settingsWording } from "../wording";
 /** What the set-up form and the saved view of an own app say alike. */
 
 /** "Microsoft refused these keys (AADSTS7000215). Nothing was saved." */
@@ -22,10 +23,7 @@ export function KeysRefusedAlert({
 
 export function RecallKeysNote() {
   return (
-    <p className="mt-3 font-mono text-meta text-u-text3">
-      Calendar sync is on Recall, so Recall.ai holds a copy of these keys for each connected calendar. A secret saved
-      here replaces every copy.
-    </p>
+    <p className="mt-3 font-mono text-meta text-u-text3">{settingsWording.text("calendarSyncIsOnRecall")}</p>
   );
 }
 

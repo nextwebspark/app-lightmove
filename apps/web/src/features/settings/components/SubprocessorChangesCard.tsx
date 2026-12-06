@@ -7,6 +7,7 @@ import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { useAddressedPanel } from "../../../lib/useAddressedPanel";
 import * as subprocessorNoticesApi from "../api/subprocessorNoticesApi";
 import type { SubprocessorChange } from "../api/subprocessorNoticesApi";
+import { settingsWording } from "../wording";
 
 const CLOSED = "This change has already taken effect, so it can no longer be objected to.";
 
@@ -25,10 +26,7 @@ export function SubprocessorChangesCard() {
   return (
     <section aria-label="Sub-processor changes" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
       <div className="text-body font-semibold text-u-text">Sub-processor changes</div>
-      <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">
-        Uncava tells you 30 days before a new sub-processor handles your workspace's data. You can object before it
-        takes effect.
-      </p>
+      <p className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">{settingsWording.text("uncavaTellsYou30Days")}</p>
 
       {changes.isError ? (
         <p className="mt-3.5 text-note text-u-text3">{messageFor(changes.error)}</p>
@@ -37,7 +35,7 @@ export function SubprocessorChangesCard() {
           <LinesSkeleton />
         </div>
       ) : changes.data.length === 0 ? (
-        <p className="mt-3.5 pb-1 pt-4 text-center font-mono text-meta text-u-text3">No changes announced.</p>
+        <p className="mt-3.5 pb-1 pt-4 text-center font-mono text-meta text-u-text3">{settingsWording.text("noChangesAnnounced")}</p>
       ) : (
         <ul aria-label="Sub-processor changes" className="mt-3">
           {changes.data.map((change, index) => (
@@ -67,7 +65,7 @@ function ChangeRow({ change, isFirst, onObject }: { change: SubprocessorChange; 
         <div className="mt-0.5 font-mono text-meta text-u-text3">{change.receives}</div>
       </div>
       <span className={cn("whitespace-nowrap font-mono text-meta", change.inEffect ? "text-u-text3" : "text-u-text2")}>
-        {change.inEffect ? `In effect since ${formatDate(change.effectiveOn)}` : `Takes effect ${formatDate(change.effectiveOn)}`}
+        {change.inEffect ? settingsWording.text("inEffectSince", { value: formatDate(change.effectiveOn) }) : `Takes effect ${formatDate(change.effectiveOn)}`}
       </span>
       {!change.inEffect && !change.objection && (
         <Button variant="secondary" size="xs" onClick={onObject} aria-label={`Object to ${change.provider}`}>
@@ -105,7 +103,7 @@ function ObjectToSubprocessorDialog({ change, onClose }: { change: SubprocessorC
       queryClient.setQueryData<SubprocessorChange[]>(subprocessorNoticesApi.SUBPROCESSOR_CHANGES_KEY, (held) =>
         held?.map((existing) => (existing.id === updated.id ? updated : existing)),
       );
-      toast.success(`Objection sent. Uncava will contact you about ${change.provider}`);
+      toast.success(settingsWording.text("objectionSentUncavaWillContactToast", { provider: change.provider }));
       onClose();
     },
     onError: (error) => {
@@ -143,7 +141,7 @@ function ObjectToSubprocessorDialog({ change, onClose }: { change: SubprocessorC
       }
     >
       <p className="mb-4 text-body text-u-text2">
-        {change.receives}. {isClosed ? `It took effect on ${when}.` : `It takes effect on ${when}.`}
+        {change.receives}. {isClosed ? settingsWording.text("itTookEffectOn", { when }) : settingsWording.text("itTakesEffectOn", { when })}
       </p>
       {isClosed ? (
         <div
@@ -161,7 +159,7 @@ function ObjectToSubprocessorDialog({ change, onClose }: { change: SubprocessorC
           )}
           <Field
             label="Why do you object?"
-            hint="Uncava will contact you about it before the change takes effect."
+            hint={settingsWording.text("uncavaWillContactYouAbout")}
             action={
               <span className="font-mono text-meta text-u-text3">
                 {reason.length} / {subprocessorNoticesApi.OBJECTION_LIMIT}

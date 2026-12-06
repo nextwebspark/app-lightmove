@@ -3,6 +3,7 @@ import { Icon, ICONS } from "../../../components/layout/Icon";
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import type { PipelineCatalog, PipelineRetirePreview } from "../../workspace/api/types";
 import { statusById, triggerCopyOf } from "../../workspace/lib/statusAutomation";
+import { settingsWording } from "../wording";
 
 /**
  * The question asked before a change that touches anyone — a retire, or taking a status out of process: which
@@ -16,7 +17,7 @@ export function PipelineRetireDialog({
   catalog,
   preview,
   pending,
-  explanation = "It won't be offered again. Nothing is deleted.",
+  explanation = settingsWording.text("itWontBeOfferedAgain"),
   retiring = false,
   onConfirm,
   onClose,

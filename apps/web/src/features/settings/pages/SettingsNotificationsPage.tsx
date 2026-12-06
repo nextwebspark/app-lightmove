@@ -9,6 +9,7 @@ import * as notificationsApi from "../../notifications/api/notificationsApi";
 import type { NotificationPreferenceKind, NotificationPreferences } from "../../notifications/api/types";
 import * as tasksApi from "../../tasks/api/tasksApi";
 import type { TaskRules } from "../../tasks/api/types";
+import { settingsWording } from "../wording";
 
 /** The eight events, in the mockup's order, and the words each is switched under. */
 const EVENTS: readonly { kind: NotificationPreferenceKind; label: string }[] = [
@@ -58,7 +59,7 @@ export function SettingsNotificationsPage() {
       await queryClient.cancelQueries({ queryKey: notificationsApi.NOTIFICATION_PREFERENCES_KEY });
       queryClient.setQueryData(notificationsApi.NOTIFICATION_PREFERENCES_KEY, next);
     },
-    onSuccess: () => toast("Saved"),
+    onSuccess: () => toast(settingsWording.text("savedToast")),
     onError: (error) => {
       toast.error(messageFor(error));
       void queryClient.invalidateQueries({ queryKey: notificationsApi.NOTIFICATION_PREFERENCES_KEY });
@@ -79,7 +80,7 @@ export function SettingsNotificationsPage() {
 
   return (
     <>
-      <PageHeader title="Notifications" subtitle="What reaches you, and where" />
+      <PageHeader title="Notifications" subtitle={settingsWording.text("whatReachesYouAndWhere")} />
 
       {preferences.isError ? (
         <p className="text-note text-u-text3">{messageFor(preferences.error)}</p>
@@ -130,9 +131,7 @@ export function SettingsNotificationsPage() {
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <div className="text-body font-semibold text-u-text">Daily digest</div>
-                <div className="mt-0.5 font-mono text-meta text-u-text3">
-                  Every weekday at 08:00 ({preferences.data.timeZone})
-                </div>
+                <div className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("everyWeekdayAt0800", { timeZone: preferences.data.timeZone ?? "" })}</div>
               </div>
               <Toggle
                 checked={preferences.data.digest}
@@ -186,7 +185,7 @@ function AutomaticTasksCard() {
       await queryClient.cancelQueries({ queryKey: tasksApi.TASK_RULES_KEY });
       queryClient.setQueryData(tasksApi.TASK_RULES_KEY, next);
     },
-    onSuccess: () => toast("Saved for the whole workspace"),
+    onSuccess: () => toast(settingsWording.text("savedForTheWholeWorkspaceToast")),
     onError: (error) => {
       toast.error(messageFor(error));
       void queryClient.invalidateQueries({ queryKey: tasksApi.TASK_RULES_KEY });
@@ -196,12 +195,10 @@ function AutomaticTasksCard() {
   return (
     <section aria-label="Automatic tasks for the workspace" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-body font-semibold text-u-text">Automatic tasks for the workspace</span>
+        <span className="text-body font-semibold text-u-text">{settingsWording.text("automaticTasksForTheWorkspace")}</span>
         <span className="rounded bg-u-surface px-1.5 py-px font-mono text-meta font-medium text-u-text3">Admin</span>
       </div>
-      <div className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">
-        When outreach needs a person, Uncava files a task for whoever started the sequence.
-      </div>
+      <div className="mt-0.5 max-w-[560px] font-mono text-meta text-u-text3">{settingsWording.text("whenOutreachNeedsAPerson")}</div>
       {rules.isError ? (
         <p className="mt-3 text-note text-u-text3">{messageFor(rules.error)}</p>
       ) : (

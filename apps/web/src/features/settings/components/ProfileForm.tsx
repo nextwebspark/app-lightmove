@@ -18,6 +18,7 @@ import {
 import { LANGUAGE_OPTIONS } from "../lib/profileOptions";
 import { DateTimePreview } from "./DateTimePreview";
 import { profileSchemaFor, type ProfileValues } from "../lib/profileSchema";
+import { settingsWording } from "../wording";
 
 /**
  * The two-column profile form: validation, server field errors, submit state. What a save means is the page's
@@ -93,7 +94,7 @@ export function ProfileForm({
       await onSave(values);
     } catch (error) {
       if (!(error instanceof ApiRequestError)) {
-        setFormError("Could not reach Uncava. Check your connection and try again.");
+        setFormError(settingsWording.text("couldNotReachUncavaCheck"));
         return;
       }
 
@@ -123,7 +124,7 @@ export function ProfileForm({
           />
         </Field>
 
-        <Field label="Work email" hint="Your sign-in address — ask an admin to change it">
+        <Field label="Work email" hint={settingsWording.text("yourSignInAddressAsk")}>
           <ReadOnlyValue>{email}</ReadOnlyValue>
         </Field>
 
@@ -136,7 +137,7 @@ export function ProfileForm({
           />
         </Field>
 
-        <Field label="Phone" error={errors.phone?.message} hint="Shown in your email signature">
+        <Field label="Phone" error={errors.phone?.message} hint={settingsWording.text("shownInYourEmailSignature")}>
           <Input
             type="tel"
             autoComplete="tel"
@@ -147,7 +148,7 @@ export function ProfileForm({
           />
         </Field>
 
-        <Field label="LinkedIn" error={errors.linkedinUrl?.message} hint="Your own profile page">
+        <Field label="LinkedIn" error={errors.linkedinUrl?.message} hint={settingsWording.text("yourOwnProfilePage")}>
           <Input
             type="url"
             placeholder="linkedin.com/in/…"
@@ -177,17 +178,14 @@ export function ProfileForm({
         <h3 id="profile-date-time" className="text-sm font-semibold">
           Date &amp; time
         </h3>
-        <p className="mb-4 mt-0.5 font-mono text-meta text-u-text3">
-          Your time zone follows this device unless you pick one, and the formats are your workspace&apos;s unless you
-          choose your own. Your choice applies in every workspace you belong to.
-        </p>
+        <p className="mb-4 mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("yourTimeZoneFollowsThis")}</p>
 
         <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
           <div>
             <Field
               label="Timezone"
               error={errors.timezone?.message}
-              hint="Sequences, scheduled emails and your daily digest follow this clock"
+              hint={settingsWording.text("sequencesScheduledEmailsAndYour")}
             >
               <ListboxSelect
                 aria-label="Timezone"
@@ -196,8 +194,8 @@ export function ProfileForm({
                 invalid={!!errors.timezone}
                 onChange={choose("timezone")}
                 searchable
-                searchPlaceholder="Search by city, country or GMT offset"
-                noMatch="No time zone matches"
+                searchPlaceholder={settingsWording.text("searchByCityCountryOr")}
+                noMatch={settingsWording.text("noTimeZoneMatches")}
                 width={340}
                 className="bg-u-surface"
               />

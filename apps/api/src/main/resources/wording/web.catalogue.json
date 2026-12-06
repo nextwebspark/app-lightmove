@@ -2176,6 +2176,2309 @@
       "area": "Wording",
       "kind": "description",
       "text": "The sentences people read on screens, in emails and in reports. An edit is saved as a draft; nothing changes for anyone until it is published, and an earlier release can be put back at any time."
+    },
+    {
+      "key": "settings.acceptedTheseKeysToast",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "toast",
+      "text": "{short} accepted these keys"
+    },
+    {
+      "key": "settings.aConsultantReviewsEverySuggestion",
+      "page": "Settings",
+      "area": "Ai on people card",
+      "kind": "description",
+      "text": "A consultant reviews every suggestion and decides."
+    },
+    {
+      "key": "settings.addANewSecretIn",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "Add a new secret in Certificates & secrets, then Replace it below. The old one works until you do."
+    },
+    {
+      "key": "settings.addedByAnAdmin",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Added by an admin"
+    },
+    {
+      "key": "settings.addedTheProfileAndTheToast",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "toast",
+      "text": "Added the profile and the email to the suppression list"
+    },
+    {
+      "key": "settings.addedToTheSuppressionListToast",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "toast",
+      "text": "Added to the suppression list"
+    },
+    {
+      "key": "settings.addTheMcpServerUrl",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "description",
+      "text": "Add the MCP server URL above as a connector in Claude or ChatGPT. The app sends you here to sign in and choose what it may read; whatever you allow is listed on this page."
+    },
+    {
+      "key": "settings.addTheMcpServerUrl2",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "description",
+      "text": "Add the MCP server URL above as a connector in your AI app. Your colleagues' connections are under All in {workspaceName}."
+    },
+    {
+      "key": "settings.afterTheirLastActivityOnce",
+      "page": "Settings",
+      "area": "Candidate retention card",
+      "kind": "description",
+      "text": "after their last activity, once they're in no live position."
+    },
+    {
+      "key": "settings.aGoogleClientIdEnds",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "A Google client ID ends in .apps.googleusercontent.com"
+    },
+    {
+      "key": "settings.aiOnPeopleSavedToast",
+      "page": "Settings",
+      "area": "Ai on people card",
+      "kind": "toast",
+      "text": "AI on people saved"
+    },
+    {
+      "key": "settings.aKeyReadsOnlyThe",
+      "page": "Settings",
+      "area": "Settings api keys page",
+      "kind": "description",
+      "text": "A key reads only the positions you can open, and stops working if you leave the workspace. An admin can see and revoke every key here."
+    },
+    {
+      "key": "settings.allKeysIn",
+      "page": "Settings",
+      "area": "Settings api keys page",
+      "kind": "description",
+      "text": "All keys in {value}"
+    },
+    {
+      "key": "settings.alwaysAddedTheChooseYour",
+      "page": "Settings",
+      "area": "Renewal email block",
+      "kind": "description",
+      "text": "Always added: the Choose your answer button, how we use AI, your privacy notice and their rights, and the footer naming {firmName}."
+    },
+    {
+      "key": "settings.aMembersTimeZoneAlso",
+      "page": "Settings",
+      "area": "Workspace date time card",
+      "kind": "description",
+      "text": "A member's time zone also sets when their sequences send and when their daily digest arrives."
+    },
+    {
+      "key": "settings.anAiAppReadsOnly",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "description",
+      "text": "An AI app reads only what its person can open today, in this workspace, and only what they ticked. It stops the moment they leave. As an admin you can see and disconnect every connection here."
+    },
+    {
+      "key": "settings.anAiAppReadsOnly2",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "description",
+      "text": "An AI app reads only what you can open today, in this workspace, and only what you ticked. It stops if you leave. An admin can see and disconnect every connection here."
+    },
+    {
+      "key": "settings.aNameYouWillRecognise",
+      "page": "Settings",
+      "area": "Notice versions block",
+      "kind": "help",
+      "text": "A name you will recognise, up to 32 characters. It cannot be reused."
+    },
+    {
+      "key": "settings.anApplicationClientIdIs",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "An application (client) ID is a GUID, as Overview shows it"
+    },
+    {
+      "key": "settings.anAutomationIsPausedThe",
+      "page": "Settings",
+      "area": "Pipeline stages page",
+      "kind": "description",
+      "text": "An automation is paused: the status it moves people to was retired."
+    },
+    {
+      "key": "settings.aNewSecretHasIts",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "help",
+      "text": "A new secret has its own expiry. Entra allows 24 months at most."
+    },
+    {
+      "key": "settings.aNewStageGoesIn",
+      "page": "Settings",
+      "area": "Pipeline stages page",
+      "kind": "description",
+      "text": "A new stage goes in last. A rename or a new colour reaches every position at once. Dropping a candidate on a stage's column gives them its default status, which is always in process. A status marked Out of process sends whoever holds it to the board's Out of process band, under its own stage, and nobody there is approached again."
+    },
+    {
+      "key": "settings.aNoteIsAskedFor",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "A note is asked for beside it"
+    },
+    {
+      "key": "settings.anyoneCanThenAddThis",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Anyone can then add this person again — from the browser plugin, an import or by hand."
+    },
+    {
+      "key": "settings.anythingUsingSKey",
+      "page": "Settings",
+      "area": "Revoke api key modal",
+      "kind": "description",
+      "text": "Anything using {ownerName}'s key"
+    },
+    {
+      "key": "settings.anythingUsingThisKey",
+      "page": "Settings",
+      "area": "Revoke api key modal",
+      "kind": "description",
+      "text": "Anything using this key"
+    },
+    {
+      "key": "settings.aPersonalKeyReadsOnly",
+      "page": "Settings",
+      "area": "Settings api keys page",
+      "kind": "description",
+      "text": "A personal key reads only the positions its owner can open, and stops working the moment they leave the workspace. A workspace key reads every position and outlives the person who made it; only an admin can make or revoke one."
+    },
+    {
+      "key": "settings.aRetiredPresetStaysOn",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "description",
+      "text": "A retired preset stays on the tasks that already use it, but is no longer offered. Changing a preset never changes a task already set from it."
+    },
+    {
+      "key": "settings.aRetiredTagStaysOn",
+      "page": "Settings",
+      "area": "Settings candidate tags page",
+      "kind": "description",
+      "text": "A retired tag stays on the people who have it and in their timeline, but can no longer be picked. A rename reaches every person at once, because a person holds the tag, not its spelling."
+    },
+    {
+      "key": "settings.aSecretHasNoSpaces",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "A secret has no spaces. Check you copied the value alone"
+    },
+    {
+      "key": "settings.askedForOnePositionAt",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Asked for one position at a time. The email says \"a confidential client\" unless you name the {unitLower}."
+    },
+    {
+      "key": "settings.askForANote",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "Ask for a note"
+    },
+    {
+      "key": "settings.asksForANote",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "Asks for a note"
+    },
+    {
+      "key": "settings.automaticTasksForTheWorkspace",
+      "page": "Settings",
+      "area": "Settings notifications page",
+      "kind": "description",
+      "text": "Automatic tasks for the workspace"
+    },
+    {
+      "key": "settings.availabilitySavedToast",
+      "page": "Settings",
+      "area": "Settings availability page",
+      "kind": "toast",
+      "text": "Availability saved"
+    },
+    {
+      "key": "settings.aWorkingDayHasTo",
+      "page": "Settings",
+      "area": "Weekly hours",
+      "kind": "description",
+      "text": "A working day has to end after it starts."
+    },
+    {
+      "key": "settings.aZipOfEverythingIn",
+      "page": "Settings",
+      "area": "Workspace export card",
+      "kind": "description",
+      "text": "A zip of everything in {workspaceName}: positions, candidates, notes, documents and the audit log. It is built in the background, and we email you when it's ready."
+    },
+    {
+      "key": "settings.backInProcessWhoeverHolds",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "description",
+      "text": "Back in process; whoever holds it returns to its stage"
+    },
+    {
+      "key": "settings.backToUncavasWording",
+      "page": "Settings",
+      "area": "Renewal email block",
+      "kind": "description",
+      "text": "Back to Uncava's wording"
+    },
+    {
+      "key": "settings.beforeAnEmailOrA",
+      "page": "Settings",
+      "area": "Settings meetings page",
+      "kind": "description",
+      "text": "Before an email or a sequence, Uncava says who on your team has approached the person — by email, a call, LinkedIn or WhatsApp — and for which position. It warns; it never stops the send."
+    },
+    {
+      "key": "settings.bookingLinksOfferTimesInside",
+      "page": "Settings",
+      "area": "Settings meetings page",
+      "kind": "description",
+      "text": "Booking links offer times inside these hours, in each consultant's own time zone. Calendars still decide who is free, and anyone using Outlook follows their Outlook working hours."
+    },
+    {
+      "key": "settings.calendarsAreReadDirectlyToast",
+      "page": "Settings",
+      "area": "Calendar sync card",
+      "kind": "toast",
+      "text": "Calendars are read directly"
+    },
+    {
+      "key": "settings.calendarsSyncThroughRecallToast",
+      "page": "Settings",
+      "area": "Calendar sync card",
+      "kind": "toast",
+      "text": "Calendars sync through Recall"
+    },
+    {
+      "key": "settings.calendarSyncIsOnRecall",
+      "page": "Settings",
+      "area": "Own app parts",
+      "kind": "description",
+      "text": "Calendar sync is on Recall, so Recall.ai holds a copy of these keys for each connected calendar. A secret saved here replaces every copy."
+    },
+    {
+      "key": "settings.candidatePrivacySavedToast",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "toast",
+      "text": "Candidate privacy saved"
+    },
+    {
+      "key": "settings.candidatesAreNowKeptFor",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Candidates are now kept for {months} months untouched"
+    },
+    {
+      "key": "settings.candidatesAreToldYouHold",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Candidates are told you hold their details, and can be asked to agree to the uses below, one at a time."
+    },
+    {
+      "key": "settings.candidatesAreToldYouHold2",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Candidates are told you hold their details. Nobody is asked for consent."
+    },
+    {
+      "key": "settings.candidatesGivenItKeepIt",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "Candidates given it keep it; it is offered no more"
+    },
+    {
+      "key": "settings.candidatesUntouchedForMonthsAnd",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Candidates untouched for {savedMonths} months and in no live position appear here for you to review. Nothing is deleted until you say so."
+    },
+    {
+      "key": "settings.careerAndMarketUpdates",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Career and market updates"
+    },
+    {
+      "key": "settings.checkingTheseKeysWith",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "Checking these keys with {short}…"
+    },
+    {
+      "key": "settings.chooseALimitFrom1",
+      "page": "Settings",
+      "area": "Settings availability page",
+      "kind": "description",
+      "text": "Choose a limit from 1 to your workspace's {workspaceDailyEmailCap}."
+    },
+    {
+      "key": "settings.chooseALimitFrom12",
+      "page": "Settings",
+      "area": "Settings meetings page",
+      "kind": "description",
+      "text": "Choose a limit from 1 to {maxDailyEmailCap}."
+    },
+    {
+      "key": "settings.chooseAtLeastOneWorking",
+      "page": "Settings",
+      "area": "Weekly hours",
+      "kind": "description",
+      "text": "Choose at least one working day."
+    },
+    {
+      "key": "settings.chooseFrom0ToDays",
+      "page": "Settings",
+      "area": "Settings meetings page",
+      "kind": "description",
+      "text": "Choose from 0 to {MAXAPPROACHDAYS} days."
+    },
+    {
+      "key": "settings.claudeChatgptAndOtherAi",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "description",
+      "text": "Claude, ChatGPT and other AI apps that read Uncava over MCP. Each one asked you first, reads only what you ticked, and never changes anything."
+    },
+    {
+      "key": "settings.clientsPositionsAndEverythingMapped",
+      "page": "Settings",
+      "area": "Workspace mode card",
+      "kind": "dialog",
+      "text": "Clients, positions and everything mapped for them are kept exactly as they are."
+    },
+    {
+      "key": "settings.codeFromYourApp",
+      "page": "Settings",
+      "area": "Two factor change modal",
+      "kind": "dialog",
+      "text": "Code from your app"
+    },
+    {
+      "key": "settings.codeFromYourAppOr",
+      "page": "Settings",
+      "area": "Two factor change modal",
+      "kind": "dialog",
+      "text": "Code from your app, or a recovery code"
+    },
+    {
+      "key": "settings.connectAnAtsABi",
+      "page": "Settings",
+      "area": "Settings api keys page",
+      "kind": "description",
+      "text": "Connect an ATS, a BI tool, a script or an AI agent to Uncava. A key reads positions, their companies and their executives — as JSON from the public API, or over MCP when it allows AI access. It changes data only when it holds a write scope and an admin allows changes through keys."
+    },
+    {
+      "key": "settings.consentRequestsStayOnIn",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "help",
+      "text": "Consent requests stay on in this jurisdiction, until counsel confirms otherwise."
+    },
+    {
+      "key": "settings.contactLookupTurnedOffToast",
+      "page": "Settings",
+      "area": "Contact lookup card",
+      "kind": "toast",
+      "text": "Contact lookup turned off"
+    },
+    {
+      "key": "settings.contactLookupTurnedOnToast",
+      "page": "Settings",
+      "area": "Contact lookup card",
+      "kind": "toast",
+      "text": "Contact lookup turned on"
+    },
+    {
+      "key": "settings.copiedToast",
+      "page": "Settings",
+      "area": "Copyable value",
+      "kind": "toast",
+      "text": "{what} copied"
+    },
+    {
+      "key": "settings.couldNotReachUncavaCheck",
+      "page": "Settings",
+      "area": "Change password form",
+      "kind": "description",
+      "text": "Could not reach Uncava. Check your connection and try again."
+    },
+    {
+      "key": "settings.couldNotRemoveYourPhotoToast",
+      "page": "Settings",
+      "area": "Settings profile page",
+      "kind": "toast",
+      "text": "Could not remove your photo. Try again."
+    },
+    {
+      "key": "settings.couldntCopySelectItAndToast",
+      "page": "Settings",
+      "area": "Copyable value",
+      "kind": "toast",
+      "text": "Couldn't copy — select it and copy it yourself"
+    },
+    {
+      "key": "settings.couldntCopySelectThemAndToast",
+      "page": "Settings",
+      "area": "Recovery codes modal",
+      "kind": "toast",
+      "text": "Couldn't copy — select them and copy them yourself"
+    },
+    {
+      "key": "settings.couldntLoadYourTwoFactor",
+      "page": "Settings",
+      "area": "Two factor card",
+      "kind": "description",
+      "text": "Couldn't load your two-factor settings."
+    },
+    {
+      "key": "settings.createAKeyForEach",
+      "page": "Settings",
+      "area": "Settings api keys page",
+      "kind": "description",
+      "text": "Create a key for each tool that reads from Uncava, so you can revoke one without breaking the others. A key reads positions, companies and executives, and changes them only when it holds a write scope."
+    },
+    {
+      "key": "settings.dateAndTimeSavedToast",
+      "page": "Settings",
+      "area": "Workspace date time card",
+      "kind": "toast",
+      "text": "Date and time saved"
+    },
+    {
+      "key": "settings.delete1CandidatePermanently",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Delete 1 candidate permanently?"
+    },
+    {
+      "key": "settings.deleteCandidatesPermanently",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Delete {count} candidates permanently?"
+    },
+    {
+      "key": "settings.disconnectedToast",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "toast",
+      "text": "{clientName} disconnected"
+    },
+    {
+      "key": "settings.downloadingTheConsentRegisterAsToast",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "toast",
+      "text": "Downloading the consent register as a CSV — recorded in the audit log"
+    },
+    {
+      "key": "settings.dragToPositionZoomTo",
+      "page": "Settings",
+      "area": "Profile photo dialog",
+      "kind": "description",
+      "text": "Drag to position, zoom to fit your face"
+    },
+    {
+      "key": "settings.eachEntryIsKeptAs",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "description",
+      "text": "Each entry is kept as a one-way hash of a LinkedIn profile or an email address, so the list can't be read back into names. Only the note you leave says who an entry is for."
+    },
+    {
+      "key": "settings.eachIsAskedOnIts",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Each is asked on its own, with nothing ticked. No answer changes nothing."
+    },
+    {
+      "key": "settings.enter0To90Days",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Enter 0 to 90 days. 0 never asks again."
+    },
+    {
+      "key": "settings.enter0To90Days2",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Enter 0 to 90 days"
+    },
+    {
+      "key": "settings.enterALinkStartingWith",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Enter a link starting with https://"
+    },
+    {
+      "key": "settings.enterAnEmailAddress",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Enter an email address"
+    },
+    {
+      "key": "settings.enterAPhoneNumber",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "Enter a phone number"
+    },
+    {
+      "key": "settings.enterWhenTheSecretExpires",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "Enter when the secret expires"
+    },
+    {
+      "key": "settings.enterYourApps",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "Enter your app's {value}"
+    },
+    {
+      "key": "settings.enterYourAppsClientSecret",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "Enter your app's client secret"
+    },
+    {
+      "key": "settings.enterYourDirectorysTenantId",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "Enter your directory's tenant ID"
+    },
+    {
+      "key": "settings.enterYourFullName",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "Enter your full name"
+    },
+    {
+      "key": "settings.enterYourLinkedinProfileAddress",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "Enter your LinkedIn profile address, like linkedin.com/in/your-name"
+    },
+    {
+      "key": "settings.entraSecretsLast24Months",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "Entra secrets last 24 months at most. Check the date"
+    },
+    {
+      "key": "settings.everyColleagueAndClientContact",
+      "page": "Settings",
+      "area": "Workspace mode card",
+      "kind": "dialog",
+      "text": "Every colleague and client contact sees the new labels and screens on their next page load."
+    },
+    {
+      "key": "settings.everyEntryAddedOrRemoved",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "description",
+      "text": "Every entry added or removed is recorded in the audit log."
+    },
+    {
+      "key": "settings.everyIntegrationUsingThisWorkspace",
+      "page": "Settings",
+      "area": "Revoke api key modal",
+      "kind": "description",
+      "text": "Every integration using this workspace key stops at once. This cannot be undone; create a new key to reconnect them."
+    },
+    {
+      "key": "settings.everyMemberLosesAccessPending",
+      "page": "Settings",
+      "area": "Settings general page",
+      "kind": "dialog",
+      "text": "Every member loses access, pending invitations are cancelled, sequences stop and API keys and AI apps stop working."
+    },
+    {
+      "key": "settings.everyMembersTimeZoneFollows",
+      "page": "Settings",
+      "area": "Workspace date time card",
+      "kind": "description",
+      "text": "Every member's time zone follows their device"
+    },
+    {
+      "key": "settings.everyRequestAndAnswerAs",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Every request and answer, as a CSV."
+    },
+    {
+      "key": "settings.everythingIsPermanentlyDeletedPositions",
+      "page": "Settings",
+      "area": "Settings general page",
+      "kind": "dialog",
+      "text": "Everything is permanently deleted: positions, candidates, notes, documents and recordings. A deletion certificate is then emailed to you."
+    },
+    {
+      "key": "settings.everyWeekdayAt0800",
+      "page": "Settings",
+      "area": "Settings notifications page",
+      "kind": "description",
+      "text": "Every weekday at 08:00 ({timeZone})"
+    },
+    {
+      "key": "settings.expiresIn",
+      "page": "Settings",
+      "area": "Api keys",
+      "kind": "description",
+      "text": "Expires in {days} {value}"
+    },
+    {
+      "key": "settings.exportedAsACsvRecordedToast",
+      "page": "Settings",
+      "area": "Audit log panel",
+      "kind": "toast",
+      "text": "Exported as a CSV — recorded in the audit log"
+    },
+    {
+      "key": "settings.exportFirst",
+      "page": "Settings",
+      "area": "Settings general page",
+      "kind": "dialog",
+      "text": "Export first."
+    },
+    {
+      "key": "settings.exportStartedWellEmailYouToast",
+      "page": "Settings",
+      "area": "Workspace export card",
+      "kind": "toast",
+      "text": "Export started — we'll email you when it's ready"
+    },
+    {
+      "key": "settings.fillInYourFirmsName",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Fill in your firm's name, a privacy contact and your notice link before anyone can send a privacy notice."
+    },
+    {
+      "key": "settings.firmPersonaSavedToast",
+      "page": "Settings",
+      "area": "Workspace persona card",
+      "kind": "toast",
+      "text": "Firm persona saved"
+    },
+    {
+      "key": "settings.fromNowOnEveryNotice",
+      "page": "Settings",
+      "area": "Notice versions block",
+      "kind": "description",
+      "text": "From now on every notice, outreach email and consent records this version. People told before keep the version they saw."
+    },
+    {
+      "key": "settings.fromUntilAMembersDevice",
+      "page": "Settings",
+      "area": "Workspace date time card",
+      "kind": "help",
+      "text": "From {suggestedFrom} · until a member's device is known"
+    },
+    {
+      "key": "settings.fromViaUncava",
+      "page": "Settings",
+      "area": "Renewal email block",
+      "kind": "description",
+      "text": "From: {firmName} via Uncava"
+    },
+    {
+      "key": "settings.giveOneOrBothThey",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "help",
+      "text": "Give one or both. They are hashed when you save, and Uncava keeps nothing it could read back."
+    },
+    {
+      "key": "settings.howDatesAndTimesRead",
+      "page": "Settings",
+      "area": "Workspace date time card",
+      "kind": "description",
+      "text": "How dates and times read in {workspaceName}. Each member's time zone follows their device unless they pick one in Settings → Profile; the formats are everyone's unless they choose their own."
+    },
+    {
+      "key": "settings.howLongACandidateStays",
+      "page": "Settings",
+      "area": "Candidate retention card",
+      "kind": "description",
+      "text": "How long a candidate stays once nobody is working with them."
+    },
+    {
+      "key": "settings.howMeetingsWithCandidatesReach",
+      "page": "Settings",
+      "area": "Calendar sync card",
+      "kind": "description",
+      "text": "How meetings with candidates reach their drawer."
+    },
+    {
+      "key": "settings.howToConnectEachApp",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "description",
+      "text": "How to connect each app"
+    },
+    {
+      "key": "settings.howYouAppearAcrossThe",
+      "page": "Settings",
+      "area": "Settings profile page",
+      "kind": "description",
+      "text": "How you appear across the workspace"
+    },
+    {
+      "key": "settings.howYourTeamsMailboxesCalendars",
+      "page": "Settings",
+      "area": "Settings integrations page",
+      "kind": "description",
+      "text": "How your team's mailboxes, calendars and video meetings connect. Uncava's shared apps need nothing from your IT department beyond an approval; your own apps keep every key inside your organisation."
+    },
+    {
+      "key": "settings.ifYouLoseYourPhone",
+      "page": "Settings",
+      "area": "Recovery codes modal",
+      "kind": "dialog",
+      "text": "If you lose your phone, sign in with one of these instead of a code. Each works once."
+    },
+    {
+      "key": "settings.inConsentModeEachCandidate",
+      "page": "Settings",
+      "area": "Candidate retention card",
+      "kind": "description",
+      "text": "In consent mode each candidate is listed for review by their consent:"
+    },
+    {
+      "key": "settings.inEffectSince",
+      "page": "Settings",
+      "area": "Subprocessor changes card",
+      "kind": "description",
+      "text": "In effect since {value}"
+    },
+    {
+      "key": "settings.isReadyPasteItInto",
+      "page": "Settings",
+      "area": "Reveal api key modal",
+      "kind": "dialog",
+      "text": "{name} is ready. Paste it into the tool that will use it."
+    },
+    {
+      "key": "settings.itTakesEffectOn",
+      "page": "Settings",
+      "area": "Subprocessor changes card",
+      "kind": "dialog",
+      "text": "It takes effect on {when}."
+    },
+    {
+      "key": "settings.itTookEffectOn",
+      "page": "Settings",
+      "area": "Subprocessor changes card",
+      "kind": "dialog",
+      "text": "It took effect on {when}."
+    },
+    {
+      "key": "settings.itWontBeOfferedAgain",
+      "page": "Settings",
+      "area": "Pipeline retire dialog",
+      "kind": "description",
+      "text": "It won't be offered again. Nothing is deleted."
+    },
+    {
+      "key": "settings.keepCandidatesUntouchedFor",
+      "page": "Settings",
+      "area": "Candidate retention card",
+      "kind": "description",
+      "text": "Keep candidates untouched for"
+    },
+    {
+      "key": "settings.keepMyDetailsOnFile",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Keep my details on file for future roles"
+    },
+    {
+      "key": "settings.keptForAnotherMonthsToast",
+      "page": "Settings",
+      "area": "Due for deletion card",
+      "kind": "toast",
+      "text": "{value} kept for another {savedMonths} months"
+    },
+    {
+      "key": "settings.keyCopiedToast",
+      "page": "Settings",
+      "area": "Reveal api key modal",
+      "kind": "toast",
+      "text": "Key copied"
+    },
+    {
+      "key": "settings.letsAConsultantLookUp",
+      "page": "Settings",
+      "area": "Contact lookup card",
+      "kind": "description",
+      "text": "Lets a consultant look up a person's private email and phone from their LinkedIn profile. Each lookup uses credits."
+    },
+    {
+      "key": "settings.losesAccessAtOnceIts",
+      "page": "Settings",
+      "area": "Disconnect ai app modal",
+      "kind": "dialog",
+      "text": "{whose} loses access at once; its next request is refused. What it already read cannot be taken back. It can ask to connect again, and {asked} the consent screen."
+    },
+    {
+      "key": "settings.mailCalendarsAndLinksThrough",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "Mail, calendars and links through this app stop until a new secret is saved. Replace it below."
+    },
+    {
+      "key": "settings.markOutOfProcess",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "description",
+      "text": "Mark out of process"
+    },
+    {
+      "key": "settings.meetingsEmailSavedToast",
+      "page": "Settings",
+      "area": "Settings meetings page",
+      "kind": "toast",
+      "text": "Meetings & email saved"
+    },
+    {
+      "key": "settings.microsoftDidNotApproveUncava",
+      "page": "Settings",
+      "area": "Settings integrations page",
+      "kind": "description",
+      "text": "Microsoft did not approve Uncava for your organisation. Your IT department can try the link again."
+    },
+    {
+      "key": "settings.mostTypedNotAPreset",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "description",
+      "text": "Most typed, not a preset"
+    },
+    {
+      "key": "settings.namedAsTheControllerIn",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "help",
+      "text": "Named as the controller in every privacy notice and outreach email."
+    },
+    {
+      "key": "settings.neverAskedAgainConsentSimply",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Never asked again: consent simply ends on its date."
+    },
+    {
+      "key": "settings.newPositionsExecutivesAndTemplates",
+      "page": "Settings",
+      "area": "Settings general page",
+      "kind": "help",
+      "text": "New positions, executives and templates start in this currency. Figures already recorded keep theirs."
+    },
+    {
+      "key": "settings.newPresetEGCheck",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "description",
+      "text": "New preset, e.g. Check notice period"
+    },
+    {
+      "key": "settings.noActivityMatchesTheseFilters",
+      "page": "Settings",
+      "area": "Audit log panel",
+      "kind": "description",
+      "text": "No activity matches these filters. Widen the dates or pick another category."
+    },
+    {
+      "key": "settings.noAiAppsConnected",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "description",
+      "text": "No AI apps connected"
+    },
+    {
+      "key": "settings.noApiKeysYet",
+      "page": "Settings",
+      "area": "Settings api keys page",
+      "kind": "empty-state",
+      "text": "No API keys yet"
+    },
+    {
+      "key": "settings.nobodyInYourWorkspaceCan",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "description",
+      "text": "Nobody in your workspace can add this person again. Someone already on file stays until you delete them from Candidates."
+    },
+    {
+      "key": "settings.nobodyIsDeletedWithoutReview",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Nobody is deleted without review. Whoever passes {period} waits under Due for deletion until an admin deletes them or keeps them for another {period2}."
+    },
+    {
+      "key": "settings.nobodyIsDueForDeletion",
+      "page": "Settings",
+      "area": "Due for deletion card",
+      "kind": "description",
+      "text": "Nobody is due for deletion"
+    },
+    {
+      "key": "settings.nobodyIsOnTheList",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "description",
+      "text": "Nobody is on the list. A permanent deletion can add someone, or you can add them here."
+    },
+    {
+      "key": "settings.noChangesAnnounced",
+      "page": "Settings",
+      "area": "Subprocessor changes card",
+      "kind": "description",
+      "text": "No changes announced."
+    },
+    {
+      "key": "settings.noneLive",
+      "page": "Settings",
+      "area": "Due for deletion card",
+      "kind": "description",
+      "text": "{positions} · none live"
+    },
+    {
+      "key": "settings.noNoteAskedFor",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "No note asked for"
+    },
+    {
+      "key": "settings.noPresetsAreOfferedAdd",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "description",
+      "text": "No presets are offered. Add one, or restore a retired one."
+    },
+    {
+      "key": "settings.noStatusesYetTheFirst",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "empty-state",
+      "text": "No statuses yet. The first one you add becomes the default."
+    },
+    {
+      "key": "settings.notAVariableUseOne",
+      "page": "Settings",
+      "area": "Renewal email block",
+      "kind": "description",
+      "text": "Not a variable: {value}. Use one of those offered."
+    },
+    {
+      "key": "settings.notConnectedYetUncavasShared",
+      "page": "Settings",
+      "area": "Integration status",
+      "kind": "description",
+      "text": "Not connected yet. Uncava's shared app isn't available here, so use your own."
+    },
+    {
+      "key": "settings.nothingWasSaved",
+      "page": "Settings",
+      "area": "Own app setup form",
+      "kind": "empty-state",
+      "text": "Nothing was saved."
+    },
+    {
+      "key": "settings.noticePublishedRecordedInTheToast",
+      "page": "Settings",
+      "area": "Notice versions block",
+      "kind": "toast",
+      "text": "Notice {value} published — recorded in the audit log"
+    },
+    {
+      "key": "settings.noTimeZoneMatches",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "description",
+      "text": "No time zone matches"
+    },
+    {
+      "key": "settings.notOfferedAtAnyStatus",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "Not offered at any status yet"
+    },
+    {
+      "key": "settings.notOnTheBoard",
+      "page": "Settings",
+      "area": "Pipeline stage card",
+      "kind": "description",
+      "text": "Not on the board"
+    },
+    {
+      "key": "settings.noVersionPublishedYetTellings",
+      "page": "Settings",
+      "area": "Notice versions block",
+      "kind": "empty-state",
+      "text": "No version published yet. Tellings and consents are recorded without one until you publish the first."
+    },
+    {
+      "key": "settings.nowOnTimeSequencesYour",
+      "page": "Settings",
+      "area": "Time zone move notice",
+      "kind": "banner",
+      "text": "Now on {value} time. Sequences, your digest and booking hours follow it."
+    },
+    {
+      "key": "settings.objectionSentUncavaWillContactToast",
+      "page": "Settings",
+      "area": "Subprocessor changes card",
+      "kind": "toast",
+      "text": "Objection sent. Uncava will contact you about {provider}"
+    },
+    {
+      "key": "settings.offerThisTagAgain",
+      "page": "Settings",
+      "area": "Settings candidate tags page",
+      "kind": "description",
+      "text": "Offer this tag again"
+    },
+    {
+      "key": "settings.offForWorkspacesInYour",
+      "page": "Settings",
+      "area": "Contact lookup card",
+      "kind": "description",
+      "text": "Off for workspaces in your firm's jurisdiction until the data provider confirms in writing how it collected these details. Uncava turns it back on once that is settled."
+    },
+    {
+      "key": "settings.openAStageToSee",
+      "page": "Settings",
+      "area": "Pipeline stages page",
+      "kind": "description",
+      "text": "Open a stage to see its statuses."
+    },
+    {
+      "key": "settings.otherSessionsSignedOutToast",
+      "page": "Settings",
+      "area": "Settings security page",
+      "kind": "toast",
+      "text": "{revoked} other sessions signed out"
+    },
+    {
+      "key": "settings.outOfProcessWhoeverHolds",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "description",
+      "text": "Out of process; whoever holds it leaves the board's columns"
+    },
+    {
+      "key": "settings.ownAppVerified",
+      "page": "Settings",
+      "area": "Integration status",
+      "kind": "description",
+      "text": "Own app · Verified"
+    },
+    {
+      "key": "settings.passwordTwoFactorAuthenticationAnd",
+      "page": "Settings",
+      "area": "Settings security page",
+      "kind": "description",
+      "text": "Password, two-factor authentication and sessions"
+    },
+    {
+      "key": "settings.passwordTwoFactorAuthenticationSessions",
+      "page": "Settings",
+      "area": "Settings security page",
+      "kind": "description",
+      "text": "Password, two-factor authentication, sessions and the workspace's audit log"
+    },
+    {
+      "key": "settings.passwordUpdatedToast",
+      "page": "Settings",
+      "area": "Settings security page",
+      "kind": "toast",
+      "text": "Password updated"
+    },
+    {
+      "key": "settings.pasteALinkedinProfileLink",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Paste a LinkedIn profile link, such as linkedin.com/in/name"
+    },
+    {
+      "key": "settings.peopleWhoMustNeverBe",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "description",
+      "text": "People who must never be added again. The browser plugin, imports, Find executives, People search and adding by hand all check it first, and stop."
+    },
+    {
+      "key": "settings.pickADateFormatFrom",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "Pick a date format from the list"
+    },
+    {
+      "key": "settings.pickALanguageFromThe",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "Pick a language from the list"
+    },
+    {
+      "key": "settings.pickATimeFormatFrom",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "Pick a time format from the list"
+    },
+    {
+      "key": "settings.pickATimezoneFromThe",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "Pick a timezone from the list"
+    },
+    {
+      "key": "settings.presetAddedForTheWholeToast",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "toast",
+      "text": "Preset added for the whole team"
+    },
+    {
+      "key": "settings.presetOfferedAgainToast",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "toast",
+      "text": "Preset offered again"
+    },
+    {
+      "key": "settings.presetSavedToast",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "toast",
+      "text": "Preset saved"
+    },
+    {
+      "key": "settings.presetsYourTeamPicksFrom",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "description",
+      "text": "Presets your team picks from when setting a next action. Anyone can still type their own."
+    },
+    {
+      "key": "settings.privacyNoticesAndConsentRequests",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Privacy notices and consent requests go from Uncava in {controllerName}'s name, and replies reach your privacy contact. Each answer is recorded on the candidate."
+    },
+    {
+      "key": "settings.privacyNoticesGoFromUncava",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Privacy notices go from Uncava in {controllerName}'s name, and replies reach your privacy contact."
+    },
+    {
+      "key": "settings.profileSavedToast",
+      "page": "Settings",
+      "area": "Settings profile page",
+      "kind": "toast",
+      "text": "Profile saved"
+    },
+    {
+      "key": "settings.readTheConnectionGuide",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "description",
+      "text": "Read the connection guide"
+    },
+    {
+      "key": "settings.reasonAddedTickWhereIt",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "Reason added. Tick where it is offered"
+    },
+    {
+      "key": "settings.reasonsForLeavingTheProcess",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "Reasons for leaving the process"
+    },
+    {
+      "key": "settings.recallIsntAvailableForYour",
+      "page": "Settings",
+      "area": "Calendar sync card",
+      "kind": "description",
+      "text": "Recall isn't available for your workspace yet, so calendars are read directly whichever you choose."
+    },
+    {
+      "key": "settings.recordedForEveryCandidateUnless",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "help",
+      "text": "Recorded for every candidate unless someone records another basis on them."
+    },
+    {
+      "key": "settings.recordedOnlyUncavaSendsNo",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Recorded only. Uncava sends no updates: it tells you who agreed to yours."
+    },
+    {
+      "key": "settings.recoveryCodesCopiedToast",
+      "page": "Settings",
+      "area": "Recovery codes modal",
+      "kind": "toast",
+      "text": "Recovery codes copied"
+    },
+    {
+      "key": "settings.refusedTheseKeysToast",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "toast",
+      "text": "{short} refused these keys"
+    },
+    {
+      "key": "settings.removedFromTheSuppressionListToast",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "toast",
+      "text": "Removed from the suppression list"
+    },
+    {
+      "key": "settings.renamedEverywhereItIsOffered",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "Renamed everywhere it is offered"
+    },
+    {
+      "key": "settings.renamedOnEveryPersonWhoToast",
+      "page": "Settings",
+      "area": "Settings candidate tags page",
+      "kind": "toast",
+      "text": "Renamed on every person who has it"
+    },
+    {
+      "key": "settings.renamedOnEveryPosition",
+      "page": "Settings",
+      "area": "Pipeline stage card",
+      "kind": "description",
+      "text": "Renamed on every position"
+    },
+    {
+      "key": "settings.renewalEmailSavedRecordedIn",
+      "page": "Settings",
+      "area": "Renewal email block",
+      "kind": "description",
+      "text": "Renewal email saved — recorded in the audit log"
+    },
+    {
+      "key": "settings.replacingItKeepsWorkingUntil",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "Replacing {masked}. It keeps working until you save."
+    },
+    {
+      "key": "settings.repliesToAPrivacyNotice",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "help",
+      "text": "Replies to a privacy notice go here."
+    },
+    {
+      "key": "settings.requireACodeFromYour",
+      "page": "Settings",
+      "area": "Two factor card",
+      "kind": "description",
+      "text": "Require a code from your authenticator app when signing in."
+    },
+    {
+      "key": "settings.retentionIsOffCandidatesAre",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Retention is off: candidates are kept until someone deletes them. You can still delete anyone from Candidates."
+    },
+    {
+      "key": "settings.retentionIsOffSoNobody",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Retention is off, so nobody becomes due."
+    },
+    {
+      "key": "settings.retentionIsOffSoNobody2",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Retention is off, so nobody becomes due. Choose a period above to start reviewing."
+    },
+    {
+      "key": "settings.retiredCandidatesGivenItKeep",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "Retired. Candidates given it keep it"
+    },
+    {
+      "key": "settings.retiredTasksThatUseItToast",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "toast",
+      "text": "Retired — tasks that use it keep it"
+    },
+    {
+      "key": "settings.retireStageAndStatuses",
+      "page": "Settings",
+      "area": "Pipeline stage card",
+      "kind": "description",
+      "text": "Retire stage and statuses"
+    },
+    {
+      "key": "settings.revokedToast",
+      "page": "Settings",
+      "area": "Settings api keys page",
+      "kind": "toast",
+      "text": "{name} revoked"
+    },
+    {
+      "key": "settings.savedForTheWholeWorkspaceToast",
+      "page": "Settings",
+      "area": "Status automation card",
+      "kind": "toast",
+      "text": "Saved for the whole workspace"
+    },
+    {
+      "key": "settings.savedSecretEnding",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "Saved secret ending {secretHint}"
+    },
+    {
+      "key": "settings.savedToast",
+      "page": "Settings",
+      "area": "Settings notifications page",
+      "kind": "toast",
+      "text": "Saved"
+    },
+    {
+      "key": "settings.saveYourFirmsNamePrivacy",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Save your firm's name, privacy contact and notice link to choose a mode."
+    },
+    {
+      "key": "settings.savingFillsThePersonasSectors",
+      "page": "Settings",
+      "area": "Settings general page",
+      "kind": "description",
+      "text": "Saving fills the persona's sectors and geographies from this company."
+    },
+    {
+      "key": "settings.scanTheQrCodeWith",
+      "page": "Settings",
+      "area": "Enable two factor modal",
+      "kind": "description",
+      "text": "Scan the QR code with your authenticator app, then enter the 6-digit code it shows."
+    },
+    {
+      "key": "settings.searchByCityCountryOr",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "description",
+      "text": "Search by city, country or GMT offset"
+    },
+    {
+      "key": "settings.secretReplacedAcceptedIt",
+      "page": "Settings",
+      "area": "Integration card",
+      "kind": "description",
+      "text": "Secret replaced. {short} accepted it"
+    },
+    {
+      "key": "settings.selectPeopleToActOn",
+      "page": "Settings",
+      "area": "Due for deletion card",
+      "kind": "description",
+      "text": "Select people to act on"
+    },
+    {
+      "key": "settings.separatelyAnyoneNeverContactedAnd",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Separately, anyone never contacted and with no consent is deleted automatically {period} after they were added — unless they're on a live position, restricted, or you chose Keep. This applies whatever you choose above."
+    },
+    {
+      "key": "settings.sequencesScheduledEmailsAndYour",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "help",
+      "text": "Sequences, scheduled emails and your daily digest follow this clock"
+    },
+    {
+      "key": "settings.sessionSignedOutToast",
+      "page": "Settings",
+      "area": "Settings security page",
+      "kind": "toast",
+      "text": "Session signed out"
+    },
+    {
+      "key": "settings.shareMyProfileWithA",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Share my profile with a client for a specific role"
+    },
+    {
+      "key": "settings.showingTheUntouchedLongestOf",
+      "page": "Settings",
+      "area": "Due for deletion card",
+      "kind": "description",
+      "text": "Showing the {length} untouched longest of {total}. Keep or delete them to see the rest."
+    },
+    {
+      "key": "settings.shownInYourEmailSignature",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "help",
+      "text": "Shown in your email signature"
+    },
+    {
+      "key": "settings.signingInWillAskFor",
+      "page": "Settings",
+      "area": "Two factor card",
+      "kind": "description",
+      "text": "Signing in will ask for your password alone, and every other device will be signed out."
+    },
+    {
+      "key": "settings.signInsChangesToMembers",
+      "page": "Settings",
+      "area": "Audit log panel",
+      "kind": "description",
+      "text": "Sign-ins, changes to members and access, exports and downloads, settings, API keys and AI apps, and outreach in this workspace."
+    },
+    {
+      "key": "settings.signInWithTheAccount",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "description",
+      "text": "Sign in with the account you use for {email}."
+    },
+    {
+      "key": "settings.stageAddedToEveryPositionToast",
+      "page": "Settings",
+      "area": "Pipeline stages page",
+      "kind": "toast",
+      "text": "Stage added to every position"
+    },
+    {
+      "key": "settings.stagesAreTheColumnsOf",
+      "page": "Settings",
+      "area": "Pipeline stages page",
+      "kind": "description",
+      "text": "Stages are the columns of a position's pipeline; every status belongs to one stage. A candidate holds a status, and moves between stages by changing it. A retired status stays on the candidates who hold it but is never offered again."
+    },
+    {
+      "key": "settings.startingAnExportAndEvery",
+      "page": "Settings",
+      "area": "Workspace export card",
+      "kind": "description",
+      "text": "Starting an export and every download are recorded in the audit log. Only admins can start one."
+    },
+    {
+      "key": "settings.statusAddedToast",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "toast",
+      "text": "Status added"
+    },
+    {
+      "key": "settings.statusRetiredCandidatesWhoHold",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "description",
+      "text": "Status retired; candidates who hold it keep it"
+    },
+    {
+      "key": "settings.stayingOnTimeToast",
+      "page": "Settings",
+      "area": "Time zone move notice",
+      "kind": "toast",
+      "text": "Staying on {value} time"
+    },
+    {
+      "key": "settings.stillRefusesTheseKeysToast",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "toast",
+      "text": "{short} still refuses these keys"
+    },
+    {
+      "key": "settings.stopAskingForANote",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "Stop asking for a note"
+    },
+    {
+      "key": "settings.stopOfferingItCandidatesKeep",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "description",
+      "text": "Stop offering it; candidates keep it"
+    },
+    {
+      "key": "settings.stopOfferingThisTagPeople",
+      "page": "Settings",
+      "area": "Settings candidate tags page",
+      "kind": "description",
+      "text": "Stop offering this tag; people keep it"
+    },
+    {
+      "key": "settings.stopsWorkingOnCreateA",
+      "page": "Settings",
+      "area": "Create api key modal",
+      "kind": "help",
+      "text": "Stops working on {value}. Create a new key before then to keep a tool connected."
+    },
+    {
+      "key": "settings.t1OtherSessionSignedOutToast",
+      "page": "Settings",
+      "area": "Settings security page",
+      "kind": "toast",
+      "text": "1 other session signed out"
+    },
+    {
+      "key": "settings.tagAddedForTheWholeToast",
+      "page": "Settings",
+      "area": "Settings candidate tags page",
+      "kind": "toast",
+      "text": "Tag added for the whole team"
+    },
+    {
+      "key": "settings.thatAddressIsTooLong",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "That address is too long"
+    },
+    {
+      "key": "settings.thatClientIdIsToo",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "That client ID is too long"
+    },
+    {
+      "key": "settings.thatDateHasPassed",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "That date has passed"
+    },
+    {
+      "key": "settings.thatDoesntLookLikeA",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "That doesn't look like a client ID"
+    },
+    {
+      "key": "settings.thatDoesntLookLikeA2",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "That doesn't look like a tenant ID or domain"
+    },
+    {
+      "key": "settings.thatNameIsTooLong",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "That name is too long"
+    },
+    {
+      "key": "settings.thatPhoneNumberIsToo",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "That phone number is too long"
+    },
+    {
+      "key": "settings.thatSecretIsTooLong",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "That secret is too long"
+    },
+    {
+      "key": "settings.thatsTheSecretIdPaste",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "That's the Secret ID. Paste the Value column instead"
+    },
+    {
+      "key": "settings.thatTenantIdIsToo",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "That tenant ID is too long"
+    },
+    {
+      "key": "settings.thatTitleIsTooLong",
+      "page": "Settings",
+      "area": "Profile schema",
+      "kind": "description",
+      "text": "That title is too long"
+    },
+    {
+      "key": "settings.theAppsClientIdAnd",
+      "page": "Settings",
+      "area": "Calendar sync card",
+      "kind": "description",
+      "text": "the app's client ID and secret and each person's calendar refresh token are shared with Recall.ai"
+    },
+    {
+      "key": "settings.theAuditLogRecordsThat",
+      "page": "Settings",
+      "area": "Due for deletion card",
+      "kind": "dialog",
+      "text": "The audit log records that they were deleted under your retention period, never their names. Copies in Uncava's backups age out within 30 days."
+    },
+    {
+      "key": "settings.theAuditLogRecordsThat2",
+      "page": "Settings",
+      "area": "Suppression list card",
+      "kind": "dialog",
+      "text": "The audit log records that you removed it."
+    },
+    {
+      "key": "settings.theCandidateGetsOneEmail",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "The candidate gets one email {days} days before their consent ends. 0 never asks again."
+    },
+    {
+      "key": "settings.theClientSecretExpiredOn",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "The client secret expired on {value}."
+    },
+    {
+      "key": "settings.theClientSecretExpiresOn",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "The client secret expires on {value}, in {value2}."
+    },
+    {
+      "key": "settings.theClientSecretExpiresToday",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "The client secret expires today."
+    },
+    {
+      "key": "settings.theDefaultStaysInProcess",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "description",
+      "text": "The default stays in process"
+    },
+    {
+      "key": "settings.theExpiresColumnInCertificates",
+      "page": "Settings",
+      "area": "Own app setup form",
+      "kind": "help",
+      "text": "The Expires column in Certificates & secrets. Entra allows 24 months at most; we email you 30 and 7 days before."
+    },
+    {
+      "key": "settings.theExportStartedCouldNot",
+      "page": "Settings",
+      "area": "Workspace export card",
+      "kind": "description",
+      "text": "The export started {value} could not be built. Start it again."
+    },
+    {
+      "key": "settings.theLastExportExpiredOn",
+      "page": "Settings",
+      "area": "Workspace export card",
+      "kind": "description",
+      "text": "The last export expired on {value} and was deleted."
+    },
+    {
+      "key": "settings.theLinkOfVersionTo",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "help",
+      "text": "The link of version {noticeVersion}. To change it, publish a new version below."
+    },
+    {
+      "key": "settings.theLongestClockWinsThe",
+      "page": "Settings",
+      "area": "Candidate retention card",
+      "kind": "description",
+      "text": "The longest clock wins. The period above applies only while you send notices without asking for consent."
+    },
+    {
+      "key": "settings.theMostEachMailboxSends",
+      "page": "Settings",
+      "area": "Settings meetings page",
+      "kind": "description",
+      "text": "The most each mailbox sends through Uncava in a day. A consultant can set a lower one; anything over waits for the next day."
+    },
+    {
+      "key": "settings.theNotesCandidatesAndPositions",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "dialog",
+      "text": "The notes, candidates and positions you worked on stay with each workspace, shown as a former member's."
+    },
+    {
+      "key": "settings.thereIsNoPasswordTo",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "description",
+      "text": "There is no password to type. Sign out and back in, then delete your account within 10 minutes."
+    },
+    {
+      "key": "settings.theSavedSecretIsUnchanged",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "The saved secret is unchanged."
+    },
+    {
+      "key": "settings.theseKeysHaventBeenChecked",
+      "page": "Settings",
+      "area": "Saved own app",
+      "kind": "description",
+      "text": "These keys haven't been checked with {short} yet."
+    },
+    {
+      "key": "settings.theyMoveOutOfProcess",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "description",
+      "text": "They move out of process on every position, and any live sequence stops before its next email. Nothing is deleted, and you can bring the status back into the process at any time."
+    },
+    {
+      "key": "settings.thisChangesTheWorkspaceFor",
+      "page": "Settings",
+      "area": "Workspace mode card",
+      "kind": "dialog",
+      "text": "This changes the workspace for everyone in it, not just for you."
+    },
+    {
+      "key": "settings.thisEntryCameFromA",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "This entry came from a permanent deletion. Once it goes, anyone can add that person again — from the browser plugin, an import or by hand."
+    },
+    {
+      "key": "settings.titlesYourTeamTypedBy",
+      "page": "Settings",
+      "area": "Settings task presets page",
+      "kind": "description",
+      "text": "Titles your team typed by hand in the last 90 days."
+    },
+    {
+      "key": "settings.turningItOffKeepsEvery",
+      "page": "Settings",
+      "area": "Contact lookup card",
+      "kind": "description",
+      "text": "Turning it off keeps every email and phone already found."
+    },
+    {
+      "key": "settings.twoFactorAuthenticationIsOffToast",
+      "page": "Settings",
+      "area": "Two factor card",
+      "kind": "toast",
+      "text": "Two-factor authentication is off"
+    },
+    {
+      "key": "settings.twoFactorAuthenticationIsOnToast",
+      "page": "Settings",
+      "area": "Two factor card",
+      "kind": "toast",
+      "text": "Two-factor authentication is on"
+    },
+    {
+      "key": "settings.uncavaIsApprovedForYourToast",
+      "page": "Settings",
+      "area": "Settings integrations page",
+      "kind": "toast",
+      "text": "Uncava is approved for your organisation"
+    },
+    {
+      "key": "settings.uncavaNeverGuessesAPersons",
+      "page": "Settings",
+      "area": "Ai on people card",
+      "kind": "description",
+      "text": "Uncava never guesses a person's nationality or gender."
+    },
+    {
+      "key": "settings.uncavasSharedAppIsntAvailable",
+      "page": "Settings",
+      "area": "Integration card",
+      "kind": "description",
+      "text": "Uncava's shared {short} app isn't available yet. Use your own app to connect now."
+    },
+    {
+      "key": "settings.uncavaTellsYou30Days",
+      "page": "Settings",
+      "area": "Subprocessor changes card",
+      "kind": "description",
+      "text": "Uncava tells you 30 days before a new sub-processor handles your workspace's data. You can object before it takes effect."
+    },
+    {
+      "key": "settings.uncavaWillContactYouAbout",
+      "page": "Settings",
+      "area": "Subprocessor changes card",
+      "kind": "help",
+      "text": "Uncava will contact you about it before the change takes effect."
+    },
+    {
+      "key": "settings.untilAMembersDeviceIs",
+      "page": "Settings",
+      "area": "Workspace date time card",
+      "kind": "help",
+      "text": "Until a member's device is known, and for workspace emails"
+    },
+    {
+      "key": "settings.untilYouSetYourOwn",
+      "page": "Settings",
+      "area": "Settings availability page",
+      "kind": "description",
+      "text": "Until you set your own hours here, your booking link follows your Outlook working hours where Outlook states them, and the workspace's where it doesn't."
+    },
+    {
+      "key": "settings.untouchedForAndInNo",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Untouched for {period} and in no live position. Delete them, or keep them for another {period2}."
+    },
+    {
+      "key": "settings.usesTheSharedAppToast",
+      "page": "Settings",
+      "area": "Integration card",
+      "kind": "toast",
+      "text": "{title} uses the shared app. {value}"
+    },
+    {
+      "key": "settings.usesTheSharedAppToast2",
+      "page": "Settings",
+      "area": "Integration card",
+      "kind": "toast",
+      "text": "{title} uses the shared app"
+    },
+    {
+      "key": "settings.useTheSharedApp",
+      "page": "Settings",
+      "area": "Integration card",
+      "kind": "dialog",
+      "text": "Use the shared app"
+    },
+    {
+      "key": "settings.useYourOwnDirectoryNot",
+      "page": "Settings",
+      "area": "Own app schema",
+      "kind": "description",
+      "text": "Use your own directory, not {tenantId}"
+    },
+    {
+      "key": "settings.whatItCanDo",
+      "page": "Settings",
+      "area": "Create api key modal",
+      "kind": "dialog",
+      "text": "What it can do"
+    },
+    {
+      "key": "settings.whatReachesYouAndWhere",
+      "page": "Settings",
+      "area": "Settings notifications page",
+      "kind": "description",
+      "text": "What reaches you, and where"
+    },
+    {
+      "key": "settings.whatTheAiMayWork",
+      "page": "Settings",
+      "area": "Ai on people card",
+      "kind": "description",
+      "text": "What the AI may work out about the people you hold."
+    },
+    {
+      "key": "settings.whatTheAiMayWork2",
+      "page": "Settings",
+      "area": "Settings data retention page",
+      "kind": "description",
+      "text": "What the AI may work out, what candidates are told, how long they are kept, and who must never be added again."
+    },
+    {
+      "key": "settings.whatThePeopleYouHold",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "What the people you hold are told about who keeps their data, and why."
+    },
+    {
+      "key": "settings.whatWillUseItSo",
+      "page": "Settings",
+      "area": "Create api key modal",
+      "kind": "help",
+      "text": "What will use it, so whoever revokes it later knows what stops."
+    },
+    {
+      "key": "settings.whenOutreachMovesOnUncava",
+      "page": "Settings",
+      "area": "Status automation card",
+      "kind": "description",
+      "text": "When outreach moves on, Uncava moves the candidate to the status you choose, on every position. Only ever forward, and never from a status out of process: someone a consultant already moved further, or ruled out, keeps their place."
+    },
+    {
+      "key": "settings.whenOutreachNeedsAPerson",
+      "page": "Settings",
+      "area": "Settings notifications page",
+      "kind": "description",
+      "text": "When outreach needs a person, Uncava files a task for whoever started the sequence."
+    },
+    {
+      "key": "settings.whenSomeoneIsMovedTo",
+      "page": "Settings",
+      "area": "Exit reasons card",
+      "kind": "description",
+      "text": "When someone is moved to a status out of process, Uncava asks why, from the reasons ticked for that status. A status with no reasons asks for none. Reasons are seen by your team only, never by a client."
+    },
+    {
+      "key": "settings.whenYourBookingLinkOffers",
+      "page": "Settings",
+      "area": "Settings availability page",
+      "kind": "description",
+      "text": "When your booking link offers times, and how much you send a day · {timeZone}"
+    },
+    {
+      "key": "settings.whenYourBookingLinkOffers2",
+      "page": "Settings",
+      "area": "Settings availability page",
+      "kind": "description",
+      "text": "When your booking link offers times, and how much you send a day"
+    },
+    {
+      "key": "settings.whereYourFirmIsRegulated",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "help",
+      "text": "Where your firm is regulated. A UAE jurisdiction requires consent requests."
+    },
+    {
+      "key": "settings.whetherYourTeamMayLook",
+      "page": "Settings",
+      "area": "Contact lookup card",
+      "kind": "description",
+      "text": "Whether your team may look up a person's private email and phone."
+    },
+    {
+      "key": "settings.whileItsGivenTheCandidate",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "While it's given, the candidate is kept past your retention period."
+    },
+    {
+      "key": "settings.whoeverHoldsItMovesOut",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "description",
+      "text": "Whoever holds it moves out of process"
+    },
+    {
+      "key": "settings.whoeverHoldsItReturnsTo",
+      "page": "Settings",
+      "area": "Pipeline status list",
+      "kind": "description",
+      "text": "Whoever holds it returns to {stageLabel}"
+    },
+    {
+      "key": "settings.whoYouHireForIt",
+      "page": "Settings",
+      "area": "Workspace mode card",
+      "kind": "description",
+      "text": "Who you hire for — it decides what your clients are called and how they are shown. Only admins can change it."
+    },
+    {
+      "key": "settings.workspaceIdentityAndDefaults",
+      "page": "Settings",
+      "area": "Settings general page",
+      "kind": "description",
+      "text": "Workspace identity and defaults"
+    },
+    {
+      "key": "settings.workspaceLimitADayYou",
+      "page": "Settings",
+      "area": "Settings availability page",
+      "kind": "description",
+      "text": "Workspace limit: {workspaceDailyEmailCap} a day. You can set a lower one, for a new mailbox warming up."
+    },
+    {
+      "key": "settings.workspaceSettingsSavedToast",
+      "page": "Settings",
+      "area": "Settings general page",
+      "kind": "toast",
+      "text": "Workspace settings saved"
+    },
+    {
+      "key": "settings.workspaceTypeChangedToast",
+      "page": "Settings",
+      "area": "Workspace mode card",
+      "kind": "toast",
+      "text": "Workspace type changed"
+    },
+    {
+      "key": "settings.youAreSignedOutEverywhere",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "dialog",
+      "text": "You are signed out everywhere."
+    },
+    {
+      "key": "settings.youHaventConnectedAnAi",
+      "page": "Settings",
+      "area": "Settings ai apps page",
+      "kind": "description",
+      "text": "You haven't connected an AI app"
+    },
+    {
+      "key": "settings.youLeaveEveryWorkspaceAnd",
+      "page": "Settings",
+      "area": "Account data cards",
+      "kind": "description",
+      "text": "You leave every workspace and your sign-in is deleted. This cannot be undone."
+    },
+    {
+      "key": "settings.youLeaveNowAndAre",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "dialog",
+      "text": "You leave {value} now, and are signed out everywhere."
+    },
+    {
+      "key": "settings.yourAccountAsAJson",
+      "page": "Settings",
+      "area": "Account data cards",
+      "kind": "description",
+      "text": "Your account as a JSON file: your profile, the workspaces you belong to, sign-ins, API keys and connected AI apps. What you added inside a workspace belongs to that workspace; its admin can export it."
+    },
+    {
+      "key": "settings.yourCurrentRecoveryCodesWill",
+      "page": "Settings",
+      "area": "Two factor card",
+      "kind": "description",
+      "text": "Your current recovery codes will stop working, including any you have left."
+    },
+    {
+      "key": "settings.yourDirectorysIdOrPrimary",
+      "page": "Settings",
+      "area": "Own app setup form",
+      "kind": "help",
+      "text": "Your directory's ID or primary domain, from the app's Overview."
+    },
+    {
+      "key": "settings.youreItsOnlyAdmin",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "description",
+      "text": "You're its only admin"
+    },
+    {
+      "key": "settings.youreTheOnlyAdminOf",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "description",
+      "text": "You're the only admin of the workspace below. Make someone else an admin there, or delete the workspace, then come back."
+    },
+    {
+      "key": "settings.youreTheOnlyAdminOf2",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "description",
+      "text": "You're the only admin of the workspaces below. Make someone else an admin in each, or delete it, then come back."
+    },
+    {
+      "key": "settings.yourFirmsOwnPrivacyNotice",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "help",
+      "text": "Your firm's own privacy notice. Every notice and outreach email links to it."
+    },
+    {
+      "key": "settings.yourJurisdictionAsksForConsent",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "Your jurisdiction asks for consent. The uses below are what candidates are asked to agree to."
+    },
+    {
+      "key": "settings.yourOwnAppNotSaved",
+      "page": "Settings",
+      "area": "Integration status",
+      "kind": "description",
+      "text": "Your own app, not saved yet"
+    },
+    {
+      "key": "settings.yourOwnAppsKeysCant",
+      "page": "Settings",
+      "area": "Own app setup form",
+      "kind": "description",
+      "text": "Your own app's keys can't be stored for your workspace yet. Use the shared app for now, or contact Uncava support."
+    },
+    {
+      "key": "settings.yourOwnProfilePage",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "help",
+      "text": "Your own profile page"
+    },
+    {
+      "key": "settings.yourPhotoComesFromYour",
+      "page": "Settings",
+      "area": "Profile identity row",
+      "kind": "description",
+      "text": "Your photo comes from your organisation's sign-in"
+    },
+    {
+      "key": "settings.yourSessionsCouldNotBe",
+      "page": "Settings",
+      "area": "Active sessions card",
+      "kind": "description",
+      "text": "Your sessions could not be loaded. Reload the page to try again."
+    },
+    {
+      "key": "settings.yourSignInAddressAsk",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "help",
+      "text": "Your sign-in address — ask an admin to change it"
+    },
+    {
+      "key": "settings.yourSignInProfileSessions",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "dialog",
+      "text": "Your sign-in, profile, sessions, API keys and connected AI apps are deleted."
+    },
+    {
+      "key": "settings.yourTeamsDefaultWorkingHours",
+      "page": "Settings",
+      "area": "Settings meetings page",
+      "kind": "description",
+      "text": "Your team's default working hours and sending limit. Each consultant can set their own."
+    },
+    {
+      "key": "settings.yourTeamsOwnLabelsOn",
+      "page": "Settings",
+      "area": "Settings candidate tags page",
+      "kind": "description",
+      "text": "Your team's own labels on candidates, shared by every position. Anyone on the team tags a person or creates a tag from the candidate drawer; an admin renames, recolours and retires them here."
+    },
+    {
+      "key": "settings.yourTimeZoneFollowsThis",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "description",
+      "text": "Your time zone follows this device unless you pick one, and the formats are your workspace's unless you choose your own. Your choice applies in every workspace you belong to."
+    },
+    {
+      "key": "settings.youSignInWithSo",
+      "page": "Settings",
+      "area": "Delete account modal",
+      "kind": "description",
+      "text": "You sign in with {value}, so there is no password to type. Sign in again to show it's you."
+    },
+    {
+      "key": "settings.youWontSeeTheseCodes",
+      "page": "Settings",
+      "area": "Recovery codes modal",
+      "kind": "dialog",
+      "text": "You won't see these codes again."
+    },
+    {
+      "key": "settings.youWontSeeThisKey",
+      "page": "Settings",
+      "area": "Reveal api key modal",
+      "kind": "dialog",
+      "text": "You won't see this key again."
     }
   ],
   "neverOnScreen": [

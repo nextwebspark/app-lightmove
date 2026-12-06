@@ -8,6 +8,7 @@ import * as workspaceApi from "../../workspace/api/workspaceApi";
 import * as integrationsApi from "../api/integrationsApi";
 import { CalendarSyncCard } from "../components/CalendarSyncCard";
 import { IntegrationCard } from "../components/IntegrationCard";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → Integrations: how the workspace's mailboxes, calendars and video meetings connect. Admin-only — the
@@ -25,7 +26,7 @@ export function SettingsIntegrationsPage() {
     <>
       <PageHeader
         title="Integrations"
-        subtitle="How your team's mailboxes, calendars and video meetings connect. Uncava's shared apps need nothing from your IT department beyond an approval; your own apps keep every key inside your organisation."
+        subtitle={settingsWording.text("howYourTeamsMailboxesCalendars")}
       />
 
       {consentNotice && (
@@ -78,7 +79,7 @@ function useAdminConsentReturn(): { notice: string | null; returned: boolean } {
       integrationsApi.recordMicrosoftAdminConsent(tenantId, state),
     onSuccess: (updated) => {
       queryClient.setQueryData(integrationsApi.INTEGRATIONS_KEY, updated);
-      toast("Uncava is approved for your organisation");
+      toast(settingsWording.text("uncavaIsApprovedForYourToast"));
     },
     onError: (error) => setNotice(messageFor(error)),
   });
@@ -94,7 +95,7 @@ function useAdminConsentReturn(): { notice: string | null; returned: boolean } {
     if (consented?.toLowerCase() === "true" && tenant && state) {
       record.mutate({ tenantId: tenant, state });
     } else {
-      setNotice("Microsoft did not approve Uncava for your organisation. Your IT department can try the link again.");
+      setNotice(settingsWording.text("microsoftDidNotApproveUncava"));
     }
     setSearchParams({}, { replace: true });
   }, [consented, tenant, state, error, record, setSearchParams]);

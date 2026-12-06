@@ -14,6 +14,7 @@ import {
   readOf,
   readsSomething,
 } from "../lib/apiKeys";
+import { settingsWording } from "../wording";
 
 const KIND_OPTIONS = [
   { value: "PERSONAL", title: KIND_LABEL.PERSONAL, body: "Yours. Reads only the positions you can open, and stops if you leave." },
@@ -87,7 +88,7 @@ export function CreateApiKeyModal({
           handleSubmit();
         }}
       >
-        <Field label="Name" hint="What will use it, so whoever revokes it later knows what stops.">
+        <Field label="Name" hint={settingsWording.text("whatWillUseItSo")}>
           <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -105,7 +106,7 @@ export function CreateApiKeyModal({
         )}
 
         <div className="mb-4">
-          <span className="type-micro-label mb-1.5 block font-mono text-u-text3">What it can do</span>
+          <span className="type-micro-label mb-1.5 block font-mono text-u-text3">{settingsWording.text("whatItCanDo")}</span>
           <div className="divide-y divide-u-border rounded-lg border border-u-border bg-u-raised">
             {API_KEY_SCOPES.map((choice) => (
               <ScopeCheckRow
@@ -120,7 +121,7 @@ export function CreateApiKeyModal({
 
         <Field
           label="Expires"
-          hint={`Stops working on ${expiryDateAfter(expiresInDays)}. Create a new key before then to keep a tool connected.`}
+          hint={settingsWording.text("stopsWorkingOnCreateA", { value: expiryDateAfter(expiresInDays) })}
         >
           <Select value={expiresInDays} onChange={(event) => setExpiresInDays(Number(event.target.value))}>
             {EXPIRY_CHOICES.map((choice) => (

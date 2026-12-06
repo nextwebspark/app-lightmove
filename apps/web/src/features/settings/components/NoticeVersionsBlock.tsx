@@ -6,6 +6,7 @@ import { cn } from "../../../lib/cn";
 import { formatInstantDate } from "../../../lib/datetime";
 import { messageFor } from "../../../lib/errorCodes";
 import * as candidatePrivacyApi from "../../candidates/api/candidatePrivacyApi";
+import { settingsWording } from "../wording";
 
 const HTTPS_LINK = /^https:\/\/\S+\.\S+/i;
 const VERSION_MAX = 32;
@@ -33,7 +34,7 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       void queryClient.invalidateQueries({ queryKey: candidatePrivacyApi.CANDIDATE_PRIVACY_KEY, exact: true });
       setPublishing(false);
       setVersion("");
-      toast.success(`Notice ${next.versions[0]?.version ?? ""} published — recorded in the audit log`);
+      toast.success(settingsWording.text("noticePublishedRecordedInTheToast", { value: next.versions[0]?.version ?? "" }));
     },
     onError: (failure) =>
       setError(
@@ -53,9 +54,7 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       {versions.isError ? (
         <p className="text-note text-u-text3">{messageFor(versions.error)}</p>
       ) : versions.isSuccess && list.length === 0 ? (
-        <p className="text-note text-u-text3">
-          No version published yet. Tellings and consents are recorded without one until you publish the first.
-        </p>
+        <p className="text-note text-u-text3">{settingsWording.text("noVersionPublishedYetTellings")}</p>
       ) : (
         <ul className="divide-y divide-u-border rounded-u-chip border border-u-border bg-u-surface px-3">
           {list.map((entry) => (
@@ -87,7 +86,7 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       {publishing ? (
         <div className="mt-2 rounded-u-chip border border-u-border bg-u-surface p-3">
           <FormError message={error} />
-          <Field label="Version" hint="A name you will recognise, up to 32 characters. It cannot be reused.">
+          <Field label="Version" hint={settingsWording.text("aNameYouWillRecognise")}>
             <Input
               value={version}
               maxLength={VERSION_MAX}
@@ -107,10 +106,7 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
               onChange={(event) => setNoticeUrl(event.target.value)}
             />
           </Field>
-          <p className="mb-3 font-mono text-meta text-u-text3">
-            From now on every notice, outreach email and consent records this version. People told before keep the
-            version they saw.
-          </p>
+          <p className="mb-3 font-mono text-meta text-u-text3">{settingsWording.text("fromNowOnEveryNotice")}</p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" size="sm" onClick={() => setPublishing(false)}>
               Cancel

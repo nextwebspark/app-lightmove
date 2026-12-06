@@ -6,6 +6,7 @@ import * as authApi from "../../auth/api/authApi";
 import type { MfaChangeRequest } from "../../auth/api/types";
 import { RecoveryCodesModal } from "./RecoveryCodesModal";
 import { TwoFactorChangeModal } from "./TwoFactorChangeModal";
+import { settingsWording } from "../wording";
 
 const EnableTwoFactorModal = lazy(() => import("./EnableTwoFactorModal"));
 
@@ -39,7 +40,7 @@ export function TwoFactorCard({
     setRevealedCodes(codes);
     void refreshStatus();
     onSessionsChanged();
-    toast("Two-factor authentication is on");
+    toast(settingsWording.text("twoFactorAuthenticationIsOnToast"));
   };
 
   const handleDisable = async (values: MfaChangeRequest) => {
@@ -47,7 +48,7 @@ export function TwoFactorCard({
     setOpenDialog(null);
     void refreshStatus();
     onSessionsChanged();
-    toast("Two-factor authentication is off");
+    toast(settingsWording.text("twoFactorAuthenticationIsOffToast"));
   };
 
   const handleRegenerate = async (values: MfaChangeRequest) => {
@@ -65,9 +66,7 @@ export function TwoFactorCard({
       <div className="flex items-center gap-3">
         <div className="flex-1">
           <div className="text-[13px] font-semibold">Two-factor authentication</div>
-          <div className="mt-[3px] font-mono text-[11.5px] text-u-text3">
-            Require a code from your authenticator app when signing in.
-          </div>
+          <div className="mt-[3px] font-mono text-[11.5px] text-u-text3">{settingsWording.text("requireACodeFromYour")}</div>
         </div>
 
         {status.isSuccess && !enabled && !status.data.offered && (
@@ -82,7 +81,7 @@ export function TwoFactorCard({
       </div>
 
       {status.isError && (
-        <p className="mt-3 font-mono text-meta text-u-text3">Couldn't load your two-factor settings.</p>
+        <p className="mt-3 font-mono text-meta text-u-text3">{settingsWording.text("couldntLoadYourTwoFactor")}</p>
       )}
 
       {status.isSuccess && enabled && (
@@ -116,7 +115,7 @@ export function TwoFactorCard({
       {openDialog === "disable" && (
         <TwoFactorChangeModal
           title="Turn off two-factor authentication?"
-          intro="Signing in will ask for your password alone, and every other device will be signed out."
+          intro={settingsWording.text("signingInWillAskFor")}
           confirmLabel="Turn off"
           tone="danger"
           hasPassword={hasPassword}
@@ -128,7 +127,7 @@ export function TwoFactorCard({
       {openDialog === "regenerate" && (
         <TwoFactorChangeModal
           title="Get new recovery codes"
-          intro="Your current recovery codes will stop working, including any you have left."
+          intro={settingsWording.text("yourCurrentRecoveryCodesWill")}
           confirmLabel="Get new codes"
           hasPassword={hasPassword}
           onConfirm={handleRegenerate}

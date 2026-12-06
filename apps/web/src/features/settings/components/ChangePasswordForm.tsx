@@ -5,6 +5,7 @@ import { Button, Field, FormError, Input } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
 import { messageFor } from "../../../lib/errorCodes";
 import { passwordChangeSchema, type PasswordChangeValues } from "../lib/passwordChangeSchema";
+import { settingsWording } from "../wording";
 
 const EMPTY_FORM: PasswordChangeValues = {
   currentPassword: "",
@@ -46,7 +47,7 @@ export function ChangePasswordForm({
       reset(EMPTY_FORM);
     } catch (error) {
       if (!(error instanceof ApiRequestError)) {
-        setFormError("Could not reach Uncava. Check your connection and try again.");
+        setFormError(settingsWording.text("couldNotReachUncavaCheck"));
         return;
       }
 

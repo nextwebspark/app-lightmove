@@ -4,6 +4,7 @@ import { Button, FormError, Modal } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
 import { messageFor } from "../../../lib/errorCodes";
 import { croppedPhoto } from "../lib/croppedPhoto";
+import { settingsWording } from "../wording";
 
 const UNOPENABLE = "This browser can't open that image. Use a JPG or PNG.";
 const UNREACHABLE = "Could not reach Uncava. Check your connection and try again.";
@@ -54,7 +55,7 @@ export default function ProfilePhotoDialog({
       open
       onClose={onClose}
       title="Profile photo"
-      subtitle="Drag to position, zoom to fit your face"
+      subtitle={settingsWording.text("dragToPositionZoomTo")}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onClose}>Cancel</Button>

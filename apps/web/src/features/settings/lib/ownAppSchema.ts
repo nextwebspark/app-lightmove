@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { IntegrationProvider } from "../api/types";
+import { settingsWording } from "../wording";
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLIENT_ID_CHARACTERS = /^[A-Za-z0-9._-]+$/;
@@ -50,49 +51,49 @@ export function replaceSecretSchema({ provider, today }: OwnAppRules) {
 
 function checkClientId(provider: IntegrationProvider, clientId: string, refuse: Refuse) {
   if (!clientId) {
-    refuse("clientId", `Enter your app's ${provider === "MICROSOFT" ? "application (client) ID" : "client ID"}`);
+    refuse("clientId", settingsWording.text("enterYourApps", { value: provider === "MICROSOFT" ? "application (client) ID" : "client ID" }));
   } else if (clientId.length > 255) {
-    refuse("clientId", "That client ID is too long");
+    refuse("clientId", settingsWording.text("thatClientIdIsToo"));
   } else if (!CLIENT_ID_CHARACTERS.test(clientId)) {
-    refuse("clientId", "That doesn't look like a client ID");
+    refuse("clientId", settingsWording.text("thatDoesntLookLikeA"));
   } else if (provider === "GOOGLE" && !clientId.endsWith(GOOGLE_CLIENT_ID_SUFFIX)) {
-    refuse("clientId", "A Google client ID ends in .apps.googleusercontent.com");
+    refuse("clientId", settingsWording.text("aGoogleClientIdEnds"));
   } else if (provider === "MICROSOFT" && !GUID.test(clientId)) {
-    refuse("clientId", "An application (client) ID is a GUID, as Overview shows it");
+    refuse("clientId", settingsWording.text("anApplicationClientIdIs"));
   }
 }
 
 function checkTenant(tenantId: string, refuse: Refuse) {
   if (!tenantId) {
-    refuse("tenantId", "Enter your directory's tenant ID");
+    refuse("tenantId", settingsWording.text("enterYourDirectorysTenantId"));
   } else if (MULTI_TENANT_ALIASES.has(tenantId.toLowerCase())) {
-    refuse("tenantId", `Use your own directory, not ${tenantId.toLowerCase()}`);
+    refuse("tenantId", settingsWording.text("useYourOwnDirectoryNot", { tenantId: tenantId.toLowerCase() }));
   } else if (tenantId.length > 64) {
-    refuse("tenantId", "That tenant ID is too long");
+    refuse("tenantId", settingsWording.text("thatTenantIdIsToo"));
   } else if (!GUID.test(tenantId) && !DIRECTORY_DOMAIN.test(tenantId)) {
-    refuse("tenantId", "That doesn't look like a tenant ID or domain");
+    refuse("tenantId", settingsWording.text("thatDoesntLookLikeA2"));
   }
 }
 
 function checkSecret(provider: IntegrationProvider, secret: string, refuse: Refuse) {
   if (!secret.trim()) {
-    refuse("clientSecret", "Enter your app's client secret");
+    refuse("clientSecret", settingsWording.text("enterYourAppsClientSecret"));
   } else if (secret.length > 2048) {
-    refuse("clientSecret", "That secret is too long");
+    refuse("clientSecret", settingsWording.text("thatSecretIsTooLong"));
   } else if (NOT_IN_A_SECRET.test(secret)) {
-    refuse("clientSecret", "A secret has no spaces. Check you copied the value alone");
+    refuse("clientSecret", settingsWording.text("aSecretHasNoSpaces"));
   } else if (provider === "MICROSOFT" && GUID.test(secret)) {
-    refuse("clientSecret", "That's the Secret ID. Paste the Value column instead");
+    refuse("clientSecret", settingsWording.text("thatsTheSecretIdPaste"));
   }
 }
 
 function checkExpiry(expiresOn: string, today: string, refuse: Refuse) {
   if (!expiresOn) {
-    refuse("secretExpiresOn", "Enter when the secret expires");
+    refuse("secretExpiresOn", settingsWording.text("enterWhenTheSecretExpires"));
   } else if (expiresOn < today) {
-    refuse("secretExpiresOn", "That date has passed");
+    refuse("secretExpiresOn", settingsWording.text("thatDateHasPassed"));
   } else if (expiresOn > isoMonthsAfter(today, LONGEST_MICROSOFT_SECRET_MONTHS)) {
-    refuse("secretExpiresOn", "Entra secrets last 24 months at most. Check the date");
+    refuse("secretExpiresOn", settingsWording.text("entraSecretsLast24Months"));
   }
 }
 

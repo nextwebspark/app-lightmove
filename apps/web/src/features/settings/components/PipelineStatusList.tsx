@@ -25,6 +25,7 @@ import { usePipelineReorder } from "../lib/usePipelineReorder";
 import { usePipelineRowChange, useRenameDraft } from "../lib/usePipelineRowEdits";
 import { PipelineRetireDialog } from "./PipelineRetireDialog";
 import { ColourDot, ColourSwatches, DragHandle, RenameActions, RenameForm } from "./PipelineRowControls";
+import { settingsWording } from "../wording";
 
 /** One stage's statuses, reordered within the stage alone, and the form that adds one. */
 export function PipelineStatusList({ stage, isAdmin }: { stage: PipelineStage; isAdmin: boolean }) {
@@ -62,7 +63,7 @@ export function PipelineStatusList({ stage, isAdmin }: { stage: PipelineStage; i
     addStatus.mutate(label, {
       onSuccess: () => {
         setNewStatus("");
-        toast("Status added");
+        toast(settingsWording.text("statusAddedToast"));
       },
       onError: (error) => toast.error(messageFor(error)),
     });
@@ -71,9 +72,7 @@ export function PipelineStatusList({ stage, isAdmin }: { stage: PipelineStage; i
   return (
     <>
       {statuses.length === 0 && (
-        <p className="px-4 py-3 ps-10 font-mono text-meta text-u-text3">
-          No statuses yet. The first one you add becomes the default.
-        </p>
+        <p className="px-4 py-3 ps-10 font-mono text-meta text-u-text3">{settingsWording.text("noStatusesYetTheFirst")}</p>
       )}
       <DndContext
         sensors={sensors}
@@ -149,12 +148,12 @@ function StatusRow({
     rename,
   );
   const renameFormId = `rename-status-${status.id}`;
-  const retire = () => change({ retired: true }, "Status retired; candidates who hold it keep it");
-  const markOut = () => change({ outOfProcess: true }, "Out of process; whoever holds it leaves the board's columns");
+  const retire = () => change({ retired: true }, settingsWording.text("statusRetiredCandidatesWhoHold"));
+  const markOut = () => change({ outOfProcess: true }, settingsWording.text("outOfProcessWhoeverHolds"));
 
   const handleOutOfProcess = async (out: boolean) => {
     if (!out) {
-      change({ outOfProcess: false }, "Back in process; whoever holds it returns to its stage");
+      change({ outOfProcess: false }, settingsWording.text("backInProcessWhoeverHolds"));
       return;
     }
     setChecking(true);
@@ -199,7 +198,7 @@ function StatusRow({
           formId={renameFormId}
           label="Status name"
           rename={rename}
-          onSave={(label) => change({ label }, "Renamed on every position")}
+          onSave={(label) => change({ label }, settingsWording.text("renamedOnEveryPosition"))}
         />
       ) : (
         <span className="text-note text-u-text">{status.label}</span>
@@ -261,7 +260,7 @@ function StatusRow({
                     {status.outOfProcess ? (
                       <MenuItem
                         icon={ICONS.back}
-                        note={`Whoever holds it returns to ${stageLabel}`}
+                        note={settingsWording.text("whoeverHoldsItReturnsTo", { stageLabel })}
                         disabled={isPending || checking}
                         onSelect={choose(() => void handleOutOfProcess(false))}
                       >
@@ -270,7 +269,7 @@ function StatusRow({
                     ) : (
                       <MenuItem
                         icon={ICONS.ban}
-                        note={isDefault ? "The default stays in process" : "Whoever holds it moves out of process"}
+                        note={isDefault ? settingsWording.text("theDefaultStaysInProcess") : settingsWording.text("whoeverHoldsItMovesOut")}
                         disabled={isDefault || isPending || checking}
                         onSelect={choose(() => void handleOutOfProcess(true))}
                       >
@@ -281,7 +280,7 @@ function StatusRow({
                     <MenuItem
                       icon={ICONS.archive}
                       tone="danger"
-                      note="Stop offering it; candidates keep it"
+                      note={settingsWording.text("stopOfferingItCandidatesKeep")}
                       disabled={isPending || checking}
                       onSelect={choose(() => void handleRetire())}
                     >
@@ -311,11 +310,11 @@ function StatusRow({
       <PipelineRetireDialog
         open={outPreview !== null}
         title={`Mark ${status.label} out of process?`}
-        confirmLabel="Mark out of process"
+        confirmLabel={settingsWording.text("markOutOfProcess")}
         catalog={catalog}
         preview={outPreview}
         pending={isPending}
-        explanation="They move out of process on every position, and any live sequence stops before its next email. Nothing is deleted, and you can bring the status back into the process at any time."
+        explanation={settingsWording.text("theyMoveOutOfProcess")}
         onConfirm={() => {
           setOutPreview(null);
           markOut();

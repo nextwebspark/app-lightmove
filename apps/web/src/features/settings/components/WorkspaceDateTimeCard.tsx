@@ -19,6 +19,7 @@ import {
   timeZoneSelectOptions,
 } from "../lib/dateTimeOptions";
 import { DateTimePreview } from "./DateTimePreview";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → General's Date & time: the zone and formats everyone in the workspace reads in, until they choose their
@@ -71,7 +72,7 @@ export function WorkspaceDateTimeCard({
       // A follower's mailbox sends by the new zone, and the auth summary carries the admin's own clock.
       void queryClient.invalidateQueries({ queryKey: mailboxApi.MAILBOX_KEY });
       await reload();
-      toast("Date and time saved");
+      toast(settingsWording.text("dateAndTimeSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -89,10 +90,7 @@ export function WorkspaceDateTimeCard({
           <h2 id="workspace-date-time" className="text-sm font-semibold">
             Date &amp; time
           </h2>
-          <p className="mt-0.5 font-mono text-meta text-u-text3">
-            How dates and times read in {workspaceName}. Each member&apos;s time zone follows their device unless they
-            pick one in Settings → Profile; the formats are everyone&apos;s unless they choose their own.
-          </p>
+          <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("howDatesAndTimesRead", { workspaceName: workspaceName ?? "" })}</p>
         </div>
         {!isStandard && (
           <button
@@ -110,8 +108,8 @@ export function WorkspaceDateTimeCard({
           label="Default time zone"
           hint={
             timeZone === dateTime.suggestedTimeZone && dateTime.suggestedFrom
-              ? `From ${dateTime.suggestedFrom} · until a member's device is known`
-              : "Until a member's device is known, and for workspace emails"
+              ? settingsWording.text("fromUntilAMembersDevice", { suggestedFrom: dateTime.suggestedFrom })
+              : settingsWording.text("untilAMembersDeviceIs")
           }
         >
           <ListboxSelect
@@ -120,8 +118,8 @@ export function WorkspaceDateTimeCard({
             options={zoneOptions}
             onChange={setTimeZone}
             searchable
-            searchPlaceholder="Search by city, country or GMT offset"
-            noMatch="No time zone matches"
+            searchPlaceholder={settingsWording.text("searchByCityCountryOr")}
+            noMatch={settingsWording.text("noTimeZoneMatches")}
             width={340}
             className="bg-u-surface"
           />
@@ -148,13 +146,11 @@ export function WorkspaceDateTimeCard({
         note={
           pinned > 0
             ? `${dateTime.membersAutomatic} of ${memberCount} members follow their device · ${pinned} chose a zone`
-            : "Every member's time zone follows their device"
+            : settingsWording.text("everyMembersTimeZoneFollows")
         }
       />
 
-      <p className="mt-3 text-meta text-u-text3">
-        A member&apos;s time zone also sets when their sequences send and when their daily digest arrives.
-      </p>
+      <p className="mt-3 text-meta text-u-text3">{settingsWording.text("aMembersTimeZoneAlso")}</p>
 
       <div className="mt-5 flex justify-end">
         <Button loading={save.isPending} disabled={!isDirty} onClick={() => save.mutate()}>

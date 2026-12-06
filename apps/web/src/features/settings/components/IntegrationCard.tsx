@@ -23,6 +23,7 @@ import type { OwnAppValues, ReplaceSecretValues } from "../lib/ownAppSchema";
 import { CopyableValue } from "./CopyableValue";
 import { OwnAppSetupForm } from "./OwnAppSetupForm";
 import { SavedOwnApp } from "./SavedOwnApp";
+import { settingsWording } from "../wording";
 
 const MODE_OPTIONS: readonly SegmentedOption<CredentialMode>[] = [
   { value: "SHARED", label: "Shared app" },
@@ -89,8 +90,8 @@ export function IntegrationCard({
       setSettingUp(false);
       toast(
         connections > 0
-          ? `${copy.title} uses the shared app. ${reconnectsAsked(integration.provider, connections)}`
-          : `${copy.title} uses the shared app`,
+          ? settingsWording.text("usesTheSharedAppToast", { title: copy.title, value: reconnectsAsked(integration.provider, connections) })
+          : settingsWording.text("usesTheSharedAppToast2", { title: copy.title }),
       );
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -135,7 +136,7 @@ export function IntegrationCard({
         tenantId: integration.tenantId ?? undefined,
         secretExpiresOn: integration.provider === "MICROSOFT" ? values.secretExpiresOn : null,
       },
-      `Secret replaced. ${copy.short} accepted it`,
+      settingsWording.text("secretReplacedAcceptedIt", { short: copy.short }),
     );
 
   return (
@@ -213,7 +214,7 @@ export function IntegrationCard({
       <ConfirmDialog
         open={confirmingReturn}
         title={`Return ${copy.title} to the shared app?`}
-        confirmLabel="Use the shared app"
+        confirmLabel={settingsWording.text("useTheSharedApp")}
         pending={returning.isPending}
         onConfirm={() => returning.mutate(integration.connectionsThroughApp)}
         onClose={() => setConfirmingReturn(false)}
@@ -239,9 +240,7 @@ export function IntegrationCard({
 function SharedAppDetails({ integration, copy }: { integration: WorkspaceIntegration; copy: IntegrationProviderCopy }) {
   if (!integration.sharedOffered) {
     return (
-      <p className={CAPTION}>
-        Uncava's shared {copy.short} app isn't available yet. Use your own app to connect now.
-      </p>
+      <p className={CAPTION}>{settingsWording.text("uncavasSharedAppIsntAvailable", { short: copy.short ?? "" })}</p>
     );
   }
   return (

@@ -13,6 +13,7 @@ import { rememberAccountDeleted } from "../../auth/accountDeletedNotice";
 import { messageForOAuthError } from "../../auth/oauthErrors";
 import { startOAuthSignIn } from "../../auth/oauthPopup";
 import { listOfNames, providerLabel } from "../lib/accountDeletion";
+import { settingsWording } from "../wording";
 
 /**
  * Delete my account (`Settings.dc.html`, `profile`). The only admin of a workspace, or the only lead of a live
@@ -71,8 +72,8 @@ function HandOverFirst({ preview, onClose }: { preview: AccountDeletionPreview; 
 
   const onlyAdminLine =
     preview.soleAdminOf.length === 1
-      ? "You're the only admin of the workspace below. Make someone else an admin there, or delete the workspace, then come back."
-      : "You're the only admin of the workspaces below. Make someone else an admin in each, or delete it, then come back.";
+      ? settingsWording.text("youreTheOnlyAdminOf")
+      : settingsWording.text("youreTheOnlyAdminOf2");
 
   return (
     <Modal
@@ -138,7 +139,7 @@ function HandoverWorkspaceRow({
       </span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-body font-medium text-u-text">{workspace.name}</div>
-        <div className="font-mono text-meta text-u-text3">You're its only admin</div>
+        <div className="font-mono text-meta text-u-text3">{settingsWording.text("youreItsOnlyAdmin")}</div>
       </div>
       <Button size="xs" variant="ghost" className="text-u-accent" onClick={onMakeAdmin}>
         Make an admin
@@ -234,11 +235,11 @@ function ConfirmDeletion({
       <ul className="mb-4 list-disc ps-4.5 text-body text-u-text2">
         <li>
           {preview.workspaces.length > 0
-            ? `You leave ${listOfNames(preview.workspaces.map((workspace) => workspace.name))} now, and are signed out everywhere.`
-            : "You are signed out everywhere."}
+            ? settingsWording.text("youLeaveNowAndAre", { value: listOfNames(preview.workspaces.map((workspace) => workspace.name)) })
+            : settingsWording.text("youAreSignedOutEverywhere")}
         </li>
-        <li>Your sign-in, profile, sessions, API keys and connected AI apps are deleted.</li>
-        <li>The notes, candidates and positions you worked on stay with each workspace, shown as a former member's.</li>
+        <li>{settingsWording.text("yourSignInProfileSessions")}</li>
+        <li>{settingsWording.text("theNotesCandidatesAndPositions")}</li>
       </ul>
 
       {usesPassword ? (
@@ -331,7 +332,7 @@ function SignInAgain({
       // A provider account nobody here holds: no session changed, and it is certainly not this one.
       onTermsRequired: () => {
         setPending(null);
-        setError(`Sign in with the account you use for ${email}.`);
+        setError(settingsWording.text("signInWithTheAccount", { email }));
       },
       onError: (errorCode) => {
         setPending(null);
@@ -380,15 +381,10 @@ function SignInAgain({
           </Button>
         </>
       ) : preview.signInProviders.length === 0 ? (
-        <p className="text-note text-u-text2">
-          There is no password to type. Sign out and back in, then delete your account within 10 minutes.
-        </p>
+        <p className="text-note text-u-text2">{settingsWording.text("thereIsNoPasswordTo")}</p>
       ) : (
         <>
-          <p className="text-note text-u-text2">
-            You sign in with {listOfNames(preview.signInProviders.map(providerLabel), "or")}, so there is no password
-            to type. Sign in again to show it's you.
-          </p>
+          <p className="text-note text-u-text2">{settingsWording.text("youSignInWithSo", { value: listOfNames(preview.signInProviders.map(providerLabel), "or") ?? "" })}</p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             {preview.signInProviders.map((providerId) => (
               <Button

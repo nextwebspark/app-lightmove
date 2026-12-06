@@ -16,6 +16,7 @@ import { usePipelineRowChange, useRenameDraft } from "../lib/usePipelineRowEdits
 import { PipelineRetireDialog } from "./PipelineRetireDialog";
 import { ColourDot, ColourSwatches, DragHandle, RenameActions, RenameForm } from "./PipelineRowControls";
 import { PipelineStatusList } from "./PipelineStatusList";
+import { settingsWording } from "../wording";
 
 /** One stage as a row that opens onto its statuses. A stage given no `onStep` is not reordered: a member's view. */
 export function PipelineStageCard({
@@ -145,9 +146,7 @@ function StageHeader({
               <span
                 title="Every status here is out of process, so the board draws no column for it"
                 className="flex-none rounded-full bg-u-raised px-2 py-0.5 font-mono text-meta font-medium text-u-text3"
-              >
-                Not on the board
-              </span>
+              >{settingsWording.text("notOnTheBoard")}</span>
             )}{" "}
             {/* Shrinks on a phone rather than running under the ⋯. */}
             <span className="min-w-0 truncate font-mono text-meta text-u-text3 sm:shrink-0">
@@ -166,7 +165,7 @@ function StageHeader({
           formId={renameFormId}
           label="Stage name"
           rename={rename}
-          onSave={(label) => change({ label }, "Renamed on every position")}
+          onSave={(label) => change({ label }, settingsWording.text("renamedOnEveryPosition"))}
         />
       )}
       {isAdmin && (
@@ -213,7 +212,7 @@ function StageHeader({
       <PipelineRetireDialog
         open={preview !== null}
         title={`Retire ${stage.label} and its ${statusCountLabel(statuses.length)}?`}
-        confirmLabel="Retire stage and statuses"
+        confirmLabel={settingsWording.text("retireStageAndStatuses")}
         retiring
         catalog={catalog}
         preview={preview}

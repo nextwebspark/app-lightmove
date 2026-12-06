@@ -4,6 +4,7 @@ import { Button, useToast } from "../../../components/ui";
 import { messageFor } from "../../../lib/errorCodes";
 import * as authApi from "../../auth/api/authApi";
 import { DeleteAccountModal } from "./DeleteAccountModal";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → Profile's foot (`Settings.dc.html`, `profile`): the account's own copy, and its deletion. What the person
@@ -34,10 +35,7 @@ export function AccountDataCards() {
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <div className="min-w-0 flex-1">
             <h2 className="text-body font-semibold">Download my data</h2>
-            <p className="mt-1 max-w-[520px] font-mono text-meta text-u-text3">
-              Your account as a JSON file: your profile, the workspaces you belong to, sign-ins, API keys and
-              connected AI apps. What you added inside a workspace belongs to that workspace; its admin can export it.
-            </p>
+            <p className="mt-1 max-w-[520px] font-mono text-meta text-u-text3">{settingsWording.text("yourAccountAsAJson")}</p>
           </div>
           <Button variant="secondary" loading={downloading} onClick={() => void handleDownload()}>
             <Icon d={ICONS.download} size={14} />
@@ -53,9 +51,7 @@ export function AccountDataCards() {
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <div className="flex-1">
             <h2 className="text-body font-semibold text-u-offlimits">Delete my account</h2>
-            <p className="mt-1 font-mono text-meta text-u-text3">
-              You leave every workspace and your sign-in is deleted. This cannot be undone.
-            </p>
+            <p className="mt-1 font-mono text-meta text-u-text3">{settingsWording.text("youLeaveEveryWorkspaceAnd")}</p>
           </div>
           <Button
             variant="secondary"

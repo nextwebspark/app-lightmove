@@ -15,6 +15,7 @@ import { DueForDeletionCard } from "../components/DueForDeletionCard";
 import { SubprocessorChangesCard } from "../components/SubprocessorChangesCard";
 import { SuppressionListCard } from "../components/SuppressionListCard";
 import { WorkspaceExportCard } from "../components/WorkspaceExportCard";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → Data & retention (`Settings.dc.html`, `data`), an admin's: what the AI may do with the workspace's
@@ -33,8 +34,8 @@ export function SettingsDataRetentionPage() {
         title="Data & retention"
         subtitle={
           dataProtection.offered
-            ? "What the AI may work out, what candidates are told, how long they are kept, and who must never be added again."
-            : "What the AI may work out about the people you hold."
+            ? settingsWording.text("whatTheAiMayWork2")
+            : settingsWording.text("whatTheAiMayWork")
         }
       />
       {workspace.isError ? (

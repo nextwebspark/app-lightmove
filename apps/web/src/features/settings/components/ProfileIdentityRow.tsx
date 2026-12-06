@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState } from "react";
 import { Avatar, Button } from "../../../components/ui";
 import { formatMonthYear, titleCase } from "../../../lib/format";
 import type { WorkspaceRole } from "../../auth/api/types";
+import { settingsWording } from "../wording";
 
 const ProfilePhotoDialog = lazy(() => import("./ProfilePhotoDialog"));
 
@@ -77,7 +78,7 @@ export function ProfileIdentityRow({
           )}
         </div>
       ) : (
-        <div className="font-mono text-meta text-u-text3">Your photo comes from your organisation's sign-in</div>
+        <div className="font-mono text-meta text-u-text3">{settingsWording.text("yourPhotoComesFromYour")}</div>
       )}
       {picked && (
         <Suspense fallback={null}>

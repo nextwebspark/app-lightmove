@@ -14,6 +14,7 @@ import type {
   PipelineCatalog,
   PipelineStatus,
 } from "../../workspace/api/types";
+import { settingsWording } from "../wording";
 
 export const EXIT_REASON_NAME_LIMIT = 60;
 
@@ -52,7 +53,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
   const create = useMutation({
     mutationFn: (label: string) => pipelineApi.createExitReason(label),
     onSuccess: (next, label) => {
-      settle(next, "Reason added. Tick where it is offered");
+      settle(next, settingsWording.text("reasonAddedTickWhereIt"));
       setNewReason("");
       setOpenId(next.reasons.find((reason) => reason.label === label)?.id ?? null);
     },
@@ -74,7 +75,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
     const label = draft.trim();
     if (!label) return;
     update.mutate(
-      { id: reason.id, change: { label }, message: "Renamed everywhere it is offered" },
+      { id: reason.id, change: { label }, message: settingsWording.text("renamedEverywhereItIsOffered") },
       { onSuccess: () => setRenamingId(null) },
     );
   };
@@ -95,15 +96,12 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
       className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-body font-semibold text-u-text">Reasons for leaving the process</span>
+        <span className="text-body font-semibold text-u-text">{settingsWording.text("reasonsForLeavingTheProcess")}</span>
         {!isAdmin && (
           <span className="rounded bg-u-surface px-1.5 py-px font-mono text-meta font-medium text-u-text3">Admin</span>
         )}
       </div>
-      <p className="mt-0.5 max-w-[620px] font-mono text-meta text-u-text3">
-        When someone is moved to a status out of process, Uncava asks why, from the reasons ticked for that status. A
-        status with no reasons asks for none. Reasons are seen by your team only, never by a client.
-      </p>
+      <p className="mt-0.5 max-w-[620px] font-mono text-meta text-u-text3">{settingsWording.text("whenSomeoneIsMovedTo")}</p>
 
       {query.isError ? (
         <p className="mt-3 text-note text-u-text3">{messageFor(query.error)}</p>
@@ -130,9 +128,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                   <span className="w-40 flex-none text-body text-u-text">{reason.label}</span>
                 )}
                 {reason.requiresNote && (
-                  <span className="flex-none rounded bg-u-accent-tint px-1.5 py-px font-mono text-meta font-medium text-u-accent">
-                    Asks for a note
-                  </span>
+                  <span className="flex-none rounded bg-u-accent-tint px-1.5 py-px font-mono text-meta font-medium text-u-accent">{settingsWording.text("asksForANote")}</span>
                 )}
                 <span
                   title={offeredAt(catalog, reason)}
@@ -174,11 +170,11 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                               update.mutate({
                                 id: reason.id,
                                 change: { requiresNote: !reason.requiresNote },
-                                message: reason.requiresNote ? "No note asked for" : "A note is asked for beside it",
+                                message: reason.requiresNote ? settingsWording.text("noNoteAskedFor") : settingsWording.text("aNoteIsAskedFor"),
                               });
                             }}
                           >
-                            {reason.requiresNote ? "Stop asking for a note" : "Ask for a note"}
+                            {reason.requiresNote ? settingsWording.text("stopAskingForANote") : settingsWording.text("askForANote")}
                           </MenuItem>
                           <MenuSeparator />
                           <MenuItem
@@ -191,7 +187,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
                               update.mutate({
                                 id: reason.id,
                                 change: { retired: true },
-                                message: "Retired. Candidates given it keep it",
+                                message: settingsWording.text("retiredCandidatesGivenItKeep"),
                               });
                             }}
                           >
@@ -240,9 +236,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
             {retired.map((reason) => (
               <li key={reason.id} className="flex flex-wrap items-center gap-2.5 py-2.5 opacity-60">
                 <span className="w-40 flex-none text-body text-u-text">{reason.label}</span>
-                <span className="min-w-0 flex-1 truncate font-mono text-meta text-u-text3">
-                  Candidates given it keep it; it is offered no more
-                </span>
+                <span className="min-w-0 flex-1 truncate font-mono text-meta text-u-text3">{settingsWording.text("candidatesGivenItKeepIt")}</span>
                 {isAdmin && (
                   <Button
                     variant="ghost"
@@ -281,7 +275,7 @@ export function ExitReasonsCard({ catalog, isAdmin }: { catalog: PipelineCatalog
 
 /** Where a reason is offered, a name two stages share told apart by its stage. */
 function offeredAt(catalog: PipelineCatalog, reason: ExitReason): string {
-  if (reason.statusIds.length === 0) return "Not offered at any status yet";
+  if (reason.statusIds.length === 0) return settingsWording.text("notOfferedAtAnyStatus");
   const statuses = catalog.stages.flatMap((stage) => stage.statuses.map((status) => ({ stage, status })));
   const shared = (label: string) =>
     statuses.filter(({ status }) => status.outOfProcess && !status.retired && status.label === label).length > 1;

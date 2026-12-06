@@ -1,13 +1,14 @@
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, Modal, useToast } from "../../../components/ui";
 import { copyText } from "../../../lib/clipboard";
+import { settingsWording } from "../wording";
 
 /** The one time a key's secret is shown; only its own button closes it, so a stray click cannot lose a key unseen. */
 export function RevealApiKeyModal({ name, secret, onDone }: { name: string; secret: string; onDone: () => void }) {
   const toast = useToast();
 
   const handleCopy = async () => {
-    toast((await copyText(secret)) ? "Key copied" : "Couldn't copy — select it and copy it yourself");
+    toast((await copyText(secret)) ? settingsWording.text("keyCopiedToast") : settingsWording.text("couldntCopySelectItAndToast"));
   };
 
   return (
@@ -19,7 +20,7 @@ export function RevealApiKeyModal({ name, secret, onDone }: { name: string; secr
       className="md:w-[520px]"
       footer={<Button onClick={onDone}>I've copied it</Button>}
     >
-      <p className="mb-4 text-[13px] text-u-text2">{name} is ready. Paste it into the tool that will use it.</p>
+      <p className="mb-4 text-[13px] text-u-text2">{settingsWording.text("isReadyPasteItInto", { name: name ?? "" })}</p>
       <div className="flex gap-2">
         <code
           aria-label="API key"
@@ -39,7 +40,7 @@ export function RevealApiKeyModal({ name, secret, onDone }: { name: string; secr
       <div className="mt-3 flex gap-2.5 rounded-lg border border-u-signal bg-u-signal-tint px-3 py-2.5 text-[12px]/[1.55] text-u-text2">
         <Icon d={ICONS.warning} size={16} className="mt-px flex-none text-u-signal" />
         <span>
-          <b className="text-u-text">You won't see this key again.</b> Uncava keeps only a fingerprint of it. If it is
+          <b className="text-u-text">{settingsWording.text("youWontSeeThisKey")}</b> Uncava keeps only a fingerprint of it. If it is
           lost, revoke it and create another.
         </span>
       </div>

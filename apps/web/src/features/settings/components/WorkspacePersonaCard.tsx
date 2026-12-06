@@ -6,6 +6,7 @@ import * as workspaceApi from "../../workspace/api/workspaceApi";
 import type { HiringPersona } from "../../workspace/api/types";
 import { PersonaFields } from "../../workspace/components/PersonaFields";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { settingsWording } from "../wording";
 
 /** Settings → General's firm persona: what the firm is, kept for the assistant to tailor research to. */
 export function WorkspacePersonaCard({ persona }: { persona: HiringPersona }) {
@@ -19,7 +20,7 @@ export function WorkspacePersonaCard({ persona }: { persona: HiringPersona }) {
     onSuccess: (saved) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, saved);
       setDraft(saved.persona);
-      toast("Firm persona saved");
+      toast(settingsWording.text("firmPersonaSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });

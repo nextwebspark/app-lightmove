@@ -9,6 +9,7 @@ import * as availabilityApi from "../api/availabilityApi";
 import type { WorkspaceAvailability } from "../api/availabilityApi";
 import { WeeklyHoursEditor } from "../components/WeeklyHoursEditor";
 import { draftOf, weekProblemOf, workingDaysOf } from "../lib/weeklyHours";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → Meetings & email (`Settings.dc.html`, `meetings`): the workspace's default working hours, which a booking
@@ -27,7 +28,7 @@ export function SettingsMeetingsPage() {
     <>
       <PageHeader
         title="Meetings & email"
-        subtitle="Your team's default working hours and sending limit. Each consultant can set their own."
+        subtitle={settingsWording.text("yourTeamsDefaultWorkingHours")}
       />
       {availability.isError || workspace.isError ? (
         <p className="text-note text-u-text3">{messageFor(availability.error ?? workspace.error)}</p>
@@ -56,7 +57,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
   const capNumber = Number(cap);
   const capProblem =
     !Number.isInteger(capNumber) || capNumber < 1 || capNumber > saved.maxDailyEmailCap
-      ? `Choose a limit from 1 to ${saved.maxDailyEmailCap}.`
+      ? settingsWording.text("chooseALimitFrom12", { maxDailyEmailCap: saved.maxDailyEmailCap })
       : null;
   const approachDaysNumber = Number(approachDays);
   const approachProblem =
@@ -64,7 +65,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
     !Number.isInteger(approachDaysNumber) ||
     approachDaysNumber < 0 ||
     approachDaysNumber > MAX_APPROACH_DAYS
-      ? `Choose from 0 to ${MAX_APPROACH_DAYS} days.`
+      ? settingsWording.text("chooseFrom0ToDays", { MAXAPPROACHDAYS: MAX_APPROACH_DAYS })
       : null;
 
   const save = useMutation({
@@ -85,7 +86,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
       queryClient.setQueryData(availabilityApi.WORKSPACE_AVAILABILITY_KEY, next);
       void queryClient.invalidateQueries({ queryKey: availabilityApi.MY_AVAILABILITY_KEY });
       void queryClient.invalidateQueries({ queryKey: MAILBOX_KEY });
-      toast("Meetings & email saved");
+      toast(settingsWording.text("meetingsEmailSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -94,10 +95,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
     <>
       <section aria-label="Working hours" className="rounded-u-card border border-u-border bg-u-raised p-5">
         <div className="text-body font-semibold text-u-text">Working hours</div>
-        <p className="mt-0.5 font-mono text-meta text-u-text3">
-          Booking links offer times inside these hours, in each consultant's own time zone. Calendars still decide who
-          is free, and anyone using Outlook follows their Outlook working hours.
-        </p>
+        <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("bookingLinksOfferTimesInside")}</p>
         {saved.suggestedFromCountry && (
           <p className="mt-3 inline-flex rounded-full bg-u-accent-tint px-2.5 py-0.5 font-mono text-meta text-u-text2">
             Suggested from {saved.suggestedFromCountry}
@@ -110,10 +108,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
 
       <section aria-label="Daily email limit" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
         <div className="text-body font-semibold text-u-text">Daily email limit</div>
-        <p className="mt-0.5 font-mono text-meta text-u-text3">
-          The most each mailbox sends through Uncava in a day. A consultant can set a lower one; anything over waits
-          for the next day.
-        </p>
+        <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("theMostEachMailboxSends")}</p>
         <label className="mt-3 flex flex-wrap items-center gap-2.5 font-mono text-note text-u-text3">
           <Input
             type="number"
@@ -135,10 +130,7 @@ function MeetingsForm({ saved, savedApproachDays }: { saved: WorkspaceAvailabili
 
       <section aria-label="Recently approached" className="mt-4 rounded-u-card border border-u-border bg-u-raised p-5">
         <div className="text-body font-semibold text-u-text">Recently approached</div>
-        <p className="mt-0.5 font-mono text-meta text-u-text3">
-          Before an email or a sequence, Uncava says who on your team has approached the person — by email, a call,
-          LinkedIn or WhatsApp — and for which position. It warns; it never stops the send.
-        </p>
+        <p className="mt-0.5 font-mono text-meta text-u-text3">{settingsWording.text("beforeAnEmailOrA")}</p>
         <label className="mt-3 flex flex-wrap items-center gap-2.5 font-mono text-note text-u-text3">
           <Input
             type="number"

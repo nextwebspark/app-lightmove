@@ -12,6 +12,7 @@ import { CopyableValue } from "../components/CopyableValue";
 import { DisconnectAiAppModal } from "../components/DisconnectAiAppModal";
 import { OAuthGrantRow } from "../components/OAuthGrantRow";
 import { mcpServerUrl } from "../lib/oauthGrants";
+import { settingsWording } from "../wording";
 
 type GrantsView = "mine" | "all";
 
@@ -38,7 +39,7 @@ export function SettingsAiAppsPage() {
     mutationFn: (grant: OAuthGrant) => oauthGrantsApi.revokeOAuthGrant(grant.id),
     onSuccess: (_, grant) => {
       setDisconnecting(null);
-      toast(`${grant.clientName} disconnected`);
+      toast(settingsWording.text("disconnectedToast", { clientName: grant.clientName }));
       void queryClient.invalidateQueries({ queryKey: oauthGrantsApi.OAUTH_GRANTS_KEY });
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -50,14 +51,14 @@ export function SettingsAiAppsPage() {
     <>
       <PageHeader
         title="Connected AI apps"
-        subtitle="Claude, ChatGPT and other AI apps that read Uncava over MCP. Each one asked you first, reads only what you ticked, and never changes anything."
+        subtitle={settingsWording.text("claudeChatgptAndOtherAi")}
       />
 
       <div className="mb-4 rounded-[10px] border border-u-border bg-u-raised px-3.5 py-3">
         <CopyableValue label="MCP server URL" value={mcpServerUrl()} />
         <span className="mt-1.5 block font-mono text-[11px]/[1.5] text-u-text3">
           Add it as a connector in your AI app. It sends you to Uncava to sign in and choose what it may read.{" "}
-          <GuideLink>How to connect each app</GuideLink>
+          <GuideLink>{settingsWording.text("howToConnectEachApp")}</GuideLink>
         </span>
       </div>
 
@@ -84,15 +85,15 @@ export function SettingsAiAppsPage() {
             <Icon d={ICONS.sparkle} size={18} />
           </span>
           <div className="text-[14px] font-semibold">
-            {all ? "No AI apps connected" : "You haven't connected an AI app"}
+            {all ? settingsWording.text("noAiAppsConnected") : settingsWording.text("youHaventConnectedAnAi")}
           </div>
           <div className="mx-auto mt-1.5 max-w-[440px] font-mono text-[12px]/[1.55] text-u-text3">
             {all || !isAdmin
-              ? "Add the MCP server URL above as a connector in Claude or ChatGPT. The app sends you here to sign in and choose what it may read; whatever you allow is listed on this page."
-              : `Add the MCP server URL above as a connector in your AI app. Your colleagues' connections are under All in ${workspaceName}.`}
+              ? settingsWording.text("addTheMcpServerUrl")
+              : settingsWording.text("addTheMcpServerUrl2", { workspaceName })}
           </div>
           <div className="mt-3 font-mono text-[12px]">
-            <GuideLink>Read the connection guide</GuideLink>
+            <GuideLink>{settingsWording.text("readTheConnectionGuide")}</GuideLink>
           </div>
         </div>
       ) : (
@@ -111,8 +112,8 @@ export function SettingsAiAppsPage() {
 
       <p className="mx-0.5 mt-3 max-w-[620px] font-mono text-[11.5px]/[1.5] text-u-text3">
         {isAdmin
-          ? "An AI app reads only what its person can open today, in this workspace, and only what they ticked. It stops the moment they leave. As an admin you can see and disconnect every connection here."
-          : "An AI app reads only what you can open today, in this workspace, and only what you ticked. It stops if you leave. An admin can see and disconnect every connection here."}
+          ? settingsWording.text("anAiAppReadsOnly")
+          : settingsWording.text("anAiAppReadsOnly2")}
       </p>
 
       {disconnecting && (

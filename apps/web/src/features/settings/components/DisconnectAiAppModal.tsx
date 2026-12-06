@@ -1,5 +1,6 @@
 import { Button, Modal } from "../../../components/ui";
 import type { OAuthGrant } from "../api/types";
+import { settingsWording } from "../wording";
 
 export function DisconnectAiAppModal({
   grant,
@@ -36,10 +37,7 @@ export function DisconnectAiAppModal({
         </>
       }
     >
-      <p className="text-[13px] text-u-text2">
-        {whose} loses access at once; its next request is refused. What it already read cannot be taken back. It can
-        ask to connect again, and {asked} the consent screen.
-      </p>
+      <p className="text-[13px] text-u-text2">{settingsWording.text("losesAccessAtOnceIts", { whose: whose ?? "", asked: asked ?? "" })}</p>
     </Modal>
   );
 }

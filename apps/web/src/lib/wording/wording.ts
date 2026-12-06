@@ -26,7 +26,8 @@ export interface CataloguedText {
   placeholders: readonly string[];
 }
 
-export type WordingValues = Readonly<Record<string, string | number>>;
+/** Filled as a template literal would print them, so moving a template here changes nothing it shows. */
+export type WordingValues = Readonly<Record<string, string | number | boolean | null | undefined>>;
 
 export interface WordingModule<E extends string> {
   readonly namespace: string;
