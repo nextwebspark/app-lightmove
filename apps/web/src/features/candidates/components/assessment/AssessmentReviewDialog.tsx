@@ -99,9 +99,7 @@ export function AssessmentReviewDialog({
   };
   const save = (markReviewed: boolean) => editor.review(inForce, markReviewed);
 
-  const subtitle = total === 1
-    ? `${candidateName ? `${candidateName} · ` : ""}${total} AI draft to review`
-    : `${candidateName ? `${candidateName} · ` : ""}${total} AI drafts to review`;
+  const subtitle = `${candidateName ? `${candidateName} · ` : ""}${total} AI ${total === 1 ? "draft" : "drafts"} to review`;
 
   return (
     <Modal

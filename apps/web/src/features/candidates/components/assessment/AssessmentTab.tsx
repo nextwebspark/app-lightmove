@@ -85,9 +85,7 @@ export function AssessmentTab({
   if (tally.criteriaCount === 0 && scorecard.retired.length === 0) {
     return (
       <div className="flex flex-col items-start gap-2 py-6">
-        <p className="text-body font-semibold text-u-text">
-          Nothing to score against yet
-        </p>
+        <p className="text-body font-semibold text-u-text">Nothing to score against yet</p>
         <p className="text-note text-u-text3">{candidatesWording.text("assessmentTab.theBriefHasNoCompetencies")}</p>
         <Link
           to={`/projects/${projectId}?step=assessment`}
@@ -387,9 +385,9 @@ function ReviewBanner({ editor }: { editor: ScorecardEditor }) {
 function InsufficientEvidence({ verb }: { verb: "score" | "draft" }) {
   return (
     <p className="ps-8 pe-3 pb-2.5 text-meta text-u-text3">
-      {candidatesWording.text("assessmentTab.insufficientEvidenceAddANote", {
-        verb,
-      })}
+      {verb === "score"
+        ? candidatesWording.text("assessmentTab.insufficientEvidenceToScore")
+        : candidatesWording.text("assessmentTab.insufficientEvidenceToDraft")}
     </p>
   );
 }
@@ -753,10 +751,10 @@ function aiLineOf(editor: ScorecardEditor, aiDraftedAt: string | null): string {
   }
   if (editor.aiDrafting === "nothing_new") {
     return candidatesWording.text("assessmentTab.nothingNewSinceTheAi", {
-      instantDate: formatInstantDate(aiDraftedAt),
+      draftedAt: formatInstantDate(aiDraftedAt),
     });
   }
   return aiDraftedAt
-    ? candidatesWording.text("assessmentTab.aiDraftedItNeverChanges", { instantDate: formatInstantDate(aiDraftedAt) })
+    ? candidatesWording.text("assessmentTab.aiDraftedItNeverChanges", { draftedAt: formatInstantDate(aiDraftedAt) })
     : candidatesWording.text("assessmentTab.theAiDraftsTechnicalScores");
 }

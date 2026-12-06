@@ -1272,7 +1272,7 @@ function ScorecardFooterActions({ scorecard }: { scorecard: ScorecardEditor }) {
         onClose={() => setConfirming(false)}
       >
         <SubmitSummary tally={scorecard.tally} />
-        <p>Your team sees it as reviewed. Any later change makes it a draft again, to submit once more.</p>
+        <p>{candidatesWording.text("candidateProfile.yourTeamSeesItAs")}</p>
       </ConfirmDialog>
     </>
   );

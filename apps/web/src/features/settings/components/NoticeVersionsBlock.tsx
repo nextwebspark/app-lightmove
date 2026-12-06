@@ -36,7 +36,7 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       setPublishing(false);
       setVersion("");
       toast.success(settingsWording.text("noticeVersionsBlock.noticePublishedRecordedInTheToast", {
-        version: next.versions[0]?.version,
+        version: next.versions[0]?.version ?? "",
       }));
     },
     onError: (failure) =>
@@ -97,8 +97,9 @@ export function NoticeVersionsBlock({ defaultUrl }: { defaultUrl: string }) {
       )}
       {older > 0 && (
         <p className="mt-1.5 font-mono text-meta text-u-text3">
-          {older === 1 ? "1 person was" : `${older} people were`} told under an older version: Candidates → Show → On
-          an older notice.
+          {older === 1
+            ? settingsWording.text("noticeVersionsBlock.onePersonWasToldUnderAnOlder")
+            : settingsWording.text("noticeVersionsBlock.peopleWereToldUnderAnOlder", { older })}
         </p>
       )}
       {publishing && (

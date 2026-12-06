@@ -93,21 +93,26 @@ export const candidatesWording = defineWording(
       area: "Candidate profile",
       text: "No email address yet",
     },
+    "candidateProfile.detailsSavedToast": { kind: "toast", area: "Candidate profile", text: "Details saved" },
+    "candidateProfile.summarySavedToast": { kind: "toast", area: "Candidate profile", text: "Summary saved" },
+    "candidateProfile.experienceSavedToast": { kind: "toast", area: "Candidate profile", text: "Experience saved" },
+    "candidateProfile.backgroundSavedToast": { kind: "toast", area: "Candidate profile", text: "Background saved" },
     "candidateProfile.couldntLoadTheBackground": {
       kind: "error",
       area: "Candidate profile",
       text: "Couldn't load the background.",
     },
-    "candidateProfile.columnsSavedToast": { kind: "toast", area: "Candidate profile", text: "Columns saved" },
-    "candidateProfile.detailsSavedToast": { kind: "toast", area: "Candidate profile", text: "Details saved" },
-    "candidateProfile.summarySavedToast": { kind: "toast", area: "Candidate profile", text: "Summary saved" },
-    "candidateProfile.experienceSavedToast": { kind: "toast", area: "Candidate profile", text: "Experience saved" },
-    "candidateProfile.backgroundSavedToast": { kind: "toast", area: "Candidate profile", text: "Background saved" },
     "candidateProfile.compensationUpdatedToast": {
       kind: "toast",
       area: "Candidate profile",
       text: "Compensation updated",
     },
+    "candidateProfile.yourTeamSeesItAs": {
+      kind: "dialog",
+      area: "Candidate profile",
+      text: "Your team sees it as reviewed. Any later change makes it a draft again, to submit once more.",
+    },
+    "candidateProfile.columnsSavedToast": { kind: "toast", area: "Candidate profile", text: "Columns saved" },
     "careerTimeline.noHistoryCapturedYet": {
       kind: "empty-state",
       area: "Career timeline",
@@ -504,11 +509,6 @@ export const candidatesWording = defineWording(
       area: "Assessment tab",
       text: "Missing evidence is an open question, not a low score.",
     },
-    "assessmentTab.insufficientEvidenceAddANote": {
-      kind: "description",
-      area: "Assessment tab",
-      text: "Insufficient evidence — add a note or log a call to {verb} this. Uncava does not score behaviour from a career history.",
-    },
     "assessmentTab.missingEvidenceIsAnOpenQuestion": {
       kind: "description",
       area: "Assessment tab",
@@ -542,17 +542,27 @@ export const candidatesWording = defineWording(
     "assessmentTab.nothingNewSinceTheAi": {
       kind: "description",
       area: "Assessment tab",
-      text: "Nothing new since the AI drafted {instantDate} — add a note, log a call or upload a document, and it can draft again",
+      text: "Nothing new since the AI drafted {draftedAt} — add a note, log a call or upload a document, and it can draft again",
     },
     "assessmentTab.aiDraftedItNeverChanges": {
       kind: "description",
       area: "Assessment tab",
-      text: "AI drafted {instantDate} · it never changes a score or section you wrote. You review each one.",
+      text: "AI drafted {draftedAt} · it never changes a score or section you wrote. You review each one.",
     },
     "assessmentTab.theAiDraftsTechnicalScores": {
       kind: "description",
       area: "Assessment tab",
       text: "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You review each one.",
+    },
+    "assessmentTab.insufficientEvidenceToDraft": {
+      kind: "description",
+      area: "Assessment tab",
+      text: "Insufficient evidence — add a note or log a call to draft this. Uncava does not score behaviour from a career history.",
+    },
+    "assessmentTab.insufficientEvidenceToScore": {
+      kind: "description",
+      area: "Assessment tab",
+      text: "Insufficient evidence — add a note or log a call to score this. Uncava does not score behaviour from a career history.",
     },
     "askShareConsentDialog.alreadyAgreedOn": {
       kind: "description",
@@ -1193,7 +1203,7 @@ export const candidatesWording = defineWording(
     "useScorecardEditor.decisionSavedToast": {
       kind: "toast",
       area: "Scorecard editor",
-      text: "{count} decision saved",
+      text: "1 decision saved",
     },
     "useScorecardEditor.decisionsSavedToast": {
       kind: "toast",

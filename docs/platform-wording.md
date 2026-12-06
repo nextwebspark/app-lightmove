@@ -8,14 +8,15 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
 
 ## What is rewordable, and what is not yet
 
-- **Screens:** every toast, error message and sentence a component draws on the 34 pages, about 2,000 texts
-  (`apps/api/src/main/resources/wording/web.catalogue.json`).
+- **Screens:** the toasts, error messages and sentences components draw, about 2,000 texts in 34 page groups of the
+  console (`apps/api/src/main/resources/wording/web.catalogue.json`).
 - **Emails:** every sentence of a system email, 126 texts (`EmailWording`).
 - **Reports:** the confidential report's labels and lines, 42 texts (`ReportLabel`).
 - **Not yet:** English the rules below leave in code: a string read at module level, text split by markup, a message
   assembled from parts, the privacy and consent copy. `apps/web/src/lib/wordingRatchet.baseline.json` lists every
   file still holding such a sentence and how many; each later move lowers it, and a rise fails the test until the
-  baseline is rewritten on purpose.
+  baseline is rewritten on purpose. It also counts a control's words held in an object (an option's label, a
+  status's name), which the ratchet cannot tell from a sentence and which stay in code.
 
 ## The model
 

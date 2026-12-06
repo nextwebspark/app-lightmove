@@ -127,7 +127,7 @@ export const settingsWording = defineWording(
       text: "Who answers for the people you hold, and what they are told.",
     },
     "candidatePrivacyCard.addYourFirmsLegalName": {
-      kind: "description",
+      kind: "banner",
       area: "Candidate privacy card",
       text: "Add your firm's legal name, privacy contact and notice link to send privacy notices.",
     },
@@ -140,6 +140,11 @@ export const settingsWording = defineWording(
       kind: "description",
       area: "Candidate privacy card",
       text: "Every request and answer, as a CSV.",
+    },
+    "candidateRetentionCard.howLongACandidateStays": {
+      kind: "description",
+      area: "Candidate retention card",
+      text: "How long a candidate stays once nobody is working with them.",
     },
     "changePasswordForm.couldNotReachUncavaCheck": {
       kind: "error",
@@ -253,19 +258,19 @@ export const settingsWording = defineWording(
       text: "{peopleCount} kept for another {savedMonths} months",
     },
     "dueForDeletionDrawer.selectPeopleToActOn": {
-      kind: "dialog",
+      kind: "description",
       area: "Due for deletion drawer",
       text: "Select people to act on",
     },
     "dueForDeletionDrawer.selected": {
-      kind: "dialog",
+      kind: "description",
       area: "Due for deletion drawer",
       text: "{chosenCount} selected",
     },
     "dueForDeletionDrawer.showingTheUntouchedLongestOf": {
       kind: "dialog",
       area: "Due for deletion drawer",
-      text: "Showing the {peopleCount} untouched longest of {total}. Keep or delete them to see the rest.",
+      text: "Showing the {shown} untouched longest of {total}. Keep or delete them to see the rest.",
     },
     "dueForDeletionDrawer.nobodyIsDueForDeletion": {
       kind: "empty-state",
@@ -357,6 +362,16 @@ export const settingsWording = defineWording(
       kind: "description",
       area: "Notice versions block",
       text: "A name can't be reused. People told before keep the version they saw.",
+    },
+    "noticeVersionsBlock.onePersonWasToldUnderAnOlder": {
+      kind: "description",
+      area: "Notice versions block",
+      text: "1 person was told under an older version: Candidates → Show → On an older notice.",
+    },
+    "noticeVersionsBlock.peopleWereToldUnderAnOlder": {
+      kind: "description",
+      area: "Notice versions block",
+      text: "{older} people were told under an older version: Candidates → Show → On an older notice.",
     },
     "ownAppParts.calendarSyncIsOnRecall": {
       kind: "description",
@@ -637,7 +652,7 @@ export const settingsWording = defineWording(
       text: "New providers are announced 30 days ahead. Object before they take effect.",
     },
     "subprocessorChangesCard.noChangesAnnounced": {
-      kind: "description",
+      kind: "empty-state",
       area: "Subprocessor changes card",
       text: "No changes announced.",
     },
@@ -672,7 +687,7 @@ export const settingsWording = defineWording(
       text: "People nobody in your workspace can add again.",
     },
     "suppressionListDrawer.nobodyIsOnTheList": {
-      kind: "dialog",
+      kind: "empty-state",
       area: "Suppression list drawer",
       text: "Nobody is on the list.",
     },
@@ -856,13 +871,18 @@ export const settingsWording = defineWording(
       area: "Data retention",
       text: "Retention is off, so nobody becomes due.",
     },
-    "dataRetention.untouchedForMonthsInNo": {
+    "dataRetention.consentClocksNote": {
+      kind: "help",
+      area: "Data retention",
+      text: "In consent mode each person's consent sets their clock, not this period.",
+    },
+    "dataRetention.dueSubtitle": {
       kind: "description",
       area: "Data retention",
       text: "Untouched for {savedMonths} months, in no live position. Keep them or delete them.",
     },
     "dataRetention.nobodyIsDue": { kind: "description", area: "Data retention", text: "Nobody is due." },
-    "dataRetention.untouchedForMonthsInNoLive": {
+    "dataRetention.dueSummary": {
       kind: "description",
       area: "Data retention",
       text: "Untouched for {savedMonths} months, in no live position.",

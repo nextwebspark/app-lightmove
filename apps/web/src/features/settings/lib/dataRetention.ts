@@ -21,7 +21,9 @@ export function retentionNote(months: number | null): string {
 }
 
 /** In consent mode each consent standing keeps its own clock (#1475), and the period goes unused. */
-export const CONSENT_CLOCKS_NOTE = "In consent mode each person's consent sets their clock, not this period.";
+export function consentClocksNote(): string {
+  return settingsWording.text("dataRetention.consentClocksNote");
+}
 
 /** The rule that deletes without review (#1490); an admin's Keep holds against it for good. */
 export function neverContactedNote(months: number): string {
@@ -31,7 +33,7 @@ export function neverContactedNote(months: number): string {
 
 export function dueSubtitle(savedMonths: number | null): string {
   if (savedMonths === null) return settingsWording.text("dataRetention.retentionIsOffSoNobody");
-  return settingsWording.text("dataRetention.untouchedForMonthsInNo", { savedMonths });
+  return settingsWording.text("dataRetention.dueSubtitle", { savedMonths });
 }
 
 /** The Due for deletion row on the retention card, beside its count. */
@@ -39,7 +41,7 @@ export function dueSummary(savedMonths: number | null, total: number): string {
   if (savedMonths === null) return settingsWording.text("dataRetention.retentionIsOffSoNobody");
   return total === 0
     ? settingsWording.text("dataRetention.nobodyIsDue")
-    : settingsWording.text("dataRetention.untouchedForMonthsInNoLive", {
+    : settingsWording.text("dataRetention.dueSummary", {
       savedMonths,
     });
 }

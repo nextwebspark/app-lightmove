@@ -150,7 +150,7 @@ export function DueForDeletionDrawer({ savedMonths, onClose }: { savedMonths: nu
             {due.data.total > people.length && (
               <p className="mt-3 font-mono text-meta text-u-text3">
                 {settingsWording.text("dueForDeletionDrawer.showingTheUntouchedLongestOf", {
-                  peopleCount: people.length,
+                  shown: people.length,
                   total: due.data.total,
                 })}
               </p>

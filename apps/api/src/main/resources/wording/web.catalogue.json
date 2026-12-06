@@ -1055,7 +1055,7 @@
       "page": "Candidates",
       "area": "Assessment tab",
       "kind": "description",
-      "text": "AI drafted {instantDate} · it never changes a score or section you wrote. You review each one."
+      "text": "AI drafted {draftedAt} · it never changes a score or section you wrote. You review each one."
     },
     {
       "key": "candidates.assessmentTab.everyScoreAndSectionIs",
@@ -1065,11 +1065,18 @@
       "text": "Every score and section is your team's — nothing is left for the AI to draft"
     },
     {
-      "key": "candidates.assessmentTab.insufficientEvidenceAddANote",
+      "key": "candidates.assessmentTab.insufficientEvidenceToDraft",
       "page": "Candidates",
       "area": "Assessment tab",
       "kind": "description",
-      "text": "Insufficient evidence — add a note or log a call to {verb} this. Uncava does not score behaviour from a career history."
+      "text": "Insufficient evidence — add a note or log a call to draft this. Uncava does not score behaviour from a career history."
+    },
+    {
+      "key": "candidates.assessmentTab.insufficientEvidenceToScore",
+      "page": "Candidates",
+      "area": "Assessment tab",
+      "kind": "description",
+      "text": "Insufficient evidence — add a note or log a call to score this. Uncava does not score behaviour from a career history."
     },
     {
       "key": "candidates.assessmentTab.missingEvidenceIsAnOpen",
@@ -1097,7 +1104,7 @@
       "page": "Candidates",
       "area": "Assessment tab",
       "kind": "description",
-      "text": "Nothing new since the AI drafted {instantDate} — add a note, log a call or upload a document, and it can draft again"
+      "text": "Nothing new since the AI drafted {draftedAt} — add a note, log a call or upload a document, and it can draft again"
     },
     {
       "key": "candidates.assessmentTab.onlyYourTeamSeesThis",
@@ -1364,6 +1371,13 @@
       "area": "Candidate profile",
       "kind": "toast",
       "text": "Summary saved"
+    },
+    {
+      "key": "candidates.candidateProfile.yourTeamSeesItAs",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "dialog",
+      "text": "Your team sees it as reviewed. Any later change makes it a draft again, to submit once more."
     },
     {
       "key": "candidates.candidatesPage.exportedAsACsvRecordedToast",
@@ -2441,7 +2455,7 @@
       "page": "Candidates",
       "area": "Scorecard editor",
       "kind": "toast",
-      "text": "{count} decision saved"
+      "text": "1 decision saved"
     },
     {
       "key": "candidates.useScorecardEditor.decisionsSavedToast",
@@ -9825,7 +9839,7 @@
       "key": "settings.candidatePrivacyCard.addYourFirmsLegalName",
       "page": "Settings",
       "area": "Candidate privacy card",
-      "kind": "description",
+      "kind": "banner",
       "text": "Add your firm's legal name, privacy contact and notice link to send privacy notices."
     },
     {
@@ -9934,6 +9948,13 @@
       "text": "Your jurisdiction requires consent requests."
     },
     {
+      "key": "settings.candidateRetentionCard.howLongACandidateStays",
+      "page": "Settings",
+      "area": "Candidate retention card",
+      "kind": "description",
+      "text": "How long a candidate stays once nobody is working with them."
+    },
+    {
       "key": "settings.changePasswordForm.couldNotReachUncavaCheck",
       "page": "Settings",
       "area": "Change password form",
@@ -10025,6 +10046,27 @@
       "text": "Candidates are now kept for {months} months untouched"
     },
     {
+      "key": "settings.dataRetention.consentClocksNote",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "help",
+      "text": "In consent mode each person's consent sets their clock, not this period."
+    },
+    {
+      "key": "settings.dataRetention.dueSubtitle",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Untouched for {savedMonths} months, in no live position. Keep them or delete them."
+    },
+    {
+      "key": "settings.dataRetention.dueSummary",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Untouched for {savedMonths} months, in no live position."
+    },
+    {
       "key": "settings.dataRetention.nobodyIsDeletedWithoutYour",
       "page": "Settings",
       "area": "Data retention",
@@ -10086,20 +10128,6 @@
       "area": "Data retention",
       "kind": "description",
       "text": "This entry came from a permanent deletion. Once it goes, anyone can add that person again — from the browser plugin, an import or by hand."
-    },
-    {
-      "key": "settings.dataRetention.untouchedForMonthsInNo",
-      "page": "Settings",
-      "area": "Data retention",
-      "kind": "description",
-      "text": "Untouched for {savedMonths} months, in no live position. Keep them or delete them."
-    },
-    {
-      "key": "settings.dataRetention.untouchedForMonthsInNoLive",
-      "page": "Settings",
-      "area": "Data retention",
-      "kind": "description",
-      "text": "Untouched for {savedMonths} months, in no live position."
     },
     {
       "key": "settings.deleteAccountModal.onlyAdminOfOneWorkspace",
@@ -10203,14 +10231,14 @@
       "key": "settings.dueForDeletionDrawer.selected",
       "page": "Settings",
       "area": "Due for deletion drawer",
-      "kind": "dialog",
+      "kind": "description",
       "text": "{chosenCount} selected"
     },
     {
       "key": "settings.dueForDeletionDrawer.selectPeopleToActOn",
       "page": "Settings",
       "area": "Due for deletion drawer",
-      "kind": "dialog",
+      "kind": "description",
       "text": "Select people to act on"
     },
     {
@@ -10218,7 +10246,7 @@
       "page": "Settings",
       "area": "Due for deletion drawer",
       "kind": "dialog",
-      "text": "Showing the {peopleCount} untouched longest of {total}. Keep or delete them to see the rest."
+      "text": "Showing the {shown} untouched longest of {total}. Keep or delete them to see the rest."
     },
     {
       "key": "settings.dueForDeletionDrawer.theAuditLogRecordsThat",
@@ -10380,6 +10408,20 @@
       "area": "Notice versions block",
       "kind": "toast",
       "text": "Notice {version} published — recorded in the audit log"
+    },
+    {
+      "key": "settings.noticeVersionsBlock.onePersonWasToldUnderAnOlder",
+      "page": "Settings",
+      "area": "Notice versions block",
+      "kind": "description",
+      "text": "1 person was told under an older version: Candidates → Show → On an older notice."
+    },
+    {
+      "key": "settings.noticeVersionsBlock.peopleWereToldUnderAnOlder",
+      "page": "Settings",
+      "area": "Notice versions block",
+      "kind": "description",
+      "text": "{older} people were told under an older version: Candidates → Show → On an older notice."
     },
     {
       "key": "settings.ownAppParts.calendarSyncIsOnRecall",
@@ -11533,7 +11575,7 @@
       "key": "settings.subprocessorChangesCard.noChangesAnnounced",
       "page": "Settings",
       "area": "Subprocessor changes card",
-      "kind": "description",
+      "kind": "empty-state",
       "text": "No changes announced."
     },
     {
@@ -11582,7 +11624,7 @@
       "key": "settings.suppressionListDrawer.nobodyIsOnTheList",
       "page": "Settings",
       "area": "Suppression list drawer",
-      "kind": "dialog",
+      "kind": "empty-state",
       "text": "Nobody is on the list."
     },
     {
