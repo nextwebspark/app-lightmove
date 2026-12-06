@@ -15,6 +15,7 @@ import {
   needsInstruction,
 } from "../lib/reportTemplates";
 import { TemplatePill } from "./TemplatePills";
+import { confidentialReportsWording } from "../wording";
 
 const LONGEST_INSTRUCTION = 500;
 const POSITION_CLIENT = "position.client";
@@ -116,13 +117,12 @@ export function TemplatePartRow({
         )}
         {part.sensitive && (
           <p className="mt-2 text-note text-u-text3">
-            Never written or guessed by the AI. Filled only from what the candidate wrote or a researcher entered;
-            otherwise as “If empty” says.
+            {confidentialReportsWording.text("templatePartRow.neverWrittenOrGuessedBy")}
           </p>
         )}
         {template.taggedByHand && (
           <p className="mt-2 text-note text-u-text3">
-            This template carries its own tags: change what fills a part in Word and replace the file.
+            {confidentialReportsWording.text("templatePartRow.thisTemplateCarriesItsOwn")}
           </p>
         )}
       </div>
@@ -153,10 +153,10 @@ export function TemplatePartRow({
           <TemplatePill tone="inferred">AI unsure · confirm</TemplatePill>
           <span className="min-w-0 flex-1 text-note text-u-text2">
             {unplaced
-              ? "The reading could not place this part. Pick what fills it, keep the template's words, or leave them out."
+              ? confidentialReportsWording.text("templatePartRow.theReadingCouldNotPlace")
               : waitsForInstruction
-                ? "Say what the AI should write here, then confirm it."
-                : "Check what fills this part, then confirm it."}
+                ? confidentialReportsWording.text("templatePartRow.sayWhatTheAiShould")
+                : confidentialReportsWording.text("templatePartRow.checkWhatFillsThisPart")}
           </span>
           {unplaced && (
             <Button
@@ -186,7 +186,9 @@ function Instruction({ saved, onSave }: { saved: string; onSave: (text: string) 
   const trimmed = draft.trim();
   return (
     <div className="mt-2">
-      <Field label="Instruction to the AI" error={trimmed === "" ? "Say what the AI should write here." : undefined}>
+      <Field label="Instruction to the AI" error={trimmed === ""
+        ? confidentialReportsWording.text("templatePartRow.sayWhatTheAiShouldWrite")
+        : undefined}>
         <TextArea
           rows={2}
           value={draft}

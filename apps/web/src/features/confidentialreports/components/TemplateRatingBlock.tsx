@@ -5,6 +5,7 @@ import { cn } from "../../../lib/cn";
 import type { TemplateRating } from "../api/types";
 import { bandsAreValid, equalBandsOf, levelsAreValid, LONGEST_LEVEL, ratingLineOf } from "../lib/reportTemplates";
 import { TemplatePill } from "./TemplatePills";
+import { confidentialReportsWording } from "../wording";
 
 type RowsMode = "examples" | "fixed";
 
@@ -99,15 +100,17 @@ export function TemplateRatingBlock({
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-note text-u-text3">
         {!valid && (
           <span role="alert" className="text-u-offlimits">
-            Each band must end above the one before it, and below 10.
+            {confidentialReportsWording.text("templateRatingBlock.eachBandMustEndAbove")}
           </span>
         )}
         {!namesValid && (
           <span role="alert" className="text-u-offlimits">
-            {rating.style === "word" ? "Name each level: a report writes its name." : "Name the levels, as the template's legend does."}
+            {rating.style === "word"
+              ? confidentialReportsWording.text("templateRatingBlock.nameEachLevelAReport")
+              : confidentialReportsWording.text("templateRatingBlock.nameTheLevelsAsThe")}
           </span>
         )}
-        <span>A score on a boundary takes the higher level. Equal bands by default.</span>
+        <span>{confidentialReportsWording.text("templateRatingBlock.aScoreOnABoundary")}</span>
         <button
           type="button"
           className="font-medium text-u-accent hover:underline"
@@ -134,14 +137,14 @@ export function TemplateRatingBlock({
             chosen={mode}
             onPick={setMode}
             title="Example rows: replaced by the position's competencies"
-            line="Each report lists the competencies of its own position's brief, scored on the Assessment tab."
+            line={confidentialReportsWording.text("templateRatingBlock.eachReportListsTheCompetencies")}
           />
           <RowsOption
             mode="fixed"
             chosen={mode}
             onPick={setMode}
             title="A fixed list: keep these rows"
-            line="Each row takes the score of the scorecard criterion with the same name. A row with no match asks the researcher on the report."
+            line={confidentialReportsWording.text("templateRatingBlock.eachRowTakesTheScore")}
           />
         </div>
       </div>
@@ -151,7 +154,7 @@ export function TemplateRatingBlock({
           <>
             <TemplatePill tone="inferred">AI unsure · confirm scale</TemplatePill>
             <span className="min-w-0 flex-1 text-note text-u-text2">
-              Check the levels' names and bands, and whether these rows are examples.
+              {confidentialReportsWording.text("templateRatingBlock.checkTheLevelsNamesAnd")}
             </span>
           </>
         )}
@@ -171,7 +174,7 @@ export function TemplateRatingBlock({
         )}
       </div>
       <p className="mt-2 text-note text-u-text3">
-        A competency with no score on the scorecard asks the researcher on the report. The AI never sets a rating.
+        {confidentialReportsWording.text("templateRatingBlock.aCompetencyWithNoScore")}
       </p>
     </div>
   );
