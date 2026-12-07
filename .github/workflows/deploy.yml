@@ -407,6 +407,9 @@ jobs:
           # version asks them all again. The version never goes out without the link to the document it names.
           LEGAL_DPA_VERSION: ${{ vars.LEGAL_DPA_VERSION }}
           LEGAL_DPA_URL: ${{ vars.LEGAL_DPA_URL }}
+          # Uncava's own notice to the executives it holds data on (#1490), linked from every email a candidate gets.
+          LEGAL_CANDIDATE_NOTICE_VERSION: ${{ vars.LEGAL_CANDIDATE_NOTICE_VERSION }}
+          LEGAL_CANDIDATE_NOTICE_URL: ${{ vars.LEGAL_CANDIDATE_NOTICE_URL }}
         run: |
           RESIDENCY_ENV="|DB_NAME=${DATABASE}|CLOUD_SQL_INSTANCE=${CLOUD_SQL_INSTANCE}"
           [ -z "$DB_APP_USER" ] || RESIDENCY_ENV="${RESIDENCY_ENV}|DB_USER=${DB_APP_USER}"
@@ -684,6 +687,13 @@ jobs:
               exit 1
             fi
             LEGAL_ENV="|LEGAL_DPA_VERSION=${LEGAL_DPA_VERSION}|LEGAL_DPA_URL=${LEGAL_DPA_URL}"
+          fi
+          if [ -n "${LEGAL_CANDIDATE_NOTICE_VERSION}${LEGAL_CANDIDATE_NOTICE_URL}" ]; then
+            if [ -z "${LEGAL_CANDIDATE_NOTICE_VERSION}" ] || [ -z "${LEGAL_CANDIDATE_NOTICE_URL}" ]; then
+              echo "::error::Set LEGAL_CANDIDATE_NOTICE_VERSION and LEGAL_CANDIDATE_NOTICE_URL together, or neither."
+              exit 1
+            fi
+            LEGAL_ENV="${LEGAL_ENV}|LEGAL_CANDIDATE_NOTICE_VERSION=${LEGAL_CANDIDATE_NOTICE_VERSION}|LEGAL_CANDIDATE_NOTICE_URL=${LEGAL_CANDIDATE_NOTICE_URL}"
           fi
 
           # ^|^ separates on | rather than a comma, because WEB_CORS_ORIGINS and the OAuth scope are both

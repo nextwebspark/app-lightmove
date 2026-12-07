@@ -160,7 +160,8 @@ those people a notice of its own: a public page on the website (decision B2), wr
 
 - **Configuration.** `LEGAL_CANDIDATE_NOTICE_VERSION` and `LEGAL_CANDIDATE_NOTICE_URL` (`lightmove.legal.*`,
   `LegalSettings`), set together or neither, an https link. Blank until counsel publishes the notice: nothing links
-  it and nothing is recorded. Neither is in `deploy.yml`; set them on the Cloud Run service, as the DPA pair is.
+  it and nothing is recorded. `deploy.yml` passes them from the environment's variables of the same names, as it does
+  the DPA pair; production points at the privacy policy's executives section.
 - **Where it is linked.** Every email a candidate receives: the firm's on-behalf footer ("Sent by {firm} with
   Uncava · How Uncava handles your details", `EmailRenderer`) on privacy notices, consent and share requests,
   renewals and confirmations; the outreach footer between Our privacy notice and Stop emails from us; and the public
@@ -194,10 +195,10 @@ The person's new columns are exported with the rest of their record.
   (`governance-decisions.md` B2). Nothing sends one automatically today.
 - Consent per purpose and share-with-client: built as #1267 phases 2 and 3, in
   [consent-requests-1267.md](consent-requests-1267.md).
-- A separate sending address for privacy mail (#1493, B15) is built but not used: every email
+- Privacy mail has its own address but not its own domain (#1493, B15): every email
   `EmailRenderer.renderPrivacyMail` renders (notice, consent request, share request, renewal, confirmation) leaves
-  from `EMAIL_PRIVACY_FROM`, which is left blank, so they leave from `noreply@uncava.com`. That is one domain shared
-  with sign-in mail, by decision of 2026-11-26 (`governance-decisions.md` B15).
+  from `EMAIL_PRIVACY_FROM`, `privacy@uncava.com` in production since 2026-12-06. That is one domain shared with
+  sign-in mail, by decision of 2026-11-26 (`governance-decisions.md` B15).
 - A consent basis with no consent recorded only warns (#1267, `governance-decisions.md` B7); nothing is blocked on it.
 
 ## Testing locally
