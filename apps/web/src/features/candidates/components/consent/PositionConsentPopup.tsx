@@ -7,7 +7,7 @@ import {
   askConsentPersonOf,
 } from "./AskConsentByEmailDialog";
 import { ConsentPopup } from "./ConsentPopup";
-import { consentStateOf, emailCopyBlockOf } from "../../lib/consentChoice";
+import { consentRoleOptionOf, consentStateOf, emailCopyBlockOf } from "../../lib/consentChoice";
 import { useConsentTracking } from "../../lib/useConsentTracking";
 
 /** The position a consent answer is recorded on, as the popup's context line names it. */
@@ -61,11 +61,7 @@ export function PositionConsentPopup({
     <ConsentPopup
       person={{ personId: person.personId, fullName: person.fullName }}
       position={position}
-      roles={workable.map((each) => ({
-        projectId: each.projectId,
-        title: each.positionTitle ?? "Untitled position",
-        detail: each.positionArchived ? "Closed" : (each.statusLabel ?? null),
-      }))}
+      roles={workable.map(consentRoleOptionOf)}
       positionCount={person.positions.length}
       state={consentStateOf(person.privacy, position.projectId)}
       roleTitleOf={(id) => person.positions.find((each) => each.projectId === id)?.positionTitle ?? null}
