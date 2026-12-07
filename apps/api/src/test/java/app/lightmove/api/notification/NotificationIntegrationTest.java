@@ -348,6 +348,47 @@ class NotificationIntegrationTest extends PipelineFlowSupport {
     }
 
     @Test
+    @DisplayName("the digest's subject names its workspace, since a person in two gets one from each")
+    void theDigestNamesItsWorkspace() throws Exception {
+        assign(researcherId, "Call to qualify interest", Instant.now().minus(1, ChronoUnit.HOURS));
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.TUESDAY, LocalTime.of(8, 5)));
+
+        assertThat(digestsTo(researcherAddress)).singleElement()
+                .satisfies(digest -> assertThat(digest.subject()).endsWith(" · Bell Firm"));
+    }
+
+    @Test
+    @DisplayName("a morning pass that was missed is made up by a later one, but not after the morning")
+    void aMissedMorningIsMadeUp() throws Exception {
+        assign(researcherId, "Call to qualify interest", Instant.now().minus(1, ChronoUnit.HOURS));
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.TUESDAY, LocalTime.of(10, 0)));
+        assertThat(digestsTo(researcherAddress)).isEmpty();
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.WEDNESDAY, LocalTime.of(9, 30)));
+        emails.digestAt(dubaiMorningOn(DayOfWeek.WEDNESDAY, LocalTime.of(9, 45)));
+        assertThat(digestsTo(researcherAddress)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("the digest keeps the person's own working week: Sunday to Thursday sends on Sunday, not Friday")
+    void theDigestKeepsTheirWorkingWeek() throws Exception {
+        assertThat(write(researcher, "PUT", "/api/v1/me/availability", """
+                {"weeklyHours":[{"day":"SUNDAY","start":"09:00","end":"17:00"},
+                  {"day":"MONDAY","start":"09:00","end":"17:00"},{"day":"TUESDAY","start":"09:00","end":"17:00"},
+                  {"day":"WEDNESDAY","start":"09:00","end":"17:00"},{"day":"THURSDAY","start":"09:00","end":"17:00"}],
+                 "dailyEmailCap":null}""").getResponse().getStatus()).isEqualTo(200);
+        assign(researcherId, "Call to qualify interest", Instant.now().minus(1, ChronoUnit.HOURS));
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.FRIDAY, LocalTime.of(8, 5)));
+        assertThat(digestsTo(researcherAddress)).isEmpty();
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.SUNDAY, LocalTime.of(8, 5)));
+        assertThat(digestsTo(researcherAddress)).hasSize(1);
+    }
+
+    @Test
     @DisplayName("a task falling due rings once, from the scheduled scan as from a direct one")
     void aTaskFallingDueRingsOnce() throws Exception {
         assign(researcherId, "Schedule a call", Instant.now().plus(30, ChronoUnit.MINUTES));
@@ -399,6 +440,19 @@ class NotificationIntegrationTest extends PipelineFlowSupport {
         MvcResult stream = openStream("/api/v1/me/notifications/stream", researcher);
         assign(researcherId, "Share profile with hiring manager", Instant.now().plus(1, ChronoUnit.DAYS));
         awaitContent(stream, "\"kind\":\"notifications\"");
+    }
+
+    private static Instant dubaiMorningOn(DayOfWeek day, LocalTime time) {
+        ZoneId dubai = ZoneId.of("Asia/Dubai");
+        return LocalDate.now(dubai).plusDays(1).with(TemporalAdjusters.next(day)).atTime(time).atZone(dubai)
+                .toInstant();
+    }
+
+    private List<EmailMessage> digestsTo(String address) {
+        return email.sent().stream()
+                .filter(message -> message.to().equalsIgnoreCase(address))
+                .filter(message -> message.subject().startsWith("Your Uncava day"))
+                .toList();
     }
 
     private String assign(String assigneeId, String title, Instant dueAt) throws Exception {

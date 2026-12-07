@@ -42,20 +42,25 @@ the drawer's Next actions, the card), `Notifications.dc.html` (the bell), `Works
   `pg_notify` channel on `core/stream`'s one LISTEN connection). Email goes only for *assigned to you* and
   *mentioned*, and only if still unread after `lightmove.notifications.email-delay` (10 minutes); a daily
   digest goes at 08:00 in the user's profile time zone (Settings → Profile, V148), claimed once per user per
-  day — one email per person per workspace, covering every position, never one per position. Each email is claimed before it is sent, so one the mail service refuses is logged at error with its ids and
+  day — one email per person per workspace, covering every position, never one per position, its subject naming the
+  workspace. The scan runs every quarter hour, so a zone off the whole hour is met at 08:00 too, and a pass missed to a
+  restart is made up by the next one until 10:00; past that the morning is skipped, never sent late. The digest is
+  built before it is claimed, so one that fails to build is tried again by the next pass. Each email is claimed before it is sent, so one the mail service refuses is logged at error with its ids and
   never resent: a second copy is worse than a missed one. When it goes it is asked again whether the person still
   works the position, still wants that kind by email, still holds the task and, for a mention, whether the note is
   still there; a row read before its time never sends, even marked unread later, and an older row of a group stays
   read while a newer one waits. Preferences are per kind × channel, defaulted on. A person holds at most ten live
   streams per workspace; an eleventh closes their oldest.
 - **The digest's layout** (`TaskDigestComposer`, on `EmailRenderer`'s chips, section titles and cards, in the app's
-  palette — overdue is `--u-signal`, today the accent): a one-line verdict and three counts; *Start here*, three
+  palette — overdue is `--u-signal`, today the accent): a one-line verdict (naming the position holding most late work, gone quiet included) and three counts, each
+  opening My tasks on its own tab (Coming up's days on Upcoming); *Start here*, three
   picks by rule (today's first task, the candidate one conversation clears most for, then the longest waiting),
   shown only when there are more than three rows below; *Due today* with times; *Mentions* (unread, not snoozed, on a note still there, on a position the person still works, opening on the note); *Overdue, by
   position*, one card per position and one row per executive (their tasks on that position merged), oldest
   first, five rows then "+N more", the positions with most rows first (one whose late work has all gone quiet
   keeps an empty card with its count); *Gone quiet*, tasks 14+ days late, set apart and asking to be closed or
-  re-dated; *Coming up*, a count per day for the next two working days. Days are the person's own working days: a
+  re-dated; *Coming up*, a count per day for the next two working days. Days are the person's own working days (their week from
+  Settings → Availability, else the workspace's, which follows its country; no digest on a day off): a
   weekend-dated task counts on the Monday (under Coming up on the Friday, *Due today* on the Monday, marked with its
   day), and a task is late from the working day after that, so one due earlier this morning is *Due today*. Only late, due-today or
   mentioned work sends it; Coming up alone does not.

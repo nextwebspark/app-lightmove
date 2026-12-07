@@ -78,8 +78,8 @@ public class TaskDigestComposer {
                 blocks.add(EmailParagraph.of("%s", EmailPhrase.plain(summary)));
             }
             blocks.add(new EmailChips(List.of(
-                    new EmailChip(late.size(), "overdue", EmailTone.SIGNAL, links.myTasks()),
-                    new EmailChip(dueToday.size(), "due today", EmailTone.ACCENT, links.myTasks()),
+                    new EmailChip(late.size(), "overdue", EmailTone.SIGNAL, links.myTasks("overdue")),
+                    new EmailChip(dueToday.size(), "due today", EmailTone.ACCENT, links.myTasks("today")),
                     new EmailChip(unreadMentions, unreadMentions == 1 ? "mention" : "mentions", EmailTone.NEUTRAL,
                             links.home()))));
             List<EmailRow> picks = picks();
@@ -126,8 +126,8 @@ public class TaskDigestComposer {
                 blocks.add(new EmailCard(EmailCardStyle.PLAIN, null, null, null, comingUpRows(), null));
             }
             blocks.add(new EmailAction("Open my tasks", links.myTasks()));
-            blocks.add(EmailNote.of("A digest goes each weekday morning there is something on your list. Change it "
-                    + "or turn it off in Settings → Notifications."));
+            blocks.add(EmailNote.of("A digest goes each working-day morning there is something on your list. Change "
+                    + "it or turn it off in Settings → Notifications."));
             return new EmailContent(headlineOf(late.size(), dueToday.size(), unreadMentions), blocks);
         }
 
@@ -141,10 +141,12 @@ public class TaskDigestComposer {
                         + (buckets.isCarriedFromWeekend(first) ? ", carried from " + weekdayOf(first)
                                 : " at " + formats.time(first.dueAt())) + ".");
             }
-            if (positions.size() > 1 && positions.getFirst().late() * 2 > late.size()) {
-                sentences.add(positions.getFirst().late() + " of the " + late.size() + " sit on "
-                        + positions.getFirst().title() + ".");
-            }
+            // The cards are ordered by rows still to act on, so the position holding most late work is looked for,
+            // not read off the first card: one whose late work has all gone quiet sorts last.
+            positions.stream().max(Comparator.comparingInt(PositionGroup::late))
+                    .filter(most -> positions.size() > 1 && most.late() * 2 > late.size())
+                    .ifPresent(most -> sentences.add(most.late() + " of the " + late.size() + " sit on "
+                            + most.title() + "."));
             if (!late.isEmpty()) {
                 long oldest = buckets.daysLate(late.getFirst());
                 sentences.add(oldest == 1 ? "The oldest is a day late." : "The oldest has waited " + oldest + " days.");
@@ -254,7 +256,7 @@ public class TaskDigestComposer {
                                     + formats.date(day.getKey()),
                             countOf(day.getValue().size(), "task") + " · " + countOf((int) day.getValue().stream()
                                     .map(DueDigestLine::projectId).distinct().count(), "position"),
-                            links.myTasks()))
+                            links.myTasks("upcoming")))
                     .toList();
         }
 
