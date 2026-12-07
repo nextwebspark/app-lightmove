@@ -71,14 +71,19 @@ REASSIGN OWNED BY ${APP_USER} TO ${MIGRATE_USER};
 GRANT USAGE ON SCHEMA public TO ${APP_USER};
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${APP_USER};
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${APP_USER};
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO ${APP_USER};
 
 -- The line that is always forgotten. Without it the grants above cover only today's tables: the next
 -- migration creates one owned by lm_migrate, lm_app holds nothing on it, and the application 500s on a
--- table that exists and looks fine.
+-- table that exists and looks fine. Functions too: every SECURITY DEFINER resolver's migration revokes
+-- EXECUTE from PUBLIC, so without an explicit grant the scheduled job behind it fails on every tick
+-- (uncava-prod, 2026-12-06: V260/V273/V276's due-work resolvers).
 ALTER DEFAULT PRIVILEGES FOR ROLE ${MIGRATE_USER} IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${APP_USER};
 ALTER DEFAULT PRIVILEGES FOR ROLE ${MIGRATE_USER} IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO ${APP_USER};
+ALTER DEFAULT PRIVILEGES FOR ROLE ${MIGRATE_USER} IN SCHEMA public
+    GRANT EXECUTE ON FUNCTIONS TO ${APP_USER};
 
 -- The point of all of it. lm_app can no longer change the shape of the database — which is what lets
 -- harden.sql's step 4 finally be applied.
