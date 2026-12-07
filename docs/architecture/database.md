@@ -1053,3 +1053,6 @@ backfilled to a fixed 30, `keep_on_file_months` left as the admin chose. V246's 
 (the row's own status when answered, else its latest answering event); the person trigger also fires on
 `do_not_contact`/`do_not_contact_source`, the consent trigger on `MANDATE` rows and `answered_at`, and the backfill
 moves everyone the wider rule reaches.
+
+V281 turns contact lookup back on (`contact_lookup_enabled = true`) for every workspace an admin had switched off,
+with the deployment's blocked-jurisdiction list emptied the same day (2026-12-07); the column default stays true.

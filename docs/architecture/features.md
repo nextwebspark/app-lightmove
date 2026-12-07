@@ -375,9 +375,9 @@ a second person's profile). `lightmove.enrichment.contactout` sits **beside**
 so `provider: off` leaves the buttons working, and an unconfigured deployment simply does not offer them.
 **A workspace may switch lookup off** (#1480, V271 `app_lm_workspace.contact_lookup_enabled`, Settings → Data &
 retention → Contact lookup, an admin's), and a jurisdiction on `lightmove.data-protection.contact-lookup-blocked-jurisdictions`
-(the UAE's three by default, B13/B17) holds it off whatever the switch says: the provider cannot say where each private
-email or phone came from, so the UAE waits on its written storage approval and lawful-collection warranty, after which
-the list is emptied. The jurisdiction is the firm's own declaration, so an admin who changes it (audited) moves the lock
+(B13/B17) holds it off whatever the switch says: the provider cannot say where each private email or phone came from.
+The UAE's three were listed until 2026-12-07, when the product owner emptied the list ahead of the provider's written
+storage approval and lawful-collection warranty; V281 turned the switch back on for every workspace. The jurisdiction is the firm's own declaration, so an admin who changes it (audited) moves the lock
 with it, as with Track consent. `ContactLookupSettingsService` answers both, and `ContactLookupService` refuses a press
 with `CONTACT_LOOKUP_LOCKED` or `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
 nothing is asked or charged. The rule holds whether or not the people controls are on. The drawer keeps Find email and
