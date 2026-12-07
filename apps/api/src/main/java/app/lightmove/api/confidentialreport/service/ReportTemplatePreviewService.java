@@ -10,6 +10,7 @@ import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.core.docx.model.DocxProperties;
 import app.lightmove.api.core.docx.model.TemplateFields;
+import app.lightmove.api.core.docx.model.TemplateSyntaxException;
 import app.lightmove.api.core.docx.service.DocxOutline;
 import app.lightmove.api.core.docx.service.DocxPackage;
 import app.lightmove.api.core.docx.service.DocxTemplateRenderer;
@@ -70,9 +71,14 @@ public class ReportTemplatePreviewService {
                     files.read(version.getOriginalStorageKey()))));
             fields = TemplateReportFields.sample(mapping, TemplateTagger.customTags(mapping, ranges), sample, brand);
         }
-        byte[] docx = renderer.render(files.read(version.getTaggedStorageKey()), fields,
-                new DocxProperties("Preview: " + template.getName(), "", consultant.name(), brand.firmName()))
-                .content();
+        byte[] docx;
+        try {
+            docx = renderer.render(files.read(version.getTaggedStorageKey()), fields,
+                    new DocxProperties("Preview: " + template.getName(), "", consultant.name(), brand.firmName()))
+                    .content();
+        } catch (TemplateSyntaxException | IllegalArgumentException broken) {
+            throw new ApiException(ErrorCode.CONFIDENTIAL_REPORT_TEMPLATE_BROKEN, broken.getMessage());
+        }
         String name = template.getName() + " preview";
         if (format == ReportPreviewFormat.DOCX) {
             return new ReportFile(name + ".docx", docx);

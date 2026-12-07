@@ -87,6 +87,14 @@ public class ReportTemplateVersion extends BaseEntity {
     @Column(name = "claims", nullable = false)
     private int claims;
 
+    /**
+     * The {@code version} a review page reads and sends back. Each new file's row counts its own changes from nought,
+     * so the count alone would let a page read before a Replace change, or publish, the new file's reading.
+     */
+    public long changeToken() {
+        return ((long) versionNo << 32) | getVersion();
+    }
+
     public static ReportTemplateVersion uploaded(ReportTemplate template, int versionNo, String fileName,
                                                  long sizeBytes, String sha256, String originalStorageKey,
                                                  TemplateOutline outline, List<String> fontWarnings,

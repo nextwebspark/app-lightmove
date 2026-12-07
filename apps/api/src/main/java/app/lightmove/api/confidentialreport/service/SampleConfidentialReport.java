@@ -1,5 +1,6 @@
 package app.lightmove.api.confidentialreport.service;
 
+import app.lightmove.api.confidentialreport.constant.ReportLogoKind;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
 import app.lightmove.api.confidentialreport.model.ReportCompetencies;
 import app.lightmove.api.confidentialreport.model.ReportCompetency;
@@ -8,6 +9,7 @@ import app.lightmove.api.confidentialreport.model.ReportConsultant;
 import app.lightmove.api.confidentialreport.model.ReportEmployer;
 import app.lightmove.api.confidentialreport.model.ReportEvaluation;
 import app.lightmove.api.confidentialreport.model.ReportFact;
+import app.lightmove.api.confidentialreport.model.ReportLogo;
 import app.lightmove.api.confidentialreport.model.ReportPackage;
 import app.lightmove.api.confidentialreport.model.ReportPosition;
 import app.lightmove.api.confidentialreport.model.ReportRole;
@@ -95,6 +97,11 @@ final class SampleConfidentialReport {
                                         new ReportCompetency("Change management", 25, BigDecimal.valueOf(7)),
                                         new ReportCompetency("Resilience under ambiguity", 20, BigDecimal.valueOf(7)))))),
                 Map.of(), SILHOUETTE);
+    }
+
+    /** A logo of {@code kind} for a draw that must enter that logo's sections: the same grey picture. */
+    static ReportLogo logoOf(ReportLogoKind kind) {
+        return kind == ReportLogoKind.NONE ? ReportLogo.NONE : new ReportLogo(kind, SILHOUETTE);
     }
 
     /** Drawn rather than shipped, since Alex Morgan has no face: grey, where the candidate's photo goes. */

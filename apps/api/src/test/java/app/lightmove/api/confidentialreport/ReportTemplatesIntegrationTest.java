@@ -222,7 +222,7 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
         model.answerWhenSystemContains(MAP_PROMPT, READING);
         String id = body(upload(fictionalTemplate(), null).andExpect(status().isCreated()).andReturn())
                 .get("id").asText();
-        awaitRead(id);
+        JsonNode firstReading = awaitRead(id);
 
         JsonNode replaced = body(mvc.perform(multipart(HttpMethod.PUT, TEMPLATES + "/" + id + "/file")
                         .file(fictionalTemplate()).header("Authorization", bearer()))
@@ -230,7 +230,19 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
 
         assertThat(replaced.get("versionNo").asInt()).isEqualTo(2);
         assertThat(replaced.get("status").asText()).isEqualTo("draft");
-        assertThat(awaitRead(id).get("readStatus").asText()).isEqualTo("read");
+        JsonNode secondReading = awaitRead(id);
+        assertThat(secondReading.get("readStatus").asText()).isEqualTo("read");
+        assertThat(codeOf(postTo(id, "/publish", versionBody(firstReading)).andExpect(status().isConflict())
+                .andReturn())).as("a page read before the new file neither publishes it")
+                .isEqualTo("REPORT_TEMPLATE_STALE");
+        JsonNode part = firstReading.at("/sections/0/parts/0");
+        assertThat(codeOf(mvc.perform(put(TEMPLATES + "/" + id + "/parts/" + part.get("id").asText())
+                        .header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":%d,"kind":"removed","ifEmpty":"hide"}
+                                """.formatted(firstReading.get("version").asLong())))
+                .andExpect(status().isConflict()).andReturn())).as("…nor changes its parts")
+                .isEqualTo("REPORT_TEMPLATE_STALE");
         String other = "rana@" + domain;
         createWorkspace(verifiedUser("Rana Haddad", other), "Other Firm");
         mvc.perform(get(TEMPLATES + "/" + id).header("Authorization", "Bearer " + login(other)))
@@ -349,6 +361,25 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
         assertThat(standard.get("standardTags").asBoolean()).isTrue();
         assertThat(body(postTo(standard.get("id").asText(), "/publish", versionBody(standard))
                 .andExpect(status().isOk()).andReturn()).get("status").asText()).isEqualTo("ready");
+        for (String[] picture : new String[][] {{DocxPackage.DOCUMENT, "{{@bar}}"},
+                {"word/header1.xml", "{{@firm.printLogo}}"}}) {
+            byte[] broken = withoutPictureAfter(startingPoint, picture[0], picture[1]);
+            assertThat(codeOf(upload(new MockMultipartFile("file", "Our report.docx", "application/octet-stream",
+                    broken), null).andExpect(status().isBadRequest()).andReturn()))
+                    .as("the starting point with the picture of %s deleted is drawn as Create draws it", picture[1])
+                    .isEqualTo("REPORT_TEMPLATE_TAGS_BROKEN");
+        }
+    }
+
+    /** A copy of {@code docx} with the picture that follows {@code tag} in {@code part} deleted, its tag kept. */
+    private static byte[] withoutPictureAfter(byte[] docx, String part, String tag) {
+        DocxPackage edited = DocxPackage.read(docx);
+        String xml = new String(edited.part(part).orElseThrow(), StandardCharsets.UTF_8);
+        int start = xml.indexOf("<w:drawing>", xml.indexOf(tag));
+        int end = xml.indexOf("</w:drawing>", start) + "</w:drawing>".length();
+        assertThat(start).as("a picture after %s", tag).isPositive();
+        edited.put(part, (xml.substring(0, start) + xml.substring(end)).getBytes(StandardCharsets.UTF_8));
+        return edited.write();
     }
 
     @Test
