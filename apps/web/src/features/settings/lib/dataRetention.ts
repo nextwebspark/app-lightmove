@@ -20,10 +20,44 @@ export function retentionNote(months: number | null): string {
 /** In consent mode each consent standing keeps its own clock (#1475), and the period goes unused. */
 export const CONSENT_CLOCKS_NOTE = "In consent mode each person's consent sets their clock, not this period.";
 
-/** The rule that deletes without review (#1490); an admin's Keep holds against it for good. */
-export function neverContactedNote(months: number): string {
-  const period = months === 1 ? "1 month" : `${months} months`;
-  return `Anyone never contacted and without consent is deleted ${period} after being added.`;
+function monthsPhrase(months: number): string {
+  return months === 1 ? "1 month" : `${months} months`;
+}
+
+/** Who the never-contacted rule (#1490) reaches; an admin's Keep holds against it for good. */
+export function neverContactedDescription(months: number): string {
+  return `Added over ${monthsPhrase(months)} ago, never contacted, no consent, and on no live position.`;
+}
+
+export function neverContactedSummary(total: number): string {
+  return total === 0 ? "Nobody matches today." : `${peopleCount(total)} match today.`;
+}
+
+export function neverContactedAutoNote(autoErase: boolean): string {
+  return autoErase
+    ? "On: every night, anyone who matches is deleted permanently."
+    : "Off: nobody is deleted unless you press Delete.";
+}
+
+export function neverContactedDeleteTitle(count: number): string {
+  return count === 1
+    ? "Delete 1 never-contacted candidate permanently?"
+    : `Delete ${count} never-contacted candidates permanently?`;
+}
+
+/** The number typed back before a bulk delete: digits only, so "1,200" and " 1200 " both read as 1200. */
+export function typedCountMatches(expected: number, typed: string): boolean {
+  const digits = typed.replace(/[\s,]/g, "");
+  return /^\d+$/.test(digits) && Number(digits) === expected;
+}
+
+export function neverContactedErasedToast(result: { erased: number; sendInFlight: number; remaining: number }): string {
+  const deleted =
+    result.erased === 1 ? "1 candidate deleted permanently" : `${result.erased} candidates deleted permanently`;
+  const left: string[] = [];
+  if (result.sendInFlight > 0) left.push(`${peopleCount(result.sendInFlight)} still being emailed, kept`);
+  if (result.remaining > 0) left.push(`${peopleCount(result.remaining)} still match`);
+  return left.length === 0 ? deleted : `${deleted} · ${left.join(", ")}`;
 }
 
 export function dueSubtitle(savedMonths: number | null): string {

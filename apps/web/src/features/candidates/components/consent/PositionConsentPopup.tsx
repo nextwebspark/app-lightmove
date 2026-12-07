@@ -7,7 +7,7 @@ import {
   askConsentPersonOf,
 } from "./AskConsentByEmailDialog";
 import { ConsentPopup } from "./ConsentPopup";
-import { consentStateOf } from "../../lib/consentChoice";
+import { consentStateOf, emailCopyBlockOf } from "../../lib/consentChoice";
 import { useConsentTracking } from "../../lib/useConsentTracking";
 
 /** The position a consent answer is recorded on, as the popup's context line names it. */
@@ -75,6 +75,7 @@ export function PositionConsentPopup({
         noticeVersion: firm.noticeVersion,
       }}
       replySources={here?.workable ? [{ projectId: here.projectId, candidateId: here.candidateId }] : []}
+      copyBlockedBy={emailCopyBlockOf(person, firm.readyForNotices)}
       onAskByEmail={tracking.canAsk ? () => setAsking(true) : undefined}
       onSaved={onSaved}
       onClose={onClose}

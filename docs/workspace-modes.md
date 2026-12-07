@@ -373,5 +373,5 @@ Track consent on and locked (B13); its default lawful basis stays its own. Wheth
 its own regime is `lightmove.data-protection.consent-mode-jurisdictions`, applied whenever the settings are read; neither
 the mode nor any screen branches on a country. The jurisdiction is the firm's own declaration: an admin who picks
 another one may turn Track consent off, and the change is audited. The same jurisdiction holds contact lookup off where
-`lightmove.data-protection.contact-lookup-blocked-jurisdictions` lists it (#1480, the UAE's three by default).
+`lightmove.data-protection.contact-lookup-blocked-jurisdictions` lists it (#1480; empty by default since 2026-12-07).
 The details are in `gdpr/consent-requests-1267.md`.

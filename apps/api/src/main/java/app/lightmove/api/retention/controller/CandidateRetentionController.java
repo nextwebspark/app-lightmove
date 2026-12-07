@@ -5,12 +5,16 @@ import app.lightmove.api.core.security.model.AuthPrincipal;
 import app.lightmove.api.core.security.rbac.RequireWorkspacePermission;
 import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import app.lightmove.api.retention.dto.CandidateRetentionResponse;
+import app.lightmove.api.retention.dto.NeverContactedDueResponse;
+import app.lightmove.api.retention.dto.NeverContactedEraseRequest;
+import app.lightmove.api.retention.dto.NeverContactedEraseResponse;
 import app.lightmove.api.retention.dto.RetentionDueResponse;
 import app.lightmove.api.retention.dto.RetentionEraseRequest;
 import app.lightmove.api.retention.dto.RetentionEraseResponse;
 import app.lightmove.api.retention.dto.RetentionKeepResponse;
 import app.lightmove.api.retention.dto.RetentionPeopleRequest;
 import app.lightmove.api.retention.dto.UpdateCandidateRetentionRequest;
+import app.lightmove.api.retention.dto.UpdateNeverContactedRequest;
 import app.lightmove.api.retention.service.CandidateRetentionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -69,6 +73,31 @@ public class CandidateRetentionController {
                                       @Valid @RequestBody RetentionPeopleRequest request,
                                       HttpServletRequest httpRequest) {
         return retention.keep(principal.userId(), principal.requireWorkspaceId(), request.personIds(), httpRequest);
+    }
+
+    @GetMapping("/never-contacted")
+    @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
+    public NeverContactedDueResponse neverContactedDue(@AuthenticationPrincipal AuthPrincipal principal) {
+        return retention.neverContactedDue(principal.requireWorkspaceId());
+    }
+
+    /** Switching the daily erasure on lets it delete people, so it takes the right any erasure needs. */
+    @PutMapping("/never-contacted")
+    @RequireWorkspacePermission(WorkspaceAction.PERSON_ERASE)
+    public CandidateRetentionResponse changeNeverContacted(@AuthenticationPrincipal AuthPrincipal principal,
+                                                           @Valid @RequestBody UpdateNeverContactedRequest request,
+                                                           HttpServletRequest httpRequest) {
+        return retention.changeNeverContactedAutoErase(principal.userId(), principal.requireWorkspaceId(),
+                request.autoErase(), httpRequest);
+    }
+
+    @PostMapping("/never-contacted/erase")
+    @RequireWorkspacePermission(WorkspaceAction.PERSON_ERASE)
+    public NeverContactedEraseResponse eraseNeverContacted(@AuthenticationPrincipal AuthPrincipal principal,
+                                                           @Valid @RequestBody NeverContactedEraseRequest request,
+                                                           HttpServletRequest httpRequest) {
+        return retention.eraseNeverContacted(principal.userId(), principal.requireWorkspaceId(), request.limit(),
+                httpRequest);
     }
 
     @PostMapping("/due/erase")

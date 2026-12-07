@@ -50,6 +50,7 @@ import {
   consentChipTitleOf,
   consentStateOf,
   consentTermsOf,
+  emailCopyBlockOf,
 } from "../../lib/consentChoice";
 import { ConsentChip } from "../consent/ConsentChip";
 import { ConsentPopup } from "../consent/ConsentPopup";
@@ -691,6 +692,7 @@ function PersonConsentPopup({
       replySources={(position ? [position] : workable)
         .filter((each) => each.workable)
         .map((each) => ({ projectId: each.projectId, candidateId: each.candidateId }))}
+      copyBlockedBy={emailCopyBlockOf(person, firm.readyForNotices)}
       onAskByEmail={onAskByEmail}
       onClose={onClose}
     />

@@ -14,6 +14,9 @@ import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.tenant.EveryWorkspace;
 import app.lightmove.api.outreach.constant.MessageDirection;
 import app.lightmove.api.outreach.constant.MessageStatus;
+import app.lightmove.api.retention.model.NeverContactedDue;
+import app.lightmove.api.retention.model.NeverContactedErased;
+import jakarta.servlet.http.HttpServletRequest;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -30,9 +33,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Erases the grey and never contacted (#1490) without review, so it keeps anyone on a live position, restricted, do
- * not contact or ever kept by an admin. Exists only with both {@code RETENTION_ENABLED} and
- * {@code DATA_PROTECTION_ENABLED}.
+ * Erases the grey and never contacted (#1490), so it keeps anyone on a live position, restricted, do not contact or
+ * ever kept by an admin: on its own only in a workspace whose admin switched it on (V282), otherwise when an admin
+ * presses Delete. Exists only with both {@code RETENTION_ENABLED} and {@code DATA_PROTECTION_ENABLED}.
  */
 @Slf4j
 @Component
@@ -100,20 +103,24 @@ public class NeverContactedErasure {
         return properties.retention().neverContactedMonths();
     }
 
-    /** Each person in a transaction of their own; one workspace failing never stops the rest. */
+    /**
+     * Each person in a transaction of their own; one workspace failing never stops the rest. A workspace whose admin
+     * has not switched it on is never touched: deleting without anyone choosing it is the firm's call, not ours.
+     */
     public int eraseAt(Instant now) {
         RetentionSettings settings = properties.retention();
         if (settings.neverContactedMonths() == null) {
             return 0;
         }
-        Instant cutoff = now.atZone(ZoneOffset.UTC).minusMonths(settings.neverContactedMonths()).toInstant();
+        Instant cutoff = cutoffOf(now, settings.neverContactedMonths());
         int erased = 0;
         for (UUID workspaceId : workspaces.liveIds()) {
             int budget = settings.neverContactedPerRun() - erased;
             if (budget <= 0) {
                 break;
             }
-            erased += workspaces.sum(List.of(workspaceId), id -> eraseIn(id, cutoff, budget));
+            erased += workspaces.sum(List.of(workspaceId),
+                    id -> isSwitchedOn(id) ? eraseIn(id, cutoff, budget, null, null).erased() : 0);
         }
         if (erased > 0) {
             log.info("Erased {} never-contacted people past {}", erased, cutoff);
@@ -121,24 +128,61 @@ public class NeverContactedErasure {
         return erased;
     }
 
-    private int eraseIn(UUID workspaceId, Instant cutoff, int budget) {
+    /** Who the rule reaches in the caller's workspace today; empty, with no cutoff, while the rule is off. */
+    public NeverContactedDue dueIn(UUID workspaceId) {
+        Integer months = months();
+        if (months == null) {
+            return new NeverContactedDue(null, null, 0);
+        }
+        Instant cutoff = cutoffOf(clock.instant(), months);
+        Long total = jdbc.queryForObject("SELECT count(*) FROM app_lm_person p " + DUE_WHERE,
+                parameters(workspaceId, cutoff), Long.class);
+        return new NeverContactedDue(months, cutoff, total == null ? 0 : total);
+    }
+
+    /**
+     * An admin's Delete: at most {@code limit} of those the rule reaches now, oldest first, each under the admin's
+     * name. Deliberately not {@code @Transactional}, as the pass is not.
+     */
+    public NeverContactedErased eraseNow(UUID actorId, UUID workspaceId, int limit, HttpServletRequest httpRequest) {
+        Integer months = months();
+        if (months == null) {
+            return new NeverContactedErased(0, 0);
+        }
+        return eraseIn(workspaceId, cutoffOf(clock.instant(), months), limit, actorId, httpRequest);
+    }
+
+    private boolean isSwitchedOn(UUID workspaceId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM app_lm_workspace WHERE id = :workspaceId AND never_contacted_auto_erase)
+                """, new MapSqlParameterSource("workspaceId", workspaceId), Boolean.class));
+    }
+
+    private NeverContactedErased eraseIn(UUID workspaceId, Instant cutoff, int budget, UUID actorId,
+                                         HttpServletRequest httpRequest) {
         List<UUID> due = jdbc.queryForList("SELECT p.id FROM app_lm_person p " + DUE_WHERE
                 + " ORDER BY p.created_at, p.id LIMIT :limit", parameters(workspaceId, cutoff)
                 .addValue("limit", budget), UUID.class);
         int erased = 0;
+        int sendInFlight = 0;
         for (UUID personId : due) {
             try {
-                if (erasure.eraseUnderRetention(null, workspaceId, personId,
-                        held -> isDue(workspaceId, held, cutoff), null, PersonErasureReason.NEVER_CONTACTED)) {
+                if (erasure.eraseUnderRetention(actorId, workspaceId, personId,
+                        held -> isDue(workspaceId, held, cutoff), httpRequest, PersonErasureReason.NEVER_CONTACTED)) {
                     erased++;
                 }
             } catch (ApiException refused) {
                 if (refused.getCode() != ErrorCode.PERSON_ERASE_SEND_IN_FLIGHT) {
                     throw refused;
                 }
+                sendInFlight++;
             }
         }
-        return erased;
+        return new NeverContactedErased(erased, sendInFlight);
+    }
+
+    private static Instant cutoffOf(Instant now, int months) {
+        return now.atZone(ZoneOffset.UTC).minusMonths(months).toInstant();
     }
 
     private boolean isDue(UUID workspaceId, UUID personId, Instant cutoff) {
