@@ -30,6 +30,7 @@ vi.mock("../api/poolApi", async (importOriginal) => ({
   setDoNotContact: vi.fn(),
   setProcessingRestriction: vi.fn(),
   exportSubjectAccess: vi.fn(),
+  getSubjectAccessPreview: vi.fn(),
   tagPerson: vi.fn(),
   untagPerson: vi.fn(),
   retagPeople: vi.fn(),
@@ -698,6 +699,7 @@ describe("CandidatesPage", () => {
   it("lets an admin export everything held on the person from the ⋯, recorded in the audit log", async () => {
     const zip = new Blob(["zip"], { type: "application/zip" });
     vi.mocked(poolApi.exportSubjectAccess).mockResolvedValue(zip);
+    vi.mocked(poolApi.getSubjectAccessPreview).mockResolvedValue({ requestedOn: null });
     renderPage("/candidates?person=person-1");
     await screen.findByRole("heading", { name: "Fatima Al Mazrouei" });
 
@@ -707,7 +709,12 @@ describe("CandidatesPage", () => {
     expect(within(dialog).getByRole("note")).toHaveTextContent("Check it before you send it.");
     await userEvent.click(within(dialog).getByRole("button", { name: "Download" }));
 
-    await waitFor(() => expect(poolApi.exportSubjectAccess).toHaveBeenCalledWith("person-1"));
+    await waitFor(() =>
+      expect(poolApi.exportSubjectAccess).toHaveBeenCalledWith("person-1", {
+        requestReference: null,
+        requestReceivedOn: null,
+      }),
+    );
     expect(saveBlob).toHaveBeenCalledWith(
       zip,
       expect.stringMatching(/^uncava-subject-access-fatima-al-mazrouei-\d{4}-\d{2}-\d{2}\.zip$/),
