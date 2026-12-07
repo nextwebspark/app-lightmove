@@ -16,7 +16,7 @@ import app.lightmove.api.IntegrationTest;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -159,6 +159,8 @@ class PersonSubjectAccessIntegrationTest extends FlowTestSupport {
     @DisplayName("the request an export answers rides on its audit line, its day prefilled from their privacy page")
     void theRequestAnsweredIsLogged() throws Exception {
         firm("Logging Firm");
+        ZoneId pagoPago = ZoneId.of("Pacific/Pago_Pago");
+        db.update("update app_lm_user set timezone = ? where id = ?::uuid", pagoPago.getId(), adminId);
         String cfo = mandate("Chief Data Officer");
         String personId = body(add(cfo, NOOR).andExpect(status().isCreated()).andReturn()).get("personId").asText();
         assertThat(preview(personId).get("requestedOn").isNull()).isTrue();
@@ -171,10 +173,10 @@ class PersonSubjectAccessIntegrationTest extends FlowTestSupport {
                 workspaceId, personId, workspaceId, personId, workspaceId, personId);
         assertThat(preview(personId).get("requestedOn").asText())
                 .as("the latest copy request still open, never a deletion one")
-                .isEqualTo(LocalDate.now(ZoneOffset.UTC).minusDays(6).toString());
+                .isEqualTo(LocalDate.now(pagoPago).minusDays(6).toString());
 
         assertThat(codeOf(mvc.perform(get("/api/v1/candidates/" + personId + "/subject-access-export")
-                        .param("requestReference", "Noor Haddad")
+                        .param("requestReference", "SAR_noor_7")
                         .header("Authorization", "Bearer " + admin))
                 .andExpect(status().isBadRequest()).andReturn())).isEqualTo("VALIDATION_FAILED");
         assertThat(codeOf(mvc.perform(get("/api/v1/candidates/" + personId + "/subject-access-export")
@@ -183,7 +185,7 @@ class PersonSubjectAccessIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isBadRequest()).andReturn())).isEqualTo("VALIDATION_FAILED");
 
         MvcResult streaming = mvc.perform(get("/api/v1/candidates/" + personId + "/subject-access-export")
-                        .param("requestReference", "SAR-2026/07")
+                        .param("requestReference", " SAR-2026/07 ")
                         .param("requestReceivedOn", "2026-12-01")
                         .header("Authorization", "Bearer " + admin))
                 .andExpect(request().asyncStarted()).andReturn();

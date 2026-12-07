@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -33,6 +34,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -60,12 +62,14 @@ public class PersonSubjectAccessService {
     private final List<SubjectAccessContributor> contributors;
     private final SubjectAccessArchiveWriter writer;
     private final PersonDataRequests dataRequests;
+    private final DataRequestNames names;
     private final AuditService audit;
     private final Clock clock;
     private final LightMoveProperties properties;
 
     @Transactional(readOnly = true)
-    public SubjectAccessArchive archiveOf(UUID userId, UUID workspaceId, UUID personId, DataRequest request,
+    public SubjectAccessArchive archiveOf(UUID userId, UUID workspaceId, UUID personId,
+                                          @Nullable String requestReference, @Nullable LocalDate requestReceivedOn,
                                           HttpServletRequest httpRequest) {
         MapSqlParameterSource scope = new MapSqlParameterSource("workspaceId", workspaceId)
                 .addValue("personId", personId);
@@ -75,6 +79,7 @@ public class PersonSubjectAccessService {
         if (personName == null) {
             throw ApiException.of(ErrorCode.NOT_FOUND);
         }
+        DataRequest request = dataRequests.of(workspaceId, userId, requestReference, requestReceivedOn, personName);
         List<UUID> candidateIds = jdbc.queryForList("""
                 SELECT id FROM app_lm_project_candidate WHERE workspace_id = :workspaceId AND person_id = :personId
                 ORDER BY created_at, id""", scope, UUID.class);
@@ -94,7 +99,7 @@ public class PersonSubjectAccessService {
         SubjectAccessStatements.Firm firm = firmOf(workspaceId);
         SubjectAccessReferences references = referencesOf(workspaceId, sections);
         String exportedBy = Optional.ofNullable(references.colleagues().get(userId.toString()))
-                .orElseGet(() -> nameOfUser(userId));
+                .orElseGet(() -> names.colleagueNameOf(userId));
         SubjectAccessAbout about = SubjectAccessStatements.aboutOf(firm, references.positions(),
                 mappedProjectIds(sections), properties.notes().purgeAfter().toDays());
         SubjectAccessArchive archive = new SubjectAccessArchive(personName, firm.name(), exportedBy,
@@ -140,12 +145,6 @@ public class PersonSubjectAccessService {
                     return new SubjectAccessStatements.Firm(rows.getString("name"), "AGENCY".equals(rows.getString("mode")),
                             rows.getBoolean("retention_chosen") ? months : properties.retention().candidateMonths());
                 }));
-    }
-
-    private String nameOfUser(UUID userId) {
-        return Optional.ofNullable(jdbc.query("SELECT full_name FROM app_lm_user WHERE id = :userId",
-                new MapSqlParameterSource("userId", userId),
-                rows -> rows.next() ? rows.getString("full_name") : null)).orElse("An admin");
     }
 
     private SubjectAccessReferences referencesOf(UUID workspaceId, List<SubjectAccessSection> sections) {

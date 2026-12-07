@@ -9,9 +9,11 @@ for that data in a form they can take elsewhere (Art. 20). Part of epic #917.
   offered only where `DATA_PROTECTION_ENABLED` is on, like the other people controls.
 - The route is `GET /api/v1/candidates/{personId}/subject-access-export`, gated `PERSON_SUBJECT_ACCESS` (V209, ADMIN
   alone). With the switch off it answers 404. Two optional query parameters name the request it answers,
-  `requestReference` (letters, digits and `. _ / # -`, ≤ 40) and `requestReceivedOn` (ISO day, not after today); both
-  ride on the audit line. `GET …/subject-access-preview` (same gate) answers `requestedOn`, the day they last asked for a
-  copy from their privacy page within 92 days, to prefill the dialog.
+  `requestReference` (trimmed; letters, digits and `. _ / # -`, ≤ 40, and no part of their name) and
+  `requestReceivedOn` (ISO day, not after today in the admin's own zone); `PersonDataRequests` checks both before the
+  archive is read, and both ride on the audit line. `GET …/subject-access-preview` (same gate) answers `requestedOn`,
+  the day, in the admin's zone, they last asked for a copy from their privacy page within 92 days, to prefill the
+  dialog.
 - Every export is audited `PERSON_SUBJECT_ACCESS_EXPORTED` (Settings → Security → Audit log, *Data requests*,
   "Started an export of everything held on a candidate", then "(request SAR-7, received 1 Dec 2026)" where given), by
   person id and counts, never a name. The line is written

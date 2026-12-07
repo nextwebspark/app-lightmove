@@ -18,7 +18,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -179,9 +179,11 @@ class PersonErasureIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("a request naming them or dated ahead is refused before anything goes; their own ask dates it")
+    @DisplayName("a request naming them or dated ahead is refused before anything goes; days are the admin's own")
     void theRequestIsCheckedFirstAndPrefilled() throws Exception {
-        firm("Careful Firm");
+        firm("Request Checking Firm");
+        ZoneId kiritimati = ZoneId.of("Pacific/Kiritimati");
+        db.update("update app_lm_user set timezone = ? where id = ?::uuid", kiritimati.getId(), adminId);
         String cfo = mandate("Chief Legal Officer");
         String personId = body(add(cfo, NOOR).andExpect(status().isCreated()).andReturn()).get("personId").asText();
         db.update("""
@@ -190,14 +192,25 @@ class PersonErasureIntegrationTest extends FlowTestSupport {
                 workspaceId, personId);
         assertThat(body(mvc.perform(get("/api/v1/candidates/" + personId + "/erase-preview")
                         .header("Authorization", "Bearer " + admin)).andReturn()).get("requestedOn").asText())
-                .isEqualTo(LocalDate.now(ZoneOffset.UTC).minusDays(3).toString());
+                .isEqualTo(LocalDate.now(kiritimati).minusDays(3).toString());
 
-        assertThat(fieldErrorsOf(erase(personId, "Noor Haddad", null, ",\"requestReference\":\"Noor Haddad\"")
-                .andExpect(status().isBadRequest()).andReturn()).has("requestReference")).isTrue();
-        assertThat(fieldErrorsOf(erase(personId, "Noor Haddad", null, ",\"requestReceivedOn\":\"2999-01-01\"")
-                .andExpect(status().isBadRequest()).andReturn()).has("requestReceivedOn")).isTrue();
+        for (String named : List.of("Noor Haddad", "Noor_Haddad", "DSR-HADDAD-14", "nöor.h")) {
+            assertThat(fieldErrorsOf(erase(personId, "Noor Haddad", null, ",\"requestReference\":\"" + named + "\"")
+                    .andExpect(status().isBadRequest()).andReturn()).has("requestReference")).as(named).isTrue();
+        }
+        assertThat(fieldErrorsOf(erase(personId, "Noor Haddad", null, ",\"requestReceivedOn\":\""
+                + LocalDate.now(kiritimati).plusDays(1) + "\"").andExpect(status().isBadRequest()).andReturn())
+                .has("requestReceivedOn")).isTrue();
         assertThat(db.queryForObject("select count(*) from app_lm_person where id = ?::uuid", Long.class, personId))
                 .isEqualTo(1);
+
+        String today = LocalDate.now(kiritimati).toString();
+        JsonNode letter = body(erase(personId, "Noor Haddad", null, ",\"requestReference\":\"  DSR-9  \","
+                + "\"requestReceivedOn\":\"" + today + "\"").andExpect(status().isOk()).andReturn());
+        assertThat(letter.get("fileName").asText()).endsWith(today + ".html");
+        assertThat(db.queryForObject("select metadata::text from app_lm_audit_event"
+                + " where event_type = 'PERSON_ERASED' and target_id = ?", String.class, personId))
+                .contains("\"requestReference\": \"DSR-9\"").contains("\"requestReceivedOn\": \"" + today + "\"");
     }
 
     @Test

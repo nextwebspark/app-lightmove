@@ -8,10 +8,8 @@ import app.lightmove.api.candidate.constant.SuppressionReason;
 import app.lightmove.api.candidate.dto.ErasePersonRequest;
 import app.lightmove.api.candidate.dto.PersonErasureConfirmationResponse;
 import app.lightmove.api.candidate.dto.PersonErasurePreviewResponse;
-import app.lightmove.api.candidate.model.CandidatePrivacySettings;
 import app.lightmove.api.candidate.model.DataRequest;
 import app.lightmove.api.candidate.model.ErasedPerson;
-import app.lightmove.api.candidate.model.ErasureConfirmation;
 import app.lightmove.api.candidate.model.SuppressionKey;
 import app.lightmove.api.core.audit.constant.PersonErasureReason;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
@@ -22,7 +20,6 @@ import app.lightmove.api.core.storage.service.StorageDeletionQueue;
 import app.lightmove.api.core.text.service.ConfirmationName;
 import app.lightmove.api.core.text.service.LinkedInUrls;
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -55,12 +52,11 @@ public class PersonErasureService {
     private final List<PersonErasureContributor> contributors;
     private final PersonErasureHoldings erasureHoldings;
     private final PersonDataRequests dataRequests;
-    private final CandidatePrivacySettingsService privacySettings;
+    private final PersonErasureLetters letters;
     private final AuditService audit;
-    private final Clock clock;
 
     @Transactional(readOnly = true)
-    public PersonErasurePreviewResponse preview(UUID workspaceId, UUID personId) {
+    public PersonErasurePreviewResponse preview(UUID workspaceId, UUID userId, UUID personId) {
         ErasingRow row = requirePerson(workspaceId, personId);
         Map<ErasedHolding, Long> holdings = erasureHoldings.holdingsOf(workspaceId, personId);
         String blockedBy = erasureHoldings.blockerOf(workspaceId, personId).map(ErrorCode::name).orElse(null);
@@ -70,25 +66,23 @@ public class PersonErasureService {
                 holdings.getOrDefault(ErasedHolding.EMAILS, 0L), holdings.getOrDefault(ErasedHolding.OUTREACH_RUNS, 0L),
                 holdings.getOrDefault(ErasedHolding.MEETINGS, 0L), holdings.getOrDefault(ErasedHolding.RECORDINGS, 0L),
                 holdings.getOrDefault(ErasedHolding.TASKS, 0L), blockedBy,
-                dataRequests.lastAskedOn(workspaceId, personId, PrivacyRequestKind.DELETION));
+                dataRequests.lastAskedOn(workspaceId, userId, personId, PrivacyRequestKind.DELETION));
     }
 
     @Transactional
     public PersonErasureConfirmationResponse erase(UUID userId, UUID workspaceId, UUID personId,
                                                    ErasePersonRequest request, HttpServletRequest httpRequest) {
-        DataRequest dataRequest = dataRequests.of(request.requestReference(), request.requestReceivedOn());
         ErasingRow row = lockPerson(workspaceId, personId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
         if (!ConfirmationName.matches(row.fullName(), request.confirmName())) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "confirmName",
                     "Type the candidate's full name exactly to confirm");
         }
+        DataRequest dataRequest = dataRequests.of(workspaceId, userId, request.requestReference(),
+                request.requestReceivedOn(), row.fullName());
         boolean suppress = !Boolean.FALSE.equals(request.suppress());
         Map<ErasedHolding, Long> holdings = eraseLocked(userId, workspaceId, personId, row, suppress, null,
                 dataRequest, httpRequest);
-        CandidatePrivacySettings firm = privacySettings.settingsOf(workspaceId);
-        return PersonErasureLetter.of(new ErasureConfirmation(row.fullName(),
-                Optional.ofNullable(firm.controllerName()).orElseGet(() -> workspaceNameOf(workspaceId)),
-                firm.privacyContactEmail(), userNameOf(userId), clock.instant(), dataRequest, holdings, suppress));
+        return letters.letterFor(workspaceId, userId, row.fullName(), dataRequest, holdings, suppress);
     }
 
     /**
@@ -153,17 +147,6 @@ public class PersonErasureService {
         dataRequests.describe(event, dataRequest);
         event.record();
         return holdings;
-    }
-
-    private String workspaceNameOf(UUID workspaceId) {
-        return jdbc.queryForObject("SELECT name FROM app_lm_workspace WHERE id = :workspaceId",
-                new MapSqlParameterSource("workspaceId", workspaceId), String.class);
-    }
-
-    private String userNameOf(UUID userId) {
-        return jdbc.query("SELECT full_name FROM app_lm_user WHERE id = :userId",
-                        new MapSqlParameterSource("userId", userId), (result, index) -> result.getString("full_name"))
-                .stream().filter(Objects::nonNull).findFirst().orElse("An admin");
     }
 
     private List<SuppressionKey> suppressionKeysOf(String profileSlug, MapSqlParameterSource person) {

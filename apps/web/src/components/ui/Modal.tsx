@@ -65,8 +65,12 @@ export function Modal({
   className?: string;
 }) {
   // Through the shared stack rather than its own listener: a modal opened over a drawer or the
-  // assistant panel must take Escape from it, not fire alongside it.
-  useEscapeKey(open && dismissible, onClose);
+  // assistant panel must take Escape from it, not fire alongside it. A modal that may not be dismissed
+  // still holds its layer: released, Escape closed the drawer beneath and took a one-time key or the
+  // erasure letter with it.
+  useEscapeKey(open, () => {
+    if (dismissible) onClose();
+  });
   const { bodyRef, hiddenAbove, hiddenBelow, measure } = useScrollEdges(open);
   const panelRef = useRef<HTMLElement>(null);
   useFocusTrap(panelRef, open, { initialFocusRef });

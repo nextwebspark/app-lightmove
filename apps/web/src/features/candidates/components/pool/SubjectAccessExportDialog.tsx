@@ -50,7 +50,7 @@ export function SubjectAccessExportDialog({
       title={`Export everything held on ${fullName}`}
       confirmLabel="Download"
       pending={exporting.isPending}
-      confirmDisabled={referenceProblemOf(reference) !== undefined}
+      confirmDisabled={referenceProblemOf(reference, fullName) !== undefined}
       onConfirm={() => exporting.mutate()}
       onClose={onClose}
     >
@@ -70,6 +70,7 @@ export function SubjectAccessExportDialog({
         mention other people. Remove their details where they are not needed.
       </p>
       <DataRequestFields
+        fullName={fullName}
         reference={reference}
         receivedOn={receivedOn}
         prefilled={typedReceivedOn === null && Boolean(preview.data?.requestedOn)}

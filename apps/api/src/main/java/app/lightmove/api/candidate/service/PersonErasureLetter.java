@@ -4,8 +4,6 @@ import app.lightmove.api.candidate.constant.ErasedHolding;
 import app.lightmove.api.candidate.dto.PersonErasureConfirmationResponse;
 import app.lightmove.api.candidate.model.ErasureConfirmation;
 import app.lightmove.api.core.export.service.ZipArchiveWriter;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +32,7 @@ final class PersonErasureLetter {
     static PersonErasureConfirmationResponse of(ErasureConfirmation confirmation) {
         Letter letter = compose(confirmation);
         String fileName = "deletion-confirmation-" + ZipArchiveWriter.slugOf(confirmation.personName(), "person") + "-"
-                + dayOf(confirmation).toString() + ".html";
+                + confirmation.erasedOn() + ".html";
         return new PersonErasureConfirmationResponse(fileName, html(letter), text(letter));
     }
 
@@ -47,7 +45,7 @@ final class PersonErasureLetter {
 
     private static Letter compose(ErasureConfirmation confirmation) {
         String firm = confirmation.controllerName();
-        String erasedOn = DAY.format(dayOf(confirmation));
+        String erasedOn = DAY.format(confirmation.erasedOn());
         List<Fact> facts = new ArrayList<>(List.of(new Fact("To", confirmation.personName()), new Fact("From", firm),
                 new Fact("Date", erasedOn)));
         if (confirmation.request().receivedOn() != null) {
@@ -98,7 +96,8 @@ final class PersonErasureLetter {
         long documents = count(confirmation, ErasedHolding.DOCUMENTS);
         if (documents > 0) {
             long files = count(confirmation, ErasedHolding.FILES);
-            lines.add(counted(documents, "document", "documents") + " (" + counted(files, "file", "files") + ")");
+            lines.add(counted(documents, "document", "documents")
+                    + (files > 0 ? " (" + counted(files, "file", "files") + ")" : ""));
         }
         long emails = count(confirmation, ErasedHolding.EMAILS);
         long scheduled = count(confirmation, ErasedHolding.OUTREACH_RUNS);
@@ -153,10 +152,6 @@ final class PersonErasureLetter {
         }
         return text.append('\n').append(letter.questions()).append("\n\n").append(letter.closing()).append('\n')
                 .toString();
-    }
-
-    private static LocalDate dayOf(ErasureConfirmation confirmation) {
-        return confirmation.erasedAt().atZone(ZoneOffset.UTC).toLocalDate();
     }
 
     private static long count(ErasureConfirmation confirmation, ErasedHolding holding) {

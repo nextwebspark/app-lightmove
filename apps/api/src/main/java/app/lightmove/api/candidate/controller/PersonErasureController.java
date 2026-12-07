@@ -37,7 +37,7 @@ public class PersonErasureController {
     @RequireWorkspacePermission(WorkspaceAction.PERSON_ERASE)
     public PersonErasurePreviewResponse preview(@AuthenticationPrincipal AuthPrincipal principal,
                                                 @PathVariable UUID personId) {
-        return erasure.preview(principal.requireWorkspaceId(), personId);
+        return erasure.preview(principal.requireWorkspaceId(), principal.userId(), personId);
     }
 
     @PostMapping("/erase")

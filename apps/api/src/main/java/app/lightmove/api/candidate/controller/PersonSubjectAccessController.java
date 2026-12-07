@@ -2,7 +2,6 @@ package app.lightmove.api.candidate.controller;
 
 import app.lightmove.api.candidate.constant.PrivacyRequestKind;
 import app.lightmove.api.candidate.dto.SubjectAccessPreviewResponse;
-import app.lightmove.api.candidate.model.DataRequest;
 import app.lightmove.api.candidate.model.SubjectAccessArchive;
 import app.lightmove.api.candidate.service.PersonDataRequests;
 import app.lightmove.api.candidate.service.PersonSubjectAccessService;
@@ -12,8 +11,6 @@ import app.lightmove.api.core.security.model.AuthPrincipal;
 import app.lightmove.api.core.security.rbac.RequireWorkspacePermission;
 import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -51,7 +48,8 @@ public class PersonSubjectAccessController {
     public SubjectAccessPreviewResponse preview(@AuthenticationPrincipal AuthPrincipal principal,
                                                 @PathVariable UUID personId) {
         return new SubjectAccessPreviewResponse(
-                dataRequests.lastAskedOn(principal.requireWorkspaceId(), personId, PrivacyRequestKind.COPY));
+                dataRequests.lastAskedOn(principal.requireWorkspaceId(), principal.userId(), personId,
+                        PrivacyRequestKind.COPY));
     }
 
     @GetMapping("/subject-access-export")
@@ -59,13 +57,11 @@ public class PersonSubjectAccessController {
     public ResponseEntity<StreamingResponseBody> export(
             @AuthenticationPrincipal AuthPrincipal principal,
             @PathVariable UUID personId,
-            @RequestParam(required = false) @Size(max = DataRequest.MAX_REFERENCE)
-            @Pattern(regexp = DataRequest.REFERENCE_PATTERN, message = DataRequest.REFERENCE_RULE)
-            String requestReference,
+            @RequestParam(required = false) String requestReference,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate requestReceivedOn,
             HttpServletRequest httpRequest) {
         SubjectAccessArchive archive = subjectAccess.archiveOf(principal.userId(), principal.requireWorkspaceId(),
-                personId, dataRequests.of(requestReference, requestReceivedOn), httpRequest);
+                personId, requestReference, requestReceivedOn, httpRequest);
         String fileName = "uncava-subject-access-" + ZipArchiveWriter.slugOf(archive.personName(), "person") + "-"
                 + archive.exportedAt().atOffset(ZoneOffset.UTC).toLocalDate() + ".zip";
         return ResponseEntity.ok()

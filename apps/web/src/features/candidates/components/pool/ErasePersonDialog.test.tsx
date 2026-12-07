@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../../components/ui/Toast";
 import { ApiRequestError } from "../../../../lib/apiClient";
 import { saveBlob } from "../../../../lib/saveBlob";
+import { useEscapeKey } from "../../../../lib/useEscapeKey";
 import * as poolApi from "../../api/poolApi";
 import type { PersonErasureConfirmation, PersonErasurePreview } from "../../api/types";
 import { ErasePersonDialog } from "./ErasePersonDialog";
@@ -85,6 +86,35 @@ describe("ErasePersonDialog", () => {
     expect(onErased).toHaveBeenCalled();
   });
 
+  it("keeps the letter through Escape, so the drawer beneath can't take it away", async () => {
+    const closeDrawer = vi.fn();
+    function DrawerBeneath() {
+      useEscapeKey(true, closeDrawer);
+      return null;
+    }
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const onErased = vi.fn();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <DrawerBeneath />
+          <ErasePersonDialog personId="person-1" fullName="Noor Haddad" onClose={vi.fn()} onErased={onErased} />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+    await screen.findByText(/call recording/);
+    await userEvent.type(screen.getByLabelText("Full name"), "Noor Haddad");
+    await userEvent.click(screen.getByRole("button", { name: "Delete permanently" }));
+    await screen.findByRole("dialog", { name: "Noor Haddad was deleted permanently" });
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getByRole("dialog", { name: "Noor Haddad was deleted permanently" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+    expect(closeDrawer).not.toHaveBeenCalled();
+    expect(onErased).not.toHaveBeenCalled();
+  });
+
   it("logs the request it answers, its day prefilled from their privacy page, and refuses a reference naming them", async () => {
     vi.mocked(poolApi.getErasePreview).mockResolvedValue({ ...PREVIEW, requestedOn: "2026-12-02" });
     renderDialog();
@@ -97,6 +127,11 @@ describe("ErasePersonDialog", () => {
 
     await userEvent.type(screen.getByLabelText(/^Your reference/), "Noor Haddad");
     expect(screen.getByText("Letters, numbers and . _ / # - only")).toBeInTheDocument();
+    expect(confirm).toBeDisabled();
+
+    await userEvent.clear(screen.getByLabelText(/^Your reference/));
+    await userEvent.type(screen.getByLabelText(/^Your reference/), "DSR_haddad_14");
+    expect(screen.getByText("Use your own reference, never their name")).toBeInTheDocument();
     expect(confirm).toBeDisabled();
 
     await userEvent.clear(screen.getByLabelText(/^Your reference/));

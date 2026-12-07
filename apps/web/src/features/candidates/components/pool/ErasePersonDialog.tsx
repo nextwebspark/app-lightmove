@@ -79,7 +79,7 @@ export function ErasePersonDialog({
         preview.isPending ||
         preview.isError ||
         !confirmationNameMatches(fullName, typed) ||
-        referenceProblemOf(reference) !== undefined
+        referenceProblemOf(reference, fullName) !== undefined
       }
       onConfirm={() => erasing.mutate()}
       onClose={onClose}
@@ -110,6 +110,7 @@ export function ErasePersonDialog({
         </span>
       </label>
       <DataRequestFields
+        fullName={fullName}
         reference={reference}
         receivedOn={receivedOn}
         prefilled={typedReceivedOn === null && Boolean(preview.data?.requestedOn)}

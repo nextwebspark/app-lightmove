@@ -72,8 +72,11 @@ person permanently…**, with the person's name typed back.
   `requestedOn` is the day they last asked for deletion from their privacy page within 92 days, to prefill the dialog.
 - **Erase:** `POST /api/v1/candidates/{personId}/erase` with `{"confirmName": "...", "suppress": true,
   "requestReference": "DSR-14", "requestReceivedOn": "2026-12-01"}`. `suppress` is on unless sent `false`; the request
-  fields are optional. It answers the confirmation letter, `{fileName, html, text}` (`PersonErasureLetter`), built from
-  what the erasure read before deleting and never stored: the dialog offers it to download or copy until Done.
+  fields are optional, checked by `PersonDataRequests` (trimmed, a code's characters, never any part of their name;
+  received no later than the admin's today) before anything goes. It answers the confirmation letter,
+  `{fileName, html, text}` (`PersonErasureLetters` gathers the firm, contact and admin, `PersonErasureLetter` writes
+  it), dated in the admin's own zone, built from what the erasure read before deleting and never stored: the dialog
+  offers it to download or copy until Done, and Escape cannot close it or the drawer beneath.
 - **One transaction** locks the person row and runs each `PersonErasureContributor`. The interface is declared in
   `candidate` and implemented where the rows live:
   - `outreach` refuses while an email is mid-send (`PERSON_ERASE_SEND_IN_FLIGHT`);
