@@ -164,7 +164,11 @@ workspace's period (`app_lm_workspace_retention`, 12/24/36/60 months or never; n
 (`app_lm_person.retention_kept_at`) or founding since — on no live position and not restricted, and Settings → Data &
 retention (`CandidateRetentionService`, `WORKSPACE_MANAGE`; deleting `PERSON_ERASE`) lists them for an admin to keep for
 another period or delete through `PersonErasureService.eraseUnderRetention` — each in its own transaction, asked again
-once their row is held, never suppressed, audited `reason: retention`; the same page carries the suppression list. A plugin capture of someone already researched spends no second vendor call, and is filed under the employer their latest position recorded (`PersonEmployerResolver.knownEmployerOf`, that position's company row's LinkedIn page and all). Every change to a
+once their row is held, never suppressed, audited `reason: retention`; the same page carries the suppression list.
+The never-contacted rule (#1490, `NeverContactedErasure`) erases on its own only where the admin switched it on (V282,
+off by default); otherwise its card's Delete erases whoever it reaches, at most the number typed back, 25 to a request
+(`/workspace/retention/never-contacted`, `PERSON_ERASE` to delete or switch it on), audited `reason: never_contacted`
+under the admin's name. A plugin capture of someone already researched spends no second vendor call, and is filed under the employer their latest position recorded (`PersonEmployerResolver.knownEmployerOf`, that position's company row's LinkedIn page and all). Every change to a
 person — added, mapped, unmapped, status, profile, contacts, research, AI — is a line of
 `app_lm_person_activity` naming who did it, on which mandate, and when, written in the same transaction
 as the change (`PersonActivityRecorder`); the security audit trail is written as before, beside it.
@@ -375,9 +379,9 @@ a second person's profile). `lightmove.enrichment.contactout` sits **beside**
 so `provider: off` leaves the buttons working, and an unconfigured deployment simply does not offer them.
 **A workspace may switch lookup off** (#1480, V271 `app_lm_workspace.contact_lookup_enabled`, Settings → Data &
 retention → Contact lookup, an admin's), and a jurisdiction on `lightmove.data-protection.contact-lookup-blocked-jurisdictions`
-(the UAE's three by default, B13/B17) holds it off whatever the switch says: the provider cannot say where each private
-email or phone came from, so the UAE waits on its written storage approval and lawful-collection warranty, after which
-the list is emptied. The jurisdiction is the firm's own declaration, so an admin who changes it (audited) moves the lock
+(B13/B17) holds it off whatever the switch says: the provider cannot say where each private email or phone came from.
+The UAE's three were listed until 2026-12-07, when the product owner emptied the list ahead of the provider's written
+storage approval and lawful-collection warranty; V281 turned the switch back on for every workspace. The jurisdiction is the firm's own declaration, so an admin who changes it (audited) moves the lock
 with it, as with Track consent. `ContactLookupSettingsService` answers both, and `ContactLookupService` refuses a press
 with `CONTACT_LOOKUP_LOCKED` or `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
 nothing is asked or charged. The rule holds whether or not the people controls are on. The drawer keeps Find email and

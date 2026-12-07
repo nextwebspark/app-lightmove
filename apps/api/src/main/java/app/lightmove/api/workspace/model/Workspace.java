@@ -147,6 +147,10 @@ public class Workspace extends BaseEntity {
     @Column(name = "contact_lookup_enabled", nullable = false)
     private boolean contactLookupEnabled = true;
 
+    /** Whether the daily pass erases this workspace's never-contacted without review (V282); off unless an admin chose. */
+    @Column(name = "never_contacted_auto_erase", nullable = false)
+    private boolean neverContactedAutoErase;
+
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
@@ -264,6 +268,11 @@ public class Workspace extends BaseEntity {
     /** The one write of the contact lookup switch, so every change passes the audited path that calls it. */
     public void changeContactLookup(boolean enabled) {
         this.contactLookupEnabled = enabled;
+    }
+
+    /** The one write of the never-contacted switch, so every change passes the audited path that calls it. */
+    public void changeNeverContactedAutoErase(boolean enabled) {
+        this.neverContactedAutoErase = enabled;
     }
 
     /** The one write of the AI switches, so every change passes the audited path that calls it. */

@@ -21,14 +21,18 @@ draft is a working copy of a report, never the report, so it goes after `confide
 ⚖️) unchanged. `PersonErasureService` (#918) is how a person goes: by an admin from Candidates, or by an admin
 reviewing candidate retention (#921 part 2) — a workspace's period (Settings → Data & retention, V200
 `app_lm_workspace_retention`, `lightmove.retention.candidate-months` where it has not chosen, 24 ⚖️) lists whoever is
-untouched that long and on no live position. One rule deletes without a review (#1490, decisions B2 and E1):
-`NeverContactedErasure` (daily, `lightmove.retention.never-contacted-scan`) erases anyone grey and never contacted —
+untouched that long and on no live position. One rule may delete without a review (#1490, decisions B2 and E1), and
+only where the workspace's admin switched it on (V282 `app_lm_workspace.never_contacted_auto_erase`, off by default;
+2026-12-07, the firm's call, not ours): `NeverContactedErasure` (daily, `lightmove.retention.never-contacted-scan`)
+erases anyone grey and never contacted —
 never told, never emailed either way, never met, no call that reached them, no consent and no answer — six months
 (`lightmove.retention.never-contacted-months`) after they were added or after the last position they were on was
 archived, unless they are on a live position, restricted, do not contact or ever kept by an admin (a Keep stands for
 good against a rule that asks nobody); at most `never-contacted-per-run` (500) a pass, with no actor, no suppression
-and an audit line naming the rule. It needs `DATA_PROTECTION_ENABLED` as well as `RETENTION_ENABLED`, and Settings
-states its period (`neverContactedMonths` on the retention read) only while it runs. A person migrated from another
+and an audit line naming the rule. With the switch off nobody is deleted on it until an admin presses Delete on
+Settings → Data & retention → Never-contacted candidates, typing back how many match: the same people, at most that
+many, 25 to a request, each audited under the admin's name. It needs `DATA_PROTECTION_ENABLED` as well as
+`RETENTION_ENABLED`, and Settings draws the card (`neverContactedMonths` on the retention read) only while it runs. A person migrated from another
 platform keeps the source's creation date, so for both rules their period runs from the import
 (`app_lm_migration_record.imported_at`, docs/data-migration.md F5): the first load, which a later load of the same record
 never moves, since loading again is no contact. Contact history the migration carried counts as contact. `WorkspacePurge` (#926,
@@ -66,7 +70,7 @@ contacted (#1490), and only where both `RETENTION_ENABLED` and `DATA_PROTECTION_
 | Status | Meaning | Kept for | Built by |
 |---|---|---|---|
 | Grey | no consent: held on legitimate interests; a declined or withdrawn consent returns them here | 6 months from the last activity (asking is not activity) | #1475 |
-| Never contacted | grey, and never told or reached (B2) | 6 months from being added, then erased | #1490 |
+| Never contacted | grey, and never told or reached (B2) | 6 months from being added, then erased when an admin presses Delete, or daily where the admin switched that on (off by default) | #1490 |
 | Light green | consent for one position (#1474) | while the position is open; archiving it starts 12 months, restoring it stops them | #1475 |
 | Dark green | consent to stay on file | to its own date (12, 24 or 36 months, 24 by default) | #1475 |
 | Orange | consent requested, no answer yet. The request lapses unanswered after 30 days and the person is grey again (B8); the 3 months count from the request, so a lapsed request still holds the person until then | 3 months from the request | #1475 |
@@ -118,7 +122,7 @@ contacted (#1490), and only where both `RETENTION_ENABLED` and `DATA_PROTECTION_
 | `app_lm_mailbox_authorization` | user | a mailbox connect in flight | until the connect completes | completion, account deletion | — |
 | `app_lm_mailbox_connection` | user, address, sealed refresh token | sending from the consultant's own mailbox | while connected | disconnected, workspace purge, account deletion | — |
 | `app_lm_zoom_connection` | user, sealed refresh token | Zoom links | while connected | disconnected, workspace purge, account deletion | — |
-| `app_lm_person` | the executive: name, profile, background, package; which version of Uncava's notice to executives they were last sent, and when (V247) | the candidate record | while held; reviewed for deletion once untouched for the workspace's period (default 24 months ⚖️) and on no live position; the consent periods above set each status's own (#1475); erased without review once grey, never contacted and never kept, after 6 months (E1) | erasure, retention review, the never-contacted rule | `PersonErasureService`, `NeverContactedErasure` |
+| `app_lm_person` | the executive: name, profile, background, package; which version of Uncava's notice to executives they were last sent, and when (V247) | the candidate record | while held; reviewed for deletion once untouched for the workspace's period (default 24 months ⚖️) and on no live position; the consent periods above set each status's own (#1475); erased once grey, never contacted and never kept, after 6 months (E1): by an admin's Delete, or without review only where the admin switched that on | erasure, retention review, the never-contacted rule | `PersonErasureService`, `NeverContactedErasure` |
 | `app_lm_person_contact` | emails, phones | reaching the executive | with the person | erasure, edit | cascade |
 | `app_lm_person_photo` | photo | the drawer | with the person | erasure | cascade |
 | `app_lm_person_vendor_record` | each research vendor's answer for the executive, as sent; may name other people (people also viewed, recommenders) | the profile's further facts, without buying them again | with the person; replaced by the next answer from the same vendor | erasure | cascade |

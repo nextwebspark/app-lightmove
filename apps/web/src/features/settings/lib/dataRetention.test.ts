@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { erasedToast, lastActivityPhrase, linkedinProfileProblem, namesSentence, retentionNote } from "./dataRetention";
+import {
+  erasedToast,
+  lastActivityPhrase,
+  linkedinProfileProblem,
+  namesSentence,
+  neverContactedErasedToast,
+  retentionNote,
+  typedCountMatches,
+} from "./dataRetention";
 
 describe("dataRetention", () => {
   it("names one, two or many people as a sentence", () => {
@@ -27,5 +35,20 @@ describe("dataRetention", () => {
     expect(linkedinProfileProblem("https://www.linkedin.com/in/rami-saleh/")).toBeNull();
     expect(linkedinProfileProblem("linkedin.com/in/rami-saleh")).toBeNull();
     expect(linkedinProfileProblem("linkedin.com/company/acme")).not.toBeNull();
+  });
+
+  it("accepts only the exact number typed back before a bulk delete", () => {
+    expect(typedCountMatches(37, "37")).toBe(true);
+    expect(typedCountMatches(1200, " 1,200 ")).toBe(true);
+    expect(typedCountMatches(37, "36")).toBe(false);
+    expect(typedCountMatches(37, "")).toBe(false);
+    expect(typedCountMatches(37, "37 people")).toBe(false);
+  });
+
+  it("says who a never-contacted delete left behind, and why", () => {
+    expect(neverContactedErasedToast({ erased: 2, sendInFlight: 0, remaining: 0 })).toBe("2 candidates deleted permanently");
+    expect(neverContactedErasedToast({ erased: 1, sendInFlight: 1, remaining: 4 })).toBe(
+      "1 candidate deleted permanently · 1 person still being emailed, kept, 4 people still match",
+    );
   });
 });

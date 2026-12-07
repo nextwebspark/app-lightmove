@@ -14,11 +14,11 @@ public record DataProtectionSettings(
          */
         @DefaultValue({"uae", "uae_difc", "uae_adgm"}) List<String> consentModeJurisdictions,
         /**
-         * The jurisdiction tokens whose workspaces may not look up a private email or phone (#1480, B13/B17): the UAE's
-         * three until the provider gives written storage approval and a lawful-collection warranty. Enforced whether or
-         * not the people controls are on.
+         * The jurisdiction tokens whose workspaces may not look up a private email or phone (#1480, B13/B17): none by
+         * default since 2026-12-07; a deployment names any it holds off. Enforced whether or not the people controls are
+         * on.
          */
-        @DefaultValue({"uae", "uae_difc", "uae_adgm"}) List<String> contactLookupBlockedJurisdictions) {
+        List<String> contactLookupBlockedJurisdictions) {
 
     public static final String SWITCH = "lightmove.data-protection.enabled";
 }

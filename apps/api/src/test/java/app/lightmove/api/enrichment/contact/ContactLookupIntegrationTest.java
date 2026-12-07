@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -38,6 +39,7 @@ import tools.jackson.databind.JsonNode;
  * spend its credits.
  */
 @IntegrationTest
+@TestPropertySource(properties = "lightmove.data-protection.contact-lookup-blocked-jurisdictions=uae_difc")
 class ContactLookupIntegrationTest extends FlowTestSupport {
 
     private static final FoundEmails EMAILS = new FoundEmails("contactout", List.of(
