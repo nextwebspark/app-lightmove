@@ -5,8 +5,10 @@ import type {
   BulkPrivacyNoticeResult,
   CandidateTag,
   CandidateTagColour,
+  DataRequestDetails,
   LawfulBasis,
   MapToPositionResult,
+  PersonErasureConfirmation,
   PersonErasurePreview,
   PersonNote,
   PersonRecord,
@@ -16,6 +18,7 @@ import type {
   RecordConsentChoicePayload,
   TimelineGroup,
   RevisePersonNotePayload,
+  SubjectAccessPreview,
   WritePersonNotePayload,
 } from "./types";
 
@@ -146,17 +149,33 @@ export function getErasePreview(personId: string, signal?: AbortSignal): Promise
   return request<PersonErasurePreview>(`/candidates/${personId}/erase-preview`, { signal });
 }
 
-/** Deletes the person for good; `suppress` keeps every door from filing them again. */
-export function erasePerson(personId: string, confirmName: string, suppress: boolean): Promise<void> {
-  return request<void>(`/candidates/${personId}/erase`, {
+/** Deletes the person for good; `suppress` keeps every door from filing them again. Answers the letter confirming it. */
+export function erasePerson(
+  personId: string,
+  confirmName: string,
+  suppress: boolean,
+  dataRequest: DataRequestDetails,
+): Promise<PersonErasureConfirmation> {
+  return request<PersonErasureConfirmation>(`/candidates/${personId}/erase`, {
     method: "POST",
-    body: { confirmName, suppress },
+    body: { confirmName, suppress, ...dataRequest },
   });
 }
 
+export const SUBJECT_ACCESS_PREVIEW_KEY = (personId: string) =>
+  [...POOL_KEY, "subject-access-preview", personId] as const;
+
+export function getSubjectAccessPreview(personId: string, signal?: AbortSignal): Promise<SubjectAccessPreview> {
+  return request<SubjectAccessPreview>(`/candidates/${personId}/subject-access-preview`, { signal });
+}
+
 /** Everything held on the person as one zip, to answer their subject access request (an admin's; audited). */
-export function exportSubjectAccess(personId: string): Promise<Blob> {
-  return requestBlob(`/candidates/${personId}/subject-access-export`);
+export function exportSubjectAccess(personId: string, dataRequest: DataRequestDetails): Promise<Blob> {
+  const query = new URLSearchParams();
+  if (dataRequest.requestReference) query.set("requestReference", dataRequest.requestReference);
+  if (dataRequest.requestReceivedOn) query.set("requestReceivedOn", dataRequest.requestReceivedOn);
+  const queryText = query.toString();
+  return requestBlob(`/candidates/${personId}/subject-access-export${queryText ? `?${queryText}` : ""}`);
 }
 
 export function setDoNotContact(

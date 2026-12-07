@@ -89,6 +89,8 @@ changes. Copy no mockup draws — toasts, errors, banners, empty states — foll
 | **Consent register** | the CSV of every consent answer — who recorded it, how and when, and what kind of proof holds it, never the note's words — from Settings or a position's menu; never a contact detail | consent log, GDPR export |
 | **Change your answer** / **Withdraw** | a candidate changing a yes on the page a confirmation email links to: narrowing it to this role only, or No, which records their objection; as easy as giving it, and asked once more. A withdrawal told to the team is recorded as Declined | revoke, opt out |
 | **Export personal data** | an admin's one zip of everything held on a person, to answer their request for a copy of it (subject access), from the Candidates drawer's ⋯ | DSAR, SAR, subject access request export |
+| **Their request** / **Your reference** / **Received on** | the request an export or a deletion answers, as the admin logs it in the dialog: the firm's own reference (never the person's name) and the day it arrived; both go on the audit line | ticket, case number, DSAR ID |
+| **Confirmation letter** | the letter, in the firm's name, telling a person their data was deleted, offered once after Delete person permanently: Download letter or Copy as text, kept nowhere | certificate, receipt, deletion proof |
 | **Two-factor authentication** | a code from an authenticator app asked for after the password, turned on in Settings → Security | MFA, 2FA, TOTP, OTP |
 | **Authenticator app** | the phone app that shows the six-digit code | token, device |
 | **Setup key** | the secret typed into an authenticator app instead of scanning the QR code | seed, secret |

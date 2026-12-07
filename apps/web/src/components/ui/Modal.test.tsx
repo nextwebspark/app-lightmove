@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { useEscapeKey } from "../../lib/useEscapeKey";
 import { Modal } from "./Modal";
 
 /** Both dismissal paths must work — a modal that traps the user eats whatever they typed elsewhere. */
@@ -38,6 +39,27 @@ describe("Modal", () => {
     await user.click(screen.getByRole("dialog").parentElement!);
 
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("keeps Escape from the layer beneath while it may not be dismissed", async () => {
+    const user = userEvent.setup();
+    const closeBeneath = vi.fn();
+    function Beneath() {
+      useEscapeKey(true, closeBeneath);
+      return null;
+    }
+    render(
+      <>
+        <Beneath />
+        <Modal open onClose={vi.fn()} dismissible={false} title="Copy your key">
+          <button>inside</button>
+        </Modal>
+      </>,
+    );
+
+    await user.keyboard("{Escape}");
+
+    expect(closeBeneath).not.toHaveBeenCalled();
   });
 });
 

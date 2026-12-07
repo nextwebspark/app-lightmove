@@ -180,7 +180,7 @@ class ImportEnrichmentIntegrationTest extends FlowTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"confirmName":"Layla Haddad","suppress":false}"""))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
 
         assertThat(rowsFor("layla-haddad-erased")).isZero();
     }

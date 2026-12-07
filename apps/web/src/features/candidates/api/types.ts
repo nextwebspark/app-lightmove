@@ -1032,6 +1032,28 @@ export interface PersonErasurePreview {
   tasks: number;
   /** The error code the erasure would answer right now (`PERSON_ERASE_SEND_IN_FLIGHT`), or null. */
   blockedBy: string | null;
+  /** ISO day they last asked for deletion from their privacy page, if lately; prefills Received on. */
+  requestedOn: string | null;
+}
+
+/** The request an export or an erasure answers, as the admin logs it; both optional, both on the audit line. */
+export interface DataRequestDetails {
+  requestReference: string | null;
+  /** ISO yyyy-MM-dd. */
+  requestReceivedOn: string | null;
+}
+
+/** The letter confirming an erasure to the person (`POST /candidates/{id}/erase`): never stored, so this is its only copy. */
+export interface PersonErasureConfirmation {
+  fileName: string;
+  html: string;
+  text: string;
+}
+
+/** For the export dialog (`GET /candidates/{id}/subject-access-preview`). */
+export interface SubjectAccessPreview {
+  /** ISO day they last asked for a copy from their privacy page, if lately; prefills Received on. */
+  requestedOn: string | null;
 }
 
 /** What the Add form's LinkedIn lookup answered. Only `found` carries a profile, only `held` an executive. */

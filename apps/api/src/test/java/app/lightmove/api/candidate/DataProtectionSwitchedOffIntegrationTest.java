@@ -53,6 +53,7 @@ class DataProtectionSwitchedOffIntegrationTest extends FlowTestSupport {
                 post("/api/v1/candidates/" + someone + "/erase").content("""
                         {"confirmName":"Noor Haddad"}"""),
                 get("/api/v1/candidates/" + someone + "/subject-access-export"),
+                get("/api/v1/candidates/" + someone + "/subject-access-preview"),
                 put("/api/v1/candidates/" + someone + "/processing-restriction").content("""
                         {"restricted":true,"reason":"Contesting their record"}"""),
                 get("/api/v1/workspace/retention"),

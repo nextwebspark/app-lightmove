@@ -74,9 +74,11 @@ The request goes to the firm, because the firm is the controller. If it reaches 
 1. **Find the person.** Go to **Candidates** and search by name, employer or email.
 2. **Open the erasure.** As an Admin, open the person → ⋯ → **Delete person permanently…**. The dialog counts what
    will go: positions, notes, documents and files, emails, outreach runs, meetings, recordings and tasks.
-3. **Confirm.** Type the person's full name. Leave **Add to the suppression list** ticked unless the firm has a reason
-   to meet them again. With it ticked, no route can add them back later. Untick it, and they could come back through
-   the plugin or a vendor search.
+3. **Confirm.** Under **Their request**, give your own reference for it (for example `DSR-2026-014`, never their name)
+   and the day it arrived; where they asked from their privacy page, the day is already filled in. Both are optional.
+   Type the person's full name. Leave **Add to the suppression list** ticked unless the firm has a reason to meet them
+   again. With it ticked, no route can add them back later. Untick it, and they could come back through the plugin or a
+   vendor search.
 4. **Uncava deletes, in one step:**
    - the person and their profile, contacts, photo, tags, notes, documents, timeline, scorecards, interview plans,
      tasks, meetings, recordings and transcripts, emails and outreach runs, on every position in the workspace;
@@ -86,8 +88,15 @@ The request goes to the firm, because the firm is the controller. If it reaches 
    - their files are removed from storage within minutes, retried until the storage service agrees;
    - their Notetaker bots are called back and their recordings deleted at Recall, retried until Recall agrees (for up
      to Recall's own 7-day retention).
-6. **The record of it.** The audit log records that the person was erased, by whom and how much went, never their
-   name.
+6. **Send the confirmation.** Once deleted, the dialog offers the letter confirming it to them: **Download letter**
+   (a page to print or attach) or **Copy as text** (to paste into your reply). It says, in the firm's name, what was
+   deleted, what is kept and why (the suppression code, the audit record, backups ageing out), what Uncava cannot
+   reach, and who to write to with questions (the privacy contact in Settings → Candidate privacy). Nothing keeps the
+   letter: save or copy it before **Done**.
+7. **The record of it.** The audit log records that the person was erased, by whom and how much went, never their
+   name, with your reference and the day the request arrived. Settings → Security → Audit log → **Data requests**
+   shows it beside the person's own asks from their privacy page, their objections, restrictions and exports; its CSV
+   carries the same lines, so it is your record of requests answered.
 
 **It is not done while an email to the person is being sent.** The dialog says so; try again a minute later.
 
@@ -140,6 +149,9 @@ custom columns, scorecard and tasks, the team's notes (deleted ones too, until t
 both ways, meetings, call recordings' transcripts and suggested changes, and the timeline. It also gives the fixed
 answers the request is owed: why the data is held, who reads it, how long it is kept, the person's rights, and how
 each AI feature that touched their record works.
+
+Give your reference for the request and the day it arrived under **Their request**, as for an erasure; both go on the
+audit line.
 
 **Check it before sending.** Colleagues stay named where they wrote or did something. Notes, emails and call
 transcripts go as written and may mention other people: remove their details where the request does not need them.

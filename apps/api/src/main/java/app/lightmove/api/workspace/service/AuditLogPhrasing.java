@@ -10,6 +10,9 @@ import app.lightmove.api.core.audit.constant.WorkspaceEventType;
 import app.lightmove.api.workspace.constant.InvitationWithdrawal;
 import app.lightmove.api.workspace.constant.MemberRemovalReason;
 import app.lightmove.api.workspace.model.AuditLine;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
@@ -25,6 +28,7 @@ import org.springframework.stereotype.Component;
 public class AuditLogPhrasing {
 
     static final String UNKNOWN_ACTIVITY = "Other activity";
+    private static final DateTimeFormatter REQUEST_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
     private static final Set<String> KNOWN_CODES = Stream.of(
                     AuthEventType.values(), WorkspaceEventType.values(), ProjectEventType.values(),
@@ -133,7 +137,8 @@ public class AuditLogPhrasing {
                 + stageSuffix(line.text("stage")));
         on(ProjectEventType.CANDIDATES_EXPORTED, line -> "Exported " + count(line.text("people"), "candidate",
                 "candidates") + (line.is("selected", "true") ? " (a selection)" : ""));
-        on(ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED, line -> "Started an export of everything held on a candidate");
+        on(ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED, line -> "Started an export of everything held on a candidate"
+                + dataRequestOf(line));
         on(ProjectEventType.PERSON_DOCUMENT_DOWNLOADED, line -> line.is("preview", "true")
                 ? "Previewed a candidate's document"
                 : "Downloaded a candidate's document" + (line.is("format", "pdf") ? " as a PDF" : ""));
@@ -197,7 +202,7 @@ public class AuditLogPhrasing {
         on(ProjectEventType.PERSON_ERASED, line -> switch (PersonErasureReason.fromValueOrNull(line.text("reason"))) {
             case RETENTION -> "Permanently deleted a candidate past the retention period";
             case NEVER_CONTACTED -> "Automatically deleted a candidate never contacted within the retention period";
-            case null -> "Permanently deleted a candidate";
+            case null -> "Permanently deleted a candidate" + dataRequestOf(line);
         });
         on(ProjectEventType.PERSON_RETENTION_KEPT, line -> "Kept a candidate due for deletion");
         on(ProjectEventType.PERSON_LAWFUL_BASIS_CHANGED, line -> "Recorded a candidate's lawful basis");
@@ -391,6 +396,26 @@ public class AuditLogPhrasing {
     private static String billedStaff(AuditLine line) {
         return "Billed staff changed from " + orQuestion(line.text("previousSeats")) + " to "
                 + orQuestion(line.text("seats"));
+    }
+
+    /** The request an export or an erasure answered, as the admin logged it: " (request DSR-14, received 2 Dec 2026)". */
+    private static String dataRequestOf(AuditLine line) {
+        String reference = line.text("requestReference");
+        String receivedOn = line.text("requestReceivedOn");
+        if (reference == null && receivedOn == null) {
+            return "";
+        }
+        String received = receivedOn == null ? "" : "received " + dayOf(receivedOn);
+        return reference == null ? " (request " + received + ")"
+                : " (request " + reference + (received.isEmpty() ? "" : ", " + received) + ")";
+    }
+
+    private static String dayOf(String isoDate) {
+        try {
+            return REQUEST_DAY.format(LocalDate.parse(isoDate));
+        } catch (DateTimeParseException unreadable) {
+            return isoDate;
+        }
     }
 
     private static String stageSuffix(String stage) {

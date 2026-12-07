@@ -14,6 +14,7 @@ const CATEGORIES: readonly { value: AuditLogGroup; label: string }[] = [
   { value: "signIn", label: "Sign-in" },
   { value: "membersAndAccess", label: "Members & access" },
   { value: "exportsAndDownloads", label: "Exports & downloads" },
+  { value: "dataRequests", label: "Data requests" },
   { value: "settings", label: "Settings" },
   { value: "apiKeysAndAiApps", label: "API keys & AI apps" },
   { value: "outreach", label: "Outreach" },

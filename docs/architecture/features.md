@@ -132,7 +132,11 @@ mid-send, queues their Recall bots in `app_lm_recall_bot_erasure` (global, bot i
 call back and strip of media until Recall answers, forgets the vendor cache's copy of the profile and scrubs the name from the bell
 and Find executives' runs; their files are queued in `app_lm_storage_deletion` (global, keys only) for
 `StorageDeletionSweeper`, and their profile and addresses suppressed unless the admin unticks it. Audited by id and
-counts, never the name. **An admin exports everything held on a person (#919, `PERSON_SUBJECT_ACCESS`, V209, GDPR
+counts, never the name. It answers with the letter confirming the erasure to the person (`PersonErasureLetter`, a page
+and plain text, never stored), and both the erasure and the export take the request they answer — the firm's own
+reference and the day it arrived (`PersonDataRequests`, prefilled from a privacy-page request) — onto their audit line,
+so the audit log's **Data requests** category (`AuditLogGroup.DATA_REQUESTS`: privacy-page asks, objections,
+restrictions, exports and erasures, each type in one category only) is the firm's record of requests. **An admin exports everything held on a person (#919, `PERSON_SUBJECT_ACCESS`, V209, GDPR
 Art. 15 and 20)** from the same ⋯ (`GET /candidates/{personId}/subject-access-export`, `PersonSubjectAccessService`): one
 zip of `person.json`, `person.html` (escaped, no script) and the latest file of each document, every row read whole
 (`core/export`'s `RowSnapshotReader`, only machinery withheld) through each `SubjectAccessContributor` — declared in

@@ -3,9 +3,12 @@ package app.lightmove.api.candidate.service;
 import static app.lightmove.api.candidate.service.PersonErasureQueries.scopeOf;
 
 import app.lightmove.api.candidate.constant.ErasedHolding;
+import app.lightmove.api.candidate.constant.PrivacyRequestKind;
 import app.lightmove.api.candidate.constant.SuppressionReason;
 import app.lightmove.api.candidate.dto.ErasePersonRequest;
+import app.lightmove.api.candidate.dto.PersonErasureConfirmationResponse;
 import app.lightmove.api.candidate.dto.PersonErasurePreviewResponse;
+import app.lightmove.api.candidate.model.DataRequest;
 import app.lightmove.api.candidate.model.ErasedPerson;
 import app.lightmove.api.candidate.model.SuppressionKey;
 import app.lightmove.api.core.audit.constant.PersonErasureReason;
@@ -34,7 +37,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Erasing a person (#918) in one transaction: the cascades from {@code app_lm_person}, each
  * {@link PersonErasureContributor}, their files queued and, unless unticked, their keys suppressed. The audit trail
- * and the credit ledger keep the id, never the name; backups age out rather than being rewritten.
+ * and the credit ledger keep the id, never the name; backups age out rather than being rewritten. An admin's erasure
+ * answers with the letter confirming it to the person, which nothing stores.
  */
 @Service
 @RequiredArgsConstructor
@@ -47,10 +51,12 @@ public class PersonErasureService {
     private final StorageDeletionQueue storageDeletions;
     private final List<PersonErasureContributor> contributors;
     private final PersonErasureHoldings erasureHoldings;
+    private final PersonDataRequests dataRequests;
+    private final PersonErasureLetters letters;
     private final AuditService audit;
 
     @Transactional(readOnly = true)
-    public PersonErasurePreviewResponse preview(UUID workspaceId, UUID personId) {
+    public PersonErasurePreviewResponse preview(UUID workspaceId, UUID userId, UUID personId) {
         ErasingRow row = requirePerson(workspaceId, personId);
         Map<ErasedHolding, Long> holdings = erasureHoldings.holdingsOf(workspaceId, personId);
         String blockedBy = erasureHoldings.blockerOf(workspaceId, personId).map(ErrorCode::name).orElse(null);
@@ -59,19 +65,24 @@ public class PersonErasureService {
                 holdings.getOrDefault(ErasedHolding.DOCUMENTS, 0L), holdings.getOrDefault(ErasedHolding.FILES, 0L),
                 holdings.getOrDefault(ErasedHolding.EMAILS, 0L), holdings.getOrDefault(ErasedHolding.OUTREACH_RUNS, 0L),
                 holdings.getOrDefault(ErasedHolding.MEETINGS, 0L), holdings.getOrDefault(ErasedHolding.RECORDINGS, 0L),
-                holdings.getOrDefault(ErasedHolding.TASKS, 0L), blockedBy);
+                holdings.getOrDefault(ErasedHolding.TASKS, 0L), blockedBy,
+                dataRequests.lastAskedOn(workspaceId, userId, personId, PrivacyRequestKind.DELETION));
     }
 
     @Transactional
-    public void erase(UUID userId, UUID workspaceId, UUID personId, ErasePersonRequest request,
-                      HttpServletRequest httpRequest) {
+    public PersonErasureConfirmationResponse erase(UUID userId, UUID workspaceId, UUID personId,
+                                                   ErasePersonRequest request, HttpServletRequest httpRequest) {
         ErasingRow row = lockPerson(workspaceId, personId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
         if (!ConfirmationName.matches(row.fullName(), request.confirmName())) {
             throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "confirmName",
                     "Type the candidate's full name exactly to confirm");
         }
-        eraseLocked(userId, workspaceId, personId, row, !Boolean.FALSE.equals(request.suppress()), null,
-                httpRequest);
+        DataRequest dataRequest = dataRequests.of(workspaceId, userId, request.requestReference(),
+                request.requestReceivedOn(), row.fullName());
+        boolean suppress = !Boolean.FALSE.equals(request.suppress());
+        Map<ErasedHolding, Long> holdings = eraseLocked(userId, workspaceId, personId, row, suppress, null,
+                dataRequest, httpRequest);
+        return letters.letterFor(workspaceId, userId, row.fullName(), dataRequest, holdings, suppress);
     }
 
     /**
@@ -99,12 +110,13 @@ public class PersonErasureService {
         if (row.isEmpty() || !stillDue.test(personId)) {
             return false;
         }
-        eraseLocked(userId, workspaceId, personId, row.get(), false, reason.value(), httpRequest);
+        eraseLocked(userId, workspaceId, personId, row.get(), false, reason.value(), DataRequest.NONE, httpRequest);
         return true;
     }
 
-    private void eraseLocked(UUID userId, UUID workspaceId, UUID personId, ErasingRow row, boolean suppress,
-                             String reason, HttpServletRequest httpRequest) {
+    private Map<ErasedHolding, Long> eraseLocked(UUID userId, UUID workspaceId, UUID personId, ErasingRow row,
+                                                 boolean suppress, String reason, DataRequest dataRequest,
+                                                 HttpServletRequest httpRequest) {
         Map<ErasedHolding, Long> holdings = erasureHoldings.holdingsOf(workspaceId, personId);
         MapSqlParameterSource person = scopeOf(workspaceId, personId);
         List<Map<String, Object>> mappings = jdbc.queryForList("""
@@ -132,7 +144,9 @@ public class PersonErasureService {
                 .detail("suppressed", suppress)
                 .detail("suppressionEntries", suppressed);
         holdings.forEach((holding, count) -> event.detail(holding.name().toLowerCase(Locale.ROOT), count));
+        dataRequests.describe(event, dataRequest);
         event.record();
+        return holdings;
     }
 
     private List<SuppressionKey> suppressionKeysOf(String profileSlug, MapSqlParameterSource person) {

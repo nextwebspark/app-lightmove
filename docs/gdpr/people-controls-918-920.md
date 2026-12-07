@@ -68,9 +68,15 @@ person permanently…**, with the person's name typed back.
 
 - **Permission:** `PERSON_ERASE` (V196), seeded to ADMIN alone.
 - **Preview:** `GET /api/v1/candidates/{personId}/erase-preview` counts what will go: positions, notes, documents,
-  files, emails, outreach runs, meetings, recordings and tasks. `blockedBy` names a refusal that would apply right now.
-- **Erase:** `POST /api/v1/candidates/{personId}/erase` with `{"confirmName": "...", "suppress": true}`. `suppress` is on
-  unless sent `false`. It answers 204.
+  files, emails, outreach runs, meetings, recordings and tasks. `blockedBy` names a refusal that would apply right now;
+  `requestedOn` is the day they last asked for deletion from their privacy page within 92 days, to prefill the dialog.
+- **Erase:** `POST /api/v1/candidates/{personId}/erase` with `{"confirmName": "...", "suppress": true,
+  "requestReference": "DSR-14", "requestReceivedOn": "2026-12-01"}`. `suppress` is on unless sent `false`; the request
+  fields are optional, checked by `PersonDataRequests` (trimmed, a code's characters, never any part of their name;
+  received no later than the admin's today) before anything goes. It answers the confirmation letter,
+  `{fileName, html, text}` (`PersonErasureLetters` gathers the firm, contact and admin, `PersonErasureLetter` writes
+  it), dated in the admin's own zone, built from what the erasure read before deleting and never stored: the dialog
+  offers it to download or copy until Done, and Escape cannot close it or the drawer beneath.
 - **One transaction** locks the person row and runs each `PersonErasureContributor`. The interface is declared in
   `candidate` and implemented where the rows live:
   - `outreach` refuses while an email is mid-send (`PERSON_ERASE_SEND_IN_FLIGHT`);
@@ -85,7 +91,11 @@ person permanently…**, with the person's name typed back.
   and a bot is given up only past Recall's own 7-day retention.
 - **Suppression:** the person's profile and every email they held go on the list as `erased`, unless the admin unticks
   it.
-- **Audit:** `PERSON_ERASED` is recorded by person id and counts, never the name.
+- **Audit:** `PERSON_ERASED` is recorded by person id and counts, never the name, with the request's reference and
+  received day where given (`PersonDataRequests`). The audit log phrases them ("Permanently deleted a candidate
+  (request DSR-14, received 1 Dec 2026)") under the **Data requests** category, beside the person's privacy-page asks,
+  objections, restrictions and subject access exports, so it doubles as the firm's record of requests. A reference is held to
+  letters, digits and `. _ / # -` so it cannot carry a name.
 
 ---
 

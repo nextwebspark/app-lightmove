@@ -96,6 +96,18 @@ class AuditLogPhrasingTest {
     }
 
     @Test
+    @DisplayName("an export or an erasure names the request it answered, so the log doubles as the request record")
+    void dataRequestsAreNamed() {
+        assertThat(phrase("PERSON_ERASED", Map.of("requestReference", "DSR-14", "requestReceivedOn", "2026-12-01"),
+                null, WorkspaceMode.COMPANY)).isEqualTo("Permanently deleted a candidate (request DSR-14, received 1 Dec 2026)");
+        assertThat(phrase("PERSON_SUBJECT_ACCESS_EXPORTED", Map.of("requestReceivedOn", "2026-12-01"), null,
+                WorkspaceMode.COMPANY))
+                .isEqualTo("Started an export of everything held on a candidate (request received 1 Dec 2026)");
+        assertThat(phrase("PERSON_SUBJECT_ACCESS_EXPORTED", Map.of("requestReference", "SAR/7"), null,
+                WorkspaceMode.COMPANY)).isEqualTo("Started an export of everything held on a candidate (request SAR/7)");
+    }
+
+    @Test
     @DisplayName("a document downloaded as a PDF says so; one previewed or downloaded as it is does not")
     void documentDownloadsNameTheirFormat() {
         assertThat(phrase("PERSON_DOCUMENT_DOWNLOADED", Map.of("preview", "false", "format", "pdf"), null,
