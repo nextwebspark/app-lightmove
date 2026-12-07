@@ -517,7 +517,7 @@ export function CandidateProfile({
       {canWrite && withConsent && (
         <PositionConsentButton projectId={projectId} personId={candidate.personId} />
       )}
-      {canWrite && isOutOfProcess(candidate.status, catalog) ? (
+      {canWrite && isOutOfProcess(candidate.status, catalog) && (
         <ExitReasonPill
           projectId={projectId}
           candidateId={candidate.id}
@@ -526,8 +526,6 @@ export function CandidateProfile({
           given={exitReasons.data?.find((given) => given.candidateId === candidate.id) ?? null}
           className="min-w-0"
         />
-      ) : (
-        <StageLine candidate={candidate} />
       )}
     </>
   );
@@ -1452,18 +1450,4 @@ function scrollToOutreachSection(section: OutreachPart): () => void {
   };
   timer = window.setTimeout(find, 0);
   return () => window.clearTimeout(timer);
-}
-
-/** In process: the stage they are at, and how long since their status last changed. */
-function StageLine({ candidate }: { candidate: Candidate }) {
-  if (!candidate.pipelineStage) return null;
-  const days = candidate.statusChangedAt
-    ? Math.max(0, Math.floor((Date.now() - new Date(candidate.statusChangedAt).getTime()) / 86_400_000))
-    : null;
-  return (
-    <span className="min-w-0 truncate font-mono text-meta text-u-text3">
-      {candidate.pipelineStage.label}
-      {days !== null && ` · ${days === 1 ? "1 day" : `${days} days`} at this status`}
-    </span>
-  );
 }

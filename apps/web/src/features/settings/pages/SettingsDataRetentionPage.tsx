@@ -11,6 +11,7 @@ import { AiOnPeopleCard } from "../components/AiOnPeopleCard";
 import { CandidatePrivacyCard } from "../components/CandidatePrivacyCard";
 import { CandidateRetentionCard } from "../components/CandidateRetentionCard";
 import { ContactLookupCard } from "../components/ContactLookupCard";
+import { NeverContactedCard } from "../components/NeverContactedCard";
 import { SubprocessorChangesCard } from "../components/SubprocessorChangesCard";
 import { WorkspaceExportCard } from "../components/WorkspaceExportCard";
 
@@ -76,7 +77,10 @@ function DataRetentionSettings() {
       ) : retention.isPending ? (
         <CardsSkeleton />
       ) : (
-        <CandidateRetentionCard key={String(retention.data.months)} saved={retention.data} />
+        <>
+          <CandidateRetentionCard key={String(retention.data.months)} saved={retention.data} />
+          <NeverContactedCard saved={retention.data} />
+        </>
       )}
       <SubprocessorChangesCard />
       <WorkspaceExportCard workspaceName={user?.workspace?.name ?? "this workspace"} />

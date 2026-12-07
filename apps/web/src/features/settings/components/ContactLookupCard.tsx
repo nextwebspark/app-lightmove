@@ -10,8 +10,8 @@ const LABEL = "Find email and phone";
 
 /**
  * Settings → Data & retention's Contact lookup (#1480): the admin's switch for the paid private email and phone
- * lookup. Drawn only where the deployment offers lookup at all. A jurisdiction the deployment holds off (the UAE's three
- * by default) reads off and cannot be turned on.
+ * lookup. Drawn only where the deployment offers lookup at all. A jurisdiction the deployment holds off (none by
+ * default) reads off and cannot be turned on.
  */
 export function ContactLookupCard() {
   const queryClient = useQueryClient();

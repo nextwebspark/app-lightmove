@@ -7,6 +7,7 @@ import type {
   PersonConsent,
   PersonNote,
   PersonPrivacy,
+  PersonRecord,
   PersonTimelineEntry,
   PoolConsentFilter,
 } from "../api/types";
@@ -433,4 +434,20 @@ export function consentHistoryLineOf(entry: PersonTimelineEntry): { mark: Consen
     default:
       return null;
   }
+}
+
+/** The firm's privacy details an email in its name needs, as the server's `readyForNotices` reads them. */
+export const COPY_NEEDS_FIRM_DETAILS =
+  "Add your firm's legal name, privacy contact and notice link in Settings → Data & retention to email a copy";
+
+/**
+ * Why the consent popup's "Email a copy" cannot go, or null when it can: the server skips the copy in each case, so the
+ * box is drawn off with the reason rather than promising an email that never leaves.
+ */
+export function emailCopyBlockOf(record: PersonRecord, firmReadyForNotices: boolean): string | null {
+  if (!firmReadyForNotices) return COPY_NEEDS_FIRM_DETAILS;
+  if (record.contacts.emails.length === 0) return "No email on file";
+  if (record.doNotContact) return "Do not contact is set";
+  if (record.processingRestriction) return "Processing restricted";
+  return null;
 }
