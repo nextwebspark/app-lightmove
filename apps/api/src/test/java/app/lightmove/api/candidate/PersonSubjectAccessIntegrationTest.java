@@ -15,6 +15,8 @@ import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -154,6 +156,46 @@ class PersonSubjectAccessIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("the request an export answers rides on its audit line, its day prefilled from their privacy page")
+    void theRequestAnsweredIsLogged() throws Exception {
+        firm("Logging Firm");
+        String cfo = mandate("Chief Data Officer");
+        String personId = body(add(cfo, NOOR).andExpect(status().isCreated()).andReturn()).get("personId").asText();
+        assertThat(preview(personId).get("requestedOn").isNull()).isTrue();
+
+        db.update("""
+                insert into app_lm_person_activity (workspace_id, person_id, kind, details, occurred_at)
+                values (?::uuid, ?::uuid, 'PRIVACY_REQUEST_RECEIVED', '{"kind":"deletion"}', now()),
+                       (?::uuid, ?::uuid, 'PRIVACY_REQUEST_RECEIVED', '{"kind":"copy"}', now() - interval '200 days'),
+                       (?::uuid, ?::uuid, 'PRIVACY_REQUEST_RECEIVED', '{"kind":"copy"}', now() - interval '6 days')""",
+                workspaceId, personId, workspaceId, personId, workspaceId, personId);
+        assertThat(preview(personId).get("requestedOn").asText())
+                .as("the latest copy request still open, never a deletion one")
+                .isEqualTo(LocalDate.now(ZoneOffset.UTC).minusDays(6).toString());
+
+        assertThat(codeOf(mvc.perform(get("/api/v1/candidates/" + personId + "/subject-access-export")
+                        .param("requestReference", "Noor Haddad")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest()).andReturn())).isEqualTo("VALIDATION_FAILED");
+        assertThat(codeOf(mvc.perform(get("/api/v1/candidates/" + personId + "/subject-access-export")
+                        .param("requestReceivedOn", "2999-01-01")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest()).andReturn())).isEqualTo("VALIDATION_FAILED");
+
+        MvcResult streaming = mvc.perform(get("/api/v1/candidates/" + personId + "/subject-access-export")
+                        .param("requestReference", "SAR-2026/07")
+                        .param("requestReceivedOn", "2026-12-01")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(request().asyncStarted()).andReturn();
+        mvc.perform(asyncDispatch(streaming)).andExpect(status().isOk());
+
+        assertThat(db.queryForList("select metadata::text from app_lm_audit_event"
+                + " where event_type = 'PERSON_SUBJECT_ACCESS_EXPORTED' and target_id = ?", String.class, personId))
+                .as("a refused export logs nothing").singleElement().asString()
+                .contains("\"requestReference\": \"SAR-2026/07\"").contains("\"requestReceivedOn\": \"2026-12-01\"");
+    }
+
+    @Test
     @DisplayName("exporting is an admin's alone, and only of the workspace's own people")
     void exportingIsAnAdminsOwn() throws Exception {
         firm("Guarding Firm");
@@ -161,8 +203,12 @@ class PersonSubjectAccessIntegrationTest extends FlowTestSupport {
         String personId = body(add(cfo, NOOR).andExpect(status().isCreated()).andReturn()).get("personId").asText();
         String member = "sar-member@" + domain;
         inviteAndAccept(admin, "Mira Member", member, "MEMBER");
+        String memberToken = login(member);
         mvc.perform(get("/api/v1/candidates/" + personId + "/subject-access-export")
-                        .header("Authorization", "Bearer " + login(member)))
+                        .header("Authorization", "Bearer " + memberToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/candidates/" + personId + "/subject-access-preview")
+                        .header("Authorization", "Bearer " + memberToken))
                 .andExpect(status().isForbidden());
 
         firm("Other Guarding Firm");
@@ -222,6 +268,12 @@ class PersonSubjectAccessIntegrationTest extends FlowTestSupport {
             }
         }
         return entries;
+    }
+
+    private JsonNode preview(String personId) throws Exception {
+        return body(mvc.perform(get("/api/v1/candidates/" + personId + "/subject-access-preview")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk()).andReturn());
     }
 
     private void firm(String name) throws Exception {

@@ -17,6 +17,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 
@@ -98,10 +101,19 @@ class PersonErasureIntegrationTest extends FlowTestSupport {
         assertThat(preview.get("recordings").asLong()).isEqualTo(2);
         assertThat(preview.get("tasks").asLong()).isEqualTo(1);
         assertThat(preview.get("blockedBy").isNull()).isTrue();
+        assertThat(preview.get("requestedOn").isNull()).isTrue();
 
         assertThat(codeOf(erase(personId, "Noor Hadad", null).andExpect(status().isBadRequest()).andReturn()))
                 .isEqualTo("VALIDATION_FAILED");
-        erase(personId, "  noor   HADDAD ", null).andExpect(status().isNoContent());
+        JsonNode letter = body(erase(personId, "  noor   HADDAD ", null, ",\"requestReference\":\"DSR-2026-014\","
+                + "\"requestReceivedOn\":\"2026-12-01\"").andExpect(status().isOk()).andReturn());
+        assertThat(letter.get("fileName").asText()).matches("deletion-confirmation-noor-haddad-\\d{4}-\\d{2}-\\d{2}\\.html");
+        assertThat(letter.get("text").asText())
+                .contains("To: Noor Haddad", "From: Erasing Firm", "Your request: received 1 December 2026",
+                        "Our reference: DSR-2026-014", "2 positions you were considered for", "1 note our team wrote",
+                        "2 emails exchanged with you", "2 call recordings, with their transcripts",
+                        "1 task our team set about you", "a one-way code", "Deleted by Alok Kumar");
+        assertThat(letter.get("html").asText()).startsWith("<!doctype html>").contains("Noor Haddad");
 
         assertThat(referencesTo(personId, candidateIds)).isEmpty();
         assertThat(recall.removed()).containsExactly("bot-live");
@@ -127,7 +139,8 @@ class PersonErasureIntegrationTest extends FlowTestSupport {
 
         String audited = db.queryForObject("select metadata::text from app_lm_audit_event"
                 + " where event_type = 'PERSON_ERASED' and target_id = ?", String.class, personId);
-        assertThat(audited).doesNotContainIgnoringCase("noor").contains("\"suppressed\": true");
+        assertThat(audited).doesNotContainIgnoringCase("noor").contains("\"suppressed\": true")
+                .contains("\"requestReference\": \"DSR-2026-014\"").contains("\"requestReceivedOn\": \"2026-12-01\"");
 
         assertThat(codeOf(add(cfo, """
                 {"fullName":"Noor H.","emails":[{"value":"NOOR@example.com"}]}""")
@@ -156,10 +169,35 @@ class PersonErasureIntegrationTest extends FlowTestSupport {
                 .isEqualTo(1);
 
         db.update("update app_lm_outreach_message set sending_since = null where person_id = ?::uuid", personId);
-        erase(personId, "Noor Haddad", false).andExpect(status().isNoContent());
+        String text = body(erase(personId, "Noor Haddad", false).andExpect(status().isOk()).andReturn())
+                .get("text").asText();
+        assertThat(text).as("nothing kept to recognise them, so the letter promises none")
+                .doesNotContain("one-way code").doesNotContain("Your request");
         assertThat(db.queryForObject("select count(*) from app_lm_workspace_suppression where workspace_id = ?::uuid",
                 Long.class, workspaceId)).isZero();
         add(cfo, NOOR).andExpect(status().isCreated());
+    }
+
+    @Test
+    @DisplayName("a request naming them or dated ahead is refused before anything goes; their own ask dates it")
+    void theRequestIsCheckedFirstAndPrefilled() throws Exception {
+        firm("Careful Firm");
+        String cfo = mandate("Chief Legal Officer");
+        String personId = body(add(cfo, NOOR).andExpect(status().isCreated()).andReturn()).get("personId").asText();
+        db.update("""
+                insert into app_lm_person_activity (workspace_id, person_id, kind, details, occurred_at)
+                values (?::uuid, ?::uuid, 'PRIVACY_REQUEST_RECEIVED', '{"kind":"deletion"}', now() - interval '3 days')""",
+                workspaceId, personId);
+        assertThat(body(mvc.perform(get("/api/v1/candidates/" + personId + "/erase-preview")
+                        .header("Authorization", "Bearer " + admin)).andReturn()).get("requestedOn").asText())
+                .isEqualTo(LocalDate.now(ZoneOffset.UTC).minusDays(3).toString());
+
+        assertThat(fieldErrorsOf(erase(personId, "Noor Haddad", null, ",\"requestReference\":\"Noor Haddad\"")
+                .andExpect(status().isBadRequest()).andReturn()).has("requestReference")).isTrue();
+        assertThat(fieldErrorsOf(erase(personId, "Noor Haddad", null, ",\"requestReceivedOn\":\"2999-01-01\"")
+                .andExpect(status().isBadRequest()).andReturn()).has("requestReceivedOn")).isTrue();
+        assertThat(db.queryForObject("select count(*) from app_lm_person where id = ?::uuid", Long.class, personId))
+                .isEqualTo(1);
     }
 
     @Test
@@ -309,10 +347,19 @@ class PersonErasureIntegrationTest extends FlowTestSupport {
     }
 
     private ResultActions erase(String personId, String confirmName, Boolean suppress) throws Exception {
+        return erase(personId, confirmName, suppress, "");
+    }
+
+    private ResultActions erase(String personId, String confirmName, Boolean suppress, String requestPart)
+            throws Exception {
         String suppressPart = suppress == null ? "" : ",\"suppress\":" + suppress;
         return mvc.perform(post("/api/v1/candidates/" + personId + "/erase")
                 .header("Authorization", "Bearer " + admin)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"confirmName\":\"" + confirmName + "\"" + suppressPart + "}"));
+                .content("{\"confirmName\":\"" + confirmName + "\"" + suppressPart + requestPart + "}"));
+    }
+
+    private JsonNode fieldErrorsOf(MvcResult result) throws Exception {
+        return body(result).get("fieldErrors");
     }
 }

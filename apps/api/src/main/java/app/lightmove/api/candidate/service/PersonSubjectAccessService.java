@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.candidate.model.DataRequest;
 import app.lightmove.api.candidate.model.SubjectAccessAbout;
 import app.lightmove.api.candidate.model.SubjectAccessArchive;
 import app.lightmove.api.candidate.model.SubjectAccessContribution;
@@ -58,12 +59,13 @@ public class PersonSubjectAccessService {
     private final NamedParameterJdbcTemplate jdbc;
     private final List<SubjectAccessContributor> contributors;
     private final SubjectAccessArchiveWriter writer;
+    private final PersonDataRequests dataRequests;
     private final AuditService audit;
     private final Clock clock;
     private final LightMoveProperties properties;
 
     @Transactional(readOnly = true)
-    public SubjectAccessArchive archiveOf(UUID userId, UUID workspaceId, UUID personId,
+    public SubjectAccessArchive archiveOf(UUID userId, UUID workspaceId, UUID personId, DataRequest request,
                                           HttpServletRequest httpRequest) {
         MapSqlParameterSource scope = new MapSqlParameterSource("workspaceId", workspaceId)
                 .addValue("personId", personId);
@@ -98,15 +100,16 @@ public class PersonSubjectAccessService {
         SubjectAccessArchive archive = new SubjectAccessArchive(personName, firm.name(), exportedBy,
                 clock.instant(), about, List.copyOf(aiUses), sections, references, files);
 
-        audit.event(ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED)
+        AuditService.Builder event = audit.event(ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED)
                 .actor(userId).workspace(workspaceId).target("person", personId).from(httpRequest)
                 .detail("positions", candidateIds.size())
                 .detail("notes", rowsIn(sections, "notes"))
                 .detail("documents", rowsIn(sections, "documents"))
                 .detail("messages", rowsIn(sections, "emails"))
                 .detail("recordings", rowsIn(sections, "recordings"))
-                .detail("tasks", rowsIn(sections, "tasks"))
-                .record();
+                .detail("tasks", rowsIn(sections, "tasks"));
+        dataRequests.describe(event, request);
+        event.record();
         return archive;
     }
 

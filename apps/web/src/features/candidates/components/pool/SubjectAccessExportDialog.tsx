@@ -1,10 +1,11 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormError, useToast } from "../../../../components/ui";
 import { ConfirmDialog } from "../../../../components/ui/ConfirmDialog";
 import { messageFor } from "../../../../lib/errorCodes";
 import { saveBlob } from "../../../../lib/saveBlob";
 import * as poolApi from "../../api/poolApi";
+import { DataRequestFields, dataRequestOf, referenceProblemOf } from "./DataRequestFields";
 
 /**
  * Export personal data (`Candidates.dc.html`'s dialog, GDPR Art. 15 and 20): an admin downloads one zip of everything
@@ -22,9 +23,17 @@ export function SubjectAccessExportDialog({
 }) {
   const toast = useToast();
   const [error, setError] = useState<string | null>(null);
+  const [reference, setReference] = useState("");
+  const [typedReceivedOn, setTypedReceivedOn] = useState<string | null>(null);
+  const preview = useQuery({
+    queryKey: poolApi.SUBJECT_ACCESS_PREVIEW_KEY(personId),
+    queryFn: ({ signal }) => poolApi.getSubjectAccessPreview(personId, signal),
+    staleTime: 0,
+  });
+  const receivedOn = typedReceivedOn ?? preview.data?.requestedOn ?? "";
   const exporting = useMutation({
     mutationFn: async () => {
-      const file = await poolApi.exportSubjectAccess(personId);
+      const file = await poolApi.exportSubjectAccess(personId, dataRequestOf(reference, receivedOn));
       saveBlob(file, subjectAccessFileName(fullName, new Date()));
     },
     onSuccess: () => {
@@ -41,6 +50,7 @@ export function SubjectAccessExportDialog({
       title={`Export everything held on ${fullName}`}
       confirmLabel="Download"
       pending={exporting.isPending}
+      confirmDisabled={referenceProblemOf(reference) !== undefined}
       onConfirm={() => exporting.mutate()}
       onClose={onClose}
     >
@@ -59,6 +69,13 @@ export function SubjectAccessExportDialog({
         <b className="font-semibold text-u-text">Check it before you send it.</b> Notes and call transcripts can
         mention other people. Remove their details where they are not needed.
       </p>
+      <DataRequestFields
+        reference={reference}
+        receivedOn={receivedOn}
+        prefilled={typedReceivedOn === null && Boolean(preview.data?.requestedOn)}
+        onReferenceChange={setReference}
+        onReceivedOnChange={setTypedReceivedOn}
+      />
       <p className="text-meta text-u-text3">Recorded in the audit log. Only admins can export a person&apos;s data.</p>
     </ConfirmDialog>
   );
