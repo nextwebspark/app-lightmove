@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
-/** The audit log's Category filter: which event types each one shows. */
+/** The audit log's Category filter: which event types each one shows. A type sits in one category at most. */
 @Getter
 @Accessors(fluent = true)
 public enum AuditLogGroup implements ApiValueEnum {
@@ -38,10 +38,15 @@ public enum AuditLogGroup implements ApiValueEnum {
             WorkspaceEventType.SEAT_ADDED, WorkspaceEventType.SEAT_REMOVED),
     EXPORTS_AND_DOWNLOADS("exportsAndDownloads", "Exports & downloads",
             ProjectEventType.COMPANIES_EXPORTED, ProjectEventType.CANDIDATES_EXPORTED,
-            ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED,
             ProjectEventType.PERSON_DOCUMENT_DOWNLOADED, ProjectEventType.OUTREACH_ATTACHMENT_DOWNLOADED,
             ProjectEventType.NOTETAKER_RECORDING_DOWNLOADED, WorkspaceEventType.AUDIT_LOG_EXPORTED,
             WorkspaceEventType.WORKSPACE_EXPORT_STARTED, WorkspaceEventType.WORKSPACE_EXPORT_DOWNLOADED),
+    /** A person's requests about their data and the firm's answers, side by side: the firm's record of requests. */
+    DATA_REQUESTS("dataRequests", "Data requests",
+            ProjectEventType.PERSON_PRIVACY_REQUESTED, ProjectEventType.PERSON_OBJECTED,
+            ProjectEventType.PERSON_OPTED_OUT, ProjectEventType.PERSON_OBJECTION_RECORDED,
+            ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED, ProjectEventType.PERSON_ERASED,
+            ProjectEventType.PERSON_PROCESSING_RESTRICTED, ProjectEventType.PERSON_PROCESSING_RESTRICTION_LIFTED),
     SETTINGS("settings", "Settings",
             WorkspaceEventType.WORKSPACE_UPDATED, WorkspaceEventType.WORKSPACE_DPA_ACCEPTED,
             WorkspaceEventType.WORKSPACE_DELETED,

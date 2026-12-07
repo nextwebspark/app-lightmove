@@ -12,7 +12,7 @@ for that data in a form they can take elsewhere (Art. 20). Part of epic #917.
   `requestReference` (letters, digits and `. _ / # -`, ≤ 40) and `requestReceivedOn` (ISO day, not after today); both
   ride on the audit line. `GET …/subject-access-preview` (same gate) answers `requestedOn`, the day they last asked for a
   copy from their privacy page within 92 days, to prefill the dialog.
-- Every export is audited `PERSON_SUBJECT_ACCESS_EXPORTED` (Settings → Security → Audit log, *Exports & downloads*,
+- Every export is audited `PERSON_SUBJECT_ACCESS_EXPORTED` (Settings → Security → Audit log, *Data requests*,
   "Started an export of everything held on a candidate", then "(request SAR-7, received 1 Dec 2026)" where given), by
   person id and counts, never a name. The line is written
   once the data is read and assembled, before the zip streams, so it records that the export was made, **not that

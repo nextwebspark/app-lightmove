@@ -94,8 +94,9 @@ The request goes to the firm, because the firm is the controller. If it reaches 
    reach, and who to write to with questions (the privacy contact in Settings → Candidate privacy). Nothing keeps the
    letter: save or copy it before **Done**.
 7. **The record of it.** The audit log records that the person was erased, by whom and how much went, never their
-   name, with your reference and the day the request arrived. Its CSV (Settings → Security → Audit log) carries the same
-   lines, so it is your record of requests answered.
+   name, with your reference and the day the request arrived. Settings → Security → Audit log → **Data requests**
+   shows it beside the person's own asks from their privacy page, their objections, restrictions and exports; its CSV
+   carries the same lines, so it is your record of requests answered.
 
 **It is not done while an email to the person is being sent.** The dialog says so; try again a minute later.
 

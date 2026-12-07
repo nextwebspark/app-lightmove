@@ -90,7 +90,8 @@ person permanently…**, with the person's name typed back.
   it.
 - **Audit:** `PERSON_ERASED` is recorded by person id and counts, never the name, with the request's reference and
   received day where given (`PersonDataRequests`). The audit log phrases them ("Permanently deleted a candidate
-  (request DSR-14, received 1 Dec 2026)"), so it doubles as the firm's record of requests. A reference is held to
+  (request DSR-14, received 1 Dec 2026)") under the **Data requests** category, beside the person's privacy-page asks,
+  objections, restrictions and subject access exports, so it doubles as the firm's record of requests. A reference is held to
   letters, digits and `. _ / # -` so it cannot carry a name.
 
 ---

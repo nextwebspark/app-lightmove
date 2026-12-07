@@ -143,6 +143,7 @@ export type AuditLogGroup =
   | "signIn"
   | "membersAndAccess"
   | "exportsAndDownloads"
+  | "dataRequests"
   | "settings"
   | "apiKeysAndAiApps"
   | "outreach";
