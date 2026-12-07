@@ -10,7 +10,13 @@ import { typeInto } from "../../../../test/noteEditor";
 import type { CandidatePrivacySettings } from "../../api/candidatePrivacyApi";
 import * as poolApi from "../../api/poolApi";
 import type { PersonConsent, PersonRecord } from "../../api/types";
-import { consentChipLabelOf, consentStateOf, NO_CONSENT, type ConsentState } from "../../lib/consentChoice";
+import {
+  consentChipLabelOf,
+  consentChipTitleOf,
+  consentStateOf,
+  NO_CONSENT,
+  type ConsentState,
+} from "../../lib/consentChoice";
 import { AskConsentByEmailDialog, askConsentPersonOf } from "./AskConsentByEmailDialog";
 import { ConsentPopup } from "./ConsentPopup";
 
@@ -140,8 +146,8 @@ function renderPopup(overrides: Partial<ComponentProps<typeof ConsentPopup>> = {
     person: { personId: "person-1", fullName: "Noor Haddad" },
     position: { projectId: "p1", title: "Group CFO", context: "Open" },
     roles: [
-      { projectId: "p1", title: "Group CFO", detail: "Open" },
-      { projectId: "p2", title: "Head of Treasury", detail: "Open" },
+      { projectId: "p1", title: "Group CFO", detail: "Open", closed: false },
+      { projectId: "p2", title: "Head of Treasury", detail: "Open", closed: false },
     ],
     positionCount: 2,
     state: NO_CONSENT,
@@ -176,14 +182,24 @@ beforeEach(() => {
 describe("the consent chip's words", () => {
   const stateOf = (consents: PersonConsent[], standing: Partial<Standing>, projectId: string | null = null) =>
     consentStateOf(personWith(consents, standing).privacy, projectId);
-  const label = (state: ConsentState) => consentChipLabelOf(state, titleOf);
+  const label = (state: ConsentState) => consentChipLabelOf(state);
 
-  it("names a yes by what it covers", () => {
+  it("names a yes by what it covers, counting named roles so a long title never widens the header", () => {
     expect(label(stateOf([], { choice: "all_roles" }))).toBe("Consent · all roles");
-    expect(label(stateOf([], { choice: "this_role", thisRolePositionIds: ["p1"] }))).toBe("Consent · Group CFO only");
-    expect(label(stateOf([], { choice: "this_role", thisRolePositionIds: ["p1", "p2"] }))).toBe(
-      "Consent · 2 roles only",
-    );
+    expect(label(stateOf([], { choice: "this_role", thisRolePositionIds: ["p1"] }))).toBe("Consent · 1 role");
+    expect(label(stateOf([], { choice: "this_role", thisRolePositionIds: ["p1", "p2"] }))).toBe("Consent · 2 roles");
+  });
+
+  it("names the roles in the tooltip, counting one the viewer cannot see", () => {
+    const state = stateOf([], { choice: "this_role", thisRolePositionIds: ["p1", "p9"] });
+    expect(consentChipTitleOf(state, label(state), titleOf)).toMatch(/^Consent · 2 roles only: Group CFO, 1 other role · /);
+  });
+
+  it("never reads an ask about another position as asked on this one", () => {
+    const asked = consent({ purpose: "mandate", projectId: "p2", requestedAt: iso(-2), requestOpenUntil: iso(28) });
+    expect(stateOf([asked], {}, "p1").asked).toBeNull();
+    expect(stateOf([asked], {}, "p2").asked).not.toBeNull();
+    expect(stateOf([asked], {}).asked).not.toBeNull();
   });
 
   it("names no answer, a waiting ask, a yes that ended, and a no", () => {
@@ -262,6 +278,39 @@ describe("the consent popup", () => {
     await userEvent.click(saveButton());
     await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
     expect(sentBody()).toMatchObject({ choice: "this_role", projectIds: ["p2"] });
+  });
+
+  it("outside a position, Select all ticks every role not already a yes, and says what it adds", async () => {
+    const state = consentStateOf(personWith([], { choice: "this_role", thisRolePositionIds: ["p1"] }).privacy);
+    renderPopup({
+      position: null,
+      state,
+      positionCount: 4,
+      roles: [
+        { projectId: "p1", title: "Group CFO", detail: "Open", closed: false },
+        { projectId: "p2", title: "Head of Treasury", detail: "Open", closed: false },
+        { projectId: "p3", title: "Finance Director", detail: "Closed", closed: true },
+      ],
+    });
+    await userEvent.click(answer(/Yes · only some roles/));
+    const picker = screen.getByRole("group", { name: "Roles they agreed to" });
+    expect(within(picker).getByRole("checkbox", { name: /Group CFO/ })).toBeDisabled();
+    expect(within(picker).getByText("Closed")).toBeInTheDocument();
+    expect(within(picker).getByText("1 other position isn't yours to record for.")).toBeInTheDocument();
+    await writeProof("Happy for both");
+    expect(saveButton()).toHaveAttribute("title", "Tick a role they haven't said yes to yet");
+    await userEvent.click(within(picker).getByRole("button", { name: "Select all" }));
+    expect(screen.getByText(/Adds Head of Treasury and Finance Director/)).toHaveTextContent(
+      "Their yes for Group CFO still runs.",
+    );
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ choice: "this_role", projectIds: ["p2", "p3"] });
+  });
+
+  it("offers no yes to some roles when the viewer works on none of their positions", async () => {
+    renderPopup({ position: null, roles: [] });
+    expect(answer(/Yes · only some roles/)).toHaveAttribute("aria-disabled", "true");
   });
 
   it("warns before a Declined, and sends no emailed copy with it", async () => {

@@ -65,6 +65,7 @@ export function PositionConsentPopup({
         projectId: each.projectId,
         title: each.positionTitle ?? "Untitled position",
         detail: each.positionArchived ? "Closed" : (each.statusLabel ?? null),
+        closed: each.positionArchived === true,
       }))}
       positionCount={person.positions.length}
       state={consentStateOf(person.privacy, position.projectId)}

@@ -42,7 +42,7 @@ import { RecordObjectionDialog } from "./RecordObjectionDialog";
 import { RestrictProcessingDialog } from "./RestrictProcessingDialog";
 import { SubjectAccessExportDialog } from "./SubjectAccessExportDialog";
 import { useConsentTracking } from "../../lib/useConsentTracking";
-import { warnsOfNoConsent } from "../../lib/consentStanding";
+import { lacksConsentForNewPosition } from "../../lib/consentStanding";
 import {
   CONSENT_LABELS,
   CONSENT_SHORT_LABELS,
@@ -175,7 +175,7 @@ function PersonDrawerBody({
   const titleOfPosition = (projectId: string) =>
     person.positions.find((position) => position.projectId === projectId)?.positionTitle ?? null;
   const consent = consentStateOf(person.privacy);
-  const consentLabel = consentChipLabelOf(consent, titleOfPosition);
+  const consentLabel = consentChipLabelOf(consent);
   const consentOfPosition = (position: PersonPosition) => {
     const state = consentStateOf(person.privacy, position.projectId);
     const label = CONSENT_LABELS[state.kind];
@@ -353,7 +353,7 @@ function PersonDrawerBody({
               <ConsentChip
                 kind={consent.kind}
                 label={consentLabel}
-                title={`${consentChipTitleOf(consent, consentLabel)} · Click to change or see the proof`}
+                title={`${consentChipTitleOf(consent, consentLabel, titleOfPosition)} · Click to change or see the proof`}
                 onOpen={() => setConsentScope({ projectId: null })}
               />
             )}
@@ -641,7 +641,11 @@ function PersonDrawerBody({
           targetName={person.fullName}
           alreadyInByPosition={new Map(person.positions.map((position) => [position.projectId, 1]))}
           positions={lookups.workablePositions}
-          withoutConsent={tracking.on && warnsOfNoConsent(person.privacy.standing?.tone) ? 1 : 0}
+          withoutConsentFor={
+            tracking.on && lacksConsentForNewPosition(person.privacy.standing?.tone)
+              ? (projectId) => (person.positions.some((each) => each.projectId === projectId) ? 0 : 1)
+              : undefined
+          }
         />
       )}
     </>
@@ -680,6 +684,7 @@ function PersonConsentPopup({
         projectId: each.projectId,
         title: each.positionTitle ?? "Untitled position",
         detail: each.positionArchived ? "Closed" : (each.statusLabel ?? null),
+        closed: each.positionArchived === true,
       }))}
       positionCount={person.positions.length}
       state={consentStateOf(person.privacy, position ? position.projectId : null)}
