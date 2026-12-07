@@ -125,7 +125,7 @@ export function ConsentPopup({
   const [kind, setKind] = useState<PersonNoteKind>("general");
   const [when, setWhen] = useState<LogDetails>(() => logDetailsNow());
   const [body, setBody] = useState("");
-  const [emailCopy, setEmailCopy] = useState(true);
+  const [emailCopy, setEmailCopy] = useState(false);
   const [quoted, setQuoted] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [proofOpen, setProofOpen] = useState(false);

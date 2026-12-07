@@ -211,11 +211,12 @@ describe("the consent popup", () => {
     await waitFor(() => expect(saveButton()).toBeEnabled());
   });
 
-  it("records a yes for all roles with its note and an emailed copy, and names no role", async () => {
+  it("records a yes for all roles with its note and an emailed copy once ticked, and names no role", async () => {
     renderPopup();
     await userEvent.click(answer(/Yes · all roles/));
     expect(screen.getByText(/36 months from today; we email them 30 days before/)).toBeInTheDocument();
     await writeProof("Agreed on the call");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Email Noor a copy/ }));
     await userEvent.click(saveButton());
     await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
     expect(sentBody()).toMatchObject({
@@ -226,11 +227,11 @@ describe("the consent popup", () => {
     expect(sentBody()).not.toHaveProperty("projectIds");
   });
 
-  it("records a yes for this role inside a position, about that position", async () => {
+  it("records a yes for this role inside a position, about that position, with no emailed copy unless ticked", async () => {
     renderPopup();
     await userEvent.click(answer(/Yes · this role only/));
     await writeProof("Happy to talk about the CFO role");
-    await userEvent.click(screen.getByRole("checkbox", { name: /Email Noor a copy/ }));
+    expect(screen.getByRole("checkbox", { name: /Email Noor a copy/ })).toHaveAttribute("aria-checked", "false");
     await userEvent.click(saveButton());
     await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
     expect(sentBody()).toMatchObject({ choice: "this_role", projectIds: ["p1"], emailCopy: false });
