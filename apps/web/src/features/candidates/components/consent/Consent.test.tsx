@@ -237,6 +237,18 @@ describe("the consent popup", () => {
     expect(sentBody()).toMatchObject({ choice: "this_role", projectIds: ["p1"], emailCopy: false });
   });
 
+  it("offers no emailed copy that could never leave, and says why", async () => {
+    renderPopup({ copyBlockedBy: "No email on file" });
+    await userEvent.click(answer(/Yes · all roles/));
+    await writeProof("Agreed on the call");
+    const box = screen.getByRole("checkbox", { name: /Email Noor a copy/ });
+    expect(box).toBeDisabled();
+    expect(box).toHaveAccessibleDescription("No email on file");
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
+    expect(sentBody()).toMatchObject({ choice: "all_roles", emailCopy: false });
+  });
+
   it("outside a position, a yes to some roles sends only the roles ticked", async () => {
     renderPopup({ position: null });
     await userEvent.click(answer(/Yes · only some roles/));

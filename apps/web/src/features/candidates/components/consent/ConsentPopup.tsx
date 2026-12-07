@@ -78,6 +78,7 @@ const PICKED: Record<ConsentMarkKind, string> = {
 
 const ANSWER_LABEL_ID = "consent-answer-label";
 const PROOF_ID = "consent-popup-proof";
+const COPY_BLOCK_ID = "consent-popup-copy-block";
 
 /**
  * Consent (V280, `CandidatesConsentDialogs.dc.html`): one popup, four answers, and the proof written in the note
@@ -93,6 +94,7 @@ export function ConsentPopup({
   roleTitleOf,
   terms,
   replySources,
+  copyBlockedBy = null,
   onAskByEmail,
   onSaved,
   onClose,
@@ -107,6 +109,8 @@ export function ConsentPopup({
   roleTitleOf: (projectId: string) => string | null;
   terms: ConsentTerms;
   replySources: readonly ConsentReplySource[];
+  /** Why "Email a copy" cannot go; null when it can. */
+  copyBlockedBy?: string | null;
   /** Absent where the firm cannot send a request. */
   onAskByEmail?: () => void;
   onSaved?: (record: PersonRecord) => void;
@@ -195,9 +199,9 @@ export function ConsentPopup({
         ...(occurredAt ? { occurredAt } : {}),
       },
       ...(documentIds.length > 0 ? { documentIds } : {}),
-      ...(isYes(pick) ? { emailCopy } : {}),
+      ...(isYes(pick) ? { emailCopy: emailCopy && copyBlockedBy === null } : {}),
     };
-    const copying = isYes(pick) && emailCopy;
+    const copying = isYes(pick) && emailCopy && copyBlockedBy === null;
     saving.mutate(payload, {
       onSuccess: (record) => {
         toast.success(
@@ -517,16 +521,25 @@ export function ConsentPopup({
               </p>
             )}
             {isYes(pick) && (
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={emailCopy}
-                onClick={() => setEmailCopy((current) => !current)}
-                className="flex items-center gap-2 text-start text-note text-u-text2"
-              >
-                <CheckBox checked={emailCopy} size="sm" />
-                Email {first} a copy, with a link to change their mind
-              </button>
+              <div className="flex flex-col gap-0.5">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={emailCopy && copyBlockedBy === null}
+                  disabled={copyBlockedBy !== null}
+                  aria-describedby={copyBlockedBy !== null ? COPY_BLOCK_ID : undefined}
+                  onClick={() => setEmailCopy((current) => !current)}
+                  className="flex items-center gap-2 text-start text-note text-u-text2 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <CheckBox checked={emailCopy && copyBlockedBy === null} size="sm" />
+                  Email {first} a copy, with a link to change their mind
+                </button>
+                {copyBlockedBy !== null && (
+                  <p id={COPY_BLOCK_ID} className="ps-6 font-mono text-meta text-u-text3">
+                    {copyBlockedBy}
+                  </p>
+                )}
+              </div>
             )}
             {pick === "declined" && (
               <div
