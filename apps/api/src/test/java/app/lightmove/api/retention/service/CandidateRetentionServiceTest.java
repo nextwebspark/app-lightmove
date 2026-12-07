@@ -1,6 +1,7 @@
 package app.lightmove.api.retention.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -10,6 +11,8 @@ import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.config.DataProtectionSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.config.RetentionSettings;
+import app.lightmove.api.workspace.model.Workspace;
+import app.lightmove.api.workspace.repository.WorkspaceRepository;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,8 +40,10 @@ class CandidateRetentionServiceTest {
     }
 
     private CandidateRetentionService service(Optional<NeverContactedErasure> neverContacted) {
+        WorkspaceRepository workspaces = mock(WorkspaceRepository.class);
+        when(workspaces.findById(any())).thenReturn(Optional.of(mock(Workspace.class)));
         return new CandidateRetentionService(mock(NamedParameterJdbcTemplate.class), mock(PersonErasureService.class),
                 mock(AuditService.class), Clock.systemUTC(), properties, neverContacted,
-                mock(CandidatePrivacySettingsService.class));
+                mock(CandidatePrivacySettingsService.class), workspaces);
     }
 }

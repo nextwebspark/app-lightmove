@@ -1056,3 +1056,7 @@ moves everyone the wider rule reaches.
 
 V281 turns contact lookup back on (`contact_lookup_enabled = true`) for every workspace an admin had switched off,
 with the deployment's blocked-jurisdiction list emptied the same day (2026-12-07); the column default stays true.
+
+V282 is the admin's switch for the never-contacted rule (#1490): `app_lm_workspace.never_contacted_auto_erase`, `NOT NULL
+DEFAULT false` for every workspace, existing and new. Off, `NeverContactedErasure`'s daily pass skips the workspace and
+only an admin's Delete erases anyone on that rule.

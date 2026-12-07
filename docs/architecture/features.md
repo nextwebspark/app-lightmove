@@ -164,7 +164,11 @@ workspace's period (`app_lm_workspace_retention`, 12/24/36/60 months or never; n
 (`app_lm_person.retention_kept_at`) or founding since — on no live position and not restricted, and Settings → Data &
 retention (`CandidateRetentionService`, `WORKSPACE_MANAGE`; deleting `PERSON_ERASE`) lists them for an admin to keep for
 another period or delete through `PersonErasureService.eraseUnderRetention` — each in its own transaction, asked again
-once their row is held, never suppressed, audited `reason: retention`; the same page carries the suppression list. A plugin capture of someone already researched spends no second vendor call, and is filed under the employer their latest position recorded (`PersonEmployerResolver.knownEmployerOf`, that position's company row's LinkedIn page and all). Every change to a
+once their row is held, never suppressed, audited `reason: retention`; the same page carries the suppression list.
+The never-contacted rule (#1490, `NeverContactedErasure`) erases on its own only where the admin switched it on (V282,
+off by default); otherwise its card's Delete erases whoever it reaches, at most the number typed back, 25 to a request
+(`/workspace/retention/never-contacted`, `PERSON_ERASE` to delete or switch it on), audited `reason: never_contacted`
+under the admin's name. A plugin capture of someone already researched spends no second vendor call, and is filed under the employer their latest position recorded (`PersonEmployerResolver.knownEmployerOf`, that position's company row's LinkedIn page and all). Every change to a
 person — added, mapped, unmapped, status, profile, contacts, research, AI — is a line of
 `app_lm_person_activity` naming who did it, on which mandate, and when, written in the same transaction
 as the change (`PersonActivityRecorder`); the security audit trail is written as before, beside it.

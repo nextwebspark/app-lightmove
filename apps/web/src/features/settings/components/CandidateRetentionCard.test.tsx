@@ -19,6 +19,7 @@ const SAVED: CandidateRetention = {
   defaultMonths: 24,
   options: [12, 24, 36, 60],
   neverContactedMonths: null,
+  neverContactedAutoErase: false,
   consentClocks: false,
 };
 

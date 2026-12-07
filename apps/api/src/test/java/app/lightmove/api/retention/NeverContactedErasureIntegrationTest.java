@@ -1,7 +1,9 @@
 package app.lightmove.api.retention;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.lightmove.api.FixtureJdbc;
@@ -16,12 +18,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import tools.jackson.databind.JsonNode;
 
 /**
  * #1490 (B2, E1): someone held without consent and never contacted is erased six months after they were added, or
  * after the last position they were on was archived — unless anything says they matter: a live position, a
  * restriction, do not contact, an admin's keep however old, a consent, a notice, an email either way, a meeting, a
- * call that reached them. An answer cleared as recorded by mistake (V280) was never an answer.
+ * call that reached them. An answer cleared as recorded by mistake (V280) was never an answer. The daily pass erases only
+ * where the workspace's admin switched it on (V282); otherwise only an admin's Delete does.
  */
 @IntegrationTest
 class NeverContactedErasureIntegrationTest extends FlowTestSupport {
@@ -37,6 +41,7 @@ class NeverContactedErasureIntegrationTest extends FlowTestSupport {
     @DisplayName("grey and never contacted for six months goes; anyone touched, kept, live or restricted stays")
     void onlyTheNeverContactedGo() throws Exception {
         firm("Quiet Firm");
+        switchAutoErase(true);
         String archived = mandate("Chief Financial Officer");
         String live = mandate("Chief Operating Officer");
         String recent = mandate("Chief Risk Officer");
@@ -105,6 +110,7 @@ class NeverContactedErasureIntegrationTest extends FlowTestSupport {
     @DisplayName("a deleted workspace is left to its purge")
     void aDeletedWorkspaceIsSkipped() throws Exception {
         firm("Deleted Firm");
+        switchAutoErase(true);
         String archived = mandate("Group Treasurer");
         String grey = person(archived, "Dalia Deleted", "dalia-deleted");
         db.update("update app_lm_project set archived_at = now() - interval '7 months', archived_by = ?::uuid"
@@ -116,6 +122,74 @@ class NeverContactedErasureIntegrationTest extends FlowTestSupport {
         pass.eraseAt(Instant.now());
 
         assertThat(remaining(List.of(grey))).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("off until an admin switches it on: the pass erases nobody, and Delete erases only as many as asked")
+    void nobodyGoesUntilAnAdminChooses() throws Exception {
+        firm("Careful Firm");
+        String archived = mandate("Head of Audit");
+        List<String> grey = List.of(person(archived, "Ghada Grey", "ghada-grey"),
+                person(archived, "Gabi Grey", "gabi-grey"), person(archived, "Gil Grey", "gil-grey"));
+        db.update("update app_lm_project set archived_at = now() - interval '7 months', archived_by = ?::uuid"
+                + " where id = ?::uuid", adminId, archived);
+        db.update("update app_lm_person set created_at = now() - interval '7 months' where workspace_id = ?::uuid",
+                workspaceId);
+        assertThat(retention().get("neverContactedAutoErase").asBoolean()).isFalse();
+
+        assertThat(pass.eraseAt(Instant.now())).isZero();
+        assertThat(remaining(grey)).hasSize(3);
+        JsonNode due = body(mvc.perform(get("/api/v1/workspace/retention/never-contacted")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(due.get("months").asInt()).isEqualTo(6);
+        assertThat(due.get("total").asLong()).isEqualTo(3);
+
+        JsonNode erased = eraseNow(2);
+        assertThat(erased.get("erased").asInt()).isEqualTo(2);
+        assertThat(erased.get("remaining").asLong()).isEqualTo(1);
+        assertThat(remaining(grey)).hasSize(1);
+        assertThat(db.queryForList("select actor_user_id::text from app_lm_audit_event where event_type = 'PERSON_ERASED'"
+                + " and workspace_id = ?::uuid and metadata ->> 'reason' = ?", String.class, workspaceId,
+                PersonErasureReason.NEVER_CONTACTED.value())).as("under the admin's name").containsOnly(adminId)
+                .hasSize(2);
+        mvc.perform(post("/api/v1/workspace/retention/never-contacted/erase")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"limit\":26}"))
+                .andExpect(status().isBadRequest());
+
+        assertThat(switchAutoErase(true).get("neverContactedAutoErase").asBoolean()).isTrue();
+        assertThat(db.queryForObject("select count(*) from app_lm_audit_event where event_type = 'WORKSPACE_UPDATED'"
+                + " and workspace_id = ?::uuid and metadata ->> 'dailyDeletion' = 'on'", Long.class,
+                workspaceId)).isEqualTo(1);
+        assertThat(pass.eraseAt(Instant.now())).isEqualTo(1);
+        assertThat(remaining(grey)).isEmpty();
+    }
+
+    private JsonNode retention() throws Exception {
+        return body(mvc.perform(get("/api/v1/workspace/retention").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn());
+    }
+
+    private JsonNode switchAutoErase(boolean autoErase) throws Exception {
+        return body(mvc.perform(put("/api/v1/workspace/retention/never-contacted")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"autoErase\":%s}".formatted(autoErase)))
+                .andExpect(status().isOk())
+                .andReturn());
+    }
+
+    private JsonNode eraseNow(int limit) throws Exception {
+        return body(mvc.perform(post("/api/v1/workspace/retention/never-contacted/erase")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"limit\":%d}".formatted(limit)))
+                .andExpect(status().isOk())
+                .andReturn());
     }
 
     /** A keep-on-file answer recorded by hand, seven months ago, through each status in turn; the last one stands. */
