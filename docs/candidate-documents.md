@@ -69,6 +69,8 @@ a later phase.
   `PersonDocumentService.fileGenerated`: category `CONFIDENTIAL_REPORT`, titled "Confidential report · {position}",
   the next version of its document while that document is on the person. It is audited and timelined as an upload,
   and never refused as a duplicate. It is never read back into a model's material (`CandidateMaterialService`).
+  A document in that category keeps it (`PATCH` with another `category` is `VALIDATION_FAILED`, and the card offers
+  no other): it holds the package and the scores, and moved to CV it would be read, attached and stacked on as one.
 
 ## API
 

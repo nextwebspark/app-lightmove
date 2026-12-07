@@ -158,6 +158,36 @@ export function changeFor(
   return { ...base, kind: kindFor(part.kind, field?.shape), field: value, label: null, instruction: null };
 }
 
+/** An admin's change to one part, as what they set: anything left out is read off the part when the change is sent. */
+export interface PartEdit {
+  value?: string;
+  instruction?: string;
+  ifEmpty?: TemplateIfEmpty;
+}
+
+/**
+ * The change `edit` makes to the part as it stands in `template`. Built when it is sent, not when it is made: a second
+ * edit made before the first answers otherwise carried the part as it was before the first, and undid it.
+ */
+export function changeOf(template: ReportTemplate, part: TemplatePart, edit: PartEdit): TemplatePartChange {
+  return changeFor(template, part, edit.value ?? filledWithOf(part), {
+    instruction: edit.instruction,
+    ifEmpty: edit.ifEmpty,
+  });
+}
+
+/** The part of `template` with `partId`, wherever its section now is. */
+export function partOf(template: ReportTemplate, partId: string): TemplatePart | undefined {
+  return template.sections.flatMap((section) => section.parts).find((part) => part.id === partId);
+}
+
+/** `next`, a list made from `base`, laid over `latest`: what it added and removed, and nothing it did not touch. */
+export function rebased<T>(base: readonly T[], next: readonly T[], latest: readonly T[]): T[] {
+  const removed = base.filter((each) => !next.includes(each));
+  const added = next.filter((each) => !base.includes(each) && !latest.includes(each));
+  return [...latest.filter((each) => !removed.includes(each)), ...added];
+}
+
 function kindFor(current: TemplatePartKind, shape: TemplateField["shape"] | undefined): TemplatePartKind {
   if (shape === "image") return "image";
   if (shape === "list") return "list";

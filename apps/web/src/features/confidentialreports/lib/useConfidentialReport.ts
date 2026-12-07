@@ -16,6 +16,7 @@ import type {
   ConfidentialReportStatus,
   StartConfidentialReportPayload,
 } from "../api/types";
+import { pollingWhile } from "./polling";
 
 /** How often the card looks again while the server drafts. */
 const DRAFTING_POLL_MS = 2000;
@@ -37,15 +38,19 @@ export function useConfidentialReport(projectId: string, candidateId: string) {
   const report = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => getConfidentialReport(projectId, candidateId, signal),
-    refetchInterval: (query) =>
-      query.state.status !== "error" && isDrafting(query.state.data?.status) ? DRAFTING_POLL_MS : false,
+    refetchInterval: pollingWhile<ConfidentialReport>((report) => isDrafting(report?.status), DRAFTING_POLL_MS),
   });
 
   const settle = (answer: ConfidentialReport) => queryClient.setQueryData(key, answer);
 
   const start = useMutation({
-    mutationFn: (payload: StartConfidentialReportPayload) => startConfidentialReport(projectId, candidateId, payload),
+    mutationFn: (payload: StartConfidentialReportPayload) =>
+      startConfidentialReport(projectId, candidateId, {
+        ...payload,
+        version: queryClient.getQueryData<ConfidentialReport>(key)?.version ?? null,
+      }),
     onSuccess: settle,
+    onError: () => void queryClient.invalidateQueries({ queryKey: key }),
   });
   const keep = useMutation({
     mutationFn: (payload: ConfidentialReportDraftPayload) =>

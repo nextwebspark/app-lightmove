@@ -306,6 +306,57 @@ describe("ConfidentialReportCard", () => {
     expect(reportApi.getConfidentialReport).toHaveBeenCalledTimes(asked);
   }, 10_000);
 
+  it("keeps asking for a drafting report after one read fails on its way, and shows the draft once it is ready", async () => {
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue({ ...NONE, status: "running" });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderCard(client);
+    expect(await screen.findByText("Creating the draft")).toBeInTheDocument();
+
+    vi.mocked(reportApi.getConfidentialReport)
+      .mockRejectedValueOnce(failure("INTERNAL_ERROR", 503))
+      .mockResolvedValue(aDraftedReport());
+
+    expect(await screen.findByRole("button", { name: "Review draft" }, { timeout: 6000 })).toBeInTheDocument();
+  }, 10_000);
+
+  it("starts again over the report as it was last read, so a draft is only replaced by someone who saw it", async () => {
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue({
+      ...NONE,
+      status: "failed",
+      failure: "aiUnavailable",
+      version: 4,
+    });
+    vi.mocked(reportApi.startConfidentialReport).mockResolvedValue({ ...NONE, status: "queued", version: 5 });
+    renderCard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await screen.findByRole("combobox", { name: "CV" });
+    await userEvent.click(screen.getByRole("button", { name: "Start draft" }));
+
+    await waitFor(() =>
+      expect(reportApi.startConfidentialReport).toHaveBeenCalledWith("p1", "c1", expect.objectContaining({ version: 4 })),
+    );
+  });
+
+  it("holds Start while a CV uploads, and files the CV as a new document", async () => {
+    vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(NONE);
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([]);
+    vi.mocked(documentsApi.uploadDocument).mockReturnValue(new Promise(() => {}));
+    renderCard();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Create confidential report" }));
+    fireEvent.change(await screen.findByLabelText("CV file"), {
+      target: { files: [new File(["cv"], "Margot_CV.pdf", { type: "application/pdf" })] },
+    });
+
+    expect(await screen.findByRole("button", { name: "Uploading…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Start draft" })).toBeDisabled();
+    expect(documentsApi.uploadDocument).toHaveBeenCalledWith(expect.anything(), expect.any(File), {
+      category: "cv",
+      asNewDocument: true,
+    });
+  });
+
   it("holds Start and says so when the person's documents could not be read, rather than drafting without a CV", async () => {
     vi.mocked(reportApi.getConfidentialReport).mockResolvedValue(NONE);
     vi.mocked(documentsApi.listDocuments).mockRejectedValue(failure("INTERNAL_ERROR", 500));
@@ -349,6 +400,7 @@ describe("ConfidentialReportCard", () => {
       expect(reportApi.startConfidentialReport).toHaveBeenCalledWith("p1", "c1", {
         template: "standard",
         cvVersionId: "cv-v2",
+        version: null,
       }),
     );
     expect(await screen.findByText("Creating the draft")).toBeInTheDocument();
@@ -367,6 +419,7 @@ describe("ConfidentialReportCard", () => {
       expect(reportApi.startConfidentialReport).toHaveBeenCalledWith("p1", "c1", {
         template: "standard",
         cvVersionId: null,
+        version: null,
       }),
     );
   });
@@ -749,6 +802,7 @@ describe("ConfidentialReportCard", () => {
         expect(reportApi.startConfidentialReport).toHaveBeenCalledWith("p1", "c1", {
           templateId: "t1",
           cvVersionId: "cv-v2",
+          version: null,
         }),
       );
     });

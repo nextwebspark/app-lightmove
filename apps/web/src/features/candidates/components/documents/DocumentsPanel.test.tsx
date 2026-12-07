@@ -209,6 +209,23 @@ describe("DocumentsPanel", () => {
     expect(within(first).queryByRole("button", { name: "Preview" })).not.toBeInTheDocument();
   });
 
+  it("offers no category change on a confidential report, which a CV's place would have the AI read", async () => {
+    const user = userEvent.setup();
+    const report: PersonDocument = { ...reference, id: "d3", category: "confidential_report", title: "Confidential report" };
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([reference, report]);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Confidential report" }));
+    expect(
+      within(screen.getByRole("menu", { name: "Confidential report actions" })).queryByRole("group", { name: "Category" }),
+    ).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "More for Reference from Emirates NBD" }));
+    expect(
+      within(screen.getByRole("menu", { name: "Reference from Emirates NBD actions" })).getByRole("group", { name: "Category" }),
+    ).toBeInTheDocument();
+  });
+
   it("offers Download as PDF first for a Word document, and never for a PDF", async () => {
     const user = userEvent.setup();
     vi.mocked(documentsApi.listDocuments).mockResolvedValue([cv, reference]);

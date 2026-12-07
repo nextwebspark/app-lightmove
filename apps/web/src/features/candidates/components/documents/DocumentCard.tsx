@@ -178,30 +178,37 @@ export function DocumentCard({
                     Make primary CV
                   </button>
                 )}
-                <p className="type-micro-label px-2 pb-1 pt-2 text-u-text3">Category</p>
-                <div role="group" aria-label="Category" className="flex flex-wrap gap-1 px-2 pb-2">
-                  {DOCUMENT_CATEGORIES.map((category) => (
-                    <button
-                      key={category.value}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={category.value === document.category}
-                      onClick={() => {
-                        close();
-                        if (category.value !== document.category) {
-                          documents.updating.mutate({ documentId: document.id, patch: { category: category.value } });
-                        }
-                      }}
-                      className={cn(
-                        "rounded-[4px] border px-1.5 py-px font-mono text-[9.5px] font-bold uppercase tracking-[0.05em]",
-                        category.className,
-                        category.value === document.category ? "border-current" : "border-transparent",
-                      )}
-                    >
-                      {category.label}
-                    </button>
-                  ))}
-                </div>
+                {document.category !== "confidential_report" && (
+                  <>
+                    <p className="type-micro-label px-2 pb-1 pt-2 text-u-text3">Category</p>
+                    <div role="group" aria-label="Category" className="flex flex-wrap gap-1 px-2 pb-2">
+                      {DOCUMENT_CATEGORIES.map((category) => (
+                        <button
+                          key={category.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={category.value === document.category}
+                          onClick={() => {
+                            close();
+                            if (category.value !== document.category) {
+                              documents.updating.mutate({
+                                documentId: document.id,
+                                patch: { category: category.value },
+                              });
+                            }
+                          }}
+                          className={cn(
+                            "rounded-[4px] border px-1.5 py-px font-mono text-[9.5px] font-bold uppercase tracking-[0.05em]",
+                            category.className,
+                            category.value === document.category ? "border-current" : "border-transparent",
+                          )}
+                        >
+                          {category.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 <div className="my-0.5 border-t border-u-border" />
                 <button
                   type="button"
