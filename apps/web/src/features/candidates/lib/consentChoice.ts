@@ -6,6 +6,7 @@ import type {
   ConsentStandingTone,
   PersonConsent,
   PersonNote,
+  PersonPosition,
   PersonPrivacy,
   PersonRecord,
   PersonTimelineEntry,
@@ -111,6 +112,9 @@ export function consentStateOf(
       (consent) =>
         consent.status === "requested" &&
         consent.requestedAt !== null &&
+        consent.purpose !== "marketing" &&
+        // An ask about another position never reads as asked on this one.
+        (!projectId || !consent.projectId || consent.projectId === projectId) &&
         (!consent.requestOpenUntil || Date.parse(consent.requestOpenUntil) > now),
     ),
     (consent) => consent.requestedAt,
@@ -199,16 +203,15 @@ function shortDay(instant: string | null | undefined): string {
   return formatShortDate(instant) ?? "";
 }
 
-/** The person's chip: the role a yes covers, or how many, else No consent, asked, ended or Declined. */
-export function consentChipLabelOf(state: ConsentState, titleOf: (projectId: string) => string | null): string {
+/**
+ * The person's chip: all roles, how many named roles (their titles are the tooltip's, so a long one never pushes the
+ * header's Do not contact onto a second line), else No consent, asked, ended or Declined.
+ */
+export function consentChipLabelOf(state: ConsentState): string {
   if (state.kind === "all") return "Consent · all roles";
   if (state.kind === "declined") return "Declined";
   if (state.kind === "role") {
-    if (state.roleIds.length === 1) {
-      const title = titleOf(state.roleIds[0]);
-      return title ? `Consent · ${title} only` : "Consent · 1 role only";
-    }
-    return `Consent · ${state.roleIds.length} roles only`;
+    return state.roleIds.length === 1 ? "Consent · 1 role" : `Consent · ${state.roleIds.length} roles`;
   }
   if (state.asked) return `No consent · asked ${shortDay(state.asked.at)}`;
   if (state.endedAt) return `Ended ${shortDay(state.endedAt)}`;
@@ -273,10 +276,23 @@ export function consentProofLineOf(state: ConsentState): string {
     .join(" · ");
 }
 
-/** The chip's hover line: what it says, how long it lasts, and its proof. */
-export function consentChipTitleOf(state: ConsentState, label: string): string {
+/** The roles a yes for named roles covers, by title; one the viewer cannot see is counted, never named. */
+export function namedRolesOf(state: ConsentState, titleOf: (projectId: string) => string | null): string {
+  const titles = state.roleIds.map(titleOf).filter((title): title is string => !!title);
+  const unseen = state.roleIds.length - titles.length;
+  if (unseen > 0) titles.push(unseen === 1 ? "1 other role" : `${unseen} other roles`);
+  return titles.join(", ");
+}
+
+/** The chip's hover line: what it says, which roles, how long it lasts, and its proof. */
+export function consentChipTitleOf(
+  state: ConsentState,
+  label: string,
+  titleOf: (projectId: string) => string | null,
+): string {
   const proof = state.kind === "none" && !state.asked ? "" : consentProofLineOf(state);
-  return [label, consentTermsOf(state), proof].filter(Boolean).join(" · ");
+  const head = state.kind === "role" ? `${label} only: ${namedRolesOf(state, titleOf)}` : label;
+  return [head, consentTermsOf(state), proof].filter(Boolean).join(" · ");
 }
 
 /** The answers the popup offers: about one role inside a position, about some or all of them outside. */
@@ -450,4 +466,21 @@ export function emailCopyBlockOf(record: PersonRecord, firmReadyForNotices: bool
   if (record.doNotContact) return "Do not contact is set";
   if (record.processingRestriction) return "Processing restricted";
   return null;
+}
+
+/** A position a yes to only some roles may name: the viewer works on it, so they may record an answer for it. */
+export interface ConsentRoleOption {
+  projectId: string;
+  title: string;
+  detail: string | null;
+  closed: boolean;
+}
+
+export function consentRoleOptionOf(position: PersonPosition): ConsentRoleOption {
+  return {
+    projectId: position.projectId,
+    title: position.positionTitle ?? "Untitled position",
+    detail: position.statusLabel ?? null,
+    closed: position.positionArchived === true,
+  };
 }

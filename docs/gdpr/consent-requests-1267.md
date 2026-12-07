@@ -260,7 +260,9 @@ _Superseded by the 2026-12 simplification for the filter (one Consent filter); t
   filter reads it, never a colleague's do not contact. Null while data protection is off. Like every
   consent, it rides only the staff Candidates rows, never `CandidateResponse`.
 - **Warn, never block (B7, B14).** Adding someone to a position from Candidates (one person or a selection) says how
-  many hold no consent in force to keep them on file or for a position; a CV in the drawer's upload tray says the same,
+  many of those it adds haven't agreed to be considered for this role or for all roles: no consent, an ask unanswered, or
+  a yes for named roles only (a role's yes can only be recorded on a position they are already on, so it never covers a
+  new one); a yes for all roles never warns; a CV in the drawer's upload tray says the same,
   with Ask for consent beside it. Nothing waits on an answer. Both read what the screen already holds (the row's tone,
   the drawer's standing), so no consent reaches a read a client seat makes.
 - **Not warned (yet):** adding an executive from a position's own Add executive, the import, the extension, and a CV
@@ -323,7 +325,7 @@ _Superseded by the 2026-12 simplification for screens (the Reminder email, a fix
 - **The consent popup** (`ConsentPopup`), from the drawer's header chip, a Positions-tab chip, a Pipeline mark or ⋯,
   the executive drawer's consent button, the Details rail's Consent row, a no-consent warning or the UAE prompt: the
   answer now (See proof, Renew), then Yes · all roles · Yes · this role only (outside a position Yes · only some roles,
-  ticking positions) · No consent yet · Declined, none pre-selected; a yes to this role only or some roles ends a yes for
+  ticking their positions the viewer works on, open first, with Select all; the server refuses any other) · No consent yet · Declined, none pre-selected; a yes to this role only or some roles ends a yes for
   all roles ("Their yes for all roles ends."), the same rule as the privacy page (B22); the proof in the note composer (Note · Call ·
   Meeting · Email · LinkedIn · WhatsApp, When it happened, Insert picture, Attach file, an email reply's Quote it); Email
   {name} a copy (never for Declined); Save off until the note holds something; History; Ask by email instead. It saves
