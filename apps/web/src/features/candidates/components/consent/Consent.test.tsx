@@ -289,7 +289,7 @@ describe("the consent popup", () => {
       roles: [
         { projectId: "p1", title: "Group CFO", detail: "Open", closed: false },
         { projectId: "p2", title: "Head of Treasury", detail: "Open", closed: false },
-        { projectId: "p3", title: "Finance Director", detail: "Closed", closed: true },
+        { projectId: "p3", title: "Finance Director", detail: null, closed: true },
       ],
     });
     await userEvent.click(answer(/Yes · only some roles/));
@@ -306,6 +306,27 @@ describe("the consent popup", () => {
     await userEvent.click(saveButton());
     await waitFor(() => expect(poolApi.recordConsentChoice).toHaveBeenCalled());
     expect(sentBody()).toMatchObject({ choice: "this_role", projectIds: ["p2", "p3"] });
+  });
+
+  it("narrowing a yes for all roles names every role that stays, not what it adds", async () => {
+    const state = consentStateOf(
+      personWith([consent({ status: "given", answeredAt: iso(-10), validUntil: iso(400), channel: "phone" })], {
+        choice: "all_roles",
+        thisRolePositionIds: ["p1"],
+      }).privacy,
+    );
+    renderPopup({ position: null, state });
+    await userEvent.click(answer(/Yes · only some roles/));
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Roles they agreed to" })).getByRole("checkbox", {
+        name: /Head of Treasury/,
+      }),
+    );
+    expect(
+      screen.getByText(
+        "Only Group CFO and Head of Treasury, each while its search is open and 12 months after it closes. Their yes for all roles ends.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("offers no yes to some roles when the viewer works on none of their positions", async () => {

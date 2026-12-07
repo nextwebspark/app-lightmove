@@ -48,6 +48,7 @@ import {
   CONSENT_SHORT_LABELS,
   consentChipLabelOf,
   consentChipTitleOf,
+  consentRoleOptionOf,
   consentStateOf,
   consentTermsOf,
   emailCopyBlockOf,
@@ -680,12 +681,7 @@ function PersonConsentPopup({
             }
           : null
       }
-      roles={workable.map((each) => ({
-        projectId: each.projectId,
-        title: each.positionTitle ?? "Untitled position",
-        detail: each.positionArchived ? "Closed" : (each.statusLabel ?? null),
-        closed: each.positionArchived === true,
-      }))}
+      roles={workable.map(consentRoleOptionOf)}
       positionCount={person.positions.length}
       state={consentStateOf(person.privacy, position ? position.projectId : null)}
       roleTitleOf={(id) => person.positions.find((each) => each.projectId === id)?.positionTitle ?? null}

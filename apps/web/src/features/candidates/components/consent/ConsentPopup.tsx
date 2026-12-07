@@ -7,6 +7,7 @@ import { useRadioGroupKeys } from "../../../../components/ui/useRadioGroupKeys";
 import { ApiRequestError } from "../../../../lib/apiClient";
 import { cn } from "../../../../lib/cn";
 import { formatMonthYear, formatShortDate } from "../../../../lib/datetime";
+import { listOfNames } from "../../../../lib/listOfNames";
 import { codeOf, messageFor } from "../../../../lib/errorCodes";
 import { NoteEditor, type NoteEditorHandle, type NoteEvidence } from "../../../notes/components/NoteEditor";
 import { evidenceDocumentIdsOf } from "../../../notes/lib/noteEvidence";
@@ -21,6 +22,7 @@ import {
   consentHistoryLineOf,
   consentProofLineOf,
   consentTermsOf,
+  type ConsentRoleOption,
   freshYesEndOf,
   namedRolesOf,
   isYes,
@@ -39,14 +41,7 @@ import { NoteKindPicker } from "../NoteParts";
 import { ConsentChip } from "./ConsentChip";
 import { ConsentProof, ProofToggle } from "./ConsentProof";
 import { ConsentMark } from "./ConsentMark";
-
-/** A position a yes to only some roles may name: the viewer works on it, so they may record an answer for it. */
-export interface ConsentRoleOption {
-  projectId: string;
-  title: string;
-  detail: string | null;
-  closed: boolean;
-}
+import { RolePicker } from "./RolePicker";
 
 /** The firm's terms a fresh answer is given under. */
 export interface ConsentTerms {
@@ -169,7 +164,8 @@ export function ConsentPopup({
       : ticked;
   // Clearing a yes to named roles names the ones the viewer works on; a role they are not on keeps its yes.
   const clearableRoles = state.roleIds.filter((id) => roles.some((role) => role.projectId === id));
-  const titleOfTicked = ticked.map((id) => roles.find((role) => role.projectId === id)?.title ?? "").filter(Boolean);
+  const titlesOf = (ids: readonly string[]) =>
+    ids.map((id) => roles.find((role) => role.projectId === id)?.title ?? "").filter(Boolean);
 
   const saveBlock = !pick
     ? "Choose their answer first"
@@ -291,8 +287,12 @@ export function ConsentPopup({
     ends,
     renewalDaysBefore: terms.renewalDaysBefore,
     positionTitle: position?.title ?? null,
-    ticked: titleOfTicked,
-    held: now === "role" ? namedRolesOf(state, roleTitleOf) : "",
+    someRoles: someRolesToldOf({
+      now,
+      tickedTitles: titlesOf(ticked),
+      keptTitles: titlesOf(sentRoles),
+      heldRolesInWords: now === "role" ? namedRolesOf(state, roleTitleOf) : "",
+    }),
   });
   const showComposer = !!pick && !locked && !same;
   const proofTitle = fixing
@@ -583,8 +583,7 @@ function toldOf({
   ends,
   renewalDaysBefore,
   positionTitle,
-  ticked,
-  held,
+  someRoles,
 }: {
   pick: ConsentPick | null;
   now: ConsentMarkKind;
@@ -596,10 +595,7 @@ function toldOf({
   ends: Date;
   renewalDaysBefore: number;
   positionTitle: string | null;
-  /** The titles of the roles newly ticked. */
-  ticked: readonly string[];
-  /** The roles their yes for named roles already covers, in words. */
-  held: string;
+  someRoles: string;
 }): string {
   if (!pick || now === "declined") return "";
   if (same) {
@@ -614,7 +610,7 @@ function toldOf({
     case "role":
       return `Contact them about ${positionTitle ? `the ${positionTitle} search` : "this search"}, and show their profile to its client, while it is open and 12 months after it closes.${narrows}`;
     case "some":
-      return `${ticked.length > 0 ? `Adds ${listOf(ticked)}` : "Only the roles you tick"}, each while its search is open and 12 months after it closes.${now === "role" && held ? ` Their yes for ${held} still runs.` : ""}${narrows}`;
+      return someRoles;
     case "none":
       return fixing
         ? "Recorded by mistake: their answer goes back to No consent yet. Say what happened below. If they changed their mind, choose Declined."
@@ -624,130 +620,29 @@ function toldOf({
   }
 }
 
-function listOf(titles: readonly string[]): string {
-  if (titles.length <= 1) return titles.join("");
-  return `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
-}
-
-const ROLE_SEARCH_FROM = 9;
-
 /**
- * Outside a position, the roles a yes to only some may name: the person's positions the viewer works on, open ones
- * first. One already a yes stays ticked and locked; the server refuses any other position.
+ * A yes to only some roles in words. Narrowing a yes for all roles names every role that stays; otherwise it names the
+ * roles it adds, and the ones their yes already covers still run.
  */
-function RolePicker({
-  roles,
-  held,
-  ticked,
-  onTicked,
-  hiddenCount,
-  error,
+function someRolesToldOf({
+  now,
+  tickedTitles,
+  keptTitles,
+  heldRolesInWords,
 }: {
-  roles: readonly ConsentRoleOption[];
-  held: readonly string[];
-  ticked: readonly string[];
-  onTicked: (next: string[]) => void;
-  /** Their positions the viewer does not work on: counted, never named. */
-  hiddenCount: number;
-  error: string | null;
-}) {
-  const [query, setQuery] = useState("");
-  const needle = query.trim().toLowerCase();
-  const shown = roles.filter((role) => !needle || role.title.toLowerCase().includes(needle));
-  const open = shown.filter((role) => !role.closed);
-  const closed = shown.filter((role) => role.closed);
-  const tickable = roles.filter((role) => !held.includes(role.projectId)).map((role) => role.projectId);
-  const covered = roles.filter((role) => held.includes(role.projectId) || ticked.includes(role.projectId)).length;
-  const allTicked = tickable.length > 0 && tickable.every((id) => ticked.includes(id));
-  const toggle = (projectId: string) =>
-    onTicked(ticked.includes(projectId) ? ticked.filter((id) => id !== projectId) : [...ticked, projectId]);
-
-  const row = (role: ConsentRoleOption) => {
-    const isHeld = held.includes(role.projectId);
-    const on = isHeld || ticked.includes(role.projectId);
-    return (
-      <button
-        key={role.projectId}
-        type="button"
-        role="checkbox"
-        aria-checked={on}
-        disabled={isHeld}
-        onClick={() => toggle(role.projectId)}
-        className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start hover:bg-u-surface disabled:cursor-default disabled:hover:bg-transparent"
-      >
-        <CheckBox checked={on} size="sm" />
-        <span className={cn("min-w-0 flex-1 truncate text-note font-medium", role.closed ? "text-u-text2" : "text-u-text")}>
-          {role.title}
-        </span>
-        <span className="flex-none font-mono text-meta text-u-text3">{isHeld ? "Already a yes" : role.closed ? null : role.detail}</span>
-      </button>
-    );
-  };
-
-  return (
-    <div
-      role="group"
-      aria-label="Roles they agreed to"
-      className="mt-2 grid gap-0.5 rounded-u-card border border-u-border bg-u-raised p-1.5"
-    >
-      {roles.length > 0 && (
-        <div className="flex items-center gap-3 px-2 pt-0.5 pb-1">
-          <span className="min-w-0 flex-1 font-mono text-meta text-u-text3">
-            Tick the roles they said yes to ·{" "}
-            <b className="font-semibold text-u-text">
-              {covered} of {roles.length}
-            </b>
-          </span>
-          {tickable.length > 1 && (
-            <button
-              type="button"
-              onClick={() => onTicked(allTicked ? [] : tickable)}
-              className="flex-none text-meta font-semibold text-u-accent hover:underline"
-            >
-              {allTicked ? "Clear" : "Select all"}
-            </button>
-          )}
-        </div>
-      )}
-      {roles.length >= ROLE_SEARCH_FROM && (
-        <input
-          type="search"
-          aria-label="Find a role"
-          placeholder="Find a role…"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="mx-1 mb-1 h-7 rounded-md border border-u-border bg-u-surface px-2 text-note text-u-text placeholder:text-u-text3"
-        />
-      )}
-      {roles.length === 0 && (
-        <p className="px-2 py-1.5 text-note text-u-text3">
-          None of their positions is one you work on, so none can be named here.
-        </p>
-      )}
-      {roles.length > 0 && shown.length === 0 && (
-        <p className="px-2 py-1.5 text-note text-u-text3">No role matches &ldquo;{query.trim()}&rdquo;.</p>
-      )}
-      {open.map(row)}
-      {closed.length > 0 && (
-        <>
-          <div className="px-2 pt-2 pb-0.5 type-micro-label text-u-text3">Closed</div>
-          {closed.map(row)}
-        </>
-      )}
-      {hiddenCount > 0 && (
-        <p className="mt-1 border-t border-u-border px-2 pt-1.5 font-mono text-meta text-u-text3">
-          {hiddenCount === 1
-            ? "1 other position isn't yours to record for."
-            : `${hiddenCount} other positions aren't yours to record for.`}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="px-2 text-meta text-u-offlimits">
-          {error}
-        </p>
-      )}
-    </div>
-  );
+  now: ConsentMarkKind;
+  tickedTitles: readonly string[];
+  keptTitles: readonly string[];
+  heldRolesInWords: string;
+}): string {
+  const lasts = "each while its search is open and 12 months after it closes.";
+  if (now === "all") {
+    const kept = keptTitles.length > 0 ? `Only ${listOfNames(keptTitles)}` : "Only the roles you tick";
+    return `${kept}, ${lasts} Their yes for all roles ends.`;
+  }
+  const adds = tickedTitles.length > 0 ? `Adds ${listOfNames(tickedTitles)}` : "Only the roles you tick";
+  const stillRuns = now === "role" && heldRolesInWords ? ` Their yes for ${heldRolesInWords} still runs.` : "";
+  return `${adds}, ${lasts}${stillRuns}`;
 }
 
 function saveErrorOf(error: unknown): string {

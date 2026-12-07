@@ -6,6 +6,7 @@ import type {
   ConsentStandingTone,
   PersonConsent,
   PersonNote,
+  PersonPosition,
   PersonPrivacy,
   PersonRecord,
   PersonTimelineEntry,
@@ -465,4 +466,21 @@ export function emailCopyBlockOf(record: PersonRecord, firmReadyForNotices: bool
   if (record.doNotContact) return "Do not contact is set";
   if (record.processingRestriction) return "Processing restricted";
   return null;
+}
+
+/** A position a yes to only some roles may name: the viewer works on it, so they may record an answer for it. */
+export interface ConsentRoleOption {
+  projectId: string;
+  title: string;
+  detail: string | null;
+  closed: boolean;
+}
+
+export function consentRoleOptionOf(position: PersonPosition): ConsentRoleOption {
+  return {
+    projectId: position.projectId,
+    title: position.positionTitle ?? "Untitled position",
+    detail: position.statusLabel ?? null,
+    closed: position.positionArchived === true,
+  };
 }
