@@ -148,6 +148,10 @@ class PersonDocumentWriter {
                 throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "category",
                         "A confidential report stays a confidential report");
             }
+            // Only the filer makes one: a CV moved in by a slip could never be moved back.
+            if (category == PersonDocumentCategory.CONFIDENTIAL_REPORT) {
+                throw onlyFiledAsReport();
+            }
             document.recategorise(category);
         }
         if (Boolean.TRUE.equals(primaryCv)) {
@@ -259,5 +263,10 @@ class PersonDocumentWriter {
 
     private String titleOf(UUID projectId) {
         return projectId == null ? null : projects.findById(projectId).map(Project::getPositionTitle).orElse(null);
+    }
+
+    static ApiException onlyFiledAsReport() {
+        return ApiException.withField(ErrorCode.VALIDATION_FAILED, "category",
+                "Only a report created here is a confidential report");
     }
 }

@@ -8,9 +8,9 @@ import * as documentsApi from "../../api/documentsApi";
 import type { DocumentScope } from "../../api/documentsApi";
 import type { PersonDocument, PersonDocumentCategory, PersonDocumentVersion } from "../../api/types";
 import {
+  categoryChoicesFor,
   categoryOf,
   DOCUMENT_ACCEPT,
-  DOCUMENT_CATEGORIES,
   formatBytes,
   groupDocuments,
   guessCategory,
@@ -337,7 +337,7 @@ function TrayRow({
           onChange={(event) => onCategory(event.target.value as PersonDocumentCategory)}
           className="w-auto flex-none"
         >
-          {DOCUMENT_CATEGORIES.map((category) => (
+          {categoryChoicesFor(item.category).map((category) => (
             <option key={category.value} value={category.value}>
               {category.label}
             </option>

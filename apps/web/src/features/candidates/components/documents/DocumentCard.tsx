@@ -4,7 +4,7 @@ import { Popover } from "../../../../components/ui/Popover";
 import { cn } from "../../../../lib/cn";
 import type { PersonDocument, PersonDocumentVersion } from "../../api/types";
 import { shortWhen } from "../../lib/candidateActivity";
-import { DOCUMENT_CATEGORIES, formatBytes } from "../../lib/documents";
+import { FILEABLE_CATEGORIES, formatBytes } from "../../lib/documents";
 import type { PersonDocuments } from "../../lib/usePersonDocuments";
 import { CategoryPill, FileTypeBadge, VersionPill } from "./DocumentParts";
 import { formatFull, formatInstantDateTime } from "../../../../lib/datetime";
@@ -182,7 +182,7 @@ export function DocumentCard({
                   <>
                     <p className="type-micro-label px-2 pb-1 pt-2 text-u-text3">Category</p>
                     <div role="group" aria-label="Category" className="flex flex-wrap gap-1 px-2 pb-2">
-                      {DOCUMENT_CATEGORIES.map((category) => (
+                      {FILEABLE_CATEGORIES.map((category) => (
                         <button
                           key={category.value}
                           type="button"
