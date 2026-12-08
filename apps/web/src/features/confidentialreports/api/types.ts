@@ -157,10 +157,7 @@ export interface ConfidentialReport {
   expiresAt: string | null;
 }
 
-/**
- * Neither `template` nor `templateId`: the workspace's default. `version` is the report as last read, null for none:
- * a draft there is only replaced by someone who has seen it (`CONFIDENTIAL_REPORT_STALE` otherwise).
- */
+/** Neither `template` nor `templateId`: the workspace's default. */
 export interface StartConfidentialReportPayload {
   template?: "standard";
   templateId?: string;

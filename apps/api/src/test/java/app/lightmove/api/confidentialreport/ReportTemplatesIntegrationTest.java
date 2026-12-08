@@ -15,12 +15,14 @@ import app.lightmove.api.StubChatModel;
 import app.lightmove.api.TestPdfs;
 import app.lightmove.api.confidentialreport.service.FictionalReportTemplate;
 import app.lightmove.api.core.docx.service.DocxPackage;
+import app.lightmove.api.core.storage.service.DocumentStore;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
@@ -70,6 +72,7 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
 
     @Autowired StubChatModel model;
     @Autowired @FixtureJdbc JdbcTemplate db;
+    @Autowired DocumentStore store;
 
     private String admin;
     private String workspaceId;
@@ -369,6 +372,17 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
                     .as("the starting point with the picture of %s deleted is drawn as Create draws it", picture[1])
                     .isEqualTo("REPORT_TEMPLATE_TAGS_BROKEN");
         }
+
+        String standardId = standard.get("id").asText();
+        byte[] noBar = withoutPictureAfter(startingPoint, DocxPackage.DOCUMENT, "{{@bar}}");
+        store.put(db.queryForObject("SELECT tagged_storage_key FROM app_lm_report_template_version WHERE template_id = ?",
+                String.class, UUID.fromString(standardId)), new ByteArrayInputStream(noBar), noBar.length,
+                MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        assertThat(codeOf(mvc.perform(post(TEMPLATES + "/" + standardId + "/preview?format=docx")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isConflict()).andReturn()))
+                .as("a stored file that no longer draws is the template's to replace, not a 500")
+                .isEqualTo("CONFIDENTIAL_REPORT_TEMPLATE_BROKEN");
     }
 
     /** A copy of {@code docx} with the picture that follows {@code tag} in {@code part} deleted, its tag kept. */

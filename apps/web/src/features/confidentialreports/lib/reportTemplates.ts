@@ -158,7 +158,6 @@ export function changeFor(
   return { ...base, kind: kindFor(part.kind, field?.shape), field: value, label: null, instruction: null };
 }
 
-/** An admin's change to one part, as what they set: anything left out is read off the part when the change is sent. */
 export interface PartEdit {
   value?: string;
   instruction?: string;
@@ -176,7 +175,6 @@ export function changeOf(template: ReportTemplate, part: TemplatePart, edit: Par
   });
 }
 
-/** The part of `template` with `partId`, wherever its section now is. */
 export function partOf(template: ReportTemplate, partId: string): TemplatePart | undefined {
   return template.sections.flatMap((section) => section.parts).find((part) => part.id === partId);
 }

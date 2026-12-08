@@ -89,7 +89,8 @@ public class ReportTemplateVersion extends BaseEntity {
 
     /**
      * The {@code version} a review page reads and sends back. Each new file's row counts its own changes from nought,
-     * so the count alone would let a page read before a Replace change, or publish, the new file's reading.
+     * so the count alone would let a page read before a Replace change, or publish, the new file's reading. Exact while
+     * a row changes fewer than 2³² times and a template has fewer than 2²¹ files, which keeps it whole in a JS number.
      */
     public long changeToken() {
         return ((long) versionNo << 32) | getVersion();
