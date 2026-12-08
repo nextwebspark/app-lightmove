@@ -321,7 +321,7 @@ export function PeopleView({
           targetName={selectedPeople === 1 ? (rows.find((row) => rowSelection[row.personId])?.fullName ?? null) : null}
           alreadyInByPosition={alreadyInByPositionOf(rows, rowSelection)}
           positions={lookups.workablePositions}
-          withoutConsent={tracking.on ? withoutConsentOf(rows, rowSelection) : 0}
+          withoutConsentFor={tracking.on ? (projectId) => withoutConsentOf(rows, rowSelection, projectId) : undefined}
           onDone={() => setRowSelection(NOTHING_SELECTED)}
         />
       )}
