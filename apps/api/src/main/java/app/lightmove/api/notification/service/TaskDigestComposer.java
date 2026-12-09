@@ -138,7 +138,7 @@ public class TaskDigestComposer {
             if (!dueToday.isEmpty()) {
                 DueDigestLine first = dueToday.getFirst();
                 sentences.add("First up: " + first.title() + " with " + nameOf(first)
-                        + (buckets.isCarriedFromWeekend(first) ? ", carried from " + weekdayOf(first)
+                        + (buckets.isCarriedFromDayOff(first) ? ", carried from " + weekdayOf(first)
                                 : " at " + formats.time(first.dueAt())) + ".");
             }
             // The cards are ordered by rows still to act on, so the position holding most late work is looked for,
@@ -212,7 +212,7 @@ public class TaskDigestComposer {
             if (!dueToday.isEmpty()) {
                 DueDigestLine first = dueToday.getFirst();
                 picks.add(EmailRow.of(first.title() + " · " + nameOf(first), positionOf(first), linkOf(first))
-                        .withDetail(buckets.isCarriedFromWeekend(first) ? "Carried from " + weekdayOf(first)
+                        .withDetail(buckets.isCarriedFromDayOff(first) ? "Carried from " + weekdayOf(first)
                                 : "Due at " + formats.time(first.dueAt()) + " today")
                         .withBadge("Today", EmailTone.ACCENT));
                 picked.add(conversationKeyOf(first));
@@ -261,7 +261,7 @@ public class TaskDigestComposer {
         }
 
         private String clockOf(DueDigestLine line) {
-            return buckets.isCarriedFromWeekend(line) ? weekdayOf(line).substring(0, 3) : formats.time(line.dueAt());
+            return buckets.isCarriedFromDayOff(line) ? weekdayOf(line).substring(0, 3) : formats.time(line.dueAt());
         }
 
         private String weekdayOf(DueDigestLine line) {

@@ -4,6 +4,7 @@ import app.lightmove.api.candidate.service.CandidateTaskService;
 import app.lightmove.api.common.time.model.DateTimePreferences;
 import app.lightmove.api.common.time.service.DateTimeFormats;
 import app.lightmove.api.core.config.LightMoveProperties;
+import app.lightmove.api.core.config.NotificationSettings;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
 import app.lightmove.api.core.email.service.EmailSender;
@@ -70,11 +71,6 @@ public class NotificationEmails {
     private static final int BATCH = 200;
     private static final int DIGEST_MENTION_ROWS = 3;
     private static final Duration DIGEST_HORIZON = Duration.ofHours(36);
-    /**
-     * How long after the digest hour a pass may still send the morning's digest: a pass missed to a restart, a deploy or
-     * a late tick is made up by the next one, and a zone whose offset is not whole hours is met by the first pass after.
-     */
-    private static final Duration DIGEST_CATCH_UP = Duration.ofHours(2);
 
     private static final String CLAIM_EMAILS = """
             UPDATE app_lm_notification SET emailed_at = ?, version = version + 1
@@ -235,9 +231,9 @@ public class NotificationEmails {
                 sent += WorkspaceScope.call(recipient.workspaceId(), () -> {
                     DateTimePreferences defaults = workspaceDefaults.computeIfAbsent(recipient.workspaceId(),
                             dateTimePreferences::workspaceDefaultsOf);
-                    String workspaceName = workspaceNames.computeIfAbsent(recipient.workspaceId(),
-                            id -> workspaceRows.findById(id).map(Workspace::getName).orElse(""));
-                    return digestOne(recipient, user, dateTimePreferences.forPerson(user, defaults), workspaceName,
+                    return digestOne(recipient, user, dateTimePreferences.forPerson(user, defaults),
+                            workspaceId -> workspaceNames.computeIfAbsent(workspaceId,
+                                    id -> workspaceRows.findById(id).map(Workspace::getName).orElse("")),
                             now);
                 }) ? 1 : 0;
             } catch (RuntimeException failure) {
@@ -248,8 +244,8 @@ public class NotificationEmails {
         return sent;
     }
 
-    private boolean digestOne(TaskHolder recipient, User user, DateTimePreferences personal, String workspaceName,
-                              Instant now) {
+    private boolean digestOne(TaskHolder recipient, User user, DateTimePreferences personal,
+                              Function<UUID, String> workspaceNameOf, Instant now) {
         UUID userId = recipient.userId();
         UUID workspaceId = recipient.workspaceId();
         DateTimeFormats formats = DateTimeFormats.of(personal);
@@ -270,11 +266,11 @@ public class NotificationEmails {
         if (!buckets.hasNews(mentions.size())) {
             return false;
         }
-        // Built before it is claimed: a digest that fails to build is tried again by the next pass, not lost for the day.
+        // Claimed only once built: a build that fails would otherwise lose the day.
         List<DigestMention> named = digestMentionsOf(workspaceId,
                 mentions.subList(0, Math.min(DIGEST_MENTION_ROWS, mentions.size())));
-        EmailMessage digest = templates.buildNotificationDigestEmail(user.getEmail(), formats.date(now), workspaceName,
-                digestComposer.compose(buckets, formats, named, mentions.size()));
+        EmailMessage digest = templates.buildNotificationDigestEmail(user.getEmail(), formats.date(now),
+                workspaceNameOf.apply(workspaceId), digestComposer.compose(buckets, formats, named, mentions.size()));
         if (!claimDigest(userId, workspaceId, local.toLocalDate())) {
             return false;
         }
@@ -283,10 +279,16 @@ public class NotificationEmails {
         return true;
     }
 
+    /**
+     * From the digest hour until its catch-up runs out, so a pass missed to a restart or a late tick is made up and a zone
+     * whose offset is not whole hours is met. The window stops at midnight: past it the claim would fall on the next day.
+     */
     private boolean isDigestMorning(LocalTime localTime) {
-        LocalTime opens = LocalTime.of(properties.notifications().digestHour(), 0);
-        LocalTime closes = opens.plus(DIGEST_CATCH_UP);
-        return !localTime.isBefore(opens) && (closes.isBefore(opens) || localTime.isBefore(closes));
+        NotificationSettings settings = properties.notifications();
+        LocalTime opens = LocalTime.of(settings.digestHour(), 0);
+        boolean runsPastMidnight = Duration.between(opens, LocalTime.MAX).compareTo(settings.digestCatchUp()) < 0;
+        return !localTime.isBefore(opens)
+                && (runsPastMidnight || localTime.isBefore(opens.plus(settings.digestCatchUp())));
     }
 
     /** The same rule {@link #stillTheirs} puts to a single mention email, asked once for every position named. */

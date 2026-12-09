@@ -42,6 +42,7 @@ class TaskDigestComposerTest {
     private static final UUID TECHNOLOGY = UUID.randomUUID();
     private static final UUID INVESTMENT = UUID.randomUUID();
 
+    private static final Set<DayOfWeek> WEEKDAYS = DigestBuckets.MONDAY_TO_FRIDAY;
     private static final DateTimeFormats FORMATS = DateTimeFormats.of(DateTimePreferences.STANDARD);
 
     private final TaskDigestComposer composer = new TaskDigestComposer(NotificationLinks.at(BASE_URL));
@@ -150,7 +151,8 @@ class TaskDigestComposerTest {
                         LocalDate.of(2026, 11, 21).atTime(9, 0)),
                 line("Debrief", "Rajiv Shankar", TECHNOLOGY, "Chief Technology Officer",
                         LocalDate.of(2026, 11, 20).atTime(9, 0))));
-        EmailContent content = composer.compose(DigestBuckets.of(due, DUBAI, monday), FORMATS, List.of(), 0);
+        EmailContent content = composer.compose(DigestBuckets.of(due, DUBAI, monday, WEEKDAYS), FORMATS, List.of(),
+                0);
 
         assertThat(content.heading()).isEqualTo("1 task due today, 1 overdue");
         assertThat(cardsAfter(content, "Due today · 1").getFirst().rows().getFirst().leading()).isEqualTo("Sat");
@@ -165,7 +167,8 @@ class TaskDigestComposerTest {
         DueDigestLine sunday = line("Reply", "Gary de Klerk", MERCHANDISING, "Merchandising Director",
                 LocalDate.of(2026, 11, 22).atTime(9, 0));
 
-        assertThat(DigestBuckets.of(new DueDigest(List.of(sunday)), DUBAI, tuesday).daysLate(sunday)).isEqualTo(1);
+        assertThat(DigestBuckets.of(new DueDigest(List.of(sunday)), DUBAI, tuesday, WEEKDAYS).daysLate(sunday))
+                .isEqualTo(1);
     }
 
     @Test
@@ -190,7 +193,7 @@ class TaskDigestComposerTest {
     @Test
     @DisplayName("the read reaches the end of the second working day ahead, over the weekend")
     void reachesTwoWorkingDaysAhead() {
-        assertThat(DigestBuckets.horizonOf(MORNING, DUBAI))
+        assertThat(DigestBuckets.horizonOf(MORNING, DUBAI, WEEKDAYS))
                 .isEqualTo(LocalDate.of(2026, 11, 25).atStartOfDay(DUBAI).toInstant());
     }
 
@@ -200,9 +203,9 @@ class TaskDigestComposerTest {
         DueDigest ahead = new DueDigest(List.of(line("Debrief", "Rajiv Shankar", TECHNOLOGY,
                 "Chief Technology Officer", LocalDate.of(2026, 11, 23).atTime(9, 0))));
 
-        assertThat(DigestBuckets.of(ahead, DUBAI, MORNING).hasNews(0)).isFalse();
-        assertThat(DigestBuckets.of(ahead, DUBAI, MORNING).hasNews(1)).isTrue();
-        assertThat(DigestBuckets.of(lateMorning(), DUBAI, MORNING).hasNews(0)).isTrue();
+        assertThat(DigestBuckets.of(ahead, DUBAI, MORNING, WEEKDAYS).hasNews(0)).isFalse();
+        assertThat(DigestBuckets.of(ahead, DUBAI, MORNING, WEEKDAYS).hasNews(1)).isTrue();
+        assertThat(DigestBuckets.of(lateMorning(), DUBAI, MORNING, WEEKDAYS).hasNews(0)).isTrue();
     }
 
     @Test
@@ -253,7 +256,7 @@ class TaskDigestComposerTest {
                 .isEqualTo(LocalDate.of(2026, 11, 22));
         DigestBuckets onSunday = DigestBuckets.of(due, DUBAI, sunday, sundayToThursday);
         assertThat(onSunday.dueToday()).containsExactly(friday);
-        assertThat(onSunday.isCarriedFromWeekend(friday)).isTrue();
+        assertThat(onSunday.isCarriedFromDayOff(friday)).isTrue();
         assertThat(onSunday.late()).isEmpty();
     }
 
@@ -261,11 +264,11 @@ class TaskDigestComposerTest {
     @DisplayName("a week with no working day reads as Monday to Friday rather than never ending")
     void anEmptyWeekReadsAsTheCommonOne() {
         assertThat(DigestBuckets.horizonOf(MORNING, DUBAI, Set.of()))
-                .isEqualTo(DigestBuckets.horizonOf(MORNING, DUBAI));
+                .isEqualTo(DigestBuckets.horizonOf(MORNING, DUBAI, WEEKDAYS));
     }
 
     private EmailContent compose(DueDigest due, List<DigestMention> mentions, int unreadMentions) {
-        return composer.compose(DigestBuckets.of(due, DUBAI, MORNING), FORMATS, mentions, unreadMentions);
+        return composer.compose(DigestBuckets.of(due, DUBAI, MORNING, WEEKDAYS), FORMATS, mentions, unreadMentions);
     }
 
     private DueDigest lateMorning() {

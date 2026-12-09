@@ -43,7 +43,8 @@ Feature dependency directions (nothing depends back):
 - `strategy` = market side (filters, saved searches, Apollo reads); `triagecompany` = a mandate's decision per company.
 - `candidate` (people side) → `triagecompany`; `customcolumn` ← `triagecompany`, `candidate`.
 - `dataimport`, `dataexport` → `triagecompany`, `candidate`, `customcolumn`; `pairing` pairs a stage's companies with executives.
-- `outreach` → `candidate`; `notetaker` → `outreach`, `candidate`, `position`; `task`/`notification` answer `candidate`'s seams.
+- `outreach` → `candidate`; `notetaker` → `outreach`, `candidate`, `position`; `task`/`notification` answer `candidate`'s seams
+  and read `outreach` (its events; the digest's working week via `AvailabilityService.workingHoursOf`).
 - `publicapi` and `mcp` read through the screens' services and narrow to public DTOs.
 - `dashboard` reads `report`, `candidate` and `project` through their services; nothing depends back.
 

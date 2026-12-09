@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -21,7 +22,8 @@ public record DigestBuckets(LocalDate today, ZoneId zone, Set<DayOfWeek> working
                             List<DueDigestLine> comingUp) {
 
     public static final int STALE_AFTER_DAYS = 14;
-    public static final Set<DayOfWeek> MONDAY_TO_FRIDAY = Set.copyOf(EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY));
+    public static final Set<DayOfWeek> MONDAY_TO_FRIDAY =
+            Collections.unmodifiableSet(EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.FRIDAY));
     private static final int COMING_UP_WORKING_DAYS = 2;
 
     public DigestBuckets {
@@ -31,10 +33,6 @@ public record DigestBuckets(LocalDate today, ZoneId zone, Set<DayOfWeek> working
         stale = List.copyOf(stale);
         dueToday = List.copyOf(dueToday);
         comingUp = List.copyOf(comingUp);
-    }
-
-    public static DigestBuckets of(DueDigest due, ZoneId zone, Instant now) {
-        return of(due, zone, now, MONDAY_TO_FRIDAY);
     }
 
     /** Lines in, soonest first; each bucket keeps that order. */
@@ -48,10 +46,6 @@ public record DigestBuckets(LocalDate today, ZoneId zone, Set<DayOfWeek> working
                 late.stream().filter(line -> daysLate(line, zone, week, today) >= STALE_AFTER_DAYS).toList(),
                 due.lines().stream().filter(line -> workingDayOf(line, zone, week).equals(today)).toList(),
                 due.lines().stream().filter(line -> workingDayOf(line, zone, week).isAfter(today)).toList());
-    }
-
-    public static Instant horizonOf(Instant now, ZoneId zone) {
-        return horizonOf(now, zone, MONDAY_TO_FRIDAY);
     }
 
     /** How far ahead the task read must reach: the end of the last working day Coming up covers. */
@@ -70,7 +64,8 @@ public record DigestBuckets(LocalDate today, ZoneId zone, Set<DayOfWeek> working
 
     /** A week with no working day would never end the walks above, so it reads as the common one. */
     public static Set<DayOfWeek> usableWeek(Set<DayOfWeek> workingDays) {
-        return workingDays == null || workingDays.isEmpty() ? MONDAY_TO_FRIDAY : Set.copyOf(workingDays);
+        return workingDays == null || workingDays.isEmpty() ? MONDAY_TO_FRIDAY
+                : Collections.unmodifiableSet(EnumSet.copyOf(workingDays));
     }
 
     /** Only late, due-today or mentioned work sends a digest; Coming up alone does not. */
@@ -87,7 +82,7 @@ public record DigestBuckets(LocalDate today, ZoneId zone, Set<DayOfWeek> working
     }
 
     /** A task counted today though it was dated on a day off before: its time of day means nothing this morning. */
-    public boolean isCarriedFromWeekend(DueDigestLine line) {
+    public boolean isCarriedFromDayOff(DueDigestLine line) {
         return isDueToday(line) && !dayOf(line, zone).equals(today);
     }
 

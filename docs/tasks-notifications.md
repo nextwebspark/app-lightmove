@@ -44,7 +44,8 @@ the drawer's Next actions, the card), `Notifications.dc.html` (the bell), `Works
   digest goes at 08:00 in the user's profile time zone (Settings → Profile, V148), claimed once per user per
   day — one email per person per workspace, covering every position, never one per position, its subject naming the
   workspace. The scan runs every quarter hour, so a zone off the whole hour is met at 08:00 too, and a pass missed to a
-  restart is made up by the next one until 10:00; past that the morning is skipped, never sent late. The digest is
+  restart is made up by the next one until 10:00; past that the morning is skipped, never sent late (`digest-catch-up`, 2h). So the digest is not a
+  fixed 08:00 snapshot: nothing at 08:00 and a mention at 09:20 sends it at 09:30, beside that mention's own email. The digest is
   built before it is claimed, so one that fails to build is tried again by the next pass. Each email is claimed before it is sent, so one the mail service refuses is logged at error with its ids and
   never resent: a second copy is worse than a missed one. When it goes it is asked again whether the person still
   works the position, still wants that kind by email, still holds the task and, for a mention, whether the note is

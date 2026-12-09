@@ -282,17 +282,12 @@ class NotificationIntegrationTest extends PipelineFlowSupport {
     @DisplayName("a weekday morning's digest goes once, in the person's own zone")
     void theDigestGoesOncePerMorning() throws Exception {
         assign(researcherId, "Call to qualify interest", Instant.now().minus(1, ChronoUnit.HOURS));
-        ZoneId dubai = ZoneId.of("Asia/Dubai");
-        Instant morning = LocalDate.now(dubai).plusDays(1).with(TemporalAdjusters.next(DayOfWeek.TUESDAY))
-                .atTime(LocalTime.of(8, 5)).atZone(dubai).toInstant();
+        Instant morning = dubaiMorningOn(DayOfWeek.TUESDAY, LocalTime.of(8, 5));
 
         emails.digestAt(morning);
         emails.digestAt(morning.plus(10, ChronoUnit.MINUTES));
 
-        List<EmailMessage> digests = email.sent().stream()
-                .filter(message -> message.to().equalsIgnoreCase(researcherAddress))
-                .filter(message -> message.subject().startsWith("Your Uncava day"))
-                .toList();
+        List<EmailMessage> digests = digestsTo(researcherAddress);
         assertThat(digests).hasSize(1);
         assertThat(digests.getFirst().textBody()).contains("Call to qualify interest");
     }
@@ -311,16 +306,11 @@ class NotificationIntegrationTest extends PipelineFlowSupport {
                 .get("id").asText();
         mvc.perform(delete(goneNotes + "/" + gone).header("Authorization", "Bearer " + admin))
                 .andExpect(status().isNoContent());
-        ZoneId dubai = ZoneId.of("Asia/Dubai");
-        Instant morning = LocalDate.now(dubai).plusDays(1).with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY))
-                .atTime(LocalTime.of(8, 5)).atZone(dubai).toInstant();
+        Instant morning = dubaiMorningOn(DayOfWeek.WEDNESDAY, LocalTime.of(8, 5));
 
         emails.digestAt(morning);
 
-        EmailMessage digest = email.sent().stream()
-                .filter(message -> message.to().equalsIgnoreCase(researcherAddress))
-                .filter(message -> message.subject().startsWith("Your Uncava day"))
-                .findFirst().orElseThrow();
+        EmailMessage digest = digestsTo(researcherAddress).stream().findFirst().orElseThrow();
         assertThat(digest.textBody())
                 .contains("MENTIONS · 1")
                 .contains("On Layla Haddad")
@@ -337,9 +327,7 @@ class NotificationIntegrationTest extends PipelineFlowSupport {
         mvc.perform(delete("/api/v1/projects/" + projectId + "/members/" + memberIdOf(admin, researcherAddress))
                         .header("Authorization", "Bearer " + admin))
                 .andExpect(status().isOk());
-        ZoneId dubai = ZoneId.of("Asia/Dubai");
-        Instant morning = LocalDate.now(dubai).plusDays(1).with(TemporalAdjusters.next(DayOfWeek.WEDNESDAY))
-                .atTime(LocalTime.of(8, 5)).atZone(dubai).toInstant();
+        Instant morning = dubaiMorningOn(DayOfWeek.WEDNESDAY, LocalTime.of(8, 5));
 
         emails.digestAt(morning);
 
