@@ -2,10 +2,9 @@ import { useState } from "react";
 import { Button, Field, Select, TextArea } from "../../../components/ui";
 import { cn } from "../../../lib/cn";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
-import type { ReportTemplate, TemplateField, TemplateIfEmpty, TemplatePart, TemplatePartChange } from "../api/types";
+import type { ReportTemplate, TemplateField, TemplateIfEmpty, TemplatePart } from "../api/types";
 import {
   AI_WRITES,
-  changeFor,
   fieldGroupsFor,
   filledWithOf,
   IF_EMPTY_OPTIONS,
@@ -13,6 +12,7 @@ import {
   kindLabelOf,
   LEFT_OUT,
   needsInstruction,
+  type PartEdit,
 } from "../lib/reportTemplates";
 import { TemplatePill } from "./TemplatePills";
 
@@ -43,7 +43,7 @@ export function TemplatePartRow({
   template: ReportTemplate;
   part: TemplatePart;
   pending: boolean;
-  onChange: (change: TemplatePartChange) => void;
+  onChange: (edit: PartEdit) => void;
   onConfirm: () => void;
 }) {
   const vocabulary = useWorkspaceVocabulary();
@@ -58,7 +58,7 @@ export function TemplatePartRow({
 
   const handleConfirm = () => {
     if (writtenByAi && !part.label) {
-      onChange(changeFor(template, part, AI_WRITES));
+      onChange({ value: AI_WRITES });
     } else {
       onConfirm();
     }
@@ -90,7 +90,7 @@ export function TemplatePartRow({
             aria-label={`What fills “${part.asks}”`}
             value={filledWith}
             disabled={template.taggedByHand}
-            onChange={(event) => onChange(changeFor(template, part, event.target.value))}
+            onChange={(event) => onChange({ value: event.target.value })}
           >
             {groups.map((group) => (
               <optgroup key={group.label} label={group.label}>
@@ -111,7 +111,7 @@ export function TemplatePartRow({
           <Instruction
             key={part.instruction ?? ""}
             saved={part.instruction ?? ""}
-            onSave={(instruction) => onChange(changeFor(template, part, AI_WRITES, { instruction }))}
+            onSave={(instruction) => onChange({ value: AI_WRITES, instruction })}
           />
         )}
         {part.sensitive && (
@@ -133,9 +133,7 @@ export function TemplatePartRow({
             density="compact"
             aria-label={`If “${part.asks}” is empty`}
             value={part.ifEmpty}
-            onChange={(event) =>
-              onChange(changeFor(template, part, filledWith, { ifEmpty: event.target.value as TemplateIfEmpty }))
-            }
+            onChange={(event) => onChange({ ifEmpty: event.target.value as TemplateIfEmpty })}
           >
             {IF_EMPTY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -163,7 +161,7 @@ export function TemplatePartRow({
               size="xs"
               variant="secondary"
               disabled={pending || template.taggedByHand}
-              onClick={() => onChange(changeFor(template, part, LEFT_OUT))}
+              onClick={() => onChange({ value: LEFT_OUT })}
             >
               Leave out
             </Button>

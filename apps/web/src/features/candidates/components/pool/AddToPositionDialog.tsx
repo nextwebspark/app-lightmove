@@ -22,7 +22,7 @@ export function AddToPositionDialog({
   targetName,
   alreadyInByPosition,
   positions,
-  withoutConsent = 0,
+  withoutConsentFor,
   onDone,
 }: {
   open: boolean;
@@ -34,10 +34,10 @@ export function AddToPositionDialog({
   alreadyInByPosition: Map<string, number>;
   positions: Project[];
   /**
-   * #1476, warn-only: how many of them hold no consent to keep them on file or for a position, in consent mode; 0
-   * draws nothing.
+   * #1476, warn-only: how many of those added to the position would have no consent for it, in consent mode; absent or
+   * 0 draws nothing.
    */
-  withoutConsent?: number;
+  withoutConsentFor?: (projectId: string) => number;
   onDone?: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -51,6 +51,7 @@ export function AddToPositionDialog({
   const target = targetName ?? `${personIds.length} ${personIds.length === 1 ? "person" : "people"}`;
   const alreadyIn = chosen ? (alreadyInByPosition.get(chosen) ?? 0) : 0;
   const toAdd = personIds.length - alreadyIn;
+  const withoutConsent = chosen && withoutConsentFor ? withoutConsentFor(chosen) : 0;
 
   const adding = useMutation({
     mutationFn: (projectId: string) => poolApi.addToPosition(projectId, personIds),
@@ -141,8 +142,8 @@ export function AddToPositionDialog({
         <p role="note" className="mt-2 rounded-u-chip bg-u-signal-tint px-3 py-2 text-note text-u-text2">
           <b className="text-u-signal">No consent yet.</b>{" "}
           {personIds.length === 1
-            ? "They have no consent in force to keep on file or for a position."
-            : `${withoutConsent} of ${personIds.length} have no consent in force to keep on file or for a position.`}{" "}
+            ? "They haven't agreed to be considered for this role or for all roles."
+            : `${withoutConsent} of ${toAdd} haven't agreed to be considered for this role or for all roles.`}{" "}
           Adding them isn&apos;t blocked: ask them for consent once they&apos;re on it.
         </p>
       )}

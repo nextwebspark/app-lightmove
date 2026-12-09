@@ -71,13 +71,14 @@ export function CreateConfidentialReportDialog({
   const cvVersionId = chosen ?? defaultCvOf(options, documents.data ?? [], preferredCvVersionId);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // A new document always: a same-named file of another category took the CV as its next version, still not a CV.
   const upload = useMutation({
-    mutationFn: (file: File) => uploadDocument(actions.scope, file, { category: "cv", asNewDocument: false }),
-    onSuccess: (uploaded) => {
-      setChosen(uploaded.document.versions[0]?.id ?? null);
-      refresh();
-    },
+    mutationFn: (file: File) => uploadDocument(actions.scope, file, { category: "cv", asNewDocument: true }),
+    onSuccess: () => refresh(),
   });
+  // Chosen only while the dialog is still open: an upload answering after it closed chose the CV for the next draft.
+  const handleUpload = (file: File) =>
+    upload.mutate(file, { onSuccess: (uploaded) => setChosen(uploaded.document.versions[0]?.id ?? null) });
 
   const forget = () => {
     upload.reset();
@@ -124,7 +125,7 @@ export function CreateConfidentialReportDialog({
           <Button
             onClick={handleStart}
             loading={actions.start.isPending}
-            disabled={!documents.isSuccess || templates.data === undefined}
+            disabled={!documents.isSuccess || templates.data === undefined || upload.isPending}
           >
             Start draft
           </Button>
@@ -234,7 +235,7 @@ export function CreateConfidentialReportDialog({
                 accept={CV_ACCEPT}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (file) upload.mutate(file);
+                  if (file) handleUpload(file);
                   event.target.value = "";
                 }}
               />
