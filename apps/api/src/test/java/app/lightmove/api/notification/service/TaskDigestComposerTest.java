@@ -7,19 +7,25 @@ import app.lightmove.api.common.time.service.DateTimeFormats;
 import app.lightmove.api.core.email.constant.EmailCardStyle;
 import app.lightmove.api.core.email.render.EmailBlock;
 import app.lightmove.api.core.email.render.EmailCard;
+import app.lightmove.api.core.email.render.EmailChip;
+import app.lightmove.api.core.email.render.EmailChips;
 import app.lightmove.api.core.email.render.EmailContent;
+import app.lightmove.api.core.email.render.EmailParagraph;
 import app.lightmove.api.core.email.render.EmailRow;
 import app.lightmove.api.core.email.render.EmailSectionTitle;
 import app.lightmove.api.notification.model.DigestBuckets;
 import app.lightmove.api.notification.model.DigestMention;
 import app.lightmove.api.task.model.DueDigest;
 import app.lightmove.api.task.model.DueDigestLine;
+import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,6 +42,7 @@ class TaskDigestComposerTest {
     private static final UUID TECHNOLOGY = UUID.randomUUID();
     private static final UUID INVESTMENT = UUID.randomUUID();
 
+    private static final Set<DayOfWeek> WEEKDAYS = DigestBuckets.MONDAY_TO_FRIDAY;
     private static final DateTimeFormats FORMATS = DateTimeFormats.of(DateTimePreferences.STANDARD);
 
     private final TaskDigestComposer composer = new TaskDigestComposer(NotificationLinks.at(BASE_URL));
@@ -144,7 +151,8 @@ class TaskDigestComposerTest {
                         LocalDate.of(2026, 11, 21).atTime(9, 0)),
                 line("Debrief", "Rajiv Shankar", TECHNOLOGY, "Chief Technology Officer",
                         LocalDate.of(2026, 11, 20).atTime(9, 0))));
-        EmailContent content = composer.compose(DigestBuckets.of(due, DUBAI, monday), FORMATS, List.of(), 0);
+        EmailContent content = composer.compose(DigestBuckets.of(due, DUBAI, monday, WEEKDAYS), FORMATS, List.of(),
+                0);
 
         assertThat(content.heading()).isEqualTo("1 task due today, 1 overdue");
         assertThat(cardsAfter(content, "Due today · 1").getFirst().rows().getFirst().leading()).isEqualTo("Sat");
@@ -159,7 +167,8 @@ class TaskDigestComposerTest {
         DueDigestLine sunday = line("Reply", "Gary de Klerk", MERCHANDISING, "Merchandising Director",
                 LocalDate.of(2026, 11, 22).atTime(9, 0));
 
-        assertThat(DigestBuckets.of(new DueDigest(List.of(sunday)), DUBAI, tuesday).daysLate(sunday)).isEqualTo(1);
+        assertThat(DigestBuckets.of(new DueDigest(List.of(sunday)), DUBAI, tuesday, WEEKDAYS).daysLate(sunday))
+                .isEqualTo(1);
     }
 
     @Test
@@ -184,7 +193,7 @@ class TaskDigestComposerTest {
     @Test
     @DisplayName("the read reaches the end of the second working day ahead, over the weekend")
     void reachesTwoWorkingDaysAhead() {
-        assertThat(DigestBuckets.horizonOf(MORNING, DUBAI))
+        assertThat(DigestBuckets.horizonOf(MORNING, DUBAI, WEEKDAYS))
                 .isEqualTo(LocalDate.of(2026, 11, 25).atStartOfDay(DUBAI).toInstant());
     }
 
@@ -194,13 +203,72 @@ class TaskDigestComposerTest {
         DueDigest ahead = new DueDigest(List.of(line("Debrief", "Rajiv Shankar", TECHNOLOGY,
                 "Chief Technology Officer", LocalDate.of(2026, 11, 23).atTime(9, 0))));
 
-        assertThat(DigestBuckets.of(ahead, DUBAI, MORNING).hasNews(0)).isFalse();
-        assertThat(DigestBuckets.of(ahead, DUBAI, MORNING).hasNews(1)).isTrue();
-        assertThat(DigestBuckets.of(lateMorning(), DUBAI, MORNING).hasNews(0)).isTrue();
+        assertThat(DigestBuckets.of(ahead, DUBAI, MORNING, WEEKDAYS).hasNews(0)).isFalse();
+        assertThat(DigestBuckets.of(ahead, DUBAI, MORNING, WEEKDAYS).hasNews(1)).isTrue();
+        assertThat(DigestBuckets.of(lateMorning(), DUBAI, MORNING, WEEKDAYS).hasNews(0)).isTrue();
+    }
+
+    @Test
+    @DisplayName("each count and each Coming up day opens My tasks on its own tab")
+    void countsOpenTheirTab() {
+        List<DueDigestLine> lines = new ArrayList<>(lateMorning().lines());
+        lines.add(line("Debrief", "Rajiv Shankar", TECHNOLOGY, "Chief Technology Officer", LocalDate.of(2026, 11, 23)
+                .atTime(9, 0)));
+        EmailContent content = compose(new DueDigest(lines), List.of(), 0);
+
+        EmailChips chips = content.blocks().stream().filter(EmailChips.class::isInstance).map(EmailChips.class::cast)
+                .findFirst().orElseThrow();
+        assertThat(chips.chips()).extracting(EmailChip::href).startsWith(BASE_URL + "/tasks?tasks=overdue",
+                BASE_URL + "/tasks?tasks=today");
+        assertThat(cardsAfter(content, "Coming up").getFirst().rows().getFirst().href())
+                .isEqualTo(BASE_URL + "/tasks?tasks=upcoming");
+    }
+
+    @Test
+    @DisplayName("the verdict names the position holding most late work, even when all of it has gone quiet")
+    void namesThePositionHoldingMostLateWork() {
+        List<DueDigestLine> lines = new ArrayList<>();
+        for (int task = 0; task < 6; task++) {
+            lines.add(line("Debrief", "Omar Said " + task, INVESTMENT, "Chief Investment Officer", at(1, 10)));
+        }
+        lines.add(line("Reply", "Hana Saleh", TECHNOLOGY, "Chief Technology Officer", at(18, 11)));
+        lines.add(line("Reply", "Gary de Klerk", TECHNOLOGY, "Chief Technology Officer", at(18, 11)));
+
+        EmailParagraph verdict = compose(new DueDigest(lines), List.of(), 0).blocks().stream()
+                .filter(EmailParagraph.class::isInstance).map(EmailParagraph.class::cast).findFirst().orElseThrow();
+        assertThat(verdict.values().getFirst().text()).contains("6 of the 8 sit on Chief Investment Officer.");
+    }
+
+    @Test
+    @DisplayName("in a Sunday-to-Thursday week a Friday task counts on Sunday, and Coming up runs Sunday and Monday")
+    void keepsASundayToThursdayWeek() {
+        Set<DayOfWeek> sundayToThursday = EnumSet.of(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY,
+                DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY);
+        Instant thursday = LocalDate.of(2026, 11, 19).atTime(8, 5).atZone(DUBAI).toInstant();
+        Instant sunday = LocalDate.of(2026, 11, 22).atTime(8, 5).atZone(DUBAI).toInstant();
+        DueDigestLine friday = line("Reply", "Gary de Klerk", MERCHANDISING, "Merchandising Director",
+                FRIDAY.atTime(9, 0));
+        DueDigest due = new DueDigest(List.of(friday));
+
+        assertThat(DigestBuckets.horizonOf(thursday, DUBAI, sundayToThursday))
+                .isEqualTo(LocalDate.of(2026, 11, 24).atStartOfDay(DUBAI).toInstant());
+        assertThat(DigestBuckets.of(due, DUBAI, thursday, sundayToThursday).workingDayOf(friday))
+                .isEqualTo(LocalDate.of(2026, 11, 22));
+        DigestBuckets onSunday = DigestBuckets.of(due, DUBAI, sunday, sundayToThursday);
+        assertThat(onSunday.dueToday()).containsExactly(friday);
+        assertThat(onSunday.isCarriedFromDayOff(friday)).isTrue();
+        assertThat(onSunday.late()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a week with no working day reads as Monday to Friday rather than never ending")
+    void anEmptyWeekReadsAsTheCommonOne() {
+        assertThat(DigestBuckets.horizonOf(MORNING, DUBAI, Set.of()))
+                .isEqualTo(DigestBuckets.horizonOf(MORNING, DUBAI, WEEKDAYS));
     }
 
     private EmailContent compose(DueDigest due, List<DigestMention> mentions, int unreadMentions) {
-        return composer.compose(DigestBuckets.of(due, DUBAI, MORNING), FORMATS, mentions, unreadMentions);
+        return composer.compose(DigestBuckets.of(due, DUBAI, MORNING, WEEKDAYS), FORMATS, mentions, unreadMentions);
     }
 
     private DueDigest lateMorning() {

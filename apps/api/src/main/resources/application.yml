@@ -843,8 +843,9 @@ lightmove:
   notifications:
     email-delay: ${NOTIFICATION_EMAIL_DELAY:10m}
     email-scan: ${NOTIFICATION_EMAIL_SCAN_CRON:0 * * * * *}
-    digest-scan: ${NOTIFICATION_DIGEST_SCAN_CRON:0 0 * * * *}
+    digest-scan: ${NOTIFICATION_DIGEST_SCAN_CRON:0 */15 * * * *}
     digest-hour: ${NOTIFICATION_DIGEST_HOUR:8}
+    digest-catch-up: ${NOTIFICATION_DIGEST_CATCH_UP:2h}
     due-scan: ${NOTIFICATION_DUE_SCAN_CRON:0 */5 * * * *}
     due-soon-window: ${NOTIFICATION_DUE_SOON_WINDOW:1h}
 
