@@ -198,6 +198,9 @@ row, `NOT_FOUND`); the panel then says why before it closes. A draft being made 
 `expiresAt` while it can expire, and the card names the day in the draft's last week. Neither that line nor the
 expired note on Edit and re-create is in the mockup yet: both are copy of ours, to be drawn.
 
+Starting replaces the draft there, so it names the report's `version` as the caller last read it (null for none): over
+a draft, in review or kept beside a created report, any other is `CONFIDENTIAL_REPORT_STALE`, so a stale tab never wipes
+a colleague's edits. A failed report, or a created one with no draft, has nothing to lose and needs none.
 Starting is refused while a draft is being made (`CONFIDENTIAL_REPORT_IN_PROGRESS`), before any AI budget is spent:
 start, keep, Create and discard each take the row's lock first, so two presses at once are answered one after the
 other, and two first starts racing to the insert lose on `app_lm_confidential_report_person_uk`, which
@@ -296,7 +299,7 @@ document is linked, so the next Create stacks a version on it.
 | Route | Does |
 |---|---|
 | `GET` | the report, or `{status: none}` |
-| `POST` | `{template?, templateId?, cvVersionId?}` → 202 queued (which template: "Reports in an uploaded template"). Spends `LlmBudget.CONFIDENTIAL_REPORT` and a fair-use check only while AI is on |
+| `POST` | `{template?, templateId?, cvVersionId?, version?}` → 202 queued (which template: "Reports in an uploaded template"). Spends `LlmBudget.CONFIDENTIAL_REPORT` and a fair-use check only while AI is on |
 | `PUT /draft` | Keep as draft: `{version, fields?: [{key, value?, picked?}], career?, education?, training?, attachments?, written?}` |
 | `POST /create` | the same body, then Create |
 | `GET /pdf` | the created report as a PDF, its attachments after its last page (below); the DOCX is the document's own route |
@@ -308,8 +311,8 @@ fails `processingRestricted`.
 
 **Errors.** `CONFIDENTIAL_REPORT_IN_PROGRESS`, `CONFIDENTIAL_REPORT_NOT_READY` (keep or create with no draft to review),
 `CONFIDENTIAL_REPORT_NOT_SETTLED`, `CONFIDENTIAL_REPORT_STALE` (the draft changed since it was read),
-`CONFIDENTIAL_REPORT_ALREADY_CREATED`, `CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE`, `CONFIDENTIAL_REPORT_TEMPLATE_CHANGED` and
-`CONFIDENTIAL_REPORT_TEMPLATE_GONE` (above); `VALIDATION_FAILED` on `cvVersionId` (not one of the person's CVs), `picked`,
+`CONFIDENTIAL_REPORT_ALREADY_CREATED`, `CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE`, `CONFIDENTIAL_REPORT_TEMPLATE_CHANGED`,
+`CONFIDENTIAL_REPORT_TEMPLATE_GONE` and `CONFIDENTIAL_REPORT_TEMPLATE_BROKEN` (above); `VALIDATION_FAILED` on `cvVersionId` (not one of the person's CVs), `picked`,
 an unknown key; the attachment refusals below.
 
 **Audit.** `CONFIDENTIAL_REPORT_REQUESTED` (with `cvSent` and `aiAllowed`), `CONFIDENTIAL_REPORT_CREATED` (with the
@@ -360,7 +363,8 @@ person's PDF is refused.
 **Screens** (`features/confidentialreports`; `PositionExecutiveAssessment.dc.html`, `PositionConfidentialReport.dc.html`).
 
 - **The Assessment tab's card** (`ConfidentialReportCard`), under the scores, follows the report: Create confidential
-  report; Creating the draft (polled every 2 s while the server drafts); Draft ready with what waits (Review draft, ⋯
+  report; Creating the draft (polled every 2 s while the server drafts; a read that fails on its way skips a beat, a
+  refused one stops it); Draft ready with what waits (Review draft, ⋯
   Discard draft); created, with PDF (where the converter takes Word; `GET …/pdf`, its attachments at the end, named in
   its title) and DOCX downloads of the filed document and ⋯ Edit and re-create, Start a new draft, Open in Documents,
   headed by what the PDF carries — or, with a dot on the ⋯, which attachment was deleted and is left out; failed, with
@@ -368,8 +372,9 @@ person's PDF is refused.
   reader through the workspace's vocabulary: the hiring manager in a company workspace, the client contact at an
   agency.
 - **Create** (`CreateConfidentialReportDialog`): Standard, and the CV — every file of every CV, the primary CV's latest
-  first, or No CV. With none on file it says so and offers Upload a CV, filed as the person's CV. Start is held when
-  the person's documents could not be read, and the dialog says so. A retry after `cvUnreadable` starts from no CV.
+  first, or No CV. With none on file it says so and offers Upload a CV, filed as a new CV document whatever it is
+  called; Start is held while it uploads. Start is held when the person's documents could not be read, and the dialog
+  says so. A retry after `cvUnreadable` starts from no CV.
 - **Review** (`ConfidentialReportReview`): every value in the report's order with its source chip (Record, Position,
   CV, Assessment, AI wrote, Call, You; Needs input, Pick one), Where this came from for its passages, and the notices.
   A disagreement is radio choices, or a value written instead ("Write it yourself" / "Pick from the sources
@@ -397,7 +402,7 @@ uses it. Reports in it are the next section's.
 **Upload** (`ReportTemplateFiles`, `DocxSanitiser`): a `.docx` by its bytes and name (a PDF is
 `REPORT_TEMPLATE_NOT_WORD`), at most 10 MB (`REPORT_TEMPLATE_TOO_LARGE`), within `DocxPackage`'s bounds
 (`REPORT_TEMPLATE_UNREADABLE`), with no macros or ActiveX controls, found by part, content type or relationship
-wherever they are kept (`REPORT_TEMPLATE_HAS_MACROS`; refused, never cleaned). It is then cleaned and kept that way,
+(each read as XML, so neither an encoding nor a character reference hides one) wherever they are kept (`REPORT_TEMPLATE_HAS_MACROS`; refused, never cleaned). It is then cleaned and kept that way,
 every XML part wherever it lives and however its name is cased:
 
 - what reaches out: external relationships (hyperlinks stay), an attached template, and fields that fetch or run on
@@ -475,7 +480,9 @@ unless the admin keeps them, a part left out and its dropped lines, and leftover
 repeat, of the rating or of a row a part hidden when empty wraps is emptied, never removed, or the tag in it would go
 too; a table row whose every line is removed, blank ones aside, goes with them). A replace never lands inside a tag
 already written. The copy is drawn twice before it is kept: empty, and on the fictional candidate with every section
-filled (`TemplateReportFields.probe`), so a tag inside a repeat is drawn too. Where a reading's sections cannot be
+filled (`TemplateReportFields.probe`, the firm's logo included), so a tag inside a repeat is drawn too. A file
+carrying Standard's own tags is drawn as Create draws it (`StandardReportFields`), once for each logo kind, since each
+opens its own section: one whose bar or logo picture was deleted is `REPORT_TEMPLATE_TAGS_BROKEN` at upload. Where a reading's sections cannot be
 drawn, the repeats and rating are dropped and every part they held flagged rather than the reading lost; an admin's
 change that cannot be drawn is refused (`VALIDATION_FAILED`) instead. "Not disclosed" for an empty sensitive value is
 the report's to write (below), not a tag's.
@@ -498,7 +505,8 @@ copy); the word stays with its paragraph through every re-tag and a reading agai
 higher level). Example rows become one row repeated per competency; a fixed framework's rows stay. The response's
 `rows` are what the rows name, whichever they are.
 
-**Review** (`ReportTemplateReview`, against the version the page read, else `REPORT_TEMPLATE_STALE`): what fills a part
+**Review** (`ReportTemplateReview`, against the version the page read, else `REPORT_TEMPLATE_STALE`; that `version`
+names the file as well as its changes, so a page read before a Replace never changes or publishes the new file): what fills a part
 (kind, field, a custom part's label and instruction, what an empty value does; `removed` leaves it out of every
 report); a part confirmed as read (for one not understood, kept as written); the layout kept; a repeat confirmed, its
 further examples kept or taken out — never one with nothing filled inside, which would print the template's example
@@ -560,7 +568,8 @@ template sends it back to draft, and a default back to Standard, as a reading ag
   Remove, Remove all); the rating scale (`TemplateRatingBlock`: level names and bands checked as they are typed, the rows
   as examples or a framework, kept on Save scale or Confirm). A part not understood offers Keep as written or Leave
   out. Every other change is kept the moment it is made, one after another, each against the version the last
-  one left, and no control is disabled while one is sent, so focus stays where it was. The picker offers only what
+  one left and built from the template as that one left it (so a second change made before the first answers keeps
+  the first), and no control is disabled while one is sent, so focus stays where it was. The picker offers only what
   can fill the part: a picture only a picture (`picture`), a repeat's own fields only inside it (`within`, the repeats
   the part sits in, outermost first), and "AI writes it" never for a picture. A flagged part, choice or scale has its
   Confirm; a part the AI writes is confirmed only with an instruction, and one read with no label takes its words as
@@ -614,7 +623,8 @@ role's title (and dates, where two share a title), and a new entry, or a new rol
 
 **Create** (`ConfidentialReportFiler`): the pinned version's tagged copy is drawn on the report through
 `TemplateReportFields.of` (a file carrying Standard's own tags is drawn as Standard is), with the same properties,
-document and versions as Standard. What fills it:
+document and versions as Standard. A file that no longer draws (one read before its upload checked every section) is
+`CONFIDENTIAL_REPORT_TEMPLATE_BROKEN` at Create and at either preview, never a 500. What fills it:
 
 - Every catalogue field from the report as Standard draws it, the package and the scores read live at Create.
 - Each written part at its tag: the top level's once, an employer's, role's, school's or course's on its own item.

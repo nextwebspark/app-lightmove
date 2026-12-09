@@ -142,7 +142,16 @@ class PersonDocumentWriter {
             }
             document.rename(stripped);
         }
-        if (category != null) {
+        if (category != null && category != document.getCategory()) {
+            // A report holds the package and the scores, which no model reads: moved to CV, it would be read as one.
+            if (document.getCategory() == PersonDocumentCategory.CONFIDENTIAL_REPORT) {
+                throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "category",
+                        "A confidential report stays a confidential report");
+            }
+            // Only the filer makes one: a CV moved in by a slip could never be moved back.
+            if (category == PersonDocumentCategory.CONFIDENTIAL_REPORT) {
+                throw onlyFiledAsReport();
+            }
             document.recategorise(category);
         }
         if (Boolean.TRUE.equals(primaryCv)) {
@@ -254,5 +263,10 @@ class PersonDocumentWriter {
 
     private String titleOf(UUID projectId) {
         return projectId == null ? null : projects.findById(projectId).map(Project::getPositionTitle).orElse(null);
+    }
+
+    static ApiException onlyFiledAsReport() {
+        return ApiException.withField(ErrorCode.VALIDATION_FAILED, "category",
+                "Only a report created here is a confidential report");
     }
 }

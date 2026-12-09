@@ -162,6 +162,7 @@ export interface StartConfidentialReportPayload {
   template?: "standard";
   templateId?: string;
   cvVersionId: string | null;
+  version?: number | null;
 }
 
 /** A value as the review panel leaves it: an alternative picked, or the words written. */
