@@ -28,10 +28,13 @@ public class LogEmailSender implements EmailSender {
                 │ From:    {}
                 │ Reply:   {}
                 │ Subject: {}
+                │ List-Unsubscribe: {}
                 ├─────────────────────────────────────────────────────────────────
                 {}
                 └─────────────────────────────────────────────────────────────────
                 """, message.to(), fromHeader.of(message),
-                message.replyTo() == null ? "-" : message.replyTo(), message.subject(), message.textBody());
+                message.replyTo() == null ? "-" : message.replyTo(), message.subject(),
+                message.oneClickUnsubscribeUrl() == null ? "-" : "<" + message.oneClickUnsubscribeUrl() + ">",
+                message.textBody());
     }
 }

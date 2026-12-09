@@ -1,9 +1,9 @@
 package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.PersonActivityKind;
-import app.lightmove.api.candidate.constant.PrivacyLinkPurpose;
 import app.lightmove.api.candidate.constant.PrivacyNoticeChannel;
 import app.lightmove.api.candidate.model.CandidatePrivacySettings;
+import app.lightmove.api.candidate.model.MintedStopLink;
 import app.lightmove.api.candidate.model.OutreachPrivacyFooter;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.repository.PersonRepository;
@@ -12,7 +12,6 @@ import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.config.DataProtectionSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.service.EmailTemplates;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -33,13 +32,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OutreachPrivacyService {
 
-    /** An opt-out link answers long after the email: people unsubscribe from old mail. */
-    static final Duration OPT_OUT_LINK_LIFETIME = Duration.ofDays(365);
-
     private static final String PERSON_TARGET = "person";
 
     private final LightMoveProperties properties;
-    private final PrivacyLinkStore privacyLinks;
+    private final CandidateStopLinks stopLinks;
     private final EmailTemplates templates;
     private final PersonRepository people;
     private final CandidatePrivacySettingsService settings;
@@ -60,16 +56,13 @@ public class OutreachPrivacyService {
         }
         Person person = people.requireInWorkspace(personId, workspaceId);
         CandidatePrivacySettings firm = settings.settingsOf(workspaceId);
-        String token = privacyLinks.mint(workspaceId, personId, PrivacyLinkPurpose.OPT_OUT, senderUserId, now,
-                OPT_OUT_LINK_LIFETIME).token();
-        String baseUrl = properties.web().baseUrl();
-        String page = baseUrl + "/privacy/" + token;
-        String notice = firm.noticeUrl() == null ? page : firm.noticeUrl();
+        MintedStopLink minted = stopLinks.mint(workspaceId, personId, senderUserId, now);
+        String notice = firm.noticeUrl() == null ? minted.privacyPageUrl() : firm.noticeUrl();
         String candidateNoticeUrl = properties.legal().candidateNoticeUrl();
         String html = templates.buildOutreachPrivacyFooterHtml(statementOf(person, firm), notice,
-                page + "?action=opt-out", candidateNoticeUrl);
-        return new OutreachPrivacyFooter(html, baseUrl + "/api/v1/privacy/links/" + token + "/opt-out",
-                firm.isReadyForNotices(), properties.legal().linksCandidateNotice());
+                minted.stop().pageUrl(), candidateNoticeUrl);
+        return new OutreachPrivacyFooter(html, minted.stop().oneClickUrl(), firm.isReadyForNotices(),
+                properties.legal().linksCandidateNotice());
     }
 
     /**

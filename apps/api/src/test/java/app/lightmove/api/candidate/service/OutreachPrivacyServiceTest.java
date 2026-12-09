@@ -23,9 +23,9 @@ class OutreachPrivacyServiceTest {
     void switchedOffAddsNothing() {
         LightMoveProperties properties = mock(LightMoveProperties.class);
         when(properties.dataProtection()).thenReturn(new DataProtectionSettings(false, 500, List.of(), List.of()));
-        PrivacyLinkStore privacyLinks = mock(PrivacyLinkStore.class);
+        CandidateStopLinks stopLinks = mock(CandidateStopLinks.class);
         PersonRepository people = mock(PersonRepository.class);
-        OutreachPrivacyService privacy = new OutreachPrivacyService(properties, privacyLinks,
+        OutreachPrivacyService privacy = new OutreachPrivacyService(properties, stopLinks,
                 mock(EmailTemplates.class), people,
                 mock(CandidatePrivacySettingsService.class), mock(PersonActivityRecorder.class),
                 mock(AuditService.class), mock(UncavaNoticeRecords.class));
@@ -33,6 +33,6 @@ class OutreachPrivacyServiceTest {
         assertThat(privacy.footerFor(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), Instant.now()))
                 .isNull();
         assertThat(privacy.footerStatementsOf(UUID.randomUUID(), List.of(UUID.randomUUID()))).isEmpty();
-        verifyNoInteractions(privacyLinks, people);
+        verifyNoInteractions(stopLinks, people);
     }
 }

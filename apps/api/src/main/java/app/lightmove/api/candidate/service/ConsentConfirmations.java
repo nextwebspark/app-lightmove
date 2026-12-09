@@ -28,21 +28,27 @@ class ConsentConfirmations {
 
     private final PersonConsentStore consents;
     private final PrivacyLinkStore privacyLinks;
+    private final CandidateStopLinks stopLinks;
     private final EmailTemplates templates;
     private final ApplicationEventPublisher events;
     private final String baseUrl;
 
-    ConsentConfirmations(PersonConsentStore consents, PrivacyLinkStore privacyLinks, EmailTemplates templates,
-                         ApplicationEventPublisher events, LightMoveProperties properties) {
+    ConsentConfirmations(PersonConsentStore consents, PrivacyLinkStore privacyLinks, CandidateStopLinks stopLinks,
+                         EmailTemplates templates, ApplicationEventPublisher events, LightMoveProperties properties) {
         this.consents = consents;
         this.privacyLinks = privacyLinks;
+        this.stopLinks = stopLinks;
         this.templates = templates;
         this.events = events;
         this.baseUrl = properties.web().baseUrl();
     }
 
-    /** One line per answer, already worded; nothing is queued for someone with no email address. */
-    void queue(UUID workspaceId, Person person, List<String> lines, CandidatePrivacySettings firm, Instant now) {
+    /**
+     * One line per answer, already worded; nothing is queued for someone with no email address. {@code sentBy} is the
+     * colleague who recorded the answer, null for the person's own.
+     */
+    void queue(UUID workspaceId, Person person, List<String> lines, CandidatePrivacySettings firm, UUID sentBy,
+               Instant now) {
         if (person.emailContacts().isEmpty()) {
             return;
         }
@@ -63,6 +69,7 @@ class ConsentConfirmations {
         events.publishEvent(new ConsentConfirmationQueued(workspaceId, person.getId(),
                 templates.buildConsentConfirmationEmail(person.emailContacts().getFirst().getValue(),
                         person.getFullName(), firm.controllerName(), firm.privacyContactEmail(),
-                        ConsentWording.dayOf(now), lines, manageLink, manageUntil, firm.noticeUrl())));
+                        ConsentWording.dayOf(now), lines, manageLink, manageUntil, firm.noticeUrl(),
+                        stopLinks.mint(workspaceId, person.getId(), sentBy, now).stop())));
     }
 }

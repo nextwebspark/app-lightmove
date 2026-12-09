@@ -166,7 +166,7 @@ public class PrivacyPageService {
         String tokenHash = Tokens.hash(token);
         rateLimit.checkPrivacyPageRequest(tokenHash, request);
         inLinksWorkspace(tokenHash, link -> {
-            Person person = liveLinksPerson(link);
+            Person person = linksPerson(link);
             contactStop.objectedOnPrivacyPage(person, request);
             return null;
         });
@@ -181,7 +181,7 @@ public class PrivacyPageService {
         String tokenHash = Tokens.hash(token);
         rateLimit.checkPrivacyOptOut(tokenHash, request);
         inLinksWorkspace(tokenHash, link -> {
-            Person person = liveLinksPerson(link);
+            Person person = linksPerson(link);
             boolean linkFirstUsed = jdbc.update("""
                     UPDATE app_lm_person_privacy_link SET used_at = :usedAt WHERE id = :id AND used_at IS NULL
                     """, new MapSqlParameterSource("id", link.id())
@@ -280,7 +280,7 @@ public class PrivacyPageService {
                               Map<UUID, ShareTarget> positions, CandidatePrivacySettings firm, Instant now,
                               HttpServletRequest request) {
         if (choice == ConsentChoice.DECLINED) {
-            contactStop.objectedOnPrivacyPage(person, request);
+            contactStop.declinedOnPrivacyPage(person, request);
             people.flush();
         }
         List<AnsweredConsent> recorded = new ArrayList<>();
@@ -465,7 +465,7 @@ public class PrivacyPageService {
         String tokenHash = Tokens.hash(token);
         rateLimit.checkPrivacyPageRequest(tokenHash, request);
         inLinksWorkspace(tokenHash, link -> {
-            Person person = liveLinksPerson(link);
+            Person person = linksPerson(link);
             if (askedRecently(person.getId(), kind)) {
                 return null;
             }
@@ -552,7 +552,7 @@ public class PrivacyPageService {
         Map<UUID, ShareTarget> targets = shareTargets.each(recorded.stream()
                 .map(answered -> answered.consent().projectId()).filter(Objects::nonNull).collect(Collectors.toSet()));
         List<String> lines = recorded.stream().map(answered -> answered.line(targets)).toList();
-        confirmations.queue(link.workspaceId(), person, lines, firm, now);
+        confirmations.queue(link.workspaceId(), person, lines, firm, null, now);
     }
 
     /** What the page lists: a request's own purposes, or a manage link's consents in force. */
@@ -608,10 +608,19 @@ public class PrivacyPageService {
         }));
     }
 
+    /** A consent answer is taken only while its link is open: a request lapses at its date, and a no after it is late. */
     private Person liveLinksPerson(PrivacyLink link) {
         if (link.isExpired(clock.instant())) {
             throw ApiException.of(ErrorCode.PRIVACY_LINK_EXPIRED);
         }
+        return linksPerson(link);
+    }
+
+    /**
+     * Stopping contact and asking for a copy or a deletion are rights, and a right does not lapse with the email that
+     * named it: an expired link still takes them, though it no longer shows what is held.
+     */
+    private Person linksPerson(PrivacyLink link) {
         return people.requireInWorkspace(link.personId(), link.workspaceId());
     }
 

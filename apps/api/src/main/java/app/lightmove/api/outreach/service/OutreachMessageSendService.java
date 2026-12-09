@@ -1,5 +1,6 @@
 package app.lightmove.api.outreach.service;
 
+import app.lightmove.api.candidate.model.OutreachPrivacyFooter;
 import app.lightmove.api.candidate.model.OutreachRecipient;
 import app.lightmove.api.candidate.service.CandidateOutreachService;
 import app.lightmove.api.candidate.service.OutreachPrivacyService;
@@ -141,6 +142,14 @@ public class OutreachMessageSendService {
                 log.error("Outreach message {} sent documents that could not be audited", prepared.messageId(),
                         unaudited);
             }
+            // So did the footer's telling, and the footer reached them all the same.
+            try {
+                transactions.executeWithoutResult(status -> messages.findById(prepared.messageId())
+                        .ifPresent(message -> recordTelling(message, prepared.footer(), now)));
+            } catch (RuntimeException untold) {
+                log.error("Outreach message {} told its person, which could not be recorded", prepared.messageId(),
+                        untold);
+            }
         }
     }
 
@@ -207,6 +216,14 @@ public class OutreachMessageSendService {
         return null;
     }
 
+    private void recordTelling(OutreachMessage message, OutreachPrivacyFooter footer, Instant now) {
+        if (footer != null && footer.givesNotice()) {
+            privacy.recordToldByOutreach(message.getWorkspaceId(), message.getPersonId(), message.getSenderUserId(),
+                    now);
+        }
+        privacy.recordUncavaNoticeDelivered(message.getWorkspaceId(), message.getPersonId(), footer, now);
+    }
+
     /**
      * A person who writes into a thread a sequence is still running in has taken it over: the run stops, so no canned
      * follow-up lands after their own words.
@@ -218,11 +235,7 @@ public class OutreachMessageSendService {
             people.recordOwnEmailSent(message.getSenderUserId(), message.getProjectId(), message.getCandidateId(),
                     message.getId());
         }
-        if (prepared.footer() != null && prepared.footer().givesNotice()) {
-            privacy.recordToldByOutreach(message.getWorkspaceId(), message.getPersonId(), message.getSenderUserId(),
-                    now);
-        }
-        privacy.recordUncavaNoticeDelivered(message.getWorkspaceId(), message.getPersonId(), prepared.footer(), now);
+        recordTelling(message, prepared.footer(), now);
         enrollments.findByWorkspaceIdAndSenderUserIdAndThreadId(message.getWorkspaceId(), message.getSenderUserId(),
                         message.getThreadId()).stream()
                 .filter(OutreachEnrollment::isLive)

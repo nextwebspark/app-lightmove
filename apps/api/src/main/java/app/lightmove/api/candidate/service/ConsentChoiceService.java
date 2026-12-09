@@ -105,7 +105,7 @@ public class ConsentChoiceService {
         ConsentChannel channel = channelOf(kind);
         ConsentProof proof = ConsentProof.ofChoice(channel, firm.noticeVersion(), noteId, documentIds);
         if (choice == ConsentChoice.DECLINED) {
-            contactStop.recordedByTeam(person, userId, httpRequest);
+            contactStop.declineRecordedByTeam(person, userId, httpRequest);
             people.flush();
         }
         for (ConsentChoiceAnswer answer : answers) {
@@ -133,7 +133,7 @@ public class ConsentChoiceService {
                 .detail("copySent", Boolean.toString(emailCopy))
                 .record();
         if (emailCopy) {
-            confirmations.queue(workspaceId, person, linesOf(answers, positions), firm, now);
+            confirmations.queue(workspaceId, person, linesOf(answers, positions), firm, userId, now);
         }
         return records.toRecord(userId, person);
     }

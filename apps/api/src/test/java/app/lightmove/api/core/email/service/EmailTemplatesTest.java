@@ -10,6 +10,7 @@ import app.lightmove.api.core.config.WebSettings;
 import app.lightmove.api.core.email.constant.EmailSenderIdentity;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
+import app.lightmove.api.core.email.model.UnsubscribeLink;
 import app.lightmove.api.core.email.render.EmailAction;
 import java.time.Duration;
 import java.util.List;
@@ -30,6 +31,8 @@ class EmailTemplatesTest {
     private static final String BASE_URL = "https://beta.uncava.com";
     private static final String LINK = BASE_URL + "/auth/verify?token=abc123";
     private static final String PROJECT_LINK = BASE_URL + "/projects/8f2c";
+    private static final UnsubscribeLink STOP = new UnsubscribeLink(BASE_URL + "/privacy/s70p?action=opt-out",
+            BASE_URL + "/api/v1/privacy/links/s70p/opt-out");
     private static final List<EmailAction> POSITION_ANSWERS = List.of(
             new EmailAction("Yes – this role and future roles", BASE_URL + "/privacy/t0k?answer=all_roles"),
             new EmailAction("Yes – this role only", BASE_URL + "/privacy/t0k?answer=this_role"),
@@ -121,27 +124,29 @@ class EmailTemplatesTest {
     }
 
     @Test
-    @DisplayName("every notice, consent request, share request, renewal and confirmation is privacy mail (#1493)")
+    @DisplayName("every notice, consent request, share request, renewal and confirmation is privacy mail (#1493) and carries the stop link and one-click Unsubscribe")
     void privacyMailTypesPickThePrivacySender() {
         String firm = "Meridian Search";
         String replyTo = "privacy@firm.example";
         String notice = "https://firm.example/privacy";
         List<EmailMessage> privacyMail = List.of(
                 templates.buildPrivacyNoticeEmail("dana@x.ae", firm, replyTo, "LinkedIn", "legitimate interests",
-                        LINK, notice),
+                        LINK, notice, STOP),
                 templates.buildConsentRequestEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "LinkedIn",
                         "Group CFO", List.of("This role: we would consider you."), POSITION_ANSWERS, notice,
-                        "12 December 2026"),
+                        "12 December 2026", STOP),
                 templates.buildPurposeConsentRequestEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "LinkedIn",
-                        List.of("keep your details on file for future roles"), LINK, notice, "12 December 2026"),
+                        List.of("keep your details on file for future roles"), LINK, notice, "12 December 2026",
+                        STOP),
                 templates.buildShareConsentRequestEmail("dana@x.ae", "Dana Haddad", firm, replyTo, "LinkedIn",
-                        "Group CFO", null, LINK, notice, "12 December 2026"),
+                        "Group CFO", null, LINK, notice, "12 December 2026", STOP),
                 templates.buildConsentRenewalEmail("dana@x.ae", firm, replyTo,
                         "Your consent to keep your details ends on 1 December 2026", "Dear Dana,\n\nIt ends soon.",
                         List.of(new EmailAction("Yes, keep me", LINK + "&answer=all_roles"),
-                                new EmailAction("Let it end", LINK + "&answer=none")), notice, "1 December 2026"),
+                                new EmailAction("Let it end", LINK + "&answer=none")), notice, "1 December 2026",
+                        STOP),
                 templates.buildConsentConfirmationEmail("dana@x.ae", "Dana Haddad", firm, replyTo,
-                        "26 November 2026", List.of("Keep on file: yes"), LINK, "26 November 2027", notice));
+                        "26 November 2026", List.of("Keep on file: yes"), LINK, "26 November 2027", notice, STOP));
 
         assertThat(privacyMail).allSatisfy(message -> {
             assertThat(message.senderIdentity()).isEqualTo(EmailSenderIdentity.PRIVACY);
@@ -149,6 +154,10 @@ class EmailTemplatesTest {
             assertThat(message.replyTo()).isEqualTo(replyTo);
             assertThat(message.textBody()).contains(AiDisclosure.SENTENCE);
             assertThat(message.htmlBody()).contains(AiDisclosure.SENTENCE);
+            assertThat(message.textBody()).contains("Stop emails from us: " + STOP.pageUrl());
+            assertThat(message.htmlBody()).contains("href=\"" + BASE_URL + "/privacy/s70p?action=opt-out\"")
+                    .contains(">Stop emails from us</a>");
+            assertThat(message.oneClickUnsubscribeUrl()).isEqualTo(STOP.oneClickUrl());
         });
     }
 
@@ -157,7 +166,7 @@ class EmailTemplatesTest {
     void consentRequestOffersEqualAnswers() {
         EmailMessage request = templates.buildConsentRequestEmail("dana@x.ae", "Dana Haddad", "Meridian Search",
                 "privacy@firm.example", "LinkedIn", "Group CFO", List.of("This role: we would consider you."),
-                POSITION_ANSWERS, "https://firm.example/privacy", "12 December 2026");
+                POSITION_ANSWERS, "https://firm.example/privacy", "12 December 2026", STOP);
 
         assertThat(request.subject()).isEqualTo("May we consider you for a Group CFO role?");
         assertThat(request.textBody()).containsSubsequence(
@@ -186,6 +195,8 @@ class EmailTemplatesTest {
         assertThat(accountMail).allSatisfy(message -> {
             assertThat(message.senderIdentity()).isEqualTo(EmailSenderIdentity.ACCOUNT);
             assertThat(message.senderName()).isNull();
+            assertThat(message.oneClickUnsubscribeUrl()).isNull();
+            assertThat(message.textBody()).doesNotContain("Stop emails from us");
         });
     }
 

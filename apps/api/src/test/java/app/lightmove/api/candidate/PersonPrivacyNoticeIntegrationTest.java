@@ -215,11 +215,14 @@ class PersonPrivacyNoticeIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("an expired link names the firm and nothing else, and refuses every request")
+    @DisplayName("an expired link shows only the firm, yet still takes a stop and a request")
     void expiredLink() throws Exception {
         call(put("/api/v1/workspace/candidate-privacy"), SETTINGS).andExpect(status().isOk());
         send(person).andExpect(status().isOk());
-        String token = tokenOf(noticeTo("noor@example.com"));
+        EmailMessage notice = noticeTo("noor@example.com");
+        String token = tokenOf(notice);
+        assertThat(notice.oneClickUnsubscribeUrl()).contains("/api/v1/privacy/links/").endsWith("/opt-out");
+        assertThat(notice.textBody()).contains("Stop emails from us: ");
         db.update("update app_lm_person_privacy_link set expires_at = now() - interval '1 minute'"
                 + " where person_id = ?::uuid", java.util.UUID.fromString(person));
 
@@ -227,8 +230,16 @@ class PersonPrivacyNoticeIntegrationTest extends FlowTestSupport {
         assertThat(page.get("expired").asBoolean()).isTrue();
         assertThat(page.get("privacyContactEmail").asText()).isEqualTo("privacy@meridian.example");
         assertThat(page.get("categories")).isEmpty();
-        assertThat(codeOf(mvc.perform(post("/api/v1/privacy/links/" + token + "/objection"))
-                .andExpect(status().isGone()).andReturn())).isEqualTo("PRIVACY_LINK_EXPIRED");
+
+        mvc.perform(post("/api/v1/privacy/links/" + token + "/objection")).andExpect(status().isNoContent());
+        assertThat(db.queryForObject("select do_not_contact_source from app_lm_person where id = ?::uuid",
+                String.class, person)).isEqualTo("OBJECTED_ON_PRIVACY_PAGE");
+        mvc.perform(post("/api/v1/privacy/links/" + token + "/requests")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"kind":"copy"}"""))
+                .andExpect(status().isNoContent());
+        assertThat(body(mvc.perform(get("/api/v1/privacy/links/" + token)).andExpect(status().isOk()).andReturn())
+                .get("categories")).isEmpty();
     }
 
     @Test

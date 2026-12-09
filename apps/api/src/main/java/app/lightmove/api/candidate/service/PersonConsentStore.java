@@ -359,15 +359,31 @@ class PersonConsentStore {
     }
 
     boolean withdraw(UUID consentId, UUID personId, Instant now, String noticeVersion) {
+        return withdrawStanding(consentId, personId, now, noticeVersion, "PAGE", ConsentChannel.PRIVACY_PAGE);
+    }
+
+    /**
+     * A yes their objection took back: from their page or an emailed stop link it is theirs, as a page answer is; one
+     * a colleague recorded carries no channel, since only the objection was heard.
+     */
+    boolean withdrawOnObjection(UUID consentId, UUID personId, Instant now, String noticeVersion, boolean byTeam) {
+        return byTeam ? withdrawStanding(consentId, personId, now, noticeVersion, "BY_HAND", null)
+                : withdraw(consentId, personId, now, noticeVersion);
+    }
+
+    private boolean withdrawStanding(UUID consentId, UUID personId, Instant now, String noticeVersion,
+                                     String answeredVia, ConsentChannel channel) {
         return jdbc.update("""
-                UPDATE app_lm_person_consent SET status = 'WITHDRAWN', answered_at = :now, answered_via = 'PAGE',
-                    valid_until = NULL, request_expires_at = NULL, answered_channel = 'PRIVACY_PAGE',
+                UPDATE app_lm_person_consent SET status = 'WITHDRAWN', answered_at = :now, answered_via = :via,
+                    valid_until = NULL, request_expires_at = NULL, answered_channel = :channel,
                     evidence_document_id = NULL, evidence_text = NULL, evidence_note_id = NULL,
                     evidence_document_ids = '{}', notice_version = :noticeVersion
                 WHERE id = :id AND person_id = :personId AND status = 'GIVEN'
                 """, new MapSqlParameterSource("id", consentId)
                 .addValue("personId", personId)
                 .addValue("noticeVersion", noticeVersion)
+                .addValue("via", answeredVia)
+                .addValue("channel", channel == null ? null : channel.name())
                 .addValue("now", Timestamp.from(now))) > 0;
     }
 

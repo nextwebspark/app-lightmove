@@ -38,6 +38,7 @@ type Stage =
  */
 export default function PrivacyLinkPage() {
   const { token = "" } = useParams();
+  const [searchParams] = useSearchParams();
   // Asked once the boot-time session check has settled: a visitor with no session ends it by clearing the whole query
   // cache, which would strand a read already in flight and leave the page loading forever.
   const { loading: checkingSession } = useAuth();
@@ -89,6 +90,8 @@ export default function PrivacyLinkPage() {
             <Unavailable />
           ) : page.data.expired && page.data.purpose === "consent" ? (
             <RequestClosed page={page.data} />
+          ) : page.data.expired && searchParams.get("action") === "opt-out" ? (
+            <ExpiredOptOut token={token} page={page.data} />
           ) : page.data.expired ? (
             <Expired page={page.data} />
           ) : page.data.purpose === "manage" ? (
@@ -282,6 +285,44 @@ function Notice({ token, page }: { token: string; page: PrivacyPage }) {
 function Manage({ token, page }: { token: string; page: PrivacyPage }) {
   const [isOlder] = useState(() => !page.choice && page.consents.length > 0);
   return isOlder ? <ManageConsents token={token} page={page} /> : <ManageAnswer token={token} page={page} />;
+}
+
+/** Stopping emails outlives the link's date (#923): the one choice an expired link still takes from the page itself. */
+function ExpiredOptOut({ token, page }: { token: string; page: PrivacyPage }) {
+  const [isDismissed, setDismissed] = useState(false);
+  const stopping = useMutation({ mutationFn: () => privacyPageApi.optOutFromPrivacyPage(token) });
+
+  if (isDismissed) {
+    return <Expired page={page} />;
+  }
+  if (stopping.isSuccess) {
+    const done = doneOf("optOut", page.controllerName);
+    return (
+      <div role="status">
+        <span className="grid size-10 place-items-center rounded-full bg-u-direct-tint text-u-direct">
+          <Icon d={ICONS.check} size={18} />
+        </span>
+        <h1 className="mt-3.5 text-title font-semibold">{done.title}</h1>
+        <p className="mt-2 text-body text-u-text2">{done.body}</p>
+      </div>
+    );
+  }
+  const confirmation = confirmationOf("optOut", page.controllerName);
+  return (
+    <>
+      <h1 className="m-0 text-title font-semibold">{confirmation.title}</h1>
+      <p className="mt-2 text-body text-u-text2">{confirmation.body}</p>
+      <FormError message={stopping.isError ? messageFor(stopping.error) : null} />
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" size="md" disabled={stopping.isPending} onClick={() => setDismissed(true)}>
+          {confirmation.back}
+        </Button>
+        <Button size="md" loading={stopping.isPending} onClick={() => stopping.mutate()}>
+          {confirmation.cta}
+        </Button>
+      </div>
+    </>
+  );
 }
 
 function Expired({ page }: { page: PrivacyPage }) {
