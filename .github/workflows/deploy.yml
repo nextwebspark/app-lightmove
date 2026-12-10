@@ -166,7 +166,13 @@ jobs:
             --build-arg GIT_SHA="${SHA}" \
             --build-arg EXTENSION_ID="${EXTENSION_ID}" \
             --build-arg PUBLIC_BASE_URL="${PUBLIC_BASE_URL}" \
-            -t "${BASE}:${VERSION}" -t "${BASE}:${SHA}" .
+            -t lightmove-untrained .
+          # The AOT cache only makes boots faster, so a training failure ships the untrained image, loudly.
+          if ! ops/aot/train.sh lightmove-untrained "${BASE}:${VERSION}" "${BASE}:${SHA}"; then
+            echo "::warning::AOT cache training failed; shipping the image without it"
+            docker tag lightmove-untrained "${BASE}:${VERSION}"
+            docker tag lightmove-untrained "${BASE}:${SHA}"
+          fi
           docker push "${BASE}:${VERSION}"
           docker push "${BASE}:${SHA}"
           echo "image=${BASE}:${VERSION}" >> "$GITHUB_OUTPUT"

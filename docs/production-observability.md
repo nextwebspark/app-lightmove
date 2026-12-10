@@ -362,6 +362,11 @@ exists. **Setting `--min-instances 1` is a prerequisite for meaningful profiling
 anyway, because a Spring Boot JVM cold start is seconds and right now the first user after an idle
 period pays for it.
 
+A deployed boot took 37–56s on one vCPU (December 2026). The release image now carries a JVM AOT cache
+that `ops/aot/train.sh` trains in the deploy job against a throwaway Postgres: about 30% off the boot
+locally at `--cpus=1` (18.7s → 13.0s), for about 210 MB more image and resident memory. A failed
+training ships the image without the cache and warns in the run.
+
 ### If GCP-native is acceptable
 
 **Google Cloud Profiler** is free, is an agent flag, works on Cloud Run without any of the above, and

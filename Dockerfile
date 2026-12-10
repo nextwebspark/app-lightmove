@@ -63,6 +63,10 @@ COPY --from=web /src/apps/web/dist ./src/main/resources/static
 # only built once that job is green.
 RUN ./mvnw -B -q clean package -DskipTests
 
+# Unpacked to a plain classpath: the JVM's AOT cache (ops/aot/train.sh) holds only classes loaded from jars on the
+# classpath, never from jars nested inside the Boot jar.
+RUN java -Djarmode=tools -jar target/api-*.jar extract --destination target/extracted --application-filename app.jar
+
 # ── 3. Runtime ────────────────────────────────────────────────────────────────
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
@@ -73,7 +77,8 @@ RUN apk upgrade --no-cache
 
 # Not root. A container that never needs to write anywhere has no reason to be able to.
 RUN addgroup -S app && adduser -S app -G app
-COPY --from=api /src/target/*.jar app.jar
+COPY --from=api /src/target/extracted/lib ./lib
+COPY --from=api /src/target/extracted/app.jar ./app.jar
 USER app
 
 # Cloud Run overrides this with its own PORT; the default keeps `docker run` honest.
@@ -88,10 +93,15 @@ LABEL org.opencontainers.image.version="$APP_VERSION"
 LABEL org.opencontainers.image.revision="$GIT_SHA"
 LABEL org.opencontainers.image.source="https://github.com/nextwebspark/app-lightmove"
 
+# Every flag here is one ops/aot/train.sh trains under too: a cache trained with other flags is refused at boot.
+#
 # MaxRAMPercentage, not -Xmx: the JVM should size itself from the memory Cloud Run actually gave the
 # container, which changes with --memory and is not knowable here. 70, not 75: thread stacks, metaspace
 # and the code cache live outside the heap, and 1Gi left them too little.
 #
 # The few pools still built on virtual threads get four carriers, not one per vCPU, where one thread pinned
 # loading a class stopped every other (application.yml, spring.threads). Four pinned at once still would.
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70.0", "-Djdk.virtualThreadScheduler.parallelism=4", "-jar", "/app/app.jar"]
+#
+# SerialGC, the JVM's own choice on one CPU, is named: a startup CPU boost would otherwise make it pick G1 on some
+# boots, unlike the run that trained the AOT cache.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70.0", "-XX:+UseSerialGC", "-Djdk.virtualThreadScheduler.parallelism=4", "-jar", "/app/app.jar"]
