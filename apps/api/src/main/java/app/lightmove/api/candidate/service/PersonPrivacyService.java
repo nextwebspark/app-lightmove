@@ -12,6 +12,7 @@ import app.lightmove.api.candidate.model.CandidatePrivacySettings;
 import app.lightmove.api.candidate.model.MintedPrivacyLink;
 import app.lightmove.api.candidate.model.MintedStopLink;
 import app.lightmove.api.candidate.model.Person;
+import app.lightmove.api.candidate.model.PrivacyLinkUrls;
 import app.lightmove.api.candidate.model.PrivacyNoticesQueued;
 import app.lightmove.api.candidate.model.QueuedPrivacyNotice;
 import app.lightmove.api.candidate.repository.PersonRepository;
@@ -67,7 +68,7 @@ public class PersonPrivacyService {
     private final ApplicationEventPublisher events;
     private final AuditService audit;
     private final Clock clock;
-    private final String baseUrl;
+    private final PrivacyLinkUrls linkUrls;
 
     public PersonPrivacyService(PersonRepository people, PersonRecordService records, PersonActivityRecorder activity,
                                 CandidatePrivacySettingsService settings, SuppressionGate suppression,
@@ -87,7 +88,7 @@ public class PersonPrivacyService {
         this.events = events;
         this.audit = audit;
         this.clock = clock;
-        this.baseUrl = properties.web().baseUrl();
+        this.linkUrls = new PrivacyLinkUrls(properties.web().baseUrl());
     }
 
     @Transactional
@@ -211,7 +212,7 @@ public class PersonPrivacyService {
             EmailMessage email = templates.buildPrivacyNoticeEmail(person.emailContacts().getFirst().getValue(),
                     firm.controllerName(), firm.privacyContactEmail(),
                     PrivacyNoticeWording.sourceOf(person.getSource()),
-                    PrivacyNoticeWording.basisOf(basisOf(person, firm)), baseUrl + "/privacy/" + link.token(),
+                    PrivacyNoticeWording.basisOf(basisOf(person, firm)), linkUrls.pageOf(link.token()),
                     firm.noticeUrl(), stops.get(person.getId()).stop());
             queued.add(new QueuedPrivacyNotice(link.id(), person.getId(), now, previouslyNotifiedAt, previousChannel,
                     previousNoticeVersion, email));

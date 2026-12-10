@@ -6,6 +6,7 @@ import app.lightmove.api.candidate.model.ConsentConfirmationQueued;
 import app.lightmove.api.candidate.model.MintedPrivacyLink;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonConsent;
+import app.lightmove.api.candidate.model.PrivacyLinkUrls;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.service.EmailTemplates;
 import java.time.Duration;
@@ -31,7 +32,7 @@ class ConsentConfirmations {
     private final CandidateStopLinks stopLinks;
     private final EmailTemplates templates;
     private final ApplicationEventPublisher events;
-    private final String baseUrl;
+    private final PrivacyLinkUrls linkUrls;
 
     ConsentConfirmations(PersonConsentStore consents, PrivacyLinkStore privacyLinks, CandidateStopLinks stopLinks,
                          EmailTemplates templates, ApplicationEventPublisher events, LightMoveProperties properties) {
@@ -40,7 +41,7 @@ class ConsentConfirmations {
         this.stopLinks = stopLinks;
         this.templates = templates;
         this.events = events;
-        this.baseUrl = properties.web().baseUrl();
+        this.linkUrls = new PrivacyLinkUrls(properties.web().baseUrl());
     }
 
     /**
@@ -63,7 +64,7 @@ class ConsentConfirmations {
                     .max(Instant::compareTo).orElseThrow();
             MintedPrivacyLink manage = privacyLinks.mint(workspaceId, person.getId(), PrivacyLinkPurpose.MANAGE, null,
                     now, Duration.between(now, lastsUntil));
-            manageLink = baseUrl + "/privacy/" + manage.token();
+            manageLink = linkUrls.pageOf(manage.token());
             manageUntil = ConsentWording.dayOf(lastsUntil);
         }
         events.publishEvent(new ConsentConfirmationQueued(workspaceId, person.getId(),

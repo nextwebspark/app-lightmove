@@ -80,11 +80,25 @@ public class OutreachPrivacyService {
     }
 
     /**
-     * An outreach email whose footer carried the firm's privacy details told a person never told before: it is
-     * recorded as their notice. Someone already told keeps the telling they had.
+     * An outreach email went with this footer. Carrying the firm's privacy details, it told a person never told before,
+     * which is recorded as their notice (someone already told keeps the telling they had); linking Uncava's own notice,
+     * that version is now theirs (#1490).
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void recordToldByOutreach(UUID workspaceId, UUID personId, UUID senderUserId, Instant sentAt) {
+    public void recordFooterDelivered(UUID workspaceId, UUID personId, UUID senderUserId, OutreachPrivacyFooter footer,
+                                      Instant sentAt) {
+        if (footer == null || personId == null) {
+            return;
+        }
+        if (footer.givesNotice()) {
+            recordToldByOutreach(workspaceId, personId, senderUserId, sentAt);
+        }
+        if (footer.linksUncavaNotice()) {
+            uncavaNotice.recordDelivered(workspaceId, List.of(personId), sentAt);
+        }
+    }
+
+    private void recordToldByOutreach(UUID workspaceId, UUID personId, UUID senderUserId, Instant sentAt) {
         Person person = people.findByIdAndWorkspaceId(personId, workspaceId).orElse(null);
         if (person == null || person.getPrivacyNotifiedAt() != null) {
             return;
@@ -97,15 +111,6 @@ public class OutreachPrivacyService {
                 .actor(senderUserId).workspace(workspaceId).target(PERSON_TARGET, personId)
                 .detail("channel", PrivacyNoticeChannel.OUTREACH_EMAIL.value())
                 .record();
-    }
-
-    /** The email that went linked Uncava's own notice: its version is now the person's (#1490). */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void recordUncavaNoticeDelivered(UUID workspaceId, UUID personId, OutreachPrivacyFooter footer,
-                                            Instant sentAt) {
-        if (footer != null && footer.linksUncavaNotice() && personId != null) {
-            uncavaNotice.recordDelivered(workspaceId, List.of(personId), sentAt);
-        }
     }
 
     private static String statementOf(Person person, CandidatePrivacySettings firm) {

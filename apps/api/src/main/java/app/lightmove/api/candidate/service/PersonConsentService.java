@@ -33,6 +33,7 @@ import app.lightmove.api.candidate.model.ObjectionRegisterRow;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonConsent;
 import app.lightmove.api.candidate.model.PrivacyEmailWords;
+import app.lightmove.api.candidate.model.PrivacyLinkUrls;
 import app.lightmove.api.candidate.model.QueuedConsentRequest;
 import app.lightmove.api.candidate.model.ShareTarget;
 import app.lightmove.api.candidate.repository.CandidateRepository;
@@ -117,7 +118,7 @@ public class PersonConsentService {
     private final Clock clock;
     private final ClientViewRefresh clientView;
     private final PrivacyEmailTemplateService emailTemplates;
-    private final String baseUrl;
+    private final PrivacyLinkUrls linkUrls;
 
     public PersonConsentService(PersonRepository people, PersonRecordService records, PersonActivityRecorder activity,
                                 CandidatePrivacySettingsService settings, SuppressionGate suppression,
@@ -145,7 +146,7 @@ public class PersonConsentService {
         this.clock = clock;
         this.clientView = clientView;
         this.emailTemplates = emailTemplates;
-        this.baseUrl = properties.web().baseUrl();
+        this.linkUrls = new PrivacyLinkUrls(properties.web().baseUrl());
     }
 
     /**
@@ -620,7 +621,7 @@ public class PersonConsentService {
                     .detailIfPresent("clientIdentified", positionId == null ? null : share.named())
                     .record();
             String recipient = person.emailContacts().getFirst().getValue();
-            String pageLink = baseUrl + "/privacy/" + link.token();
+            String pageLink = linkUrls.pageOf(link.token());
             UnsubscribeLink stop = stops.get(person.getId()).stop();
             boolean shareOnly = purposes.equals(EnumSet.of(ConsentPurpose.SHARE_WITH_CLIENT));
             EmailMessage email = renewal

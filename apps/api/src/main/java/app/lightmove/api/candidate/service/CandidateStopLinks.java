@@ -2,8 +2,8 @@ package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.PrivacyLinkPurpose;
 import app.lightmove.api.candidate.model.MintedStopLink;
+import app.lightmove.api.candidate.model.PrivacyLinkUrls;
 import app.lightmove.api.core.config.LightMoveProperties;
-import app.lightmove.api.core.email.model.UnsubscribeLink;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
@@ -40,12 +40,11 @@ class CandidateStopLinks {
     /** One per person, in one batch; keyed by person id. */
     @Transactional(propagation = Propagation.MANDATORY)
     Map<UUID, MintedStopLink> mintEach(UUID workspaceId, Collection<UUID> personIds, UUID sentBy, Instant now) {
-        String baseUrl = properties.web().baseUrl();
+        PrivacyLinkUrls urls = new PrivacyLinkUrls(properties.web().baseUrl());
         Map<UUID, MintedStopLink> stops = new LinkedHashMap<>();
         privacyLinks.mintEach(workspaceId, personIds, PrivacyLinkPurpose.OPT_OUT, sentBy, now, LIFETIME)
-                .forEach((personId, link) -> stops.put(personId, new MintedStopLink(baseUrl + "/privacy/"
-                        + link.token(), new UnsubscribeLink(baseUrl + "/privacy/" + link.token() + "?action=opt-out",
-                        baseUrl + "/api/v1/privacy/links/" + link.token() + "/opt-out"))));
+                .forEach((personId, link) -> stops.put(personId,
+                        new MintedStopLink(urls.pageOf(link.token()), urls.stopOf(link.token()))));
         return stops;
     }
 }

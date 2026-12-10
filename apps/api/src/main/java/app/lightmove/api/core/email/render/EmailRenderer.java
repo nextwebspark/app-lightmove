@@ -176,16 +176,16 @@ public class EmailRenderer {
                 content, EmailPalette.FONT, EmailPalette.MUTED, footer(firm, stop));
     }
 
+    /** The stop rides candidate mail alone, whether or not the firm has named itself yet. */
     private String footer(String firm, UnsubscribeLink stop) {
-        if (firm != null) {
-            String sentBy = "Sent by " + escape(firm) + " with Uncava";
-            String uncavaNotice = candidateNoticeUrl == null ? ""
-                    : " · " + footerLink(candidateNoticeUrl, CANDIDATE_NOTICE_LABEL);
-            String stopEmails = stop == null ? "" : " · " + footerLink(stop.pageUrl(), STOP_EMAILS_LABEL);
-            return sentBy + uncavaNotice + stopEmails;
+        String stopEmails = stop == null ? "" : " · " + footerLink(stop.pageUrl(), STOP_EMAILS_LABEL);
+        if (firm == null) {
+            return "%s · <a href=\"%s\" style=\"color:%s;text-decoration:none\">%s</a>"
+                    .formatted(WORDMARK, siteUrl, EmailPalette.MUTED, siteLabel) + stopEmails;
         }
-        return "%s · <a href=\"%s\" style=\"color:%s;text-decoration:none\">%s</a>"
-                .formatted(WORDMARK, siteUrl, EmailPalette.MUTED, siteLabel);
+        String uncavaNotice = candidateNoticeUrl == null ? ""
+                : " · " + footerLink(candidateNoticeUrl, CANDIDATE_NOTICE_LABEL);
+        return "Sent by " + escape(firm) + " with Uncava" + uncavaNotice + stopEmails;
     }
 
     private static String footerLink(String href, String label) {
