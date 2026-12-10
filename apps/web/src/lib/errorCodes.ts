@@ -107,6 +107,7 @@ export type ApiErrorCode =
   | "CONFIDENTIAL_REPORT_IN_PROGRESS"
   | "CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE"
   | "CONFIDENTIAL_REPORT_TEMPLATE_GONE"
+  | "CONFIDENTIAL_REPORT_TEMPLATE_BROKEN"
   | "CONFIDENTIAL_REPORT_TEMPLATE_CHANGED"
   | "CONFIDENTIAL_REPORT_NOT_READY"
   | "CONFIDENTIAL_REPORT_NOT_SETTLED"
@@ -440,6 +441,8 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE: "That template isn't published yet. Pick another, or Standard.",
   CONFIDENTIAL_REPORT_TEMPLATE_GONE:
     "The template this draft was written for has been deleted. Start a new draft in another template.",
+  CONFIDENTIAL_REPORT_TEMPLATE_BROKEN:
+    "This template no longer draws a report: its file needs replacing. Use another template meanwhile.",
   CONFIDENTIAL_REPORT_TEMPLATE_CHANGED:
     "The template changed since this draft was written. Its parts are updated: check them and create again.",
   CONFIDENTIAL_REPORT_NOT_READY: "This report's draft isn't here: it expired, or a new one is being made.",

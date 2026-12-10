@@ -17,7 +17,6 @@ import app.lightmove.api.confidentialreport.model.ReportTemplateVersion;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.repository.ReportTemplateVersionRepository;
 import app.lightmove.api.core.docx.model.TemplateFields;
-import app.lightmove.api.core.docx.service.DocxTemplateRenderer;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.model.User;
@@ -61,9 +60,8 @@ class ConfidentialReportFiler {
     private final UserRepository users;
     private final ReportBrandingReader branding;
     private final StandardReportRenderer renderer;
-    private final DocxTemplateRenderer templateRenderer;
+    private final UploadedTemplateDrawer templateDrawer;
     private final ReportTemplateVersionRepository templateVersions;
-    private final ReportTemplateFiles templateFiles;
     private final Clock clock;
 
     PersonDocumentUploadResponse file(UUID userId, CandidateConfidentialReport kept, CandidateResponse candidate,
@@ -129,8 +127,7 @@ class ConfidentialReportFiler {
         TemplateMapping mapping = version.getMapping();
         TemplateFields fields = mapping.standardTags() ? StandardReportFields.of(content, brand)
                 : TemplateReportFields.of(mapping, content, brand);
-        return templateRenderer.render(templateFiles.read(version.getTaggedStorageKey()), fields,
-                StandardReportRenderer.propertiesOf(content, brand)).content();
+        return templateDrawer.drawn(version, fields, StandardReportRenderer.propertiesOf(content, brand));
     }
 
     static String documentTitleOf(String positionTitle) {

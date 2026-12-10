@@ -619,9 +619,15 @@ public class EmailTemplates {
                 EmailNote.of("Only an admin can lift it, from the suppression list in Settings.")));
     }
 
-    /** The morning's digest; its layout is the notification feature's, since only it knows what a task is. */
-    public EmailMessage buildNotificationDigestEmail(String recipient, String date, EmailContent content) {
-        return renderer.render(recipient, "Your Uncava day — %s".formatted(date), content);
+    /**
+     * The morning's digest; its layout is the notification feature's, since only it knows what a task is. One goes per
+     * workspace, so the subject names it: a person in two gets two that must not read the same.
+     */
+    public EmailMessage buildNotificationDigestEmail(String recipient, String date, String workspaceName,
+                                                     EmailContent content) {
+        String subject = workspaceName == null || workspaceName.isBlank() ? "Your Uncava day — %s".formatted(date)
+                : "Your Uncava day — %s · %s".formatted(date, workspaceName.strip());
+        return renderer.render(recipient, subject, content);
     }
 
     private static String escaped(String text) {

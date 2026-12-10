@@ -7,6 +7,7 @@ import { useRadioGroupKeys } from "../../../../components/ui/useRadioGroupKeys";
 import { ApiRequestError } from "../../../../lib/apiClient";
 import { cn } from "../../../../lib/cn";
 import { formatMonthYear, formatShortDate } from "../../../../lib/datetime";
+import { listOfNames } from "../../../../lib/listOfNames";
 import { codeOf, messageFor } from "../../../../lib/errorCodes";
 import { NoteEditor, type NoteEditorHandle, type NoteEvidence } from "../../../notes/components/NoteEditor";
 import { evidenceDocumentIdsOf } from "../../../notes/lib/noteEvidence";
@@ -21,7 +22,9 @@ import {
   consentHistoryLineOf,
   consentProofLineOf,
   consentTermsOf,
+  type ConsentRoleOption,
   freshYesEndOf,
+  namedRolesOf,
   isYes,
   markOfPick,
   pickLabelOf,
@@ -38,13 +41,7 @@ import { NoteKindPicker } from "../NoteParts";
 import { ConsentChip } from "./ConsentChip";
 import { ConsentProof, ProofToggle } from "./ConsentProof";
 import { ConsentMark } from "./ConsentMark";
-
-/** A position a yes to only some roles may name: the viewer works on it, so they may record an answer for it. */
-export interface ConsentRoleOption {
-  projectId: string;
-  title: string;
-  detail: string | null;
-}
+import { RolePicker } from "./RolePicker";
 
 /** The firm's terms a fresh answer is given under. */
 export interface ConsentTerms {
@@ -143,8 +140,10 @@ export function ConsentPopup({
     onError: (failure) => toast.error(messageFor(failure)),
   }));
 
+  const noRoles = roles.length === 0;
   const choose = (next: ConsentPick) => {
     if (locked && next !== "declined") return;
+    if (next === "some" && noRoles) return;
     setPick(next);
     setRenewing(false);
     setError(null);
@@ -165,13 +164,17 @@ export function ConsentPopup({
       : ticked;
   // Clearing a yes to named roles names the ones the viewer works on; a role they are not on keeps its yes.
   const clearableRoles = state.roleIds.filter((id) => roles.some((role) => role.projectId === id));
+  const titlesOf = (ids: readonly string[]) =>
+    ids.map((id) => roles.find((role) => role.projectId === id)?.title ?? "").filter(Boolean);
 
   const saveBlock = !pick
     ? "Choose their answer first"
     : locked
       ? "Only an admin can undo a Declined, from the suppression list"
       : pick === "some" && sentRoles.length === 0
-        ? "Tick at least one role"
+        ? clearableRoles.length > 0
+          ? "Tick a role they haven't said yes to yet"
+          : "Tick at least one role"
         : fixing && !position && now === "role" && clearableRoles.length === 0
           ? "You don't work on any of the roles they said yes to"
           : same
@@ -245,13 +248,15 @@ export function ConsentPopup({
     .map((entry) => ({ entry, line: consentHistoryLineOf(entry) }))
     .filter((item) => item.line !== null);
 
-  const nowLabel = position ? CONSENT_LABELS[now] : consentChipLabelOf(state, roleTitleOf);
+  const nowLabel = position ? CONSENT_LABELS[now] : consentChipLabelOf(state);
   const termsLine = consentTermsOf(state);
   const nowTitle =
     now === "all"
       ? `${CONSENT_LABELS.all}. ${termsLine}.`
       : now === "role"
-        ? `${nowLabel}. ${termsLine}.`
+        ? position
+          ? `${nowLabel}. ${termsLine}.`
+          : `${nowLabel} only: ${namedRolesOf(state, roleTitleOf)}. ${termsLine}.`
         : now === "declined"
           ? "Declined. Never ends."
           : "No consent yet.";
@@ -282,6 +287,12 @@ export function ConsentPopup({
     ends,
     renewalDaysBefore: terms.renewalDaysBefore,
     positionTitle: position?.title ?? null,
+    someRoles: someRolesToldOf({
+      now,
+      tickedTitles: titlesOf(ticked),
+      keptTitles: titlesOf(sentRoles),
+      heldRolesInWords: now === "role" ? namedRolesOf(state, roleTitleOf) : "",
+    }),
   });
   const showComposer = !!pick && !locked && !same;
   const proofTitle = fixing
@@ -391,7 +402,7 @@ export function ConsentPopup({
             {picks.map((option) => {
               const on = pick === option;
               const mark = markOfPick(option);
-              const off = locked && option !== "declined";
+              const off = (locked && option !== "declined") || (option === "some" && noRoles);
               return (
                 <button
                   key={option}
@@ -399,6 +410,11 @@ export function ConsentPopup({
                   role="radio"
                   aria-checked={on}
                   aria-disabled={off || undefined}
+                  title={
+                    option === "some" && noRoles
+                      ? "None of their positions is one you work on, so none can be named here"
+                      : undefined
+                  }
                   tabIndex={on || (pick === null && option === picks[0]) ? 0 : -1}
                   onClick={() => choose(option)}
                   className={cn(
@@ -417,49 +433,14 @@ export function ConsentPopup({
             })}
           </div>
           {!position && pick === "some" && !locked && (
-            <div
-              role="group"
-              aria-label="Roles they agreed to"
-              className="mt-2 grid gap-0.5 rounded-u-card border border-u-border bg-u-raised p-1.5"
-            >
-              {roles.length === 0 && (
-                <p className="px-2 py-1.5 text-note text-u-text3">
-                  None of their positions is one you work on, so none can be named here.
-                </p>
-              )}
-              {roles.map((role) => {
-                const held = state.roleIds.includes(role.projectId);
-                const on = held || ticked.includes(role.projectId);
-                return (
-                  <button
-                    key={role.projectId}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={on}
-                    disabled={held}
-                    onClick={() =>
-                      setTicked((current) =>
-                        current.includes(role.projectId)
-                          ? current.filter((id) => id !== role.projectId)
-                          : [...current, role.projectId],
-                      )
-                    }
-                    className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start hover:bg-u-surface disabled:cursor-default disabled:hover:bg-transparent"
-                  >
-                    <CheckBox checked={on} size="sm" />
-                    <span className="min-w-0 flex-1 truncate text-note font-medium text-u-text">{role.title}</span>
-                    <span className="flex-none font-mono text-meta text-u-text3">
-                      {held ? "Already a yes" : role.detail}
-                    </span>
-                  </button>
-                );
-              })}
-              {fieldErrors.projectIds && (
-                <p role="alert" className="px-2 text-meta text-u-offlimits">
-                  {fieldErrors.projectIds}
-                </p>
-              )}
-            </div>
+            <RolePicker
+              roles={roles}
+              held={state.roleIds}
+              ticked={ticked}
+              onTicked={setTicked}
+              hiddenCount={Math.max(0, positionCount - roles.length)}
+              error={fieldErrors.projectIds ?? null}
+            />
           )}
           {told && <p className="mt-2 text-note text-u-text2">{told}</p>}
         </div>
@@ -602,6 +583,7 @@ function toldOf({
   ends,
   renewalDaysBefore,
   positionTitle,
+  someRoles,
 }: {
   pick: ConsentPick | null;
   now: ConsentMarkKind;
@@ -613,6 +595,7 @@ function toldOf({
   ends: Date;
   renewalDaysBefore: number;
   positionTitle: string | null;
+  someRoles: string;
 }): string {
   if (!pick || now === "declined") return "";
   if (same) {
@@ -627,7 +610,7 @@ function toldOf({
     case "role":
       return `Contact them about ${positionTitle ? `the ${positionTitle} search` : "this search"}, and show their profile to its client, while it is open and 12 months after it closes.${narrows}`;
     case "some":
-      return `Only the roles you tick, each while its search is open and 12 months after it closes.${narrows}`;
+      return someRoles;
     case "none":
       return fixing
         ? "Recorded by mistake: their answer goes back to No consent yet. Say what happened below. If they changed their mind, choose Declined."
@@ -635,6 +618,31 @@ function toldOf({
     case "declined":
       return `${first} doesn't want to be contacted, for any role. Outreach stops on every position.`;
   }
+}
+
+/**
+ * A yes to only some roles in words. Narrowing a yes for all roles names every role that stays; otherwise it names the
+ * roles it adds, and the ones their yes already covers still run.
+ */
+function someRolesToldOf({
+  now,
+  tickedTitles,
+  keptTitles,
+  heldRolesInWords,
+}: {
+  now: ConsentMarkKind;
+  tickedTitles: readonly string[];
+  keptTitles: readonly string[];
+  heldRolesInWords: string;
+}): string {
+  const lasts = "each while its search is open and 12 months after it closes.";
+  if (now === "all") {
+    const kept = keptTitles.length > 0 ? `Only ${listOfNames(keptTitles)}` : "Only the roles you tick";
+    return `${kept}, ${lasts} Their yes for all roles ends.`;
+  }
+  const adds = tickedTitles.length > 0 ? `Adds ${listOfNames(tickedTitles)}` : "Only the roles you tick";
+  const stillRuns = now === "role" && heldRolesInWords ? ` Their yes for ${heldRolesInWords} still runs.` : "";
+  return `${adds}, ${lasts}${stillRuns}`;
 }
 
 function saveErrorOf(error: unknown): string {

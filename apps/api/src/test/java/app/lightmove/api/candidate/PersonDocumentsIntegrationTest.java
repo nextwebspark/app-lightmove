@@ -370,6 +370,34 @@ class PersonDocumentsIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("only Uncava files a confidential report: no upload names the category and no document moves into it")
+    void noDocumentIsMadeAConfidentialReportByHand() throws Exception {
+        firm("Report Category Firm");
+        String cfo = mandate("Chief Financial Officer");
+        String url = positionUrl(cfo, add(cfo, """
+                {"fullName":"Noura Al Hashimi"}"""));
+        String cv = upload(admin, url, pdf("Noura CV.pdf", "one"), null).get("document").get("id").asText();
+
+        MvcResult moved = mvc.perform(patch(url + "/" + cv)
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"category":"confidential_report"}"""))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+        assertThat(body(moved).get("fieldErrors").has("category")).isTrue();
+        MvcResult filed = mvc.perform(multipart(url).file(pdf("Noura report.pdf", "two"))
+                        .param("category", "confidential_report")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+        assertThat(body(filed).get("fieldErrors").has("category")).isTrue();
+
+        assertThat(list(admin, url)).singleElement()
+                .satisfies(card -> assertThat(card.get("category").asText()).isEqualTo("cv"));
+    }
+
+    @Test
     @DisplayName("every change is a timeline line naming the document while it exists, and never after")
     void theTimelineNamesALiveDocumentOnly() throws Exception {
         firm("Document Timeline Firm");

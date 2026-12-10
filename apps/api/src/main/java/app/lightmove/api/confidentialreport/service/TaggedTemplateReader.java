@@ -1,10 +1,13 @@
 package app.lightmove.api.confidentialreport.service;
 
 import app.lightmove.api.confidentialreport.constant.ReportAccent;
+import app.lightmove.api.confidentialreport.constant.ReportLogoKind;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.constant.TemplateFieldShape;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.constant.TemplatePartKind;
+import app.lightmove.api.confidentialreport.model.ConfidentialReport;
+import app.lightmove.api.confidentialreport.model.ReportBranding;
 import app.lightmove.api.confidentialreport.model.TemplateMapping;
 import app.lightmove.api.confidentialreport.model.TemplatePart;
 import app.lightmove.api.confidentialreport.model.TemplateRepeat;
@@ -162,10 +165,21 @@ class TaggedTemplateReader {
         return Character.toUpperCase(spaced.charAt(0)) + spaced.substring(1);
     }
 
-    /** Drawn empty and with every section filled, so a tag misplaced inside a section is found too. */
+    /**
+     * Drawn empty and with every section filled, so a tag misplaced inside a section is found too: Standard's own tags
+     * as Create draws them, once for each kind of firm logo, since each kind opens its own section.
+     */
     private void drawable(byte[] docx, TemplateMapping mapping, DocxOutline outline) {
         try {
             renderer.render(docx, TemplateFields.builder().build(), DocxProperties.NONE);
+            if (mapping.standardTags()) {
+                ConfidentialReport sample = TemplateReportFields.probeReport();
+                for (ReportLogoKind logo : ReportLogoKind.values()) {
+                    renderer.render(docx, StandardReportFields.of(sample, new ReportBranding("Firm",
+                            SampleConfidentialReport.logoOf(logo), ReportAccent.DEFAULT, true)), DocxProperties.NONE);
+                }
+                return;
+            }
             renderer.render(docx, TemplateReportFields.probe(mapping, TemplateTagger.customTags(mapping,
                     TemplateRanges.of(outline))), DocxProperties.NONE);
         } catch (TemplateSyntaxException | IllegalArgumentException broken) {

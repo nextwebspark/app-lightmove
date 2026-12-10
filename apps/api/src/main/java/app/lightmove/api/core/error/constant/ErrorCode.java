@@ -417,6 +417,10 @@ public enum ErrorCode {
     CONFIDENTIAL_REPORT_TEMPLATE_CHANGED(HttpStatus.CONFLICT,
             "The template changed since this draft was written. Its parts are updated: check them and create again"),
 
+    /** A firm's template that passed its upload and no longer draws a report: an admin replaces its file. */
+    CONFIDENTIAL_REPORT_TEMPLATE_BROKEN(HttpStatus.CONFLICT,
+            "This template no longer draws a report: its file needs replacing. Use another template meanwhile"),
+
     /** Create asked of a draft whose template was deleted since it was started: start it again in another. */
     CONFIDENTIAL_REPORT_TEMPLATE_GONE(HttpStatus.CONFLICT,
             "The template this draft was written for has been deleted. Start a new draft in another template"),
