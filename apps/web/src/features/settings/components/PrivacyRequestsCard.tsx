@@ -1,12 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "../../../components/ui";
 import { cn } from "../../../lib/cn";
 import { messageFor } from "../../../lib/errorCodes";
 import { dataRetentionDocsUrl } from "../../../lib/links";
 import { useAddressedPanel } from "../../../lib/useAddressedPanel";
-import * as privacyRequestsApi from "../api/privacyRequestsApi";
 import { openSummary, pressingFlag } from "../lib/privacyRequests";
+import { usePrivacyRequests } from "../lib/usePrivacyRequests";
 import { RETENTION_LIST_PARAM } from "./CandidateRetentionCard";
 import { LogPrivacyRequestModal } from "./LogPrivacyRequestModal";
 import { PrivacyRequestsDrawer } from "./PrivacyRequestsDrawer";
@@ -18,16 +17,12 @@ export const PRIVACY_REQUESTS_LIST = "requests";
 /**
  * What people asked the firm to do with their data, each answered within one month (`SettingsDataRetention.dc.html`,
  * Privacy requests): a count and what is pressing here, the open ones in a drawer, and logging one that came by email,
- * phone or letter. Read afresh on every visit: an export or a deletion on the person answers one elsewhere.
+ * phone or letter.
  */
 export function PrivacyRequestsCard() {
   const list = useAddressedPanel(RETENTION_LIST_PARAM);
   const [logging, setLogging] = useState(false);
-  const requests = useQuery({
-    queryKey: privacyRequestsApi.PRIVACY_REQUESTS_KEY,
-    queryFn: ({ signal }) => privacyRequestsApi.getPrivacyRequests(signal),
-    refetchOnMount: "always",
-  });
+  const requests = usePrivacyRequests();
   const flag = requests.isSuccess ? pressingFlag(requests.data.requests, requests.data.today) : null;
 
   return (

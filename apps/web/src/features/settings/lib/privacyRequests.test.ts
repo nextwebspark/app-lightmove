@@ -25,10 +25,10 @@ describe("privacy requests", () => {
     expect(daysBetween("2026-12-10", "2026-12-08")).toBe(-2);
   });
 
-  it("goes red on the due day and after, amber within the week the admins are reminded in", () => {
+  it("goes amber within the week the admins are reminded in, the due day included, and red once it has passed", () => {
     expect(dueOf({ dueOn: "2026-12-08" }, TODAY)).toEqual({ label: "Overdue by 2 days", tone: "overdue" });
     expect(dueOf({ dueOn: "2026-12-09" }, TODAY)).toEqual({ label: "Overdue by 1 day", tone: "overdue" });
-    expect(dueOf({ dueOn: TODAY }, TODAY)).toEqual({ label: "Due today", tone: "overdue" });
+    expect(dueOf({ dueOn: TODAY }, TODAY)).toEqual({ label: "Due today", tone: "soon" });
     expect(dueOf({ dueOn: "2026-12-17" }, TODAY)).toEqual({ label: "Due in 7 days", tone: "soon" });
     expect(dueOf({ dueOn: "2026-12-18" }, TODAY).tone).toBe("later");
   });

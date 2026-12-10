@@ -10,7 +10,7 @@ export const RIGHT_LABEL: Record<RequestedRight, string> = {
   other: "Something else",
 };
 
-/** Amber from a week out, when the admins are reminded; red on the day and after. */
+/** Amber from a week out, when the admins are reminded, through the day it is due; red once it has passed. */
 export type DueTone = "overdue" | "soon" | "later";
 
 const DAY_MS = 86_400_000;
@@ -26,7 +26,7 @@ function daysPhrase(days: number): string {
 export function dueOf(request: Pick<PrivacyRequest, "dueOn">, today: string): { label: string; tone: DueTone } {
   const left = daysBetween(today, request.dueOn);
   if (left < 0) return { label: `Overdue by ${daysPhrase(-left)}`, tone: "overdue" };
-  if (left === 0) return { label: "Due today", tone: "overdue" };
+  if (left === 0) return { label: "Due today", tone: "soon" };
   if (left <= 7) return { label: `Due in ${daysPhrase(left)}`, tone: "soon" };
   return { label: `Due ${formatDate(request.dueOn)}`, tone: "later" };
 }

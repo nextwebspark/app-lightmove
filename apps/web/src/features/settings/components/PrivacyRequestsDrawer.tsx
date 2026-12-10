@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, LinesSkeleton, buttonClassName, useToast } from "../../../components/ui";
@@ -9,6 +9,7 @@ import { messageFor } from "../../../lib/errorCodes";
 import * as privacyRequestsApi from "../api/privacyRequestsApi";
 import type { PrivacyRequest } from "../api/privacyRequestsApi";
 import { RIGHT_LABEL, dueOf, howLine, type DueTone } from "../lib/privacyRequests";
+import { usePrivacyRequests } from "../lib/usePrivacyRequests";
 
 const DUE_TONE: Record<DueTone, string> = {
   overdue: "bg-u-offlimits-tint text-u-offlimits",
@@ -23,11 +24,7 @@ const DUE_TONE: Record<DueTone, string> = {
 export function PrivacyRequestsDrawer({ onClose, onLog }: { onClose: () => void; onLog: () => void }) {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const requests = useQuery({
-    queryKey: privacyRequestsApi.PRIVACY_REQUESTS_KEY,
-    queryFn: ({ signal }) => privacyRequestsApi.getPrivacyRequests(signal),
-    refetchOnMount: "always",
-  });
+  const requests = usePrivacyRequests();
   const answer = useMutation({
     mutationFn: (requestId: string) => privacyRequestsApi.markPrivacyRequestAnswered(requestId),
     onSuccess: () => {

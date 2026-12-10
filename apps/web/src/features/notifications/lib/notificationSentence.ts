@@ -123,7 +123,7 @@ export function sentenceOf(notification: NotificationResponse, now: Date = new D
     case "privacy_request_due": {
       const due = notification.dueAt ? formatDate(notification.dueAt.slice(0, 10)) : null;
       return {
-        parts: [strong(person), plain("'s privacy request is due in a week")],
+        parts: [strong(person), plain("'s privacy request is due soon")],
         where: null,
         sub: { text: due ? `Answer by ${due} · Settings → Data & retention` : "Settings → Data & retention", tone: "muted" },
       };

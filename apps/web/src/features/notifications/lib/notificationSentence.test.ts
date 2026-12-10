@@ -46,7 +46,7 @@ describe("sentenceOf", () => {
       NOW,
     );
 
-    expect(spoken(sentence)).toBe("**Ahmed Saleh**'s privacy request is due in a week");
+    expect(spoken(sentence)).toBe("**Ahmed Saleh**'s privacy request is due soon");
     expect(sentence.sub).toEqual({ text: "Answer by 21 Oct 2026 · Settings → Data & retention", tone: "muted" });
   });
 
