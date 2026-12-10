@@ -92,6 +92,7 @@ public class PrivacyPageService {
     private final ConsentConfirmations confirmations;
     private final ShareTargets shareTargets;
     private final ClientViewRefresh clientView;
+    private final PrivacyRequestService privacyRequests;
     private final String candidateNoticeUrl;
 
     public PrivacyPageService(TenantResolvers resolvers, RateLimitGuard rateLimit, NamedParameterJdbcTemplate jdbc,
@@ -100,7 +101,8 @@ public class PrivacyPageService {
                               ApplicationEventPublisher events, Clock clock,
                               PlatformTransactionManager transactionManager, PersonConsentStore consents,
                               ConsentConfirmations confirmations, ShareTargets shareTargets,
-                              ClientViewRefresh clientView, LightMoveProperties properties) {
+                              ClientViewRefresh clientView, PrivacyRequestService privacyRequests,
+                              LightMoveProperties properties) {
         this.resolvers = resolvers;
         this.rateLimit = rateLimit;
         this.jdbc = jdbc;
@@ -116,6 +118,7 @@ public class PrivacyPageService {
         this.confirmations = confirmations;
         this.shareTargets = shareTargets;
         this.clientView = clientView;
+        this.privacyRequests = privacyRequests;
         this.candidateNoticeUrl = properties.legal().candidateNoticeUrl();
     }
 
@@ -470,6 +473,7 @@ public class PrivacyPageService {
             }
             activity.record(person, null, null, PersonActivityKind.PRIVACY_REQUEST_RECEIVED,
                     PersonActivityDetails.of("kind", kind.value()));
+            privacyRequests.receivedFromPage(link.workspaceId(), person.getId(), kind);
             audit.event(ProjectEventType.PERSON_PRIVACY_REQUESTED)
                     .workspace(link.workspaceId()).target(PERSON_TARGET, person.getId()).from(request)
                     .detail("kind", kind.value())

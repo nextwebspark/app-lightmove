@@ -1060,3 +1060,13 @@ with the deployment's blocked-jurisdiction list emptied the same day (2026-12-07
 V282 is the admin's switch for the never-contacted rule (#1490): `app_lm_workspace.never_contacted_auto_erase`, `NOT NULL
 DEFAULT false` for every workspace, existing and new. Off, `NeverContactedErasure`'s daily pass skips the workspace and
 only an admin's Delete erases anyone on that rule.
+
+V283 is the privacy requests list (`docs/gdpr/privacy-requests.md`): `app_lm_privacy_request`, one row per request a
+person made about their data — `requested_right` (COPY, DELETION, CORRECTION, OTHER), `source` (PRIVACY_PAGE, LOGGED),
+`received_on` and `due_on` (a month later), the firm's `reference` (≤ 40), who logged it, and `answered_at` /
+`answered_by` / `answered_how` (EXPORTED, ERASED, MARKED), set together. `person_id` is `ON DELETE SET NULL`: an erasure
+answers the person's open rows first, and the answered row stays as proof. A partial unique index keeps one open row
+per person and kind. Forced row-level security; `app_lm_workspaces_with_privacy_requests_due(date, date)` names the
+workspaces the reminder scan walks (open, not yet reminded, due between the dates). Seeds the `PRIVACY_REQUEST_MANAGE`
+action for ADMIN. Backfills the page's copy and deletion requests of the last 92 days from the timeline, open and
+counted as reminded. Adds `PRIVACY_REQUEST_DUE` to the notification kinds.

@@ -29,6 +29,7 @@ const KIND_BADGES: Record<NotificationKind, { label: string; glyph: string; clas
   tasks_moved: { label: "Tasks moved", glyph: GLYPHS.task, className: "bg-u-accent-solid" },
   copy_requested: { label: "Privacy request", glyph: ICONS.lock, className: "bg-u-signal" },
   deletion_requested: { label: "Privacy request", glyph: ICONS.lock, className: "bg-u-offlimits" },
+  privacy_request_due: { label: "Privacy request due", glyph: GLYPHS.clock, className: "bg-u-signal" },
   person_objected: { label: "Objection", glyph: ICONS.ban, className: "bg-u-offlimits" },
   candidate_opted_out: { label: "Opted out", glyph: ICONS.ban, className: "bg-u-offlimits" },
   consent_answered: { label: "Consent", glyph: ICONS.shield, className: "bg-u-direct" },
