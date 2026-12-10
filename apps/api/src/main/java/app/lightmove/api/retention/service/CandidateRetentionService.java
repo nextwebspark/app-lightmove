@@ -117,6 +117,15 @@ public class CandidateRetentionService {
                 requireWorkspace(workspaceId).isNeverContactedAutoErase(), consentClocksRun(workspaceId));
     }
 
+    /** When the workspace last chose its period; empty while it keeps the deployment's. */
+    @Transactional(readOnly = true)
+    public Optional<Instant> periodChangedAt(UUID workspaceId) {
+        return jdbc.query("SELECT updated_at FROM app_lm_workspace_retention WHERE workspace_id = :workspaceId",
+                        new MapSqlParameterSource("workspaceId", workspaceId),
+                        (row, index) -> row.getTimestamp("updated_at").toInstant())
+                .stream().findFirst();
+    }
+
     /** Off is always allowed; so is on, which only lets the daily pass do what Delete does. A no-op records nothing. */
     @Transactional
     public CandidateRetentionResponse changeNeverContactedAutoErase(UUID actorId, UUID workspaceId, boolean autoErase,

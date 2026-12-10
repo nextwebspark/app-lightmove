@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, Field, Input, Select, Toggle, useToast } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
@@ -84,12 +84,12 @@ function timingLineOf(months: KeepOnFileMonths): string {
   );
 }
 
-function errorsOf(draft: CandidatePrivacySettingsChange): Errors {
+function errorsOf(draft: CandidatePrivacySettingsChange, usesOwnNotice: boolean): Errors {
   const errors: Errors = {};
   if (draft.privacyContactEmail.trim() && !EMAIL.test(draft.privacyContactEmail.trim())) {
     errors.privacyContactEmail = "Enter an email address";
   }
-  if (draft.noticeUrl.trim() && !HTTPS_LINK.test(draft.noticeUrl.trim())) {
+  if (usesOwnNotice && !HTTPS_LINK.test(draft.noticeUrl.trim())) {
     errors.noticeUrl = "Enter a link starting with https://";
   }
   return errors;
@@ -97,14 +97,18 @@ function errorsOf(draft: CandidatePrivacySettingsChange): Errors {
 
 /**
  * Settings → Data & retention → Candidate privacy (#923, `SettingsDataRetention.dc.html`): the firm as controller of the
- * people it holds. Every privacy notice and outreach email names it; no notice can go until the legal name, privacy
- * contact and notice link are saved. Track consent (V280) records each person's answer; all roles lasts the months chosen.
+ * people it holds. Every privacy notice and outreach email names it and links its notice: Uncava's standard one in its
+ * name (V285) until it links its own, so only the legal name and privacy contact hold notices back. Track consent (V280)
+ * records each person's answer; all roles lasts the months chosen.
  */
 export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySettings }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [draft, setDraft] = useState(() => draftOf(saved));
+  const [usesOwnNotice, setUsesOwnNotice] = useState(!saved.usesStandardNotice);
   const [errors, setErrors] = useState<Errors>({});
+  // A published version is the firm's own notice for good (#1474): its link changes only by publishing another.
+  const noticeLocked = !!saved.noticeVersion;
 
   // B13: a jurisdiction that requires consent holds the switch on, whether or not the details are saved yet. The
   // default basis stays the firm's own: tracking consent asks people, it never tells them their details rest on one.
@@ -122,6 +126,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     mutationFn: () =>
       candidatePrivacyApi.putCandidatePrivacy({
         ...draft,
+        noticeUrl: usesOwnNotice ? draft.noticeUrl : "",
         trackConsent: tracking,
         privacyMode: tracking ? "consent" : "notices",
       }),
@@ -130,6 +135,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
       // The jurisdiction also decides whether contact lookup is held off (#1480).
       void queryClient.invalidateQueries({ queryKey: CONTACT_LOOKUP_CONFIG_KEY });
       setDraft(draftOf(next));
+      setUsesOwnNotice(!next.usesStandardNotice);
       toast("Candidate privacy saved");
     },
     onError: (error) => {
@@ -142,7 +148,8 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     },
   });
 
-  const unchanged = JSON.stringify(draft) === JSON.stringify(draftOf(saved));
+  const unchanged =
+    JSON.stringify(draft) === JSON.stringify(draftOf(saved)) && usesOwnNotice === !saved.usesStandardNotice;
   const set = <K extends keyof CandidatePrivacySettingsChange>(key: K, value: CandidatePrivacySettingsChange[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
@@ -156,8 +163,13 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     }));
   };
 
+  const handleNoticeChoice = (own: boolean) => {
+    setUsesOwnNotice(own);
+    setErrors((current) => ({ ...current, noticeUrl: undefined }));
+  };
+
   const handleSave = () => {
-    const found = errorsOf(draft);
+    const found = errorsOf(draft, usesOwnNotice);
     if (Object.keys(found).length > 0) {
       setErrors(found);
       return;
@@ -179,7 +191,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
       {!saved.readyForNotices && (
         <p className="mt-3.5 flex max-w-[680px] items-center gap-2 rounded-u-chip bg-u-signal-tint px-3 py-2 text-note font-medium text-u-signal">
           <Icon d={ICONS.info} size={15} className="flex-none" />
-          Add your firm's legal name, privacy contact and notice link to send privacy notices.
+          Add your firm's legal name and privacy contact to send privacy notices.
         </p>
       )}
       <div className="mt-3.5 grid max-w-[680px] gap-x-4 md:grid-cols-2">
@@ -232,27 +244,68 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             onChange={(event) => set("privacyContactEmail", event.target.value)}
           />
         </Field>
-        <div className="md:col-span-2">
-          <Field
-            label="Privacy notice link"
-            error={errors.noticeUrl}
-            hint={saved.noticeVersion ? "To change it, publish a new version." : undefined}
-          >
-            <Input
-              type="url"
-              value={draft.noticeUrl}
-              maxLength={2048}
-              readOnly={!!saved.noticeVersion}
-              placeholder="https://yourfirm.com/privacy"
-              invalid={!!errors.noticeUrl}
-              onChange={(event) => set("noticeUrl", event.target.value)}
+        <div role="radiogroup" aria-label="Privacy notice" className="mb-3.5 md:col-span-2">
+          <span className="mb-1.5 block type-micro-label font-mono text-u-text3">Privacy notice</span>
+          <div className="grid gap-2">
+            <NoticeOption
+              label="Uncava's standard notice"
+              description="Written for executive search, in your firm's name, from the details on this card."
+              checked={!usesOwnNotice}
+              disabled={noticeLocked}
+              onSelect={() => handleNoticeChoice(false)}
+              aside={
+                saved.standardNoticeUrl && (
+                  <a
+                    href={saved.standardNoticeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex flex-none items-center gap-1 text-note font-medium text-u-accent hover:underline"
+                  >
+                    Preview
+                    <Icon d={ICONS.externalLink} size={12} />
+                  </a>
+                )
+              }
             />
-          </Field>
+            <NoticeOption
+              label="Your own notice"
+              description="A link to the notice on your website."
+              checked={usesOwnNotice}
+              disabled={noticeLocked}
+              onSelect={() => handleNoticeChoice(true)}
+            >
+              {usesOwnNotice && (
+                <div className="mt-2">
+                  <Input
+                    type="url"
+                    aria-label="Privacy notice link"
+                    value={draft.noticeUrl}
+                    maxLength={2048}
+                    readOnly={noticeLocked}
+                    placeholder="https://yourfirm.com/privacy"
+                    invalid={!!errors.noticeUrl}
+                    onChange={(event) => set("noticeUrl", event.target.value)}
+                  />
+                  <span aria-live="polite">
+                    {errors.noticeUrl ? (
+                      <span className="mt-1.5 block font-mono text-meta text-u-offlimits">{errors.noticeUrl}</span>
+                    ) : noticeLocked ? (
+                      <span className="mt-1.5 block font-mono text-meta text-u-text3">
+                        To change it, publish a new version.
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+              )}
+            </NoticeOption>
+          </div>
         </div>
       </div>
-      <div className="max-w-[680px]">
-        <NoticeVersionsBlock defaultUrl={saved.noticeUrl ?? ""} />
-      </div>
+      {usesOwnNotice && (
+        <div className="max-w-[680px]">
+          <NoticeVersionsBlock defaultUrl={saved.noticeUrl ?? ""} />
+        </div>
+      )}
       <div className="mt-4 max-w-[680px] border-t border-u-border pt-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -326,5 +379,48 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         </div>
       )}
     </SettingsCard>
+  );
+}
+
+function NoticeOption({
+  label,
+  description,
+  checked,
+  disabled,
+  onSelect,
+  aside,
+  children,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+  aside?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-2.5 rounded-u-chip border px-3 py-2.5",
+        checked ? "border-u-accent bg-u-accent-tint" : "border-u-border bg-u-surface",
+      )}
+    >
+      <input
+        type="radio"
+        name="candidate-privacy-notice"
+        aria-label={label}
+        checked={checked}
+        disabled={disabled && !checked}
+        onChange={onSelect}
+        className="mt-1 accent-u-accent"
+      />
+      <div className="min-w-0 flex-1">
+        <span className="block text-note font-medium text-u-text">{label}</span>
+        <span className="mt-0.5 block font-mono text-meta text-u-text3">{description}</span>
+        {children}
+      </div>
+      {aside}
+    </div>
   );
 }

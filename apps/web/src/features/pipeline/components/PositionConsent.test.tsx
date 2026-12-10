@@ -96,6 +96,8 @@ const FIRM: CandidatePrivacySettings = {
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: "2026-09",
   trackConsent: true,
+  usesStandardNotice: false,
+  standardNoticeUrl: "https://app.uncava.test/privacy-notice/0123456789abcdef0123456789abcdef",
 };
 
 const rows: PipelineRow[] = [

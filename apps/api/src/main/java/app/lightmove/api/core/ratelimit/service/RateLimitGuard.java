@@ -112,6 +112,15 @@ public class RateLimitGuard {
                 Duration.ofMinutes(1));
     }
 
+    /**
+     * The firm's standard privacy notice (V285), public and linked from every email: the IP budget is a privacy page's,
+     * the notice's own ten times that, since a firm's whole outreach links the one page.
+     */
+    public void checkStandardNoticeOpen(String noticeKey, HttpServletRequest request) {
+        checkRateLimit("standard-notice-open", noticeKey, request, config.privacyPageOpensPerMinute() * 10,
+                config.privacyPageOpensPerMinute(), Duration.ofMinutes(1));
+    }
+
     /** An objection or request from a privacy page, keyed like opening it. */
     public void checkPrivacyPageRequest(String tokenHash, HttpServletRequest request) {
         checkRateLimit("privacy-page-request", tokenHash, request, config.privacyPageRequestsPerHour(),
