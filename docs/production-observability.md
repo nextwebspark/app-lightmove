@@ -403,7 +403,7 @@ Asked for, and the honest answer is that some of these are more urgent than the 
 
 6. **An external uptime check.** Health that is only checked from inside proves the inside works.
 7. **Capacity sanity.** `concurrency 200` × 3 instances = 600 concurrent requests against a Hikari pool
-   of 5 each, on 1 CPU and 1Gi, with a 60s request timeout. Those numbers should be reconciled against
+   of 5 each, on 1 CPU and 2Gi, with a 60s request timeout. Those numbers should be reconciled against
    a load test rather than against intuition — the pool is the ceiling that will bind first.
 8. **`--allow-unauthenticated` with no Cloud Armor in front.** No WAF, no DDoS filter, no IP
    reputation. Fine at launch, worth a plan.
