@@ -90,7 +90,7 @@ class ObjectionWithdrawsConsentIntegrationTest extends PipelineFlowSupport {
                 String.class, person)).isEqualTo("OPTED_OUT_BY_EMAIL");
         assertThat(keepOnFile("status")).isEqualTo("WITHDRAWN");
         assertThat(keepOnFile("answered_via")).isEqualTo("PAGE");
-        assertThat(keepOnFile("answered_channel")).isEqualTo("PRIVACY_PAGE");
+        assertThat(keepOnFile("answered_channel")).isEqualTo("EMAIL");
         assertThat(withdrawalEvents()).containsExactly("ANSWERED|PAGE");
     }
 

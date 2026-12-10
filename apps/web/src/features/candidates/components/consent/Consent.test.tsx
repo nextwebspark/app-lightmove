@@ -10,7 +10,13 @@ import { typeInto } from "../../../../test/noteEditor";
 import type { CandidatePrivacySettings } from "../../api/candidatePrivacyApi";
 import * as poolApi from "../../api/poolApi";
 import type { PersonConsent, PersonRecord } from "../../api/types";
-import { consentChipLabelOf, consentStateOf, NO_CONSENT, type ConsentState } from "../../lib/consentChoice";
+import {
+  consentChipLabelOf,
+  consentProofLineOf,
+  consentStateOf,
+  NO_CONSENT,
+  type ConsentState,
+} from "../../lib/consentChoice";
 import { AskConsentByEmailDialog, askConsentPersonOf } from "./AskConsentByEmailDialog";
 import { ConsentPopup } from "./ConsentPopup";
 
@@ -193,6 +199,17 @@ describe("the consent chip's words", () => {
     );
     expect(label(stateOf([consent({ status: "expired", validUntil: iso(-3) })], {}))).toMatch(/^Ended /);
     expect(label(stateOf([], { choice: "declined" }))).toBe("Declined");
+  });
+
+  it("says a yes withdrawn by an emailed stop link came by email, never on the consent page", () => {
+    const withdrawn = (channel: "email" | "privacy_page") =>
+      consentProofLineOf(
+        stateOf([consent({ status: "withdrawn", answeredVia: "page", channel, answeredAt: iso(-1) })], {
+          choice: "declined",
+        }),
+      );
+    expect(withdrawn("email")).toMatch(/^By email · /);
+    expect(withdrawn("privacy_page")).toMatch(/^Answered on the consent page · /);
   });
 
   it("counts a yes for another role as no consent on this one", () => {

@@ -281,7 +281,6 @@ public class PrivacyPageService {
                               HttpServletRequest request) {
         if (choice == ConsentChoice.DECLINED) {
             contactStop.declinedOnPrivacyPage(person, request);
-            people.flush();
         }
         List<AnsweredConsent> recorded = new ArrayList<>();
         for (ConsentChoiceAnswer answer : answers) {

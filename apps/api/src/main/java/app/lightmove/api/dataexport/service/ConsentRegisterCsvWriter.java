@@ -1,6 +1,7 @@
 package app.lightmove.api.dataexport.service;
 
 import app.lightmove.api.candidate.constant.ConsentAnsweredVia;
+import app.lightmove.api.candidate.constant.ConsentChannel;
 import app.lightmove.api.candidate.model.ConsentRegisterLine;
 import app.lightmove.api.candidate.model.ConsentRegisterRow;
 import app.lightmove.api.candidate.model.ObjectionRegisterRow;
@@ -78,7 +79,8 @@ public class ConsentRegisterCsvWriter {
             return "";
         }
         return switch (line.answeredVia()) {
-            case PAGE -> "On their privacy page";
+            case PAGE -> line.answeredChannel() == ConsentChannel.EMAIL ? "By the stop link in an email"
+                    : "On their privacy page";
             case BY_HAND -> "Recorded by hand";
         };
     }

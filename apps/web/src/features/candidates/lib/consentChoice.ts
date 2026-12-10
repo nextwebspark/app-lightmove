@@ -167,7 +167,8 @@ function factsOf(consent: PersonConsent): ConsentAnswerFacts {
     at: consent.answeredAt,
     endsAt: consent.validUntil,
     channel: consent.channel,
-    onTheirPage: consent.answeredVia === "page",
+    // A stop link or one-click Unsubscribe is their own act too, but from their inbox: it reads "By email".
+    onTheirPage: consent.answeredVia === "page" && consent.channel !== "email",
     noteId: consent.evidenceNoteId,
     files: consent.evidenceDocumentIds.length,
   };

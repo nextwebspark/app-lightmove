@@ -106,7 +106,6 @@ public class ConsentChoiceService {
         ConsentProof proof = ConsentProof.ofChoice(channel, firm.noticeVersion(), noteId, documentIds);
         if (choice == ConsentChoice.DECLINED) {
             contactStop.declineRecordedByTeam(person, userId, httpRequest);
-            people.flush();
         }
         for (ConsentChoiceAnswer answer : answers) {
             UUID consentId = consents.recordByHand(workspaceId, personId, answer.purpose(), answer.projectId(),

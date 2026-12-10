@@ -88,6 +88,10 @@ admin picks `CONSENT` or `CONTRACT`).
   token is `NOT_FOUND`. An expired one shows only the firm to write to, yet still takes an objection, a stop and a
   copy or deletion request (a right to object outlives a link's date); only a consent answer closes with it
   (`PRIVACY_LINK_EXPIRED`, 410). An expired link opened with `?action=opt-out` shows the stop's own confirmation.
+  A link is kept with the person until erasure, so an old or forwarded email can still file these. That is safe by
+  construction: a stop only ever narrows contact, and a copy or deletion request acts on nothing by itself. It tells
+  the admins, who answer through the export (#919) or the erasure (#918) and verify who is asking before data leaves.
+  The per-link and per-IP limits hold for every age of link.
 
 The admins' notifications share one Settings → Notifications switch (`privacy_request`), offered to admins alone, and
 are emailed on their own rather than waiting for the digest: each has a month's deadline.
@@ -119,7 +123,9 @@ Stop emails from us". With the firm's details not yet set it reads "We hold …"
   contact at its send-time check). An objection from the privacy page does the same. Only a link's first use is
   recorded, so a mail app posting twice tells nobody twice. All three doors are one code path, `PersonContactStop`,
   and every one of them also withdraws any consent still `GIVEN` (the audit event counts them, `consentsWithdrawn`),
-  so a client stops seeing the person at once. Rate-limited per link (10 an hour) and per IP (1,000 an
+  so a client stops seeing the person at once. The register records how: their page as `PAGE`/`PRIVACY_PAGE`, a stop
+  link or one-click Unsubscribe as `PAGE`/`EMAIL` (their own act, from their inbox), the team's as `BY_HAND` with no
+  channel (`ContactStopKind`). Rate-limited per link (10 an hour) and per IP (1,000 an
   hour: a provider posts for many people from one address).
 - **Who hears of it:** the person's owner, else whoever sent the email, by a `CANDIDATE_OPTED_OUT` bell under the
   bounced switch. The drawer reads `privacy.optedOutAt` while do not contact stands.

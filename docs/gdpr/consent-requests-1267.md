@@ -134,7 +134,8 @@ _Superseded by the 2026-12 simplification: a yes for this role covers its client
   `WORK_EXECUTE`, as the position's own door does; the drawer lists only the positions the viewer works.
 - **An objection withdraws a yes.** Every stop door (`PersonContactStop`: the privacy page's objection, an emailed stop
   link, the team's Do not contact) withdraws each consent still `GIVEN`, with a `WITHDRAWN` event: a team's stop is
-  `RECORDED` / `BY_HAND`, the person's own is `ANSWERED` / `PAGE`. A Declined answer withdraws in its own words and the
+  `RECORDED` / `BY_HAND`, the person's own is `ANSWERED` / `PAGE` (channel `PRIVACY_PAGE`, or `EMAIL` for a stop link
+  or one-click Unsubscribe). A Declined answer withdraws in its own words and the
   stop it raises withdraws nothing more.
 - **A no hides them from the client (#1488, B12).** A declined or withdrawn share hides the person from every read a
   client seat reaches on that position — list, drawer, photo, Companies grid, talent map, report, export, projects
