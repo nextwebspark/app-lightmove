@@ -28,6 +28,12 @@ admin picks `CONSENT` or `CONTRACT`).
 - A change is audited `WORKSPACE_UPDATED` with `section=candidatePrivacy` and `changed` naming the fields that moved,
   never their values. A save that changes nothing records nothing.
 - No notice is sent until the name, the contact and the link are all set (`CANDIDATE_PRIVACY_NOT_SET_UP`).
+- **Filled in from the start.** A new workspace's row is written at founding (`CandidatePrivacySeeding`, on
+  `WorkspaceFounded`): the workspace's name as the legal name and the founder's address as the privacy contact, so the
+  first outreach email already names the firm. Signup's Back renames a legal name nobody has changed
+  (`WorkspaceRenamed`). V284 filled the same two for every workspace already here, from its earliest-joined active
+  admin, leaving any saved value alone. The notice link is never guessed. Most recruiting platforms do the same: they
+  take the account's company name and do not ask for separate legal fields before sending.
 - The row goes with the workspace's purge (`WorkspacePurgeTables` finds it by its `workspace_id`).
 
 ## A person's lawful basis and notice record
@@ -100,7 +106,8 @@ are emailed on their own rather than waiting for the digest: each has a month's 
 
 Every outreach email — a sequence's first email, each follow-up, and a consultant's own email — ends with a fixed
 block, after the signature: "{firm} holds your professional details, which came from {first door}. Our privacy notice ·
-Stop emails from us". With the firm's details not yet set it reads "We hold …". Nobody can edit it out.
+Stop emails from us". With the legal name cleared it names the workspace instead ("Meridian Search holds …"), so
+no email goes without the firm named. Nobody can edit it out.
 
 - **Added as the email leaves, never stored.** `OutreachSendService.prepare` and `OutreachMessageSendService.prepare`
   ask `OutreachPrivacyService.footerFor`, which mints the email's own `OPT_OUT` link (a row in
