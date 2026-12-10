@@ -132,6 +132,11 @@ _Superseded by the 2026-12 simplification: a yes for this role covers its client
 - **Asking from the person's record still needs the position.** The person-level doors (`consent-requests`,
   `consents/recorded`) ride the pool's `CANDIDATE_POOL_MANAGE`, so a share there also asks the named position's
   `WORK_EXECUTE`, as the position's own door does; the drawer lists only the positions the viewer works.
+- **An objection withdraws a yes.** Every stop door (`PersonContactStop`: the privacy page's objection, an emailed stop
+  link, the team's Do not contact) withdraws each consent still `GIVEN`, with a `WITHDRAWN` event: a team's stop is
+  `RECORDED` / `BY_HAND`, the person's own is `ANSWERED` / `PAGE` (channel `PRIVACY_PAGE`, or `EMAIL` for a stop link
+  or one-click Unsubscribe). A Declined answer withdraws in its own words and the
+  stop it raises withdraws nothing more.
 - **A no hides them from the client (#1488, B12).** A declined or withdrawn share hides the person from every read a
   client seat reaches on that position — list, drawer, photo, Companies grid, talent map, report, export, projects
   list counts, public API and MCP — whatever the team's switch says. The database keeps it: V246's
@@ -176,9 +181,9 @@ _Superseded by the 2026-12 simplification for screens: the jurisdiction locks Tr
   on one. The default lawful basis stays the firm's (`PrivacyNoticeWording.basisOf(CONSENT)` would otherwise say "your
   consent" in a notice to people never asked). Should counsel decide otherwise under B13, that is its own change.
 - **Where it starts.** V267 sets `UAE` on every workspace whose company country is the United Arab Emirates, and
-  `JurisdictionSeeding` does the same for a workspace founded since (`WorkspaceFounded`, published in the founding
-  transaction under the new workspace's scope, after the flush). Only the jurisdiction is written. A firm typed in by
-  hand, or elsewhere, starts unchosen.
+  `CandidatePrivacySeeding` does the same for a workspace founded since (`WorkspaceFounded`, published in the founding
+  transaction under the new workspace's scope, after the flush), beside the firm's name and privacy contact. A firm
+  typed in by hand, or elsewhere, starts with no jurisdiction chosen.
 - **Self-declared.** The jurisdiction is the firm's own: an admin who picks another leaves consent mode, audited.
   Enforcing one rule on every firm in the UAE would need a jurisdiction an admin cannot change, which item 4 has not
   asked for.

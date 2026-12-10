@@ -10,6 +10,7 @@ import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.core.security.token.Tokens;
 import app.lightmove.api.workspace.repository.InvitationRepository;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -82,7 +83,7 @@ class TenantResolversIntegrationTest extends FlowTestSupport {
                 WHERE (proname LIKE 'app\\_lm\\_workspaces\\_with\\_%'
                        OR proname = 'app_lm_workspaces_owing_seat_sync')
                   AND pronamespace = 'public'::regnamespace AND prosecdef""", String.class);
-        assertThat(shapes).hasSize(15).allSatisfy(shape -> assertThat(shape).isEqualTo("SETOF uuid"));
+        assertThat(shapes).hasSize(16).allSatisfy(shape -> assertThat(shape).isEqualTo("SETOF uuid"));
 
         Boolean stillRaised = transactions.execute(status -> {
             resolvers.workspacesWithSendsDue(Instant.now());
@@ -97,6 +98,7 @@ class TenantResolversIntegrationTest extends FlowTestSupport {
             resolvers.workspacesWithSubprocessorObjections(UUID.randomUUID());
             resolvers.subprocessorNoticeReplies();
             resolvers.workspacesWithWebhookDeliveriesDue(Instant.now());
+            resolvers.workspacesWithPrivacyRequestsDue(LocalDate.now(), LocalDate.now());
             return application.queryForObject("SELECT app_lm_rls_maintenance()", Boolean.class);
         });
         assertThat(stillRaised).isFalse();

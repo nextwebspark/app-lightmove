@@ -7,6 +7,7 @@ import app.lightmove.api.common.constant.AiDisclosure;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
+import app.lightmove.api.core.email.model.UnsubscribeLink;
 import app.lightmove.api.core.email.render.EmailAction;
 import app.lightmove.api.core.email.render.EmailBlock;
 import app.lightmove.api.core.email.render.EmailChoices;
@@ -406,7 +407,8 @@ public class EmailTemplates {
      * the email and receives the replies. It names where the details came from and the basis, never the details.
      */
     public EmailMessage buildPrivacyNoticeEmail(String recipient, String firm, String replyTo, String sourcePhrase,
-                                                String basisPhrase, String pageLink, String noticeUrl) {
+                                                String basisPhrase, String pageLink, String noticeUrl,
+                                                UnsubscribeLink stop) {
         return renderer.renderPrivacyMail(recipient, "How %s holds your details".formatted(firm), EmailContent.of(
                 "How we hold your details",
                 EmailParagraph.of("%s holds some of your professional details, such as your name, career history and "
@@ -417,7 +419,7 @@ public class EmailTemplates {
                 aiDisclosure(),
                 new EmailAction("See what we hold and your choices", pageLink),
                 EmailNote.of("Our full privacy notice is at %s. Questions go to %s, or reply to this email.",
-                        plain(noticeUrl), plain(replyTo))), firm, replyTo);
+                        plain(noticeUrl), plain(replyTo))), firm, replyTo, stop);
     }
 
     /**
@@ -428,7 +430,8 @@ public class EmailTemplates {
      */
     public EmailMessage buildConsentRequestEmail(String recipient, String recipientName, String firm, String replyTo,
                                                  String sourcePhrase, String roleTitle, List<String> covers,
-                                                 List<EmailAction> answers, String noticeUrl, String linkUntil) {
+                                                 List<EmailAction> answers, String noticeUrl, String linkUntil,
+                                                 UnsubscribeLink stop) {
         List<EmailBlock> blocks = new ArrayList<>();
         blocks.add(greetingOf(recipientName));
         blocks.add(EmailParagraph.of("%s holds some of your professional details, which came from %s.",
@@ -447,7 +450,7 @@ public class EmailTemplates {
         String subject = roleTitle == null ? "%s would like your permission".formatted(firm)
                 : "May we consider you for %s role?".formatted(IndefiniteArticle.before(roleTitle));
         return renderer.renderPrivacyMail(recipient, subject, new EmailContent("Your permission", blocks), firm,
-                replyTo);
+                replyTo, stop);
     }
 
     /**
@@ -456,7 +459,8 @@ public class EmailTemplates {
      */
     public EmailMessage buildPurposeConsentRequestEmail(String recipient, String recipientName, String firm,
                                                         String replyTo, String sourcePhrase, List<String> asking,
-                                                        String pageLink, String noticeUrl, String linkUntil) {
+                                                        String pageLink, String noticeUrl, String linkUntil,
+                                                        UnsubscribeLink stop) {
         List<EmailBlock> blocks = new ArrayList<>();
         blocks.add(greetingOf(recipientName));
         blocks.add(EmailParagraph.of("%s holds some of your professional details, which came from %s.",
@@ -469,7 +473,7 @@ public class EmailTemplates {
         blocks.add(new EmailAction("Choose your answers", pageLink));
         blocks.add(consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo));
         return renderer.renderPrivacyMail(recipient, "%s would like your permission".formatted(firm),
-                new EmailContent("Your permission", blocks), firm, replyTo);
+                new EmailContent("Your permission", blocks), firm, replyTo, stop);
     }
 
     /**
@@ -479,7 +483,7 @@ public class EmailTemplates {
     public EmailMessage buildShareConsentRequestEmail(String recipient, String recipientName, String firm,
                                                       String replyTo, String sourcePhrase, String roleTitle,
                                                       String clientName, String pageLink, String noticeUrl,
-                                                      String linkUntil) {
+                                                      String linkUntil, UnsubscribeLink stop) {
         String searchFor = clientName == null ? "a confidential client" : clientName;
         String shareWith = clientName == null ? "the client" : clientName;
         return renderer.renderPrivacyMail(recipient,
@@ -496,7 +500,7 @@ public class EmailTemplates {
                         aiDisclosure(),
                         new EmailAction("Choose your answer", pageLink),
                         consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo))),
-                firm, replyTo);
+                firm, replyTo, stop);
     }
 
     /**
@@ -505,7 +509,7 @@ public class EmailTemplates {
      */
     public EmailMessage buildConsentRenewalEmail(String recipient, String firm, String replyTo, String subject,
                                                  String body, List<EmailAction> answers, String noticeUrl,
-                                                 String linkUntil) {
+                                                 String linkUntil, UnsubscribeLink stop) {
         List<EmailBlock> blocks = new ArrayList<>();
         for (String paragraph : body.strip().split("\\R\\s*\\R")) {
             if (!paragraph.isBlank()) {
@@ -515,7 +519,8 @@ public class EmailTemplates {
         blocks.add(aiDisclosure());
         blocks.add(new EmailChoices(answers));
         blocks.add(consentCloseOf("This link works until %s.".formatted(linkUntil), noticeUrl, replyTo));
-        return renderer.renderPrivacyMail(recipient, subject, new EmailContent("Your permission", blocks), firm, replyTo);
+        return renderer.renderPrivacyMail(recipient, subject, new EmailContent("Your permission", blocks), firm, replyTo,
+                stop);
     }
 
     /**
@@ -524,7 +529,8 @@ public class EmailTemplates {
      */
     public EmailMessage buildConsentConfirmationEmail(String recipient, String recipientName, String firm,
                                                       String replyTo, String recordedOn, List<String> answerLines,
-                                                      String manageLink, String manageUntil, String noticeUrl) {
+                                                      String manageLink, String manageUntil, String noticeUrl,
+                                                      UnsubscribeLink stop) {
         List<EmailBlock> blocks = new ArrayList<>();
         blocks.add(greetingOf(recipientName));
         blocks.add(EmailParagraph.of("Thank you. On %s %s recorded your answers:", plain(recordedOn), plain(firm)));
@@ -539,7 +545,7 @@ public class EmailTemplates {
             blocks.add(consentCloseOf("", noticeUrl, replyTo));
         }
         return renderer.renderPrivacyMail(recipient, "Your answers to %s".formatted(firm),
-                new EmailContent("Your answers are saved", blocks), firm, replyTo);
+                new EmailContent("Your answers are saved", blocks), firm, replyTo, stop);
     }
 
     private static EmailParagraph greetingOf(String recipientName) {
@@ -569,7 +575,8 @@ public class EmailTemplates {
                 + "line-height:1.55;color:#6b7280\">" + escaped(statement)
                 + " <a href=\"" + escaped(noticeUrl) + "\" style=\"color:#2563eb\">Our privacy notice</a> &middot; "
                 + uncavaNotice
-                + "<a href=\"" + escaped(stopEmailsUrl) + "\" style=\"color:#2563eb\">Stop emails from us</a></p>";
+                + "<a href=\"" + escaped(stopEmailsUrl) + "\" style=\"color:#2563eb\">" + EmailRenderer.STOP_EMAILS_LABEL
+                + "</a></p>";
     }
 
     /** To each admin, when a person asks from their privacy page; the request itself is answered by a person. */
@@ -600,6 +607,16 @@ public class EmailTemplates {
         };
     }
 
+    /** To every admin, a week before a privacy request is due. */
+    public EmailMessage buildPrivacyRequestDueEmail(String recipient, String recipientName, String executiveName,
+                                                    String dueOn, String link) {
+        return renderer.render(recipient, "A privacy request is due soon", EmailContent.of(
+                "A privacy request is due soon",
+                EmailParagraph.of("Hi %s — %s's privacy request is due on %s. Answer it, or mark it answered once you "
+                        + "have.", plain(firstName(recipientName)), strong(executiveName), plain(dueOn)),
+                new EmailAction("Open privacy requests", link)));
+    }
+
     /** To each other admin, when a colleague records that a person asked not to be contacted (B16). */
     public EmailMessage buildObjectionRecordedEmail(String recipient, String recipientName, String colleagueName,
                                                     String executiveName, String link) {
@@ -612,9 +629,15 @@ public class EmailTemplates {
                 EmailNote.of("Only an admin can lift it, from the suppression list in Settings.")));
     }
 
-    /** The morning's digest; its layout is the notification feature's, since only it knows what a task is. */
-    public EmailMessage buildNotificationDigestEmail(String recipient, String date, EmailContent content) {
-        return renderer.render(recipient, "Your Uncava day — %s".formatted(date), content);
+    /**
+     * The morning's digest; its layout is the notification feature's, since only it knows what a task is. One goes per
+     * workspace, so the subject names it: a person in two gets two that must not read the same.
+     */
+    public EmailMessage buildNotificationDigestEmail(String recipient, String date, String workspaceName,
+                                                     EmailContent content) {
+        String subject = workspaceName == null || workspaceName.isBlank() ? "Your Uncava day — %s".formatted(date)
+                : "Your Uncava day — %s · %s".formatted(date, workspaceName.strip());
+        return renderer.render(recipient, subject, content);
     }
 
     private static String escaped(String text) {

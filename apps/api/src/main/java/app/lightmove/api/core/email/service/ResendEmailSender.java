@@ -48,6 +48,9 @@ public class ResendEmailSender implements EmailSender {
             if (message.replyTo() != null) {
                 body.put("reply_to", message.replyTo());
             }
+            if (message.oneClickUnsubscribeUrl() != null) {
+                body.put("headers", oneClickUnsubscribeHeaders(message.oneClickUnsubscribeUrl()));
+            }
             client.post()
                     .uri("/emails")
                     .body(body)
@@ -64,6 +67,11 @@ public class ResendEmailSender implements EmailSender {
             log.error("Failed to send an email to {}", recipientOf(message), ex);
             return false;
         }
+    }
+
+    /** RFC 8058: a mail app posts {@code List-Unsubscribe=One-Click} to the address, with no page in between. */
+    static Map<String, String> oneClickUnsubscribeHeaders(String url) {
+        return Map.of("List-Unsubscribe", "<" + url + ">", "List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
     }
 
     private static String recipientOf(EmailMessage message) {

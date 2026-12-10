@@ -28,10 +28,12 @@ import app.lightmove.api.candidate.model.ConsentRegisterLine;
 import app.lightmove.api.candidate.model.ConsentRequestsQueued;
 import app.lightmove.api.candidate.model.FilledPrivacyEmail;
 import app.lightmove.api.candidate.model.MintedPrivacyLink;
+import app.lightmove.api.candidate.model.MintedStopLink;
 import app.lightmove.api.candidate.model.ObjectionRegisterRow;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonConsent;
 import app.lightmove.api.candidate.model.PrivacyEmailWords;
+import app.lightmove.api.candidate.model.PrivacyLinkUrls;
 import app.lightmove.api.candidate.model.QueuedConsentRequest;
 import app.lightmove.api.candidate.model.ShareTarget;
 import app.lightmove.api.candidate.repository.CandidateRepository;
@@ -41,6 +43,7 @@ import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.model.EmailMessage;
+import app.lightmove.api.core.email.model.UnsubscribeLink;
 import app.lightmove.api.core.email.render.EmailAction;
 import app.lightmove.api.core.email.service.EmailTemplates;
 import app.lightmove.api.core.error.constant.ErrorCode;
@@ -104,6 +107,7 @@ public class PersonConsentService {
     private final SuppressionGate suppression;
     private final PrivacyEmailBudget budget;
     private final PrivacyLinkStore privacyLinks;
+    private final CandidateStopLinks stopLinks;
     private final PersonConsentStore consents;
     private final ShareTargets shareTargets;
     private final CandidateRepository candidates;
@@ -114,11 +118,12 @@ public class PersonConsentService {
     private final Clock clock;
     private final ClientViewRefresh clientView;
     private final PrivacyEmailTemplateService emailTemplates;
-    private final String baseUrl;
+    private final PrivacyLinkUrls linkUrls;
 
     public PersonConsentService(PersonRepository people, PersonRecordService records, PersonActivityRecorder activity,
                                 CandidatePrivacySettingsService settings, SuppressionGate suppression,
-                                PrivacyEmailBudget budget, PrivacyLinkStore privacyLinks, PersonConsentStore consents,
+                                PrivacyEmailBudget budget, PrivacyLinkStore privacyLinks,
+                                CandidateStopLinks stopLinks, PersonConsentStore consents,
                                 ShareTargets shareTargets, CandidateRepository candidates, ProjectAccess projectAccess,
                                 EmailTemplates templates, ApplicationEventPublisher events, AuditService audit,
                                 Clock clock, ClientViewRefresh clientView, PrivacyEmailTemplateService emailTemplates,
@@ -130,6 +135,7 @@ public class PersonConsentService {
         this.suppression = suppression;
         this.budget = budget;
         this.privacyLinks = privacyLinks;
+        this.stopLinks = stopLinks;
         this.consents = consents;
         this.shareTargets = shareTargets;
         this.candidates = candidates;
@@ -140,7 +146,7 @@ public class PersonConsentService {
         this.clock = clock;
         this.clientView = clientView;
         this.emailTemplates = emailTemplates;
-        this.baseUrl = properties.web().baseUrl();
+        this.linkUrls = new PrivacyLinkUrls(properties.web().baseUrl());
     }
 
     /**
@@ -565,9 +571,10 @@ public class PersonConsentService {
         if (asking.isEmpty()) {
             return;
         }
-        Map<UUID, MintedPrivacyLink> links = privacyLinks.mintEach(workspaceId,
-                asking.keySet().stream().map(Person::getId).toList(), PrivacyLinkPurpose.CONSENT, senderId, now,
-                REQUEST_LIFETIME);
+        List<UUID> askingIds = asking.keySet().stream().map(Person::getId).toList();
+        Map<UUID, MintedPrivacyLink> links = privacyLinks.mintEach(workspaceId, askingIds,
+                PrivacyLinkPurpose.CONSENT, senderId, now, REQUEST_LIFETIME);
+        Map<UUID, MintedStopLink> stops = stopLinks.mintEach(workspaceId, askingIds, senderId, now);
         Instant expiresAt = now.plus(REQUEST_LIFETIME);
         int months = firm.keepOnFileMonths();
         PrivacyEmailWords renewalWords = renewals.isEmpty() ? null
@@ -614,22 +621,24 @@ public class PersonConsentService {
                     .detailIfPresent("clientIdentified", positionId == null ? null : share.named())
                     .record();
             String recipient = person.emailContacts().getFirst().getValue();
-            String pageLink = baseUrl + "/privacy/" + link.token();
+            String pageLink = linkUrls.pageOf(link.token());
+            UnsubscribeLink stop = stops.get(person.getId()).stop();
             boolean shareOnly = purposes.equals(EnumSet.of(ConsentPurpose.SHARE_WITH_CLIENT));
             EmailMessage email = renewal
-                    ? renewalEmailOf(renewalWords, recipient, person, firm, renewing, months, pageLink, expiresAt)
+                    ? renewalEmailOf(renewalWords, recipient, person, firm, renewing, months, pageLink, expiresAt,
+                            stop)
                     : asChoices
                     ? choiceRequestEmailOf(recipient, person, firm, aboutPosition ? share : null, months, pageLink,
-                            expiresAt)
+                            expiresAt, stop)
                     : shareOnly
                     ? templates.buildShareConsentRequestEmail(recipient, person.getFullName(), firm.controllerName(),
                             firm.privacyContactEmail(), PrivacyNoticeWording.sourceOf(person.getSource()),
                             share.target().roleTitle(), share.clientNameOrNull(), pageLink, firm.noticeUrl(),
-                            ConsentWording.dayOf(expiresAt))
+                            ConsentWording.dayOf(expiresAt), stop)
                     : templates.buildPurposeConsentRequestEmail(recipient, person.getFullName(),
                             firm.controllerName(), firm.privacyContactEmail(),
                             PrivacyNoticeWording.sourceOf(person.getSource()), asks, pageLink, firm.noticeUrl(),
-                            ConsentWording.dayOf(expiresAt));
+                            ConsentWording.dayOf(expiresAt), stop);
             queued.add(new QueuedConsentRequest(link.id(), person.getId(), now, previouslyNotifiedAt,
                     previousChannel, previousNoticeVersion, List.copyOf(priors), email));
         });
@@ -639,7 +648,7 @@ public class PersonConsentService {
     /** A renewal in the firm's own words where it wrote some (#1477), else Uncava's. */
     private EmailMessage renewalEmailOf(PrivacyEmailWords renewalWords, String recipient, Person person,
                                         CandidatePrivacySettings firm, PersonConsent renewing, int months,
-                                        String pageLink, Instant expiresAt) {
+                                        String pageLink, Instant expiresAt, UnsubscribeLink stop) {
         FilledPrivacyEmail words = renewalWords.filledWith(Map.of(
                 "firstName", EmailTemplates.firstName(person.getFullName()),
                 "firmName", firm.controllerName(),
@@ -648,12 +657,13 @@ public class PersonConsentService {
                 "months", String.valueOf(months)));
         return templates.buildConsentRenewalEmail(recipient, firm.controllerName(), firm.privacyContactEmail(),
                 words.subject(), words.body(), answersOf(ConsentAsk.RENEWAL, pageLink), firm.noticeUrl(),
-                ConsentWording.dayOf(expiresAt));
+                ConsentWording.dayOf(expiresAt), stop);
     }
 
     /** The one request (V280): what each yes covers, and every answer the ask offers as its own link. */
     private EmailMessage choiceRequestEmailOf(String recipient, Person person, CandidatePrivacySettings firm,
-                                              ShareRequest position, int months, String pageLink, Instant expiresAt) {
+                                              ShareRequest position, int months, String pageLink, Instant expiresAt,
+                                              UnsubscribeLink stop) {
         String futureRoles = ConsentWording.futureRolesSentenceOf(months);
         List<String> covers = position == null ? List.of(futureRoles) : List.of(
                 "This role: " + ConsentWording.thisRoleSentenceOf(position.clientNameOrNull(),
@@ -663,7 +673,7 @@ public class PersonConsentService {
         return templates.buildConsentRequestEmail(recipient, person.getFullName(), firm.controllerName(),
                 firm.privacyContactEmail(), PrivacyNoticeWording.sourceOf(person.getSource()),
                 position == null ? null : position.target().roleTitle(), covers, answersOf(ask, pageLink),
-                firm.noticeUrl(), ConsentWording.dayOf(expiresAt));
+                firm.noticeUrl(), ConsentWording.dayOf(expiresAt), stop);
     }
 
     /**

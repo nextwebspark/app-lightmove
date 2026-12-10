@@ -2,6 +2,7 @@ package app.lightmove.api.candidate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -139,8 +140,34 @@ class PrivacyJurisdictionIntegrationTest extends FlowTestSupport {
         assertThat(eu.get("consentRequired").asBoolean()).isFalse();
         assertThat(db.queryForList("select metadata ->> 'changed' from app_lm_audit_event where workspace_id = ?::uuid"
                 + " and metadata ->> 'section' = 'candidatePrivacy' order by id", String.class, workspace))
-                .containsExactly("defaultLawfulBasis,trackConsent,jurisdiction",
+                .containsExactly("controllerName,privacyContactEmail,defaultLawfulBasis,trackConsent,jurisdiction",
                         "controllerName,privacyContactEmail,noticeUrl,defaultLawfulBasis,trackConsent,jurisdiction");
+    }
+
+    @Test
+    @DisplayName("a new firm is named after its workspace, its founder the privacy contact; notices still wait on a link")
+    void aNewFirmStartsNamed() throws Exception {
+        found("apollo-riyadh");
+        JsonNode start = body(call(get("/api/v1/workspace/candidate-privacy"), null)
+                .andExpect(status().isOk()).andReturn());
+        assertThat(start.get("controllerName").asText()).isEqualTo("Meridian Riyadh");
+        assertThat(start.get("privacyContactEmail").asText()).isEqualTo("leila@" + domain);
+        assertThat(start.get("noticeUrl").isNull()).isTrue();
+        assertThat(start.get("readyForNotices").asBoolean()).isFalse();
+
+        call(patch("/api/v1/onboarding/workspace"), """
+                {"mode":"COMPANY","name":"Meridian Search Partners"}""").andExpect(status().isOk());
+        assertThat(body(call(get("/api/v1/workspace/candidate-privacy"), null).andReturn())
+                .get("controllerName").asText()).as("signup's Back renames a name nobody changed")
+                .isEqualTo("Meridian Search Partners");
+
+        call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
+                ,"defaultLawfulBasis":"legitimate_interest"}""").andExpect(status().isOk());
+        call(patch("/api/v1/onboarding/workspace"), """
+                {"mode":"COMPANY","name":"Meridian Again"}""").andExpect(status().isOk());
+        assertThat(body(call(get("/api/v1/workspace/candidate-privacy"), null).andReturn())
+                .get("controllerName").asText()).as("a name an admin saved stays theirs")
+                .isEqualTo("Meridian Search Partners FZ-LLC");
     }
 
     private void found(String apolloAccountId) throws Exception {
