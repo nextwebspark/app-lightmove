@@ -69,6 +69,10 @@ a later phase.
   `PersonDocumentService.fileGenerated`: category `CONFIDENTIAL_REPORT`, titled "Confidential report · {position}",
   the next version of its document while that document is on the person. It is audited and timelined as an upload,
   and never refused as a duplicate. It is never read back into a model's material (`CandidateMaterialService`).
+  A document in that category keeps it (`PATCH` with another `category` is `VALIDATION_FAILED`, and the card offers
+  no other): it holds the package and the scores, and moved to CV it would be read, attached and stacked on as one.
+  Nothing else enters it: an upload naming it, or a `PATCH` to it, is `VALIDATION_FAILED` on `category`, and no
+  picker offers it, since a file moved in by a slip could never be moved back.
 
 ## API
 
@@ -78,7 +82,7 @@ Under `/api/v1/projects/{projectId}/candidates/{candidateId}/documents` (`WORK_E
 | Method | Path | What |
 |---|---|---|
 | `GET` | (base) | Cards, primary CV first, then by category, then latest upload. Each carries its versions, newest first, with `previewable`, `pdfConvertible` and `removable` |
-| `POST` | (base) | Multipart `file`, optional `category` (`cv`, `cover_letter`, `reference`, `certificate`, `assessment`, `confidential_report`, `other`; guessed from the name when absent, never as a confidential report), `asNewDocument`. Answers `{outcome: created \| new_version, document}` |
+| `POST` | (base) | Multipart `file`, optional `category` (`cv`, `cover_letter`, `reference`, `certificate`, `assessment`, `other`; never `confidential_report`, which only Uncava files; guessed from the name when absent), `asNewDocument`. Answers `{outcome: created \| new_version, document}` |
 | `POST` | `/{documentId}/versions` | Multipart `file` |
 | `PATCH` | `/{documentId}` | `{title?, category?, primaryCv?}` |
 | `DELETE` | `/{documentId}` | The whole document |

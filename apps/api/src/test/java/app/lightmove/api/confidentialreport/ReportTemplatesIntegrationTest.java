@@ -15,12 +15,14 @@ import app.lightmove.api.StubChatModel;
 import app.lightmove.api.TestPdfs;
 import app.lightmove.api.confidentialreport.service.FictionalReportTemplate;
 import app.lightmove.api.core.docx.service.DocxPackage;
+import app.lightmove.api.core.storage.service.DocumentStore;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
@@ -70,6 +72,7 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
 
     @Autowired StubChatModel model;
     @Autowired @FixtureJdbc JdbcTemplate db;
+    @Autowired DocumentStore store;
 
     private String admin;
     private String workspaceId;
@@ -222,7 +225,7 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
         model.answerWhenSystemContains(MAP_PROMPT, READING);
         String id = body(upload(fictionalTemplate(), null).andExpect(status().isCreated()).andReturn())
                 .get("id").asText();
-        awaitRead(id);
+        JsonNode firstReading = awaitRead(id);
 
         JsonNode replaced = body(mvc.perform(multipart(HttpMethod.PUT, TEMPLATES + "/" + id + "/file")
                         .file(fictionalTemplate()).header("Authorization", bearer()))
@@ -230,7 +233,19 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
 
         assertThat(replaced.get("versionNo").asInt()).isEqualTo(2);
         assertThat(replaced.get("status").asText()).isEqualTo("draft");
-        assertThat(awaitRead(id).get("readStatus").asText()).isEqualTo("read");
+        JsonNode secondReading = awaitRead(id);
+        assertThat(secondReading.get("readStatus").asText()).isEqualTo("read");
+        assertThat(codeOf(postTo(id, "/publish", versionBody(firstReading)).andExpect(status().isConflict())
+                .andReturn())).as("a page read before the new file neither publishes it")
+                .isEqualTo("REPORT_TEMPLATE_STALE");
+        JsonNode part = firstReading.at("/sections/0/parts/0");
+        assertThat(codeOf(mvc.perform(put(TEMPLATES + "/" + id + "/parts/" + part.get("id").asText())
+                        .header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"version":%d,"kind":"removed","ifEmpty":"hide"}
+                                """.formatted(firstReading.get("version").asLong())))
+                .andExpect(status().isConflict()).andReturn())).as("…nor changes its parts")
+                .isEqualTo("REPORT_TEMPLATE_STALE");
         String other = "rana@" + domain;
         createWorkspace(verifiedUser("Rana Haddad", other), "Other Firm");
         mvc.perform(get(TEMPLATES + "/" + id).header("Authorization", "Bearer " + login(other)))
@@ -349,6 +364,36 @@ class ReportTemplatesIntegrationTest extends FlowTestSupport {
         assertThat(standard.get("standardTags").asBoolean()).isTrue();
         assertThat(body(postTo(standard.get("id").asText(), "/publish", versionBody(standard))
                 .andExpect(status().isOk()).andReturn()).get("status").asText()).isEqualTo("ready");
+        for (String[] picture : new String[][] {{DocxPackage.DOCUMENT, "{{@bar}}"},
+                {"word/header1.xml", "{{@firm.printLogo}}"}}) {
+            byte[] broken = withoutPictureAfter(startingPoint, picture[0], picture[1]);
+            assertThat(codeOf(upload(new MockMultipartFile("file", "Our report.docx", "application/octet-stream",
+                    broken), null).andExpect(status().isBadRequest()).andReturn()))
+                    .as("the starting point with the picture of %s deleted is drawn as Create draws it", picture[1])
+                    .isEqualTo("REPORT_TEMPLATE_TAGS_BROKEN");
+        }
+
+        String standardId = standard.get("id").asText();
+        byte[] noBar = withoutPictureAfter(startingPoint, DocxPackage.DOCUMENT, "{{@bar}}");
+        store.put(db.queryForObject("SELECT tagged_storage_key FROM app_lm_report_template_version WHERE template_id = ?",
+                String.class, UUID.fromString(standardId)), new ByteArrayInputStream(noBar), noBar.length,
+                MediaType.APPLICATION_OCTET_STREAM_VALUE);
+        assertThat(codeOf(mvc.perform(post(TEMPLATES + "/" + standardId + "/preview?format=docx")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isConflict()).andReturn()))
+                .as("a stored file that no longer draws is the template's to replace, not a 500")
+                .isEqualTo("CONFIDENTIAL_REPORT_TEMPLATE_BROKEN");
+    }
+
+    /** A copy of {@code docx} with the picture that follows {@code tag} in {@code part} deleted, its tag kept. */
+    private static byte[] withoutPictureAfter(byte[] docx, String part, String tag) {
+        DocxPackage edited = DocxPackage.read(docx);
+        String xml = new String(edited.part(part).orElseThrow(), StandardCharsets.UTF_8);
+        int start = xml.indexOf("<w:drawing>", xml.indexOf(tag));
+        int end = xml.indexOf("</w:drawing>", start) + "</w:drawing>".length();
+        assertThat(start).as("a picture after %s", tag).isPositive();
+        edited.put(part, (xml.substring(0, start) + xml.substring(end)).getBytes(StandardCharsets.UTF_8));
+        return edited.write();
     }
 
     @Test

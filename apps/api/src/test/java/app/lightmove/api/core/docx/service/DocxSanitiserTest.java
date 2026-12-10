@@ -2,6 +2,7 @@ package app.lightmove.api.core.docx.service;
 
 import static app.lightmove.api.core.docx.service.TestDocx.p;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -187,6 +188,36 @@ class DocxSanitiserTest {
 
         assertThat(DocxSanitiser.holdsMacros(moved)).isTrue();
         assertThat(DocxSanitiser.holdsMacros(declared)).isTrue();
+    }
+
+    @Test
+    void refusesAControlSpelledWithAReferenceOrSavedAsUtf16() {
+        String control = "<Relationship Id=\"rId9\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/"
+                + "relationships/&#99;ontrol\" Target=\"ax/x.xml\"/>";
+        DocxPackage referenced = DocxPackage.read(TestDocx.withBody(p("Text")));
+        referenced.put("word/_rels/document.xml.rels", relationships(control));
+        DocxPackage wide = DocxPackage.read(TestDocx.withBody(p("Text")));
+        String utf16 = new String(relationships(control.replace("&#99;", "c")), StandardCharsets.UTF_8)
+                .replaceFirst("<\\?xml[^>]*\\?>", "");
+        wide.put("word/_rels/document.xml.rels", ("<?xml version=\"1.0\" encoding=\"UTF-16\"?>" + utf16)
+                .getBytes(StandardCharsets.UTF_16));
+        DocxPackage wideTypes = DocxPackage.read(TestDocx.withBody(p("Text")));
+        wideTypes.put(DocxPackage.CONTENT_TYPES, text(wideTypes, DocxPackage.CONTENT_TYPES)
+                .replaceFirst("<\\?xml[^>]*\\?>", "<?xml version=\"1.0\" encoding=\"UTF-16\"?>")
+                .replace("</Types>", "<Default Extension=\"ctl\" ContentType=\"application/vnd.ms-office.activeX+xml\"/>"
+                        + "</Types>").getBytes(StandardCharsets.UTF_16));
+
+        assertThat(DocxSanitiser.holdsMacros(referenced)).isTrue();
+        assertThat(DocxSanitiser.holdsMacros(wide)).isTrue();
+        assertThat(DocxSanitiser.holdsMacros(wideTypes)).isTrue();
+    }
+
+    @Test
+    void refusesARelationshipsPartOutsideARelsFolder() {
+        DocxPackage stray = DocxPackage.read(TestDocx.withBody(p("Text")));
+        stray.put("stray.rels", relationships(""));
+
+        assertThatThrownBy(() -> DocxSanitiser.clean(stray, CLOCK)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

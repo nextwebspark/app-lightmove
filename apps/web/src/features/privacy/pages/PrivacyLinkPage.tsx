@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, FormError, Skeleton } from "../../../components/ui";
@@ -38,6 +38,7 @@ type Stage =
  */
 export default function PrivacyLinkPage() {
   const { token = "" } = useParams();
+  const [searchParams] = useSearchParams();
   // Asked once the boot-time session check has settled: a visitor with no session ends it by clearing the whole query
   // cache, which would strand a read already in flight and leave the page loading forever.
   const { loading: checkingSession } = useAuth();
@@ -89,6 +90,8 @@ export default function PrivacyLinkPage() {
             <Unavailable />
           ) : page.data.expired && page.data.purpose === "consent" ? (
             <RequestClosed page={page.data} />
+          ) : page.data.expired && searchParams.get("action") === "opt-out" ? (
+            <ExpiredOptOut token={token} page={page.data} />
           ) : page.data.expired ? (
             <Expired page={page.data} />
           ) : page.data.purpose === "manage" ? (
@@ -158,33 +161,22 @@ function Notice({ token, page }: { token: string; page: PrivacyPage }) {
   }
 
   if (stage.step === "confirm") {
-    const confirmation = confirmationOf(stage.choice, page.controllerName);
+    const choice = stage.choice;
     return (
-      <>
-        <h1 className="m-0 text-title font-semibold">{confirmation.title}</h1>
-        <p className="mt-2 text-body text-u-text2">{confirmation.body}</p>
-        <FormError message={error} />
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" size="md" disabled={sending.isPending} onClick={() => setStage({ step: "notice" })}>
-            {confirmation.back}
-          </Button>
-          <Button size="md" loading={sending.isPending} onClick={() => sending.mutate(stage.choice)}>
-            {confirmation.cta}
-          </Button>
-        </div>
-      </>
+      <ChoiceConfirmation
+        choice={choice}
+        controllerName={page.controllerName}
+        error={error}
+        isSending={sending.isPending}
+        onBack={() => setStage({ step: "notice" })}
+        onConfirm={() => sending.mutate(choice)}
+      />
     );
   }
 
   if (stage.step === "done") {
-    const done = doneOf(stage.choice, page.controllerName);
     return (
-      <div role="status">
-        <span className="grid size-10 place-items-center rounded-full bg-u-direct-tint text-u-direct">
-          <Icon d={ICONS.check} size={18} />
-        </span>
-        <h1 className="mt-3.5 text-title font-semibold">{done.title}</h1>
-        <p className="mt-2 text-body text-u-text2">{done.body}</p>
+      <ChoiceDone choice={stage.choice} controllerName={page.controllerName}>
         <button
           type="button"
           onClick={() => {
@@ -195,7 +187,7 @@ function Notice({ token, page }: { token: string; page: PrivacyPage }) {
         >
           See your other choices
         </button>
-      </div>
+      </ChoiceDone>
     );
   }
 
@@ -282,6 +274,84 @@ function Notice({ token, page }: { token: string; page: PrivacyPage }) {
 function Manage({ token, page }: { token: string; page: PrivacyPage }) {
   const [isOlder] = useState(() => !page.choice && page.consents.length > 0);
   return isOlder ? <ManageConsents token={token} page={page} /> : <ManageAnswer token={token} page={page} />;
+}
+
+/** Stopping emails outlives the link's date (#923): the one choice an expired link still takes from the page itself. */
+function ExpiredOptOut({ token, page }: { token: string; page: PrivacyPage }) {
+  const [isDismissed, setDismissed] = useState(false);
+  const stopping = useMutation({ mutationFn: () => privacyPageApi.optOutFromPrivacyPage(token) });
+
+  if (isDismissed) {
+    return <Expired page={page} />;
+  }
+  if (stopping.isSuccess) {
+    return <ChoiceDone choice="optOut" controllerName={page.controllerName} />;
+  }
+  return (
+    <ChoiceConfirmation
+      choice="optOut"
+      controllerName={page.controllerName}
+      error={stopping.isError ? messageFor(stopping.error) : null}
+      isSending={stopping.isPending}
+      onBack={() => setDismissed(true)}
+      onConfirm={() => stopping.mutate()}
+    />
+  );
+}
+
+function ChoiceConfirmation({
+  choice,
+  controllerName,
+  error,
+  isSending,
+  onBack,
+  onConfirm,
+}: {
+  choice: PrivacyChoice;
+  controllerName: string | null;
+  error: string | null;
+  isSending: boolean;
+  onBack: () => void;
+  onConfirm: () => void;
+}) {
+  const confirmation = confirmationOf(choice, controllerName);
+  return (
+    <>
+      <h1 className="m-0 text-title font-semibold">{confirmation.title}</h1>
+      <p className="mt-2 text-body text-u-text2">{confirmation.body}</p>
+      <FormError message={error} />
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button variant="secondary" size="md" disabled={isSending} onClick={onBack}>
+          {confirmation.back}
+        </Button>
+        <Button size="md" loading={isSending} onClick={onConfirm}>
+          {confirmation.cta}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function ChoiceDone({
+  choice,
+  controllerName,
+  children,
+}: {
+  choice: PrivacyChoice;
+  controllerName: string | null;
+  children?: ReactNode;
+}) {
+  const done = doneOf(choice, controllerName);
+  return (
+    <div role="status">
+      <span className="grid size-10 place-items-center rounded-full bg-u-direct-tint text-u-direct">
+        <Icon d={ICONS.check} size={18} />
+      </span>
+      <h1 className="mt-3.5 text-title font-semibold">{done.title}</h1>
+      <p className="mt-2 text-body text-u-text2">{done.body}</p>
+      {children}
+    </div>
+  );
 }
 
 function Expired({ page }: { page: PrivacyPage }) {

@@ -359,15 +359,23 @@ class PersonConsentStore {
     }
 
     boolean withdraw(UUID consentId, UUID personId, Instant now, String noticeVersion) {
+        return withdrawStanding(consentId, personId, now, noticeVersion, ConsentEventVia.PAGE,
+                ConsentChannel.PRIVACY_PAGE);
+    }
+
+    boolean withdrawStanding(UUID consentId, UUID personId, Instant now, String noticeVersion, ConsentEventVia via,
+                             ConsentChannel channel) {
         return jdbc.update("""
-                UPDATE app_lm_person_consent SET status = 'WITHDRAWN', answered_at = :now, answered_via = 'PAGE',
-                    valid_until = NULL, request_expires_at = NULL, answered_channel = 'PRIVACY_PAGE',
+                UPDATE app_lm_person_consent SET status = 'WITHDRAWN', answered_at = :now, answered_via = :via,
+                    valid_until = NULL, request_expires_at = NULL, answered_channel = :channel,
                     evidence_document_id = NULL, evidence_text = NULL, evidence_note_id = NULL,
                     evidence_document_ids = '{}', notice_version = :noticeVersion
                 WHERE id = :id AND person_id = :personId AND status = 'GIVEN'
                 """, new MapSqlParameterSource("id", consentId)
                 .addValue("personId", personId)
                 .addValue("noticeVersion", noticeVersion)
+                .addValue("via", via.name())
+                .addValue("channel", channel == null ? null : channel.name())
                 .addValue("now", Timestamp.from(now))) > 0;
     }
 

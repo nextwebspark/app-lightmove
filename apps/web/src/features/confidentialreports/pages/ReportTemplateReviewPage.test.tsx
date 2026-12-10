@@ -28,6 +28,7 @@ vi.mock("../api/reportSettingsApi", async (importOriginal) => ({
 vi.mock("../api/reportTemplatesApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/reportTemplatesApi")>()),
   getReportTemplate: vi.fn(),
+  changeReportTemplate: vi.fn(),
   changeTemplatePart: vi.fn(),
   confirmTemplatePart: vi.fn(),
   publishReportTemplate: vi.fn(),
@@ -155,6 +156,50 @@ describe("ReportTemplateReviewPage", () => {
 
     await waitFor(() => expect(reportTemplatesApi.changeTemplatePart).toHaveBeenCalledTimes(2));
     expect(vi.mocked(reportTemplatesApi.changeTemplatePart).mock.calls[1][2].version).toBe(5);
+  });
+
+  it("keeps the first tick when a second is made before the first is kept", async () => {
+    let answerFirst: (template: ReportTemplate) => void = () => {};
+    vi.mocked(reportTemplatesApi.changeReportTemplate)
+      .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce(aReportTemplate({ version: 6, defaultAttachments: ["cv", "cover_letter", "reference"] }));
+    renderPage(aReportTemplate());
+    const ticks = await screen.findByRole("group", { name: "Attach by default" });
+
+    await userEvent.click(within(ticks).getByRole("checkbox", { name: "Cover letter" }));
+    await userEvent.click(within(ticks).getByRole("checkbox", { name: "Reference" }));
+    answerFirst(aReportTemplate({ version: 5, defaultAttachments: ["cv", "cover_letter"] }));
+
+    await waitFor(() => expect(reportTemplatesApi.changeReportTemplate).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(reportTemplatesApi.changeReportTemplate).mock.calls[1][1]).toEqual({
+      defaultAttachments: ["cv", "cover_letter", "reference"],
+    });
+  });
+
+  it("keeps a new instruction when what an empty part does is changed before the instruction is kept", async () => {
+    const written = "What they do outside work, from the calls.";
+    const withInstruction = aReportTemplate({ version: 5 });
+    withInstruction.sections = withInstruction.sections.map((section) => ({
+      ...section,
+      parts: section.parts.map((part) => (part.id === "part-5" ? { ...part, instruction: written } : part)),
+    }));
+    let answerFirst: (template: ReportTemplate) => void = () => {};
+    vi.mocked(reportTemplatesApi.changeTemplatePart)
+      .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce(aReportTemplate({ version: 6 }));
+    renderPage(aReportTemplate());
+
+    const instruction = await screen.findByRole("textbox", { name: "Instruction to the AI" });
+    await userEvent.clear(instruction);
+    await userEvent.type(instruction, written);
+    await userEvent.tab();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "If “Hobbies” is empty" }), "blank");
+    answerFirst(withInstruction);
+
+    await waitFor(() => expect(reportTemplatesApi.changeTemplatePart).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(reportTemplatesApi.changeTemplatePart).mock.calls[1][2]).toEqual(
+      expect.objectContaining({ version: 5, field: "custom", instruction: written, ifEmpty: "blank" }),
+    );
   });
 
   it("confirms a part the AI writes that was read with no label by giving it its words as one", async () => {

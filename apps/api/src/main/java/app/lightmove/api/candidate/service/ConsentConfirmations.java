@@ -6,6 +6,7 @@ import app.lightmove.api.candidate.model.ConsentConfirmationQueued;
 import app.lightmove.api.candidate.model.MintedPrivacyLink;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonConsent;
+import app.lightmove.api.candidate.model.PrivacyLinkUrls;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.service.EmailTemplates;
 import java.time.Duration;
@@ -28,21 +29,27 @@ class ConsentConfirmations {
 
     private final PersonConsentStore consents;
     private final PrivacyLinkStore privacyLinks;
+    private final CandidateStopLinks stopLinks;
     private final EmailTemplates templates;
     private final ApplicationEventPublisher events;
-    private final String baseUrl;
+    private final PrivacyLinkUrls linkUrls;
 
-    ConsentConfirmations(PersonConsentStore consents, PrivacyLinkStore privacyLinks, EmailTemplates templates,
-                         ApplicationEventPublisher events, LightMoveProperties properties) {
+    ConsentConfirmations(PersonConsentStore consents, PrivacyLinkStore privacyLinks, CandidateStopLinks stopLinks,
+                         EmailTemplates templates, ApplicationEventPublisher events, LightMoveProperties properties) {
         this.consents = consents;
         this.privacyLinks = privacyLinks;
+        this.stopLinks = stopLinks;
         this.templates = templates;
         this.events = events;
-        this.baseUrl = properties.web().baseUrl();
+        this.linkUrls = new PrivacyLinkUrls(properties.web().baseUrl());
     }
 
-    /** One line per answer, already worded; nothing is queued for someone with no email address. */
-    void queue(UUID workspaceId, Person person, List<String> lines, CandidatePrivacySettings firm, Instant now) {
+    /**
+     * One line per answer, already worded; nothing is queued for someone with no email address. {@code sentBy} is the
+     * colleague who recorded the answer, null for the person's own.
+     */
+    void queue(UUID workspaceId, Person person, List<String> lines, CandidatePrivacySettings firm, UUID sentBy,
+               Instant now) {
         if (person.emailContacts().isEmpty()) {
             return;
         }
@@ -57,12 +64,13 @@ class ConsentConfirmations {
                     .max(Instant::compareTo).orElseThrow();
             MintedPrivacyLink manage = privacyLinks.mint(workspaceId, person.getId(), PrivacyLinkPurpose.MANAGE, null,
                     now, Duration.between(now, lastsUntil));
-            manageLink = baseUrl + "/privacy/" + manage.token();
+            manageLink = linkUrls.pageOf(manage.token());
             manageUntil = ConsentWording.dayOf(lastsUntil);
         }
         events.publishEvent(new ConsentConfirmationQueued(workspaceId, person.getId(),
                 templates.buildConsentConfirmationEmail(person.emailContacts().getFirst().getValue(),
                         person.getFullName(), firm.controllerName(), firm.privacyContactEmail(),
-                        ConsentWording.dayOf(now), lines, manageLink, manageUntil, firm.noticeUrl())));
+                        ConsentWording.dayOf(now), lines, manageLink, manageUntil, firm.noticeUrl(),
+                        stopLinks.mint(workspaceId, person.getId(), sentBy, now).stop())));
     }
 }

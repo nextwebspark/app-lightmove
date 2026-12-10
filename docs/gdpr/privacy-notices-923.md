@@ -85,8 +85,13 @@ admin picks `CONSENT` or `CONTRACT`).
   (`COPY_REQUESTED`, `DELETION_REQUESTED`). Nothing is exported or deleted from here: an admin answers through the
   subject access export (#919) or the erasure (#918). The same request within a day tells nobody again.
 - Rate-limited per IP and token (`privacy-page-opens-per-minute` 30, `privacy-page-requests-per-hour` 10). An unknown
-  token is `NOT_FOUND`; an expired one still names the firm to write to, and refuses requests with
-  `PRIVACY_LINK_EXPIRED` (410).
+  token is `NOT_FOUND`. An expired one shows only the firm to write to, yet still takes an objection, a stop and a
+  copy or deletion request (a right to object outlives a link's date); only a consent answer closes with it
+  (`PRIVACY_LINK_EXPIRED`, 410). An expired link opened with `?action=opt-out` shows the stop's own confirmation.
+  A link is kept with the person until erasure, so an old or forwarded email can still file these. That is safe by
+  construction: a stop only ever narrows contact, and a copy or deletion request acts on nothing by itself. It tells
+  the admins, who answer through the export (#919) or the erasure (#918) and verify who is asking before data leaves.
+  The per-link and per-IP limits hold for every age of link.
 
 The admins' notifications share one Settings → Notifications switch (`privacy_request`), offered to admins alone, and
 are emailed on their own rather than waiting for the digest: each has a month's deadline.
@@ -116,14 +121,18 @@ Stop emails from us". With the firm's details not yet set it reads "We hold …"
   actor, and `used_at` on the link. In the same transaction outreach's `OutreachOptOutStop` stops every live run on the
   person as `OPTED_OUT` and fails every email still waiting to go (one already taken by the dispatcher meets do not
   contact at its send-time check). An objection from the privacy page does the same. Only a link's first use is
-  recorded, so a mail app posting twice tells nobody twice. All three doors are one code path, `PersonContactStop`. Rate-limited per link (10 an hour) and per IP (1,000 an
+  recorded, so a mail app posting twice tells nobody twice. All three doors are one code path, `PersonContactStop`,
+  and every one of them also withdraws any consent still `GIVEN` (the audit event counts them, `consentsWithdrawn`),
+  so a client stops seeing the person at once. The register records how: their page as `PAGE`/`PRIVACY_PAGE`, a stop
+  link or one-click Unsubscribe as `PAGE`/`EMAIL` (their own act, from their inbox), the team's as `BY_HAND` with no
+  channel (`ContactStopKind`). Rate-limited per link (10 an hour) and per IP (1,000 an
   hour: a provider posts for many people from one address).
 - **Who hears of it:** the person's owner, else whoever sent the email, by a `CANDIDATE_OPTED_OUT` bell under the
   bounced switch. The drawer reads `privacy.optedOutAt` while do not contact stands.
 - **The first email tells them.** A send whose footer carried the firm's details (name, contact and notice link all
   set) records a person never told before as notified by `OUTREACH_EMAIL`, with a `PRIVACY_NOTICE_SENT` line and audit
-  event. Someone already told keeps their telling. *Known gap:* the last-resort path that records a delivered email
-  when its own record failed (`claims.recordDelivered`) skips this, so such a person stays Not notified.
+  event. Someone already told keeps their telling. The last-resort path that records a delivered email when its own
+  record failed (`claims.recordDelivered`) records the telling too, in its own transaction.
 - **Previews.** Add to sequence and the composer read the footer's sentence (`privacyFooter` on
   `EnrollmentCandidateResponse` and `ConversationComposerResponse`) and draw it read-only under the email.
 - **The team's door (B16, #1489).** Replies are never read for "please stop". A consultant who reads one, or hears it
@@ -141,6 +150,15 @@ Stop emails from us". With the firm's details not yet set it reads "We hold …"
   the team's own flag as before. All three doors' timeline lines are the person's, read under Contacts on every
   position.
 - Off with `DATA_PROTECTION_ENABLED`: no footer, no headers, no link minted.
+
+## Stop link on every privacy email
+
+Every email the firm sends a candidate through Uncava (notice, consent request, purpose and share requests, renewal,
+confirmation) ends with "Stop emails from us" in the on-behalf footer (`EmailRenderer.STOP_EMAILS_LABEL`, the
+outreach footer's same words) and carries the same RFC 8058 `List-Unsubscribe` / `List-Unsubscribe-Post` headers,
+written by `ResendEmailSender` from `EmailMessage.oneClickUnsubscribeUrl`. `CandidateStopLinks` mints the email's own
+`OPT_OUT` link (12 months) in the queueing transaction; `PrivacyEmailBudget` does not count it. `renderPrivacyMail`
+refuses to render without one, and staff, sign-in and account mail never carry it. The consent wording is untouched.
 
 ## How AI is used (#1481, C4)
 

@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.w3c.dom.Attr;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -38,7 +39,8 @@ public final class DocxSanitiser {
     private static final Pattern REACHING_FIELD = Pattern.compile(
             "(?i)^\\s*(INCLUDEPICTURE|INCLUDETEXT|INCLUDE|DDE|DDEAUTO|LINK|IMPORT|DATABASE)\\b");
     private static final Pattern RUNNING_RELATIONSHIP = Pattern.compile(
-            "(?i)\\bType\\s*=\\s*[\"'][^\"']*/(control|activeXControlBinary|vbaProject|wordVbaData)[\"']");
+            "(?i)/(control|activeXControlBinary|vbaProject|wordVbaData)$");
+    private static final Pattern RUNNING_CONTENT_TYPE = Pattern.compile("(?i)macroenabled|vbaproject|activex");
     private static final Set<String> PARTS_DROPPED = Set.of("/metadata/thumbnail", "/custom-properties", "/afchunk",
             "/oleobject", "/package");
     private static final Set<String> HISTORY = Set.of("/comments", "/commentsextended", "/commentsids",
@@ -62,15 +64,18 @@ public final class DocxSanitiser {
                 .anyMatch(name -> name.endsWith("vbaproject.bin") || name.startsWith("word/activex/"))) {
             return true;
         }
-        boolean declared = docx.part(DocxPackage.CONTENT_TYPES)
-                .map(types -> new String(types, StandardCharsets.UTF_8).toLowerCase(Locale.ROOT))
-                .map(types -> types.contains("macroenabled") || types.contains("vbaproject")
-                        || types.contains("activex"))
-                .orElse(false);
+        // Read as XML, never as UTF-8 text: a part saved as UTF-16, or a type spelled with character references
+        // ("&#99;ontrol"), reads the same to Word and slipped past a search of its bytes.
+        ContentTypes types = ContentTypes.of(docx);
+        boolean declared = Stream.concat(types.overrides().values().stream(), types.defaults().values().stream())
+                .anyMatch(type -> RUNNING_CONTENT_TYPE.matcher(type).find());
         return declared || docx.partNames().stream()
                 .filter(name -> name.toLowerCase(Locale.ROOT).endsWith(".rels"))
-                .map(name -> new String(docx.part(name).orElseThrow(), StandardCharsets.UTF_8))
-                .anyMatch(relationships -> RUNNING_RELATIONSHIP.matcher(relationships).find());
+                .flatMap(name -> docx.xml(name).stream())
+                .flatMap(relationships -> DocxXml.descendants(relationships.getDocumentElement(), RELATIONSHIPS,
+                        "Relationship").stream())
+                .anyMatch(relationship -> RUNNING_RELATIONSHIP.matcher(relationship.getAttribute("Type").strip())
+                        .find());
     }
 
     /** Cleans {@code docx} in place and answers the fonts its text asks for, for the converter's warning. */
@@ -162,6 +167,9 @@ public final class DocxSanitiser {
     /** {@code word/_rels/document.xml.rels} → {@code word/document.xml}; the package's own → "". */
     private static String sourceOf(String relationshipsPart) {
         int folder = relationshipsPart.lastIndexOf("_rels/");
+        if (folder < 0) {
+            throw new IllegalArgumentException("a relationships part outside a _rels folder");
+        }
         String file = relationshipsPart.substring(folder + "_rels/".length());
         return relationshipsPart.substring(0, folder) + file.substring(0, file.length() - ".rels".length());
     }

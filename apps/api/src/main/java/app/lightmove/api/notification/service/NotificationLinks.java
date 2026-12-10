@@ -33,6 +33,11 @@ public class NotificationLinks {
         return baseUrl + "/tasks";
     }
 
+    /** My tasks opened on one tab: {@code today}, {@code overdue} or {@code upcoming} (the SPA's {@code ?tasks=}). */
+    public String myTasks(String tab) {
+        return myTasks() + "?tasks=" + tab;
+    }
+
     public String position(UUID projectId) {
         return "%s/projects/%s/pipeline".formatted(baseUrl, projectId);
     }

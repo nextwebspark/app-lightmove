@@ -10,7 +10,9 @@ import app.lightmove.api.candidate.dto.PersonRecordResponse;
 import app.lightmove.api.candidate.dto.PrivacyNoticeSkipResponse;
 import app.lightmove.api.candidate.model.CandidatePrivacySettings;
 import app.lightmove.api.candidate.model.MintedPrivacyLink;
+import app.lightmove.api.candidate.model.MintedStopLink;
 import app.lightmove.api.candidate.model.Person;
+import app.lightmove.api.candidate.model.PrivacyLinkUrls;
 import app.lightmove.api.candidate.model.PrivacyNoticesQueued;
 import app.lightmove.api.candidate.model.QueuedPrivacyNotice;
 import app.lightmove.api.candidate.repository.PersonRepository;
@@ -61,16 +63,17 @@ public class PersonPrivacyService {
     private final SuppressionGate suppression;
     private final PrivacyEmailBudget budget;
     private final PrivacyLinkStore privacyLinks;
+    private final CandidateStopLinks stopLinks;
     private final EmailTemplates templates;
     private final ApplicationEventPublisher events;
     private final AuditService audit;
     private final Clock clock;
-    private final String baseUrl;
+    private final PrivacyLinkUrls linkUrls;
 
     public PersonPrivacyService(PersonRepository people, PersonRecordService records, PersonActivityRecorder activity,
                                 CandidatePrivacySettingsService settings, SuppressionGate suppression,
                                 PrivacyEmailBudget budget, PrivacyLinkStore privacyLinks,
-                                EmailTemplates templates,
+                                CandidateStopLinks stopLinks, EmailTemplates templates,
                                 ApplicationEventPublisher events, AuditService audit, Clock clock,
                                 LightMoveProperties properties) {
         this.people = people;
@@ -80,11 +83,12 @@ public class PersonPrivacyService {
         this.suppression = suppression;
         this.budget = budget;
         this.privacyLinks = privacyLinks;
+        this.stopLinks = stopLinks;
         this.templates = templates;
         this.events = events;
         this.audit = audit;
         this.clock = clock;
-        this.baseUrl = properties.web().baseUrl();
+        this.linkUrls = new PrivacyLinkUrls(properties.web().baseUrl());
     }
 
     @Transactional
@@ -190,8 +194,10 @@ public class PersonPrivacyService {
         // Microseconds, as the column keeps it, so a refused send can tell its own telling from a later one.
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         List<QueuedPrivacyNotice> queued = new ArrayList<>(recipients.size());
-        Map<UUID, MintedPrivacyLink> links = privacyLinks.mintEach(workspaceId,
-                recipients.stream().map(Person::getId).toList(), PrivacyLinkPurpose.NOTICE, userId, now, LINK_LIFETIME);
+        List<UUID> recipientIds = recipients.stream().map(Person::getId).toList();
+        Map<UUID, MintedPrivacyLink> links = privacyLinks.mintEach(workspaceId, recipientIds,
+                PrivacyLinkPurpose.NOTICE, userId, now, LINK_LIFETIME);
+        Map<UUID, MintedStopLink> stops = stopLinks.mintEach(workspaceId, recipientIds, userId, now);
         for (Person person : recipients) {
             MintedPrivacyLink link = links.get(person.getId());
             Instant previouslyNotifiedAt = person.getPrivacyNotifiedAt();
@@ -206,8 +212,8 @@ public class PersonPrivacyService {
             EmailMessage email = templates.buildPrivacyNoticeEmail(person.emailContacts().getFirst().getValue(),
                     firm.controllerName(), firm.privacyContactEmail(),
                     PrivacyNoticeWording.sourceOf(person.getSource()),
-                    PrivacyNoticeWording.basisOf(basisOf(person, firm)), baseUrl + "/privacy/" + link.token(),
-                    firm.noticeUrl());
+                    PrivacyNoticeWording.basisOf(basisOf(person, firm)), linkUrls.pageOf(link.token()),
+                    firm.noticeUrl(), stops.get(person.getId()).stop());
             queued.add(new QueuedPrivacyNotice(link.id(), person.getId(), now, previouslyNotifiedAt, previousChannel,
                     previousNoticeVersion, email));
         }

@@ -21,6 +21,11 @@ public record ConsentProof(ConsentChannel channel, UUID evidenceDocumentId, Stri
         return new ConsentProof(ConsentChannel.PRIVACY_PAGE, null, null, noticeVersion, null, List.of());
     }
 
+    /** A yes withdrawn by their objection, through the channel it came by (none when the team recorded it). */
+    public static ConsentProof ofObjection(ConsentChannel channel, String noticeVersion) {
+        return new ConsentProof(channel, null, null, noticeVersion, null, List.of());
+    }
+
     /** An answer recorded by hand before V280: one document or their words. */
     public static ConsentProof byHand(ConsentChannel channel, UUID evidenceDocumentId, String evidenceText,
                                       String noticeVersion) {

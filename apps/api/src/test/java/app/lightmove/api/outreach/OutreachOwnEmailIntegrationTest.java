@@ -577,6 +577,30 @@ class OutreachOwnEmailIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an own email that went but could not be recorded still records that its footer told the person")
+    void anOwnSendThatCannotBeRecordedStillTells() throws Exception {
+        as(consultant, put("/api/v1/workspace/candidate-privacy").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"controllerName":"Meridian Search Partners FZ-LLC","privacyContactEmail":"privacy@%s",
+                         "noticeUrl":"https://meridian.example/privacy","defaultLawfulBasis":"legitimate_interest"}
+                        """.formatted(domain)))
+                .andExpect(status().isOk());
+        String id = send("""
+                {"toAddress":"%s","subject":"Hi","replyInThread":false,"body":"Hello"}"""
+                .formatted(priyaAddress)).get("id").asText();
+
+        Instant now = Instant.now().plusSeconds(5);
+        SendRecordFailure.during(jdbc, () -> dispatcher.dispatchAt(now));
+
+        assertThat(gateway.sent()).hasSize(1);
+        assertThat(line(id)).containsEntry("status", "SENT");
+        assertThat(jdbc.queryForObject("select p.privacy_notice_channel from app_lm_person p join "
+                + "app_lm_project_candidate c on c.person_id = p.id where c.id = ?::uuid", String.class, priya))
+                .isEqualTo("OUTREACH_EMAIL");
+        assertThat(activityKinds()).contains("PRIVACY_NOTICE_SENT").doesNotContain("EMAIL_SENT");
+    }
+
+    @Test
     @DisplayName("the last-resort record of a delivered email holds even over a line already failed")
     void theLastResortRecordHolds() throws Exception {
         String id = send("""
