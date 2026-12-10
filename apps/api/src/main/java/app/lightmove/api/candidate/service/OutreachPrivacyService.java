@@ -1,9 +1,9 @@
 package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.PersonActivityKind;
-import app.lightmove.api.candidate.constant.PrivacyLinkPurpose;
 import app.lightmove.api.candidate.constant.PrivacyNoticeChannel;
 import app.lightmove.api.candidate.model.CandidatePrivacySettings;
+import app.lightmove.api.candidate.model.MintedStopLink;
 import app.lightmove.api.candidate.model.OutreachPrivacyFooter;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.repository.PersonRepository;
@@ -12,7 +12,6 @@ import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.config.DataProtectionSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.service.EmailTemplates;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -33,13 +32,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class OutreachPrivacyService {
 
-    /** An opt-out link answers long after the email: people unsubscribe from old mail. */
-    static final Duration OPT_OUT_LINK_LIFETIME = Duration.ofDays(365);
-
     private static final String PERSON_TARGET = "person";
 
     private final LightMoveProperties properties;
-    private final PrivacyLinkStore privacyLinks;
+    private final CandidateStopLinks stopLinks;
     private final EmailTemplates templates;
     private final PersonRepository people;
     private final CandidatePrivacySettingsService settings;
@@ -60,16 +56,13 @@ public class OutreachPrivacyService {
         }
         Person person = people.requireInWorkspace(personId, workspaceId);
         CandidatePrivacySettings firm = settings.settingsOf(workspaceId);
-        String token = privacyLinks.mint(workspaceId, personId, PrivacyLinkPurpose.OPT_OUT, senderUserId, now,
-                OPT_OUT_LINK_LIFETIME).token();
-        String baseUrl = properties.web().baseUrl();
-        String page = baseUrl + "/privacy/" + token;
-        String notice = firm.noticeUrl() == null ? page : firm.noticeUrl();
+        MintedStopLink minted = stopLinks.mint(workspaceId, personId, senderUserId, now);
+        String notice = firm.noticeUrl() == null ? minted.privacyPageUrl() : firm.noticeUrl();
         String candidateNoticeUrl = properties.legal().candidateNoticeUrl();
         String html = templates.buildOutreachPrivacyFooterHtml(statementOf(person, firm), notice,
-                page + "?action=opt-out", candidateNoticeUrl);
-        return new OutreachPrivacyFooter(html, baseUrl + "/api/v1/privacy/links/" + token + "/opt-out",
-                firm.isReadyForNotices(), properties.legal().linksCandidateNotice());
+                minted.stop().pageUrl(), candidateNoticeUrl);
+        return new OutreachPrivacyFooter(html, minted.stop().oneClickUrl(), firm.isReadyForNotices(),
+                properties.legal().linksCandidateNotice());
     }
 
     /**
@@ -87,11 +80,25 @@ public class OutreachPrivacyService {
     }
 
     /**
-     * An outreach email whose footer carried the firm's privacy details told a person never told before: it is
-     * recorded as their notice. Someone already told keeps the telling they had.
+     * An outreach email went with this footer. Carrying the firm's privacy details, it told a person never told before,
+     * which is recorded as their notice (someone already told keeps the telling they had); linking Uncava's own notice,
+     * that version is now theirs (#1490).
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void recordToldByOutreach(UUID workspaceId, UUID personId, UUID senderUserId, Instant sentAt) {
+    public void recordFooterDelivered(UUID workspaceId, UUID personId, UUID senderUserId, OutreachPrivacyFooter footer,
+                                      Instant sentAt) {
+        if (footer == null || personId == null) {
+            return;
+        }
+        if (footer.givesNotice()) {
+            recordToldByOutreach(workspaceId, personId, senderUserId, sentAt);
+        }
+        if (footer.linksUncavaNotice()) {
+            uncavaNotice.recordDelivered(workspaceId, List.of(personId), sentAt);
+        }
+    }
+
+    private void recordToldByOutreach(UUID workspaceId, UUID personId, UUID senderUserId, Instant sentAt) {
         Person person = people.findByIdAndWorkspaceId(personId, workspaceId).orElse(null);
         if (person == null || person.getPrivacyNotifiedAt() != null) {
             return;
@@ -104,15 +111,6 @@ public class OutreachPrivacyService {
                 .actor(senderUserId).workspace(workspaceId).target(PERSON_TARGET, personId)
                 .detail("channel", PrivacyNoticeChannel.OUTREACH_EMAIL.value())
                 .record();
-    }
-
-    /** The email that went linked Uncava's own notice: its version is now the person's (#1490). */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void recordUncavaNoticeDelivered(UUID workspaceId, UUID personId, OutreachPrivacyFooter footer,
-                                            Instant sentAt) {
-        if (footer != null && footer.linksUncavaNotice() && personId != null) {
-            uncavaNotice.recordDelivered(workspaceId, List.of(personId), sentAt);
-        }
     }
 
     private static String statementOf(Person person, CandidatePrivacySettings firm) {

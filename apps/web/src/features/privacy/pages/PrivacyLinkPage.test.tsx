@@ -163,6 +163,40 @@ describe("PrivacyLinkPage", () => {
     expect(screen.queryByRole("list", { name: "What we hold" })).not.toBeInTheDocument();
   });
 
+  it("still stops emails from a stop link past its date, and shows nothing about the person", async () => {
+    vi.mocked(privacyPageApi.getPrivacyPage).mockResolvedValue({
+      ...PAGE,
+      expired: true,
+      lawfulBasis: null,
+      source: null,
+      heldSince: null,
+      categories: [],
+    });
+    vi.mocked(privacyPageApi.optOutFromPrivacyPage).mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderPage("/privacy/the-token?action=opt-out");
+
+    expect(
+      await screen.findByRole("heading", { name: "Stop emails from Meridian Search Partners FZ-LLC?" }),
+    ).toBeInTheDocument();
+    expect(privacyPageApi.optOutFromPrivacyPage).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Stop emails" }));
+
+    expect(await screen.findByRole("heading", { name: "You won't receive more emails from us" })).toBeInTheDocument();
+    expect(privacyPageApi.optOutFromPrivacyPage).toHaveBeenCalledWith("the-token");
+    expect(screen.queryByRole("list", { name: "What we hold" })).not.toBeInTheDocument();
+  });
+
+  it("goes from an expired stop link to whom to write to", async () => {
+    vi.mocked(privacyPageApi.getPrivacyPage).mockResolvedValue({ ...PAGE, expired: true, categories: [] });
+    const user = userEvent.setup();
+    renderPage("/privacy/the-token?action=opt-out");
+
+    await user.click(await screen.findByRole("button", { name: "See all your choices" }));
+    expect(screen.getByRole("heading", { name: "This link has expired" })).toBeInTheDocument();
+    expect(privacyPageApi.optOutFromPrivacyPage).not.toHaveBeenCalled();
+  });
+
   it("says an unknown link isn't valid, naming nobody", async () => {
     vi.mocked(privacyPageApi.getPrivacyPage).mockRejectedValueOnce(
       new ApiRequestError({ code: "NOT_FOUND", detail: "Not found", status: 404, correlationId: "c1" }),

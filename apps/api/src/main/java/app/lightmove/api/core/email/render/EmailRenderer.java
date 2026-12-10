@@ -4,6 +4,7 @@ import app.lightmove.api.core.email.constant.EmailCardStyle;
 import app.lightmove.api.core.email.constant.EmailSenderIdentity;
 import app.lightmove.api.core.email.constant.EmailTone;
 import app.lightmove.api.core.email.model.EmailMessage;
+import app.lightmove.api.core.email.model.UnsubscribeLink;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.web.util.HtmlUtils;
@@ -15,6 +16,7 @@ import org.springframework.web.util.HtmlUtils;
 public class EmailRenderer {
 
     public static final String CANDIDATE_NOTICE_LABEL = "How Uncava handles your details";
+    public static final String STOP_EMAILS_LABEL = "Stop emails from us";
     private static final String WORDMARK = "UNCAVA";
 
     /** Versioned: Gmail caches every remote image, so a mark redrawn in place would stay in circulation. */
@@ -38,21 +40,26 @@ public class EmailRenderer {
     }
 
     public EmailMessage render(String recipient, String subject, EmailContent content) {
-        return new EmailMessage(recipient, subject, html(content, null), text(content, null));
+        return new EmailMessage(recipient, subject, html(content, null, null), text(content, null, null));
     }
 
     /**
      * Privacy mail a firm sends through Uncava (a notice, #923, or a consent email): the firm's name heads it in place
-     * of Uncava's mark, the footer says Uncava carried it and links Uncava's own notice to the executive once one is
-     * published (#1490), a reply goes to the firm, and it leaves from the privacy sending address (#1493).
+     * of Uncava's mark, the footer says Uncava carried it, links Uncava's own notice to the executive once one is
+     * published (#1490) and ends on the same stop every outreach email carries, a reply goes to the firm, and it leaves
+     * from the privacy sending address (#1493) with that stop as its one-click Unsubscribe.
      */
     public EmailMessage renderPrivacyMail(String recipient, String subject, EmailContent content, String firm,
-                                          String replyTo) {
-        return new EmailMessage(recipient, subject, html(content, firm), text(content, firm))
-                .onBehalfOf(firm, replyTo, EmailSenderIdentity.PRIVACY);
+                                          String replyTo, UnsubscribeLink stop) {
+        if (stop == null) {
+            throw new IllegalArgumentException("Mail to a candidate carries a way to stop it");
+        }
+        return new EmailMessage(recipient, subject, html(content, firm, stop), text(content, firm, stop))
+                .onBehalfOf(firm, replyTo, EmailSenderIdentity.PRIVACY)
+                .withOneClickUnsubscribe(stop.oneClickUrl());
     }
 
-    private String html(EmailContent content, String firm) {
+    private String html(EmailContent content, String firm, UnsubscribeLink stop) {
         StringBuilder body = new StringBuilder("""
                 <h1 style="margin:0 0 16px;font:600 20px/1.3 %s;color:%s">%s</h1>
                 """.formatted(EmailPalette.FONT, EmailPalette.HEADING, escape(content.heading())));
@@ -75,10 +82,10 @@ public class EmailRenderer {
             });
         }
 
-        return page(body.toString(), firm);
+        return page(body.toString(), firm, stop);
     }
 
-    private String text(EmailContent content, String firm) {
+    private String text(EmailContent content, String firm, UnsubscribeLink stop) {
         StringBuilder text = new StringBuilder(content.heading()).append("\n\n");
 
         for (EmailBlock block : content.blocks()) {
@@ -98,6 +105,9 @@ public class EmailRenderer {
         text.append("--\n").append(signOff).append('\n');
         if (firm != null && candidateNoticeUrl != null) {
             text.append(CANDIDATE_NOTICE_LABEL).append(": ").append(candidateNoticeUrl).append('\n');
+        }
+        if (stop != null) {
+            text.append(STOP_EMAILS_LABEL).append(": ").append(stop.pageUrl()).append('\n');
         }
         return text.toString();
     }
@@ -146,7 +156,7 @@ public class EmailRenderer {
                 """.formatted(rows);
     }
 
-    private String page(String content, String firm) {
+    private String page(String content, String firm, UnsubscribeLink stop) {
         return """
                 <!DOCTYPE html>
                 <html><body style="margin:0;padding:32px 16px;background:%s">
@@ -163,18 +173,23 @@ public class EmailRenderer {
                   </table>
                 </body></html>
                 """.formatted(EmailPalette.PAGE, header(firm), EmailPalette.CARD, EmailPalette.BORDER,
-                content, EmailPalette.FONT, EmailPalette.MUTED, footer(firm));
+                content, EmailPalette.FONT, EmailPalette.MUTED, footer(firm, stop));
     }
 
-    private String footer(String firm) {
-        if (firm != null) {
-            String sentBy = "Sent by " + escape(firm) + " with Uncava";
-            return candidateNoticeUrl == null ? sentBy
-                    : sentBy + " · <a href=\"%s\" style=\"color:%s\">%s</a>".formatted(escape(candidateNoticeUrl),
-                            EmailPalette.MUTED, CANDIDATE_NOTICE_LABEL);
+    /** The stop rides candidate mail alone, whether or not the firm has named itself yet. */
+    private String footer(String firm, UnsubscribeLink stop) {
+        String stopEmails = stop == null ? "" : " · " + footerLink(stop.pageUrl(), STOP_EMAILS_LABEL);
+        if (firm == null) {
+            return "%s · <a href=\"%s\" style=\"color:%s;text-decoration:none\">%s</a>"
+                    .formatted(WORDMARK, siteUrl, EmailPalette.MUTED, siteLabel) + stopEmails;
         }
-        return "%s · <a href=\"%s\" style=\"color:%s;text-decoration:none\">%s</a>"
-                .formatted(WORDMARK, siteUrl, EmailPalette.MUTED, siteLabel);
+        String uncavaNotice = candidateNoticeUrl == null ? ""
+                : " · " + footerLink(candidateNoticeUrl, CANDIDATE_NOTICE_LABEL);
+        return "Sent by " + escape(firm) + " with Uncava" + uncavaNotice + stopEmails;
+    }
+
+    private static String footerLink(String href, String label) {
+        return "<a href=\"%s\" style=\"color:%s\">%s</a>".formatted(escape(href), EmailPalette.MUTED, label);
     }
 
     /** The sentence is a template literal; only the phrases carry user input, so escaping is decided here once. */

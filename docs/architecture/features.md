@@ -683,6 +683,8 @@ anyone held over a month and never told. **Every outreach email** (#924, V220) e
 firm, where the details came from and a link to stop emails, minted per email and also its one-click
 `List-Unsubscribe` target (Gmail, Nylas; not Microsoft Graph); taking it sets do not contact, suppresses, and stops
 every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. Every privacy
+email carries the same stop link and header (`CandidateStopLinks`); every stop door withdraws a standing yes, and an
+expired link still takes a stop or a request. Every privacy
 email and the `/privacy/:token` page say how AI is used and that a person decides (#1481, `AiDisclosure.SENTENCE`,
 draft wording for counsel). See `docs/gdpr/privacy-notices-923.md`.
 **Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270; 2026-12 simplification, V280):** with
