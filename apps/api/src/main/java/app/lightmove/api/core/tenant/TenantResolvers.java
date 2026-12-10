@@ -159,9 +159,10 @@ public class TenantResolvers {
         return workspaces("SELECT * FROM app_lm_workspaces_with_consents_due(?)", Timestamp.from(at));
     }
 
-    /** An open privacy request due on or before {@code until} and not yet reminded of (V283). */
-    public List<UUID> workspacesWithPrivacyRequestsDue(LocalDate until) {
-        return workspaces("SELECT * FROM app_lm_workspaces_with_privacy_requests_due(?)", Date.valueOf(until));
+    /** An open privacy request due between the two dates and not yet reminded of (V283). */
+    public List<UUID> workspacesWithPrivacyRequestsDue(LocalDate from, LocalDate until) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_privacy_requests_due(?, ?)", Date.valueOf(from),
+                Date.valueOf(until));
     }
 
     /** A spreadsheet import's enrichment row waiting its turn, or claimed before {@code staleBefore} (V225). */

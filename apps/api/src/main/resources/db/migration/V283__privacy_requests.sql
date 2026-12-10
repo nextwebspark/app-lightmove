@@ -43,9 +43,23 @@ CREATE POLICY app_lm_tenant ON app_lm_privacy_request
     USING (app_lm_tenant_visible(workspace_id))
     WITH CHECK (app_lm_tenant_visible(workspace_id));
 
--- The reminder's walk (V191's idiom): an open request due by the date and not yet reminded. Wider than the claim,
--- never narrower.
-CREATE FUNCTION app_lm_workspaces_with_privacy_requests_due(p_until date)
+-- Its own action rather than WORKSPACE_MANAGE, as PERSON_ERASE and PERSON_SUBJECT_ACCESS are: closing a deletion
+-- request without an erasure is a compliance decision, granted on its own. ADMIN alone.
+INSERT INTO app_lm_action (scope, name, description)
+VALUES ('WORKSPACE', 'PRIVACY_REQUEST_MANAGE', 'See, log and mark answered the privacy requests people made')
+ON CONFLICT (scope, name) DO NOTHING;
+
+INSERT INTO app_lm_role_action (role_id, action_id)
+SELECT r.id, a.id
+FROM app_lm_role r
+JOIN app_lm_action a ON a.scope = 'WORKSPACE' AND a.name = 'PRIVACY_REQUEST_MANAGE'
+WHERE r.scope = 'WORKSPACE' AND r.name = 'ADMIN'
+ON CONFLICT (role_id, action_id) DO NOTHING;
+
+-- The reminder's walk (V191's idiom): an open request not yet reminded, due between the two dates. The scan passes a
+-- day either side of its UTC window, so every workspace's own today falls inside: wider than the claim, never
+-- narrower.
+CREATE FUNCTION app_lm_workspaces_with_privacy_requests_due(p_from date, p_until date)
     RETURNS SETOF uuid
     LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -54,21 +68,23 @@ BEGIN
     PERFORM set_config('app.rls_maintenance', 'on', true);
     RETURN QUERY
         SELECT DISTINCT r.workspace_id FROM app_lm_privacy_request r
-         WHERE r.answered_at IS NULL AND r.reminded_at IS NULL AND r.due_on <= p_until;
+         WHERE r.answered_at IS NULL AND r.reminded_at IS NULL AND r.due_on BETWEEN p_from AND p_until;
     PERFORM set_config('app.rls_maintenance', coalesce(outside, ''), true);
 END
 $$;
 
-REVOKE ALL ON FUNCTION app_lm_workspaces_with_privacy_requests_due(date) FROM PUBLIC;
+REVOKE ALL ON FUNCTION app_lm_workspaces_with_privacy_requests_due(date, date) FROM PUBLIC;
 
 -- The requests the privacy page took in the last 92 days (PersonDataRequests' window), one per person and kind, open:
--- the audit trail that would say one was answered is not this role's to read, so an admin marks those answered. An
--- erased person took their timeline with them.
-INSERT INTO app_lm_privacy_request (workspace_id, person_id, requested_right, source, received_on, due_on, created_at)
+-- the audit trail that would say one was answered is not this role's to read, so an admin marks those answered on the
+-- list. Counted as reminded, so the first scan does not send every admin a line for each. An erased person took their
+-- timeline with them.
+INSERT INTO app_lm_privacy_request (workspace_id, person_id, requested_right, source, received_on, due_on, reminded_at,
+                                    created_at)
 SELECT p.workspace_id, a.person_id, upper(a.details ->> 'kind'), 'PRIVACY_PAGE',
        (max(a.occurred_at) AT TIME ZONE 'UTC')::date,
        ((max(a.occurred_at) AT TIME ZONE 'UTC')::date + interval '1 month')::date,
-       max(a.occurred_at)
+       now(), max(a.occurred_at)
 FROM app_lm_person_activity a
 JOIN app_lm_person p ON p.id = a.person_id
 WHERE a.kind = 'PRIVACY_REQUEST_RECEIVED' AND a.details ->> 'kind' IN ('copy', 'deletion')

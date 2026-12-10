@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Settings → Data & retention's privacy requests, an admin's: the open ones, logging one, and marking one answered. */
+/** Settings → Data & retention's privacy requests ({@code PRIVACY_REQUEST_MANAGE}): the open ones, logging one, and marking one answered. */
 @RestController
 @RequestMapping("/api/v1/workspace/privacy-requests")
 @RequiredArgsConstructor
@@ -33,14 +33,14 @@ public class PrivacyRequestController {
     private final PrivacyRequestService privacyRequests;
 
     @GetMapping
-    @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
+    @RequireWorkspacePermission(WorkspaceAction.PRIVACY_REQUEST_MANAGE)
     public PrivacyRequestsResponse open(@AuthenticationPrincipal AuthPrincipal principal) {
         return privacyRequests.open(principal.requireWorkspaceId());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
+    @RequireWorkspacePermission(WorkspaceAction.PRIVACY_REQUEST_MANAGE)
     public PrivacyRequestResponse log(@AuthenticationPrincipal AuthPrincipal principal,
                                       @Valid @RequestBody LogPrivacyRequestRequest request,
                                       HttpServletRequest httpRequest) {
@@ -49,7 +49,7 @@ public class PrivacyRequestController {
 
     @PostMapping("/{requestId}/answered")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
+    @RequireWorkspacePermission(WorkspaceAction.PRIVACY_REQUEST_MANAGE)
     public void markAnswered(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID requestId,
                              HttpServletRequest httpRequest) {
         privacyRequests.markAnswered(principal.requireWorkspaceId(), principal.userId(), requestId, httpRequest);

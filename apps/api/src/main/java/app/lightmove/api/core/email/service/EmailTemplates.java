@@ -610,7 +610,7 @@ public class EmailTemplates {
     /** To every admin, a week before a privacy request is due. */
     public EmailMessage buildPrivacyRequestDueEmail(String recipient, String recipientName, String executiveName,
                                                     String dueOn, String link) {
-        return renderer.render(recipient, "A privacy request is due in a week", EmailContent.of(
+        return renderer.render(recipient, "A privacy request is due soon", EmailContent.of(
                 "A privacy request is due soon",
                 EmailParagraph.of("Hi %s — %s's privacy request is due on %s. Answer it, or mark it answered once you "
                         + "have.", plain(firstName(recipientName)), strong(executiveName), plain(dueOn)),

@@ -4,7 +4,7 @@ import app.lightmove.api.candidate.model.ConsentAnswered;
 import app.lightmove.api.candidate.model.PersonNoteMentioned;
 import app.lightmove.api.candidate.model.PersonOptedOut;
 import app.lightmove.api.candidate.model.PersonPrivacyRequested;
-import app.lightmove.api.candidate.model.PrivacyRequestFallingDue;
+import app.lightmove.api.candidate.model.PrivacyRequestsFallingDue;
 import app.lightmove.api.candidate.service.CandidateTaskService;
 import app.lightmove.api.core.migration.service.ImportContext;
 import app.lightmove.api.core.security.rbac.ProjectAccess;
@@ -22,6 +22,7 @@ import app.lightmove.api.task.model.TasksMovedToLead;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
@@ -143,17 +144,23 @@ public class NotificationRules {
         });
     }
 
-    /** To every admin, as the request itself was. */
+    /** To every admin who answers them; names and admins are read once for the scan's whole batch. */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void onPrivacyRequestFallingDue(PrivacyRequestFallingDue due) {
+    public void onPrivacyRequestsFallingDue(PrivacyRequestsFallingDue due) {
         inItsWorkspace(due.workspaceId(), () -> {
-            String name = people.personNamesOf(due.workspaceId(), List.of(due.personId())).get(due.personId());
-            Instant dueAt = due.dueOn().atStartOfDay(ZoneOffset.UTC).toInstant();
-            for (UUID admin : workspaceAccess.activeUsersHolding(due.workspaceId(), WorkspaceAction.WORKSPACE_MANAGE)) {
-                deliver(new NotificationDraft(due.workspaceId(), admin, NotificationKind.PRIVACY_REQUEST_DUE, null,
-                        null, due.personId(), null, null, null,
-                        NotificationKind.PRIVACY_REQUEST_DUE.value() + ":" + due.requestId(), name, dueAt, 1, null));
+            Map<UUID, String> names = people.personNamesOf(due.workspaceId(),
+                    due.requests().stream().map(PrivacyRequestsFallingDue.Request::personId).distinct().toList());
+            List<UUID> admins = workspaceAccess.activeUsersHolding(due.workspaceId(),
+                    WorkspaceAction.PRIVACY_REQUEST_MANAGE);
+            for (PrivacyRequestsFallingDue.Request request : due.requests()) {
+                Instant dueAt = request.dueOn().atStartOfDay(ZoneOffset.UTC).toInstant();
+                for (UUID admin : admins) {
+                    deliver(new NotificationDraft(due.workspaceId(), admin, NotificationKind.PRIVACY_REQUEST_DUE, null,
+                            null, request.personId(), null, null, null,
+                            NotificationKind.PRIVACY_REQUEST_DUE.value() + ":" + request.requestId(),
+                            names.get(request.personId()), dueAt, 1, null));
+                }
             }
         });
     }

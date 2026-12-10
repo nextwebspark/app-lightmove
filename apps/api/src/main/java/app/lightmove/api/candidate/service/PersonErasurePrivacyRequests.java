@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 /** An erasure answers every open privacy request of the person's: nothing of theirs is left to copy or correct. */
 @Component
 @RequiredArgsConstructor
-class PrivacyRequestErasure implements PersonErasureContributor {
+class PersonErasurePrivacyRequests implements PersonErasureContributor {
 
     private final PrivacyRequestService privacyRequests;
 

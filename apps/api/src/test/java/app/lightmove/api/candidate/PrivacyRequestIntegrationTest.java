@@ -100,9 +100,13 @@ class PrivacyRequestIntegrationTest extends FlowTestSupport {
         call(post(REQUESTS), """
                 {"personId":"%s","right":"other","receivedOn":"%s","reference":"haddad-1"}"""
                 .formatted(person, today)).andExpect(status().isBadRequest());
-        call(post(REQUESTS), """
+        JsonNode objection = body(call(post(REQUESTS), """
                 {"personId":"%s","right":"objection","receivedOn":"%s"}""".formatted(person, today))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest()).andReturn());
+        assertThat(objection.get("fieldErrors").get("right").asString()).isEqualTo("Choose what they asked for");
+        call(post(REQUESTS), """
+                {"personId":"%s","right":"other","receivedOn":"%s","reference":"%s"}"""
+                .formatted(person, today, "D".repeat(41))).andExpect(status().isBadRequest());
 
         assertThat(db.queryForList("select metadata ->> 'requestReference' from app_lm_audit_event"
                 + " where event_type = 'PERSON_PRIVACY_REQUEST_LOGGED' and workspace_id = ?::uuid", String.class,
@@ -148,11 +152,12 @@ class PrivacyRequestIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("a week before a request is due every admin is reminded once, in the bell and by email")
+    @DisplayName("a week before a request is due every admin is reminded once, in the bell and by email; never late")
     void reminders() throws Exception {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         log("copy", today.minusDays(25));
         log("correction", today);
+        log("deletion", today.minusDays(40));
 
         assertThat(dueScanner.scanAt(Instant.now())).isEqualTo(1);
         assertThat(dueScanner.scanAt(Instant.now())).isZero();
@@ -161,7 +166,7 @@ class PrivacyRequestIntegrationTest extends FlowTestSupport {
                 "select kind from app_lm_notification where workspace_id = ?::uuid", String.class, workspace)
                 .contains("PRIVACY_REQUEST_DUE"));
         notificationEmails.emailUnreadAt(Instant.now().plus(1, ChronoUnit.HOURS));
-        assertThat(email.subjectsFor("yasmin@" + domain)).contains("A privacy request is due in a week");
+        assertThat(email.subjectsFor("yasmin@" + domain)).contains("A privacy request is due soon");
     }
 
     private JsonNode log(String right, LocalDate receivedOn) throws Exception {

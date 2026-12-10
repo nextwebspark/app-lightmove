@@ -98,7 +98,7 @@ class TenantResolversIntegrationTest extends FlowTestSupport {
             resolvers.workspacesWithSubprocessorObjections(UUID.randomUUID());
             resolvers.subprocessorNoticeReplies();
             resolvers.workspacesWithWebhookDeliveriesDue(Instant.now());
-            resolvers.workspacesWithPrivacyRequestsDue(LocalDate.now());
+            resolvers.workspacesWithPrivacyRequestsDue(LocalDate.now(), LocalDate.now());
             return application.queryForObject("SELECT app_lm_rls_maintenance()", Boolean.class);
         });
         assertThat(stillRaised).isFalse();

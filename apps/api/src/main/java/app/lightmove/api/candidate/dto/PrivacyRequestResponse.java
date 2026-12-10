@@ -3,10 +3,7 @@ package app.lightmove.api.candidate.dto;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * One open privacy request. {@code personId} and {@code personName} are null once the person is gone; {@code right} is
- * copy, deletion, correction or other, {@code source} privacy_page or logged, and {@code loggedByName} who logged it.
- */
+/** One open privacy request; the person is null once they are gone. */
 public record PrivacyRequestResponse(
         UUID id,
         UUID personId,
