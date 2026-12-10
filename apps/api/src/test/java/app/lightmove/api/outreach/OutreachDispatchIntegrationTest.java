@@ -186,6 +186,23 @@ class OutreachDispatchIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an email that went but could not be recorded still records that its footer told the person")
+    void aSendThatCannotBeRecordedStillTells() throws Exception {
+        savePrivacySettings();
+        String priya = executive("Priya Raman", "priya@" + domain);
+        start(createSequence("Recording fails"), priya, "priya@" + domain, null);
+
+        SendRecordFailure.during(jdbc, () -> dispatcher.dispatchAt(monday));
+
+        assertThat(sentTo("priya@" + domain)).hasSize(1);
+        assertThat(jdbc.queryForObject("select thread_id from app_lm_outreach_enrollment where candidate_id = ?::uuid",
+                String.class, priya)).isNotNull();
+        assertThat(personColumn(priya, "privacy_notice_channel")).isEqualTo("OUTREACH_EMAIL");
+        assertThat(personColumn(priya, "privacy_notified_at")).isNotNull();
+        assertThat(activityKinds(priya)).contains("PRIVACY_NOTICE_SENT").doesNotContain("EMAIL_SENT");
+    }
+
+    @Test
     @DisplayName("every email ends with the privacy footer and one-click unsubscribe headers; the ledger keeps the body")
     void everyEmailCarriesThePrivacyFooter() throws Exception {
         String rajesh = executive("Rajesh Iyer", "rajesh@" + domain);
