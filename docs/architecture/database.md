@@ -1066,6 +1066,7 @@ person made about their data — `requested_right` (COPY, DELETION, CORRECTION, 
 `received_on` and `due_on` (a month later), the firm's `reference` (≤ 40), who logged it, and `answered_at` /
 `answered_by` / `answered_how` (EXPORTED, ERASED, MARKED), set together. `person_id` is `ON DELETE SET NULL`: an erasure
 answers the person's open rows first, and the answered row stays as proof. A partial unique index keeps one open row
-per person and kind. Forced row-level security; `app_lm_workspaces_with_privacy_requests_due(date)` names the
-workspaces the reminder scan walks (open, not yet reminded, due by the date). Backfills the page's copy and deletion
-requests of the last 92 days from the timeline, open. Adds `PRIVACY_REQUEST_DUE` to the notification kinds.
+per person and kind. Forced row-level security; `app_lm_workspaces_with_privacy_requests_due(date, date)` names the
+workspaces the reminder scan walks (open, not yet reminded, due between the dates). Seeds the `PRIVACY_REQUEST_MANAGE`
+action for ADMIN. Backfills the page's copy and deletion requests of the last 92 days from the timeline, open and
+counted as reminded. Adds `PRIVACY_REQUEST_DUE` to the notification kinds.
