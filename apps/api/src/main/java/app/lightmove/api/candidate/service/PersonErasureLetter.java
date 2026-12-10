@@ -4,16 +4,20 @@ import app.lightmove.api.candidate.constant.ErasedHolding;
 import app.lightmove.api.candidate.dto.PersonErasureConfirmationResponse;
 import app.lightmove.api.candidate.model.ErasureConfirmation;
 import app.lightmove.api.core.export.service.ZipArchiveWriter;
+import app.lightmove.api.core.storage.model.EncodedImage;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.springframework.web.util.HtmlUtils;
 
 /**
  * The letter an admin sends a person whose data they erased (Art. 12(3), 17): in the firm's voice, what went, what is
- * kept and why, and what Uncava cannot reach. One composition, drawn as a self-contained page and as plain text; every
- * value escaped on the page, since the names in it are whatever someone typed.
+ * kept and why, and what Uncava cannot reach, under the firm's own logo where it has one and never Uncava's. One
+ * composition, drawn as a self-contained page and as plain text; every value escaped on the page, since the names in it
+ * are whatever someone typed.
  */
 final class PersonErasureLetter {
 
@@ -25,23 +29,25 @@ final class PersonErasureLetter {
             h1{font-size:22px;margin:0 0 20px}h2{font-size:16px;margin:28px 0 6px}
             dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 16px;margin:0 0 24px;color:#5d6577}
             dt{font-weight:600}dd{margin:0}ul{padding-left:22px;margin:0}li{margin:2px 0}
+            .logo{display:block;max-height:48px;max-width:200px;margin:0 0 24px}
             """;
 
     private PersonErasureLetter() {}
 
-    static PersonErasureConfirmationResponse of(ErasureConfirmation confirmation) {
+    /** The firm's logo is drawn into the page itself, so the file opens offline and asks no server for anything. */
+    static PersonErasureConfirmationResponse of(ErasureConfirmation confirmation, Optional<EncodedImage> logo) {
         Letter letter = compose(confirmation);
         String fileName = "deletion-confirmation-" + ZipArchiveWriter.slugOf(confirmation.personName(), "person") + "-"
                 + confirmation.erasedOn() + ".html";
-        return new PersonErasureConfirmationResponse(fileName, html(letter), text(letter));
+        return new PersonErasureConfirmationResponse(fileName, html(letter, logo), text(letter));
     }
 
     private record Fact(String label, String value) {}
 
     private record Section(String heading, List<String> lines) {}
 
-    private record Letter(String title, List<Fact> facts, String opening, List<Section> sections, String questions,
-                          String closing) {}
+    private record Letter(String firm, String title, List<Fact> facts, String opening, List<Section> sections,
+                          String questions, String closing) {}
 
     private static Letter compose(ErasureConfirmation confirmation) {
         String firm = confirmation.controllerName();
@@ -78,7 +84,7 @@ final class PersonErasureLetter {
                 ? "If you have any questions about this letter, reply to the person who sent it to you."
                 : "If you have any questions about this letter, write to " + confirmation.privacyContactEmail() + ".";
         String closing = "Deleted by " + confirmation.erasedBy() + ", for " + firm + ".";
-        return new Letter("Your personal data has been deleted", facts, opening, sections, questions, closing);
+        return new Letter(firm, "Your personal data has been deleted", facts, opening, sections, questions, closing);
     }
 
     private static List<String> deletedLines(ErasureConfirmation confirmation) {
@@ -123,13 +129,16 @@ final class PersonErasureLetter {
         return lines;
     }
 
-    private static String html(Letter letter) {
+    private static String html(Letter letter, Optional<EncodedImage> logo) {
         StringBuilder page = new StringBuilder(4096)
                 .append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">")
                 .append("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
                 .append("<title>").append(escape(letter.title())).append("</title>")
-                .append("<style>").append(STYLE).append("</style></head><body><main>")
-                .append("<h1>").append(escape(letter.title())).append("</h1><dl>");
+                .append("<style>").append(STYLE).append("</style></head><body><main>");
+        logo.ifPresent(image -> page.append("<img class=\"logo\" alt=\"").append(escape(letter.firm()))
+                .append("\" src=\"data:").append(escape(image.contentType())).append(";base64,")
+                .append(Base64.getEncoder().encodeToString(image.content())).append("\">"));
+        page.append("<h1>").append(escape(letter.title())).append("</h1><dl>");
         letter.facts().forEach(fact -> page.append("<dt>").append(escape(fact.label())).append("</dt><dd>")
                 .append(escape(fact.value())).append("</dd>"));
         page.append("</dl><p>").append(escape(letter.opening())).append("</p>");
