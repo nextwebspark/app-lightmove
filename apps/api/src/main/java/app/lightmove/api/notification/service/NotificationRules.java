@@ -4,6 +4,7 @@ import app.lightmove.api.candidate.model.ConsentAnswered;
 import app.lightmove.api.candidate.model.PersonNoteMentioned;
 import app.lightmove.api.candidate.model.PersonOptedOut;
 import app.lightmove.api.candidate.model.PersonPrivacyRequested;
+import app.lightmove.api.candidate.model.PrivacyRequestFallingDue;
 import app.lightmove.api.candidate.service.CandidateTaskService;
 import app.lightmove.api.core.migration.service.ImportContext;
 import app.lightmove.api.core.security.rbac.ProjectAccess;
@@ -18,6 +19,8 @@ import app.lightmove.api.task.model.OutreachFollowUp;
 import app.lightmove.api.task.model.TaskAssigned;
 import app.lightmove.api.task.model.TaskFallingDue;
 import app.lightmove.api.task.model.TasksMovedToLead;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -136,6 +139,21 @@ public class NotificationRules {
                 deliver(new NotificationDraft(requested.workspaceId(), admin, kind, requested.actorUserId(), null,
                         requested.personId(), null, null, null,
                         kind.value() + ":" + requested.personId(), name, null, 1, null));
+            }
+        });
+    }
+
+    /** To every admin, as the request itself was. */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onPrivacyRequestFallingDue(PrivacyRequestFallingDue due) {
+        inItsWorkspace(due.workspaceId(), () -> {
+            String name = people.personNamesOf(due.workspaceId(), List.of(due.personId())).get(due.personId());
+            Instant dueAt = due.dueOn().atStartOfDay(ZoneOffset.UTC).toInstant();
+            for (UUID admin : workspaceAccess.activeUsersHolding(due.workspaceId(), WorkspaceAction.WORKSPACE_MANAGE)) {
+                deliver(new NotificationDraft(due.workspaceId(), admin, NotificationKind.PRIVACY_REQUEST_DUE, null,
+                        null, due.personId(), null, null, null,
+                        NotificationKind.PRIVACY_REQUEST_DUE.value() + ":" + due.requestId(), name, dueAt, 1, null));
             }
         });
     }

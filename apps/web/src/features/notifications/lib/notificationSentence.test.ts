@@ -40,6 +40,16 @@ function spoken(sentence: NotificationSentence): string {
 const say = (overrides: Partial<NotificationResponse>) => spoken(sentenceOf(aNotification(overrides), NOW));
 
 describe("sentenceOf", () => {
+  it("reminds an admin a week before a privacy request is due, on the date the request is due", () => {
+    const sentence = sentenceOf(
+      aNotification({ kind: "privacy_request_due", actor: null, projectTitle: null, dueAt: "2026-10-21T00:00:00Z" }),
+      NOW,
+    );
+
+    expect(spoken(sentence)).toBe("**Ahmed Saleh**'s privacy request is due in a week");
+    expect(sentence.sub).toEqual({ text: "Answer by 21 Oct 2026 · Settings → Data & retention", tone: "muted" });
+  });
+
   it("says who assigned which task on whom, and when it is due", () => {
     const sentence = sentenceOf(aNotification({ dueAt: new Date(2026, 9, 16, 12, 0).toISOString() }), NOW);
 

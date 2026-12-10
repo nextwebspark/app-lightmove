@@ -40,6 +40,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -182,6 +183,13 @@ public class NotificationEmails {
             }
             return Optional.of(templates.buildPrivacyRequestEmail(to.getEmail(), to.getFullName(), executive,
                     privacyRequest, record));
+        }
+        if (row.getKind() == NotificationKind.PRIVACY_REQUEST_DUE && row.getDetails().get("dueAt") instanceof String due) {
+            DateTimeFormats formats = DateTimeFormats.of(dateTimePreferences.forPerson(to,
+                    dateTimePreferences.workspaceDefaultsOf(row.getWorkspaceId())));
+            String dueOn = formats.date(Instant.parse(due).atZone(ZoneOffset.UTC).toLocalDate());
+            return Optional.of(templates.buildPrivacyRequestDueEmail(to.getEmail(), to.getFullName(), executive, dueOn,
+                    "%s/settings/data?list=requests".formatted(properties.web().baseUrl())));
         }
         if (row.getKind() == NotificationKind.MENTIONED && liveNoteId != null) {
             return Optional.of(templates.buildMentionedEmail(to.getEmail(), to.getFullName(), actorName, executive,

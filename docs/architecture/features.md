@@ -687,6 +687,11 @@ email carries the same stop link and header (`CandidateStopLinks`); every stop d
 expired link still takes a stop or a request. Every privacy
 email and the `/privacy/:token` page say how AI is used and that a person decides (#1481, `AiDisclosure.SENTENCE`,
 draft wording for counsel). See `docs/gdpr/privacy-notices-923.md`.
+**Privacy requests (V283):** every copy or deletion asked on the privacy page, and any request an admin logs by hand
+(`PrivacyRequestService`, `/workspace/privacy-requests`, `WORKSPACE_MANAGE`), is a row due a month after it arrived,
+listed on Settings → Data & retention → Privacy requests; an export answers a copy, an erasure everything of the
+person's, Mark answered the rest, and admins are reminded a week before (`PrivacyRequestDueScanner`). See
+`docs/gdpr/privacy-requests.md`.
 **Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270; 2026-12 simplification, V280):** with
 Candidate privacy's **Track consent** on (`track_consent`; off until the firm's details are saved, on and locked where
 `JurisdictionPolicy` requires consent) each person carries one answer per position: **Yes · all roles** (`KEEP_ON_FILE`

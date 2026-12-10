@@ -11,6 +11,7 @@ export function dataRetentionDocsUrl(
     | "contact-lookup"
     | "candidate-privacy"
     | "candidate-retention"
+    | "privacy-requests"
     | "sub-processor-changes"
     | "export-workspace-data",
 ): string {

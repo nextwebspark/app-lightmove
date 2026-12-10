@@ -5,6 +5,7 @@ import app.lightmove.api.candidate.dto.SubjectAccessPreviewResponse;
 import app.lightmove.api.candidate.model.SubjectAccessArchive;
 import app.lightmove.api.candidate.service.PersonDataRequests;
 import app.lightmove.api.candidate.service.PersonSubjectAccessService;
+import app.lightmove.api.candidate.service.PrivacyRequestService;
 import app.lightmove.api.core.config.DataProtectionSettings;
 import app.lightmove.api.core.export.service.ZipArchiveWriter;
 import app.lightmove.api.core.security.model.AuthPrincipal;
@@ -42,6 +43,7 @@ public class PersonSubjectAccessController {
 
     private final PersonSubjectAccessService subjectAccess;
     private final PersonDataRequests dataRequests;
+    private final PrivacyRequestService privacyRequests;
 
     @GetMapping("/subject-access-preview")
     @RequireWorkspacePermission(WorkspaceAction.PERSON_SUBJECT_ACCESS)
@@ -62,6 +64,7 @@ public class PersonSubjectAccessController {
             HttpServletRequest httpRequest) {
         SubjectAccessArchive archive = subjectAccess.archiveOf(principal.userId(), principal.requireWorkspaceId(),
                 personId, requestReference, requestReceivedOn, httpRequest);
+        privacyRequests.answeredByExport(principal.requireWorkspaceId(), principal.userId(), personId);
         String fileName = "uncava-subject-access-" + ZipArchiveWriter.slugOf(archive.personName(), "person") + "-"
                 + archive.exportedAt().atOffset(ZoneOffset.UTC).toLocalDate() + ".zip";
         return ResponseEntity.ok()
