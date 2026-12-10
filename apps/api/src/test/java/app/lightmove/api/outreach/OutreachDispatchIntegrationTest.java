@@ -206,11 +206,11 @@ class OutreachDispatchIntegrationTest extends FlowTestSupport {
     @DisplayName("every email ends with the privacy footer and one-click unsubscribe headers; the ledger keeps the body")
     void everyEmailCarriesThePrivacyFooter() throws Exception {
         String rajesh = executive("Rajesh Iyer", "rajesh@" + domain);
-        start(createSequence("Before the firm is set up"), rajesh, "rajesh@" + domain, null);
+        start(createSequence("Before the notice link is saved"), rajesh, "rajesh@" + domain, null);
         dispatcher.dispatchAt(monday);
         SentRecord unconfigured = sentTo("rajesh@" + domain).getFirst();
         assertThat(unconfigured.email().htmlBody())
-                .contains("We hold your professional details, which came from our own research.")
+                .contains("Meridian Search holds your professional details, which came from our own research.")
                 .contains("Stop emails from us");
         assertThat(personColumn(rajesh, "privacy_notified_at")).isNull();
 

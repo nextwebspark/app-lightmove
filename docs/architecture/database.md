@@ -956,7 +956,7 @@ V267 adds `app_lm_workspace_candidate_privacy.jurisdiction` (#1479, epic #1467 p
 `lightmove.data-protection.consent-mode-jurisdictions`, never the column (B13: the UAE's three until counsel answers).
 It sets `UAE` on every workspace whose company country is the United Arab Emirates (any case), and nothing else: the
 mode follows the deployment's list when the settings are read, and the firm's basis and choices stay its own. A
-workspace founded since is seeded the same way (`JurisdictionSeeding`, on `WorkspaceFounded`).
+workspace founded since is seeded the same way (`CandidatePrivacySeeding`, on `WorkspaceFounded`).
 
 V268 is the consent record (#1474). `app_lm_person_consent` takes the purpose `MANDATE` (consent for one position),
 and its position check covers it with the share (`app_lm_person_consent_position_chk`). Both the consent and its event
@@ -1070,3 +1070,8 @@ per person and kind. Forced row-level security; `app_lm_workspaces_with_privacy_
 workspaces the reminder scan walks (open, not yet reminded, due between the dates). Seeds the `PRIVACY_REQUEST_MANAGE`
 action for ADMIN. Backfills the page's copy and deletion requests of the last 92 days from the timeline, open and
 counted as reminded. Adds `PRIVACY_REQUEST_DUE` to the notification kinds.
+
+V284 fills each workspace's candidate privacy with its firm (`docs/gdpr/privacy-notices-923.md`): a blank
+`controller_name` takes the workspace's name, a blank `privacy_contact_email` the address of its earliest-joined active
+admin; a workspace with no row gains one. A saved value is never overwritten, `notice_url` is never guessed, and a
+deleted workspace is skipped. A workspace founded since is filled at founding (`CandidatePrivacySeeding`).

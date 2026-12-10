@@ -181,9 +181,9 @@ _Superseded by the 2026-12 simplification for screens: the jurisdiction locks Tr
   on one. The default lawful basis stays the firm's (`PrivacyNoticeWording.basisOf(CONSENT)` would otherwise say "your
   consent" in a notice to people never asked). Should counsel decide otherwise under B13, that is its own change.
 - **Where it starts.** V267 sets `UAE` on every workspace whose company country is the United Arab Emirates, and
-  `JurisdictionSeeding` does the same for a workspace founded since (`WorkspaceFounded`, published in the founding
-  transaction under the new workspace's scope, after the flush). Only the jurisdiction is written. A firm typed in by
-  hand, or elsewhere, starts unchosen.
+  `CandidatePrivacySeeding` does the same for a workspace founded since (`WorkspaceFounded`, published in the founding
+  transaction under the new workspace's scope, after the flush), beside the firm's name and privacy contact. A firm
+  typed in by hand, or elsewhere, starts with no jurisdiction chosen.
 - **Self-declared.** The jurisdiction is the firm's own: an admin who picks another leaves consent mode, audited.
   Enforcing one rule on every firm in the UAE would need a jurisdiction an admin cannot change, which item 4 has not
   asked for.

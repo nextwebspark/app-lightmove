@@ -20,6 +20,7 @@ import app.lightmove.api.workspace.constant.MemberStatus;
 import app.lightmove.api.workspace.model.CreateWorkspaceCommand;
 import app.lightmove.api.workspace.model.Workspace;
 import app.lightmove.api.workspace.model.WorkspaceFounded;
+import app.lightmove.api.workspace.model.WorkspaceRenamed;
 import app.lightmove.api.workspace.model.WorkspaceMember;
 import app.lightmove.api.workspace.repository.WorkspaceMemberRepository;
 import app.lightmove.api.workspace.repository.WorkspaceRepository;
@@ -104,7 +105,7 @@ public class OnboardingService {
             workspaces.flush();
             // After the flush: a listener writes rows that reference the workspace, by JDBC, which sees only what
             // Hibernate has already sent.
-            events.publishEvent(new WorkspaceFounded(workspace.getId(), userId,
+            events.publishEvent(new WorkspaceFounded(workspace.getId(), userId, workspace.getName(), user.getEmail(),
                     workspace.getCompany() == null ? null : workspace.getCompany().country()));
         });
 
@@ -131,7 +132,9 @@ public class OnboardingService {
                 .orElseThrow(() -> ApiException.of(ErrorCode.WORKSPACE_NOT_FOUND));
 
         WorkspaceIdentity identity = companyResolver.resolve(command.name(), command.apolloAccountId());
+        String previousName = workspace.getName();
         workspace.describe(identity.name(), identity.company());
+        events.publishEvent(new WorkspaceRenamed(workspaceId, previousName, workspace.getName()));
         // Through the settings' switch, not describe: an admin can call this route at any time, and a mode
         // changed here must leave the same audit record as one changed in Settings.
         settings.changeMode(userId, workspaceId, command.mode(), request);
