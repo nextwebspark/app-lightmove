@@ -16,5 +16,4 @@ export const STANDARD_NOTICE: HostedPrivacyNotice = {
   edition: "uncava-2026-12",
   updatedOn: "2026-12-10",
   uncavaNoticeUrl: "https://uncava.com/executive-privacy",
-  replacedBy: null,
 };

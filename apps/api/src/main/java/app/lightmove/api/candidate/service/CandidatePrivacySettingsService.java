@@ -19,11 +19,9 @@ import app.lightmove.api.core.error.model.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -62,7 +60,7 @@ public class CandidatePrivacySettingsService {
                 SELECT s.workspace_id IS NOT NULL AS held, s.controller_name, s.privacy_contact_email, s.notice_url,
                        s.default_lawful_basis, s.track_consent, s.consent_keep_on_file, s.keep_on_file_months,
                        s.consent_share_with_client, s.consent_marketing, s.consent_renewal_days, s.jurisdiction,
-                       v.version AS notice_version, v.notice_url AS version_url, ws.privacy_notice_key
+                       s.updated_at, v.version AS notice_version, v.notice_url AS version_url, ws.privacy_notice_key
                 FROM (SELECT CAST(:workspaceId AS uuid) AS workspace_id) w
                 LEFT JOIN app_lm_workspace ws ON ws.id = w.workspace_id
                 LEFT JOIN app_lm_workspace_candidate_privacy s ON s.workspace_id = w.workspace_id
@@ -72,7 +70,7 @@ public class CandidatePrivacySettingsService {
                 """, new MapSqlParameterSource("workspaceId", workspaceId), (row, index) -> {
                     String noticeVersion = row.getString("notice_version");
                     String key = row.getString("privacy_notice_key");
-                    String standardNoticeUrl = key == null ? null
+                    String standardNoticeUrl = key == null || !properties.dataProtection().standardNotice() ? null
                             : new PrivacyLinkUrls(properties.web().baseUrl()).standardNoticeOf(key);
                     if (!row.getBoolean("held")) {
                         return CandidatePrivacySettings.notSetUp(standardNoticeUrl, noticeVersion);
@@ -86,7 +84,8 @@ public class CandidatePrivacySettingsService {
                             row.getBoolean("track_consent") || jurisdictions.requiresConsent(jurisdiction),
                             row.getBoolean("consent_keep_on_file"), row.getInt("keep_on_file_months"),
                             row.getBoolean("consent_share_with_client"), row.getBoolean("consent_marketing"),
-                            row.getInt("consent_renewal_days"), jurisdiction, noticeVersion);
+                            row.getInt("consent_renewal_days"), jurisdiction, noticeVersion,
+                            row.getTimestamp("updated_at").toInstant());
                 })
                 .getFirst();
     }
@@ -121,7 +120,7 @@ public class CandidatePrivacySettingsService {
                 keepOnFileMonthsOf(request.keepOnFileMonths(), held.keepOnFileMonths()),
                 orHeld(request.shareWithClient(), held.shareWithClient()),
                 orHeld(request.marketing(), held.marketing()),
-                RENEWAL_DAYS_BEFORE, jurisdiction, held.publishedNoticeVersion());
+                RENEWAL_DAYS_BEFORE, jurisdiction, held.publishedNoticeVersion(), held.changedAt());
         // A jurisdiction that requires consent (B13) keeps tracking on with or without the firm's details: nobody is
         // asked anything until they are saved, since readyForConsent needs them. The default basis stays the firm's own.
         if (consentRequired && !wanted.trackConsent()) {
@@ -341,14 +340,5 @@ public class CandidatePrivacySettingsService {
                 jurisdictions.requiresConsent(settings.jurisdiction()), jurisdictions.consentRequiredTokens(),
                 settings.publishedNoticeVersion(), settings.trackConsent(), settings.usesStandardNotice(),
                 settings.standardNoticeUrl());
-    }
-
-    /** When the firm last changed its candidate privacy, which the standard notice reads as its own last change. */
-    @Transactional(readOnly = true)
-    public Optional<Instant> lastChangedAt(UUID workspaceId) {
-        return jdbc.query("SELECT updated_at FROM app_lm_workspace_candidate_privacy WHERE workspace_id = :workspaceId",
-                        new MapSqlParameterSource("workspaceId", workspaceId),
-                        (row, index) -> row.getTimestamp("updated_at").toInstant())
-                .stream().findFirst();
     }
 }

@@ -113,12 +113,24 @@ public class RateLimitGuard {
     }
 
     /**
-     * The firm's standard privacy notice (V285), public and linked from every email: the IP budget is a privacy page's,
-     * the notice's own ten times that, since a firm's whole outreach links the one page.
+     * The firm's standard privacy notice (V285), by address alone: the key is printed in every email the firm sends, so
+     * a budget on it would let a handful of addresses hold a firm's notice of record shut for everyone it tells.
      */
-    public void checkStandardNoticeOpen(String noticeKey, HttpServletRequest request) {
-        checkRateLimit("standard-notice-open", noticeKey, request, config.privacyPageOpensPerMinute() * 10,
-                config.privacyPageOpensPerMinute(), Duration.ofMinutes(1));
+    public void checkStandardNoticeOpen(HttpServletRequest request) {
+        if (!config.enabled()) {
+            return;
+        }
+        if (limiter.tryAcquire("standard-notice-open:ip:%s".formatted(clientIp(request)),
+                config.privacyPageOpensPerMinute(), Duration.ofMinutes(1))) {
+            return;
+        }
+        audit.event(SecurityEventType.RATE_LIMIT_EXCEEDED)
+                .failed()
+                .from(request)
+                .detail("action", "standard-notice-open")
+                .detail("exhausted", "ip")
+                .record();
+        throw ApiException.of(ErrorCode.RATE_LIMITED);
     }
 
     /** An objection or request from a privacy page, keyed like opening it. */

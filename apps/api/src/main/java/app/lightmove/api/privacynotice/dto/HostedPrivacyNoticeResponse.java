@@ -4,8 +4,7 @@ import java.time.LocalDate;
 
 /**
  * The facts Uncava's standard privacy notice is written from (V285). The text itself is the SPA's, one edition at a
- * time; {@code jurisdiction} and {@code lawfulBasis} are wire tokens, {@code retentionMonths} null for never. A firm
- * that now links its own notice answers its name and {@code replacedBy}, nothing else.
+ * time; {@code jurisdiction} and {@code lawfulBasis} are wire tokens, {@code retentionMonths} null for never.
  */
 public record HostedPrivacyNoticeResponse(
         String firmName,
@@ -21,12 +20,5 @@ public record HostedPrivacyNoticeResponse(
         Integer retentionMonths,
         String edition,
         LocalDate updatedOn,
-        String uncavaNoticeUrl,
-        String replacedBy
-) {
-
-    public static HostedPrivacyNoticeResponse replacedBy(String firmName, String ownNoticeUrl, String uncavaNoticeUrl) {
-        return new HostedPrivacyNoticeResponse(firmName, null, false, null, null, false, false, 0, false, false, null,
-                null, null, uncavaNoticeUrl, ownNoticeUrl);
-    }
-}
+        String uncavaNoticeUrl
+) implements StandardNoticePageResponse {}

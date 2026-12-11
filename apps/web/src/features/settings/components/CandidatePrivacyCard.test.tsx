@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
@@ -142,6 +142,23 @@ describe("CandidatePrivacyCard", () => {
     );
   });
 
+  it("asks for the firm's own link, and no choice, where the deployment offers no standard notice", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(NAMED);
+    const user = userEvent.setup();
+    renderCard({ ...UNSET, usesStandardNotice: false, standardNoticeUrl: null });
+
+    expect(screen.getByText(/privacy contact and notice link to send privacy notices/)).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Firm's legal name/), "Meridian Search Partners FZ-LLC");
+    await user.type(screen.getByLabelText(/^Privacy contact email/), "privacy@meridian.example");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(expect.objectContaining({ noticeUrl: "" })),
+    );
+    expect(screen.getByLabelText(/^Privacy notice link/)).toBeInTheDocument();
+  });
+
   it("asks for a link once the firm chooses its own notice", async () => {
     const user = userEvent.setup();
     renderCard(NAMED);
@@ -192,10 +209,12 @@ describe("CandidatePrivacyCard", () => {
 
     expect(trackSwitch()).toBeChecked();
     expect(screen.getAllByRole("switch")).toHaveLength(1);
-    expect(screen.getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"))).toEqual([
-      "Uncava's standard notice",
-      "Your own notice",
-    ]);
+    const choice = screen.getByRole("group", { name: "Privacy notice" });
+    expect(within(choice).getAllByRole("radio")).toHaveLength(2);
+    expect(within(choice).getByRole("radio", { name: "Uncava's standard notice" })).toHaveAccessibleDescription(
+      "Written for executive search, in your firm's name, from the details on this card.",
+    );
+    expect(within(choice).getByRole("radio", { name: "Your own notice" })).toBeInTheDocument();
     expect(screen.queryByText("Notices and consent requests")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Consent requests" })).not.toBeInTheDocument();
     expect(screen.queryByText("Keep my details on file for future roles")).not.toBeInTheDocument();

@@ -9,15 +9,23 @@ The standard notice closes that gap. Each workspace gets a public page, written 
 name and filled from its own Settings. It is the firm's notice until the firm links its own. Workable, Teamtailor and
 Jobylon do the same: each hosts a default candidate notice the customer can replace.
 
-**Status: draft wording for counsel.** The text below was drafted to the Art. 13/14 checklist and the ICO's guidance on
-the right to be informed. It is not legal advice. Counsel should review it before the data protection switch goes on
-in production (the checkpoints are at the end of this file).
+**Status: draft wording for counsel, switched off.** The text below was drafted to the Art. 13/14 checklist and the
+ICO's guidance on the right to be informed. It is not legal advice. It goes live only with
+`PRIVACY_STANDARD_NOTICE_ENABLED` (`lightmove.data-protection.standard-notice`, off by default), which should be turned
+on once counsel has reviewed it (the checkpoints are at the end of this file).
+
+**Switching it on is a decision with effects at once.** Every firm with a legal name and privacy contact and no link of
+its own becomes ready for notices the moment it is on: its outreach starts marking people told under the current
+edition, and a firm in a consent-mode jurisdiction becomes ready to send consent requests. Switching it off again stops
+new tellings under it and closes the page; people already told keep the edition they were told under.
 
 | Piece | Where |
 |---|---|
 | The public page | `/privacy-notice/:key` (`HostedPrivacyNoticePage`, `PrivacyNotice.dc.html`) |
 | Its facts | `GET /api/v1/privacy/notices/{key}` (`HostedPrivacyNoticeService`), public, rate-limited |
 | Its words | `apps/web/src/features/privacy/lib/hostedNoticeCopy.ts`, one edition at a time |
+| Its editions | `apps/api/src/test/resources/standard-notice-editions.json`: each edition, its date and its words' fingerprint |
+| Its switch | `PRIVACY_STANDARD_NOTICE_ENABLED`, off by default |
 | The choice | Settings → Data & retention → Candidate privacy → **Privacy notice**: Uncava's standard notice, or your own |
 | Its key | `app_lm_workspace.privacy_notice_key` (V285) |
 
@@ -27,26 +35,34 @@ in production (the checkpoints are at the end of this file).
   so the page tells nobody which firms use Uncava, and it opens nothing else. It is not a credential: the page is
   public by design, since everyone the firm emails may open it.
 - **The firm's notice.** `CandidatePrivacySettings.noticeUrl()` is the firm's own link, the latest published version's
-  link (#1474), or else the standard notice's URL. `isReadyForNotices()` therefore needs only the legal name and the
-  privacy contact, which a new workspace is given at founding (#1673). Formal notices can go, and the first outreach
-  email counts as telling the person, from the first day.
+  link (#1474), or else, with the switch on, the standard notice's URL. `isReadyForNotices()` then needs only the legal
+  name and the privacy contact, which a new workspace is given at founding (#1673). Formal notices can go, and the first
+  outreach email counts as telling the person, from the first day. With the switch off there is no standard URL, and
+  readiness needs the firm's own link as before.
 - **The edition.** The standard text is versioned by Uncava (`StandardNoticeEdition.CURRENT`, `uncava-2026-12`).
   Everyone told under it records that edition as their `privacy_notice_version`, as a firm's own published version
   would. A change to the words in `hostedNoticeCopy.ts`, or to `AiDisclosure.SENTENCE` that it quotes, is a new
-  edition: bump `StandardNoticeEdition` in the same change.
-- **Last updated.** The later of the edition's date and the firm's last change to its Candidate privacy or retention
-  period, since either changes what the page says.
+  edition, and the tests hold it to that: `hostedNoticeEdition.test.ts` fingerprints the text over every combination
+  of settings and fails until the last entry of `standard-notice-editions.json` carries the new fingerprint, and
+  `StandardNoticeEditionTest` fails until `StandardNoticeEdition` names that entry. Append an edition; never edit a
+  published one.
+- **Last updated.** The later of the edition's date and the firm's last save of its Candidate privacy or retention
+  period. A save that changes nothing the page prints moves it too: it says when the firm last touched its settings,
+  not when the words last changed.
 - **The endpoint.** `GET /api/v1/privacy/notices/{key}` needs no session (`SecurityConfig`). A malformed key, a key
   that names no workspace and a deleted workspace's key all answer the same `NOT_FOUND`. It finds the workspace on
   `app_lm_workspace`, which carries no row-level security, then reads everything else inside `WorkspaceScope`.
-  Rate limit: a privacy page's per-IP budget (`privacy-page-opens-per-minute`), ten times that per key.
+  Rate limit: a privacy page's per-IP budget (`privacy-page-opens-per-minute`), and none per key: the key is printed in
+  every email the firm sends, so a budget on it would let a few addresses hold the firm's notice shut for everyone.
+  The answer may be cached for five minutes (`Cache-Control: public, max-age=300`). It is a page read in three
+  queries: the workspace by its key, the Candidate privacy row (with its last change) and the retention choice.
 - **Its own notice.** A firm that saves its own link stops using the standard one. The standard page then shows only
   "This notice has moved" and a link to the firm's own, so an older email's footer still lands somewhere true. Saving
   the link blank goes back to the standard notice. Once a version of the firm's own notice is published, the choice is
   locked, as its link already was.
 - **What it reads.** Legal name (else the workspace's name), privacy contact, workspace mode (agency or company),
   jurisdiction, default lawful basis, Track consent and its purposes, how long consent for all roles lasts, and the
-  retention period (`CandidateRetentionService.period`). Nothing about any person.
+  retention period (`CandidateRetentionService.choiceOf`). Nothing about any person.
 
 ## The text, and the Art. 14 element each part answers
 

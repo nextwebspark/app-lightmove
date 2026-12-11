@@ -4,7 +4,7 @@ import { Skeleton } from "../../../components/ui";
 import { formatDate } from "../../../lib/datetime";
 import { useAuth } from "../../auth/AuthProvider";
 import * as privacyPageApi from "../api/privacyPageApi";
-import type { HostedPrivacyNotice } from "../api/privacyPageApi";
+import { isMovedNotice, type HostedPrivacyNotice } from "../api/privacyPageApi";
 import { hostedNoticeSections, noticeIntroOf, type NoticeSection } from "../lib/hostedNoticeCopy";
 import { initialsOf, UNCAVA_NOTICE_LABEL } from "../lib/privacyPageCopy";
 
@@ -25,7 +25,7 @@ export default function HostedPrivacyNoticePage() {
     enabled: !checkingSession,
   });
   const firm = notice.data?.firmName ?? null;
-  const isNotice = !!notice.data && !notice.data.replacedBy;
+  const isNotice = !!notice.data && !isMovedNotice(notice.data);
   return (
     <div className="min-h-screen bg-u-bg px-4 pb-8 pt-10 text-u-text">
       <div className="mx-auto w-full max-w-[680px]">
@@ -45,7 +45,7 @@ export default function HostedPrivacyNoticePage() {
             <Skeleton className="h-[480px] w-full" />
           ) : notice.isError ? (
             <Missing />
-          ) : notice.data.replacedBy ? (
+          ) : isMovedNotice(notice.data) ? (
             <Moved firm={notice.data.firmName} url={notice.data.replacedBy} />
           ) : (
             <Notice notice={notice.data} />

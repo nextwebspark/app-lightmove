@@ -18,6 +18,7 @@ import app.lightmove.api.retention.dto.RetentionDuePersonResponse;
 import app.lightmove.api.retention.dto.RetentionDueResponse;
 import app.lightmove.api.retention.dto.RetentionEraseResponse;
 import app.lightmove.api.retention.dto.RetentionKeepResponse;
+import app.lightmove.api.retention.model.CandidateRetentionChoice;
 import app.lightmove.api.retention.model.NeverContactedDue;
 import app.lightmove.api.retention.model.NeverContactedErased;
 import app.lightmove.api.workspace.model.Workspace;
@@ -117,13 +118,17 @@ public class CandidateRetentionService {
                 requireWorkspace(workspaceId).isNeverContactedAutoErase(), consentClocksRun(workspaceId));
     }
 
-    /** When the workspace last chose its period; empty while it keeps the deployment's. */
+    /** The period alone, with when the workspace chose it: one read, for the standard privacy notice. */
     @Transactional(readOnly = true)
-    public Optional<Instant> periodChangedAt(UUID workspaceId) {
-        return jdbc.query("SELECT updated_at FROM app_lm_workspace_retention WHERE workspace_id = :workspaceId",
-                        new MapSqlParameterSource("workspaceId", workspaceId),
-                        (row, index) -> row.getTimestamp("updated_at").toInstant())
-                .stream().findFirst();
+    public CandidateRetentionChoice choiceOf(UUID workspaceId) {
+        return jdbc.query("""
+                SELECT candidate_retention_months, updated_at FROM app_lm_workspace_retention
+                WHERE workspace_id = :workspaceId
+                """, new MapSqlParameterSource("workspaceId", workspaceId),
+                (row, index) -> new CandidateRetentionChoice(row.getObject("candidate_retention_months", Integer.class),
+                        row.getTimestamp("updated_at").toInstant()))
+                .stream().findFirst()
+                .orElseGet(() -> new CandidateRetentionChoice(settings.candidateMonths(), null));
     }
 
     /** Off is always allowed; so is on, which only lets the daily pass do what Delete does. A no-op records nothing. */

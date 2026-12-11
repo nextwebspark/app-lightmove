@@ -68,9 +68,9 @@ describe("HostedPrivacyNoticePage", () => {
 
   it("points to the firm's own notice once it links one", async () => {
     vi.mocked(privacyPageApi.getHostedNotice).mockResolvedValue({
-      ...STANDARD_NOTICE,
-      privacyContactEmail: null,
+      firmName: STANDARD_NOTICE.firmName,
       replacedBy: "https://meridian.example/privacy",
+      uncavaNoticeUrl: STANDARD_NOTICE.uncavaNoticeUrl,
     });
     renderPage();
 

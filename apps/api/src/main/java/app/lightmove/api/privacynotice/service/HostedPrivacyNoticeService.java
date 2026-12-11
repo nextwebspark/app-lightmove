@@ -9,12 +9,15 @@ import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.ratelimit.service.RateLimitGuard;
 import app.lightmove.api.core.tenant.WorkspaceScope;
 import app.lightmove.api.privacynotice.dto.HostedPrivacyNoticeResponse;
+import app.lightmove.api.privacynotice.dto.MovedPrivacyNoticeResponse;
+import app.lightmove.api.privacynotice.dto.StandardNoticePageResponse;
+import app.lightmove.api.retention.model.CandidateRetentionChoice;
 import app.lightmove.api.retention.service.CandidateRetentionService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.Optional;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -40,11 +43,11 @@ public class HostedPrivacyNoticeService {
     private final RateLimitGuard rateLimits;
     private final LightMoveProperties properties;
 
-    public HostedPrivacyNoticeResponse open(String key, HttpServletRequest request) {
+    public StandardNoticePageResponse open(String key, HttpServletRequest request) {
         if (key == null || !NOTICE_KEY.matcher(key).matches()) {
             throw ApiException.of(ErrorCode.NOT_FOUND);
         }
-        rateLimits.checkStandardNoticeOpen(key, request);
+        rateLimits.checkStandardNoticeOpen(request);
         FirmOfNotice firm = jdbc.query("""
                 SELECT id, name, mode FROM app_lm_workspace WHERE privacy_notice_key = :key AND status <> 'DELETED'
                 """, new MapSqlParameterSource("key", key), (row, index) -> new FirmOfNotice(
@@ -54,29 +57,32 @@ public class HostedPrivacyNoticeService {
         return WorkspaceScope.call(firm.workspaceId(), () -> noticeOf(firm));
     }
 
-    private HostedPrivacyNoticeResponse noticeOf(FirmOfNotice firm) {
+    private StandardNoticePageResponse noticeOf(FirmOfNotice firm) {
         CandidatePrivacySettings settings = privacy.settingsOf(firm.workspaceId());
         String firmName = settings.controllerName() != null ? settings.controllerName() : firm.name();
         String uncavaNoticeUrl = properties.legal().candidateNoticeUrl();
         if (!settings.usesStandardNotice()) {
-            return HostedPrivacyNoticeResponse.replacedBy(firmName, settings.noticeUrl(), uncavaNoticeUrl);
+            return new MovedPrivacyNoticeResponse(firmName, settings.noticeUrl(), uncavaNoticeUrl);
         }
+        CandidateRetentionChoice retained = retention.choiceOf(firm.workspaceId());
         return new HostedPrivacyNoticeResponse(firmName, settings.privacyContactEmail(), firm.agency(),
                 settings.jurisdiction() == null ? null : settings.jurisdiction().value(),
                 settings.defaultLawfulBasis().value(), settings.trackConsent(), settings.keepOnFile(),
-                settings.keepOnFileMonths(), settings.shareWithClient(), settings.marketing(),
-                retention.period(firm.workspaceId()).months(), StandardNoticeEdition.CURRENT,
-                updatedOn(firm.workspaceId()), uncavaNoticeUrl, null);
+                settings.keepOnFileMonths(), settings.shareWithClient(), settings.marketing(), retained.months(),
+                StandardNoticeEdition.CURRENT, updatedOn(settings.changedAt(), retained.changedAt()), uncavaNoticeUrl);
     }
 
-    /** The edition's date, or a later change to anything the notice is written from. */
-    private LocalDate updatedOn(UUID workspaceId) {
-        LocalDate changed = Stream.of(privacy.lastChangedAt(workspaceId), retention.periodChangedAt(workspaceId))
-                .flatMap(Optional::stream)
-                .max(Instant::compareTo)
+    /**
+     * The edition's date, or a later save of the settings the notice is written from. A save that changes nothing the
+     * notice prints moves it too: the date says when the firm last touched them, not when the words last changed.
+     */
+    private static LocalDate updatedOn(Instant privacyChangedAt, Instant retentionChangedAt) {
+        return Stream.of(privacyChangedAt, retentionChangedAt)
+                .filter(Objects::nonNull)
                 .map(at -> LocalDate.ofInstant(at, ZoneOffset.UTC))
+                .filter(day -> day.isAfter(StandardNoticeEdition.PUBLISHED_ON))
+                .max(LocalDate::compareTo)
                 .orElse(StandardNoticeEdition.PUBLISHED_ON);
-        return changed.isAfter(StandardNoticeEdition.PUBLISHED_ON) ? changed : StandardNoticeEdition.PUBLISHED_ON;
     }
 
     private record FirmOfNotice(UUID workspaceId, String name, boolean agency) {}

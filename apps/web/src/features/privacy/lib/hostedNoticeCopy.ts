@@ -1,11 +1,12 @@
 import { AI_DISCLOSURE } from "./aiDisclosure";
-import type { HostedPrivacyNotice, NoticeJurisdiction } from "../api/privacyPageApi";
+import type { PrivacyJurisdiction } from "../../candidates/api/candidatePrivacyApi";
+import type { HostedPrivacyNotice } from "../api/privacyPageApi";
 
 /**
  * Uncava's standard privacy notice for candidates (`PrivacyNotice.dc.html`, `docs/gdpr/hosted-privacy-notice.md`): the
  * Art. 14 notice a firm uses until it links its own, spoken by the firm as controller and filled from its Candidate
- * privacy settings. Draft wording for counsel's review. A change to these words is a new edition: bump
- * `StandardNoticeEdition` in the API in the same change, so every person told records which text they read.
+ * privacy settings. Draft wording for counsel's review. A change to these words is a new edition, which
+ * `hostedNoticeEdition.test.ts` enforces: every person told records which text they read.
  */
 export interface NoticeSection {
   id: string;
@@ -15,7 +16,7 @@ export interface NoticeSection {
   after?: string[];
 }
 
-const LAW_OF: Record<NoticeJurisdiction, string | null> = {
+const LAW_OF: Record<PrivacyJurisdiction, string | null> = {
   eu: "the EU General Data Protection Regulation (GDPR)",
   uk: "the UK GDPR and the Data Protection Act 2018",
   uae: "the UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021)",
@@ -26,7 +27,7 @@ const LAW_OF: Record<NoticeJurisdiction, string | null> = {
   other: null,
 };
 
-const AUTHORITY_OF: Record<NoticeJurisdiction, string> = {
+const AUTHORITY_OF: Record<PrivacyJurisdiction, string> = {
   eu: "the data protection authority in the EU country where you live or work, or where you think the problem arose",
   uk: "the Information Commissioner's Office (ico.org.uk)",
   uae: "the UAE Data Office",
@@ -37,7 +38,7 @@ const AUTHORITY_OF: Record<NoticeJurisdiction, string> = {
   other: "the data protection authority where you live",
 };
 
-export function authorityOf(jurisdiction: NoticeJurisdiction | null): string {
+export function authorityOf(jurisdiction: PrivacyJurisdiction | null): string {
   return AUTHORITY_OF[jurisdiction ?? "other"];
 }
 

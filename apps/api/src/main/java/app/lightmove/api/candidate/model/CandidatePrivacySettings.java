@@ -5,6 +5,7 @@ import app.lightmove.api.candidate.constant.ConsentPurpose;
 import app.lightmove.api.candidate.constant.LawfulBasis;
 import app.lightmove.api.candidate.constant.PrivacyJurisdiction;
 import app.lightmove.api.candidate.constant.StandardNoticeEdition;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -27,13 +28,15 @@ public record CandidatePrivacySettings(
         boolean marketing,
         int renewalDaysBefore,
         PrivacyJurisdiction jurisdiction,
-        String publishedNoticeVersion
+        String publishedNoticeVersion,
+        /** When the firm last saved these; null before it has. */
+        Instant changedAt
 ) {
 
     /** No row yet: nothing set but the standard notice, and the version published before any row, if one was. */
     public static CandidatePrivacySettings notSetUp(String standardNoticeUrl, String publishedNoticeVersion) {
         return new CandidatePrivacySettings(null, null, null, standardNoticeUrl, LawfulBasis.LEGITIMATE_INTEREST, false,
-                true, 24, true, false, 30, null, publishedNoticeVersion);
+                true, 24, true, false, 30, null, publishedNoticeVersion, null);
     }
 
     /** The link every notice, footer and page sends people to. */

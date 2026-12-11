@@ -687,10 +687,11 @@ email carries the same stop link and header (`CandidateStopLinks`); every stop d
 expired link still takes a stop or a request. Every privacy
 email and the `/privacy/:token` page say how AI is used and that a person decides (#1481, `AiDisclosure.SENTENCE`,
 draft wording for counsel). See `docs/gdpr/privacy-notices-923.md`.
-**Standard privacy notice (V285):** until a firm links its own notice, every notice and footer links Uncava's standard
-one, `/privacy-notice/:key`, written in the firm's name from its Candidate privacy and retention settings
-(`HostedPrivacyNoticeService`, `hostedNoticeCopy.ts`, edition `StandardNoticeEdition`), so notices go from the first
-day. See `docs/gdpr/hosted-privacy-notice.md`.
+**Standard privacy notice (V285):** where the deployment offers it (`PRIVACY_STANDARD_NOTICE_ENABLED`, off until counsel
+signs off its text), every notice and footer of a firm with no link of its own links Uncava's standard one,
+`/privacy-notice/:key`, written in the firm's name from its Candidate privacy and retention settings
+(`HostedPrivacyNoticeService`, `hostedNoticeCopy.ts`, edition `StandardNoticeEdition`, held to its words by
+`hostedNoticeEdition.test.ts`), so notices go from the first day. See `docs/gdpr/hosted-privacy-notice.md`.
 **Privacy requests (V283):** every copy or deletion asked on the privacy page, and any request an admin logs by hand
 (`PrivacyRequestService`, `/workspace/privacy-requests`, `PRIVACY_REQUEST_MANAGE`), is a row due a month after it arrived,
 listed on Settings → Data & retention → Privacy requests; an export answers a copy, an erasure everything of the

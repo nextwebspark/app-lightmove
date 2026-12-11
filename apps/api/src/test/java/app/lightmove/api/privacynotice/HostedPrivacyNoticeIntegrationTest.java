@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.lightmove.api.FixtureJdbc;
@@ -45,7 +46,9 @@ class HostedPrivacyNoticeIntegrationTest extends FlowTestSupport {
     @DisplayName("anyone can open the firm's notice, written from its own settings, without signing in")
     void opensWithoutASession() throws Exception {
         JsonNode notice = body(mvc.perform(get("/api/v1/privacy/notices/" + noticeKey))
-                .andExpect(status().isOk()).andReturn());
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=300, public"))
+                .andReturn());
 
         assertThat(notice.get("firmName").asText()).isEqualTo("Meridian Search");
         assertThat(notice.get("privacyContactEmail").asText()).isEqualTo("amira@" + domain);
@@ -54,7 +57,7 @@ class HostedPrivacyNoticeIntegrationTest extends FlowTestSupport {
         assertThat(notice.get("retentionMonths").asInt()).isEqualTo(24);
         assertThat(notice.get("edition").asText()).isEqualTo(StandardNoticeEdition.CURRENT);
         assertThat(notice.get("updatedOn").asText()).isNotBlank();
-        assertThat(notice.get("replacedBy").isNull()).isTrue();
+        assertThat(notice.has("replacedBy")).isFalse();
 
         call(put("/api/v1/workspace/candidate-privacy"), """
                 {"controllerName":"Meridian Search Partners FZ-LLC","privacyContactEmail":"privacy@meridian.example",
@@ -94,8 +97,8 @@ class HostedPrivacyNoticeIntegrationTest extends FlowTestSupport {
         JsonNode notice = body(mvc.perform(get("/api/v1/privacy/notices/" + noticeKey))
                 .andExpect(status().isOk()).andReturn());
         assertThat(notice.get("replacedBy").asText()).isEqualTo("https://meridian.example/privacy");
-        assertThat(notice.get("privacyContactEmail").isNull()).isTrue();
-        assertThat(notice.get("edition").isNull()).isTrue();
+        assertThat(notice.has("privacyContactEmail")).isFalse();
+        assertThat(notice.has("edition")).isFalse();
 
         JsonNode back = body(call(put("/api/v1/workspace/candidate-privacy"), """
                 {"controllerName":"Meridian Search Partners FZ-LLC","privacyContactEmail":"privacy@meridian.example",
