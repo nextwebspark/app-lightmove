@@ -166,7 +166,13 @@ jobs:
             --build-arg GIT_SHA="${SHA}" \
             --build-arg EXTENSION_ID="${EXTENSION_ID}" \
             --build-arg PUBLIC_BASE_URL="${PUBLIC_BASE_URL}" \
-            -t "${BASE}:${VERSION}" -t "${BASE}:${SHA}" .
+            -t lightmove-untrained .
+          # The AOT cache only makes boots faster, so a training failure ships the untrained image, loudly.
+          if ! ops/aot/train.sh lightmove-untrained "${BASE}:${VERSION}" "${BASE}:${SHA}"; then
+            echo "::warning::AOT cache training failed; shipping the image without it"
+            docker tag lightmove-untrained "${BASE}:${VERSION}"
+            docker tag lightmove-untrained "${BASE}:${SHA}"
+          fi
           docker push "${BASE}:${VERSION}"
           docker push "${BASE}:${SHA}"
           echo "image=${BASE}:${VERSION}" >> "$GITHUB_OUTPUT"
@@ -716,6 +722,9 @@ jobs:
           # a thread, and Tomcat's 200 threads match it. --max-instances 3: 3 × DB_POOL_MAX=5 = 15 connections,
           # under the db-g1-small's ~50 that the brightdata ETL and gth-api share (7-day peak: 18 in all).
           #
+          # --memory 2Gi: at 1Gi an instance was killed on 2026-12-09 (1032 MiB used) while PDFBox read a candidate's
+          # CVs for an interview plan; the heap is 70% of the limit, and Spring + Spring AI's non-heap need the rest.
+          #
           # The liveness probe replaces an instance that stops answering for a minute; the one frozen on
           # 2026-10-23 kept its traffic for 39. A minute outlasts Hikari's 30s wait, so a database stall holding
           # every request thread restarts nothing, and the probe asks the liveness group, never the database.
@@ -734,7 +743,7 @@ jobs:
             --service-account "${GCP_RUNTIME_SA}" \
             --no-invoker-iam-check \
             --max-instances 3 \
-            --cpu 1 --memory 1Gi --cpu-boost \
+            --cpu 1 --memory 2Gi --cpu-boost \
             --concurrency 200 \
             --timeout 300s \
             --liveness-probe "httpGet.path=/actuator/health/liveness,httpGet.port=8080,periodSeconds=10,timeoutSeconds=5,failureThreshold=6" \
