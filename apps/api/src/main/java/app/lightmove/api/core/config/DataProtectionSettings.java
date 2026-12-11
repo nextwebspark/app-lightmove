@@ -18,7 +18,13 @@ public record DataProtectionSettings(
          * default since 2026-12-07; a deployment names any it holds off. Enforced whether or not the people controls are
          * on.
          */
-        List<String> contactLookupBlockedJurisdictions) {
+        List<String> contactLookupBlockedJurisdictions,
+        /**
+         * Offers Uncava's standard privacy notice (V285) as every firm's notice until it links its own. Off until counsel
+         * signs off its text: on, every firm with a name and privacy contact starts telling people under it.
+         */
+        @DefaultValue("false") boolean standardNotice) {
 
     public static final String SWITCH = "lightmove.data-protection.enabled";
+    public static final String STANDARD_NOTICE_SWITCH = "lightmove.data-protection.standard-notice";
 }

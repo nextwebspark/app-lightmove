@@ -1,4 +1,5 @@
 import { request } from "../../../lib/apiClient";
+import type { PrivacyJurisdiction } from "../../candidates/api/candidatePrivacyApi";
 
 /**
  * The public page a privacy notice links to (#923): no session, the token in the link is the credential. It names
@@ -112,4 +113,48 @@ export function answerConsents(token: string, answers: { consentId: string; answ
     body: { answers },
     anonymous: true,
   });
+}
+
+export const HOSTED_NOTICE_KEY = (key: string) => ["hosted-privacy-notice", key] as const;
+
+/**
+ * Uncava's standard notice for a firm (`/privacy-notice/:key`): public, since everyone the firm emails may open it. The
+ * facts it is written from, read from the firm's Candidate privacy and retention settings when it is opened.
+ */
+export interface HostedPrivacyNotice {
+  firmName: string;
+  privacyContactEmail: string | null;
+  /** A search firm working for clients; false for a company hiring for itself. */
+  agency: boolean;
+  jurisdiction: PrivacyJurisdiction | null;
+  lawfulBasis: "legitimate_interest" | "consent" | "contract";
+  trackConsent: boolean;
+  keepOnFile: boolean;
+  keepOnFileMonths: number;
+  shareWithClient: boolean;
+  marketing: boolean;
+  /** Months a record nobody works on is kept before it is reviewed; null when the firm keeps records until asked. */
+  retentionMonths: number | null;
+  /** The text's edition, recorded against everyone told under it. */
+  edition: string;
+  /** The later of the edition's date and the firm's last change to what it says. */
+  updatedOn: string;
+  uncavaNoticeUrl: string | null;
+}
+
+/** A firm that now links its own notice: the page points there and holds no other fact. */
+export interface MovedPrivacyNotice {
+  firmName: string;
+  replacedBy: string;
+  uncavaNoticeUrl: string | null;
+}
+
+export type StandardNoticePage = HostedPrivacyNotice | MovedPrivacyNotice;
+
+export function isMovedNotice(page: StandardNoticePage): page is MovedPrivacyNotice {
+  return "replacedBy" in page;
+}
+
+export function getHostedNotice(key: string, signal?: AbortSignal): Promise<StandardNoticePage> {
+  return request<StandardNoticePage>(`/privacy/notices/${encodeURIComponent(key)}`, { signal, anonymous: true });
 }

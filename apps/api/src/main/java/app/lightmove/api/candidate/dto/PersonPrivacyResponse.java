@@ -10,7 +10,8 @@ import java.util.List;
  * when their own stop link set the do not contact that stands now. {@code consents} are the purposes they were asked
  * about (#1267), and {@code consentWarning} says their basis is consent with no consent to keep them on file, or for a
  * position, in force — a warning, never a block. {@code noticeVersion} is the firm's notice version they were last told
- * under and {@code currentNoticeVersion} the one in force now (#1474); either is null where none was published.
+ * under and {@code currentNoticeVersion} the one in force now (#1474): a firm on Uncava's standard notice is under its
+ * edition ({@code StandardNoticeEdition}, V285), and either is null only where the firm had its own link and no version.
  * {@code standing} is their consent colour and when the retention review lists them from (#1475); null outside
  * consent mode, where nothing draws it.
  */

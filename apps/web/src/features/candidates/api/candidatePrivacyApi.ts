@@ -33,6 +33,10 @@ export interface CandidatePrivacySettings {
   noticeVersion: string | null;
   /** The firm tracks consent (V280), already on wherever `consentRequired` holds it; `privacyMode` follows it. */
   trackConsent: boolean;
+  /** No own link and no published version: every notice links Uncava's standard one, in the firm's name (V285). */
+  usesStandardNotice: boolean;
+  /** Where the standard notice is, whether or not the firm uses it. */
+  standardNoticeUrl: string | null;
 }
 
 export type PrivacyJurisdiction = "uae" | "uae_difc" | "uae_adgm" | "eu" | "uk" | "ksa" | "qatar" | "other";

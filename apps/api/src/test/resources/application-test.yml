@@ -46,6 +46,7 @@ lightmove:
 
   data-protection:
     enabled: true
+    standard-notice: true
 
   # The retention tests drive RetentionSweeper.sweepAt themselves, so the bean must exist.
   retention:

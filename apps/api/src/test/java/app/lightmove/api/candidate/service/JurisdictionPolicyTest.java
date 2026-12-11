@@ -55,7 +55,7 @@ class JurisdictionPolicyTest {
     private static JurisdictionPolicy policyOf(List<String> consentTokens, List<String> contactLookupTokens) {
         LightMoveProperties properties = mock(LightMoveProperties.class);
         when(properties.dataProtection())
-                .thenReturn(new DataProtectionSettings(true, 500, consentTokens, contactLookupTokens));
+                .thenReturn(new DataProtectionSettings(true, 500, consentTokens, contactLookupTokens, false));
         return new JurisdictionPolicy(properties);
     }
 }

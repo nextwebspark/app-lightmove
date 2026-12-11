@@ -47,6 +47,7 @@ Feature dependency directions (nothing depends back):
   and read `outreach` (its events; the digest's working week via `AvailabilityService.workingHoursOf`).
 - `publicapi` and `mcp` read through the screens' services and narrow to public DTOs.
 - `dashboard` reads `report`, `candidate` and `project` through their services; nothing depends back.
+- `privacynotice` (the public standard notice) reads `candidate` and `retention` through their services.
 
 ## Commands
 
