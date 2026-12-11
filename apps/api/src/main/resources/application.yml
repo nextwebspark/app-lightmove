@@ -857,6 +857,8 @@ lightmove:
   # The suppression list, erasure, restriction and the retention review (#917). Off, their routes are a 404.
   data-protection:
     enabled: ${DATA_PROTECTION_ENABLED:false}
+    # Uncava's standard privacy notice (V285) as every firm's notice until it links its own; on once counsel signs off.
+    standard-notice: ${PRIVACY_STANDARD_NOTICE_ENABLED:false}
     # Privacy notices (#923) one workspace may send a day through Uncava's own sender.
     privacy-notices-per-day: ${DATA_PROTECTION_PRIVACY_NOTICES_PER_DAY:500}
     # The jurisdictions (#1479) whose workspaces must ask for consent: the UAE's three until counsel answers B13.

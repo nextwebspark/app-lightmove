@@ -1075,3 +1075,9 @@ V284 fills each workspace's candidate privacy with its firm (`docs/gdpr/privacy-
 `controller_name` takes the workspace's name, a blank `privacy_contact_email` the address of its earliest-joined active
 admin; a workspace with no row gains one. A saved value is never overwritten, `notice_url` is never guessed, and a
 deleted workspace is skipped. A workspace founded since is filled at founding (`CandidatePrivacySeeding`).
+
+V285 gives every workspace a random `privacy_notice_key` (32 hex, unique, filled by the column default for every
+existing row) naming its page of Uncava's standard privacy notice, `/privacy-notice/:key`
+(`docs/gdpr/hosted-privacy-notice.md`). Not the slug or the id, so the public page reveals nothing about which firms use
+Uncava; not a credential, since the page is public. `app_lm_workspace` carries no row-level security, so the public
+endpoint finds the workspace by it and then opens `WorkspaceScope` for the rest.

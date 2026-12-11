@@ -15,25 +15,35 @@ controls, and is staff-only: it never reaches `CandidateResponse`, the talent ma
 | Send privacy notice, one or many | the drawer's ⋯, the Candidates selection bar | V218 |
 | Mark as notified | the drawer's ⋯ | V218 |
 | The public page a notice links to | `/privacy/:token` | V218 |
+| Uncava's standard notice, the firm's notice until it links its own ([hosted-privacy-notice.md](hosted-privacy-notice.md)) | `/privacy-notice/:key` | V285 |
 | Not notified view (Filter → Show) | Candidates | V218 |
 | The outreach footer, its stop link and one-click unsubscribe (#924) | every sequence step and consultant's own email | V220 |
 
 ## The firm's details
 
 `app_lm_workspace_candidate_privacy`, one row per workspace: the firm's legal name (named as controller), its privacy
-contact (replies go there), its notice link (https only), and the default lawful basis (`LEGITIMATE_INTEREST` unless an
+contact (replies go there), its own notice link (https only; blank means Uncava's standard notice where the deployment offers it, V285), and the
+default lawful basis (`LEGITIMATE_INTEREST` unless an
 admin picks `CONSENT` or `CONTRACT`).
 
 - `GET /api/v1/workspace/candidate-privacy` (`CANDIDATE_POOL_MANAGE`) and `PUT` (`WORKSPACE_MANAGE`).
 - A change is audited `WORKSPACE_UPDATED` with `section=candidatePrivacy` and `changed` naming the fields that moved,
   never their values. A save that changes nothing records nothing.
-- No notice is sent until the name, the contact and the link are all set (`CANDIDATE_PRIVACY_NOT_SET_UP`).
+- No notice is sent until the name, the contact and a notice to link are set (`CANDIDATE_PRIVACY_NOT_SET_UP`). The
+  notice every email links is the firm's own, its latest published version's, or else Uncava's standard notice in its
+  name ([hosted-privacy-notice.md](hosted-privacy-notice.md)) where the deployment offers it
+  (`PRIVACY_STANDARD_NOTICE_ENABLED`, off until counsel signs off its text). With it on, a link is never what holds a
+  notice back.
+- **The version recorded.** A person told under the standard notice records its edition (`StandardNoticeEdition`,
+  `uncava-2026-12`) as their notice version, and `currentNoticeVersion` on their privacy record answers the same for a
+  firm on it. Neither is null there by design: the edition is which text they were told under.
 - **Filled in from the start.** A new workspace's row is written at founding (`CandidatePrivacySeeding`, on
   `WorkspaceFounded`): the workspace's name as the legal name and the founder's address as the privacy contact, so the
   first outreach email already names the firm. Signup's Back renames a legal name nobody has changed
   (`WorkspaceRenamed`). V284 filled the same two for every workspace already here, from its earliest-joined active
-  admin, leaving any saved value alone. The notice link is never guessed. Most recruiting platforms do the same: they
-  take the account's company name and do not ask for separate legal fields before sending.
+  admin, leaving any saved value alone. Most recruiting platforms do the same: they take the account's company name and
+  do not ask for separate legal fields before sending. Where the standard notice is offered it is the link, so a
+  new firm can send notices, and its first outreach email tells people, from day one.
 - The row goes with the workspace's purge (`WorkspacePurgeTables` finds it by its `workspace_id`).
 
 ## A person's lawful basis and notice record
@@ -136,8 +146,8 @@ no email goes without the firm named. Nobody can edit it out.
   hour: a provider posts for many people from one address).
 - **Who hears of it:** the person's owner, else whoever sent the email, by a `CANDIDATE_OPTED_OUT` bell under the
   bounced switch. The drawer reads `privacy.optedOutAt` while do not contact stands.
-- **The first email tells them.** A send whose footer carried the firm's details (name, contact and notice link all
-  set) records a person never told before as notified by `OUTREACH_EMAIL`, with a `PRIVACY_NOTICE_SENT` line and audit
+- **The first email tells them.** A send whose footer carried the firm's details (name and contact set; the link is
+  its own notice or the standard one) records a person never told before as notified by `OUTREACH_EMAIL`, with a `PRIVACY_NOTICE_SENT` line and audit
   event. Someone already told keeps their telling. The last-resort path that records a delivered email when its own
   record failed (`claims.recordDelivered`) records the telling too, in its own transaction.
 - **Previews.** Add to sequence and the composer read the footer's sentence (`privacyFooter` on

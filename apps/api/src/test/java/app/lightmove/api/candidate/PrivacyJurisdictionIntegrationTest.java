@@ -55,7 +55,7 @@ class PrivacyJurisdictionIntegrationTest extends FlowTestSupport {
         assertThat(settings.get("defaultLawfulBasis").asText())
                 .as("consent mode never tells anyone their details are held on their consent").isEqualTo("legitimate_interest");
         assertThat(settings.get("readyForConsent").asBoolean())
-                .as("nobody is asked anything until the firm's details are saved").isFalse();
+                .as("its name, its founder and the standard notice let it ask from the first day").isTrue();
     }
 
     @Test
@@ -145,7 +145,7 @@ class PrivacyJurisdictionIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("a new firm is named after its workspace, its founder the privacy contact; notices still wait on a link")
+    @DisplayName("a new firm is named after its workspace, its founder the privacy contact, and the standard notice its notice")
     void aNewFirmStartsNamed() throws Exception {
         found("apollo-riyadh");
         JsonNode start = body(call(get("/api/v1/workspace/candidate-privacy"), null)
@@ -153,7 +153,9 @@ class PrivacyJurisdictionIntegrationTest extends FlowTestSupport {
         assertThat(start.get("controllerName").asText()).isEqualTo("Meridian Riyadh");
         assertThat(start.get("privacyContactEmail").asText()).isEqualTo("leila@" + domain);
         assertThat(start.get("noticeUrl").isNull()).isTrue();
-        assertThat(start.get("readyForNotices").asBoolean()).isFalse();
+        assertThat(start.get("usesStandardNotice").asBoolean()).isTrue();
+        assertThat(start.get("standardNoticeUrl").asText()).matches("https?://.+/privacy-notice/[0-9a-f]{32}");
+        assertThat(start.get("readyForNotices").asBoolean()).as("the standard notice is its notice").isTrue();
 
         call(patch("/api/v1/onboarding/workspace"), """
                 {"mode":"COMPANY","name":"Meridian Search Partners"}""").andExpect(status().isOk());

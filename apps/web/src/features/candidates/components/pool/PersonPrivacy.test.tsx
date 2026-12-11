@@ -49,6 +49,8 @@ const READY: CandidatePrivacySettings = {
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: null,
   trackConsent: false,
+  usesStandardNotice: false,
+  standardNoticeUrl: "https://app.uncava.test/privacy-notice/0123456789abcdef0123456789abcdef",
 };
 
 const PERSON = {

@@ -28,7 +28,7 @@ class CandidateRetentionServiceTest {
     @DisplayName("the never-contacted period is the pass's own, and null wherever no pass erases anyone")
     void neverContactedPeriodIsThePassInForce() {
         when(properties.retention()).thenReturn(mock(RetentionSettings.class));
-        when(properties.dataProtection()).thenReturn(new DataProtectionSettings(false, 500, java.util.List.of(), java.util.List.of()));
+        when(properties.dataProtection()).thenReturn(new DataProtectionSettings(false, 500, java.util.List.of(), java.util.List.of(), false));
         NeverContactedErasure running = mock(NeverContactedErasure.class);
         when(running.months()).thenReturn(9);
         NeverContactedErasure blank = mock(NeverContactedErasure.class);

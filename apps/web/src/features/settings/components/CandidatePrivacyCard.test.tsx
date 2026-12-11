@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
@@ -39,6 +39,8 @@ const UNSET: CandidatePrivacySettings = {
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: null,
   trackConsent: false,
+  usesStandardNotice: true,
+  standardNoticeUrl: "https://app.uncava.test/privacy-notice/0123456789abcdef0123456789abcdef",
 };
 
 const SAVED: CandidatePrivacySettings = {
@@ -59,6 +61,15 @@ const SAVED: CandidatePrivacySettings = {
   consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: null,
   trackConsent: false,
+  usesStandardNotice: false,
+  standardNoticeUrl: "https://app.uncava.test/privacy-notice/0123456789abcdef0123456789abcdef",
+};
+
+const NAMED: CandidatePrivacySettings = {
+  ...UNSET,
+  controllerName: "Meridian Search Partners FZ-LLC",
+  privacyContactEmail: "privacy@meridian.example",
+  readyForNotices: true,
 };
 
 const TRACKING: CandidatePrivacySettings = { ...SAVED, privacyMode: "consent", readyForConsent: true, trackConsent: true };
@@ -88,6 +99,7 @@ describe("CandidatePrivacyCard", () => {
 
     await user.type(screen.getByLabelText(/^Firm's legal name/), "Meridian Search Partners FZ-LLC");
     await user.type(screen.getByLabelText(/^Privacy contact email/), "privacy@meridian.example");
+    await user.click(screen.getByRole("radio", { name: "Your own notice" }));
     await user.type(screen.getByLabelText(/^Privacy notice link/), "https://meridian.example/privacy");
     await user.selectOptions(screen.getByLabelText(/^Default lawful basis/), "consent");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -104,6 +116,65 @@ describe("CandidatePrivacyCard", () => {
       ),
     );
     expect(await screen.findByText("Candidate privacy saved")).toBeInTheDocument();
+  });
+
+  it("uses Uncava's standard notice until the firm links its own, and goes back to it by sending no link", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue({
+      ...SAVED,
+      noticeUrl: null,
+      usesStandardNotice: true,
+    });
+    const user = userEvent.setup();
+    const { unmount } = renderCard(NAMED);
+
+    expect(screen.getByRole("radio", { name: "Uncava's standard notice" })).toBeChecked();
+    expect(screen.queryByLabelText(/^Privacy notice link/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Preview/ })).toHaveAttribute("href", UNSET.standardNoticeUrl);
+    expect(screen.queryByText(/to send privacy notices/i)).not.toBeInTheDocument();
+    unmount();
+
+    renderCard(SAVED);
+    expect(screen.getByRole("radio", { name: "Your own notice" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Uncava's standard notice" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(expect.objectContaining({ noticeUrl: "" })),
+    );
+  });
+
+  it("asks for the firm's own link, and no choice, where the deployment offers no standard notice", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(NAMED);
+    const user = userEvent.setup();
+    renderCard({ ...UNSET, usesStandardNotice: false, standardNoticeUrl: null });
+
+    expect(screen.getByText(/privacy contact and notice link to send privacy notices/)).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Firm's legal name/), "Meridian Search Partners FZ-LLC");
+    await user.type(screen.getByLabelText(/^Privacy contact email/), "privacy@meridian.example");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(expect.objectContaining({ noticeUrl: "" })),
+    );
+    expect(screen.getByLabelText(/^Privacy notice link/)).toBeInTheDocument();
+  });
+
+  it("asks for a link once the firm chooses its own notice", async () => {
+    const user = userEvent.setup();
+    renderCard(NAMED);
+
+    await user.click(screen.getByRole("radio", { name: "Your own notice" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Enter a link starting with https://")).toBeInTheDocument();
+    expect(candidatePrivacyApi.putCandidatePrivacy).not.toHaveBeenCalled();
+  });
+
+  it("holds the choice once a version of the firm's own notice is published", () => {
+    renderCard({ ...SAVED, noticeVersion: "2026-09" });
+
+    expect(screen.getByRole("radio", { name: "Uncava's standard notice" })).toBeDisabled();
+    expect(screen.getByLabelText(/^Privacy notice link/)).toHaveAttribute("readonly");
+    expect(screen.getByText("To change it, publish a new version.")).toBeInTheDocument();
   });
 
   it("refuses a link that is not https before asking, and shows the server's field error", async () => {
@@ -138,7 +209,12 @@ describe("CandidatePrivacyCard", () => {
 
     expect(trackSwitch()).toBeChecked();
     expect(screen.getAllByRole("switch")).toHaveLength(1);
-    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    const choice = screen.getByRole("group", { name: "Privacy notice" });
+    expect(within(choice).getAllByRole("radio")).toHaveLength(2);
+    expect(within(choice).getByRole("radio", { name: "Uncava's standard notice" })).toHaveAccessibleDescription(
+      "Written for executive search, in your firm's name, from the details on this card.",
+    );
+    expect(within(choice).getByRole("radio", { name: "Your own notice" })).toBeInTheDocument();
     expect(screen.queryByText("Notices and consent requests")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Consent requests" })).not.toBeInTheDocument();
     expect(screen.queryByText("Keep my details on file for future roles")).not.toBeInTheDocument();
