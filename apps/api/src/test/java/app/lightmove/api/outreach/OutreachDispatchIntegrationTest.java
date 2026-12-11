@@ -16,6 +16,7 @@ import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.RecordingMailboxGateway;
 import app.lightmove.api.RecordingMailboxGateway.SentRecord;
 import app.lightmove.api.TestWorkspaceScopes;
+import app.lightmove.api.candidate.constant.StandardNoticeEdition;
 import app.lightmove.api.core.resilience.constant.VendorFailureKind;
 import app.lightmove.api.core.resilience.model.VendorCall;
 import app.lightmove.api.core.resilience.model.VendorException;
@@ -206,13 +207,25 @@ class OutreachDispatchIntegrationTest extends FlowTestSupport {
     @DisplayName("every email ends with the privacy footer and one-click unsubscribe headers; the ledger keeps the body")
     void everyEmailCarriesThePrivacyFooter() throws Exception {
         String rajesh = executive("Rajesh Iyer", "rajesh@" + domain);
-        start(createSequence("Before the notice link is saved"), rajesh, "rajesh@" + domain, null);
+        start(createSequence("Under the standard notice"), rajesh, "rajesh@" + domain, null);
         dispatcher.dispatchAt(monday);
-        SentRecord unconfigured = sentTo("rajesh@" + domain).getFirst();
-        assertThat(unconfigured.email().htmlBody())
+        SentRecord standard = sentTo("rajesh@" + domain).getFirst();
+        assertThat(standard.email().htmlBody())
                 .contains("Meridian Search holds your professional details, which came from our own research.")
+                .containsPattern("href=\"[^\"]+/privacy-notice/[0-9a-f]{32}\"")
                 .contains("Stop emails from us");
-        assertThat(personColumn(rajesh, "privacy_notified_at")).isNull();
+        assertThat(personColumn(rajesh, "privacy_notice_channel"))
+                .as("the standard notice is the firm's notice, so the first email tells them").isEqualTo("OUTREACH_EMAIL");
+        assertThat(personColumn(rajesh, "privacy_notice_version")).isEqualTo(StandardNoticeEdition.CURRENT);
+
+        jdbc.update("update app_lm_workspace_candidate_privacy set privacy_contact_email = null where workspace_id = "
+                + "(select p.workspace_id from app_lm_person p join app_lm_project_candidate c on c.person_id = p.id "
+                + "where c.id = ?::uuid)", java.util.UUID.fromString(rajesh));
+        String omar = executive("Omar Farouk", "omar@" + domain);
+        start(createSequence("Without a privacy contact"), omar, "omar@" + domain, null);
+        dispatcher.dispatchAt(monday);
+        assertThat(sentTo("omar@" + domain).getFirst().email().htmlBody()).contains("Stop emails from us");
+        assertThat(personColumn(omar, "privacy_notified_at")).isNull();
 
         savePrivacySettings();
         String priya = executive("Priya Raman", "priya@" + domain);
