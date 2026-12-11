@@ -3,7 +3,7 @@
 #
 # Why this exists: application.yml's only datasource is the Cloud SQL socket factory, so before this
 # script every casual `npm run dev` applied whatever migrations were in your tree to the *shared*
-# bright-gcc dev database the moment the API booted. Flyway at boot plus a shared database means a
+# Cloud SQL database the moment the API booted. Flyway at boot plus a shared database means a
 # half-finished migration on a side branch is everyone's problem. A container is yours alone.
 #
 # Deliberately NOT the e2e container:
@@ -34,8 +34,8 @@ APOLLO_TABLE="app_lm_apollo_companies"
 APOLLO_CACHE="${APOLLO_CACHE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.cache/apollo.dump}"
 
 # Cloud SQL, for `apollo-pull`. Same instance and defaults as ops/cloudsql/psql.sh.
-CLOUD_INSTANCE="${CLOUD_SQL_CONNECTION_NAME:-hak-talent-mapping:us-central1:bright-gcc}"
-CLOUD_DATABASE="${DB_NAME:-lightmove}"
+CLOUD_INSTANCE="${CLOUD_SQL_CONNECTION_NAME:-uncava-prod:europe-west4:uncava-prod-pg}"
+CLOUD_DATABASE="${DB_NAME:-uncava}"
 CLOUD_PROXY_PORT="${PROXY_PORT:-5433}"
 
 say() { printf '\033[36m[dev-db]\033[0m %s\n' "$*"; }
@@ -43,7 +43,6 @@ say() { printf '\033[36m[dev-db]\033[0m %s\n' "$*"; }
 require_docker() {
   if ! docker info >/dev/null 2>&1; then
     say "Docker is not running. Start Docker Desktop and try again."
-    say "(Or use \`npm run dev:cloud\` to run against the shared Cloud SQL dev database instead.)"
     exit 1
   fi
 }

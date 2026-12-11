@@ -58,7 +58,6 @@ npm run dev:db:reset         # drop the local database; next boot re-runs every 
 npm run dev:db:psql          # psql shell in the local container
 npm run dev:db:apollo        # copy the Apollo company universe down from Cloud SQL into it
 npm run dev:db:seed-report   # demo companies + executives for the Reports tab, local database only
-npm run dev:cloud            # api + web against the SHARED Cloud SQL dev database
 npm test                     # all three suites: api, web, extension
 cd apps/api && ./mvnw test   # backend — needs Docker (Testcontainers)
 cd apps/web && npx vitest    # frontend
@@ -75,11 +74,8 @@ green on the profile CI uses. Those failures are the profile, never the code.
 yours alone, so a migration in your tree applies only to you. The one thing it cannot conjure is the
 Apollo universe: `npm run dev:db:apollo` pulls the 100,631 rows down once (that step needs gcloud), and
 from there `dev:db:reset` snapshots them out and back in rather than wiping them with everything else.
-
-`npm run dev:cloud` hits the shared dev database and applies your migrations to everyone at boot. It
-needs `cp apps/api/src/main/resources/application-local.yml{.example,}` with the DB password filled in,
-and the Cloud SQL connector authenticates as you — `gcloud auth application-default login`. That file
-is also where the OAuth client credentials live, so OAuth sign-in needs it on either path.
+OAuth sign-in alone wants `cp apps/api/src/main/resources/application-local.yml{.example,}`: the client
+credentials live there. There is no shared dev database — uncava-prod's only one is production.
 
 ## Load the right skill before you start
 

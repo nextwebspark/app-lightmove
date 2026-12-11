@@ -14,8 +14,8 @@
 # application, where they are validated and audited.
 set -euo pipefail
 
-INSTANCE="${CLOUD_SQL_CONNECTION_NAME:-hak-talent-mapping:us-central1:bright-gcc}"
-DATABASE="${DB_NAME:-lightmove}"
+INSTANCE="${CLOUD_SQL_CONNECTION_NAME:-uncava-prod:europe-west4:uncava-prod-pg}"
+DATABASE="${DB_NAME:-uncava}"
 PORT="${PROXY_PORT:-5433}"
 
 # Homebrew keeps libpq keg-only, so psql is not on PATH by default.

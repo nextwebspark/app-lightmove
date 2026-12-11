@@ -26,8 +26,6 @@
     "dev:db:seed-firm": "./ops/dev/db.sh seed-firm",
     "dev:db:seed-approach": "./ops/dev/seed-approach.sh",
     "dev:db:seed-confidential-report": "./ops/dev/seed-confidential-report.sh",
-    "dev:cloud": "concurrently -n api,web -c yellow,cyan \"npm:dev:api:cloud\" \"npm:dev:web\"",
-    "dev:api:cloud": "cd apps/api && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local",
     "build": "npm run build:api && npm run build:web && npm run build:extension",
     "build:api": "cd apps/api && ./mvnw -q clean package",
     "build:web": "npm run build --workspace=apps/web",

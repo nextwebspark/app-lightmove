@@ -173,7 +173,7 @@ PY
 say "accounts"
 account "Yara Haddad" "$ADMIN"
 [ "$(sql -c "select count(*) from app_lm_user where email = '$ADMIN'")" = "1" ] \
-  || { say "the API on $API is not using $PG_CONTAINER (is \`npm run dev:cloud\` running?) — stopped"; exit 1; }
+  || { say "the API on $API is not using $PG_CONTAINER — stopped"; exit 1; }
 account "Rex Researcher" "$RESEARCHER"
 AT=$(login "$ADMIN")
 call PATCH /auth/me "$AT" '{"fullName":"Yara Haddad","title":"Managing Partner","locale":"en","phone":"+971 4 555 0100"}' >/dev/null
