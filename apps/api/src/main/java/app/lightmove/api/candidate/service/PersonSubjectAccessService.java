@@ -62,12 +62,13 @@ public class PersonSubjectAccessService {
     private final List<SubjectAccessContributor> contributors;
     private final SubjectAccessArchiveWriter writer;
     private final PersonDataRequests dataRequests;
+    private final PrivacyRequestService privacyRequests;
     private final DataRequestNames names;
     private final AuditService audit;
     private final Clock clock;
     private final LightMoveProperties properties;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public SubjectAccessArchive archiveOf(UUID userId, UUID workspaceId, UUID personId,
                                           @Nullable String requestReference, @Nullable LocalDate requestReceivedOn,
                                           HttpServletRequest httpRequest) {
@@ -115,6 +116,7 @@ public class PersonSubjectAccessService {
                 .detail("tasks", rowsIn(sections, "tasks"));
         dataRequests.describe(event, request);
         event.record();
+        privacyRequests.answeredByExport(workspaceId, userId, personId);
         return archive;
     }
 

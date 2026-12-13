@@ -715,9 +715,12 @@ export interface PersonPrivacy {
   basisSetAt: string | null;
   notifiedAt: string | null;
   noticeChannel: PrivacyNoticeChannel | null;
-  /** The firm's notice version they were last told under (#1474); null where none was published then. */
+  /**
+   * The firm's notice version they were last told under (#1474), or Uncava's standard notice edition; null where the
+   * firm had its own link and no published version then.
+   */
   noticeVersion: string | null;
-  /** The firm's notice version in force now; null before the first is published. */
+  /** The version in force now, the standard notice's edition included; null on an own link with no version. */
   currentNoticeVersion: string | null;
   /** When their own stop link set the do not contact that stands now; null otherwise. */
   optedOutAt: string | null;

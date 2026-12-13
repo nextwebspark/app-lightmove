@@ -22,13 +22,13 @@ class OutreachPrivacyServiceTest {
     @DisplayName("with data protection off an email goes as it did before #924: no footer, no link minted")
     void switchedOffAddsNothing() {
         LightMoveProperties properties = mock(LightMoveProperties.class);
-        when(properties.dataProtection()).thenReturn(new DataProtectionSettings(false, 500, List.of(), List.of()));
+        when(properties.dataProtection()).thenReturn(new DataProtectionSettings(false, 500, false));
         CandidateStopLinks stopLinks = mock(CandidateStopLinks.class);
         PersonRepository people = mock(PersonRepository.class);
         OutreachPrivacyService privacy = new OutreachPrivacyService(properties, stopLinks,
                 mock(EmailTemplates.class), people,
                 mock(CandidatePrivacySettingsService.class), mock(PersonActivityRecorder.class),
-                mock(AuditService.class), mock(UncavaNoticeRecords.class));
+                mock(AuditService.class), mock(UncavaNoticeRecords.class), mock(DataRequestNames.class));
 
         assertThat(privacy.footerFor(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), Instant.now()))
                 .isNull();

@@ -18,7 +18,8 @@ workspace deletion certificate, the DPA (nextwebspark/uncava-website#29) and the
 | `diskEncryptionConfiguration` | none | Google-managed encryption keys. |
 | Tier / edition / availability | `db-g1-small`, Enterprise, zonal, `us-central1` | One zone: a zone outage is an outage. |
 
-**Two consequences, both to fix before the people controls go live:**
+**Two consequences.** They were to be fixed before the people controls went live; the controls are live now
+(`DATA_PROTECTION_ENABLED`, confirmed 2026-12-11), so unless #255 has changed the settings above, both are open:
 
 1. A lost or corrupted database cannot be restored to anything newer than 1 October.
 2. "Copies in Uncava's backups are not restored and age out" (`ErasePersonDialog`) and "Uncava's backups age out within

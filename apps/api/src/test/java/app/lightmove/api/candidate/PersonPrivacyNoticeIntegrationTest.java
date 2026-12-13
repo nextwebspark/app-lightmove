@@ -59,6 +59,8 @@ class PersonPrivacyNoticeIntegrationTest extends FlowTestSupport {
     @Test
     @DisplayName("the firm's details are an admin's, audited by field name, and a notice waits until they are set")
     void settingsGateTheNotice() throws Exception {
+        db.update("update app_lm_workspace_candidate_privacy set privacy_contact_email = null where workspace_id = ?::uuid",
+                workspace);
         assertThat(codeOf(send(person).andExpect(status().isConflict()).andReturn()))
                 .isEqualTo("CANDIDATE_PRIVACY_NOT_SET_UP");
         assertThat(body(call(put("/api/v1/workspace/candidate-privacy"), """

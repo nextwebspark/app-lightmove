@@ -105,6 +105,9 @@ public enum ProjectEventType implements AuditEventType {
     /** From the person's own privacy page, with no signed-in actor: an objection, or a copy or deletion asked for. */
     PERSON_OBJECTED,
     PERSON_PRIVACY_REQUESTED,
+    /** An admin logged a privacy request that came by email, phone or letter, or marked one answered. By id. */
+    PERSON_PRIVACY_REQUEST_LOGGED,
+    PERSON_PRIVACY_REQUEST_ANSWERED,
     PERSON_OPTED_OUT,
     /** A colleague recorded the person's objection (B16): do not contact and the suppression list, as the page does. */
     PERSON_OBJECTION_RECORDED,

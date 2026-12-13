@@ -117,7 +117,6 @@ public class PersonConsentService {
     private final AuditService audit;
     private final Clock clock;
     private final ClientViewRefresh clientView;
-    private final PrivacyEmailTemplateService emailTemplates;
     private final PrivacyLinkUrls linkUrls;
 
     public PersonConsentService(PersonRepository people, PersonRecordService records, PersonActivityRecorder activity,
@@ -126,8 +125,7 @@ public class PersonConsentService {
                                 CandidateStopLinks stopLinks, PersonConsentStore consents,
                                 ShareTargets shareTargets, CandidateRepository candidates, ProjectAccess projectAccess,
                                 EmailTemplates templates, ApplicationEventPublisher events, AuditService audit,
-                                Clock clock, ClientViewRefresh clientView, PrivacyEmailTemplateService emailTemplates,
-                                LightMoveProperties properties) {
+                                Clock clock, ClientViewRefresh clientView, LightMoveProperties properties) {
         this.people = people;
         this.records = records;
         this.activity = activity;
@@ -145,7 +143,6 @@ public class PersonConsentService {
         this.audit = audit;
         this.clock = clock;
         this.clientView = clientView;
-        this.emailTemplates = emailTemplates;
         this.linkUrls = new PrivacyLinkUrls(properties.web().baseUrl());
     }
 
@@ -577,8 +574,8 @@ public class PersonConsentService {
         Map<UUID, MintedStopLink> stops = stopLinks.mintEach(workspaceId, askingIds, senderId, now);
         Instant expiresAt = now.plus(REQUEST_LIFETIME);
         int months = firm.keepOnFileMonths();
-        PrivacyEmailWords renewalWords = renewals.isEmpty() ? null
-                : emailTemplates.wordsOf(workspaceId, PrivacyEmailKind.CONSENT_RENEWAL);
+        PrivacyEmailWords renewalWords = new PrivacyEmailWords(PrivacyEmailKind.CONSENT_RENEWAL.defaultSubject(),
+                PrivacyEmailKind.CONSENT_RENEWAL.defaultBody(), false);
         List<QueuedConsentRequest> queued = new ArrayList<>(asking.size());
         asking.forEach((person, purposes) -> {
             MintedPrivacyLink link = links.get(person.getId());
@@ -645,7 +642,7 @@ public class PersonConsentService {
         events.publishEvent(new ConsentRequestsQueued(workspaceId, senderId, List.copyOf(queued)));
     }
 
-    /** A renewal in the firm's own words where it wrote some (#1477), else Uncava's. */
+    /** A renewal in Uncava's words (#1477); a firm's own were retired in V286. */
     private EmailMessage renewalEmailOf(PrivacyEmailWords renewalWords, String recipient, Person person,
                                         CandidatePrivacySettings firm, PersonConsent renewing, int months,
                                         String pageLink, Instant expiresAt, UnsubscribeLink stop) {

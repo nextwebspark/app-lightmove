@@ -42,6 +42,7 @@ public class OutreachPrivacyService {
     private final PersonActivityRecorder activity;
     private final AuditService audit;
     private final UncavaNoticeRecords uncavaNotice;
+    private final DataRequestNames names;
 
     public boolean isOffered() {
         DataProtectionSettings dataProtection = properties.dataProtection();
@@ -59,7 +60,7 @@ public class OutreachPrivacyService {
         MintedStopLink minted = stopLinks.mint(workspaceId, personId, senderUserId, now);
         String notice = firm.noticeUrl() == null ? minted.privacyPageUrl() : firm.noticeUrl();
         String candidateNoticeUrl = properties.legal().candidateNoticeUrl();
-        String html = templates.buildOutreachPrivacyFooterHtml(statementOf(person, firm), notice,
+        String html = templates.buildOutreachPrivacyFooterHtml(statementOf(person, firmNameOf(workspaceId, firm)), notice,
                 minted.stop().pageUrl(), candidateNoticeUrl);
         return new OutreachPrivacyFooter(html, minted.stop().oneClickUrl(), firm.isReadyForNotices(),
                 properties.legal().linksCandidateNotice());
@@ -74,9 +75,9 @@ public class OutreachPrivacyService {
         if (!isOffered() || personIds.isEmpty()) {
             return Map.of();
         }
-        CandidatePrivacySettings firm = settings.settingsOf(workspaceId);
+        String firmName = firmNameOf(workspaceId, settings.settingsOf(workspaceId));
         return people.findByWorkspaceIdAndIdIn(workspaceId, personIds).stream()
-                .collect(Collectors.toMap(Person::getId, person -> statementOf(person, firm)));
+                .collect(Collectors.toMap(Person::getId, person -> statementOf(person, firmName)));
     }
 
     /**
@@ -113,9 +114,13 @@ public class OutreachPrivacyService {
                 .record();
     }
 
-    private static String statementOf(Person person, CandidatePrivacySettings firm) {
-        String holder = firm.controllerName() == null ? "We hold" : firm.controllerName() + " holds";
-        return holder + " your professional details, which came from "
+    /** An admin may clear the legal name; the email still names the firm, by its workspace. */
+    private String firmNameOf(UUID workspaceId, CandidatePrivacySettings firm) {
+        return firm.controllerName() == null ? names.workspaceNameOf(workspaceId) : firm.controllerName();
+    }
+
+    private static String statementOf(Person person, String firmName) {
+        return firmName + " holds your professional details, which came from "
                 + PrivacyNoticeWording.sourceOf(person.getSource()) + ".";
     }
 }

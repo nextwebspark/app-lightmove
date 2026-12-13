@@ -112,6 +112,7 @@ its logic text, or listed as leaving nothing on a person.
 | `app_lm_meeting_live_line` | Excluded | the lines streamed during a call, deleted when it ends; the transcript is in `recordings` |
 | `app_lm_meeting_copilot_viewer` | Excluded | which colleagues watched the live copilot: staff ids only |
 | `app_lm_note_mention` | Excluded | which colleagues a note mentioned: staff ids only; the note itself is in `notes` |
+| `app_lm_privacy_request` | Excluded | the firm's list of requests to answer: what they asked and when is already in `timeline` (a page request) or the audit log (one logged by hand); the row adds only due dates and staff ids |
 | `app_lm_migration_record` | Excluded | which source system ids a migration loaded: ids and dates only; the records themselves are exported from their own tables |
 | `app_lm_notification` | Excluded | colleagues' bell: it repeats the person's name and points at rows already exported |
 | `app_lm_credit_hold` | Excluded | the billing ledger's hold for a contact lookup: the person's id and a price, no data about them |

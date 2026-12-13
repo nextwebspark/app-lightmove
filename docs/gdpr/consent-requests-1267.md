@@ -164,32 +164,14 @@ _Superseded by the 2026-12 simplification: a yes for this role covers its client
   position's Advanced menu (that position's shares).
 - **The drawer** lists a share row per position the person was asked about, or is on while share is offered.
 
-## Phase 4 (epic #1467): jurisdiction (#1479)
+## Phase 4 (epic #1467): jurisdiction (#1479), removed in V286
 
-_Superseded by the 2026-12 simplification for screens: the jurisdiction locks Track consent on; the rule below still holds._
-
-- **Where the firm is regulated.** `jurisdiction` on the workspace's privacy row (V267): `uae`, `uae_difc`, `uae_adgm`,
-  `eu`, `uk`, `ksa`, `qatar`, `other`, or null until chosen; `PUT /api/v1/workspace/candidate-privacy` takes it, audited
-  by name like every other field.
-- **Consent mode by jurisdiction (B13).** `JurisdictionPolicy` reads `lightmove.data-protection.consent-mode-jurisdictions`
-  (`DATA_PROTECTION_CONSENT_MODE_JURISDICTIONS`, default the UAE's three) and fails the boot on an unknown token. The
-  list is the rule when the settings are **read**: such a jurisdiction is in consent mode whatever its row says, so a
-  change to the list moves every workspace at once. A save asking for notices there is `CONSENT_MODE_REQUIRED` (409),
-  and consent mode needs no firm details there, since nothing is asked of anyone until `readyForConsent`. Settings reads
-  `consentRequired` and `consentRequiredJurisdictions`, so choosing one locks the Mode before the save, and on load.
-- **The basis is never forced.** Consent mode asks people for consent; it never tells them their details already rest
-  on one. The default lawful basis stays the firm's (`PrivacyNoticeWording.basisOf(CONSENT)` would otherwise say "your
-  consent" in a notice to people never asked). Should counsel decide otherwise under B13, that is its own change.
-- **Where it starts.** V267 sets `UAE` on every workspace whose company country is the United Arab Emirates, and
-  `JurisdictionSeeding` does the same for a workspace founded since (`WorkspaceFounded`, published in the founding
-  transaction under the new workspace's scope, after the flush). Only the jurisdiction is written. A firm typed in by
-  hand, or elsewhere, starts unchosen.
-- **Self-declared.** The jurisdiction is the firm's own: an admin who picks another leaves consent mode, audited.
-  Enforcing one rule on every firm in the UAE would need a jurisdiction an admin cannot change, which item 4 has not
-  asked for.
-- What reads it: the warnings (#1476), the contact lookup switch (#1480: a jurisdiction on
-  `contact-lookup-blocked-jurisdictions`, empty by default since 2026-12-07, holds Find email and Find phone off whatever the
-  admin's switch says; `features.md`), and a block-on-grey rule should counsel answer B14 that way.
+The firm's jurisdiction (V267) held UAE firms in consent mode, locked Track consent on there and held contact lookup off
+per `contact-lookup-blocked-jurisdictions`. The 2026-12 simplification (V286) removed it: no competitor asks for one,
+and the choice it made is the firm's own anyway. V286 turned Track consent on for every firm that had a UAE
+jurisdiction, so none of them lost the consent controls; from there Track consent is one switch every firm sets
+itself, and contact lookup answers to the admin's switch alone. The column is unread from V286 and dropped in a
+later release, once no running revision reads it. Should counsel answer B13 or B14 so that some firms must track consent, that is its own change.
 
 ## Phase 4: the consent record (#1474)
 
@@ -211,16 +193,17 @@ Every answer now says who, how, when, for which position and under which notice 
   while the consent stands (`CONSENT_EVIDENCE_IN_USE`); erasing the person still takes both. The dialog files the
   evidence once, and a retry after a refused record reuses it. The row keeps the last answer's channel, evidence and notice version;
   the event keeps the same as the proof. An answer on the privacy page records `privacy_page` and the version in force.
-- **Notice versions.** `GET` and `POST /api/v1/workspace/candidate-privacy/notice-versions` (`CANDIDATE_POOL_MANAGE`,
-  `WORKSPACE_MANAGE`): a version name is used once (`PRIVACY_NOTICE_VERSION_TAKEN`), its link becomes the firm's notice
-  link, and the publish is audited `WORKSPACE_UPDATED` with `changed=noticeVersion`. From the first version on, the
-  version owns the link: the settings read takes it from the latest version, a `PUT` naming another link is refused
-  (`PRIVACY_NOTICE_LINK_VERSIONED`), and the card shows it read-only, so a version always means one text.
+- **Notice versions, automatic since V286.** Saving a changed link of the firm's own through
+  `PUT /api/v1/workspace/candidate-privacy` records a version itself, named for the day (UTC) it was saved, `-2`, `-3`
+  on a second save the same day, and the save's audit line carries it as `noticeVersion`. A link saved before then that
+  no version names gets one from V286, or from its next save. The version applies while
+  the firm's link is still that link: going back to the standard notice records its edition instead, and the link is
+  always editable. There is no version screen and no publish endpoint (removed in V286, with
+  `PRIVACY_NOTICE_VERSION_TAKEN` and `PRIVACY_NOTICE_LINK_VERSIONED`).
   *Who is on an older one*: Candidates → Show → On an older notice (`view=notice_outdated`) lists everyone told under
   a version that is not current, or before the first was published; Settings counts them the same way. Every telling — privacy email,
   first outreach email, marked by hand, consent request — records the version in force on the person
-  (`app_lm_person.privacy_notice_version`), and a refused email puts the previous one back. Settings lists the
-  versions and how many people were last told under an older one.
+  (`app_lm_person.privacy_notice_version`), and a refused email puts the previous one back.
 - **The register** gains How, Evidence (which kind, never the file's name or their words) and Notice version.
 - **Drawer.** A Considered for: {position} row per position answered for, and under each answered row its proof: the
   hour for one recorded by hand, how, the evidence, and the notice version, marked older when replaced.

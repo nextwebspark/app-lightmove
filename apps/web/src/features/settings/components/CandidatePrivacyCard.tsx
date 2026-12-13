@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, Field, Input, Select, Toggle, useToast } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
@@ -12,65 +12,33 @@ import type {
   CandidatePrivacySettings,
   CandidatePrivacySettingsChange,
   KeepOnFileMonths,
-  PrivacyJurisdiction,
 } from "../../candidates/api/candidatePrivacyApi";
-import type { LawfulBasis } from "../../candidates/api/types";
-import { LAWFUL_BASES } from "../../candidates/lib/candidatePrivacy";
-import { NoticeVersionsBlock } from "./NoticeVersionsBlock";
-import { RenewalEmailBlock } from "./RenewalEmailBlock";
-import { CONTACT_LOOKUP_CONFIG_KEY } from "../../contactlookup/api/contactLookupApi";
 import { SettingsCard } from "./SettingsCard";
 
 type Errors = Partial<Record<"privacyContactEmail" | "noticeUrl", string>>;
 
 const KEEP_MONTHS: readonly KeepOnFileMonths[] = [12, 24, 36];
 
-const JURISDICTIONS: readonly { value: PrivacyJurisdiction; label: string }[] = [
-  { value: "uae", label: "United Arab Emirates (onshore)" },
-  { value: "uae_difc", label: "UAE: Dubai International Financial Centre" },
-  { value: "uae_adgm", label: "UAE: Abu Dhabi Global Market" },
-  { value: "eu", label: "European Union" },
-  { value: "uk", label: "United Kingdom" },
-  { value: "ksa", label: "Saudi Arabia" },
-  { value: "qatar", label: "Qatar" },
-  { value: "other", label: "Somewhere else" },
-];
-
-const UAE_JURISDICTIONS: readonly PrivacyJurisdiction[] = ["uae", "uae_difc", "uae_adgm"];
-
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const HTTPS_LINK = /^https:\/\/\S+\.\S+/i;
 
-/** What the card holds; a jurisdiction that requires consent is drawn tracking it even should the row say otherwise. */
+/** What the card holds. */
 function draftOf(saved: CandidatePrivacySettings): CandidatePrivacySettingsChange {
   return {
     controllerName: saved.controllerName ?? "",
     privacyContactEmail: saved.privacyContactEmail ?? "",
     noticeUrl: saved.noticeUrl ?? "",
-    defaultLawfulBasis: saved.defaultLawfulBasis,
     privacyMode: saved.privacyMode,
-    trackConsent: saved.trackConsent || saved.consentRequired,
+    trackConsent: saved.trackConsent,
     keepOnFile: saved.keepOnFile,
     keepOnFileMonths: saved.keepOnFileMonths,
     shareWithClient: saved.shareWithClient,
     marketing: saved.marketing,
     renewalDaysBefore: saved.renewalDaysBefore,
-    jurisdiction: saved.jurisdiction,
   };
 }
 
-/** Which jurisdictions require consent is the deployment's list, so only a UAE one is named. */
-function trackHintOf(
-  jurisdiction: PrivacyJurisdiction | null,
-  required: boolean,
-  ready: boolean,
-  tracking: boolean,
-): string {
-  if (required) {
-    return jurisdiction !== null && UAE_JURISDICTIONS.includes(jurisdiction)
-      ? "Required in the UAE, so it stays on."
-      : "Required in your jurisdiction, so it stays on.";
-  }
+function trackHintOf(ready: boolean, tracking: boolean): string {
   if (!ready) return "Save your firm's details first.";
   return tracking
     ? "Turning it off hides every consent chip, mark and filter. Answers already recorded are kept."
@@ -84,12 +52,12 @@ function timingLineOf(months: KeepOnFileMonths): string {
   );
 }
 
-function errorsOf(draft: CandidatePrivacySettingsChange): Errors {
+function errorsOf(draft: CandidatePrivacySettingsChange, linkRequired: boolean): Errors {
   const errors: Errors = {};
   if (draft.privacyContactEmail.trim() && !EMAIL.test(draft.privacyContactEmail.trim())) {
     errors.privacyContactEmail = "Enter an email address";
   }
-  if (draft.noticeUrl.trim() && !HTTPS_LINK.test(draft.noticeUrl.trim())) {
+  if ((linkRequired || draft.noticeUrl.trim()) && !HTTPS_LINK.test(draft.noticeUrl.trim())) {
     errors.noticeUrl = "Enter a link starting with https://";
   }
   return errors;
@@ -97,20 +65,21 @@ function errorsOf(draft: CandidatePrivacySettingsChange): Errors {
 
 /**
  * Settings → Data & retention → Candidate privacy (#923, `SettingsDataRetention.dc.html`): the firm as controller of the
- * people it holds. Every privacy notice and outreach email names it; no notice can go until the legal name, privacy
- * contact and notice link are saved. Track consent (V280) records each person's answer; all roles lasts the months chosen.
+ * people it holds. Every privacy notice and outreach email names it and links its notice: Uncava's standard one in its
+ * name (V285) until it links its own, where the deployment offers it, so only the legal name and privacy contact hold
+ * notices back; without it the firm's own link is needed too. Track consent (V280) records each person's answer; all
+ * roles lasts the months chosen. The basis is always legitimate interests and a new own link records its version itself
+ * (V286), so neither is asked here.
  */
 export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySettings }) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [draft, setDraft] = useState(() => draftOf(saved));
+  const [usesOwnNotice, setUsesOwnNotice] = useState(!saved.usesStandardNotice);
   const [errors, setErrors] = useState<Errors>({});
-
-  // B13: a jurisdiction that requires consent holds the switch on, whether or not the details are saved yet. The
-  // default basis stays the firm's own: tracking consent asks people, it never tells them their details rest on one.
-  const consentRequired = draft.jurisdiction !== null && saved.consentRequiredJurisdictions.includes(draft.jurisdiction);
-  const trackLocked = consentRequired || !saved.readyForNotices;
-  const tracking = consentRequired || (saved.readyForNotices && !!draft.trackConsent);
+  const offersStandardNotice = !!saved.standardNoticeUrl;
+  const trackLocked = !saved.readyForNotices;
+  const tracking = trackLocked ? saved.trackConsent : !!draft.trackConsent;
 
   const register = useMutation({
     mutationFn: () => shareConsentApi.saveConsentRegister(),
@@ -122,14 +91,14 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     mutationFn: () =>
       candidatePrivacyApi.putCandidatePrivacy({
         ...draft,
+        noticeUrl: usesOwnNotice ? draft.noticeUrl : "",
         trackConsent: tracking,
         privacyMode: tracking ? "consent" : "notices",
       }),
     onSuccess: (next) => {
       queryClient.setQueryData(candidatePrivacyApi.CANDIDATE_PRIVACY_KEY, next);
-      // The jurisdiction also decides whether contact lookup is held off (#1480).
-      void queryClient.invalidateQueries({ queryKey: CONTACT_LOOKUP_CONFIG_KEY });
       setDraft(draftOf(next));
+      setUsesOwnNotice(!next.usesStandardNotice);
       toast("Candidate privacy saved");
     },
     onError: (error) => {
@@ -142,22 +111,19 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
     },
   });
 
-  const unchanged = JSON.stringify(draft) === JSON.stringify(draftOf(saved));
+  const unchanged =
+    JSON.stringify(draft) === JSON.stringify(draftOf(saved)) && usesOwnNotice === !saved.usesStandardNotice;
   const set = <K extends keyof CandidatePrivacySettingsChange>(key: K, value: CandidatePrivacySettingsChange[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
-  const handleJurisdiction = (next: PrivacyJurisdiction) => {
-    const requires = saved.consentRequiredJurisdictions.includes(next);
-    setDraft((current) => ({
-      ...current,
-      jurisdiction: next,
-      trackConsent: requires || (saved.readyForNotices && !!current.trackConsent),
-    }));
+  const handleNoticeChoice = (own: boolean) => {
+    setUsesOwnNotice(own);
+    setErrors((current) => ({ ...current, noticeUrl: undefined }));
   };
 
   const handleSave = () => {
-    const found = errorsOf(draft);
+    const found = errorsOf(draft, offersStandardNotice && usesOwnNotice);
     if (Object.keys(found).length > 0) {
       setErrors(found);
       return;
@@ -179,41 +145,12 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
       {!saved.readyForNotices && (
         <p className="mt-3.5 flex max-w-[680px] items-center gap-2 rounded-u-chip bg-u-signal-tint px-3 py-2 text-note font-medium text-u-signal">
           <Icon d={ICONS.info} size={15} className="flex-none" />
-          Add your firm's legal name, privacy contact and notice link to send privacy notices.
+          {offersStandardNotice
+            ? "Add your firm's legal name and privacy contact to send privacy notices."
+            : "Add your firm's legal name, privacy contact and notice link to send privacy notices."}
         </p>
       )}
       <div className="mt-3.5 grid max-w-[680px] gap-x-4 md:grid-cols-2">
-        <Field label="Jurisdiction">
-          <Select
-            density="compact"
-            value={draft.jurisdiction ?? ""}
-            onChange={(event) => handleJurisdiction(event.target.value as PrivacyJurisdiction)}
-          >
-            {draft.jurisdiction === null && (
-              <option value="" disabled>
-                Choose where you're regulated
-              </option>
-            )}
-            {JURISDICTIONS.map((jurisdiction) => (
-              <option key={jurisdiction.value} value={jurisdiction.value}>
-                {jurisdiction.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Default lawful basis">
-          <Select
-            density="compact"
-            value={draft.defaultLawfulBasis}
-            onChange={(event) => set("defaultLawfulBasis", event.target.value as LawfulBasis)}
-          >
-            {LAWFUL_BASES.map((basis) => (
-              <option key={basis.value} value={basis.value}>
-                {basis.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
         <Field label="Firm's legal name">
           <Input
             value={draft.controllerName}
@@ -232,26 +169,70 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             onChange={(event) => set("privacyContactEmail", event.target.value)}
           />
         </Field>
-        <div className="md:col-span-2">
-          <Field
-            label="Privacy notice link"
-            error={errors.noticeUrl}
-            hint={saved.noticeVersion ? "To change it, publish a new version." : undefined}
-          >
-            <Input
-              type="url"
-              value={draft.noticeUrl}
-              maxLength={2048}
-              readOnly={!!saved.noticeVersion}
-              placeholder="https://yourfirm.com/privacy"
-              invalid={!!errors.noticeUrl}
-              onChange={(event) => set("noticeUrl", event.target.value)}
-            />
-          </Field>
-        </div>
-      </div>
-      <div className="max-w-[680px]">
-        <NoticeVersionsBlock defaultUrl={saved.noticeUrl ?? ""} />
+        {offersStandardNotice ? (
+          <fieldset className="mb-3.5 min-w-0 md:col-span-2">
+            <legend className="mb-1.5 block type-micro-label font-mono text-u-text3">Privacy notice</legend>
+            <div className="grid gap-2">
+              <NoticeOption
+                label="Uncava's standard notice"
+                description="Written for executive search, in your firm's name, from the details on this card."
+                checked={!usesOwnNotice}
+                onSelect={() => handleNoticeChoice(false)}
+                aside={
+                  saved.standardNoticeUrl && (
+                    <a
+                      href={saved.standardNoticeUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex flex-none items-center gap-1 text-note font-medium text-u-accent hover:underline"
+                    >
+                      Preview
+                      <Icon d={ICONS.externalLink} size={12} />
+                    </a>
+                  )
+                }
+              />
+              <NoticeOption
+                label="Your own notice"
+                description="A link to the notice on your website."
+                checked={usesOwnNotice}
+                onSelect={() => handleNoticeChoice(true)}
+              >
+                {usesOwnNotice && (
+                  <div className="mt-2">
+                    <Input
+                      type="url"
+                      aria-label="Privacy notice link"
+                      value={draft.noticeUrl}
+                      maxLength={2048}
+                      placeholder="https://yourfirm.com/privacy"
+                      invalid={!!errors.noticeUrl}
+                      onChange={(event) => set("noticeUrl", event.target.value)}
+                    />
+                    <span aria-live="polite">
+                      {errors.noticeUrl && (
+                        <span className="mt-1.5 block font-mono text-meta text-u-offlimits">{errors.noticeUrl}</span>
+                      )}
+                    </span>
+                  </div>
+                )}
+              </NoticeOption>
+            </div>
+          </fieldset>
+        ) : (
+          <div className="md:col-span-2">
+            <Field label="Privacy notice link" error={errors.noticeUrl}>
+              <Input
+                type="url"
+                value={draft.noticeUrl}
+                maxLength={2048}
+                placeholder="https://yourfirm.com/privacy"
+                invalid={!!errors.noticeUrl}
+                onChange={(event) => set("noticeUrl", event.target.value)}
+              />
+            </Field>
+          </div>
+        )}
       </div>
       <div className="mt-4 max-w-[680px] border-t border-u-border pt-4">
         <div className="flex items-start justify-between gap-4">
@@ -271,10 +252,10 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         <p
           className={cn(
             "mt-1.5 font-mono text-meta",
-            !consentRequired && !saved.readyForNotices ? "text-u-signal" : "text-u-text3",
+            !saved.readyForNotices ? "text-u-signal" : "text-u-text3",
           )}
         >
-          {trackHintOf(draft.jurisdiction, consentRequired, saved.readyForNotices, tracking)}
+          {trackHintOf(saved.readyForNotices, tracking)}
         </p>
       </div>
       {tracking && (
@@ -299,9 +280,6 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             <Icon d={ICONS.info} size={15} className="mt-0.5 flex-none text-u-text3" />
             <span>{timingLineOf(draft.keepOnFileMonths)}</span>
           </p>
-          {saved.readyForNotices && (
-            <RenewalEmailBlock firmName={saved.controllerName ?? ""} keepOnFileMonths={draft.keepOnFileMonths} />
-          )}
           {saved.trackConsent && (
             <div className="mt-3 flex flex-wrap items-center gap-2.5 border-t border-u-border pt-3">
               <span className="min-w-0 flex-1">
@@ -326,5 +304,51 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         </div>
       )}
     </SettingsCard>
+  );
+}
+
+function NoticeOption({
+  label,
+  description,
+  checked,
+  onSelect,
+  aside,
+  children,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onSelect: () => void;
+  aside?: ReactNode;
+  children?: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-2.5 rounded-u-chip border px-3 py-2.5",
+        checked ? "border-u-accent bg-u-accent-tint" : "border-u-border bg-u-surface",
+      )}
+    >
+      <input
+        id={id}
+        type="radio"
+        name="candidate-privacy-notice"
+        aria-describedby={`${id}-description`}
+        checked={checked}
+        onChange={onSelect}
+        className="mt-1 accent-u-accent"
+      />
+      <div className="min-w-0 flex-1">
+        <label htmlFor={id} className="block cursor-pointer text-note font-medium text-u-text">
+          {label}
+        </label>
+        <span id={`${id}-description`} className="mt-0.5 block font-mono text-meta text-u-text3">
+          {description}
+        </span>
+        {children}
+      </div>
+      {aside}
+    </div>
   );
 }

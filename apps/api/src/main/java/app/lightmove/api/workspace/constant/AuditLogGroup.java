@@ -43,7 +43,8 @@ public enum AuditLogGroup implements ApiValueEnum {
             WorkspaceEventType.WORKSPACE_EXPORT_STARTED, WorkspaceEventType.WORKSPACE_EXPORT_DOWNLOADED),
     /** A person's requests about their data and the firm's answers, side by side: the firm's record of requests. */
     DATA_REQUESTS("dataRequests", "Data requests",
-            ProjectEventType.PERSON_PRIVACY_REQUESTED, ProjectEventType.PERSON_OBJECTED,
+            ProjectEventType.PERSON_PRIVACY_REQUESTED, ProjectEventType.PERSON_PRIVACY_REQUEST_LOGGED,
+            ProjectEventType.PERSON_PRIVACY_REQUEST_ANSWERED, ProjectEventType.PERSON_OBJECTED,
             ProjectEventType.PERSON_OPTED_OUT, ProjectEventType.PERSON_OBJECTION_RECORDED,
             ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED, ProjectEventType.PERSON_ERASED,
             ProjectEventType.PERSON_PROCESSING_RESTRICTED, ProjectEventType.PERSON_PROCESSING_RESTRICTION_LIFTED),

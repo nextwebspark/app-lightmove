@@ -62,6 +62,12 @@ describe("timeLabelOf", () => {
 });
 
 describe("notificationHref", () => {
+  it("opens the open privacy requests for a reminder that one is due", () => {
+    expect(notificationHref(aNotification("a", at(14, 9), { kind: "privacy_request_due", personId: "p9" }))).toBe(
+      "/settings/data?list=requests",
+    );
+  });
+
   it("opens the executive's drawer on the position's pipeline when the row is about one", () => {
     expect(notificationHref(aNotification("a", at(14, 9), { candidateId: "c1", note: null }))).toBe(
       "/projects/p1/companies/universe?view=pipeline&candidate=c1",

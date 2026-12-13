@@ -26,9 +26,11 @@ and wait on the decisions in [governance-decisions.md](governance-decisions.md).
 | [retention-schedule.md](retention-schedule.md) | Every personal-data table's period and job. **Read by `RetentionScheduleCoverageTest`** |
 | [subject-access-export.md](subject-access-export.md) | What a person's export contains. **Read by `SubjectAccessCoverageTest`** |
 | [security-of-processing.md](security-of-processing.md) | Backups, recovery, encryption and logs (Art. 32) |
+| [privacy-requests.md](privacy-requests.md) | The open requests list, its due dates and the week-ahead reminder |
 | [people-controls-918-920.md](people-controls-918-920.md) | How suppression, erasure and restriction are built |
 | [ai-controls-922.md](ai-controls-922.md) | The AI switches and the demographics API scope |
 | [privacy-notices-923.md](privacy-notices-923.md) | Candidate privacy notices, the lawful basis per person, and the public privacy page |
+| [hosted-privacy-notice.md](hosted-privacy-notice.md) | Uncava's standard privacy notice in the firm's name, its text for counsel, and the checkpoints |
 | [consent-requests-1267.md](consent-requests-1267.md) | Consent: four answers per person and position, the popup and its proof note, requests, answers on the privacy page, the reminder and expiry |
 | [terms-acceptance-928.md](terms-acceptance-928.md) | The terms tick on every signup door, re-acceptance, and the DPA record |
 | [logs-and-audit-927.md](logs-and-audit-927.md) | Personal data out of logs and audit details |

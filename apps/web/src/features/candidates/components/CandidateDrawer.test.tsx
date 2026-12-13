@@ -2030,11 +2030,11 @@ describe("CandidateDrawer", () => {
     });
 
     beforeEach(() => {
-      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true, locked: false });
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true });
     });
 
     it("offers no buttons where the deployment has no contact provider", async () => {
-      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: false, enabled: false, locked: false });
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: false, enabled: false });
       renderDrawer({ candidate: yasmin, company: null });
 
       expect(await screen.findByRole("heading", { name: "Yasmin El-Sayed" })).toBeInTheDocument();
@@ -2044,7 +2044,7 @@ describe("CandidateDrawer", () => {
     });
 
     it("keeps the buttons, disabled with the reason, while the workspace's lookup is off", async () => {
-      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: false, locked: true });
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: false });
       renderDrawer({
         candidate: { ...yasmin, contacts: { ...yasmin.contacts, emails: [] },
           linkedinUrl: "https://linkedin.com/in/yasmin" },
@@ -2055,7 +2055,10 @@ describe("CandidateDrawer", () => {
       await openContactDetails();
       const find = await screen.findByRole("button", { name: /Find email/i });
       expect(find).toBeDisabled();
-      expect(find.closest("[title]")).toHaveAttribute("title", "Contact lookup is off for workspaces in your firm's jurisdiction for now");
+      expect(find.closest("[title]")).toHaveAttribute(
+        "title",
+        "Contact lookup is turned off for this workspace. An admin can turn it on in Settings → Data & retention.",
+      );
       expect(contactLookupApi.findEmail).not.toHaveBeenCalled();
     });
 

@@ -220,6 +220,8 @@ public class AuditLogPhrasing {
         on(ProjectEventType.CONSENT_REGISTER_EXPORTED, line -> "Downloaded the consent register");
         on(ProjectEventType.PERSON_PRIVACY_REQUESTED, line -> line.is("kind", "deletion")
                 ? "A candidate asked for their data to be deleted" : "A candidate asked for a copy of their data");
+        on(ProjectEventType.PERSON_PRIVACY_REQUEST_LOGGED, line -> "Logged a candidate's privacy request");
+        on(ProjectEventType.PERSON_PRIVACY_REQUEST_ANSWERED, line -> "Marked a candidate's privacy request answered");
         on(ProjectEventType.CANDIDATE_PIPELINE_REORDERED, line -> "Reordered the pipeline");
         on(ProjectEventType.TASK_PRESET_CREATED, line -> "Added a task preset");
         on(ProjectEventType.TASK_PRESET_UPDATED, line -> "Changed a task preset");
