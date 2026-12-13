@@ -15,7 +15,8 @@ set -euo pipefail
 
 PROJECT="${GCP_PROJECT:-hak-talent-mapping}"
 REGION="${GCP_REGION:-us-central1}"
-REPO="${GITHUB_REPO:-nextwebspark/app-lightmove}"
+REPO="${GITHUB_REPO:-nextwebspark/app-uncava}"
+REPO_ID="${GITHUB_REPO_ID:-1298673080}"   # pinned by id: a name condition breaks on every repo rename
 
 SERVICE="lightmove"
 AR_REPO="lightmove"
@@ -284,17 +285,17 @@ if gcloud iam workload-identity-pools providers describe "$PROVIDER" \
 else
     gcloud iam workload-identity-pools providers create-oidc "$PROVIDER" \
         --workload-identity-pool="$POOL" --location=global --project="$PROJECT" \
-        --display-name="LightMove (app-lightmove)" \
+        --display-name="LightMove (app-uncava)" \
         --issuer-uri="https://token.actions.githubusercontent.com" \
-        --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
-        --attribute-condition="assertion.repository == '${REPO}'"
+        --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.repository_id=assertion.repository_id" \
+        --attribute-condition="assertion.repository_id == '${REPO_ID}'"
 fi
 
 # Only this repository may impersonate the deployer. Without the condition above AND this binding, any
 # GitHub repository in the world could mint a token for this pool.
 gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA_EMAIL" \
     --role=roles/iam.workloadIdentityUser --project="$PROJECT" --quiet \
-    --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository/${REPO}" >/dev/null
+    --member="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}/attribute.repository_id/${REPO_ID}" >/dev/null
 echo "  ✓ only ${REPO} may impersonate ${DEPLOY_SA}"
 
 # ── What is left for a human ──────────────────────────────────────────────────

@@ -91,7 +91,7 @@ ARG GIT_SHA
 ENV APP_VERSION=$APP_VERSION
 LABEL org.opencontainers.image.version="$APP_VERSION"
 LABEL org.opencontainers.image.revision="$GIT_SHA"
-LABEL org.opencontainers.image.source="https://github.com/nextwebspark/app-lightmove"
+LABEL org.opencontainers.image.source="https://github.com/nextwebspark/app-uncava"
 
 # Every flag here is one ops/aot/train.sh trains under too: a cache trained with other flags is refused at boot.
 #
