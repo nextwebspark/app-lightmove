@@ -8,8 +8,8 @@ import java.time.LocalDate;
  */
 public final class StandardNoticeEdition {
 
-    public static final String CURRENT = "uncava-2026-12";
-    public static final LocalDate PUBLISHED_ON = LocalDate.of(2026, 12, 10);
+    public static final String CURRENT = "uncava-2026-12-13";
+    public static final LocalDate PUBLISHED_ON = LocalDate.of(2026, 12, 13);
 
     private StandardNoticeEdition() {
     }

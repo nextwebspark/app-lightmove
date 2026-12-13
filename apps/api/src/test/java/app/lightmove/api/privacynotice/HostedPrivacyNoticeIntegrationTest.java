@@ -61,12 +61,13 @@ class HostedPrivacyNoticeIntegrationTest extends FlowTestSupport {
 
         call(put("/api/v1/workspace/candidate-privacy"), """
                 {"controllerName":"Meridian Search Partners FZ-LLC","privacyContactEmail":"privacy@meridian.example",
-                 "defaultLawfulBasis":"legitimate_interest","jurisdiction":"uk"}""").andExpect(status().isOk());
+                 "trackConsent":true}""").andExpect(status().isOk());
         JsonNode changed = body(mvc.perform(get("/api/v1/privacy/notices/" + noticeKey))
                 .andExpect(status().isOk()).andReturn());
         assertThat(changed.get("firmName").asText()).isEqualTo("Meridian Search Partners FZ-LLC");
         assertThat(changed.get("privacyContactEmail").asText()).isEqualTo("privacy@meridian.example");
-        assertThat(changed.get("jurisdiction").asText()).isEqualTo("uk");
+        assertThat(changed.get("trackConsent").asBoolean()).isTrue();
+        assertThat(changed.has("jurisdiction")).isFalse();
     }
 
     @Test

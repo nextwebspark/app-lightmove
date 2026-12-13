@@ -91,9 +91,6 @@ const FIRM: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: true,
-  jurisdiction: "eu",
-  consentRequired: false,
-  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: "2026-09",
   trackConsent: true,
   usesStandardNotice: false,
@@ -255,8 +252,7 @@ describe("Consent inside a position", () => {
     ).toMatch(/Processing is restricted/);
   });
 
-  it("in a UAE workspace, warns before showing someone with no yes, and never refuses", async () => {
-    vi.mocked(candidatePrivacyApi.getCandidatePrivacy).mockResolvedValue({ ...FIRM, jurisdiction: "uae", consentRequired: true });
+  it("where the firm tracks consent, warns before showing someone with no yes, and never refuses", async () => {
     vi.mocked(pipelineApi.setClientVisibility).mockResolvedValue({ ...rows[4], clientVisible: true });
     renderBoard();
     await within(await screen.findByRole("article", { name: "Elias Nader" })).findByRole("button", {
@@ -266,15 +262,16 @@ describe("Consent inside a position", () => {
     await userEvent.click(within(card("Elias Nader")).getByRole("switch", { name: "Visible to client: Elias Nader" }));
     const prompt = await screen.findByRole("dialog", { name: "No consent from Elias yet" });
     expect(prompt).toHaveTextContent("Elias Nader hasn't agreed to be put forward for this position.");
-    expect(prompt).toHaveTextContent("In the UAE, showing their profile to the business unit needs their yes first.");
+    expect(prompt).toHaveTextContent(
+      "You track consent, so their yes should come before the business unit sees their profile.",
+    );
     expect(pipelineApi.setClientVisibility).not.toHaveBeenCalled();
 
     await userEvent.click(within(prompt).getByRole("button", { name: "Show anyway" }));
     await waitFor(() => expect(pipelineApi.setClientVisibility).toHaveBeenCalledWith("p1", "e", true));
   });
 
-  it("in a UAE workspace, Record consent opens the popup on this position", async () => {
-    vi.mocked(candidatePrivacyApi.getCandidatePrivacy).mockResolvedValue({ ...FIRM, jurisdiction: "uae", consentRequired: true });
+  it("Record consent opens the popup on this position", async () => {
     renderBoard();
     await within(await screen.findByRole("article", { name: "Elias Nader" })).findByRole("button", {
       name: /^Consent: No consent yet/,
@@ -290,18 +287,6 @@ describe("Consent inside a position", () => {
       "Chief Financial Officer · Meridian Energy Group",
     );
     expect(pipelineApi.setClientVisibility).not.toHaveBeenCalled();
-  });
-
-  it("outside the UAE, the switch just turns on", async () => {
-    vi.mocked(pipelineApi.setClientVisibility).mockResolvedValue({ ...rows[4], clientVisible: true });
-    renderBoard();
-    await within(await screen.findByRole("article", { name: "Elias Nader" })).findByRole("button", {
-      name: /^Consent: No consent yet/,
-    });
-
-    await userEvent.click(within(card("Elias Nader")).getByRole("switch", { name: "Visible to client: Elias Nader" }));
-    await waitFor(() => expect(pipelineApi.setClientVisibility).toHaveBeenCalledWith("p1", "e", true));
-    expect(screen.queryByRole("dialog", { name: /No consent from/ })).not.toBeInTheDocument();
   });
 
   it("draws nothing where the firm does not track consent", async () => {

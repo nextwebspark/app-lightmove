@@ -1081,3 +1081,14 @@ existing row) naming its page of Uncava's standard privacy notice, `/privacy-not
 (`docs/gdpr/hosted-privacy-notice.md`). Not the slug or the id, so the public page reveals nothing about which firms use
 Uncava; not a credential, since the page is public. `app_lm_workspace` carries no row-level security, so the public
 endpoint finds the workspace by it and then opens `WorkspaceScope` for the rest.
+
+V286 simplifies candidate privacy to a name, a contact, a notice and one consent switch. A workspace its jurisdiction
+held in consent mode (`UAE`, `UAE_DIFC`, `UAE_ADGM`) gets `track_consent` on in its own row, so nothing changes for it
+until it turns the switch off. Before every `default_lawful_basis` becomes `LEGITIMATE_INTEREST` (the only basis the
+card saves), each person with no basis of their own in a firm whose default was another is given that default as
+their own, so nobody's basis changes after they were told it. A firm's own link that no version names gets one, named
+for the day V286 ran. `jurisdiction` and `app_lm_workspace_privacy_email_template` are no longer read (the renewal
+email is always Uncava's wording); both are dropped in a later release, once no running revision reads them, and
+`default_lawful_basis` can go with them. A changed own notice link now writes its own
+`app_lm_workspace_privacy_notice_version` row, named by the day (`2026-12-13`, then `-2`), and so does the next save
+of a link no version names.

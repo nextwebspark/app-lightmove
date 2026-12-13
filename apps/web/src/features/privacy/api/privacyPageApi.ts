@@ -1,5 +1,4 @@
 import { request } from "../../../lib/apiClient";
-import type { PrivacyJurisdiction } from "../../candidates/api/candidatePrivacyApi";
 
 /**
  * The public page a privacy notice links to (#923): no session, the token in the link is the credential. It names
@@ -126,7 +125,6 @@ export interface HostedPrivacyNotice {
   privacyContactEmail: string | null;
   /** A search firm working for clients; false for a company hiring for itself. */
   agency: boolean;
-  jurisdiction: PrivacyJurisdiction | null;
   lawfulBasis: "legitimate_interest" | "consent" | "contract";
   trackConsent: boolean;
   keepOnFile: boolean;

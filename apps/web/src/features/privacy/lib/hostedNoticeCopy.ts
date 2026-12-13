@@ -1,5 +1,4 @@
 import { AI_DISCLOSURE } from "./aiDisclosure";
-import type { PrivacyJurisdiction } from "../../candidates/api/candidatePrivacyApi";
 import type { HostedPrivacyNotice } from "../api/privacyPageApi";
 
 /**
@@ -16,31 +15,7 @@ export interface NoticeSection {
   after?: string[];
 }
 
-const LAW_OF: Record<PrivacyJurisdiction, string | null> = {
-  eu: "the EU General Data Protection Regulation (GDPR)",
-  uk: "the UK GDPR and the Data Protection Act 2018",
-  uae: "the UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021)",
-  uae_difc: "the DIFC Data Protection Law (DIFC Law No. 5 of 2020)",
-  uae_adgm: "the ADGM Data Protection Regulations 2021",
-  ksa: "the Saudi Personal Data Protection Law",
-  qatar: "Qatar's Law No. 13 of 2016 on Personal Data Privacy Protection",
-  other: null,
-};
-
-const AUTHORITY_OF: Record<PrivacyJurisdiction, string> = {
-  eu: "the data protection authority in the EU country where you live or work, or where you think the problem arose",
-  uk: "the Information Commissioner's Office (ico.org.uk)",
-  uae: "the UAE Data Office",
-  uae_difc: "the DIFC Commissioner of Data Protection",
-  uae_adgm: "the ADGM Office of Data Protection",
-  ksa: "the Saudi Data & AI Authority (SDAIA)",
-  qatar: "the National Data Privacy Office of Qatar's National Cyber Security Agency",
-  other: "the data protection authority where you live",
-};
-
-export function authorityOf(jurisdiction: PrivacyJurisdiction | null): string {
-  return AUTHORITY_OF[jurisdiction ?? "other"];
-}
+const SUPERVISORY_AUTHORITY = "the data protection authority in the country where you live or work";
 
 function rolesPhrase(notice: HostedPrivacyNotice): string {
   return notice.agency ? "senior roles our clients ask us to fill" : "senior roles in our organisation";
@@ -66,10 +41,9 @@ function consentPurposes(notice: HostedPrivacyNotice): string[] {
 }
 
 function whoWeAre(notice: HostedPrivacyNotice): NoticeSection {
-  const law = LAW_OF[notice.jurisdiction ?? "other"];
   const paragraphs = [
-    `${notice.firmName} is responsible for your personal data as its controller.` +
-      (law ? ` We handle it under ${law}, and any other law that applies to you.` : ""),
+    `${notice.firmName} is responsible for your personal data as its controller. We handle it under the data ` +
+      "protection laws that apply to us and to you.",
     notice.privacyContactEmail
       ? `For anything about your data, including to reach our data protection officer if we have appointed one, write to ${notice.privacyContactEmail}.`
       : "For anything about your data, reply to any email we have sent you.",
@@ -233,7 +207,7 @@ function yourRights(notice: HostedPrivacyNotice): NoticeSection {
     ],
     after: [
       `To use any of these rights, ${write}. We answer within one month, and there is normally no charge.`,
-      `You can also complain to ${authorityOf(notice.jurisdiction)}. We would welcome the chance to put things right first.`,
+      `You can also complain to ${SUPERVISORY_AUTHORITY}. We would welcome the chance to put things right first.`,
     ],
   };
 }

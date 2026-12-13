@@ -1,9 +1,7 @@
 package app.lightmove.api.candidate.service;
 
-import app.lightmove.api.candidate.constant.PrivacyJurisdiction;
 import app.lightmove.api.workspace.model.WorkspaceFounded;
 import app.lightmove.api.workspace.model.WorkspaceRenamed;
-import java.util.Locale;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -15,30 +13,26 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * A new workspace starts with its candidate privacy filled in, so its first outreach email already names the firm: the
- * workspace's name as its legal name, the founder as its privacy contact, and the jurisdiction its company's country
- * implies (#1479). An admin changes any of them in Settings; the notice link is never guessed.
+ * workspace's name as its legal name and the founder as its privacy contact. An admin changes either in Settings; the
+ * notice link is never guessed.
  */
 @Component
 @RequiredArgsConstructor
 public class CandidatePrivacySeeding {
-
-    private static final String UAE_COUNTRY = "united arab emirates";
 
     private final NamedParameterJdbcTemplate jdbc;
 
     @EventListener
     @Transactional(propagation = Propagation.MANDATORY)
     public void onFounded(WorkspaceFounded founded) {
-        PrivacyJurisdiction jurisdiction = startingJurisdictionOf(founded.companyCountry());
         jdbc.update("""
                 INSERT INTO app_lm_workspace_candidate_privacy
-                    (workspace_id, controller_name, privacy_contact_email, jurisdiction, updated_by)
-                VALUES (:workspaceId, :firmName, :founderEmail, :jurisdiction, :founder)
+                    (workspace_id, controller_name, privacy_contact_email, updated_by)
+                VALUES (:workspaceId, :firmName, :founderEmail, :founder)
                 ON CONFLICT (workspace_id) DO NOTHING
                 """, new MapSqlParameterSource("workspaceId", founded.workspaceId())
                 .addValue("firmName", founded.firmName())
                 .addValue("founderEmail", founded.founderEmail())
-                .addValue("jurisdiction", jurisdiction == null ? null : jurisdiction.name())
                 .addValue("founder", founded.founderUserId()));
     }
 
@@ -55,11 +49,5 @@ public class CandidatePrivacySeeding {
                 """, new MapSqlParameterSource("workspaceId", renamed.workspaceId())
                 .addValue("name", renamed.name())
                 .addValue("previousName", renamed.previousName()));
-    }
-
-    /** The universe spells the country out; V267 matches the same spelling, without regard to case. */
-    static PrivacyJurisdiction startingJurisdictionOf(String companyCountry) {
-        return companyCountry != null && UAE_COUNTRY.equals(companyCountry.strip().toLowerCase(Locale.ROOT))
-                ? PrivacyJurisdiction.UAE : null;
     }
 }

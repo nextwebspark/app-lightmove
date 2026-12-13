@@ -6,7 +6,7 @@ import { consentStateOf } from "../../candidates/lib/consentChoice";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 
 /**
- * Showing someone with no yes on record to the client, in a UAE workspace only (`PositionShareDialogs.dc.html`, the
+ * Showing someone with no yes on record to the client, where the firm tracks consent (`PositionShareDialogs.dc.html`, the
  * consent prompt): warn, never block. Record consent opens the consent popup on this position.
  */
 export function ConsentPromptDialog({
@@ -60,7 +60,7 @@ export function ConsentPromptDialog({
             : `${fullName} hasn't agreed to be put forward for this position.`}
         </p>
         <p className="text-u-text3">
-          In the UAE, showing their profile to the {vocabulary.unitLower} needs their yes first. Record consent saves
+          You track consent, so their yes should come before the {vocabulary.unitLower} sees their profile. Record consent saves
           their answer and its proof; Show anyway shows them now, and the audit log notes it.
         </p>
       </div>

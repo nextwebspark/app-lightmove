@@ -143,7 +143,7 @@ public class Workspace extends BaseEntity {
     @Column(name = "mcp_writes_allowed", nullable = false)
     private boolean mcpWritesAllowed;
 
-    /** Whether Find email and Find phone may run (V271); a jurisdiction held off reads off whatever this says. */
+    /** Whether Find email and Find phone may run (V271). */
     @Column(name = "contact_lookup_enabled", nullable = false)
     private boolean contactLookupEnabled = true;
 

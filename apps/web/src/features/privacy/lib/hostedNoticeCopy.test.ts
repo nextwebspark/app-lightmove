@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AI_DISCLOSURE } from "./aiDisclosure";
-import { authorityOf, hostedNoticeSections, noticeIntroOf, type NoticeSection } from "./hostedNoticeCopy";
+import { hostedNoticeSections, noticeIntroOf, type NoticeSection } from "./hostedNoticeCopy";
 import { STANDARD_NOTICE } from "./hostedNoticeFixtures";
 
 function textOf(sections: NoticeSection[], id: string): string {
@@ -27,7 +27,7 @@ describe("hostedNoticeSections", () => {
       "changes",
     ]);
     expect(textOf(sections, "who")).toContain(
-      "Meridian Search Partners FZ-LLC is responsible for your personal data as its controller. We handle it under the EU General Data Protection Regulation (GDPR)",
+      "Meridian Search Partners FZ-LLC is responsible for your personal data as its controller. We handle it under the data protection laws that apply to us and to you.",
     );
     expect(textOf(sections, "who")).toContain("write to privacy@meridian.example");
     expect(textOf(sections, "basis")).toContain("legitimate interests");
@@ -35,25 +35,24 @@ describe("hostedNoticeSections", () => {
     expect(textOf(sections, "ai")).toContain(AI_DISCLOSURE);
     expect(textOf(sections, "retention")).toContain("for 24 months");
     expect(textOf(sections, "rights")).toContain("within one month");
-    expect(textOf(sections, "rights")).toContain(authorityOf("eu"));
+    expect(textOf(sections, "rights")).toContain(
+      "the data protection authority in the country where you live or work",
+    );
     expect(noticeIntroOf(STANDARD_NOTICE)).toContain("senior roles our clients ask us to fill");
   });
 
-  it("speaks as a company hiring for itself, under the law and authority of its jurisdiction", () => {
-    const sections = hostedNoticeSections({ ...STANDARD_NOTICE, agency: false, jurisdiction: "uk" });
+  it("speaks as a company hiring for itself", () => {
+    const sections = hostedNoticeSections({ ...STANDARD_NOTICE, agency: false });
 
     expect(noticeIntroOf({ ...STANDARD_NOTICE, agency: false })).toContain("senior roles in our organisation");
-    expect(textOf(sections, "who")).toContain("the UK GDPR and the Data Protection Act 2018");
     expect(textOf(sections, "recipients")).toContain("The hiring manager in our organisation");
-    expect(textOf(sections, "rights")).toContain("Information Commissioner's Office");
   });
 
-  it("names no law it cannot know, and sends people to reply where there is no privacy address", () => {
-    const sections = hostedNoticeSections({ ...STANDARD_NOTICE, jurisdiction: null, privacyContactEmail: null });
+  it("names the laws that apply rather than one it cannot know, and sends people to reply where there is no privacy address", () => {
+    const sections = hostedNoticeSections({ ...STANDARD_NOTICE, privacyContactEmail: null });
 
-    expect(textOf(sections, "who")).not.toContain("We handle it under");
+    expect(textOf(sections, "who")).toContain("the data protection laws that apply to us and to you");
     expect(textOf(sections, "who")).toContain("reply to any email we have sent you");
-    expect(textOf(sections, "rights")).toContain("the data protection authority where you live");
   });
 
   it("asks consent for the purposes the firm tracks, and says how long kept-on-file lasts", () => {

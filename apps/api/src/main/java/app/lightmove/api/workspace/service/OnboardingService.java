@@ -105,8 +105,7 @@ public class OnboardingService {
             workspaces.flush();
             // After the flush: a listener writes rows that reference the workspace, by JDBC, which sees only what
             // Hibernate has already sent.
-            events.publishEvent(new WorkspaceFounded(workspace.getId(), userId, workspace.getName(), user.getEmail(),
-                    workspace.getCompany() == null ? null : workspace.getCompany().country()));
+            events.publishEvent(new WorkspaceFounded(workspace.getId(), userId, workspace.getName(), user.getEmail()));
         });
 
         log.info("Workspace {} ({}) created by user {} on domain {}", workspace.getId(), slug, userId, domain);

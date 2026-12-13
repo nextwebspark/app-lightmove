@@ -382,12 +382,10 @@ a second person's profile). `lightmove.enrichment.contactout` sits **beside**
 `…enrichment.provider` and is never selected by it: contact lookup is its own account with its own bill,
 so `provider: off` leaves the buttons working, and an unconfigured deployment simply does not offer them.
 **A workspace may switch lookup off** (#1480, V271 `app_lm_workspace.contact_lookup_enabled`, Settings → Data &
-retention → Contact lookup, an admin's), and a jurisdiction on `lightmove.data-protection.contact-lookup-blocked-jurisdictions`
-(B13/B17) holds it off whatever the switch says: the provider cannot say where each private email or phone came from.
-The UAE's three were listed until 2026-12-07, when the product owner emptied the list ahead of the provider's written
-storage approval and lawful-collection warranty; V281 turned the switch back on for every workspace. The jurisdiction is the firm's own declaration, so an admin who changes it (audited) moves the lock
-with it, as with Track consent. `ContactLookupSettingsService` answers both, and `ContactLookupService` refuses a press
-with `CONTACT_LOOKUP_LOCKED` or `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
+retention → Contact lookup, an admin's); a jurisdiction list
+(B13/B17) held it off until V286 removed the jurisdiction; the admin's switch alone decides now. V281 turned the switch
+back on for every workspace. `ContactLookupSettingsService` answers it, and `ContactLookupService` refuses a press
+with `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
 nothing is asked or charged. The rule holds whether or not the people controls are on. The drawer keeps Find email and
 Find phone, disabled with the reason; contacts already found stay, and people search on the same provider is untouched.
 The public API, MCP and the assistant never run a lookup (their `find_contact` link lands on the drawer).
@@ -698,8 +696,8 @@ listed on Settings → Data & retention → Privacy requests; an export answers 
 person's, Mark answered the rest, and admins are reminded a week before (`PrivacyRequestDueScanner`). See
 `docs/gdpr/privacy-requests.md`.
 **Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270; 2026-12 simplification, V280):** with
-Candidate privacy's **Track consent** on (`track_consent`; off until the firm's details are saved, on and locked where
-`JurisdictionPolicy` requires consent) each person carries one answer per position: **Yes · all roles** (`KEEP_ON_FILE`
+Candidate privacy's **Track consent** on (`track_consent`; off until the firm's details are saved, and the firm's own
+choice everywhere since V286, which removed the jurisdiction and its UAE lock) each person carries one answer per position: **Yes · all roles** (`KEEP_ON_FILE`
 given, the firm's 12/24/36 months from the latest yes, 24 by default; a fresh yes restarts it and never shortens an end
 date), **Yes · this role only** (`MANDATE` given for that position, while it is open and 12 months after it closes,
 now also covering showing them to its client; old `SHARE_WITH_CLIENT` rows still honoured), **Declined** (their
@@ -710,8 +708,8 @@ a person note written in the app's note composer with pictures and up to 10 file
 tagged Consent and locked while the answer stands (`CONSENT_PROOF_LOCKED`); the files are private `consent_evidence`
 documents drawn through an authorised fetch. The consent row decides; the note only proves it. Ask by email sends one
 request with equal answers, none pre-selected, confirmed on the privacy page (opening a link records nothing) and
-lapsing after 30 days; one reminder goes 30 days before an all-roles yes ends (Yes, keep me · Let it end, its words the
-firm's own through `PrivacyEmailTemplateService` inside Uncava's frame), and silence turns it grey, deleting nothing.
+lapsing after 30 days; one reminder goes 30 days before an all-roles yes ends (Yes, keep me · Let it end, in Uncava's
+words since V286 retired the firm's own), and silence turns it grey, deleting nothing.
 The drawer header's chip, the Pipeline card's mark beside the client-visible eye, the executive drawer's consent
 button and Details rail row and the Outreach pane's chip draw it (`GET /projects/{projectId}/consents`,
 `WORK_EXECUTE`); the Candidates Consent column and filter read it, and Add to position and a CV upload warn

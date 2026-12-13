@@ -33,7 +33,7 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
 
     private static final String FIRM = """
             {"controllerName":"Meridian Search Partners FZ-LLC","privacyContactEmail":"privacy@meridian.example",
-             "noticeUrl":"https://meridian.example/privacy","defaultLawfulBasis":"consent","privacyMode":"consent",
+             "noticeUrl":"https://meridian.example/privacy","privacyMode":"consent",
              "keepOnFile":true,"keepOnFileMonths":24}""";
 
     @Autowired @FixtureJdbc JdbcTemplate db;
@@ -60,7 +60,7 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
     @Test
     @DisplayName("a consent for two positions is two rows, each with the minute, how it came, their words and the notice")
     void consentForPositions() throws Exception {
-        publish("2026-09").andExpect(status().isCreated());
+        String version = currentNoticeVersion();
         Instant at = Instant.now().minus(2, ChronoUnit.HOURS);
 
         JsonNode record = body(record("""
@@ -75,7 +75,7 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
             assertThat(row.get("status")).isEqualTo("GIVEN");
             assertThat(row.get("answered_channel")).isEqualTo("PHONE");
             assertThat(row.get("evidence_text")).isEqualTo("Happy to be put forward for both.");
-            assertThat(row.get("notice_version")).isEqualTo("2026-09");
+            assertThat(row.get("notice_version")).isEqualTo(version);
             assertThat(((java.sql.Timestamp) row.get("answered_at")).toInstant())
                     .isEqualTo(at.truncatedTo(ChronoUnit.MINUTES));
             assertThat(row.get("valid_until")).as("live while the position is open").isNull();
@@ -90,7 +90,7 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
         assertThat(consent.get("purpose").asText()).isEqualTo("mandate");
         assertThat(consent.get("channel").asText()).isEqualTo("phone");
         assertThat(consent.get("evidenceText").asText()).isEqualTo("Happy to be put forward for both.");
-        assertThat(consent.get("noticeVersion").asText()).isEqualTo("2026-09");
+        assertThat(consent.get("noticeVersion").asText()).isEqualTo(version);
         assertThat(record.at("/privacy/consentWarning").asBoolean())
                 .as("a consent for a position they are on holds them").isFalse();
     }
@@ -115,6 +115,8 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
     @Test
     @DisplayName("a declined answer keeps its proof, and the evidence can be one of their own documents only")
     void evidence() throws Exception {
+        call(put("/api/v1/candidates/" + person + "/lawful-basis"), """
+                {"lawfulBasis":"consent"}""").andExpect(status().isOk());
         String theirs = upload(person, "Consent note.pdf");
         String notTheirs = upload(other, "Someone else.pdf");
 
@@ -153,49 +155,33 @@ class ConsentRecordIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("a notice version is published once, every telling records the one in force, and older ones are counted")
+    @DisplayName("a new link is a new notice version, every telling records the one in force, and older ones are counted")
     void noticeVersions() throws Exception {
+        String first = currentNoticeVersion();
         call(post("/api/v1/candidates/" + other + "/privacy-notice/marked"), """
                 {"notifiedOn":"%s"}""".formatted(today())).andExpect(status().isOk());
-        publish("2026-09").andExpect(status().isCreated());
-        assertThat(body(call(get("/api/v1/workspace/candidate-privacy/notice-versions"), null).andReturn())
-                .get("toldUnderOlder").asLong()).as("told before the first version: under none, so older").isEqualTo(1);
-        assertThat(codeOf(publish("2026-09").andExpect(status().isConflict()).andReturn()))
-                .isEqualTo("PRIVACY_NOTICE_VERSION_TAKEN");
-        assertThat(body(call(post("/api/v1/workspace/candidate-privacy/notice-versions"), """
-                {"version":"2026-10","noticeUrl":"http://meridian.example/privacy"}""")
+        assertThat(body(call(put("/api/v1/workspace/candidate-privacy"), FIRM.replace(
+                "https://meridian.example/privacy\"", "http://meridian.example/privacy-2026-12\""))
                 .andExpect(status().isBadRequest()).andReturn()).get("fieldErrors").has("noticeUrl")).isTrue();
+
+        JsonNode settings = body(call(put("/api/v1/workspace/candidate-privacy"), FIRM.replace(
+                "https://meridian.example/privacy\"", "https://meridian.example/privacy-2026-12\""))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(settings.get("noticeUrl").asText()).isEqualTo("https://meridian.example/privacy-2026-12");
+        assertThat(settings.get("noticeVersion").asText()).isEqualTo(first + "-2");
 
         call(post("/api/v1/candidates/" + person + "/privacy-notice/marked"), """
                 {"notifiedOn":"%s"}""".formatted(today())).andExpect(status().isOk());
-        assertThat(db.queryForObject("select privacy_notice_version from app_lm_person where id = ?::uuid",
-                String.class, UUID.fromString(person))).isEqualTo("2026-09");
-
-        JsonNode versions = body(publish("2026-12").andExpect(status().isCreated()).andReturn());
-        assertThat(versions.at("/versions/0/version").asText()).isEqualTo("2026-12");
-        assertThat(versions.at("/versions/0/current").asBoolean()).isTrue();
-        assertThat(versions.at("/versions/1/current").asBoolean()).isFalse();
-        assertThat(versions.get("toldUnderOlder").asLong()).isEqualTo(2);
+        assertThat(db.queryForList("select privacy_notice_version from app_lm_person where id in (?::uuid, ?::uuid)"
+                + " order by full_name", String.class, UUID.fromString(person), UUID.fromString(other)))
+                .containsExactly(first + "-2", first);
         assertThat(body(call(get("/api/v1/candidates?view=notice_outdated"), null).andExpect(status().isOk())
-                .andReturn()).at("/viewCounts/noticeOutdated").asLong()).isEqualTo(2);
-
-        JsonNode settings = body(call(get("/api/v1/workspace/candidate-privacy"), null).andReturn());
-        assertThat(settings.get("noticeVersion").asText()).isEqualTo("2026-12");
-        assertThat(settings.get("noticeUrl").asText()).isEqualTo("https://meridian.example/privacy-2026-12");
-
-        // Once versioned, a link changes only with a new version: never one text under two names.
-        JsonNode refused = body(call(put("/api/v1/workspace/candidate-privacy"), FIRM.replace(
-                "https://meridian.example/privacy\"", "https://meridian.example/elsewhere\""))
-                .andExpect(status().isConflict()).andReturn());
-        assertThat(refused.get("code").asText()).isEqualTo("PRIVACY_NOTICE_LINK_VERSIONED");
-        call(put("/api/v1/workspace/candidate-privacy"), FIRM.replace(
-                "https://meridian.example/privacy\"", "https://meridian.example/privacy-2026-12\""))
-                .andExpect(status().isOk());
+                .andReturn()).at("/viewCounts/noticeOutdated").asLong()).isEqualTo(1);
     }
 
-    private ResultActions publish(String version) throws Exception {
-        return call(post("/api/v1/workspace/candidate-privacy/notice-versions"), """
-                {"version":"%s","noticeUrl":"https://meridian.example/privacy-%s"}""".formatted(version, version));
+    private String currentNoticeVersion() throws Exception {
+        return body(call(get("/api/v1/workspace/candidate-privacy"), null).andExpect(status().isOk()).andReturn())
+                .get("noticeVersion").asText();
     }
 
     private ResultActions record(String json) throws Exception {

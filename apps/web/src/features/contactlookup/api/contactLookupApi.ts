@@ -16,8 +16,6 @@ export interface ContactLookupConfig {
   offered: boolean;
   /** This workspace may, so Find runs. */
   enabled: boolean;
-  /** The workspace's jurisdiction holds lookup off; the admin's switch cannot turn it on. */
-  locked: boolean;
 }
 
 /** `held` and `none` both mean nothing was asked and nothing was spent. */
