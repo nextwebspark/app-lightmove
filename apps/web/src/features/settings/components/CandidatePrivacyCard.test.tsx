@@ -292,4 +292,24 @@ describe("CandidatePrivacyCard", () => {
     expect(screen.getByText("Save your firm's details first.")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Consent for all roles lasts" })).not.toBeInTheDocument();
   });
+
+  it("keeps a firm already tracking consent tracking while the switch is locked", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(TRACKING);
+    const user = userEvent.setup();
+    renderCard({ ...UNSET, privacyMode: "consent", trackConsent: true, standardNoticeUrl: null, usesStandardNotice: false });
+
+    expect(trackSwitch()).toBeChecked();
+    expect(trackSwitch()).toBeDisabled();
+
+    await user.type(screen.getByLabelText(/^Firm's legal name/), "Meridian Search Partners FZ-LLC");
+    await user.type(screen.getByLabelText(/^Privacy contact email/), "privacy@meridian.example");
+    await user.type(screen.getByLabelText(/^Privacy notice link/), "https://meridian.example/privacy");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({ trackConsent: true, privacyMode: "consent" }),
+      ),
+    );
+  });
 });

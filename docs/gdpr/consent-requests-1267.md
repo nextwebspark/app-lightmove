@@ -170,7 +170,8 @@ The firm's jurisdiction (V267) held UAE firms in consent mode, locked Track cons
 per `contact-lookup-blocked-jurisdictions`. The 2026-12 simplification (V286) removed it: no competitor asks for one,
 and the choice it made is the firm's own anyway. V286 turned Track consent on for every firm that had a UAE
 jurisdiction, so none of them lost the consent controls; from there Track consent is one switch every firm sets
-itself, and contact lookup answers to the admin's switch alone. V286 drops the column. Should counsel answer B13 or B14 so that some firms must track consent, that is its own change.
+itself, and contact lookup answers to the admin's switch alone. The column is unread from V286 and dropped in a
+later release, once no running revision reads it. Should counsel answer B13 or B14 so that some firms must track consent, that is its own change.
 
 ## Phase 4: the consent record (#1474)
 
@@ -194,7 +195,8 @@ Every answer now says who, how, when, for which position and under which notice 
   the event keeps the same as the proof. An answer on the privacy page records `privacy_page` and the version in force.
 - **Notice versions, automatic since V286.** Saving a changed link of the firm's own through
   `PUT /api/v1/workspace/candidate-privacy` records a version itself, named for the day (UTC) it was saved, `-2`, `-3`
-  on a second save the same day, and the save's audit line carries it as `noticeVersion`. The version applies while
+  on a second save the same day, and the save's audit line carries it as `noticeVersion`. A link saved before then that
+  no version names gets one from V286, or from its next save. The version applies while
   the firm's link is still that link: going back to the standard notice records its edition instead, and the link is
   always editable. There is no version screen and no publish endpoint (removed in V286, with
   `PRIVACY_NOTICE_VERSION_TAKEN` and `PRIVACY_NOTICE_LINK_VERSIONED`).

@@ -12,7 +12,7 @@ export const STANDARD_NOTICE: HostedPrivacyNotice = {
   shareWithClient: true,
   marketing: false,
   retentionMonths: 24,
-  edition: "uncava-2026-12",
-  updatedOn: "2026-12-10",
+  edition: "uncava-2026-12-13",
+  updatedOn: "2026-12-13",
   uncavaNoticeUrl: "https://uncava.com/executive-privacy",
 };

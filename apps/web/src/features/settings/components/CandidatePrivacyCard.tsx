@@ -79,7 +79,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
   const [errors, setErrors] = useState<Errors>({});
   const offersStandardNotice = !!saved.standardNoticeUrl;
   const trackLocked = !saved.readyForNotices;
-  const tracking = saved.readyForNotices && !!draft.trackConsent;
+  const tracking = trackLocked ? saved.trackConsent : !!draft.trackConsent;
 
   const register = useMutation({
     mutationFn: () => shareConsentApi.saveConsentRegister(),

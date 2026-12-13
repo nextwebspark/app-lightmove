@@ -59,7 +59,7 @@ describe("HostedPrivacyNoticePage", () => {
       "href",
       "mailto:privacy@meridian.example",
     );
-    expect(screen.getByText(/Version uncava-2026-12 · Last updated 10 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Version uncava-2026-12-13 · Last updated 13 Dec 2026/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: UNCAVA_NOTICE_LABEL })).toHaveAttribute(
       "href",
       "https://uncava.com/executive-privacy",

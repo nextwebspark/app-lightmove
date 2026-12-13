@@ -10,8 +10,8 @@ import tools.jackson.databind.annotation.JsonDeserialize;
  * optional, so an older client keeps what is held: {@code privacyMode} a {@code CandidatePrivacyMode} token,
  * {@code keepOnFileMonths} 12, 24 or 36. {@code trackConsent} (V280) is the switch that replaced the mode, and wins over
  * {@code privacyMode} when both are sent. Ignored, so a page still open from before keeps saving:
- * {@code renewalDaysBefore} (fixed at 30 since V280) and {@code defaultLawfulBasis} (always legitimate interests
- * since V286).
+ * {@code renewalDaysBefore} (fixed at 30 since V280), {@code defaultLawfulBasis} (always legitimate interests since
+ * V286) and {@code jurisdiction} (unread since V286, gone with its column).
  */
 public record UpdateCandidatePrivacySettingsRequest(
         @Size(max = 200) String controllerName,
@@ -24,5 +24,6 @@ public record UpdateCandidatePrivacySettingsRequest(
         Boolean shareWithClient,
         Boolean marketing,
         Integer renewalDaysBefore,
+        String jurisdiction,
         Boolean trackConsent
 ) {}

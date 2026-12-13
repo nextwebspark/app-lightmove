@@ -80,12 +80,50 @@ class CandidatePrivacySettingsIntegrationTest extends FlowTestSupport {
         found("apollo-riyadh");
 
         JsonNode saved = body(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
-                ,"defaultLawfulBasis":"contract"}""").andExpect(status().isOk()).andReturn());
+                ,"defaultLawfulBasis":"contract","jurisdiction":"uae"}""").andExpect(status().isOk()).andReturn());
         assertThat(saved.get("defaultLawfulBasis").asText()).isEqualTo("legitimate_interest");
         assertThat(saved.get("trackConsent").asBoolean()).isFalse();
         assertThat(db.queryForList("select metadata ->> 'changed' from app_lm_audit_event where workspace_id = ?::uuid"
                 + " and metadata ->> 'section' = 'candidatePrivacy' order by id", String.class, workspace))
                 .containsExactly("controllerName,privacyContactEmail");
+    }
+
+    @Test
+    @DisplayName("tracking turns on only once the firm can tell people, and a firm already tracking keeps saving")
+    void trackingTurnsOnOnlyWhenReady() throws Exception {
+        found("apollo-dubai");
+        db.update("update app_lm_workspace_candidate_privacy set privacy_contact_email = null where workspace_id = ?::uuid",
+                workspace);
+
+        call(put("/api/v1/workspace/candidate-privacy"), """
+                {"controllerName":"Meridian Search Partners FZ-LLC","trackConsent":true}""")
+                .andExpect(status().isConflict());
+
+        db.update("update app_lm_workspace_candidate_privacy set track_consent = true where workspace_id = ?::uuid",
+                workspace);
+        JsonNode saved = body(call(put("/api/v1/workspace/candidate-privacy"), """
+                {"controllerName":"Meridian Holdings FZ-LLC","trackConsent":true}""")
+                .andExpect(status().isOk()).andReturn());
+        assertThat(saved.get("controllerName").asText()).isEqualTo("Meridian Holdings FZ-LLC");
+        assertThat(saved.get("trackConsent").asBoolean()).isTrue();
+    }
+
+    @Test
+    @DisplayName("an own link saved before versions were automatic gets one on the next save, even with nothing changed")
+    void anUnversionedLinkGetsAVersion() throws Exception {
+        found("apollo-riyadh");
+        call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + "}").andExpect(status().isOk());
+        db.update("update app_lm_workspace_candidate_privacy set notice_url = 'https://meridian.example/privacy'"
+                + " where workspace_id = ?::uuid", workspace);
+        assertThat(body(call(get("/api/v1/workspace/candidate-privacy"), null).andReturn())
+                .get("noticeVersion").isNull()).isTrue();
+
+        JsonNode saved = body(call(put("/api/v1/workspace/candidate-privacy"), "{" + FIRM + """
+                ,"noticeUrl":"https://meridian.example/privacy"}""").andExpect(status().isOk()).andReturn());
+        assertThat(saved.get("noticeVersion").asText()).matches("\\d{4}-\\d{2}-\\d{2}");
+        assertThat(db.queryForObject("select metadata ->> 'changed' from app_lm_audit_event where workspace_id = ?::uuid"
+                + " and metadata ->> 'section' = 'candidatePrivacy' order by id desc limit 1", String.class, workspace))
+                .isEqualTo("noticeVersion");
     }
 
     @Test

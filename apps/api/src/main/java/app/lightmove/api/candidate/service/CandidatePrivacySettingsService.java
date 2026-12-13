@@ -15,9 +15,6 @@ import app.lightmove.api.core.error.model.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -33,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
  * The firm's own privacy details (#923), one row per workspace. Read by every notice and by the drawer; changed by an
  * admin, audited by the names of the fields that changed and never their values. Since V280 one switch, tracking
  * consent, replaces the mode; {@code privacy_mode} is still written beside it until the next release drops it. Since
- * V286 the default basis is always legitimate interests, and a new own link records its notice version itself.
+ * V286 the default basis is always legitimate interests, and an own link no version names records one itself.
  */
 @Service
 @RequiredArgsConstructor
@@ -46,7 +43,7 @@ public class CandidatePrivacySettingsService {
     private final NamedParameterJdbcTemplate jdbc;
     private final AuditService audit;
     private final LightMoveProperties properties;
-    private final Clock clock;
+    private final PrivacyNoticeVersionRecorder noticeVersions;
 
     /**
      * The settings in force, in one read. The firm's own link is its notice, recorded under the version saved with it
@@ -91,6 +88,10 @@ public class CandidatePrivacySettingsService {
         return toResponse(settingsOf(workspaceId));
     }
 
+    /**
+     * Saves the card. Track consent turns on only once the firm is ready for notices; a firm already tracking keeps
+     * saving its details. An own link that no version names records one, even when nothing else changed.
+     */
     @Transactional
     public CandidatePrivacySettingsResponse change(UUID actorId, UUID workspaceId,
                                                    UpdateCandidatePrivacySettingsRequest request,
@@ -105,13 +106,30 @@ public class CandidatePrivacySettingsService {
                 orHeld(request.shareWithClient(), held.shareWithClient()),
                 orHeld(request.marketing(), held.marketing()),
                 RENEWAL_DAYS_BEFORE, held.publishedNoticeVersion(), held.changedAt());
-        if (wanted.trackConsent() && !wanted.isReadyForNotices()) {
+        if (wanted.trackConsent() && !held.trackConsent() && !wanted.isReadyForNotices()) {
             throw ApiException.of(ErrorCode.CANDIDATE_PRIVACY_NOT_SET_UP);
         }
         List<String> changed = changedFields(held, wanted);
-        if (changed.isEmpty()) {
+        boolean needsNoticeVersion = wanted.ownNoticeUrl() != null
+                && (changed.contains("noticeUrl") || held.publishedNoticeVersion() == null);
+        if (changed.isEmpty() && !needsNoticeVersion) {
             return toResponse(held);
         }
+        if (!changed.isEmpty()) {
+            save(actorId, workspaceId, wanted);
+        }
+        String noticeVersion = needsNoticeVersion ? noticeVersions.record(actorId, workspaceId, wanted.ownNoticeUrl())
+                : null;
+        audit.event(WorkspaceEventType.WORKSPACE_UPDATED)
+                .actor(actorId).workspace(workspaceId).from(httpRequest)
+                .detail("section", "candidatePrivacy")
+                .detail("changed", String.join(",", changed.isEmpty() ? List.of("noticeVersion") : changed))
+                .detailIfPresent("noticeVersion", noticeVersion)
+                .record();
+        return toResponse(settingsOf(workspaceId));
+    }
+
+    private void save(UUID actorId, UUID workspaceId, CandidatePrivacySettings wanted) {
         jdbc.update("""
                 INSERT INTO app_lm_workspace_candidate_privacy
                     (workspace_id, controller_name, privacy_contact_email, notice_url, default_lawful_basis, privacy_mode,
@@ -145,37 +163,6 @@ public class CandidatePrivacySettingsService {
                 .addValue("marketing", wanted.marketing())
                 .addValue("renewalDays", wanted.renewalDaysBefore())
                 .addValue("actorId", actorId));
-        String noticeVersion = wanted.ownNoticeUrl() != null && changed.contains("noticeUrl")
-                ? recordNoticeVersion(actorId, workspaceId, wanted.ownNoticeUrl()) : null;
-        audit.event(WorkspaceEventType.WORKSPACE_UPDATED)
-                .actor(actorId).workspace(workspaceId).from(httpRequest)
-                .detail("section", "candidatePrivacy")
-                .detail("changed", String.join(",", changed))
-                .detailIfPresent("noticeVersion", noticeVersion)
-                .record();
-        return toResponse(settingsOf(workspaceId));
-    }
-
-    /**
-     * A new own link is a new version of the firm's notice (#1474), named by the day it was saved, so every telling from
-     * now on records which text it pointed to. A name is never used twice: a second change that day is "-2".
-     */
-    private String recordNoticeVersion(UUID actorId, UUID workspaceId, String noticeUrl) {
-        String day = LocalDate.now(clock.withZone(ZoneOffset.UTC)).toString();
-        MapSqlParameterSource parameters = new MapSqlParameterSource("workspaceId", workspaceId)
-                .addValue("noticeUrl", noticeUrl)
-                .addValue("actorId", actorId);
-        for (int attempt = 1; ; attempt++) {
-            String version = attempt == 1 ? day : day + "-" + attempt;
-            int added = jdbc.update("""
-                    INSERT INTO app_lm_workspace_privacy_notice_version (workspace_id, version, notice_url, published_by)
-                    VALUES (:workspaceId, :version, :noticeUrl, :actorId)
-                    ON CONFLICT (workspace_id, version) DO NOTHING
-                    """, parameters.addValue("version", version));
-            if (added > 0) {
-                return version;
-            }
-        }
     }
 
     private static List<String> changedFields(CandidatePrivacySettings held, CandidatePrivacySettings wanted) {
@@ -188,9 +175,6 @@ public class CandidatePrivacySettingsService {
         }
         if (!Objects.equals(held.ownNoticeUrl(), wanted.ownNoticeUrl())) {
             changed.add("noticeUrl");
-        }
-        if (held.defaultLawfulBasis() != wanted.defaultLawfulBasis()) {
-            changed.add("defaultLawfulBasis");
         }
         if (held.trackConsent() != wanted.trackConsent()) {
             changed.add("trackConsent");
