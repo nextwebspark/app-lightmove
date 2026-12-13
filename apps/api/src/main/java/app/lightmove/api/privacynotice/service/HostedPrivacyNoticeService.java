@@ -66,7 +66,6 @@ public class HostedPrivacyNoticeService {
         }
         CandidateRetentionChoice retained = retention.choiceOf(firm.workspaceId());
         return new HostedPrivacyNoticeResponse(firmName, settings.privacyContactEmail(), firm.agency(),
-                settings.jurisdiction() == null ? null : settings.jurisdiction().value(),
                 settings.defaultLawfulBasis().value(), settings.trackConsent(), settings.keepOnFile(),
                 settings.keepOnFileMonths(), settings.shareWithClient(), settings.marketing(), retained.months(),
                 StandardNoticeEdition.CURRENT, updatedOn(settings.changedAt(), retained.changedAt()), uncavaNoticeUrl);

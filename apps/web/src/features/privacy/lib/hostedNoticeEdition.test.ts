@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { HostedPrivacyNotice } from "../api/privacyPageApi";
-import type { PrivacyJurisdiction } from "../../candidates/api/candidatePrivacyApi";
 import { hostedNoticeSections, noticeIntroOf } from "./hostedNoticeCopy";
 
 interface PublishedEdition {
@@ -14,7 +13,6 @@ const FIRM: HostedPrivacyNotice = {
   firmName: "Example Search Partners",
   privacyContactEmail: "privacy@firm.example",
   agency: true,
-  jurisdiction: "eu",
   lawfulBasis: "legitimate_interest",
   trackConsent: false,
   keepOnFile: true,
@@ -27,43 +25,30 @@ const FIRM: HostedPrivacyNotice = {
   uncavaNoticeUrl: "https://uncava.example/executive-privacy",
 };
 
-const JURISDICTIONS: (PrivacyJurisdiction | null)[] = [
-  "eu",
-  "uk",
-  "uae",
-  "uae_difc",
-  "uae_adgm",
-  "ksa",
-  "qatar",
-  "other",
-  null,
-];
 const BASES: HostedPrivacyNotice["lawfulBasis"][] = ["legitimate_interest", "consent", "contract"];
 const SWITCHES = [true, false];
 
 function everyNotice(): HostedPrivacyNotice[] {
   const notices: HostedPrivacyNotice[] = [];
-  for (const jurisdiction of JURISDICTIONS)
-    for (const lawfulBasis of BASES)
-      for (const agency of SWITCHES)
-        for (const trackConsent of SWITCHES)
-          for (const keepOnFile of SWITCHES)
-            for (const shareWithClient of SWITCHES)
-              for (const marketing of SWITCHES)
-                for (const retentionMonths of [24, null])
-                  for (const privacyContactEmail of [FIRM.privacyContactEmail, null])
-                    notices.push({
-                      ...FIRM,
-                      jurisdiction,
-                      lawfulBasis,
-                      agency,
-                      trackConsent,
-                      keepOnFile,
-                      shareWithClient,
-                      marketing,
-                      retentionMonths,
-                      privacyContactEmail,
-                    });
+  for (const lawfulBasis of BASES)
+    for (const agency of SWITCHES)
+      for (const trackConsent of SWITCHES)
+        for (const keepOnFile of SWITCHES)
+          for (const shareWithClient of SWITCHES)
+            for (const marketing of SWITCHES)
+              for (const retentionMonths of [24, null])
+                for (const privacyContactEmail of [FIRM.privacyContactEmail, null])
+                  notices.push({
+                    ...FIRM,
+                    lawfulBasis,
+                    agency,
+                    trackConsent,
+                    keepOnFile,
+                    shareWithClient,
+                    marketing,
+                    retentionMonths,
+                    privacyContactEmail,
+                  });
   return notices;
 }
 

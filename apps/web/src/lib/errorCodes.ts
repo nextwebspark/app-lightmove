@@ -172,9 +172,6 @@ export type ApiErrorCode =
   | "PERSON_ERASE_SEND_IN_FLIGHT"
   | "SUPPRESSION_UNAVAILABLE"
   | "CANDIDATE_PRIVACY_NOT_SET_UP"
-  | "CONSENT_MODE_REQUIRED"
-  | "PRIVACY_NOTICE_VERSION_TAKEN"
-  | "PRIVACY_NOTICE_LINK_VERSIONED"
   | "CONSENT_EVIDENCE_IN_USE"
   | "CONSENT_PROOF_LOCKED"
   | "PRIVACY_NOTICE_NO_EMAIL"
@@ -204,7 +201,6 @@ export type ApiErrorCode =
   | "POSITION_DOCUMENT_UNREADABLE"
   | "CONTACT_LOOKUP_UNAVAILABLE"
   | "CONTACT_LOOKUP_TURNED_OFF"
-  | "CONTACT_LOOKUP_LOCKED"
   | "CONTACT_LOOKUP_NO_CREDITS"
   | "CONTACT_LOOKUP_FAILED"
   | "CONTACT_LOOKUP_NO_PROFILE"
@@ -522,9 +518,6 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   SUPPRESSION_UNAVAILABLE: "Your workspace's suppression list can't be checked right now, so nobody can be added. Contact Uncava support.",
   CANDIDATE_PRIVACY_NOT_SET_UP:
     "An admin needs to fill in your firm's privacy details in Settings → Data & retention before notices can go.",
-  CONSENT_MODE_REQUIRED: "Your firm's jurisdiction requires consent requests.",
-  PRIVACY_NOTICE_VERSION_TAKEN: "That version of your privacy notice was published before. Give the new one its own name.",
-  PRIVACY_NOTICE_LINK_VERSIONED: "Publish a new version of your notice to change its link.",
   CONSENT_EVIDENCE_IN_USE: "This file proves a consent, so it stays while the consent does.",
   CONSENT_PROOF_LOCKED: "This note proves a consent answer, so it stays as written. Record a new answer to correct it.",
   PRIVACY_NOTICE_NO_EMAIL: "There's no email address on file for this person.",
@@ -545,8 +538,6 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   CONTACT_LOOKUP_UNAVAILABLE: "Contact lookup isn't switched on for your workspace. Contact Uncava support to turn it on.",
   CONTACT_LOOKUP_TURNED_OFF:
     "Contact lookup is turned off for this workspace. An admin can turn it on in Settings → Data & retention.",
-  CONTACT_LOOKUP_LOCKED:
-    "Contact lookup is off for workspaces in your firm's jurisdiction for now. Uncava turns it back on once that is settled.",
   // Distinct from a failure on purpose: nothing was written, so the same button works once the
   // account is topped up.
   CONTACT_LOOKUP_NO_CREDITS: "Your workspace has used this period's contact lookup credits. Ask an admin to top them up.",

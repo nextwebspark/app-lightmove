@@ -7,7 +7,7 @@ import { useConsentTracking } from "../../candidates/lib/useConsentTracking";
 export interface CardConsents {
   /** The firm tracks consent: every card draws its mark. */
   on: boolean;
-  /** A UAE workspace warns before showing someone with no yes on record; it never refuses. */
+  /** A firm that tracks consent is warned before showing someone with no yes on record; it is never refused. */
   asksBeforeShowing: boolean;
   rowOf: (candidateId: string) => PositionConsentRow | undefined;
 }
@@ -30,7 +30,7 @@ export function useCardConsents(projectId: string): CardConsents {
   );
   return {
     on,
-    asksBeforeShowing: on && tracking.firm?.consentRequired === true,
+    asksBeforeShowing: on,
     rowOf: (candidateId) => (on ? rows.get(candidateId) : undefined),
   };
 }

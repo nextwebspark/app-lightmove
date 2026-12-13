@@ -37,7 +37,7 @@ const PILL_TONES: Record<ConsentMarkKind, string> = {
 /**
  * Whether the client sees this executive, switched in place, and where the firm tracks consent, their answer on this
  * position: the record rail's Consent row with its proof line (`PositionExecutiveRail.dc.html`), or Outreach's chip
- * (`Outreach.dc.html`). A Declined locks the switch off; a UAE workspace warns before showing someone with no yes.
+ * (`Outreach.dc.html`). A Declined locks the switch off; a firm that tracks consent is warned before showing someone with no yes.
  * `onChanged` hears the saved value so the caller's own read holds the switch's new place. Staff-only.
  */
 export function ClientVisibleSwitch({

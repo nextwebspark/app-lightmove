@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -39,7 +38,6 @@ import tools.jackson.databind.JsonNode;
  * spend its credits.
  */
 @IntegrationTest
-@TestPropertySource(properties = "lightmove.data-protection.contact-lookup-blocked-jurisdictions=uae_difc")
 class ContactLookupIntegrationTest extends FlowTestSupport {
 
     private static final FoundEmails EMAILS = new FoundEmails("contactout", List.of(
@@ -373,49 +371,6 @@ class ContactLookupIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("a workspace in a jurisdiction held off is refused before anything is asked, and cannot switch it on")
-    void aHeldJurisdictionIsRefusedBeforeTheProvider() throws Exception {
-        String projectId = mandate("Held Jurisdiction Firm");
-        String candidateId = executive(projectId, "Sample Person", "sample-profile");
-        fixture.update("""
-                INSERT INTO app_lm_workspace_candidate_privacy (workspace_id, jurisdiction) VALUES (?::uuid, 'UAE_DIFC')
-                ON CONFLICT (workspace_id) DO UPDATE SET jurisdiction = 'UAE_DIFC'""", workspaceId);
-        finder.answerEmailsWith(EMAILS);
-
-        JsonNode config = body(mvc.perform(get("/api/v1/contact-lookup/config")
-                        .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isOk())
-                .andReturn());
-        assertThat(config.get("offered").asBoolean()).isTrue();
-        assertThat(config.get("enabled").asBoolean()).isFalse();
-        assertThat(config.get("locked").asBoolean()).isTrue();
-
-        String creditEntries = "select count(*) from app_lm_credit_entry where workspace_id = ?::uuid";
-        Integer entriesBefore = fixture.queryForObject(creditEntries, Integer.class, workspaceId);
-        assertThat(codeOf(mvc.perform(post(lookupUrl(projectId, candidateId, "email"))
-                        .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isConflict())
-                .andReturn()))
-                .isEqualTo("CONTACT_LOOKUP_LOCKED");
-        assertThat(finder.askedUrls()).isEmpty();
-        assertThat(fixture.queryForObject(creditEntries, Integer.class, workspaceId)).isEqualTo(entriesBefore);
-
-        assertThat(codeOf(mvc.perform(put("/api/v1/workspace/contact-lookup")
-                        .header("Authorization", "Bearer " + adminToken)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"enabled":true}"""))
-                .andExpect(status().isConflict())
-                .andReturn()))
-                .isEqualTo("CONTACT_LOOKUP_LOCKED");
-
-        fixture.update("UPDATE app_lm_workspace_candidate_privacy SET jurisdiction = 'EU' WHERE workspace_id = ?::uuid",
-                workspaceId);
-        assertThat(lookup(projectId, candidateId, "email", status().isOk()).get("outcome").asText())
-                .isEqualTo("found");
-    }
-
-    @Test
     @DisplayName("an admin's switch turns lookup off, an answer already bought included, and audits the change")
     void theAdminsSwitchTurnsLookupOff() throws Exception {
         String projectId = mandate("Switched Off Firm");
@@ -425,7 +380,6 @@ class ContactLookupIntegrationTest extends FlowTestSupport {
 
         JsonNode off = switchLookup(false);
         assertThat(off.get("enabled").asBoolean()).isFalse();
-        assertThat(off.get("locked").asBoolean()).isFalse();
         assertThat(codeOf(mvc.perform(post(lookupUrl(projectId, candidateId, "email"))
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isConflict())

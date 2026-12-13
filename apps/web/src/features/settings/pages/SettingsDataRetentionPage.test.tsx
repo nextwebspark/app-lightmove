@@ -121,7 +121,7 @@ describe("SettingsDataRetentionPage", () => {
     vi.mocked(dataRetentionApi.getLatestWorkspaceExport).mockResolvedValue(null);
     vi.mocked(workspaceApi.workspace).mockResolvedValue(WORKSPACE);
     vi.mocked(subprocessorNoticesApi.getSubprocessorChanges).mockResolvedValue([]);
-    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: false, enabled: false, locked: false });
+    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: false, enabled: false });
   });
 
   it("draws only AI on people where the deployment holds the people controls back", async () => {
@@ -145,8 +145,8 @@ describe("SettingsDataRetentionPage", () => {
     });
 
     it("turns lookup off at once", async () => {
-      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true, locked: false });
-      vi.mocked(contactLookupApi.updateContactLookup).mockResolvedValue({ offered: true, enabled: false, locked: false });
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true });
+      vi.mocked(contactLookupApi.updateContactLookup).mockResolvedValue({ offered: true, enabled: false });
       renderPage();
 
       const region = await screen.findByRole("region", { name: "Contact lookup" });
@@ -154,17 +154,6 @@ describe("SettingsDataRetentionPage", () => {
 
       await waitFor(() => expect(contactLookupApi.updateContactLookup).toHaveBeenCalledWith(false));
       expect(await within(region).findByRole("switch", { name: "Find email and phone" })).not.toBeChecked();
-    });
-
-    it("holds the switch off, and says why, for a jurisdiction the deployment holds off", async () => {
-      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: false, locked: true });
-      renderPage();
-
-      const region = await screen.findByRole("region", { name: "Contact lookup" });
-      const toggle = within(region).getByRole("switch", { name: "Find email and phone" });
-      expect(toggle).not.toBeChecked();
-      expect(toggle).toBeDisabled();
-      expect(within(region).getByText(/Held off in your jurisdiction/)).toBeInTheDocument();
     });
   });
 
@@ -199,7 +188,7 @@ describe("SettingsDataRetentionPage", () => {
   });
 
   it("links every card to its own section of the public docs", async () => {
-    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true, locked: false });
+    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true });
     renderPage();
 
     const learnMore = async (card: string) =>

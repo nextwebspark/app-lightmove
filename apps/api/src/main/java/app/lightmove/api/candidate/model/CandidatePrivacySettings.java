@@ -3,21 +3,19 @@ package app.lightmove.api.candidate.model;
 import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.ConsentPurpose;
 import app.lightmove.api.candidate.constant.LawfulBasis;
-import app.lightmove.api.candidate.constant.PrivacyJurisdiction;
 import app.lightmove.api.candidate.constant.StandardNoticeEdition;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * The firm as controller of its candidates (#923): who it is, its notice and version (#1474), its jurisdiction (#1479)
- * and whether it tracks consent (V280), the deployment's {@code JurisdictionPolicy} already applied. Its notice is its
- * own link, a published version's, or else Uncava's standard notice written in its name (V285).
+ * The firm as controller of its candidates (#923): who it is, its notice and version (#1474), and whether it tracks
+ * consent (V280). Its notice is its own link, or else Uncava's standard notice written in its name (V285).
  */
 public record CandidatePrivacySettings(
         String controllerName,
         String privacyContactEmail,
-        /** The firm's own link, or its latest published version's; null while it uses the standard notice. */
+        /** The firm's own link; null while it uses the standard notice. */
         String ownNoticeUrl,
         String standardNoticeUrl,
         LawfulBasis defaultLawfulBasis,
@@ -27,16 +25,16 @@ public record CandidatePrivacySettings(
         boolean shareWithClient,
         boolean marketing,
         int renewalDaysBefore,
-        PrivacyJurisdiction jurisdiction,
+        /** The version recorded for the firm's own link (V286), null under the standard notice. */
         String publishedNoticeVersion,
         /** When the firm last saved these; null before it has. */
         Instant changedAt
 ) {
 
-    /** No row yet: nothing set but the standard notice, and the version published before any row, if one was. */
-    public static CandidatePrivacySettings notSetUp(String standardNoticeUrl, String publishedNoticeVersion) {
+    /** No row yet: nothing set but the standard notice. */
+    public static CandidatePrivacySettings notSetUp(String standardNoticeUrl) {
         return new CandidatePrivacySettings(null, null, null, standardNoticeUrl, LawfulBasis.LEGITIMATE_INTEREST, false,
-                true, 24, true, false, 30, null, publishedNoticeVersion, null);
+                true, 24, true, false, 30, null, null);
     }
 
     /** The link every notice, footer and page sends people to. */

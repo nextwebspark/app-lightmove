@@ -8,17 +8,9 @@ import * as candidatePrivacyApi from "../../candidates/api/candidatePrivacyApi";
 import type { CandidatePrivacySettings } from "../../candidates/api/candidatePrivacyApi";
 import { CandidatePrivacyCard } from "./CandidatePrivacyCard";
 
-vi.mock("../api/privacyEmailTemplateApi", () => ({
-  RENEWAL_TEMPLATE_KEY: ["privacy-email-templates", "consent_renewal"],
-  getRenewalTemplate: vi.fn(() => new Promise(() => {})),
-  putRenewalTemplate: vi.fn(),
-  resetRenewalTemplate: vi.fn(),
-}));
-
 vi.mock("../../candidates/api/candidatePrivacyApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../candidates/api/candidatePrivacyApi")>()),
   putCandidatePrivacy: vi.fn(),
-  getNoticeVersions: vi.fn(() => Promise.resolve({ versions: [], toldUnderOlder: 0 })),
 }));
 
 const UNSET: CandidatePrivacySettings = {
@@ -34,9 +26,6 @@ const UNSET: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: false,
-  jurisdiction: null,
-  consentRequired: false,
-  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: null,
   trackConsent: false,
   usesStandardNotice: true,
@@ -56,9 +45,6 @@ const SAVED: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: false,
-  jurisdiction: null,
-  consentRequired: false,
-  consentRequiredJurisdictions: ["uae", "uae_difc", "uae_adgm"],
   noticeVersion: null,
   trackConsent: false,
   usesStandardNotice: false,
@@ -101,7 +87,6 @@ describe("CandidatePrivacyCard", () => {
     await user.type(screen.getByLabelText(/^Privacy contact email/), "privacy@meridian.example");
     await user.click(screen.getByRole("radio", { name: "Your own notice" }));
     await user.type(screen.getByLabelText(/^Privacy notice link/), "https://meridian.example/privacy");
-    await user.selectOptions(screen.getByLabelText(/^Default lawful basis/), "consent");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
@@ -110,7 +95,6 @@ describe("CandidatePrivacyCard", () => {
           controllerName: "Meridian Search Partners FZ-LLC",
           privacyContactEmail: "privacy@meridian.example",
           noticeUrl: "https://meridian.example/privacy",
-          defaultLawfulBasis: "consent",
           trackConsent: false,
         }),
       ),
@@ -169,12 +153,15 @@ describe("CandidatePrivacyCard", () => {
     expect(candidatePrivacyApi.putCandidatePrivacy).not.toHaveBeenCalled();
   });
 
-  it("holds the choice once a version of the firm's own notice is published", () => {
-    renderCard({ ...SAVED, noticeVersion: "2026-09" });
+  it("asks only for the firm's name, contact and notice: no jurisdiction, basis, versions or reminder wording", () => {
+    renderCard({ ...TRACKING, noticeVersion: "2026-12-13" });
 
-    expect(screen.getByRole("radio", { name: "Uncava's standard notice" })).toBeDisabled();
-    expect(screen.getByLabelText(/^Privacy notice link/)).toHaveAttribute("readonly");
-    expect(screen.getByText("To change it, publish a new version.")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Jurisdiction/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Default lawful basis/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Publish a new version" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /reminder email/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Uncava's standard notice" })).toBeEnabled();
+    expect(screen.getByLabelText(/^Privacy notice link/)).not.toHaveAttribute("readonly");
   });
 
   it("refuses a link that is not https before asking, and shows the server's field error", async () => {
@@ -297,76 +284,6 @@ describe("CandidatePrivacyCard", () => {
     );
   });
 
-  it("keeps Track consent on and locked once a UAE jurisdiction is chosen, and leaves the basis to the firm (#1479)", async () => {
-    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(SAVED);
-    const user = userEvent.setup();
-    renderCard(SAVED);
-
-    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "uae_difc");
-
-    expect(trackSwitch()).toBeChecked();
-    expect(trackSwitch()).toBeDisabled();
-    expect(screen.getByText("Required in the UAE, so it stays on.")).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Default lawful basis/)).toBeEnabled();
-    expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
-    expect(screen.getByRole("combobox", { name: "Consent for all roles lasts" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          jurisdiction: "uae_difc",
-          trackConsent: true,
-          defaultLawfulBasis: "legitimate_interest",
-        }),
-      ),
-    );
-  });
-
-  it("draws a held jurisdiction tracking consent on load, even should its row say otherwise", async () => {
-    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(SAVED);
-    const user = userEvent.setup();
-    renderCard({ ...SAVED, jurisdiction: "uae", consentRequired: true, privacyMode: "notices", trackConsent: false });
-
-    expect(trackSwitch()).toBeChecked();
-    expect(trackSwitch()).toBeDisabled();
-    await user.type(screen.getByLabelText(/^Firm's legal name/), " Ltd");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await waitFor(() =>
-      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
-        expect.objectContaining({ trackConsent: true }),
-      ),
-    );
-  });
-
-  it("lets a UAE workspace with no details leave for the EU, sending the switch it shows", async () => {
-    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(UNSET);
-    const user = userEvent.setup();
-    renderCard({ ...UNSET, jurisdiction: "uae", consentRequired: true, privacyMode: "consent", trackConsent: true });
-
-    expect(trackSwitch()).toBeChecked();
-    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "eu");
-    expect(trackSwitch()).not.toBeChecked();
-    expect(trackSwitch()).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-
-    await waitFor(() =>
-      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
-        expect.objectContaining({ jurisdiction: "eu", trackConsent: false }),
-      ),
-    );
-  });
-
-  it("leaves the switch to the firm in a jurisdiction that does not require consent", async () => {
-    const user = userEvent.setup();
-    renderCard(SAVED);
-
-    await user.selectOptions(screen.getByLabelText(/^Jurisdiction/), "eu");
-
-    expect(trackSwitch()).toBeEnabled();
-    expect(screen.getByLabelText(/^Default lawful basis/)).toHaveValue("legitimate_interest");
-    expect(screen.getByText("Privacy notices still go with every first email.")).toBeInTheDocument();
-  });
-
   it("locks the switch off until the firm's details are saved", () => {
     renderCard(UNSET);
 
@@ -376,29 +293,23 @@ describe("CandidatePrivacyCard", () => {
     expect(screen.queryByRole("combobox", { name: "Consent for all roles lasts" })).not.toBeInTheDocument();
   });
 
-  it("shows the current notice version, the rest behind History, and publishes a new one (#1474)", async () => {
-    vi.mocked(candidatePrivacyApi.getNoticeVersions).mockResolvedValueOnce({
-      versions: [
-        { version: "2026-09", noticeUrl: "https://meridian.example/privacy", publishedAt: "2026-09-10T09:00:00Z", publishedByName: "Leila Haddad", current: true },
-        { version: "2026-03", noticeUrl: "https://meridian.example/privacy-old", publishedAt: "2026-03-02T09:00:00Z", publishedByName: null, current: false },
-      ],
-      toldUnderOlder: 14,
-    });
-    const publish = vi.spyOn(candidatePrivacyApi, "publishNoticeVersion").mockResolvedValue({
-      versions: [{ version: "2026-12", noticeUrl: "https://meridian.example/privacy", publishedAt: "2026-12-01T09:00:00Z", publishedByName: "Leila Haddad", current: true }],
-      toldUnderOlder: 15,
-    });
+  it("keeps a firm already tracking consent tracking while the switch is locked", async () => {
+    vi.mocked(candidatePrivacyApi.putCandidatePrivacy).mockResolvedValue(TRACKING);
     const user = userEvent.setup();
-    renderCard(SAVED);
+    renderCard({ ...UNSET, privacyMode: "consent", trackConsent: true, standardNoticeUrl: null, usesStandardNotice: false });
 
-    expect(await screen.findByText(/14 people were told under an older version/)).toBeInTheDocument();
-    expect(screen.getByText("2026-09")).toBeInTheDocument();
-    expect(screen.queryByText("2026-03")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "History (2)" }));
-    expect(screen.getByText("2026-03")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Publish a new version" }));
-    await user.type(screen.getByLabelText(/^Version/), "2026-12");
-    await user.click(screen.getByRole("button", { name: "Publish version" }));
-    await waitFor(() => expect(publish).toHaveBeenCalledWith("2026-12", "https://meridian.example/privacy"));
+    expect(trackSwitch()).toBeChecked();
+    expect(trackSwitch()).toBeDisabled();
+
+    await user.type(screen.getByLabelText(/^Firm's legal name/), "Meridian Search Partners FZ-LLC");
+    await user.type(screen.getByLabelText(/^Privacy contact email/), "privacy@meridian.example");
+    await user.type(screen.getByLabelText(/^Privacy notice link/), "https://meridian.example/privacy");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(candidatePrivacyApi.putCandidatePrivacy).toHaveBeenCalledWith(
+        expect.objectContaining({ trackConsent: true, privacyMode: "consent" }),
+      ),
+    );
   });
 });
