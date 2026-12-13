@@ -30,7 +30,7 @@ admin picks `CONSENT` or `CONTRACT`).
 - A change is audited `WORKSPACE_UPDATED` with `section=candidatePrivacy` and `changed` naming the fields that moved,
   never their values. A save that changes nothing records nothing.
 - No notice is sent until the name, the contact and a notice to link are set (`CANDIDATE_PRIVACY_NOT_SET_UP`). The
-  notice every email links is the firm's own, its latest published version's, or else Uncava's standard notice in its
+  notice every email links is the firm's own (its version recorded automatically on save, V286), or else Uncava's standard notice in its
   name ([hosted-privacy-notice.md](hosted-privacy-notice.md)) where the deployment offers it
   (`PRIVACY_STANDARD_NOTICE_ENABLED`, off until counsel signs off its text). With it on, a link is never what holds a
   notice back.

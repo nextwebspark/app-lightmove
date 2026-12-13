@@ -16,7 +16,7 @@ on once counsel has reviewed it (the checkpoints are at the end of this file).
 
 **Switching it on is a decision with effects at once.** Every firm with a legal name and privacy contact and no link of
 its own becomes ready for notices the moment it is on: its outreach starts marking people told under the current
-edition, and a firm in a consent-mode jurisdiction becomes ready to send consent requests. Switching it off again stops
+edition, and a firm that tracks consent becomes ready to send consent requests. Switching it off again stops
 new tellings under it and closes the page; people already told keep the edition they were told under.
 
 | Piece | Where |
@@ -34,14 +34,14 @@ new tellings under it and closes the page; people already told keep the edition 
 - **The key.** Each workspace has a random 32-hex `privacy_notice_key` (V285, unique). It is not the slug or the id,
   so the page tells nobody which firms use Uncava, and it opens nothing else. It is not a credential: the page is
   public by design, since everyone the firm emails may open it.
-- **The firm's notice.** `CandidatePrivacySettings.noticeUrl()` is the firm's own link, the latest published version's
-  link (#1474), or else, with the switch on, the standard notice's URL. `isReadyForNotices()` then needs only the legal
+- **The firm's notice.** `CandidatePrivacySettings.noticeUrl()` is the firm's own link, or else, with the switch on,
+  the standard notice's URL. `isReadyForNotices()` then needs only the legal
   name and the privacy contact, which a new workspace is given at founding (#1673). Formal notices can go, and the first
   outreach email counts as telling the person, from the first day. With the switch off there is no standard URL, and
   readiness needs the firm's own link as before.
 - **The edition.** The standard text is versioned by Uncava (`StandardNoticeEdition.CURRENT`, `uncava-2026-12`).
   Everyone told under it records that edition as their `privacy_notice_version`, as a firm's own published version
-  would. A change to the words in `hostedNoticeCopy.ts`, or to `AiDisclosure.SENTENCE` that it quotes, is a new
+  would (recorded automatically when it saves its link, V286). A change to the words in `hostedNoticeCopy.ts`, or to `AiDisclosure.SENTENCE` that it quotes, is a new
   edition, and the tests hold it to that: `hostedNoticeEdition.test.ts` fingerprints the text over every combination
   of settings and fails until the last entry of `standard-notice-editions.json` carries the new fingerprint, and
   `StandardNoticeEditionTest` fails until `StandardNoticeEdition` names that entry. Append an edition; never edit a
@@ -58,10 +58,9 @@ new tellings under it and closes the page; people already told keep the edition 
   queries: the workspace by its key, the Candidate privacy row (with its last change) and the retention choice.
 - **Its own notice.** A firm that saves its own link stops using the standard one. The standard page then shows only
   "This notice has moved" and a link to the firm's own, so an older email's footer still lands somewhere true. Saving
-  the link blank goes back to the standard notice. Once a version of the firm's own notice is published, the choice is
-  locked, as its link already was.
+  the link blank goes back to the standard notice; the choice is never locked (V286).
 - **What it reads.** Legal name (else the workspace's name), privacy contact, workspace mode (agency or company),
-  jurisdiction, default lawful basis, Track consent and its purposes, how long consent for all roles lasts, and the
+  default lawful basis (legitimate interest for every firm since V286), Track consent and its purposes, how long consent for all roles lasts, and the
   retention period (`CandidateRetentionService.choiceOf`). Nothing about any person.
 
 ## The text, and the Art. 14 element each part answers
@@ -72,7 +71,7 @@ line. Bracketed parts vary with the firm's settings.
 | Section | Art. 14 | What it says |
 |---|---|---|
 | Intro | — | "{Firm} finds and approaches experienced people for [senior roles our clients ask us to fill / senior roles in our organisation]. This notice explains what personal data we hold about people we may approach, or have approached, about a role; why we hold it; and the choices you have." |
-| Who is responsible for your data | 14(1)(a), (b) | Controller is the firm; the law named for its jurisdiction ("and any other law that applies to you"); the privacy contact, "including to reach our data protection officer if we have appointed one"; with no contact, "reply to any email we have sent you". |
+| Who is responsible for your data | 14(1)(a), (b) | Controller is the firm; "under the data protection laws that apply to us and to you" (no law named since V286); the privacy contact, "including to reach our data protection officer if we have appointed one"; with no contact, "reply to any email we have sent you". |
 | What we hold about you | 14(1)(d) | Identity and career; contact details; notes, documents and assessments; pay and expectations where shared; citizenship, local-national status and gender only where relevant and lawful, never inferred by AI; emails, meetings and recorded-call transcripts; the record of their choices. |
 | Where it comes from | 14(2)(f) | Public professional profiles, employer websites and published sources, professional data providers, referrals, the person. "Our first email to you says where your details came from." (the outreach footer's sentence, #924). |
 | Why we use it | 14(1)(c) | Find and assess people for roles; contact them and record what was discussed; consider them for future roles; keep to their choices and legal obligations. |
@@ -81,32 +80,23 @@ line. Bracketed parts vary with the firm's settings.
 | Transfers to other countries | 14(1)(f) | Providers outside the person's country, including the US; adequacy or standard contractual clauses; a copy on request. |
 | How we use AI | 14(2)(g) | `AI_DISCLOSURE` word for word (#1481), plus: no decision with a legal or similarly significant effect is made by automated means alone. |
 | How long we keep it | 14(2)(a) | While part of a search; reviewed after the firm's retention months untouched and on no open search, and deleted unless there is good reason; or, with retention set to never, until they ask. With consent tracking, kept-on-file consent lasts the firm's months and is asked again before it ends. Suppression is kept. |
-| Your rights | 14(2)(c), (e) | Access, rectification, erasure, restriction, objection, portability, withdrawal of consent; how to ask; one month, normally free; the supervisory authority for the jurisdiction. |
+| Your rights | 14(2)(c), (e) | Access, rectification, erasure, restriction, objection, portability, withdrawal of consent; how to ask; one month, normally free; the data protection authority where the person lives or works. |
 | Changes to this notice | — | Reviewed from time to time; the date shows the last change; material changes are told. |
 | Foot | — | "Version {edition} · Last updated {date}", and "{Firm} provides this notice through Uncava, the recruitment software it uses. How Uncava handles your details." (Uncava's own candidate notice, where `LEGAL_CANDIDATE_NOTICE_URL` is set). |
 
 The 14(1)(c) purposes and the 14(2)(b) legitimate interests sit together under "Our legal basis", so a reader sees
 the interest beside the right to object.
 
-Laws and authorities named per jurisdiction (`LAW_OF`, `AUTHORITY_OF`):
-
-| Jurisdiction | Law | Authority |
-|---|---|---|
-| EU | the EU GDPR | the authority where the person lives or works, or where the problem arose |
-| UK | the UK GDPR and the Data Protection Act 2018 | the Information Commissioner's Office |
-| UAE (onshore) | Federal Decree-Law No. 45 of 2021 | the UAE Data Office |
-| DIFC | DIFC Law No. 5 of 2020 | the DIFC Commissioner of Data Protection |
-| ADGM | the ADGM Data Protection Regulations 2021 | the ADGM Office of Data Protection |
-| Saudi Arabia | the Personal Data Protection Law | the Saudi Data & AI Authority (SDAIA) |
-| Qatar | Law No. 13 of 2016 | the National Data Privacy Office of the National Cyber Security Agency |
-| Somewhere else, or not chosen | none named | the authority where the person lives |
+No law or authority is named per firm. Until V286 the notice named both for the firm's jurisdiction (`LAW_OF`,
+`AUTHORITY_OF`); with the jurisdiction gone it says the laws that apply to the firm and the person, and "the data
+protection authority in the country where you live or work" (`SUPERVISORY_AUTHORITY`), edition `uncava-2026-12-13`.
 
 ## Checkpoints for counsel
 
 1. **Legitimate interests outside the EU and UK.** The UAE PDPL and the Saudi PDPL treat legitimate interests more
-   narrowly than the GDPR. A UAE workspace is already held in consent mode (#1479), and the basis paragraph is the
-   firm's default basis, but counsel should confirm the wording for each Gulf jurisdiction, and whether a KSA firm needs
-   consent mode too.
+   narrowly than the GDPR. Every firm's basis is legitimate interest and Track consent is its own choice (V286; the
+   UAE firms were switched on then). Counsel should confirm the wording for the Gulf, and whether a firm there must
+   track consent, which would be its own change.
 2. **The DPO line.** "including to reach our data protection officer if we have appointed one" avoids naming a DPO the
    firm may not have. Counsel may prefer a separate DPO field (Art. 14(1)(b)).
 3. **The UK regulator's name.** The ICO is due to become the Information Commission under the Data (Use and Access)

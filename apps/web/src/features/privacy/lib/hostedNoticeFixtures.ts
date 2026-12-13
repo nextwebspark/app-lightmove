@@ -5,7 +5,6 @@ export const STANDARD_NOTICE: HostedPrivacyNotice = {
   firmName: "Meridian Search Partners FZ-LLC",
   privacyContactEmail: "privacy@meridian.example",
   agency: true,
-  jurisdiction: "eu",
   lawfulBasis: "legitimate_interest",
   trackConsent: false,
   keepOnFile: true,

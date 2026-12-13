@@ -95,7 +95,7 @@ export function PipelineView({
   const showToClient = (row: PipelineRow, clientVisible: boolean) =>
     visibility.mutate({ candidateId: row.candidateId, clientVisible });
   const consentKindOf = (row: PipelineRow) => markKindOf(consents.rowOf(row.candidateId)?.standing);
-  // A UAE workspace warns before showing someone with no yes on record; it never refuses.
+  // A firm that tracks consent is warned before showing someone with no yes on record; it is never refused.
   const toggleVisible = (row: PipelineRow) => {
     if (row.clientHiddenReason || consentKindOf(row) === "declined") return;
     if (!row.clientVisible && consents.asksBeforeShowing && consentKindOf(row) === "none") setConsentPrompt(row);
