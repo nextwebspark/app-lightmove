@@ -23,7 +23,7 @@ terms step, `/signup/terms`), the terms tick on every signup door with re-accept
 when founding a workspace, asked again of a workspace's admins while it has not accepted the current version (#928,
 #1332, `docs/gdpr/terms-acceptance-928.md`), invitations, the roster, **several
 workspaces per user** (V81: a staff member founds a further one from Settings → Workspaces through the
-wizard's organisation and invite steps in a modal, an invitation to a second workspace is accepted from
+wizard's organisation step in a modal, which switches into it, an invitation to a second workspace is accepted from
 the topbar menu or the emailed link, and the topbar menu switches — a session is in exactly one
 workspace, `wsId`, moved by `POST /auth/switch-workspace` or, audited, by a web refresh once its membership
 has ended), the projects/clients
