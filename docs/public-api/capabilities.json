@@ -131,6 +131,12 @@
   "risk" : "ADDITIVE",
   "surfaces" : [ "PUBLIC_API" ]
 }, {
+  "name" : "events.list",
+  "scope" : "projects:read",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
   "name" : "handoffs.link",
   "scope" : "projects:read",
   "action" : "WORK_VIEW",

@@ -71,6 +71,22 @@ Refuse a message whose signature does not match, or whose timestamp is more than
 - **Log.** Each endpoint's deliveries of the last 30 days are listed, with their attempts and answers; older ones
   are deleted.
 
+## Catch up, or poll instead
+
+Every event is also kept for 30 days whether or not an endpoint hears it, and a key reads it back with
+`GET /api/v1/public/events` ([public API](public-api.md)). An endpoint that was down catches up there; a tool that
+cannot take a webhook polls it instead. The feed answers the same envelope a delivery sends, under the same `id`.
+
+- **Scopes.** The feed needs `projects:read`, and each type the scope its record is read under: `candidates:read`
+  for `candidate.*`, `companies:read` for `company.stage_changed`. Asking for a type the key cannot read is
+  `403 API_KEY_SCOPE_MISSING`; asking for none answers every type it can.
+- **Whose.** A personal key hears the positions its owner works today (a seat held only as the client hears none);
+  a workspace key hears every position. A position the key cannot work answers no events, never a refusal.
+- **Parameters.** `types` (comma separated), `positionId`, `since` (an ISO instant, inclusive), `order`
+  (`newest`, the default, or `oldest`) and `limit` (1 to 100, 25 by default).
+- **Polling.** Ask `order=oldest` from a little before the last `occurredAt` you saw, and drop the ids you already
+  have: two changes committing together may be logged out of order.
+
 ## For Uncava maintainers
 
 - **Tables (V260).** `app_lm_webhook_endpoint` (the secret under `SecretCipher`, purpose `webhook-signing-secret`) and
@@ -83,7 +99,13 @@ Refuse a message whose signature does not match, or whose timestamp is more than
   (`app_lm_workspaces_with_webhook_deliveries_due`). In each workspace's scope it claims rows with `SKIP LOCKED` under
   a ten-minute lease, longer than a whole batch can take, and commits before sending through `WebhookTransport` (`GuardedHttpClient.post`). It then
   records the outcome, fenced on the claim it answers, so a late answer never overwrites a newer one. The endpoint's
-  failure count moves in one SQL statement. An hourly sweep calls `app_lm_purge_old_webhook_deliveries`.
+  failure count moves in one SQL statement. An hourly sweep calls `app_lm_purge_old_webhook_deliveries` and
+  `app_lm_purge_old_integration_events`.
+- **The event log (V287).** The recorder writes every event to `app_lm_integration_event` before it looks for an
+  endpoint, in the same transaction, with the payload a delivery would carry; an import's quiet writes log nothing.
+  `position_id` carries no foreign key, since the change behind an event may be the one removing its position.
+  `PublicEventService` reads it for the feed: each type under `WebhookEventType.readScope`, and for a person the
+  positions `IntegrationEventReach` answers (`WORK_EXECUTE`, re-read every call).
 - **Management.** `/api/v1/workspace/webhooks` is `WORKSPACE_MANAGE`: list, create (secret once), `PATCH` (events,
   `enabled`), delete, `POST …/secret` to rotate, `POST …/test`, `GET …/deliveries` and `POST …/deliveries/{id}/redeliver`.
   Audit lines (`WEBHOOK_ENDPOINT_*`, `WEBHOOK_SECRET_ROTATED`) name the endpoint's host, never its path, which often

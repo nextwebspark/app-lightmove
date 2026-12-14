@@ -16,14 +16,26 @@
     "apiKey" : [ ]
   } ],
   "tags" : [ {
-    "description" : "The companies a position has filed, a stage at a time",
-    "name" : "Companies"
+    "description" : "What changed on the workspace's positions, for a tool that polls",
+    "name" : "Events"
   }, {
     "description" : "CVs and other documents filed on a position's executives",
     "name" : "Documents"
   }, {
     "description" : "Where in Uncava a person does what the API does not, such as sending an email",
     "name" : "Links"
+  }, {
+    "description" : "Positions: the search and mapping mandates",
+    "name" : "Projects"
+  }, {
+    "description" : "The values an integration offers in a picker instead of an id typed by hand",
+    "name" : "Lookups"
+  }, {
+    "description" : "The workspace's talent pool: the people behind every position's executives",
+    "name" : "People"
+  }, {
+    "description" : "The companies a position has filed, a stage at a time",
+    "name" : "Companies"
   }, {
     "description" : "The API key a request is made with",
     "name" : "Key"
@@ -40,17 +52,8 @@
     "description" : "What is due on a position's executives, and for whom",
     "name" : "Tasks"
   }, {
-    "description" : "Positions: the search and mapping mandates",
-    "name" : "Projects"
-  }, {
-    "description" : "The values an integration offers in a picker instead of an id typed by hand",
-    "name" : "Lookups"
-  }, {
     "description" : "A position's own columns, and setting their values",
     "name" : "Columns"
-  }, {
-    "description" : "The workspace's talent pool: the people behind every position's executives",
-    "name" : "People"
   } ],
   "paths" : {
     "/api/v1/public/clients" : {
@@ -110,6 +113,114 @@
         },
         "summary" : "List the client or business unit records",
         "tags" : [ "Lookups" ]
+      }
+    },
+    "/api/v1/public/events" : {
+      "get" : {
+        "description" : "Needs `projects:read`, and each type the scope its record is read under: `candidates:read` for `candidate.*`, `companies:read` for `company.stage_changed`. The same envelopes a webhook delivers, kept 30 days. A personal key hears the positions its owner works; a workspace key every position. To poll, ask `order=oldest` from a little before the last `occurredAt` you saw and drop the ids you have: two changes committing together may land out of order.",
+        "operationId" : "listEvents",
+        "parameters" : [ {
+          "description" : "Event types, comma separated; every type the key reads when left out",
+          "example" : "candidate.status_changed",
+          "in" : "query",
+          "name" : "types",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "description" : "Only this position's events",
+          "in" : "query",
+          "name" : "positionId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Only events at or after this instant (ISO 8601)",
+          "in" : "query",
+          "name" : "since",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "description" : "newest (the default) or oldest first",
+          "in" : "query",
+          "name" : "order",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "How many, 1 to 100; 25 when left out",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Events"
+                }
+              }
+            },
+            "description" : "The events"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is not one of its values (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `projects:read`, or the scope an asked type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List what changed",
+        "tags" : [ "Events" ]
       }
     },
     "/api/v1/public/me" : {
@@ -4489,6 +4600,84 @@
             "type" : "boolean",
             "description" : "A provider or a researcher verified it",
             "example" : true
+          }
+        }
+      },
+      "Event" : {
+        "type" : "object",
+        "description" : "Something that happened on a position: the same envelope a webhook delivery of it carries, naming records by id and statuses by key",
+        "properties" : {
+          "actor" : {
+            "$ref" : "#/components/schemas/EventActor",
+            "description" : "Who made the change"
+          },
+          "data" : {
+            "type" : "object",
+            "additionalProperties" : { },
+            "description" : "The event's own fields, by type; every type names its positionId",
+            "example" : {
+              "positionId" : "3f6c…",
+              "candidateId" : "9a41…",
+              "personId" : "c2d0…",
+              "fromStatus" : "identified",
+              "toStatus" : "contacted",
+              "toStatusLabel" : "Contacted",
+              "outOfProcess" : false
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The event's id, the webhook-id of every delivery of it: dedupe on it"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it happened"
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "What happened",
+            "example" : "candidate.status_changed"
+          },
+          "workspaceId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The workspace it happened in"
+          }
+        }
+      },
+      "EventActor" : {
+        "type" : "object",
+        "description" : "Who made the change, and through which door",
+        "properties" : {
+          "id" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The user's or service account's id; null for SYSTEM"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "USER, SERVICE (a workspace key's own account) or SYSTEM (an automation)",
+            "example" : "USER"
+          },
+          "via" : {
+            "type" : "string",
+            "description" : "UNCAVA for the app itself, else API_KEY_PERSONAL, API_KEY_SERVICE, MCP_OAUTH, MCP_API_KEY or ASSISTANT",
+            "example" : "UNCAVA"
+          }
+        }
+      },
+      "Events" : {
+        "type" : "object",
+        "description" : "Events of the last 30 days, in the order asked",
+        "properties" : {
+          "events" : {
+            "type" : "array",
+            "description" : "The events",
+            "items" : {
+              "$ref" : "#/components/schemas/Event"
+            }
           }
         }
       },

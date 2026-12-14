@@ -1092,3 +1092,10 @@ email is always Uncava's wording); both are dropped in a later release, once no 
 `default_lawful_basis` can go with them. A changed own notice link now writes its own
 `app_lm_workspace_privacy_notice_version` row, named by the day (`2026-12-13`, then `-2`), and so does the next save
 of a link no version names.
+
+V287 adds `app_lm_integration_event`, the integration event log: every webhook event as the envelope its deliveries
+send, written by `WebhookEventRecorder` in the change's own transaction whether or not an endpoint hears it, and read
+back by `GET /api/v1/public/events` (`docs/webhooks.md`). Forced row-level security on `workspace_id`; `position_id`
+has no foreign key, since the change behind an event may be the one removing its position. The hourly webhook sweep
+calls `app_lm_purge_old_integration_events` (`SECURITY DEFINER`, the maintenance flag for its one statement, as
+V260's deliveries purge does) to delete what is older than 30 days.

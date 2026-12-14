@@ -72,22 +72,23 @@ Research and plan, December 2026. Nothing here is built yet.
 - **This changes a promise.** `docs/webhooks.md` says no API key can add, change or read an endpoint. Decide this on
   purpose (§11).
 
-### 4.2 Change feed for polling (G2)
+### 4.2 Change feed for polling (G2) — built
 
-- **Route:** `GET /api/v1/public/events?types=&positionId=&since=&limit=`, newest first.
-- **Item shape:** each item is the exact webhook envelope (`id`, `type`, `occurredAt`, `actor`, `data`).
+- **Route:** `GET /api/v1/public/events?types=&positionId=&since=&order=&limit=`, newest first by default
+  (`order=oldest` for a poller), `since` inclusive, `limit` 1 to 100 (25). Capability `events.list`.
+- **Item shape:** each item is the exact webhook envelope (`id`, `type`, `occurredAt`, `workspaceId`, `actor`,
+  `data`), under the delivery's own `id`.
   - Zapier can dedupe on `id`.
   - `performList` sample data then matches the live hook payload, which Zapier requires.
-  - Make's polling epoch and n8n's `poll()` keep `occurredAt` as their cursor.
-- **Storage:** today a delivery is written only when an endpoint listens. Add an event log, `app_lm_integration_event`:
-  - written by the same recorder;
-  - forced RLS;
-  - kept for 30 days.
-
-  The log also lets any webhook consumer catch up on events it missed.
-- **Visibility:** the same rule as §4.1.
-- **Fallback if the feed slips:** `sort=-addedAt` on executives and companies, and `-createdAt` on positions. That
-  covers "new" triggers only.
+  - Make's polling epoch and n8n's `poll()` keep `occurredAt` as their cursor, overlapping a little and dropping
+    ids already seen, since two changes committing together may be logged out of order.
+- **Storage:** V287's `app_lm_integration_event`, written by `WebhookEventRecorder` for every event whether or not an
+  endpoint listens, under forced RLS, purged after 30 days by the deliveries' hourly sweep. Any webhook consumer
+  catches up on what it missed there.
+- **Scopes:** the feed needs `projects:read`, and each type its record's read scope (`WebhookEventType.readScope`):
+  `candidates:read` for `candidate.*`, `companies:read` for `company.stage_changed`.
+- **Visibility:** the §4.1 rule — a person hears the positions they work (`WORK_EXECUTE`, `IntegrationEventReach`),
+  a workspace key every position.
 
 ### 4.3 Lookup routes (G3) — built
 
@@ -270,7 +271,7 @@ and n8n Cloud shows verified ones only. So verification is the goal, not a nice-
 | 0 | **Built.** Help pages: connect n8n (MCP Client Tool, or HTTP Request with a Header Auth credential), and Zapier or Make (catch hook plus an admin's Settings → Webhooks endpoint) | `docs/help` | none | S |
 | 1 | Decisions in §11 | Product | none | none |
 | 2 | **Built.** Lookup routes (§4.3) | `apps/api` | none | S |
-| 3 | Event log and `GET /events` (§4.2) | `apps/api`, migration | none | M |
+| 3 | **Built.** Event log and `GET /events` (§4.2) | `apps/api`, migration | none | M |
 | 4 | Webhook subscriptions and `webhooks:subscribe` (§4.1); the screen once its mockup exists | `apps/api`, `uncava-design`, `apps/web` | 1, 3 | M |
 | 5 | n8n node, actions first, then the trigger; verify on the Creator Portal | New repository | 2, then 4 | M |
 | 6 | Activepieces piece | Upstream pull request | 5 | S |

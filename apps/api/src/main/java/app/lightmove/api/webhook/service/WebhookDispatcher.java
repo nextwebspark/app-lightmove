@@ -48,6 +48,7 @@ public class WebhookDispatcher {
     private final TenantResolvers resolvers;
     private final TransactionTemplate transactions;
     private final WebhookDeliveries deliveries;
+    private final IntegrationEvents events;
     private final WebhookEndpointRepository endpoints;
     private final WebhookTransport transport;
     private final SecretCipher cipher;
@@ -64,6 +65,10 @@ public class WebhookDispatcher {
         int purged = deliveries.purgeBefore(clock.instant().minus(KEPT));
         if (purged > 0) {
             log.info("Purged {} webhook deliveries older than 30 days", purged);
+        }
+        int purgedEvents = events.purgeBefore(clock.instant().minus(KEPT));
+        if (purgedEvents > 0) {
+            log.info("Purged {} integration events older than 30 days", purgedEvents);
         }
     }
 
