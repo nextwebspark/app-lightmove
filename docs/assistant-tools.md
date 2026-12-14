@@ -5,6 +5,9 @@ searches the company universe (`app_lm_apollo_companies`) and answers with **sug
 listed under the answer, that you tick and file into the mandate as In universe, Shortlisted or Declined. You can also ask about
 the executives the mandate has mapped ("who have we mapped at Aldar?"); that answer is text only.
 
+Where it is going next — streaming, compaction, one tool layer with MCP, the app-wide assistant and confirmed changes
+across the product — is planned in [assistant-roadmap.md](assistant-roadmap.md).
+
 ## One agent, playbooks on demand
 
 One model call answers every question (`AssistantAgent` → `AssistantModelCall.ask`). Its system prompt is

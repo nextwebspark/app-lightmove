@@ -31,6 +31,10 @@ streamed text), #429 (chat-safe guard), #430 (budget), #455 (retry and observabi
 Order matters for 0 → 1 → 2 (each needs the measurements of the one before). Phase 3 can run in parallel with 1–2.
 Phase 4 needs 3. Phase 5 needs 3 (and is far better with 4). Phase 6 needs 2 and 5.
 
+**Start with** Phase 0 and Phase 3's behaviour-neutral toolkit refactor (#842) side by side: neither changes what a
+consultant sees, and every later phase stands on one or the other. Phase 1's streaming spike can start in the same
+sprint.
+
 ---
 
 ## 2. Where the assistant stands today
@@ -87,25 +91,103 @@ the three proposals. #842 already names the cure: one tool layer for both.
 
 ## 3. What the best in-app assistants do
 
-The research behind this plan (sources in §12). The patterns that recur across Shopify Sidekick, Salesforce
-Agentforce, Microsoft Copilot, HubSpot Breeze, Notion AI, Intercom Fin, Glean, LinkedIn's Hiring Assistant and the
-coding agents (Claude Code, Cursor, Cline), and what each means here:
+The research behind this plan, with sources in §12. Anthropic's pages were read in full; Shopify's and Salesforce's
+engineering posts only through search extracts (their hosts are outside this environment's network), and a claim
+resting on a secondary write-up or on marketing is marked so there.
 
-| Pattern | What they do | Here |
+### 3.1 Product by product, what matters here
+
+- **Shopify Sidekick.** Its tools grew from a handful to dozens and the system prompt decayed into "death by a
+  thousand instructions". The fix: **just-in-time instructions**, returned with the tool result that needs them, so the
+  system prompt stays static and cacheable. Stays a **single agent loop**; sub-agents were held back for latency.
+  Evaluation from **ground-truth sets sampled from production**, an LLM judge **calibrated against human labels**, and a
+  merchant simulator replaying real conversations before each change. A third-party app may give it at most 20 tools,
+  each answering within 1 s. Its proactive suggestions show up to five cards with cited data, and it changes nothing
+  live without approval.
+- **Salesforce Agentforce.** Each message is classified into a *topic* (now "subagents", picked by an "Agent Router")
+  carrying its own instructions and actions; the admin guidance is about 15 actions. Agent Script (October 2025) runs
+  everything that can be code deterministically and calls the model only at the nodes that need it — "if you can
+  express a decision as code, it should be written as logic". Each action has a **Require user confirmation** switch.
+  Record pages carry quick actions that open the agent with a prompt.
+- **Microsoft 365 Copilot / Dynamics.** Reads may be always allowed; every write asks (an Adaptive Card), and for MCP
+  tools that follows `readOnlyHint`. "User confirmations don't replace authorization checks in your service." It
+  grounds only under the user's own permissions, and the app pushes the open record into the panel
+  (`Xrm.Copilot.updateContext`). Agents ask for a missing parameter rather than invent it, and a data-changing call
+  must be safe to make twice.
+- **HubSpot Breeze Assistant.** `@` to reference a record, citations back to the record, **question cards** when it
+  needs to clarify, saved prompts with record placeholders, and only the actions the user's permissions allow.
+- **Attio (Ask Attio).** ⌘K, a button on record pages and a highlighted transcript all open it, and "the context
+  where you open Ask Attio takes precedence". Each turn builds its own tool registry; **pre-loaded context**
+  ("interests") lets it answer many questions with no tool call. Answers stream **structured blocks** (record cards,
+  tables, follow-ups) parsed as they arrive. Writes show exactly what will change behind Create / Update buttons; a
+  decline changes nothing. It runs on several model providers behind one abstraction.
+- **Notion AI.** Rebuilt its harness four to five times; progressive tool disclosure; each product team owns the
+  agent tool of its own surface **[secondary]**. An instructions page is the user-editable memory, and every edit the
+  agent makes can be reversed.
+- **Linear.** Instant, cheap search-based suggestions beside a 1–4 minute background agent; a visible thinking state
+  and the full trace. Its agent guidelines: acknowledge within 10 seconds, disclose being an agent, step back when
+  asked, a human stays accountable. Suggestions can be auto-applied per property once trusted.
+- **Glean.** A **fast path** for lookups and an **agentic path** for multi-step work, escalating when the fast answer is
+  incomplete. Its search planner ran as a pre-step rather than a sub-agent "because the latency was too great in the
+  sub-agent approach" **[vendor claim]**.
+- **Ramp, Brex, Rippling.** Ramp cites the policy lines it relied on, defers when unsure, puts deterministic hard
+  stops (limits, blocklists) above the model and offers an autonomy slider. Brex's assistant uses the same APIs its
+  customers get, "no internal back door". Rippling inherits the user's roles and confirms every proposed action
+  **[vendor claim]**.
+- **Recruiting.** LinkedIn's Hiring Assistant plans, then executes step by step, with feedback at every step, one agent
+  instance per recruiter and an "experiential memory" **[secondary]**; it does not move applicants itself. Ashby scores
+  per criterion with citations and "never ranks or gives numerical ratings". Loxo: "no candidate is contacted,
+  advanced, or rejected by an AI agent acting alone" **[vendor claim]**. The field agrees with the line counsel drew
+  in #1470: a person decides about people.
+- **Coding agents** (Claude Code, Cline, Cursor, GitHub Copilot) set the pattern for long conversations: a visible
+  context meter, automatic compaction well below the model's window, `/compact` with optional instructions, and a
+  fresh chat that carries a summary. Details in §6.
+
+### 3.2 Anthropic's guidance, the actionable part
+
+- **Simplest thing that works**; workflows where the path is predictable; route easy questions to a small model.
+- **Tools for agents:** consolidate steps into one tool, search rather than list, readable names rather than ids
+  (fewer hallucinations), a concise/detailed `response_format` (concise took about a third of the tokens), paging and
+  truncation by default, actionable errors.
+- **Context is finite** ("context rot"): a minimal, non-overlapping tool set — if a person cannot tell which tool to
+  use, neither can the model; pre-load a little, load the rest just in time by identifier; compaction, cleared tool
+  results and structured notes for long sessions.
+- **Skills:** only name and description sit in the prompt; the body loads when relevant; build skills from eval
+  failures.
+- **Tool search** (`defer_loading`) cut tool-definition tokens by about 85% and raised selection accuracy; worth it past
+  roughly 10 tools or 10K tokens of definitions. Spring AI's dynamic tool search (a separate module, not in the jars we
+  ship) reports 34–64% fewer definition tokens in preliminary benchmarks, Gemini among them.
+- **Evals:** start with 20–50 tasks from real failures; code graders first, model graders calibrated against people;
+  separate capability and regression sets; read the transcripts; pass^k for what users rely on; grade outcomes rather
+  than paths.
+
+### 3.3 The patterns, and what each means here
+
+| Pattern | Who | Here |
 |---|---|---|
-| **Small always-on core, instructions just in time** | Sidekick moved from one huge prompt to instructions delivered with the tool result that needs them; Agentforce groups actions under *topics* the planner picks first; Claude Skills load a playbook only when its description matches | We already have playbooks. Extend them to carry their **tools** too, so the model sees ~10 tools, not 50 |
-| **Route before reasoning** | A cheap classifier or the user's click picks the topic; the expensive model never spends a round deciding | Pre-select the playbook (starter chips carry it; else a fast router) — saves one round per answer |
-| **Page context is free context** | Copilots inject "what the user is looking at" (record, selection, view) | A context envelope from the route: position, executive, company, selection — every id verified server-side |
-| **Stream everything, show the work** | Token streaming plus visible steps; time to first token is the metric users feel | Steps already stream; stream the answer and measure TTFT |
-| **Stop, retry, feedback** | A stop button, regenerate, thumbs with a reason that feeds evals | Stop (Phase 1), thumbs (Phase 0) |
-| **Writes are previews** | Agentforce and Copilot confirm consequential actions; Sidekick and LinkedIn's Hiring Assistant keep a person approving each outreach and pipeline move | We already confirm. Widen it, add undo and risk tiers |
-| **Act as the user, never more** | The agent's permission is the user's, re-checked per action | `CapabilityGate` with `CallerVia.ASSISTANT` already does this |
-| **Ground and cite** | Answers link to the records they came from | The server builds record chips and links; the model never writes a URL |
-| **Budget the context, compact it** | Claude Code compacts near the window's end and shows what is left; Cline and Cursor show a context bar; LangChain, Semantic Kernel and the Anthropic and OpenAI APIs ship summarising reducers or server-side compaction | A token budget, a rolling structured summary, a meter and **Compact now** (Phase 2) |
-| **Keep ids out of the summary's prose** | Agents keep structured state (todo lists, pinned entities) beside the summary, so a summary cannot drift an id | A `state` column of pinned ids beside the summary |
-| **Clear stale tool output** | Anthropic's context editing clears old tool results; Claude Code micro-compacts | Within one long answer, older tool results become one-line stubs |
-| **Memory the user can see** | ChatGPT's saved memories are listed and deletable | Preferences the consultant can read and remove (Phase 6) |
-| **Evals as the release gate** | Sidekick's LLM judge calibrated against people; trajectory checks on tool choice | `AssistantEval` and the platform's eval runs become a gate per phase |
+| **One agent loop; sub-agents only for isolated or long work** | Shopify, Glean, Anthropic (multi-agent ≈ 15× tokens) | Keep one agent. Phase 6's background plans are the only long work |
+| **Fast path and deep path** | Glean, Linear | "Open Group CFO", "where is Layla?" answered by one search and a chip, no agent loop (Phase 4) |
+| **Route before reasoning** | Agentforce's router, Glean, Clay | Pre-select the playbook (Phase 1) — one round saved on most answers |
+| **Deterministic code wherever it can be** | Agentforce Agent Script, Ramp, Shopify | Cost order, caps, card building, ids and links stay code (principles 4 and 6) |
+| **A small, scoped tool set; instructions just in time** | Shopify, Agentforce (~15 actions), Attio, Notion, Anthropic | Playbooks carry their tools (Phase 3); tool search past ~20 tools |
+| **Static, cacheable prefix; volatile context last** | Shopify; Vertex implicit caching | Phase 1's prompt order |
+| **What the user is looking at** | Attio, Dynamics, Agentforce, Sidekick | Phase 4's page envelope, re-checked server-side |
+| **Pre-loaded context** | Attio's interests, Shopify's suggestions | Brief and hiring context warmed on open (Phase 1); position digest (Phase 3) |
+| **Agent-shaped tools** | Anthropic, Shopify (1 s budget) | Concise rows by default, names beside ids, actionable refusals (Phase 3) |
+| **Propose → preview → confirm → server runs it** | Attio, Agentforce, M365, Rippling | Today's proposals, widened to every capability (Phase 5) |
+| **Act as the user; authorise on the server anyway** | M365, HubSpot, Attio, Brex | `CapabilityGate` with `CallerVia.ASSISTANT`, re-checked per call |
+| **Undo, drafts, idempotency** | Notion, Shopify, M365 | Drafts, ten-minute undo, `turnId:index` keys (Phase 5) |
+| **Graduated autonomy** | Ramp, Linear auto-apply | Confirmation by default; any auto-apply is a later, per-workspace, tier-1-only decision (§11) |
+| **A person decides about people** | LinkedIn, Ashby, Loxo | The assistant never ranks, scores or rejects an executive; it ranks companies |
+| **Ask, don't guess** | HubSpot, M365, Linear | `AskUserQuestionTool` already; a draft's empty field is asked, never invented |
+| **Cite records** | HubSpot, Ramp, Ashby, M365 | Server-built record chips (Phase 4) |
+| **Structured, streamed UI** | Attio, M365 Adaptive Cards | Cards today; record chips and small tables streamed (Phases 1 and 4) |
+| **Acknowledge at once, show the trace, allow Stop** | Linear, Anthropic | Steps today; streamed text and Stop (Phase 1) |
+| **Many doors** | Attio, Notion, HubSpot, Agentforce | Ctrl/⌘-K, record-page buttons, `@`, per-page starters (Phase 4) |
+| **Budget the context and compact it, visibly** | Claude Code, Cline, Cursor, GitHub Copilot | Phase 2 |
+| **Ids beside the summary, never inside it** | Agents' structured state | `thread.state` (Phase 2) |
+| **Memory the user can see and edit** | ChatGPT, Notion, HubSpot | Saved preferences (Phase 6) |
+| **Evals from production, judge calibrated to people** | Shopify, Anthropic, Ramp | §10, a gate on every switch |
 
 ---
 
@@ -158,6 +240,9 @@ coding agents (Claude Code, Cursor, Cline), and what each means here:
    per-answer caps.
 7. **Provider-neutral.** Our own compaction, our own JSON-schema tools, our own evals. A provider feature (server-side
    compaction, explicit caches) may be used where present but is never the only path.
+8. **A person decides about people.** The assistant finds, summarises and drafts; it never ranks, scores, advances or
+   rejects an executive (#1470, the DPIA), and nothing it proposes about a person runs unconfirmed. It ranks
+   companies, as today.
 
 ---
 
@@ -305,7 +390,15 @@ criteria correctly; summary eval (§6.6) passes; no answer is slower because of 
   the position's own columns, the workspace's tags, the market search with stages.
 - **Tools travel with playbooks.** A playbook's front matter lists the tools it uses (`tools: [...]`); the model is
   offered the core set (brief, `Skill`, questions, `searchEverything` once it exists) plus the loaded playbook's
-  tools. The tool list a round re-sends shrinks as the catalogue grows.
+  tools. The tool list a round re-sends shrinks as the catalogue grows. Past about 20 tools, or 10K tokens of
+  definitions, compare a tool search (Anthropic's `defer_loading`, Spring AI's dynamic tool search module) against this
+  on the eval; keep whichever chooses better at fewer tokens.
+- **Agent-shaped tools.** Concise rows by default and `response_format: detailed` on demand (as MCP already does), a
+  name beside every id, paging with a total, and refusals that say what to do next. A tool result may carry one line
+  of guidance for the step after it (Shopify's just-in-time instructions), so the core prompt stops growing with every
+  tool.
+- **A position digest.** One cached read of where the position stands (companies per stage, executives per status,
+  the oldest awaiting reply, tasks due) put into the prompt beside the brief, so "where are we?" needs no tool call.
 - **New playbooks:** `position-status` ("where does this stand?", "what's stuck?"), `executive-lookup` ("tell me about
   Layla", "who at Aldar is awaiting reply?"), `my-follow-ups` (tasks due on this position).
 
@@ -345,8 +438,11 @@ DPIA's sign-off (#1467) and its own workspace switch, and ships in Phase 6 with 
   the chip sends the id. Answers show the records they used as chips the server built (extending `HandoffLinks`),
   never links the model wrote.
 - **New reads for workspace scope:** search positions (`projects.list`), my tasks (`/me/tasks`), needs your attention
-  (`/me/outreach/needs`), today's meetings (`/me/meetings/today`), the talent pool search (`/candidates`, counted
-  as the same allowlist as an executive). New playbooks: `my-day`, `find-position`, `talent-pool-search`.
+  (`/me/outreach/needs`), today's meetings (`/me/meetings/today`), the talent pool search (`/candidates`, read
+  through the same allowlist as an executive). New playbooks: `my-day`, `find-position`, `talent-pool-search`.
+- **A fast path.** "Open the Group CFO position", "where is Layla Haddad?", "show Aldar" are answered by one search and
+  a record chip, with no agent loop: the router sends a navigation intent straight to the search, and anything it
+  cannot settle in one result goes to the agent (Glean's fast and agentic paths).
 
 **Design first:** `Assistant.dc.html` today draws the panel over Strategy only. The global launcher, the Ctrl/⌘-K
 entry, the context chip ("Looking at: Layla Haddad"), mentions and record chips need their mockup before code.
@@ -617,6 +713,11 @@ What exists, and where each tool lands. Every operation is one toolkit entry aft
   (`AssistantEval`), with three kinds of check: the **answer** (judge, calibrated on a few dozen human-graded cases),
   the **trajectory** (the right tools, the right arguments, no paid call where a free one answers, rounds ≤ N) and
   **latency and cost** (rounds, tokens, cached share, TTFT).
+- **Cases from production.** Start each playbook with 20–50 cases taken from real chats and every 👎 (Phase 0),
+  stripped of personal data; code graders first (ids on the card, tools called, rounds), a model judge only where code
+  cannot grade, calibrated against people's grades before it gates anything (Shopify's ground-truth sets, Anthropic's
+  eval guidance). Keep capability cases (what a phase should newly do) apart from regression cases (what must not
+  break), and run user-facing cases several times: the bar is that they pass every time.
 - **Regression gate.** A phase's switch goes on only when its cases pass and no earlier case regresses.
 - **Online.** Thumbs and reasons (Phase 0), stop rate, "asked again within a minute" rate, accept rate of cards and
   changes, undo rate. A rising undo rate on a capability is a signal to tighten its tier.
@@ -635,6 +736,8 @@ What exists, and where each tool lands. Every operation is one toolkit entry aft
    (Phase 7).
 6. **Durable background turns** — needed for Phase 6's plans; the request-bound SSE (150 s) stays for everything
    else.
+7. **Auto-apply** — whether a workspace may let tier-1 changes (a task, a tag, a note) apply without a click, as Linear
+   and Ramp allow once trusted. The plan assumes no, and revisits it only with Phase 5's undo and accept rates in hand.
 
 ---
 
@@ -698,5 +801,47 @@ reverse-engineered source.
 
 **In-app assistants and their architecture**
 
-Being added with the second research pass (Shopify Sidekick, Salesforce Agentforce, Microsoft Copilot, HubSpot Breeze,
-Notion AI, Intercom Fin, Glean, LinkedIn Hiring Assistant and Anthropic's agent guidance).
+- Shopify Sidekick — "Building production-ready agentic systems" (read through search extracts only):
+  https://shopify.engineering/building-production-ready-agentic-systems · tool tiers and the judge's agreement figures
+  **[secondary]**: https://theaiengineer.substack.com/p/how-shopify-built-sidekick · app tools (20 tools, 1 s):
+  https://shopify.dev/docs/apps/build/sidekick · proactive suggestions:
+  https://help.shopify.com/en/manual/ai-powered-tools/sidekick/pulse
+- Salesforce Agentforce — Atlas (search extracts only):
+  https://engineering.salesforce.com/inside-the-brain-of-agentforce-revealing-the-atlas-reasoning-engine/ · Agent
+  Script and hybrid reasoning: https://developer.salesforce.com/blogs/2025/10/introducing-hybrid-reasoning-with-agent-script
+  · confirmation: https://developer.salesforce.com/workshops/agentforce-new-workshop/employee-agents/3-flow-actions ·
+  securing actions: https://developer.salesforce.com/docs/platform/isvforce/guide/secure-agentforce-actions.html ·
+  action counts (sources conflict): https://admin.salesforce.com/blog/2025/important-lessons-for-admins-building-in-agentforce
+- Microsoft — the orchestrator: https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/orchestrator ·
+  confirmation prompts: https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/api-plugin-confirmation-prompts
+  · page context: https://learn.microsoft.com/en-gb/power-apps/developer/model-driven-apps/clientapi/reference/xrm-copilot/updatecontext
+- HubSpot Breeze Assistant: https://knowledge.hubspot.com/ai/use-breeze-assistant ·
+  https://knowledge.hubspot.com/ai/create-and-manage-prompts-in-breeze-assistant
+- Attio: https://attio.com/engineering/blog/ask-attio-a-technical-look-at-our-new-agent ·
+  https://attio.com/changelog/ask-attio-to-take-action ·
+  https://attio.com/help/reference/attio-ai/ask-attio/chat-with-ask-attio
+- Notion: https://www.notion.com/releases/2025-09-18 · https://www.notion.com/help/notion-agent · harness history
+  **[secondary]**: https://www.latent.space/p/notion
+- Linear: https://linear.app/now/how-we-built-triage-intelligence · https://linear.app/developers/aig
+- Glean: https://docs.glean.com/administration/assistant/features/agentic-engine · **[vendor claim]**
+  https://www.glean.com/blog/waldo-launch
+- Intercom Fin: https://openai.com/index/intercom · Zendesk: https://openai.com/index/zendesk
+- Ramp: https://engineering.ramp.com/post/how-to-build-agents-users-can-trust · Brex:
+  https://www.brex.com/journal/brex-eng-blog/brex-assistant · Rippling **[vendor claim]**:
+  https://rippling.com/blog/introducing-rippling-ai · Clay **[vendor claim]**: https://www.clay.com/blog/how-we-built-auto-mode-claygent
+- Recruiting — LinkedIn Hiring Assistant: https://news.linkedin.com/2025/hiring-assistant-globally-available ·
+  https://business.linkedin.com/hire/ai-transparency/hire · plan-and-execute **[secondary]**:
+  https://www.zenml.io/llmops-database/building-an-enterprise-grade-ai-agent-for-recruiting-at-scale · Ashby:
+  https://www.ashbyhq.com/blog/product/ai-assisted-application-review · Loxo **[vendor claim]**:
+  https://www.loxo.co/ai-agents · Juicebox: https://docs.juicebox.ai/juicebox-agents
+- Anthropic — building effective agents: https://www.anthropic.com/engineering/building-effective-agents · writing
+  tools for agents: https://www.anthropic.com/engineering/writing-tools-for-agents · context engineering:
+  https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents · Agent Skills:
+  https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills · advanced tool use
+  (tool search, `defer_loading`): https://www.anthropic.com/engineering/advanced-tool-use · multi-agent research:
+  https://www.anthropic.com/engineering/multi-agent-research-system · evals:
+  https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+- Spring AI dynamic tool search: https://spring.io/blog/2025/12/11/spring-ai-tool-search-tools-tzolov/ ·
+  https://docs.spring.io/spring-ai/reference/guides/dynamic-tool-search.html
+- Not found or not verifiable: the internals of HubSpot, Intercom, Gem, SeekOut, Loxo and Juicebox (marketing only);
+  any product documenting speculative prefetch; Agentforce's exact action limits (sources conflict).
