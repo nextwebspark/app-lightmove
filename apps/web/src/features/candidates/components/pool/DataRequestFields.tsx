@@ -57,7 +57,7 @@ export function DataRequestFields({
 export function referenceProblemOf(reference: string, fullName: string): string | undefined {
   const trimmed = reference.trim();
   if (trimmed === "") return undefined;
-  if (!REFERENCE_SHAPE.test(trimmed)) return "Letters, numbers and . _ / # - only";
+  if (!REFERENCE_SHAPE.test(trimmed)) return candidatesWording.text("dataRequestFields.lettersNumbersAndSymbolsOnly");
   return namesThem(trimmed, fullName) ? candidatesWording.text("dataRequestFields.useYourOwnReferenceNever") : undefined;
 }
 

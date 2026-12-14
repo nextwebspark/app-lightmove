@@ -210,7 +210,7 @@ export function AskConsentByEmailDialog({
         )}
         <div aria-label="Consent request preview" className="rounded-u-card border border-u-border bg-u-raised px-3.5 py-3">
           <div className="font-mono text-meta text-u-text3">
-            From: {firm.controllerName ?? ""} via Uncava · Reply-to: {firm.privacyContactEmail ?? ""}
+            From: {firm.controllerName} via Uncava · Reply-to: {firm.privacyContactEmail}
           </div>
           <div className="mt-1 text-note font-semibold text-u-text">{preview.subject}</div>
           {preview.opening.map((line) => (
@@ -218,9 +218,7 @@ export function AskConsentByEmailDialog({
               {line}
             </p>
           ))}
-          <p className="mt-2 text-note text-u-text2">
-            What a yes means:
-          </p>
+          <p className="mt-2 text-note text-u-text2">What a yes means:</p>
           <ul className="mt-1 list-disc ps-5 text-note text-u-text2">
             {preview.covers.map((cover) => (
               <li key={cover}>{cover}</li>
@@ -256,7 +254,7 @@ export function AskConsentByEmailDialog({
             role="alert"
             className="rounded-u-card border border-u-offlimits/35 bg-u-offlimits-tint px-3 py-2.5 text-note"
           >
-            {one.fullName ?? ""} can't be asked: {blocked.toLowerCase()}.
+            {one.fullName} can&apos;t be asked: {blocked.toLowerCase()}.
           </p>
         )}
         <div className="flex gap-2.5 rounded-u-card border border-u-border bg-u-raised px-3 py-2.5 font-mono text-meta text-u-text2">

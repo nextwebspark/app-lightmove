@@ -1027,10 +1027,15 @@ export const settingsWording = defineWording(
       text: "Entra secrets last 24 months at most. Check the date",
     },
     "privacyRequests.noOpenRequests": { kind: "description", area: "Privacy requests", text: "No open requests." },
-    "privacyRequests.theNextIsDue": {
+    "privacyRequests.oneOpenTheNextIsDue": {
       kind: "description",
       area: "Privacy requests",
-      text: "{count} · the next is due {date}.",
+      text: "1 open · the next is due {dueOn}.",
+    },
+    "privacyRequests.openTheNextIsDue": {
+      kind: "description",
+      area: "Privacy requests",
+      text: "{openCount} open · the next is due {dueOn}.",
     },
     "profileSchema.enterYourFullName": { kind: "error", area: "Profile schema", text: "Enter your full name" },
     "profileSchema.thatNameIsTooLong": { kind: "error", area: "Profile schema", text: "That name is too long" },

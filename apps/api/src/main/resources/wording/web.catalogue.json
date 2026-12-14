@@ -1432,7 +1432,7 @@
       "key": "candidates.consentPopup.checkWhatIsMarkedBelow",
       "page": "Candidates",
       "area": "Consent popup",
-      "kind": "description",
+      "kind": "error",
       "text": "Check what is marked below."
     },
     {
@@ -1523,7 +1523,7 @@
       "key": "candidates.consentPopup.thisWorkspaceNoLongerTracks",
       "page": "Candidates",
       "area": "Consent popup",
-      "kind": "description",
+      "kind": "error",
       "text": "This workspace no longer tracks consent. An admin can turn Track consent back on in Settings → Data & retention."
     },
     {
@@ -1590,10 +1590,17 @@
       "text": "Both go in the audit log beside this, as your record of the request."
     },
     {
+      "key": "candidates.dataRequestFields.lettersNumbersAndSymbolsOnly",
+      "page": "Candidates",
+      "area": "Data request fields",
+      "kind": "error",
+      "text": "Letters, numbers and . _ / # - only"
+    },
+    {
       "key": "candidates.dataRequestFields.useYourOwnReferenceNever",
       "page": "Candidates",
       "area": "Data request fields",
-      "kind": "description",
+      "kind": "error",
       "text": "Use your own reference, never their name"
     },
     {
@@ -10774,11 +10781,18 @@
       "text": "No open requests."
     },
     {
-      "key": "settings.privacyRequests.theNextIsDue",
+      "key": "settings.privacyRequests.oneOpenTheNextIsDue",
       "page": "Settings",
       "area": "Privacy requests",
       "kind": "description",
-      "text": "{count} · the next is due {date}."
+      "text": "1 open · the next is due {dueOn}."
+    },
+    {
+      "key": "settings.privacyRequests.openTheNextIsDue",
+      "page": "Settings",
+      "area": "Privacy requests",
+      "kind": "description",
+      "text": "{openCount} open · the next is due {dueOn}."
     },
     {
       "key": "settings.privacyRequestsCard.whatPeopleAskedYouTo",

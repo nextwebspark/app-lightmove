@@ -722,12 +722,12 @@ export const candidatesWording = defineWording(
       text: "{first} doesn't want to be contacted, for any role. Outreach stops on every position.",
     },
     "consentPopup.thisWorkspaceNoLongerTracks": {
-      kind: "description",
+      kind: "error",
       area: "Consent popup",
       text: "This workspace no longer tracks consent. An admin can turn Track consent back on in Settings → Data & retention.",
     },
     "consentPopup.checkWhatIsMarkedBelow": {
-      kind: "description",
+      kind: "error",
       area: "Consent popup",
       text: "Check what is marked below.",
     },
@@ -807,8 +807,13 @@ export const candidatesWording = defineWording(
       area: "Data request fields",
       text: "Both go in the audit log beside this, as your record of the request.",
     },
+    "dataRequestFields.lettersNumbersAndSymbolsOnly": {
+      kind: "error",
+      area: "Data request fields",
+      text: "Letters, numbers and . _ / # - only",
+    },
     "dataRequestFields.useYourOwnReferenceNever": {
-      kind: "description",
+      kind: "error",
       area: "Data request fields",
       text: "Use your own reference, never their name",
     },

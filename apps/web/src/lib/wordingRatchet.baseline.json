@@ -56,7 +56,6 @@
   "features/candidates/components/NoteParts.tsx": 1,
   "features/candidates/components/PersonSections.tsx": 4,
   "features/candidates/components/pool/AddToPositionDialog.tsx": 13,
-  "features/candidates/components/pool/DataRequestFields.tsx": 1,
   "features/candidates/components/pool/ErasePersonDialog.tsx": 6,
   "features/candidates/components/pool/PeopleView.tsx": 1,
   "features/candidates/components/pool/PersonDrawer.tsx": 7,
