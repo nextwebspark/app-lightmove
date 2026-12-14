@@ -687,9 +687,6 @@
   "features/triage/pages/TriageStagePage.tsx": {
     "arbitraryText": 1
   },
-  "features/workspace/components/InviteTeamForm.tsx": {
-    "arbitraryText": 3
-  },
   "features/workspace/components/MembersList.tsx": {
     "arbitraryRadius": 1,
     "arbitraryText": 3
