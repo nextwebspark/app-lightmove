@@ -306,7 +306,7 @@ _Superseded by the 2026-12 simplification for screens (the Reminder email, a fix
 
 ### Screens
 
-- **Settings → Data & retention → Candidate privacy:** Track consent ("Save your firm's details first." until they
+- **Settings → Data & retention → Candidate privacy:** Track consent ("Finish your firm's details above first." until they
   are; "Required in the UAE, so it stays on."); with it on, Consent for all roles lasts (12, 24 or 36 months), one line
   on how long each answer lasts, the Reminder email ("Sent once, 30 days before all-roles consent ends", Edit reminder
   email) and the consent register. The Mode, the purposes, Valid for and Ask again are gone.
