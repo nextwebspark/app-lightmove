@@ -128,6 +128,11 @@ lightmove:
   mapbox:
     public-token:
 
+  # Candidate privacy as beta runs it: Uncava's standard notice is every firm's until it links its own.
+  data-protection:
+    enabled: true
+    standard-notice: true
+
 logging:
   level:
     app.lightmove.api: DEBUG

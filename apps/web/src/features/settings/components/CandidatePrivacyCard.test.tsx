@@ -289,7 +289,7 @@ describe("CandidatePrivacyCard", () => {
 
     expect(trackSwitch()).not.toBeChecked();
     expect(trackSwitch()).toBeDisabled();
-    expect(screen.getByText("Save your firm's details first.")).toBeInTheDocument();
+    expect(screen.getByText("Finish your firm's details above first.")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Consent for all roles lasts" })).not.toBeInTheDocument();
   });
 

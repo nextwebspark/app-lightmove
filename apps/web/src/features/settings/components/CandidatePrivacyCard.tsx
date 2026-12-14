@@ -39,7 +39,7 @@ function draftOf(saved: CandidatePrivacySettings): CandidatePrivacySettingsChang
 }
 
 function trackHintOf(ready: boolean, tracking: boolean): string {
-  if (!ready) return "Save your firm's details first.";
+  if (!ready) return "Finish your firm's details above first.";
   return tracking
     ? "Turning it off hides every consent chip, mark and filter. Answers already recorded are kept."
     : "Privacy notices still go with every first email.";
