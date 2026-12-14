@@ -89,14 +89,17 @@ Research and plan, December 2026. Nothing here is built yet.
 - **Fallback if the feed slips:** `sort=-addedAt` on executives and companies, and `-createdAt` on positions. That
   covers "new" triggers only.
 
-### 4.3 Lookup routes (G3)
+### 4.3 Lookup routes (G3) — built
 
-Each route reads through its feature's existing service, under `projects:read`:
+Each route reads through its feature's existing service (`LookupCapabilities`, `PublicLookupService`). The
+workspace-wide ones are gated on `PROJECT_BROWSE`, the screens' gate for shared reference data, so a workspace key
+reads them as itself:
 
-- `GET /statuses`: each status with its reasons.
-- `GET /projects/{projectId}/team`: the people seated on the position, as id and name.
-- `GET /members`: staff only, as id and name, for `Uncava-On-Behalf-Of`.
-- `GET /clients?q=`: clients, for opening a position.
+- `GET /statuses`, under `candidates:read`: each status with its reasons.
+- `GET /projects/{projectId}/team`, under `projects:read` and `WORK_VIEW`: the staff seated on the position, as id,
+  name and seat.
+- `GET /members`, under `projects:read`: staff only, as id, name, work email and title, for `Uncava-On-Behalf-Of`.
+- `GET /clients?q=`, under `projects:read`: live client records as id and name, for opening a position.
 
 ### 4.4 Switches and limits (G4, G6)
 
@@ -264,9 +267,9 @@ and n8n Cloud shows verified ones only. So verification is the goal, not a nice-
 
 | # | Step | Where | Needs | Size |
 |---|---|---|---|---|
-| 0 | Help pages: connect n8n (MCP Client Tool, or HTTP Request with a Header Auth credential), and Zapier or Make (catch hook plus an admin's Settings → Webhooks endpoint) | `docs/help` | none | S |
+| 0 | **Built.** Help pages: connect n8n (MCP Client Tool, or HTTP Request with a Header Auth credential), and Zapier or Make (catch hook plus an admin's Settings → Webhooks endpoint) | `docs/help` | none | S |
 | 1 | Decisions in §11 | Product | none | none |
-| 2 | Lookup routes (§4.3) | `apps/api` | none | S |
+| 2 | **Built.** Lookup routes (§4.3) | `apps/api` | none | S |
 | 3 | Event log and `GET /events` (§4.2) | `apps/api`, migration | none | M |
 | 4 | Webhook subscriptions and `webhooks:subscribe` (§4.1); the screen once its mockup exists | `apps/api`, `uncava-design`, `apps/web` | 1, 3 | M |
 | 5 | n8n node, actions first, then the trigger; verify on the Creator Portal | New repository | 2, then 4 | M |

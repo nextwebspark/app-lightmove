@@ -85,6 +85,10 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `GET /projects/{projectId}/candidates/{candidateId}` | `candidates:read` | One executive |
 | `GET /projects/{projectId}/universe?stage=` | `companies:read` **and** `candidates:read` | The whole stage: `{ stage, companies: [{ company, executives }], unassigned }` |
 | `GET /projects/{projectId}/links?action=&candidateId=&companyId=` | `projects:read` | `{ action, label, url }`: the screen in Uncava for what the API does not do ([Links into Uncava](#links-into-uncava)) |
+| `GET /projects/{projectId}/team` | `projects:read` | `{ team: [{ userId, name, roles }] }`: the staff seated on the position, who a task may be planned for |
+| `GET /statuses` | `candidates:read` | `{ statuses: [{ key, label, outOfProcess, retired }], reasons: [{ id, label, requiresNote, retired, statuses }] }`: the pipeline in order, and the reasons a status change's `reasonId` names |
+| `GET /members` | `projects:read` | `{ members: [{ userId, name, email, title }] }`: the workspace's active staff, whom `Uncava-On-Behalf-Of` names |
+| `GET /clients?q=` | `projects:read` | `{ clients: [{ id, name }] }`: the live client or business unit records a new position is opened under; `q` filters by a case-insensitive substring |
 
 - `stage` is `inUniverse` (the default), `shortlisted` or `declined`.
 - `status` is `identified`, `contacted`, `engaged`, `interested`, `notInterested`, `offLimits` or `outOfScope`.
@@ -99,6 +103,8 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 - The summary's `executives` names every status, zero included, and `mappedCompanies` counts the universe and
   shortlisted companies with at least one executive mapped.
 - A company or executive id from another position answers `404 NOT_FOUND`, as an unknown position does.
+- **Lookups are for pickers.** `/statuses`, `/members` and `/clients` are the workspace's own, so a workspace key reads
+  them as itself; a retired status or reason is listed and marked, and is never given again.
 
 ## Scopes
 

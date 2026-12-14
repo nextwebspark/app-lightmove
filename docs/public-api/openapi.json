@@ -43,6 +43,9 @@
     "description" : "Positions: the search and mapping mandates",
     "name" : "Projects"
   }, {
+    "description" : "The values an integration offers in a picker instead of an id typed by hand",
+    "name" : "Lookups"
+  }, {
     "description" : "A position's own columns, and setting their values",
     "name" : "Columns"
   }, {
@@ -50,6 +53,65 @@
     "name" : "People"
   } ],
   "paths" : {
+    "/api/v1/public/clients" : {
+      "get" : {
+        "description" : "Needs `projects:read`. The live records a new position may be opened under, by name; `q` keeps those whose name contains it, ignoring case.",
+        "operationId" : "listClients",
+        "parameters" : [ {
+          "description" : "Text the name contains, ignoring case",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Clients"
+                }
+              }
+            },
+            "description" : "The records"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), or its owner has no seat on the position (FORBIDDEN)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List the client or business unit records",
+        "tags" : [ "Lookups" ]
+      }
+    },
     "/api/v1/public/me" : {
       "get" : {
         "description" : "Needs no scope. Useful to check a key works before reading anything with it.",
@@ -88,6 +150,56 @@
         },
         "summary" : "Describe the calling key",
         "tags" : [ "Key" ]
+      }
+    },
+    "/api/v1/public/members" : {
+      "get" : {
+        "description" : "Needs `projects:read`. The people `Uncava-On-Behalf-Of` may name, by name; client representatives are left out.",
+        "operationId" : "listMembers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Members"
+                }
+              }
+            },
+            "description" : "The members"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), or its owner has no seat on the position (FORBIDDEN)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List the workspace's staff",
+        "tags" : [ "Lookups" ]
       }
     },
     "/api/v1/public/people/tags" : {
@@ -3541,6 +3653,76 @@
         "tags" : [ "Tasks" ]
       }
     },
+    "/api/v1/public/projects/{projectId}/team" : {
+      "get" : {
+        "description" : "Needs `projects:read`. The staff seated on the position, who a task may be planned for.",
+        "operationId" : "listTeam",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Team"
+                }
+              }
+            },
+            "description" : "The team"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), or its owner has no seat on the position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List a position's team",
+        "tags" : [ "Lookups" ]
+      }
+    },
     "/api/v1/public/projects/{projectId}/universe" : {
       "get" : {
         "description" : "Needs `companies:read` and `candidates:read`. Every company of the stage, each with the executives mapped at it, unpaged; on inUniverse, executives at no company come back in `unassigned`. `contacts` and `compensation` follow the same scopes as on the candidates route. A stage too large for one call is refused with PUBLIC_API_UNIVERSE_TOO_LARGE, never cut short; page through the companies and candidates routes instead.",
@@ -3629,6 +3811,56 @@
         },
         "summary" : "Read a stage with its executives",
         "tags" : [ "Universe" ]
+      }
+    },
+    "/api/v1/public/statuses" : {
+      "get" : {
+        "description" : "Needs `candidates:read`. A status change sends one of these keys, and the id of one of the reasons its status lists where that status takes the executive out of the process. Retired ones are listed and marked.",
+        "operationId" : "listStatuses",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Statuses"
+                }
+              }
+            },
+            "description" : "The statuses and the reasons"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), or its owner has no seat on the position (FORBIDDEN)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List the pipeline's statuses and the reasons for leaving it",
+        "tags" : [ "Lookups" ]
       }
     }
   },
@@ -3872,6 +4104,35 @@
             "type" : [ "string", "null" ],
             "description" : "The title held",
             "example" : "VP Finance"
+          }
+        }
+      },
+      "Client" : {
+        "type" : "object",
+        "description" : "A live client or business unit record, as opening a position names it",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The record's id, sent as a new position's clientId"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Its name",
+            "example" : "Group Finance"
+          }
+        }
+      },
+      "Clients" : {
+        "type" : "object",
+        "description" : "The workspace's live client or business unit records, by name",
+        "properties" : {
+          "clients" : {
+            "type" : "array",
+            "description" : "The records",
+            "items" : {
+              "$ref" : "#/components/schemas/Client"
+            }
           }
         }
       },
@@ -4231,6 +4492,37 @@
           }
         }
       },
+      "ExitReason" : {
+        "type" : "object",
+        "description" : "A reason an executive left the process, sent as a status change's reasonId",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The reason's id"
+          },
+          "label" : {
+            "type" : "string",
+            "description" : "Its name on screen",
+            "example" : "Not open to a move"
+          },
+          "requiresNote" : {
+            "type" : "boolean",
+            "description" : "Whether a status change giving it must carry a note"
+          },
+          "retired" : {
+            "type" : "boolean",
+            "description" : "Whether it is retired: still held, never given again"
+          },
+          "statuses" : {
+            "type" : "array",
+            "description" : "The keys of the statuses it may be given with",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "FieldValues" : {
         "type" : "object",
         "description" : "Values for a position's own columns, by key. A key left out keeps its value; an empty string or null clears it",
@@ -4417,6 +4709,44 @@
           "website" : {
             "type" : [ "string", "null" ],
             "description" : "Its website"
+          }
+        }
+      },
+      "Member" : {
+        "type" : "object",
+        "description" : "A staff member of the workspace, as Uncava-On-Behalf-Of names them",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "description" : "Their work email, to match them to the same person in another system"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Their name",
+            "example" : "Sara Al-Mansour"
+          },
+          "title" : {
+            "type" : [ "string", "null" ],
+            "description" : "Their job title",
+            "example" : "Principal"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Their user id"
+          }
+        }
+      },
+      "Members" : {
+        "type" : "object",
+        "description" : "The workspace's active staff, by name",
+        "properties" : {
+          "members" : {
+            "type" : "array",
+            "description" : "The members",
+            "items" : {
+              "$ref" : "#/components/schemas/Member"
+            }
           }
         }
       },
@@ -4952,6 +5282,30 @@
           }
         }
       },
+      "Status" : {
+        "type" : "object",
+        "description" : "One status of the workspace's pipeline, as an executive's status names it",
+        "properties" : {
+          "key" : {
+            "type" : "string",
+            "description" : "The key a status change sends",
+            "example" : "contacted"
+          },
+          "label" : {
+            "type" : "string",
+            "description" : "Its name on screen",
+            "example" : "Contacted"
+          },
+          "outOfProcess" : {
+            "type" : "boolean",
+            "description" : "Whether it takes the executive out of the process, and so may ask for a reason"
+          },
+          "retired" : {
+            "type" : "boolean",
+            "description" : "Whether it is retired: still held, never given again"
+          }
+        }
+      },
       "StatusChange" : {
         "type" : "object",
         "properties" : {
@@ -4975,6 +5329,26 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "Statuses" : {
+        "type" : "object",
+        "description" : "The workspace's pipeline statuses in order, and the reasons for leaving it",
+        "properties" : {
+          "reasons" : {
+            "type" : "array",
+            "description" : "The reasons, in the order the screens offer them",
+            "items" : {
+              "$ref" : "#/components/schemas/ExitReason"
+            }
+          },
+          "statuses" : {
+            "type" : "array",
+            "description" : "The statuses, in the pipeline's order",
+            "items" : {
+              "$ref" : "#/components/schemas/Status"
+            }
+          }
+        }
       },
       "Tag" : {
         "type" : "object",
@@ -5095,6 +5469,43 @@
             "items" : {
               "$ref" : "#/components/schemas/Task"
             }
+          }
+        }
+      },
+      "Team" : {
+        "type" : "object",
+        "description" : "The staff seated on a position; client representatives are left out",
+        "properties" : {
+          "team" : {
+            "type" : "array",
+            "description" : "The team",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamMember"
+            }
+          }
+        }
+      },
+      "TeamMember" : {
+        "type" : "object",
+        "description" : "A staff member seated on a position, who a task may be planned for",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Their name",
+            "example" : "Sara Al-Mansour"
+          },
+          "roles" : {
+            "type" : "array",
+            "description" : "Their seat: LEAD runs the position, RESEARCHER works it",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "LEAD", "RESEARCHER", "CLIENT" ]
+            }
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Their user id, as a task's assigneeUserId names them"
           }
         }
       },

@@ -26,6 +26,7 @@ import app.lightmove.api.project.dto.TeamMemberResponse;
 import app.lightmove.api.project.dto.UpdateClientRequest;
 import app.lightmove.api.project.dto.ViewerSummary;
 import app.lightmove.api.project.model.Client;
+import app.lightmove.api.project.model.ClientChoice;
 import app.lightmove.api.project.model.ClientRepresentative;
 import app.lightmove.api.project.model.PositionVisibility;
 import app.lightmove.api.project.model.Project;
@@ -38,11 +39,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -90,6 +93,16 @@ public class ClientService {
                         mandatesByClient.getOrDefault(client.getId(), List.of()), visibility,
                         repsByClient.getOrDefault(client.getId(), List.of()),
                         archiverNameOf(client, archiverNames)))
+                .toList();
+    }
+
+    /** The live records whose name holds {@code nameContains}, for a picker: a name says nothing of a mandate. */
+    @Transactional(readOnly = true)
+    public List<ClientChoice> choices(UUID workspaceId, @Nullable String nameContains) {
+        String wanted = nameContains == null ? "" : nameContains.strip().toLowerCase(Locale.ROOT);
+        return clients.findByWorkspaceIdAndArchivedAtIsNullOrderByNameAsc(workspaceId).stream()
+                .filter(client -> client.getName().toLowerCase(Locale.ROOT).contains(wanted))
+                .map(client -> new ClientChoice(client.getId(), client.getName()))
                 .toList();
     }
 
