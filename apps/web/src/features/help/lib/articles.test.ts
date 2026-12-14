@@ -26,6 +26,7 @@ describe("help articles", () => {
       "outreach-conversations",
       "outreach-mailbox",
     ]);
+    expect(articlesForPage("/settings/webhooks").map((article) => article.slug)).toEqual(["automations"]);
     expect(articlesForPage("/team")).toEqual([]);
   });
 
