@@ -24,7 +24,7 @@ record ([Migrations](#migrations)).
 | Migrations | `/platform/migrations` | A firm's data brought in from another system: its sandbox, its export's upload and check | [Migrations](#migrations) |
 
 The call path every prompt goes through is `docs/llm-guardrails.md`. The second factor is
-`docs/security/platform-two-factor.md`. Tables are in `docs/architecture/database.md` (V57, V234 to V243, V248, V266, V280).
+`docs/security/platform-two-factor.md`. Tables are in `docs/architecture/database.md` (V57, V234 to V243, V248, V266, V287).
 
 ## Who gets in
 
@@ -116,7 +116,7 @@ The call path every prompt goes through is `docs/llm-guardrails.md`. The second 
 
 ## Wording
 
-`core/wording` serves, `platformwording` manages; V280. The whole of it is [platform-wording.md](platform-wording.md).
+`core/wording` serves, `platformwording` manages; V287. The whole of it is [platform-wording.md](platform-wording.md).
 
 - **Shipped text is code**: a catalogue the release ships, generated for the screens from the SPA's wording modules.
   No edit means the shipped text serves.

@@ -20,7 +20,7 @@ public record ConsentStanding(ConsentStandingTone tone, Instant reviewFrom, bool
      * @param lastTouch when the person was last touched by anything but a consent line: their last activity, or their
      *                  adding, or the admin's keep
      */
-    public static ConsentStanding of(boolean doNotContact, List<PersonConsent> consents, Instant lastTouch,
+    public static ConsentStanding of(boolean objected, List<PersonConsent> consents, Instant lastTouch,
                                      Instant now) {
         List<Instant> clocks = new ArrayList<>();
         clocks.add(plusMonths(lastTouch, ConsentClocks.NO_CONSENT_MONTHS));
@@ -53,18 +53,18 @@ public record ConsentStanding(ConsentStandingTone tone, Instant reviewFrom, bool
             clocks.add(asked);
         }
         Instant reviewFrom = openPosition ? null : clocks.stream().max(Comparator.naturalOrder()).orElseThrow();
-        return new ConsentStanding(toneOf(doNotContact, keepOnFile, forAPosition, asked, now), reviewFrom,
+        return new ConsentStanding(toneOf(objected, keepOnFile, forAPosition, asked, now), reviewFrom,
                 openPosition);
     }
 
     /** The colour alone, which no clock moves: what a list of people draws (#1478). */
-    public static ConsentStandingTone toneOf(boolean doNotContact, List<PersonConsent> consents, Instant now) {
-        return of(doNotContact, consents, now, now).tone();
+    public static ConsentStandingTone toneOf(boolean objected, List<PersonConsent> consents, Instant now) {
+        return of(objected, consents, now, now).tone();
     }
 
-    private static ConsentStandingTone toneOf(boolean doNotContact, boolean keepOnFile, boolean forAPosition,
+    private static ConsentStandingTone toneOf(boolean objected, boolean keepOnFile, boolean forAPosition,
                                               Instant asked, Instant now) {
-        return doNotContact ? ConsentStandingTone.DO_NOT_CONTACT
+        return objected ? ConsentStandingTone.DO_NOT_CONTACT
                 : keepOnFile ? ConsentStandingTone.KEEP_ON_FILE
                 : forAPosition ? ConsentStandingTone.FOR_A_POSITION
                 : asked != null && asked.isAfter(now) ? ConsentStandingTone.ASKED

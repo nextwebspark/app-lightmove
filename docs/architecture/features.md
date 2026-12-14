@@ -23,7 +23,7 @@ terms step, `/signup/terms`), the terms tick on every signup door with re-accept
 when founding a workspace, asked again of a workspace's admins while it has not accepted the current version (#928,
 #1332, `docs/gdpr/terms-acceptance-928.md`), invitations, the roster, **several
 workspaces per user** (V81: a staff member founds a further one from Settings → Workspaces through the
-wizard's organisation and invite steps in a modal, an invitation to a second workspace is accepted from
+wizard's organisation step in a modal, which switches into it, an invitation to a second workspace is accepted from
 the topbar menu or the emailed link, and the topbar menu switches — a session is in exactly one
 workspace, `wsId`, moved by `POST /auth/switch-workspace` or, audited, by a web refresh once its membership
 has ended), the projects/clients
@@ -132,7 +132,11 @@ mid-send, queues their Recall bots in `app_lm_recall_bot_erasure` (global, bot i
 call back and strip of media until Recall answers, forgets the vendor cache's copy of the profile and scrubs the name from the bell
 and Find executives' runs; their files are queued in `app_lm_storage_deletion` (global, keys only) for
 `StorageDeletionSweeper`, and their profile and addresses suppressed unless the admin unticks it. Audited by id and
-counts, never the name. **An admin exports everything held on a person (#919, `PERSON_SUBJECT_ACCESS`, V209, GDPR
+counts, never the name. It answers with the letter confirming the erasure to the person (`PersonErasureLetter`, a page
+and plain text, never stored), and both the erasure and the export take the request they answer — the firm's own
+reference and the day it arrived (`PersonDataRequests`, prefilled from a privacy-page request) — onto their audit line,
+so the audit log's **Data requests** category (`AuditLogGroup.DATA_REQUESTS`: privacy-page asks, objections,
+restrictions, exports and erasures, each type in one category only) is the firm's record of requests. **An admin exports everything held on a person (#919, `PERSON_SUBJECT_ACCESS`, V209, GDPR
 Art. 15 and 20)** from the same ⋯ (`GET /candidates/{personId}/subject-access-export`, `PersonSubjectAccessService`): one
 zip of `person.json`, `person.html` (escaped, no script) and the latest file of each document, every row read whole
 (`core/export`'s `RowSnapshotReader`, only machinery withheld) through each `SubjectAccessContributor` — declared in
@@ -164,7 +168,11 @@ workspace's period (`app_lm_workspace_retention`, 12/24/36/60 months or never; n
 (`app_lm_person.retention_kept_at`) or founding since — on no live position and not restricted, and Settings → Data &
 retention (`CandidateRetentionService`, `WORKSPACE_MANAGE`; deleting `PERSON_ERASE`) lists them for an admin to keep for
 another period or delete through `PersonErasureService.eraseUnderRetention` — each in its own transaction, asked again
-once their row is held, never suppressed, audited `reason: retention`; the same page carries the suppression list. A plugin capture of someone already researched spends no second vendor call, and is filed under the employer their latest position recorded (`PersonEmployerResolver.knownEmployerOf`, that position's company row's LinkedIn page and all). Every change to a
+once their row is held, never suppressed, audited `reason: retention`; the same page carries the suppression list.
+The never-contacted rule (#1490, `NeverContactedErasure`) erases on its own only where the admin switched it on (V282,
+off by default); otherwise its card's Delete erases whoever it reaches, at most the number typed back, 25 to a request
+(`/workspace/retention/never-contacted`, `PERSON_ERASE` to delete or switch it on), audited `reason: never_contacted`
+under the admin's name. A plugin capture of someone already researched spends no second vendor call, and is filed under the employer their latest position recorded (`PersonEmployerResolver.knownEmployerOf`, that position's company row's LinkedIn page and all). Every change to a
 person — added, mapped, unmapped, status, profile, contacts, research, AI — is a line of
 `app_lm_person_activity` naming who did it, on which mandate, and when, written in the same transaction
 as the change (`PersonActivityRecorder`); the security audit trail is written as before, beside it.
@@ -374,12 +382,10 @@ a second person's profile). `lightmove.enrichment.contactout` sits **beside**
 `…enrichment.provider` and is never selected by it: contact lookup is its own account with its own bill,
 so `provider: off` leaves the buttons working, and an unconfigured deployment simply does not offer them.
 **A workspace may switch lookup off** (#1480, V271 `app_lm_workspace.contact_lookup_enabled`, Settings → Data &
-retention → Contact lookup, an admin's), and a jurisdiction on `lightmove.data-protection.contact-lookup-blocked-jurisdictions`
-(the UAE's three by default, B13/B17) holds it off whatever the switch says: the provider cannot say where each private
-email or phone came from, so the UAE waits on its written storage approval and lawful-collection warranty, after which
-the list is emptied. The jurisdiction is the firm's own declaration, so an admin who changes it (audited) moves the lock
-with it, as with consent mode. `ContactLookupSettingsService` answers both, and `ContactLookupService` refuses a press
-with `CONTACT_LOOKUP_LOCKED` or `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
+retention → Contact lookup, an admin's); a jurisdiction list
+(B13/B17) held it off until V286 removed the jurisdiction; the admin's switch alone decides now. V281 turned the switch
+back on for every workspace. `ContactLookupSettingsService` answers it, and `ContactLookupService` refuses a press
+with `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
 nothing is asked or charged. The rule holds whether or not the people controls are on. The drawer keeps Find email and
 Find phone, disabled with the reason; contacts already found stay, and people search on the same provider is untouched.
 The public API, MCP and the assistant never run a lookup (their `find_contact` link lands on the drawer).
@@ -666,8 +672,8 @@ and number out of the About, the notes, the transcripts and
 the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person, so it is
 staff-only — `GET …/candidates/{id}/assessment`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
 client seat reads; a filled seniority is a mapping fact and is.
-**Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), a
-lawful basis per person (null follows the workspace's default), Mark as notified, and Send privacy notice from the
+**Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), its
+default lawful basis (always the basis: the per-person picker went in the 2026-12 simplification), Mark as notified, and Send privacy notice from the
 drawer or the selection bar (`PersonPrivacyService`), sent by Uncava in the firm's name with its reply-to. The notice
 links to the public `/privacy/:token` page (`PrivacyPageService`, resolved through V218's resolver), where the person
 objects (do not contact plus suppression) or asks the admins for a copy or a deletion; a Not notified view (Filter → Show) lists
@@ -675,19 +681,41 @@ anyone held over a month and never told. **Every outreach email** (#924, V220) e
 firm, where the details came from and a link to stop emails, minted per email and also its one-click
 `List-Unsubscribe` target (Gmail, Nylas; not Microsoft Graph); taking it sets do not contact, suppresses, and stops
 every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. Every privacy
+email carries the same stop link and header (`CandidateStopLinks`); every stop door withdraws a standing yes, and an
+expired link still takes a stop or a request. Every privacy
 email and the `/privacy/:token` page say how AI is used and that a person decides (#1481, `AiDisclosure.SENTENCE`,
 draft wording for counsel). See `docs/gdpr/privacy-notices-923.md`.
-**Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270):** a workspace in consent mode asks per
-purpose (keep on file, for a position, share with a client for one position, market updates) and the person answers on
-the privacy page; staff can also record an answer given elsewhere, with its channel, evidence and the notice version
-in force (`PersonConsentService`). The workspace's jurisdiction (`JurisdictionPolicy`) can hold it in consent mode.
-Each person has one standing (`ConsentStanding`: do not contact, keep on file, for a position, asked, no consent), and
-the retention review lists them from the latest clock that holds them (no consent 6 months from last touch, an
-unanswered ask 3 months, keep on file its `valid_until`, a closed position plus 12 months); a consent for an open
-position holds them with no date. A clock that runs out lists the person in Due for deletion, never erases them. The Candidates filter **Valid consent** and a Consent column read the standing, Add to position and a CV upload
-warn (warn-only) about anyone without consent, and the renewal email's words are the firm's own
-(`PrivacyEmailTemplateService`) inside Uncava's frame. Staff-only throughout. See
-`docs/gdpr/consent-requests-1267.md`.
+**Standard privacy notice (V285):** where the deployment offers it (`PRIVACY_STANDARD_NOTICE_ENABLED`, off until counsel
+signs off its text), every notice and footer of a firm with no link of its own links Uncava's standard one,
+`/privacy-notice/:key`, written in the firm's name from its Candidate privacy and retention settings
+(`HostedPrivacyNoticeService`, `hostedNoticeCopy.ts`, edition `StandardNoticeEdition`, held to its words by
+`hostedNoticeEdition.test.ts`), so notices go from the first day. See `docs/gdpr/hosted-privacy-notice.md`.
+**Privacy requests (V283):** every copy or deletion asked on the privacy page, and any request an admin logs by hand
+(`PrivacyRequestService`, `/workspace/privacy-requests`, `PRIVACY_REQUEST_MANAGE`), is a row due a month after it arrived,
+listed on Settings → Data & retention → Privacy requests; an export answers a copy, an erasure everything of the
+person's, Mark answered the rest, and admins are reminded a week before (`PrivacyRequestDueScanner`). See
+`docs/gdpr/privacy-requests.md`.
+**Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270; 2026-12 simplification, V280):** with
+Candidate privacy's **Track consent** on (`track_consent`; off until the firm's details are saved, and the firm's own
+choice everywhere since V286, which removed the jurisdiction and its UAE lock) each person carries one answer per position: **Yes · all roles** (`KEEP_ON_FILE`
+given, the firm's 12/24/36 months from the latest yes, 24 by default; a fresh yes restarts it and never shortens an end
+date), **Yes · this role only** (`MANDATE` given for that position, while it is open and 12 months after it closes,
+now also covering showing them to its client; old `SHARE_WITH_CLIENT` rows still honoured), **Declined** (their
+objection through `PersonContactStop`: no contact anywhere, the suppression list, V280's `OBJECTED` hide reason on
+every client read, never ending until an admin lifts it) and **No consent yet** (after a yes, `CLEARED`: recorded by
+mistake). A colleague records it in one popup (`PUT /candidates/{personId}/consent`, `ConsentChoiceService`), proved by
+a person note written in the app's note composer with pictures and up to 10 files (`PersonNoteService.fileConsentProof`),
+tagged Consent and locked while the answer stands (`CONSENT_PROOF_LOCKED`); the files are private `consent_evidence`
+documents drawn through an authorised fetch. The consent row decides; the note only proves it. Ask by email sends one
+request with equal answers, none pre-selected, confirmed on the privacy page (opening a link records nothing) and
+lapsing after 30 days; one reminder goes 30 days before an all-roles yes ends (Yes, keep me · Let it end, in Uncava's
+words since V286 retired the firm's own), and silence turns it grey, deleting nothing.
+The drawer header's chip, the Pipeline card's mark beside the client-visible eye, the executive drawer's consent
+button and Details rail row and the Outreach pane's chip draw it (`GET /projects/{projectId}/consents`,
+`WORK_EXECUTE`); the Candidates Consent column and filter read it, and Add to position and a CV upload warn
+(warn-only). The retention review lists people from the latest clock that holds them (no consent 6 months from last
+touch, an unanswered ask 3 months, all roles its end date, a closed position plus 12 months), never erasing on a clock.
+Staff-only throughout. See `docs/gdpr/consent-requests-1267.md`, "2026-12 simplification".
 **Nationality is citizenship**, an ISO 3166-1
 alpha-2 code picked from the served country catalog (V264 retired the eleven origin groups); a spreadsheet's
 "Egyptian" is read as `EG` (`Nationalities`, `data/nationality-demonyms.json`) and an unreadable cell is left out
@@ -1505,7 +1533,7 @@ reply, a bounce, a booked call — once per event (`rule_key`, unique), each swi
 due) into `app_lm_notification` rows after commit, each recipient re-checked first; rows of one `group_key` fold
 while unread; a row names a note and never quotes it; `core/stream`'s per-user channel (`lm_user_stream`,
 `/me/notifications/stream`) nudges the open tabs. Email goes only for an assignment or a mention still unread
-after `lightmove.notifications.email-delay`, and a weekday digest at 08:00 in the person's profile time zone, each
+after `lightmove.notifications.email-delay`, and a working-day digest at 08:00 in the person's profile time zone (their own working week), each
 claimed once. All of it is staff-only and rides no `CandidateResponse`, report, public API or MCP read.
 
 **A position is archived, never deleted** (V137): its lead alone — `PROJECT_ARCHIVE`, the one project action a

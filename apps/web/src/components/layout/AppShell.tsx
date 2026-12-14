@@ -79,9 +79,11 @@ export function AppShell({
             assistantOpen={!!assistantProjectId && isOpenFor(assistantProjectId)}
           />
 
+          {/* `relative` is load-bearing: without it an `sr-only` (absolute) child escapes main's scroll and
+            stretches the document, so the whole window scrolled past the shell. */}
           <main
             ref={mainRef}
-            className="min-w-0 flex-1 overflow-y-auto rounded-[10px] border border-u-border-strong bg-u-surface"
+            className="relative min-w-0 flex-1 overflow-y-auto rounded-[10px] border border-u-border-strong bg-u-surface"
           >
             <div className={cn(contentClassName)}>{children}</div>
           </main>

@@ -141,6 +141,15 @@ public class OutreachMessageSendService {
                 log.error("Outreach message {} sent documents that could not be audited", prepared.messageId(),
                         unaudited);
             }
+            // The footer reached them, so the notice is recorded even though the send's own record failed.
+            try {
+                transactions.executeWithoutResult(status -> messages.findById(prepared.messageId()).ifPresent(message ->
+                        privacy.recordFooterDelivered(message.getWorkspaceId(), message.getPersonId(),
+                                message.getSenderUserId(), prepared.footer(), now)));
+            } catch (RuntimeException untold) {
+                log.error("Outreach message {} told its person, which could not be recorded", prepared.messageId(),
+                        untold);
+            }
         }
     }
 
@@ -218,11 +227,8 @@ public class OutreachMessageSendService {
             people.recordOwnEmailSent(message.getSenderUserId(), message.getProjectId(), message.getCandidateId(),
                     message.getId());
         }
-        if (prepared.footer() != null && prepared.footer().givesNotice()) {
-            privacy.recordToldByOutreach(message.getWorkspaceId(), message.getPersonId(), message.getSenderUserId(),
-                    now);
-        }
-        privacy.recordUncavaNoticeDelivered(message.getWorkspaceId(), message.getPersonId(), prepared.footer(), now);
+        privacy.recordFooterDelivered(message.getWorkspaceId(), message.getPersonId(), message.getSenderUserId(),
+                prepared.footer(), now);
         enrollments.findByWorkspaceIdAndSenderUserIdAndThreadId(message.getWorkspaceId(), message.getSenderUserId(),
                         message.getThreadId()).stream()
                 .filter(OutreachEnrollment::isLive)

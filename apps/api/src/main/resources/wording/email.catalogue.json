@@ -893,6 +893,29 @@
       "text": "Hi {firstName} — {executiveName} objected, from their privacy page, to your workspace holding and using their details. They are marked do not contact and on your suppression list."
     },
     {
+      "key": "emails.privacyRequestDue.subject",
+      "page": "Emails",
+      "area": "Privacy request due",
+      "kind": "email",
+      "maxLength": 150,
+      "text": "A privacy request is due soon"
+    },
+    {
+      "key": "emails.privacyRequestDue.heading",
+      "page": "Emails",
+      "area": "Privacy request due",
+      "kind": "email",
+      "maxLength": 150,
+      "text": "A privacy request is due soon"
+    },
+    {
+      "key": "emails.privacyRequestDue.body",
+      "page": "Emails",
+      "area": "Privacy request due",
+      "kind": "email",
+      "text": "Hi {firstName} — {executiveName}'s privacy request is due on {dueOn}. Answer it, or mark it answered once you have."
+    },
+    {
       "key": "emails.objectionRecorded.subject",
       "page": "Emails",
       "area": "Objection recorded",
@@ -931,6 +954,14 @@
       "text": "Your Uncava day — {date}"
     },
     {
+      "key": "emails.dailyDigest.workspaceSubject",
+      "page": "Emails",
+      "area": "Daily digest",
+      "kind": "email",
+      "maxLength": 150,
+      "text": "Your Uncava day — {date} · {workspaceName}"
+    },
+    {
       "key": "emails.dailyDigest.goneQuietBody",
       "page": "Emails",
       "area": "Daily digest",
@@ -942,7 +973,7 @@
       "page": "Emails",
       "area": "Daily digest",
       "kind": "email",
-      "text": "A digest goes each weekday morning there is something on your list. Change it or turn it off in Settings → Notifications."
+      "text": "A digest goes each working-day morning there is something on your list. Change it or turn it off in Settings → Notifications."
     }
   ],
   "neverOnScreen": []

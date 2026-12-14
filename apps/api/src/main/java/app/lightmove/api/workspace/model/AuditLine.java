@@ -16,7 +16,7 @@ public record AuditLine(String code, AuditOutcome outcome, Map<String, Object> m
             "reason", "secondFactor", "provider", "role", "type", "from", "to", "addedRole", "action", "visible",
             "stage", "rows", "people", "selected", "preview", "section", "mode", "kind", "plan", "seats",
             "previousSeats", "status", "credits", "pack", "tool", "credentialKind", "sessions", "left",
-            "group", "format");
+            "group", "format", "requestReference", "requestReceivedOn");
 
     public String text(String key) {
         if (!READABLE_KEYS.contains(key)) {

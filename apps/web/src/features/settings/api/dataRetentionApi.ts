@@ -7,6 +7,7 @@ import { request, requestBlob } from "../../../lib/apiClient";
 
 export const CANDIDATE_RETENTION_KEY = ["candidate-retention"] as const;
 export const RETENTION_DUE_KEY = ["candidate-retention", "due"] as const;
+export const NEVER_CONTACTED_KEY = ["candidate-retention", "never-contacted"] as const;
 export const SUPPRESSIONS_KEY = ["suppressions"] as const;
 export const WORKSPACE_EXPORT_KEY = ["workspace-export"] as const;
 
@@ -20,8 +21,10 @@ export interface CandidateRetention {
   chosen: boolean;
   defaultMonths: number | null;
   options: number[];
-  /** Months after which anyone never contacted is deleted without review; null while that rule is off. */
+  /** Months after which anyone never contacted matches the never-contacted rule; null while that rule is off. */
   neverContactedMonths: number | null;
+  /** Whether those people are deleted every day without anyone pressing Delete: the admin's choice, off by default. */
+  neverContactedAutoErase: boolean;
   /** In consent mode each consent standing keeps its own clock, and `months` stops applying (#1475). */
   consentClocks: boolean;
 }
@@ -103,6 +106,47 @@ export async function eraseDue(personIds: string[]): Promise<RetentionErased> {
     result.erased += batch.erased;
     result.noLongerDue += batch.noLongerDue;
     result.sendInFlight += batch.sendInFlight;
+  }
+  return result;
+}
+
+export interface NeverContactedDue {
+  months: number | null;
+  cutoff: string | null;
+  total: number;
+}
+
+export interface NeverContactedErased {
+  erased: number;
+  /** An email to them was going out, so they were kept. */
+  sendInFlight: number;
+  /** Still matching once the delete stopped. */
+  remaining: number;
+}
+
+export function getNeverContactedDue(signal?: AbortSignal): Promise<NeverContactedDue> {
+  return request<NeverContactedDue>("/workspace/retention/never-contacted", { signal });
+}
+
+export function putNeverContactedAutoErase(autoErase: boolean): Promise<CandidateRetention> {
+  return request<CandidateRetention>("/workspace/retention/never-contacted", { method: "PUT", body: { autoErase } });
+}
+
+/**
+ * Deletes at most `confirmed` people, the number the admin typed back, batch by batch; each batch is committed when the
+ * next is sent. Stops early once a batch deletes nobody, so a person still being emailed never loops it.
+ */
+export async function eraseNeverContacted(confirmed: number): Promise<NeverContactedErased> {
+  const result: NeverContactedErased = { erased: 0, sendInFlight: 0, remaining: 0 };
+  while (result.erased < confirmed) {
+    const batch = await request<NeverContactedErased>("/workspace/retention/never-contacted/erase", {
+      method: "POST",
+      body: { limit: Math.min(ERASE_BATCH_SIZE, confirmed - result.erased) },
+    });
+    result.erased += batch.erased;
+    result.sendInFlight = batch.sendInFlight;
+    result.remaining = batch.remaining;
+    if (batch.erased === 0 || batch.remaining === 0) break;
   }
   return result;
 }

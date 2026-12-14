@@ -38,10 +38,20 @@ export interface PrivacyPage {
   purpose: PrivacyLinkPurpose;
   /** A request's own purposes, or a manage link's consents in force; empty for a notice. */
   consents: PrivacyPageConsent[];
+  /** What a request asks (V280), or how a manage link words its answers; null on an older request or another link. */
+  ask?: PrivacyPageAsk | null;
+  /** A request's answers, broadest first, or the answers a manage link may change to. */
+  choices?: PrivacyPageChoice[];
+  /** The answer confirmed on a request, or a manage link's answer in force; null before one. */
+  choice?: PrivacyPageChoice | null;
 }
 
+export type PrivacyPageAsk = "position" | "future_roles" | "renewal";
+/** `none` lets a renewal end; it records nothing. */
+export type PrivacyPageChoice = "all_roles" | "this_role" | "declined" | "none";
+
 export type PrivacyLinkPurpose = "notice" | "opt_out" | "consent" | "manage";
-export type PrivacyPageConsentPurpose = "keep_on_file" | "share_with_client" | "marketing";
+export type PrivacyPageConsentPurpose = "keep_on_file" | "mandate" | "share_with_client" | "marketing";
 
 export interface PrivacyPageConsent {
   id: string;
@@ -86,11 +96,63 @@ export function requestFromPrivacyPage(token: string, kind: PrivacyRequestKind):
   });
 }
 
-/** Yes or No to each purpose of a consent request, or Withdraw on a manage link. */
+/** One answer a request offers, or a manage link's change. Only this records; opening the page never does. */
+export function answerChoice(token: string, choice: PrivacyPageChoice): Promise<void> {
+  return request<void>(`/privacy/links/${encodeURIComponent(token)}/consents`, {
+    method: "POST",
+    body: { choice },
+    anonymous: true,
+  });
+}
+
+/** An older page's Yes or No to each purpose, or its Withdraw on a manage link. */
 export function answerConsents(token: string, answers: { consentId: string; answer: ConsentPageAnswer }[]): Promise<void> {
   return request<void>(`/privacy/links/${encodeURIComponent(token)}/consents`, {
     method: "POST",
     body: { answers },
     anonymous: true,
   });
+}
+
+export const HOSTED_NOTICE_KEY = (key: string) => ["hosted-privacy-notice", key] as const;
+
+/**
+ * Uncava's standard notice for a firm (`/privacy-notice/:key`): public, since everyone the firm emails may open it. The
+ * facts it is written from, read from the firm's Candidate privacy and retention settings when it is opened.
+ */
+export interface HostedPrivacyNotice {
+  firmName: string;
+  privacyContactEmail: string | null;
+  /** A search firm working for clients; false for a company hiring for itself. */
+  agency: boolean;
+  lawfulBasis: "legitimate_interest" | "consent" | "contract";
+  trackConsent: boolean;
+  keepOnFile: boolean;
+  keepOnFileMonths: number;
+  shareWithClient: boolean;
+  marketing: boolean;
+  /** Months a record nobody works on is kept before it is reviewed; null when the firm keeps records until asked. */
+  retentionMonths: number | null;
+  /** The text's edition, recorded against everyone told under it. */
+  edition: string;
+  /** The later of the edition's date and the firm's last change to what it says. */
+  updatedOn: string;
+  uncavaNoticeUrl: string | null;
+}
+
+/** A firm that now links its own notice: the page points there and holds no other fact. */
+export interface MovedPrivacyNotice {
+  firmName: string;
+  replacedBy: string;
+  uncavaNoticeUrl: string | null;
+}
+
+export type StandardNoticePage = HostedPrivacyNotice | MovedPrivacyNotice;
+
+export function isMovedNotice(page: StandardNoticePage): page is MovedPrivacyNotice {
+  return "replacedBy" in page;
+}
+
+export function getHostedNotice(key: string, signal?: AbortSignal): Promise<StandardNoticePage> {
+  return request<StandardNoticePage>(`/privacy/notices/${encodeURIComponent(key)}`, { signal, anonymous: true });
 }

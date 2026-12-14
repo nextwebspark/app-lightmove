@@ -1,6 +1,7 @@
 package app.lightmove.api.candidate.controller;
 
 import app.lightmove.api.candidate.dto.ErasePersonRequest;
+import app.lightmove.api.candidate.dto.PersonErasureConfirmationResponse;
 import app.lightmove.api.candidate.dto.PersonErasurePreviewResponse;
 import app.lightmove.api.candidate.service.PersonErasureService;
 import app.lightmove.api.core.config.DataProtectionSettings;
@@ -12,17 +13,18 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Erasing a person for good, an admin's alone ({@code PERSON_ERASE}): what it deletes, then the deletion. */
+/**
+ * Erasing a person for good, an admin's alone ({@code PERSON_ERASE}): what it deletes, then the deletion, answered
+ * with the letter confirming it.
+ */
 @RestController
 @RequestMapping("/api/v1/candidates/{personId}")
 @RequiredArgsConstructor
@@ -35,14 +37,15 @@ public class PersonErasureController {
     @RequireWorkspacePermission(WorkspaceAction.PERSON_ERASE)
     public PersonErasurePreviewResponse preview(@AuthenticationPrincipal AuthPrincipal principal,
                                                 @PathVariable UUID personId) {
-        return erasure.preview(principal.requireWorkspaceId(), personId);
+        return erasure.preview(principal.requireWorkspaceId(), principal.userId(), personId);
     }
 
     @PostMapping("/erase")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
     @RequireWorkspacePermission(WorkspaceAction.PERSON_ERASE)
-    public void erase(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable UUID personId,
-                      @Valid @RequestBody ErasePersonRequest request, HttpServletRequest httpRequest) {
-        erasure.erase(principal.userId(), principal.requireWorkspaceId(), personId, request, httpRequest);
+    public PersonErasureConfirmationResponse erase(@AuthenticationPrincipal AuthPrincipal principal,
+                                                   @PathVariable UUID personId,
+                                                   @Valid @RequestBody ErasePersonRequest request,
+                                                   HttpServletRequest httpRequest) {
+        return erasure.erase(principal.userId(), principal.requireWorkspaceId(), personId, request, httpRequest);
     }
 }

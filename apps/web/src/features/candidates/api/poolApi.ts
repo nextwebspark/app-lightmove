@@ -1,23 +1,24 @@
 import { request, requestBlob } from "../../../lib/apiClient";
 import { HISTORY_LIMIT, type ActivityHistory } from "./personCrmApi";
 import type {
-  ConsentChannel,
   BulkConsentRequestResult,
   BulkPrivacyNoticeResult,
   CandidateTag,
   CandidateTagColour,
-  ConsentAnswer,
-  ConsentPurpose,
+  DataRequestDetails,
   LawfulBasis,
   MapToPositionResult,
+  PersonErasureConfirmation,
   PersonErasurePreview,
   PersonNote,
   PersonRecord,
   PersonTimelinePage,
   PoolFilters,
   PoolPage,
+  RecordConsentChoicePayload,
   TimelineGroup,
   RevisePersonNotePayload,
+  SubjectAccessPreview,
   WritePersonNotePayload,
 } from "./types";
 
@@ -33,9 +34,6 @@ export const POOL_KEY = ["candidate-pool"] as const;
 /** The privacy views' counts as the server names them. */
 interface CamelCasePrivacyCounts {
   notNotified?: number;
-  consentAsked?: number;
-  consentEnding?: number;
-  consentRefused?: number;
   noticeOutdated?: number;
 }
 export const POOL_PAGE_KEY = (filters: PoolFilters, page: number, size: number) =>
@@ -106,9 +104,6 @@ export function listPool(
       viewCounts: {
         ...page.viewCounts,
         not_notified: page.viewCounts.notNotified ?? 0,
-        consent_asked: page.viewCounts.consentAsked ?? 0,
-        consent_ending: page.viewCounts.consentEnding ?? 0,
-        consent_refused: page.viewCounts.consentRefused ?? 0,
         notice_outdated: page.viewCounts.noticeOutdated ?? 0,
       },
     }),
@@ -154,17 +149,33 @@ export function getErasePreview(personId: string, signal?: AbortSignal): Promise
   return request<PersonErasurePreview>(`/candidates/${personId}/erase-preview`, { signal });
 }
 
-/** Deletes the person for good; `suppress` keeps every door from filing them again. */
-export function erasePerson(personId: string, confirmName: string, suppress: boolean): Promise<void> {
-  return request<void>(`/candidates/${personId}/erase`, {
+/** Deletes the person for good; `suppress` keeps every door from filing them again. Answers the letter confirming it. */
+export function erasePerson(
+  personId: string,
+  confirmName: string,
+  suppress: boolean,
+  dataRequest: DataRequestDetails,
+): Promise<PersonErasureConfirmation> {
+  return request<PersonErasureConfirmation>(`/candidates/${personId}/erase`, {
     method: "POST",
-    body: { confirmName, suppress },
+    body: { confirmName, suppress, ...dataRequest },
   });
 }
 
+export const SUBJECT_ACCESS_PREVIEW_KEY = (personId: string) =>
+  [...POOL_KEY, "subject-access-preview", personId] as const;
+
+export function getSubjectAccessPreview(personId: string, signal?: AbortSignal): Promise<SubjectAccessPreview> {
+  return request<SubjectAccessPreview>(`/candidates/${personId}/subject-access-preview`, { signal });
+}
+
 /** Everything held on the person as one zip, to answer their subject access request (an admin's; audited). */
-export function exportSubjectAccess(personId: string): Promise<Blob> {
-  return requestBlob(`/candidates/${personId}/subject-access-export`);
+export function exportSubjectAccess(personId: string, dataRequest: DataRequestDetails): Promise<Blob> {
+  const query = new URLSearchParams();
+  if (dataRequest.requestReference) query.set("requestReference", dataRequest.requestReference);
+  if (dataRequest.requestReceivedOn) query.set("requestReceivedOn", dataRequest.requestReceivedOn);
+  const queryText = query.toString();
+  return requestBlob(`/candidates/${personId}/subject-access-export${queryText ? `?${queryText}` : ""}`);
 }
 
 export function setDoNotContact(
@@ -209,41 +220,25 @@ export function markNotified(personId: string, notifiedOn: string): Promise<Pers
   });
 }
 
-/** Asks the person by email about each purpose (#1267); they answer on the page it links to. */
-export function requestConsent(
-  personId: string,
-  purposes: ConsentPurpose[],
-  share?: { projectId: string; nameClient: boolean },
-): Promise<PersonRecord> {
+/** Asks them by email (V280): about one of their positions and future roles, or about future roles alone. */
+export function requestConsent(personId: string, projectId: string | null): Promise<PersonRecord> {
   return request<PersonRecord>(`/candidates/${personId}/consent-requests`, {
     method: "POST",
-    body: share ? { purposes, projectId: share.projectId, nameClient: share.nameClient } : { purposes },
+    body: projectId ? { projectId } : {},
   });
 }
 
-/** Asks everyone it can; who it could not ask comes back with why. */
-export function requestConsents(personIds: string[], purposes: ConsentPurpose[]): Promise<BulkConsentRequestResult> {
+/** Asks everyone it can about future roles; who it could not ask comes back with why. */
+export function requestConsents(personIds: string[]): Promise<BulkConsentRequestResult> {
   return request<BulkConsentRequestResult>("/candidates/bulk/consent-requests", {
     method: "POST",
-    body: { personIds, purposes },
+    body: { personIds },
   });
 }
 
-/** An answer they gave another way; `answeredOn` is a `YYYY-MM-DD` day, today or earlier. */
-/** An answer given another way (#1474): to the minute, how it came, what proves it; a position consent per position. */
-export function recordConsent(
-  personId: string,
-  answer: {
-    purpose: ConsentPurpose;
-    answer: ConsentAnswer;
-    answeredAt: string;
-    channel: ConsentChannel;
-    projectId?: string;
-    projectIds?: string[];
-    evidence?: { documentId?: string; text?: string };
-  },
-): Promise<PersonRecord> {
-  return request<PersonRecord>(`/candidates/${personId}/consents/recorded`, { method: "POST", body: answer });
+/** One of four answers a colleague records (V280), proved by a note and the person's consent evidence files. */
+export function recordConsentChoice(personId: string, body: RecordConsentChoicePayload): Promise<PersonRecord> {
+  return request<PersonRecord>(`/candidates/${personId}/consent`, { method: "PUT", body });
 }
 
 /** Sends everyone it can; who it could not reach comes back with why, never dropped silently. */

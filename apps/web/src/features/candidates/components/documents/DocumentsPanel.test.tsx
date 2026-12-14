@@ -88,14 +88,14 @@ const reference: PersonDocument = {
   ],
 };
 
-function Harness({ onPreview = () => {}, noConsent }: { onPreview?: () => void; noConsent?: { onAsk: () => void } }) {
+function Harness({ onPreview = () => {}, noConsent }: { onPreview?: () => void; noConsent?: { onRecord: () => void } }) {
   const documents = usePersonDocuments(scope);
   return (
     <DocumentsPanel scope={scope} documents={documents} personName="Fatima" onPreview={onPreview} noConsent={noConsent} />
   );
 }
 
-function renderPanel(onPreview?: () => void, noConsent?: { onAsk: () => void }) {
+function renderPanel(onPreview?: () => void, noConsent?: { onRecord: () => void }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -135,10 +135,10 @@ describe("DocumentsPanel", () => {
     expect(screen.queryByRole("region", { name: "Ready to upload" })).not.toBeInTheDocument();
   });
 
-  it("warns, never blocks, when a CV goes up for someone with no consent in force (#1476)", async () => {
+  it("warns, never blocks, when a CV goes up for someone who has not agreed (#1476)", async () => {
     const user = userEvent.setup();
-    const onAsk = vi.fn();
-    renderPanel(undefined, { onAsk });
+    const onRecord = vi.fn();
+    renderPanel(undefined, { onRecord });
     await screen.findByText("Fatima Al Mazrouei CV");
 
     await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Board_presentation.pdf"));
@@ -147,8 +147,8 @@ describe("DocumentsPanel", () => {
 
     await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Fatima_CV_2026.pdf"));
     expect(within(tray).getByText("No consent yet.")).toBeInTheDocument();
-    await user.click(within(tray).getByRole("button", { name: "Ask for consent" }));
-    expect(onAsk).toHaveBeenCalled();
+    await user.click(within(tray).getByRole("button", { name: "Record their answer" }));
+    expect(onRecord).toHaveBeenCalled();
     expect(within(tray).getByRole("button", { name: /Upload 2 files/ })).toBeEnabled();
   });
 
@@ -207,6 +207,44 @@ describe("DocumentsPanel", () => {
     expect(within(latest).getByRole("button", { name: "Delete" })).toBeDisabled();
     expect(within(first).getByRole("button", { name: "Delete" })).toBeEnabled();
     expect(within(first).queryByRole("button", { name: "Preview" })).not.toBeInTheDocument();
+  });
+
+  it("never offers Confidential report as a category: only Uncava files one, and one moved in could not leave", async () => {
+    const user = userEvent.setup();
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([cv, reference]);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Reference from Emirates NBD" }));
+    const picker = within(screen.getByRole("menu", { name: "Reference from Emirates NBD actions" })).getByRole("group", {
+      name: "Category",
+    });
+    expect(within(picker).getByRole("menuitemradio", { name: "CV" })).toBeInTheDocument();
+    expect(within(picker).queryByRole("menuitemradio", { name: "Confidential report" })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Board_pack.pdf"));
+    const choices = within(screen.getByRole("region", { name: "Ready to upload" })).getByRole("combobox", {
+      name: "Category of Board_pack.pdf",
+    });
+    expect(within(choices).getByRole("option", { name: "Other" })).toBeInTheDocument();
+    expect(within(choices).queryByRole("option", { name: "Confidential report" })).not.toBeInTheDocument();
+  });
+
+  it("offers no category change on a confidential report, which a CV's place would have the AI read", async () => {
+    const user = userEvent.setup();
+    const report: PersonDocument = { ...reference, id: "d3", category: "confidential_report", title: "Confidential report" };
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([reference, report]);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Confidential report" }));
+    expect(
+      within(screen.getByRole("menu", { name: "Confidential report actions" })).queryByRole("group", { name: "Category" }),
+    ).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "More for Reference from Emirates NBD" }));
+    expect(
+      within(screen.getByRole("menu", { name: "Reference from Emirates NBD actions" })).getByRole("group", { name: "Category" }),
+    ).toBeInTheDocument();
   });
 
   it("offers Download as PDF first for a Word document, and never for a PDF", async () => {

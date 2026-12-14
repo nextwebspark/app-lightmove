@@ -3,6 +3,7 @@ import { TRIAGE_STAGES } from "../../triage/lib/triageStages";
 import { statusLabelOf } from "./pipelineStatus";
 import { dayKeyOf, formatDate, formatInstantTime, formatShortDate, formatWeekdayDateTime } from "../../../lib/datetime";
 import { noteOutcomeOf, outcomeLabel } from "./noteOutcomes";
+import { consentAnswerPhraseOf } from "./consentChoice";
 
 /**
  * A person's history as sentences: what the actor did, and a second line of detail. Worded as the
@@ -307,8 +308,8 @@ function phraseOf(
       };
     case "CONSENT_ANSWERED":
       return {
-        text: consentAnswerPhrase(details.status, details.purpose, details.via === "by_hand"),
-        detail: details.via === "by_hand" ? "Recorded by hand" : "On their privacy page",
+        text: consentAnswerPhraseOf(entry),
+        detail: details.via === "page" ? "On the consent page" : "Recorded by hand",
       };
     case "CONSENT_EXPIRED":
       return { text: `${consentPurposePhrase(details.purpose)}: no answer, or the consent ended`, detail: "Nothing else changed" };
@@ -458,12 +459,6 @@ export function consentPurposePhrase(purpose: string | undefined): string {
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 }
 
-/** "agreed to keeping their details on file", or "recorded that they declined …" when a colleague recorded it. */
-export function consentAnswerPhrase(status: string | undefined, purpose: string | undefined, byHand: boolean): string {
-  const what = CONSENT_PURPOSES[purpose ?? ""] ?? "a consent request";
-  const verb = status === "given" ? "agreed to" : status === "withdrawn" ? "withdrew consent to" : "declined";
-  return byHand ? `recorded that they ${verb} ${what}` : `${verb} ${what} on their privacy page`;
-}
 
 /** A logged call's or message's outcome before its words: "No answer · Rang twice". */
 function noteDetailOf(excerpt: string | null | undefined, outcome: string | null | undefined): string | null {

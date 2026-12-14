@@ -563,200 +563,173 @@ export const candidatesWording = defineWording(
       area: "Assessment tab",
       text: "Insufficient evidence — add a note or log a call to score this. Uncava does not score behaviour from a career history.",
     },
-    "askShareConsentDialog.alreadyAgreedOn": {
+    "consentProof.loadingTheProof": { kind: "description", area: "Consent proof", text: "Loading the proof…" },
+    "consentProof.thisProofIsNoLonger": {
       kind: "description",
-      area: "Ask share consent dialog",
-      text: "{firstName} already agreed on {agreedOn}.",
+      area: "Consent proof",
+      text: "This proof is no longer on their notes.",
     },
-    "askShareConsentDialog.wasAskedOnYouCanAskAgain": {
+    "consentProof.noWordsWereWrittenWith": {
       kind: "description",
-      area: "Ask share consent dialog",
-      text: "{firstName} was asked on {date}. You can ask again from {againFrom}.",
+      area: "Consent proof",
+      text: "No words were written with this answer.",
     },
-    "askShareConsentDialog.declinedOnYouCanAskAgain": {
+    "consentProof.lockedWhileTheAnswerStands": {
       kind: "description",
-      area: "Ask share consent dialog",
-      text: "{firstName} declined on {date}. You can ask again from {againFrom}.",
+      area: "Consent proof",
+      text: "Locked while the answer stands",
     },
-    "askShareConsentDialog.withdrewOnYouCanAskAgain": {
+    "rolePicker.noneOfTheirPositionsIs": {
       kind: "description",
-      area: "Ask share consent dialog",
-      text: "{firstName} withdrew on {date}. You can ask again from {againFrom}.",
+      area: "Role picker",
+      text: "None of their positions is one you work on, so none can be named here.",
     },
-    "askShareConsentDialog.requestSentToToast": {
+    "rolePicker.noRoleMatches": { kind: "description", area: "Role picker", text: "No role matches “{query}”." },
+    "rolePicker.otherPositionIsntYoursTo": {
+      kind: "description",
+      area: "Role picker",
+      text: "1 other position isn't yours to record for.",
+    },
+    "rolePicker.otherPositionsArentYoursTo": {
+      kind: "description",
+      area: "Role picker",
+      text: "{hiddenCount} other positions aren't yours to record for.",
+    },
+    "askConsentByEmailDialog.consentRequestSentToast": {
       kind: "toast",
-      area: "Ask share consent dialog",
-      text: "Request sent to {firstName}",
-    },
-    "askShareConsentDialog.getsOneEmailFromUncava": {
-      kind: "dialog",
-      area: "Ask share consent dialog",
-      text: "{firstName} gets one email from Uncava in your firm's name, asking whether you may share their profile for the {roleTitle} role. They answer Yes or No on the page it links to.",
-    },
-    "askShareConsentDialog.noAnswerChangesNothingAnd": {
-      kind: "dialog",
-      area: "Ask share consent dialog",
-      text: "No answer changes nothing, and the request closes after 30 days. Whether the {unitLower} sees them stays your switch.",
-    },
-    "recordConsentDialog.chooseAtLeastOnePosition": {
-      kind: "error",
-      area: "Record consent dialog",
-      text: "Choose at least one position.",
-    },
-    "recordConsentDialog.chooseThePosition": {
-      kind: "error",
-      area: "Record consent dialog",
-      text: "Choose the position.",
-    },
-    "recordConsentDialog.chooseATimeInThe": {
-      kind: "error",
-      area: "Record consent dialog",
-      text: "Choose a time in the past.",
-    },
-    "recordConsentDialog.chooseAFileOrAttach": {
-      kind: "error",
-      area: "Record consent dialog",
-      text: "Choose a file, or attach nothing.",
-    },
-    "recordConsentDialog.typeWhatTheySaidOr": {
-      kind: "error",
-      area: "Record consent dialog",
-      text: "Type what they said, or attach nothing.",
-    },
-    "recordConsentDialog.answersRecordedToast": {
-      kind: "toast",
-      area: "Record consent dialog",
-      text: "{count} answers recorded",
-    },
-    "recordConsentDialog.answerRecordedToast": {
-      kind: "toast",
-      area: "Record consent dialog",
-      text: "Answer recorded",
-    },
-    "recordConsentDialog.validUntil": {
-      kind: "description",
-      area: "Record consent dialog",
-      text: "Valid until {until}.",
-    },
-    "recordConsentDialog.validWhileEachPositionIs": {
-      kind: "description",
-      area: "Record consent dialog",
-      text: "Valid while each position is open, then {months} months.",
-    },
-    "recordConsentDialog.useThisWhenTheyAnswered": {
-      kind: "dialog",
-      area: "Record consent dialog",
-      text: "Use this when they answered you directly, for example on a call or in their own email.",
-    },
-    "recordConsentDialog.theyAreOnNoPosition": {
-      kind: "dialog",
-      area: "Record consent dialog",
-      text: "They are on no position you work.",
-    },
-    "recordConsentDialog.aPdfAnImageOr": {
-      kind: "dialog",
-      area: "Record consent dialog",
-      text: "A PDF, an image, or the email saved as .eml. Filed under their Documents as Consent evidence, staff only, and deleted with them.",
-    },
-    "recordConsentDialog.keptWithYourPrivacyNotice": {
-      kind: "dialog",
-      area: "Record consent dialog",
-      text: "The answer is kept with your privacy notice {noticeVersion}. Kept on their timeline and in the audit log, marked as recorded by hand.",
-    },
-    "recordConsentDialog.keptOnTheirTimeline": {
-      kind: "dialog",
-      area: "Record consent dialog",
-      text: "Kept on their timeline and in the audit log, marked as recorded by hand.",
-    },
-    "requestConsentDialog.askedOnYouCanAskAgain": {
-      kind: "description",
-      area: "Request consent dialog",
-      text: "Asked on {date}. You can ask again from {againFrom}",
-    },
-    "requestConsentDialog.declinedOnYouCanAskAgain": {
-      kind: "description",
-      area: "Request consent dialog",
-      text: "Declined on {date}. You can ask again from {againFrom}",
-    },
-    "requestConsentDialog.withdrawnOnYouCanAskAgain": {
-      kind: "description",
-      area: "Request consent dialog",
-      text: "Withdrawn on {date}. You can ask again from {againFrom}",
-    },
-    "requestConsentDialog.consentRequestSentToast": {
-      kind: "toast",
-      area: "Request consent dialog",
+      area: "Ask consent by email dialog",
       text: "Consent request sent",
     },
-    "requestConsentDialog.oneConsentRequestSentToast": {
+    "askConsentByEmailDialog.oneConsentRequestSentToast": {
       kind: "toast",
-      area: "Request consent dialog",
+      area: "Ask consent by email dialog",
       text: "1 consent request sent",
     },
-    "requestConsentDialog.consentRequestsSentToast": {
+    "askConsentByEmailDialog.consentRequestsSentToast": {
       kind: "toast",
-      area: "Request consent dialog",
+      area: "Ask consent by email dialog",
       text: "{sent} consent requests sent",
     },
-    "requestConsentDialog.getsOneEmailAtFrom": {
-      kind: "description",
-      area: "Request consent dialog",
-      text: "{firstName} gets one email at {email} from Uncava in your firm's name, and answers each on the page it links to.",
-    },
-    "requestConsentDialog.getsOneEmailAtTheirAddress": {
-      kind: "description",
-      area: "Request consent dialog",
-      text: "{firstName} gets one email at their address from Uncava in your firm's name, and answers each on the page it links to.",
-    },
-    "requestConsentDialog.eachGetsOneEmailFrom": {
+    "askConsentByEmailDialog.getsOneEmailAtFrom": {
       kind: "dialog",
-      area: "Request consent dialog",
-      text: "Each gets one email from Uncava in your firm's name, asking about what you tick, and answers each on the page it links to.",
+      area: "Ask consent by email dialog",
+      text: "{first} gets one email at {email} from Uncava in your firm's name; replies go to your privacy contact. The answer lands here.",
     },
-    "requestConsentDialog.theYesAndNoFor": {
+    "askConsentByEmailDialog.getsOneEmailAtTheirAddress": {
       kind: "dialog",
-      area: "Request consent dialog",
-      text: "The Yes and No for each are on the page the link opens. The request closes after 30 days, and no answer changes nothing.",
+      area: "Ask consent by email dialog",
+      text: "{first} gets one email at their address from Uncava in your firm's name; replies go to your privacy contact. The answer lands here.",
     },
-    "shareConsentBadge.agreedOnToBeShared": {
-      kind: "description",
-      area: "Share consent badge",
-      text: "Agreed on {answeredOn} to be shared with {clientName}",
-    },
-    "shareConsentBadge.saidNoOnToBeing": {
-      kind: "description",
-      area: "Share consent badge",
-      text: "Said no on {answeredOn} to being shared with {clientName}",
-    },
-    "shareConsentBadge.withdrewOnTheirConsentTo": {
-      kind: "description",
-      area: "Share consent badge",
-      text: "Withdrew on {answeredOn} their consent to be shared with {clientName}",
-    },
-    "shareConsentBadge.askedOnAnswerBy": {
-      kind: "description",
-      area: "Share consent badge",
-      text: "Asked on {askedOn} · answer by {answerBy}",
-    },
-    "shareConsentBadge.noConsentToShareWith": {
-      kind: "description",
-      area: "Share consent badge",
-      text: "No consent to share with {clientName}",
-    },
-    "shareConsentPromptDialog.wasAskedOnWhetherYou": {
+    "askConsentByEmailDialog.eachGetsOneEmailFrom": {
       kind: "dialog",
-      area: "Share consent prompt dialog",
-      text: "{fullName} was asked on {askedOn} whether you may share their profile with {clientName} for this position, and hasn't answered yet.",
+      area: "Ask consent by email dialog",
+      text: "Each gets one email from Uncava in your firm's name. No role is named, so it asks about future roles: two answers, Yes or No.",
     },
-    "shareConsentPromptDialog.hasntAgreedToTheirProfile": {
+    "askConsentByEmailDialog.openingTheEmailRecordsNothing": {
       kind: "dialog",
-      area: "Share consent prompt dialog",
-      text: "{fullName} hasn't agreed to their profile being shared with {clientName} for this position.",
+      area: "Ask consent by email dialog",
+      text: "Opening the email records nothing: they confirm their answer on the page it links to. No answer in {askDays} days and the request lapses, back to No consent yet. Silence is never consent.",
     },
-    "shareConsentPromptDialog.askFirstEmailsThemA": {
+    "consentPopup.addAtMostPicturesAndToast": {
+      kind: "toast",
+      area: "Consent popup",
+      text: "Add at most {maxConsentEvidence} pictures and files",
+    },
+    "consentPopup.chooseTheirAnswerFirst": {
+      kind: "description",
+      area: "Consent popup",
+      text: "Choose their answer first",
+    },
+    "consentPopup.onlyAnAdminCanUndo": {
+      kind: "description",
+      area: "Consent popup",
+      text: "Only an admin can undo a Declined, from the suppression list",
+    },
+    "consentPopup.tickARoleTheyHavent": {
+      kind: "description",
+      area: "Consent popup",
+      text: "Tick a role they haven't said yes to yet",
+    },
+    "consentPopup.tickAtLeastOneRole": { kind: "description", area: "Consent popup", text: "Tick at least one role" },
+    "consentPopup.youDontWorkOnAny": {
+      kind: "description",
+      area: "Consent popup",
+      text: "You don't work on any of the roles they said yes to",
+    },
+    "consentPopup.thatIsAlreadyTheirAnswer": {
+      kind: "description",
+      area: "Consent popup",
+      text: "That is already their answer",
+    },
+    "consentPopup.sayWhatWasRecordedBy": {
+      kind: "description",
+      area: "Consent popup",
+      text: "Say what was recorded by mistake",
+    },
+    "consentPopup.writeWhatHappenedOrAdd": {
+      kind: "description",
+      area: "Consent popup",
+      text: "Write what happened, or add a picture or a file",
+    },
+    "consentPopup.thisTimeHasntHappenedYet": {
+      kind: "description",
+      area: "Consent popup",
+      text: "This time hasn't happened yet",
+    },
+    "consentPopup.declinedOnTheSuppressionListToast": {
+      kind: "toast",
+      area: "Consent popup",
+      text: "{first} declined: on the suppression list and hidden from every client",
+    },
+    "consentPopup.answerClearedBackToNoConsentToast": {
+      kind: "toast",
+      area: "Consent popup",
+      text: "{first}'s answer cleared, back to No consent yet",
+    },
+    "consentPopup.consentSavedCopyOnItsWayToast": {
+      kind: "toast",
+      area: "Consent popup",
+      text: "Consent saved for {first}. The proof is on the Notes tab, and a copy is on its way to them",
+    },
+    "consentPopup.consentSavedToast": {
+      kind: "toast",
+      area: "Consent popup",
+      text: "Consent saved for {first}. The proof is on the Notes tab",
+    },
+    "consentPopup.declinedNeverEndsOnlyAn": {
       kind: "dialog",
-      area: "Share consent prompt dialog",
-      text: "Ask first emails them a request; they stay internal until you show them. Show anyway shows them to the {unitLower} now.",
+      area: "Consent popup",
+      text: "Declined never ends. Only an admin can undo it, from the suppression list in Settings → Data & retention.",
+    },
+    "consentPopup.theSameComposerAsEvery": {
+      kind: "dialog",
+      area: "Consent popup",
+      text: "The same composer as every note",
+    },
+    "consentPopup.aFreshYesTheMonths": {
+      kind: "description",
+      area: "Consent popup",
+      text: "A fresh yes: the {months} months start again today, to {endMonth}.",
+    },
+    "consentPopup.recordedByMistakeTheirAnswer": {
+      kind: "description",
+      area: "Consent popup",
+      text: "Recorded by mistake: their answer goes back to No consent yet. Say what happened below. If they changed their mind, choose Declined.",
+    },
+    "consentPopup.doesntWantToBeContacted": {
+      kind: "description",
+      area: "Consent popup",
+      text: "{first} doesn't want to be contacted, for any role. Outreach stops on every position.",
+    },
+    "consentPopup.thisWorkspaceNoLongerTracks": {
+      kind: "description",
+      area: "Consent popup",
+      text: "This workspace no longer tracks consent. An admin can turn Track consent back on in Settings → Data & retention.",
+    },
+    "consentPopup.checkWhatIsMarkedBelow": {
+      kind: "description",
+      area: "Consent popup",
+      text: "Check what is marked below.",
     },
     "documentCard.deleteThisDocumentAndEvery": {
       kind: "description",
@@ -824,10 +797,20 @@ export const candidatesWording = defineWording(
       area: "Add to position dialog",
       text: "You are not on any position you can add people to.",
     },
-    "erasePersonDialog.wasDeletedPermanentlyToast": {
-      kind: "toast",
-      area: "Erase person dialog",
-      text: "{fullName} was deleted permanently",
+    "dataRequestFields.whenTheyAskedOnTheir": {
+      kind: "help",
+      area: "Data request fields",
+      text: "When they asked on their privacy page",
+    },
+    "dataRequestFields.bothGoInTheAudit": {
+      kind: "description",
+      area: "Data request fields",
+      text: "Both go in the audit log beside this, as your record of the request.",
+    },
+    "dataRequestFields.useYourOwnReferenceNever": {
+      kind: "description",
+      area: "Data request fields",
+      text: "Use your own reference, never their name",
     },
     "erasePersonDialog.everythingUncavaHoldsAboutThem": {
       kind: "dialog",
@@ -843,6 +826,17 @@ export const candidatesWording = defineWording(
       kind: "dialog",
       area: "Erase person dialog",
       text: "The audit log records the deletion, never their name. Copies in Uncava's backups are not restored and age out with them.",
+    },
+    "erasePersonDialog.letterCopiedToast": { kind: "toast", area: "Erase person dialog", text: "Letter copied" },
+    "erasePersonDialog.couldntCopyDownloadItInsteadToast": {
+      kind: "toast",
+      area: "Erase person dialog",
+      text: "Couldn't copy — download it instead",
+    },
+    "erasePersonDialog.sendThemTheConfirmationLetter": {
+      kind: "dialog",
+      area: "Erase person dialog",
+      text: "Send them the confirmation letter. It says what was deleted, what is kept and why, and what Uncava can't reach.",
     },
     "erasePersonDialog.theirLinkedinProfileAndEmailAddresses": {
       kind: "dialog",
@@ -936,11 +930,6 @@ export const candidatesWording = defineWording(
       kind: "empty-state",
       area: "Person notes tab",
       text: "No notes yet. What you write here sits with the whole team.",
-    },
-    "personPrivacySection.lawfulBasisRecordedToast": {
-      kind: "toast",
-      area: "Person privacy section",
-      text: "Lawful basis recorded",
     },
     "personProfileTab.noSummaryWrittenYet": {
       kind: "empty-state",
@@ -1115,37 +1104,6 @@ export const candidatesWording = defineWording(
       kind: "error",
       area: "Candidate form",
       text: "A share of base needs a base — enter one or switch to Fixed",
-    },
-    "consentPreview.forMonthsThenAskedAgain": {
-      kind: "description",
-      area: "Consent preview",
-      text: "For {months} months, then asked again {renewalDaysBefore} days before it ends",
-    },
-    "consentPreview.forMonths": { kind: "description", area: "Consent preview", text: "For {months} months" },
-    "consentPreview.recordedOnlyUncavaSendsNo": {
-      kind: "description",
-      area: "Consent preview",
-      text: "Recorded only: Uncava sends no updates",
-    },
-    "consentStanding.theyObjectedNeverContactedAgain": {
-      kind: "description",
-      area: "Consent standing",
-      text: "They objected: never contacted again.",
-    },
-    "consentStanding.notListedForReviewWhile": {
-      kind: "description",
-      area: "Consent standing",
-      text: "Not listed for review while their position is open.",
-    },
-    "consentStanding.listedForReviewFromUnless": {
-      kind: "description",
-      area: "Consent standing",
-      text: "Listed for review from {reviewFrom} unless they consent.",
-    },
-    "consentStanding.listedForReviewFrom": {
-      kind: "description",
-      area: "Consent standing",
-      text: "Listed for review from {reviewFrom}.",
     },
     "lastCall.theNewestCallAnyoneOn": {
       kind: "description",

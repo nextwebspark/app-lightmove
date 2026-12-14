@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { useToast } from "../../../components/ui";
 import { cn } from "../../../lib/cn";
@@ -18,7 +18,7 @@ import { useBandHeight } from "../lib/useBandHeight";
 import type { ExitReasonChoice } from "../../candidates/api/types";
 import { useExitReasonPrompt } from "../../candidates/lib/useExitReasonPrompt";
 import { OutOfProcessBandHeader } from "./OutOfProcessBand";
-import { OutOfProcessCard, PipelineCard, type CardDrag } from "./PipelineCard";
+import { OutOfProcessCard, PipelineCard, type CardConsent, type CardDrag } from "./PipelineCard";
 import { PipelineCardActions, type CardActionKind, type CardActionsUnavailable } from "./PipelineCardActions";
 import { pipelineWording } from "../wording";
 
@@ -50,8 +50,7 @@ export function PipelineBoard({
   onToggleVisible,
   onOpenNextAction,
   onAction,
-  shareBadgeOf,
-  onAskShare,
+  consentOf,
 }: {
   projectId: string;
   clientName: string;
@@ -66,10 +65,8 @@ export function PipelineBoard({
   onToggleVisible: (row: PipelineRow) => void;
   onOpenNextAction: (row: PipelineRow) => void;
   onAction: (kind: CardActionKind, row: PipelineRow) => void;
-  /** The card's share-with-client consent badge (#1267), when the workspace asks for it. */
-  shareBadgeOf?: (row: PipelineRow) => ReactNode;
-  /** The card menu's Ask to share with the client, when the workspace asks for it. */
-  onAskShare?: (row: PipelineRow) => void;
+  /** Each card's consent mark, where the firm tracks consent. */
+  consentOf?: (row: PipelineRow) => CardConsent | undefined;
 }) {
   const gridRef = useRef<HTMLDivElement>(null);
   const band = useBandHeight(gridRef);
@@ -277,8 +274,7 @@ export function PipelineBoard({
                     onToggleSelected={onToggleSelected}
                     onToggleVisible={onToggleVisible}
                     onOpenNextAction={onOpenNextAction}
-                    shareBadge={shareBadgeOf?.(row)}
-                    onAskShare={onAskShare}
+                    consent={consentOf?.(row)}
                   />
                 ))}
                 {cards.length === 0 && (
@@ -333,7 +329,7 @@ export function PipelineBoard({
                     actions={actionsOf(row)}
                     onOpen={onOpen}
                     onToggleVisible={onToggleVisible}
-                    shareBadge={shareBadgeOf?.(row)}
+                    consent={consentOf?.(row)}
                   />
                 ))}
                 {cell.rows.length === 0 && (

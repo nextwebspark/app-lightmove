@@ -12,7 +12,8 @@ import type { AccountDeletionPreview, AccountWorkspace, HandoverPosition } from 
 import { rememberAccountDeleted } from "../../auth/accountDeletedNotice";
 import { messageForOAuthError } from "../../auth/oauthErrors";
 import { startOAuthSignIn } from "../../auth/oauthPopup";
-import { listOfNames, providerLabel } from "../lib/accountDeletion";
+import { listOfNames } from "../../../lib/listOfNames";
+import { providerLabel } from "../lib/accountDeletion";
 import { settingsWording } from "../wording";
 
 /**

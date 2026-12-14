@@ -325,11 +325,8 @@ public enum ErrorCode {
     CONTACT_LOOKUP_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE,
             "Contact lookup is not available on this deployment"),
 
-    /** The workspace's admin turned lookup off, or its jurisdiction holds it off (#1480). Nothing was asked or charged. */
+    /** The workspace's admin turned lookup off (#1480). Nothing was asked or charged. */
     CONTACT_LOOKUP_TURNED_OFF(HttpStatus.CONFLICT, "Contact lookup is turned off for this workspace"),
-
-    /** A jurisdiction that holds lookup off (#1480, B13/B17): the admin's switch cannot turn it on. */
-    CONTACT_LOOKUP_LOCKED(HttpStatus.CONFLICT, "Contact lookup is off for workspaces in your jurisdiction for now"),
 
     /** Not SERVICE_UNAVAILABLE, which reads as "try again shortly": a monthly quota will not refill shortly. */
     CONTACT_LOOKUP_NO_CREDITS(HttpStatus.CONFLICT,
@@ -437,6 +434,10 @@ public enum ErrorCode {
     /** Create asked of a draft whose template an admin changed since it was written: its parts are laid over it again. */
     CONFIDENTIAL_REPORT_TEMPLATE_CHANGED(HttpStatus.CONFLICT,
             "The template changed since this draft was written. Its parts are updated: check them and create again"),
+
+    /** A firm's template that passed its upload and no longer draws a report: an admin replaces its file. */
+    CONFIDENTIAL_REPORT_TEMPLATE_BROKEN(HttpStatus.CONFLICT,
+            "This template no longer draws a report: its file needs replacing. Use another template meanwhile"),
 
     /** Create asked of a draft whose template was deleted since it was started: start it again in another. */
     CONFIDENTIAL_REPORT_TEMPLATE_GONE(HttpStatus.CONFLICT,
@@ -630,14 +631,11 @@ public enum ErrorCode {
     /** The firm's legal name, privacy contact and notice link are needed before any privacy notice is sent (#923). */
     CANDIDATE_PRIVACY_NOT_SET_UP(HttpStatus.CONFLICT,
             "An admin needs to fill in your firm's privacy details in Settings → Data & retention first"),
-    /** A jurisdiction that requires consent (#1479, B13) holds consent mode. */
-    CONSENT_MODE_REQUIRED(HttpStatus.CONFLICT, "Your firm's jurisdiction requires consent requests"),
-    /** A notice version's name means one text, so it is never published twice (#1474). */
-    PRIVACY_NOTICE_VERSION_TAKEN(HttpStatus.CONFLICT, "That version of your privacy notice was published before"),
-    /** Once a notice version is published, its link changes only with a new version (#1474). */
-    PRIVACY_NOTICE_LINK_VERSIONED(HttpStatus.CONFLICT, "Publish a new version of your notice to change its link"),
     /** A consent's proof stays while the consent it proves does (#1474). */
     CONSENT_EVIDENCE_IN_USE(HttpStatus.CONFLICT, "This file proves a consent, so it stays while the consent does"),
+    /** A note written as an answer's proof stays as written while the answer stands (V280); a correction is a new one. */
+    CONSENT_PROOF_LOCKED(HttpStatus.CONFLICT,
+            "This note proves a consent answer, so it stays as written. Record a new answer to correct it"),
     PRIVACY_NOTICE_NO_EMAIL(HttpStatus.CONFLICT, "There's no email address on file for this person"),
     PRIVACY_NOTICE_RECENTLY_SENT(HttpStatus.CONFLICT, "This person was sent a privacy notice in the last 14 days"),
     /** The workspace's day of privacy notices is spent; the deployment sets how many. */

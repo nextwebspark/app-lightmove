@@ -356,7 +356,7 @@ describe("StrategyPage — People mode", () => {
       filed: [{ linkedinSlug: "first", candidateId: "cand-1" }],
     });
     vi.mocked(candidatesApi.getCandidate).mockResolvedValue(heldCandidate);
-    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true, locked: false });
+    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true });
     renderPeopleMode();
 
     await user.click(await screen.findByRole("button", { name: "Search" }));

@@ -60,25 +60,20 @@ export const settingsWording = defineWording(
       area: "Calendar sync card",
       text: "Recall isn't available for your workspace yet, so calendars are read directly whichever you choose.",
     },
-    "candidatePrivacyCard.yourJurisdictionRequiresConsentRequests": {
+    "candidatePrivacyCard.finishYourFirmsDetailsAbove": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Your jurisdiction requires consent requests.",
+      text: "Finish your firm's details above first.",
     },
-    "candidatePrivacyCard.saveYourFirmsDetailsFirst": {
+    "candidatePrivacyCard.turningItOffHidesEvery": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Save your firm's details first.",
+      text: "Turning it off hides every consent chip, mark and filter. Answers already recorded are kept.",
     },
-    "candidatePrivacyCard.candidatesAreToldAndAsked": {
+    "candidatePrivacyCard.privacyNoticesStillGoWith": {
       kind: "description",
       area: "Candidate privacy card",
-      text: "Candidates are told, and asked to agree to the uses below.",
-    },
-    "candidatePrivacyCard.candidatesAreToldYouHold": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Candidates are told you hold their details.",
+      text: "Privacy notices still go with every first email.",
     },
     "candidatePrivacyCard.enterAnEmailAddress": {
       kind: "error",
@@ -90,11 +85,6 @@ export const settingsWording = defineWording(
       area: "Candidate privacy card",
       text: "Enter a link starting with https://",
     },
-    "candidatePrivacyCard.enterZeroToNinetyDays": {
-      kind: "error",
-      area: "Candidate privacy card",
-      text: "Enter 0 to 90 days",
-    },
     "candidatePrivacyCard.downloadingTheConsentRegisterAsToast": {
       kind: "toast",
       area: "Candidate privacy card",
@@ -105,40 +95,40 @@ export const settingsWording = defineWording(
       area: "Candidate privacy card",
       text: "Candidate privacy saved",
     },
-    "candidatePrivacyCard.keptPastYourRetentionPeriod": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Kept past your retention period until the consent ends.",
-    },
-    "candidatePrivacyCard.askedPerPositionTheStays": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Asked per position. The {unitLower} stays unnamed unless you name it.",
-    },
-    "candidatePrivacyCard.recordedOnlyUncavaSendsNo": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Recorded only. Uncava sends no updates.",
-    },
     "candidatePrivacyCard.whoAnswersForThePeople": {
       kind: "description",
       area: "Candidate privacy card",
       text: "Who answers for the people you hold, and what they are told.",
     },
+    "candidatePrivacyCard.addYourFirmsLegalNameAndContact": {
+      kind: "description",
+      area: "Candidate privacy card",
+      text: "Add your firm's legal name and privacy contact to send privacy notices.",
+    },
+    "candidatePrivacyCard.writtenForExecutiveSearchIn": {
+      kind: "description",
+      area: "Candidate privacy card",
+      text: "Written for executive search, in your firm's name, from the details on this card.",
+    },
+    "candidatePrivacyCard.aLinkToTheNotice": {
+      kind: "description",
+      area: "Candidate privacy card",
+      text: "A link to the notice on your website.",
+    },
+    "candidatePrivacyCard.recordEachPersonsAnswerYes": {
+      kind: "description",
+      area: "Candidate privacy card",
+      text: "Record each person's answer: yes for all roles, yes for one role, no consent yet, or declined.",
+    },
+    "candidatePrivacyCard.everyAnswerWhoRecordedIt": {
+      kind: "description",
+      area: "Candidate privacy card",
+      text: "Every answer, who recorded it, how and when, and what proves it, as a CSV.",
+    },
     "candidatePrivacyCard.addYourFirmsLegalName": {
       kind: "banner",
       area: "Candidate privacy card",
       text: "Add your firm's legal name, privacy contact and notice link to send privacy notices.",
-    },
-    "candidatePrivacyCard.toChangeItPublishA": {
-      kind: "help",
-      area: "Candidate privacy card",
-      text: "To change it, publish a new version.",
-    },
-    "candidatePrivacyCard.everyRequestAndAnswerAs": {
-      kind: "description",
-      area: "Candidate privacy card",
-      text: "Every request and answer, as a CSV.",
     },
     "candidateRetentionCard.howLongACandidateStays": {
       kind: "description",
@@ -169,11 +159,6 @@ export const settingsWording = defineWording(
       kind: "description",
       area: "Contact lookup card",
       text: "From a LinkedIn profile. Each lookup uses credits.",
-    },
-    "contactLookupCard.heldOffInYourJurisdiction": {
-      kind: "description",
-      area: "Contact lookup card",
-      text: "Held off in your jurisdiction for now. Uncava turns it back on.",
     },
     "copyableValue.copiedToast": { kind: "toast", area: "Copyable value", text: "{what} copied" },
     "copyableValue.couldntCopySelectItAndToast": {
@@ -352,25 +337,55 @@ export const settingsWording = defineWording(
       area: "Integration card",
       text: "{title} uses the shared app. {accounts} were asked to connect again",
     },
-    "noticeVersionsBlock.noticePublishedRecordedInTheToast": {
+    "neverContactedCard.dailyDeletionTurnedOnToast": {
       kind: "toast",
-      area: "Notice versions block",
-      text: "Notice {version} published — recorded in the audit log",
+      area: "Never contacted card",
+      text: "Daily deletion turned on",
     },
-    "noticeVersionsBlock.aNameCantBeReused": {
-      kind: "description",
-      area: "Notice versions block",
-      text: "A name can't be reused. People told before keep the version they saw.",
+    "neverContactedCard.dailyDeletionTurnedOffToast": {
+      kind: "toast",
+      area: "Never contacted card",
+      text: "Daily deletion turned off",
     },
-    "noticeVersionsBlock.onePersonWasToldUnderAnOlder": {
-      kind: "description",
-      area: "Notice versions block",
-      text: "1 person was told under an older version: Candidates → Show → On an older notice.",
+    "neverContactedCard.yourFirmIsResponsibleFor": {
+      kind: "dialog",
+      area: "Never contacted card",
+      text: "Your firm is responsible for this choice. Only turn it on if your retention policy says these people should go.",
     },
-    "noticeVersionsBlock.peopleWereToldUnderAnOlder": {
+    "neverContactedCard.anyoneYouKeepInDue": {
+      kind: "dialog",
+      area: "Never contacted card",
+      text: "Anyone you Keep in Due for deletion is never deleted by this. The audit log records each deletion, never the name.",
+    },
+    "neverContactedCard.everyoneWhoMatchesGoesNow": {
+      kind: "dialog",
+      area: "Never contacted card",
+      text: "Everyone who matches goes now, with everything Uncava holds about them: profile, contacts, notes, documents, emails, meetings and recordings, on every position. This cannot be undone.",
+    },
+    "neverContactedCard.anyoneTouchedSinceThisCount": {
+      kind: "dialog",
+      area: "Never contacted card",
+      text: "Anyone touched since this count was read is kept. The audit log records each deletion under your name, never theirs. Copies in Uncava's backups age out within 30 days.",
+    },
+    "logPrivacyRequestModal.requestLoggedItIsDueToast": {
+      kind: "toast",
+      area: "Log privacy request modal",
+      text: "Request logged. It is due one month after it arrived",
+    },
+    "logPrivacyRequestModal.forARequestThatCame": {
       kind: "description",
-      area: "Notice versions block",
-      text: "{older} people were told under an older version: Candidates → Show → On an older notice.",
+      area: "Log privacy request modal",
+      text: "For a request that came by email, phone or letter. It is due one month after it arrived.",
+    },
+    "logPrivacyRequestModal.nobodyMatches": {
+      kind: "dialog",
+      area: "Log privacy request modal",
+      text: "Nobody matches.",
+    },
+    "logPrivacyRequestModal.useYourOwnCodeNever": {
+      kind: "dialog",
+      area: "Log privacy request modal",
+      text: "Use your own code, never their name: the audit log keeps it after they are deleted.",
     },
     "ownAppParts.calendarSyncIsOnRecall": {
       kind: "description",
@@ -459,6 +474,26 @@ export const settingsWording = defineWording(
       area: "Pipeline status list",
       text: "They move out of process on every position, and any live sequence stops before its next email. Nothing is deleted, and you can bring the status back into the process at any time.",
     },
+    "privacyRequestsCard.whatPeopleAskedYouTo": {
+      kind: "description",
+      area: "Privacy requests card",
+      text: "What people asked you to do with their data. Answer each within one month.",
+    },
+    "privacyRequestsDrawer.markedAnsweredTheAuditLogToast": {
+      kind: "toast",
+      area: "Privacy requests drawer",
+      text: "Marked answered. The audit log keeps the record",
+    },
+    "privacyRequestsDrawer.dueOneMonthAfterIt": {
+      kind: "dialog",
+      area: "Privacy requests drawer",
+      text: "Due one month after it arrived. Exporting the person answers a copy; deleting them answers a deletion.",
+    },
+    "privacyRequestsDrawer.aRequestFromSomeonesPrivacy": {
+      kind: "dialog",
+      area: "Privacy requests drawer",
+      text: "A request from someone's privacy page shows here by itself. Log one that came by email or phone.",
+    },
     "profileForm.couldNotReachUncavaCheck": {
       kind: "error",
       area: "Profile form",
@@ -510,21 +545,6 @@ export const settingsWording = defineWording(
       kind: "dialog",
       area: "Recovery codes modal",
       text: "If you lose your phone, sign in with one of these instead of a code. Each works once.",
-    },
-    "renewalEmailBlock.renewalEmailSavedRecordedIn": {
-      kind: "toast",
-      area: "Renewal email block",
-      text: "Renewal email saved — recorded in the audit log",
-    },
-    "renewalEmailBlock.backToUncavasWording": {
-      kind: "toast",
-      area: "Renewal email block",
-      text: "Back to Uncava's wording",
-    },
-    "renewalEmailBlock.notAVariableUseOne": {
-      kind: "description",
-      area: "Renewal email block",
-      text: "Not a variable: {variables}. Use one of those offered.",
     },
     "revealApiKeyModal.keyCopiedToast": { kind: "toast", area: "Reveal API key modal", text: "Key copied" },
     "revealApiKeyModal.couldntCopySelectItAndToast": {
@@ -850,10 +870,17 @@ export const settingsWording = defineWording(
       area: "Data retention",
       text: "Nobody is deleted without your review.",
     },
-    "dataRetention.anyoneNeverContactedAndWithout": {
+    "dataRetention.nobodyMatchesToday": { kind: "description", area: "Data retention", text: "Nobody matches today." },
+    "dataRetention.matchToday": { kind: "description", area: "Data retention", text: "{peopleCount} match today." },
+    "dataRetention.onEveryNightAnyoneWho": {
       kind: "description",
       area: "Data retention",
-      text: "Anyone never contacted and without consent is deleted {period} after being added.",
+      text: "On: every night, anyone who matches is deleted permanently.",
+    },
+    "dataRetention.offNobodyIsDeletedUnless": {
+      kind: "description",
+      area: "Data retention",
+      text: "Off: nobody is deleted unless you press Delete.",
     },
     "dataRetention.retentionIsOffSoNobody": {
       kind: "description",
@@ -896,6 +923,11 @@ export const settingsWording = defineWording(
       kind: "description",
       area: "Data retention",
       text: "This entry came from a permanent deletion. Once it goes, anyone can add that person again — from the browser plugin, an import or by hand.",
+    },
+    "dataRetention.theyObjectedToBeingContacted": {
+      kind: "description",
+      area: "Data retention",
+      text: "They objected to being contacted. Once no other entry holds them, their Declined and Do not contact are lifted too, and anyone can add them again.",
     },
     "dataRetention.anyoneCanThenAddThis": {
       kind: "description",
@@ -993,6 +1025,12 @@ export const settingsWording = defineWording(
       kind: "error",
       area: "Own app schema",
       text: "Entra secrets last 24 months at most. Check the date",
+    },
+    "privacyRequests.noOpenRequests": { kind: "description", area: "Privacy requests", text: "No open requests." },
+    "privacyRequests.theNextIsDue": {
+      kind: "description",
+      area: "Privacy requests",
+      text: "{count} · the next is due {date}.",
     },
     "profileSchema.enterYourFullName": { kind: "error", area: "Profile schema", text: "Enter your full name" },
     "profileSchema.thatNameIsTooLong": { kind: "error", area: "Profile schema", text: "That name is too long" },

@@ -42,7 +42,7 @@ Find executives / People Search (rules) ───────┘          │
 | Minimisation | The extension sends a name and URL only; import shows the model headers only; models never see contacts, compensation or custom columns (`ContactRedaction`, `CandidateDossier`); contacts are looked up only on request |
 | Accuracy | Every AI value is flagged in `ai_inferred_fields` until a consultant confirms or changes it; the drawer shows it as the AI's |
 | Storage limitation | The firm's candidate period with admin review; fixed periods for system rows; the cache 30 days; the workspace purge ([retention-schedule.md](retention-schedule.md)) |
-| Transparency | The subject access export explains each AI use (`AiUse`); the Art. 14 notice (#923) and the outreach footer with its opt-out (#924) are built behind `DATA_PROTECTION_ENABLED` |
+| Transparency | The subject access export explains each AI use (`AiUse`); the Art. 14 notice (#923) and the outreach footer with its opt-out (#924) are live: `DATA_PROTECTION_ENABLED` is on in production (confirmed 2026-12-11) |
 | Rights | Access, erasure, restriction, objection with suppression, portability (the export's JSON) ([use-cases.md](use-cases.md)) |
 | Processors | [subprocessors.md](subprocessors.md); transfers in [tia.md](tia.md) |
 

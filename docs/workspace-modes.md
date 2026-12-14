@@ -364,14 +364,9 @@ Each PR can ship on its own, and company mode never regresses.
   3. As admin, switch the mode in Settings. The labels flip, and records and positions are intact.
 - **Regression:** `cd e2e && PROFILE=e2e ./run-all.sh`. Existing workspaces are `COMPANY`, so the current matrix must stay green unchanged.
 
-## Not a mode: the privacy jurisdiction (#1479)
+## Not a mode: the privacy jurisdiction (#1479, removed in V286)
 
-Agency or In-house is the firm's shape; where it is regulated is a separate setting, on Settings → Data & retention →
-Candidate privacy, stored beside the firm's privacy details (`app_lm_workspace_candidate_privacy.jurisdiction`, V267),
-never on `app_lm_workspace.mode`. A workspace founded from a company in the United Arab Emirates starts there, and so in
-consent mode (B13); its default lawful basis stays its own. Whether every UAE workspace shares one rule or each chooses
-its own regime is `lightmove.data-protection.consent-mode-jurisdictions`, applied whenever the settings are read; neither
-the mode nor any screen branches on a country. The jurisdiction is the firm's own declaration: an admin who picks
-another one leaves consent mode, and the change is audited. The same jurisdiction holds contact lookup off where
-`lightmove.data-protection.contact-lookup-blocked-jurisdictions` lists it (#1480, the UAE's three by default).
+Where a firm is regulated was once a separate setting beside its privacy details (V267), holding a UAE firm's Track
+consent on. V286 removed it: Track consent is the firm's own switch everywhere, and neither the mode nor any screen
+branches on a country. Firms the jurisdiction had held on keep tracking consent until they turn it off.
 The details are in `gdpr/consent-requests-1267.md`.

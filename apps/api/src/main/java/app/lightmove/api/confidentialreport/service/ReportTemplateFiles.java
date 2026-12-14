@@ -56,12 +56,14 @@ class ReportTemplateFiles {
             throw ApiException.of(ErrorCode.REPORT_TEMPLATE_NOT_WORD);
         }
         DocxPackage docx;
+        boolean macros;
         try {
             docx = DocxPackage.read(bytes);
+            macros = DocxSanitiser.holdsMacros(docx);
         } catch (IllegalArgumentException unreadable) {
             throw new ApiException(ErrorCode.REPORT_TEMPLATE_UNREADABLE, unreadable.getMessage());
         }
-        if (DocxSanitiser.holdsMacros(docx)) {
+        if (macros) {
             throw ApiException.of(ErrorCode.REPORT_TEMPLATE_HAS_MACROS);
         }
         List<String> fonts;

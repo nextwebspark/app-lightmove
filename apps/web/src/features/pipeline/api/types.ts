@@ -42,7 +42,7 @@ export interface PipelineRow {
   exitReason?: CandidateExitReason | null;
 }
 
-export type ClientHiddenReason = "processing_restricted" | "share_declined" | "share_withdrawn";
+export type ClientHiddenReason = "processing_restricted" | "objected" | "share_declined" | "share_withdrawn";
 
 /** Every live stage with how many rows sit in it in process — the search narrows it, the stage filter does not. */
 export interface PipelineStageCount extends CandidatePipelineStage {

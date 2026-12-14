@@ -98,8 +98,8 @@ BEGIN
     END IF;
 END $$;
 
--- 2f. The platform wording's releases and live-label moves (V280) are append-only on the same terms: what every reader
---     was shown, and who published it, must not be rewritable from a foothold in the app. V280's trigger refuses
+-- 2f. The platform wording's releases and live-label moves (V287) are append-only on the same terms: what every reader
+--     was shown, and who published it, must not be rewritable from a foothold in the app. V287's trigger refuses
 --     UPDATE and DELETE; this takes the privilege away besides. The drafts and the label stay lm_app's: it writes them.
 DO $$
 BEGIN

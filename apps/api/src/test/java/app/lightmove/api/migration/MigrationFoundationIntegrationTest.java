@@ -211,6 +211,7 @@ class MigrationFoundationIntegrationTest extends PipelineFlowSupport {
     @DisplayName("a migrated person's never-contacted period runs from the import, not from the source's date")
     void retentionCountsFromTheImport() throws Exception {
         String archived = mandate("Group Treasurer");
+        db.update("update app_lm_workspace set never_contacted_auto_erase = true where id = ?", workspace());
         String quiet = add(archived, """
                 {"fullName":"Quiet Quentin"}""").get("personId").asText();
         db.update("update app_lm_project set archived_at = now() - interval '7 months', archived_by = ?::uuid"

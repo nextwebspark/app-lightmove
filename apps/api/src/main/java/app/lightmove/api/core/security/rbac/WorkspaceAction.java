@@ -45,6 +45,9 @@ public enum WorkspaceAction {
     /** Export everything held about a person, to answer their subject access request (#919). An admin's alone. */
     PERSON_SUBJECT_ACCESS,
 
+    /** Settings → Data & retention's privacy requests: the open ones, logging one, marking one answered. An admin's. */
+    PRIVACY_REQUEST_MANAGE,
+
     /** Settings → Confidential report templates: the templates a report is written in, and Standard's branding. */
     REPORT_TEMPLATE_MANAGE
 }

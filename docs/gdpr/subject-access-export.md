@@ -8,9 +8,15 @@ for that data in a form they can take elsewhere (Art. 20). Part of epic #917.
 - An admin opens the person on **Candidates**, then ⋯ → **Export personal data…** → **Download**. The menu item is
   offered only where `DATA_PROTECTION_ENABLED` is on, like the other people controls.
 - The route is `GET /api/v1/candidates/{personId}/subject-access-export`, gated `PERSON_SUBJECT_ACCESS` (V209, ADMIN
-  alone). With the switch off it answers 404.
-- Every export is audited `PERSON_SUBJECT_ACCESS_EXPORTED` (Settings → Security → Audit log, *Exports & downloads*,
-  "Started an export of everything held on a candidate"), by person id and counts, never a name. The line is written
+  alone). With the switch off it answers 404. Two optional query parameters name the request it answers,
+  `requestReference` (trimmed; letters, digits and `. _ / # -`, ≤ 40, and no part of their name) and
+  `requestReceivedOn` (ISO day, not after today in the admin's own zone); `PersonDataRequests` checks both before the
+  archive is read, and both ride on the audit line. `GET …/subject-access-preview` (same gate) answers `requestedOn`,
+  the day, in the admin's zone, they last asked for a copy from their privacy page within 92 days, to prefill the
+  dialog.
+- Every export is audited `PERSON_SUBJECT_ACCESS_EXPORTED` (Settings → Security → Audit log, *Data requests*,
+  "Started an export of everything held on a candidate", then "(request SAR-7, received 1 Dec 2026)" where given), by
+  person id and counts, never a name. The line is written
   once the data is read and assembled, before the zip streams, so it records that the export was made, **not that
   the admin received it**: a download the browser drops still leaves the line. Delivery is the admin's to confirm.
 - A restricted person can still be exported: handing someone their own data is not a use of it.
@@ -106,6 +112,7 @@ its logic text, or listed as leaving nothing on a person.
 | `app_lm_meeting_live_line` | Excluded | the lines streamed during a call, deleted when it ends; the transcript is in `recordings` |
 | `app_lm_meeting_copilot_viewer` | Excluded | which colleagues watched the live copilot: staff ids only |
 | `app_lm_note_mention` | Excluded | which colleagues a note mentioned: staff ids only; the note itself is in `notes` |
+| `app_lm_privacy_request` | Excluded | the firm's list of requests to answer: what they asked and when is already in `timeline` (a page request) or the audit log (one logged by hand); the row adds only due dates and staff ids |
 | `app_lm_migration_record` | Excluded | which source system ids a migration loaded: ids and dates only; the records themselves are exported from their own tables |
 | `app_lm_notification` | Excluded | colleagues' bell: it repeats the person's name and points at rows already exported |
 | `app_lm_credit_hold` | Excluded | the billing ledger's hold for a contact lookup: the person's id and a price, no data about them |

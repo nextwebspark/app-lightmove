@@ -222,7 +222,7 @@ public class ReportTemplateReview {
     private ReportTemplateVersion readable(UUID workspaceId, UUID templateId, long readVersion) {
         ReportTemplate template = service.templateOf(workspaceId, templateId);
         ReportTemplateVersion version = service.currentOf(template);
-        if (version.getVersion() != readVersion) {
+        if (version.changeToken() != readVersion) {
             throw ApiException.of(ErrorCode.REPORT_TEMPLATE_STALE);
         }
         if (version.isBeingRead()) {
@@ -258,7 +258,7 @@ public class ReportTemplateReview {
                 ReportTemplateVersion version = versions.findLockedByIdAndWorkspaceId(read.getId(),
                                 read.getWorkspaceId())
                         .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
-                if (version.getVersion() != read.getVersion()) {
+                if (version.getVersion() != read.getVersion() || !read.getId().equals(template.getCurrentVersionId())) {
                     throw ApiException.of(ErrorCode.REPORT_TEMPLATE_STALE);
                 }
                 if (written == null) {

@@ -260,7 +260,10 @@ public class Person extends BaseEntity {
     @Column(name = "privacy_notice_channel")
     private PrivacyNoticeChannel privacyNoticeChannel;
 
-    /** The version of the firm's notice in force at that telling (V268, #1474); null where none was published. */
+    /**
+     * The version of the firm's notice in force at that telling (V268, #1474), or the standard notice's edition (V285);
+     * null where the firm had its own link and no published version.
+     */
     @Column(name = "privacy_notice_version")
     private String privacyNoticeVersion;
 

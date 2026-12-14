@@ -35,6 +35,9 @@ vi.mock("../api/dataRetentionApi", async (importOriginal) => ({
   getRetentionDue: vi.fn(),
   keepDue: vi.fn(),
   eraseDue: vi.fn(),
+  getNeverContactedDue: vi.fn(),
+  putNeverContactedAutoErase: vi.fn(),
+  eraseNeverContacted: vi.fn(),
   getSuppressions: vi.fn(),
   addSuppression: vi.fn(),
   removeSuppression: vi.fn(),
@@ -59,6 +62,7 @@ const TWO_YEARS: CandidateRetention = {
   defaultMonths: 24,
   options: [12, 24, 36, 60],
   neverContactedMonths: 6,
+  neverContactedAutoErase: false,
   consentClocks: false,
 };
 
@@ -108,11 +112,16 @@ describe("SettingsDataRetentionPage", () => {
     vi.mocked(dataProtectionApi.getDataProtectionConfig).mockResolvedValue({ enabled: true });
     vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue(TWO_YEARS);
     vi.mocked(dataRetentionApi.getRetentionDue).mockResolvedValue(DUE);
+    vi.mocked(dataRetentionApi.getNeverContactedDue).mockResolvedValue({
+      months: 6,
+      cutoff: "2026-06-07T00:00:00Z",
+      total: 3,
+    });
     vi.mocked(dataRetentionApi.getSuppressions).mockResolvedValue([]);
     vi.mocked(dataRetentionApi.getLatestWorkspaceExport).mockResolvedValue(null);
     vi.mocked(workspaceApi.workspace).mockResolvedValue(WORKSPACE);
     vi.mocked(subprocessorNoticesApi.getSubprocessorChanges).mockResolvedValue([]);
-    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: false, enabled: false, locked: false });
+    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: false, enabled: false });
   });
 
   it("draws only AI on people where the deployment holds the people controls back", async () => {
@@ -136,8 +145,8 @@ describe("SettingsDataRetentionPage", () => {
     });
 
     it("turns lookup off at once", async () => {
-      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true, locked: false });
-      vi.mocked(contactLookupApi.updateContactLookup).mockResolvedValue({ offered: true, enabled: false, locked: false });
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true });
+      vi.mocked(contactLookupApi.updateContactLookup).mockResolvedValue({ offered: true, enabled: false });
       renderPage();
 
       const region = await screen.findByRole("region", { name: "Contact lookup" });
@@ -145,17 +154,6 @@ describe("SettingsDataRetentionPage", () => {
 
       await waitFor(() => expect(contactLookupApi.updateContactLookup).toHaveBeenCalledWith(false));
       expect(await within(region).findByRole("switch", { name: "Find email and phone" })).not.toBeChecked();
-    });
-
-    it("holds the switch off, and says why, for a jurisdiction the deployment holds off", async () => {
-      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: false, locked: true });
-      renderPage();
-
-      const region = await screen.findByRole("region", { name: "Contact lookup" });
-      const toggle = within(region).getByRole("switch", { name: "Find email and phone" });
-      expect(toggle).not.toBeChecked();
-      expect(toggle).toBeDisabled();
-      expect(within(region).getByText(/Held off in your jurisdiction/)).toBeInTheDocument();
     });
   });
 
@@ -190,7 +188,7 @@ describe("SettingsDataRetentionPage", () => {
   });
 
   it("links every card to its own section of the public docs", async () => {
-    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true, locked: false });
+    vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true });
     renderPage();
 
     const learnMore = async (card: string) =>
@@ -263,18 +261,48 @@ describe("SettingsDataRetentionPage", () => {
     expect(within(card).queryByText("Nobody is deleted without your review.")).not.toBeInTheDocument();
   });
 
-  it("says when the never-contacted are deleted on their own, and nothing while that rule is off", async () => {
-    vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, neverContactedMonths: 9, consentClocks: false });
-    const { unmount } = renderPage();
-    expect(
-      await screen.findByText("Anyone never contacted and without consent is deleted 9 months after being added."),
-    ).toBeInTheDocument();
-    unmount();
+  it("deletes nobody on its own until an admin switches daily deletion on, and asks before turning it on", async () => {
+    vi.mocked(dataRetentionApi.putNeverContactedAutoErase).mockResolvedValue({ ...TWO_YEARS, neverContactedAutoErase: true });
+    renderPage();
 
-    vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, neverContactedMonths: null, consentClocks: false });
+    const card = await screen.findByRole("region", { name: "Never-contacted candidates" });
+    expect(within(card).getByText("Off: nobody is deleted unless you press Delete.")).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole("switch", { name: "Delete automatically every day" }));
+    expect(dataRetentionApi.putNeverContactedAutoErase).not.toHaveBeenCalled();
+
+    const dialog = await screen.findByRole("dialog", { name: "Delete never-contacted candidates every day?" });
+    expect(dialog).toHaveTextContent("Your firm is responsible for this choice.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Turn on daily deletion" }));
+    await waitFor(() => expect(dataRetentionApi.putNeverContactedAutoErase).toHaveBeenCalledWith(true));
+    expect(await within(card).findByText("On: every night, anyone who matches is deleted permanently.")).toBeInTheDocument();
+  });
+
+  it("deletes the never-contacted only once their number is typed back, and never more than that", async () => {
+    vi.mocked(dataRetentionApi.eraseNeverContacted).mockResolvedValue({ erased: 3, sendInFlight: 0, remaining: 0 });
+    renderPage();
+
+    const card = await screen.findByRole("region", { name: "Never-contacted candidates" });
+    expect(await within(card).findByText("3 people match today.")).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole("button", { name: "Delete…" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Delete 3 never-contacted candidates permanently?" });
+    const confirm = within(dialog).getByRole("button", { name: "Delete permanently" });
+    expect(confirm).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Number of candidates" }), "2");
+    expect(confirm).toBeDisabled();
+    await userEvent.clear(within(dialog).getByRole("textbox", { name: "Number of candidates" }));
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Number of candidates" }), "3");
+    await userEvent.click(confirm);
+
+    await waitFor(() => expect(dataRetentionApi.eraseNeverContacted).toHaveBeenCalledWith(3));
+    expect(await screen.findByText("3 candidates deleted permanently")).toBeInTheDocument();
+  });
+
+  it("draws no never-contacted card while the rule is off", async () => {
+    vi.mocked(dataRetentionApi.getCandidateRetention).mockResolvedValue({ ...TWO_YEARS, neverContactedMonths: null });
     renderPage();
     expect(await screen.findByRole("combobox", { name: "Retention period" })).toBeInTheDocument();
-    expect(screen.queryByText(/never contacted/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Never-contacted candidates" })).not.toBeInTheDocument();
   });
 
   it("keeps the ticked people, and deletes others only after asking", async () => {

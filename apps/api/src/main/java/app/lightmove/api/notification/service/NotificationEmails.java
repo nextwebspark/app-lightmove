@@ -4,6 +4,7 @@ import app.lightmove.api.candidate.service.CandidateTaskService;
 import app.lightmove.api.common.time.model.DateTimePreferences;
 import app.lightmove.api.common.time.service.DateTimeFormats;
 import app.lightmove.api.core.config.LightMoveProperties;
+import app.lightmove.api.core.config.NotificationSettings;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
 import app.lightmove.api.core.email.service.EmailSender;
@@ -22,11 +23,14 @@ import app.lightmove.api.notification.model.DigestMention;
 import app.lightmove.api.notification.model.Notification;
 import app.lightmove.api.notification.repository.NotificationRecipientRow;
 import app.lightmove.api.notification.repository.NotificationRepository;
+import app.lightmove.api.outreach.service.AvailabilityService;
 import app.lightmove.api.project.model.Project;
 import app.lightmove.api.project.repository.ProjectRepository;
 import app.lightmove.api.task.dto.TaskResponse;
 import app.lightmove.api.task.model.TaskHolder;
 import app.lightmove.api.task.service.TaskService;
+import app.lightmove.api.workspace.model.Workspace;
+import app.lightmove.api.workspace.repository.WorkspaceRepository;
 import app.lightmove.api.workspace.service.DateTimePreferenceService;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -34,7 +38,9 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -55,8 +61,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The bell's email: an unread assignment or mention emailed once (claimed with {@code SKIP LOCKED}, committed before
- * sending), and a weekday digest per person per day. Recipients are re-read first; a note is named, never quoted.
- * Runs a workspace at a time, behind row-level security.
+ * sending), and a working-day digest per person per workspace per day. Recipients are re-read first; a note is named,
+ * never quoted. Runs a workspace at a time, behind row-level security.
  */
 @Slf4j
 @Component
@@ -98,6 +104,8 @@ public class NotificationEmails {
     private final DateTimePreferenceService dateTimePreferences;
     private final TaskDigestComposer digestComposer;
     private final NotificationLinks links;
+    private final AvailabilityService availability;
+    private final WorkspaceRepository workspaceRows;
 
     @Scheduled(cron = "${lightmove.notifications.email-scan}", zone = "UTC")
     public void scheduledEmails() {
@@ -176,6 +184,13 @@ public class NotificationEmails {
             return Optional.of(templates.buildPrivacyRequestEmail(to.getEmail(), to.getFullName(), executive,
                     privacyRequest, record));
         }
+        if (row.getKind() == NotificationKind.PRIVACY_REQUEST_DUE && row.getDetails().get("dueAt") instanceof String due) {
+            DateTimeFormats formats = DateTimeFormats.of(dateTimePreferences.forPerson(to,
+                    dateTimePreferences.workspaceDefaultsOf(row.getWorkspaceId())));
+            String dueOn = formats.date(Instant.parse(due).atZone(ZoneOffset.UTC).toLocalDate());
+            return Optional.of(templates.buildPrivacyRequestDueEmail(to.getEmail(), to.getFullName(), executive, dueOn,
+                    "%s/settings/data?list=requests".formatted(properties.web().baseUrl())));
+        }
         if (row.getKind() == NotificationKind.MENTIONED && liveNoteId != null) {
             return Optional.of(templates.buildMentionedEmail(to.getEmail(), to.getFullName(), actorName, executive,
                     position, link));
@@ -199,11 +214,12 @@ public class NotificationEmails {
 
     /**
      * One pass over everyone with something due or unread; each is sent at most one digest per local day. Who that is
-     * is read a workspace at a time: the tasks and the bell are under row-level security.
+     * is read a workspace at a time: the tasks and the bell are under row-level security. A deleted workspace's
+     * memberships have ended, so it is not walked.
      */
     public int digestAt(Instant now) {
         Set<TaskHolder> recipients = new LinkedHashSet<>();
-        workspaces.forEach(workspaceId -> {
+        workspaces.forEach(workspaces.liveIds(), workspaceId -> {
             recipients.addAll(tasks.holdersDueBy(now.plus(DIGEST_HORIZON)));
             for (NotificationRecipientRow mention : rows.findUnreadMentionRecipients()) {
                 recipients.add(new TaskHolder(mention.getWorkspaceId(), mention.getUserId()));
@@ -212,6 +228,7 @@ public class NotificationEmails {
         Map<UUID, User> people = users.findAllById(recipients.stream().map(TaskHolder::userId).distinct().toList())
                 .stream().collect(Collectors.toMap(User::getId, Function.identity()));
         Map<UUID, DateTimePreferences> workspaceDefaults = new HashMap<>();
+        Map<UUID, String> workspaceNames = new HashMap<>();
         int sent = 0;
         for (TaskHolder recipient : recipients) {
             User user = people.get(recipient.userId());
@@ -222,7 +239,10 @@ public class NotificationEmails {
                 sent += WorkspaceScope.call(recipient.workspaceId(), () -> {
                     DateTimePreferences defaults = workspaceDefaults.computeIfAbsent(recipient.workspaceId(),
                             dateTimePreferences::workspaceDefaultsOf);
-                    return digestOne(recipient, user, dateTimePreferences.forPerson(user, defaults), now);
+                    return digestOne(recipient, user, dateTimePreferences.forPerson(user, defaults),
+                            workspaceId -> workspaceNames.computeIfAbsent(workspaceId,
+                                    id -> workspaceRows.findById(id).map(Workspace::getName).orElse("")),
+                            now);
                 }) ? 1 : 0;
             } catch (RuntimeException failure) {
                 log.error("The digest for user {} in workspace {} could not be sent", recipient.userId(),
@@ -232,27 +252,51 @@ public class NotificationEmails {
         return sent;
     }
 
-    private boolean digestOne(TaskHolder recipient, User user, DateTimePreferences personal, Instant now) {
+    private boolean digestOne(TaskHolder recipient, User user, DateTimePreferences personal,
+                              Function<UUID, String> workspaceNameOf, Instant now) {
         UUID userId = recipient.userId();
         UUID workspaceId = recipient.workspaceId();
         DateTimeFormats formats = DateTimeFormats.of(personal);
         ZoneId zone = personal.zone();
         ZonedDateTime local = now.atZone(zone);
-        if (local.getHour() != properties.notifications().digestHour() || isWeekend(local.getDayOfWeek())
-                || !workspaceAccess.isStaff(userId, workspaceId) || !preferences.digest(userId, workspaceId)) {
+        if (!isDigestMorning(local.toLocalTime()) || isDigestClaimed(userId, workspaceId, local.toLocalDate())) {
             return false;
         }
-        DigestBuckets buckets = DigestBuckets.of(
-                tasks.dueDigestOf(userId, workspaceId, DigestBuckets.horizonOf(now, zone)), zone, now);
+        Set<DayOfWeek> workingDays = DigestBuckets.usableWeek(
+                availability.workingHoursOf(workspaceId, userId, zone).week().days());
+        if (!workingDays.contains(local.getDayOfWeek()) || !workspaceAccess.isStaff(userId, workspaceId)
+                || !preferences.digest(userId, workspaceId)) {
+            return false;
+        }
+        DigestBuckets buckets = DigestBuckets.of(tasks.dueDigestOf(userId, workspaceId,
+                DigestBuckets.horizonOf(now, zone, workingDays)), zone, now, workingDays);
         List<Notification> mentions = digestMentionsStillTheirs(userId, workspaceId, now);
-        if (!buckets.hasNews(mentions.size()) || !claimDigest(userId, workspaceId, local.toLocalDate())) {
+        if (!buckets.hasNews(mentions.size())) {
             return false;
         }
+        // Claimed only once built: a build that fails would otherwise lose the day.
         List<DigestMention> named = digestMentionsOf(workspaceId,
                 mentions.subList(0, Math.min(DIGEST_MENTION_ROWS, mentions.size())));
-        emailSender.send(templates.buildNotificationDigestEmail(user.getEmail(), formats.date(now),
-                digestComposer.compose(buckets, formats, named, mentions.size())));
+        EmailMessage digest = templates.buildNotificationDigestEmail(user.getEmail(), formats.date(now),
+                workspaceNameOf.apply(workspaceId), digestComposer.compose(buckets, formats, named, mentions.size()));
+        if (!claimDigest(userId, workspaceId, local.toLocalDate())) {
+            return false;
+        }
+        emailSender.send(digest);
+        log.info("Sent the digest to user {} in workspace {}", userId, workspaceId);
         return true;
+    }
+
+    /**
+     * From the digest hour until its catch-up runs out, so a pass missed to a restart or a late tick is made up and a zone
+     * whose offset is not whole hours is met. The window stops at midnight: past it the claim would fall on the next day.
+     */
+    private boolean isDigestMorning(LocalTime localTime) {
+        NotificationSettings settings = properties.notifications();
+        LocalTime opens = LocalTime.of(settings.digestHour(), 0);
+        boolean runsPastMidnight = Duration.between(opens, LocalTime.MAX).compareTo(settings.digestCatchUp()) < 0;
+        return !localTime.isBefore(opens)
+                && (runsPastMidnight || localTime.isBefore(opens.plus(settings.digestCatchUp())));
     }
 
     /** The same rule {@link #stillTheirs} puts to a single mention email, asked once for every position named. */
@@ -293,15 +337,18 @@ public class NotificationEmails {
         return name == null ? fallback : name;
     }
 
+    private boolean isDigestClaimed(UUID userId, UUID workspaceId, LocalDate day) {
+        return Boolean.TRUE.equals(transactions.execute(status -> jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM app_lm_notification_digest
+                                WHERE user_id = ? AND workspace_id = ? AND digest_date = ?)""",
+                Boolean.class, userId, workspaceId, java.sql.Date.valueOf(day))));
+    }
+
     private boolean claimDigest(UUID userId, UUID workspaceId, LocalDate day) {
         Integer claimed = transactions.execute(status -> jdbc.update("""
                 INSERT INTO app_lm_notification_digest (user_id, workspace_id, digest_date) VALUES (?, ?, ?)
                 ON CONFLICT DO NOTHING""", userId, workspaceId, java.sql.Date.valueOf(day)));
         return claimed != null && claimed == 1;
-    }
-
-    private static boolean isWeekend(DayOfWeek day) {
-        return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
     }
 
     private static String dueOf(TaskResponse task, DateTimeFormats formats) {

@@ -1,4 +1,4 @@
-import { formatInstantDateTime, formatInstantTime } from "../../../lib/format";
+import { formatDate, formatInstantDateTime, formatInstantTime } from "../../../lib/format";
 import { noteWordsOf } from "../../tasks/lib/linkedNote";
 import type { NotificationResponse } from "../api/types";
 import { dayKeyOf } from "../../../lib/datetime";
@@ -120,6 +120,14 @@ export function sentenceOf(notification: NotificationResponse, now: Date = new D
         where: null,
         sub: { text: "From their privacy page · answer within one month", tone: "muted" },
       };
+    case "privacy_request_due": {
+      const due = notification.dueAt ? formatDate(notification.dueAt.slice(0, 10)) : null;
+      return {
+        parts: [strong(person), plain("'s privacy request is due soon")],
+        where: null,
+        sub: { text: due ? `Answer by ${due} · Settings → Data & retention` : "Settings → Data & retention", tone: "muted" },
+      };
+    }
     case "person_objected":
       return {
         parts: [strong(person), plain(" objected to being contacted")],

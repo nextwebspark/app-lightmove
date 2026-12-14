@@ -26,6 +26,7 @@ import {
   templateFileRefusal,
   WORD_FILES,
 } from "../lib/reportTemplates";
+import { failureToShow, pollingWhile } from "../lib/polling";
 import { confidentialReportsWording } from "../wording";
 
 const ROW =
@@ -50,10 +51,10 @@ export function ReportTemplatesPage() {
   const templates = useQuery({
     queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY,
     queryFn: ({ signal }) => reportTemplatesApi.listReportTemplates(signal),
-    refetchInterval: (query) =>
-      query.state.status !== "error" && query.state.data?.some((each) => isBeingRead(each.readStatus))
-        ? READING_POLL_MS
-        : false,
+    refetchInterval: pollingWhile<ReportTemplateSummary[]>(
+      (list) => list?.some((each) => isBeingRead(each.readStatus)) ?? false,
+      READING_POLL_MS,
+    ),
   });
 
   const refreshList = () =>
@@ -113,7 +114,7 @@ export function ReportTemplatesPage() {
 
   const uploaded = templates.data ?? [];
   const standardIsDefault = !uploaded.some((template) => template.isDefault);
-  const failure = settings.error ?? templates.error;
+  const failure = failureToShow(settings) ?? failureToShow(templates);
 
   return (
     <>

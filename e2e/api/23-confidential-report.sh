@@ -2,8 +2,8 @@
 # Confidential reports (docs/confidential-reports.md): Standard's branding in Settings, and a report on one candidate
 # drafted, kept, created into the person's Documents, created again as a version — and who may reach any of it.
 #
-# No AI: a workspace founded today has AI-drafted assessments off, so the draft comes from the record alone and no
-# model is asked. No converter either: every file asserted here is the Word one, and the PDF with its attachments is
+# No AI: the lead switches AI-drafted assessments off (V279 founds a workspace with them on), so the draft comes from
+# the record alone and no model is asked. No converter either: every file asserted here is the Word one, and the PDF with its attachments is
 # ConfidentialReportIntegrationTest's.
 #
 # Builds its own cast: a lead (admin), a researcher seated on the mandate, a member seated nowhere, a client
@@ -67,6 +67,8 @@ OUTSIDER_EMAIL=$(new_email croutsider)
 LEAD_TOKEN=$(signup_verified "$LEAD_EMAIL" "Yara Haddad")
 make_workspace "$LEAD_TOKEN" "Report Firm $(date +%s)$RANDOM"
 LEAD="$(auth_header "$(login_as "$LEAD_EMAIL")")"
+http PUT /workspace/ai-controls -H 'Content-Type: application/json' \
+  -d '{"draftAssessments":false,"enrichAutomatically":false}' -H "$LEAD" >/dev/null
 
 for invitee in "$RESEARCHER_EMAIL" "$MEMBER_EMAIL"; do
   post_json /invitations "$(jq -nc --arg e "$invitee" '[{email:$e, role:"MEMBER"}]')" -H "$LEAD" >/dev/null
@@ -240,6 +242,9 @@ check 23.21 "creating it is in the audit trail" 2 "$(await_sql \
    AND metadata->>'candidateId' = '$CANDIDATE'" 2)"
 
 post_json "$REPORT" '{}' -H "$LEAD"
+check_code 23.21a "a new draft is not started over a kept draft its starter never read" 409 CONFIDENTIAL_REPORT_STALE
+get "$REPORT" -H "$LEAD"
+post_json "$REPORT" "$(jq -nc --argjson v "$(json '.version')" '{version:$v}')" -H "$LEAD"
 check_status 23.22 "a new draft can be started over the created report" 202
 check 23.22a "…and is drafted" review "$(await_report review)"
 http DELETE "$REPORT" -H "$LEAD"

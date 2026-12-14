@@ -11,6 +11,8 @@ import { AiOnPeopleCard } from "../components/AiOnPeopleCard";
 import { CandidatePrivacyCard } from "../components/CandidatePrivacyCard";
 import { CandidateRetentionCard } from "../components/CandidateRetentionCard";
 import { ContactLookupCard } from "../components/ContactLookupCard";
+import { NeverContactedCard } from "../components/NeverContactedCard";
+import { PrivacyRequestsCard } from "../components/PrivacyRequestsCard";
 import { SubprocessorChangesCard } from "../components/SubprocessorChangesCard";
 import { WorkspaceExportCard } from "../components/WorkspaceExportCard";
 import { settingsWording } from "../wording";
@@ -72,12 +74,16 @@ function DataRetentionSettings() {
       ) : (
         <CandidatePrivacyCard saved={privacy.data} />
       )}
+      <PrivacyRequestsCard />
       {retention.isError ? (
         <p className="text-note text-u-text3">{messageFor(retention.error)}</p>
       ) : retention.isPending ? (
         <CardsSkeleton />
       ) : (
-        <CandidateRetentionCard key={String(retention.data.months)} saved={retention.data} />
+        <>
+          <CandidateRetentionCard key={String(retention.data.months)} saved={retention.data} />
+          <NeverContactedCard saved={retention.data} />
+        </>
       )}
       <SubprocessorChangesCard />
       <WorkspaceExportCard workspaceName={user?.workspace?.name ?? "this workspace"} />

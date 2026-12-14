@@ -10,6 +10,7 @@ import static app.lightmove.api.confidentialreport.constant.ReportTemplateField.
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.ReportAccent;
 import app.lightmove.api.confidentialreport.constant.ReportLabel;
+import app.lightmove.api.confidentialreport.constant.ReportLogoKind;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;
 import app.lightmove.api.confidentialreport.model.ConfidentialReport;
@@ -18,7 +19,6 @@ import app.lightmove.api.confidentialreport.model.ReportCompetency;
 import app.lightmove.api.confidentialreport.model.ReportConsultant;
 import app.lightmove.api.confidentialreport.model.ReportEmployer;
 import app.lightmove.api.confidentialreport.model.ReportFact;
-import app.lightmove.api.confidentialreport.model.ReportLogo;
 import app.lightmove.api.confidentialreport.model.ReportPackage;
 import app.lightmove.api.confidentialreport.model.ReportRole;
 import app.lightmove.api.confidentialreport.model.ReportStudy;
@@ -48,8 +48,8 @@ final class TemplateReportFields {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK);
     private static final String CONTACT_SEPARATOR = "·";
-    private static final ReportBranding PROBE_BRANDING = new ReportBranding("Firm", ReportLogo.NONE,
-            ReportAccent.DEFAULT, false);
+    private static final ReportBranding PROBE_BRANDING = new ReportBranding("Firm",
+            SampleConfidentialReport.logoOf(ReportLogoKind.PRINT), ReportAccent.DEFAULT, false);
     private static final ReportConsultant PROBE_CONSULTANT = new ReportConsultant("Consultant", "Partner",
             "consultant@example.com", "+971 4 000 0000");
 
@@ -58,8 +58,11 @@ final class TemplateReportFields {
 
     /** Every field filled, every repeat with items: what a tagged copy is test-drawn with before it is kept. */
     static TemplateFields probe(TemplateMapping mapping, Map<String, String> customTags) {
-        return sample(mapping, customTags, SampleConfidentialReport.of(LocalDate.of(2026, 1, 1), "Client",
-                PROBE_CONSULTANT), PROBE_BRANDING, ReportLabels.shipped());
+        return sample(mapping, customTags, probeReport(), PROBE_BRANDING, ReportLabels.shipped());
+    }
+
+    static ConfidentialReport probeReport() {
+        return SampleConfidentialReport.of(LocalDate.of(2026, 1, 1), "Client", PROBE_CONSULTANT);
     }
 
     /** The fictional report, each custom part ({@code customTags}: part id → tag) saying what it would be asked. */

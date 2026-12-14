@@ -10,7 +10,7 @@ none. Mockup: `../uncava-design/PlatformWording.dc.html`.
 
 - **Screens:** the toasts, error messages and sentences components draw, about 2,000 texts in 34 page groups of the
   console (`apps/api/src/main/resources/wording/web.catalogue.json`).
-- **Emails:** every sentence of a system email, 126 texts (`EmailWording`).
+- **Emails:** every sentence of a system email, 130 texts (`EmailWording`).
 - **Reports:** the confidential report's labels and lines, 42 texts (`ReportLabel`).
 - **Not yet:** English the rules below leave in code: a string read at module level, text split by markup, a message
   assembled from parts, the privacy and consent copy. `apps/web/src/lib/wordingRatchet.baseline.json` lists every
@@ -161,4 +161,4 @@ All under `/api/v1/platform/wording`; `PlatformRouteGate` answers everyone witho
 | `POST /releases` | `WORDING_PUBLISH` + fresh code | Publish every draft as the next release |
 | `PUT /live` | `WORDING_PUBLISH` + fresh code | Serve another release (roll back or forward) |
 
-Tables: `docs/architecture/database.md` (V280). Validation: `docs/validation-matrix.md` (Platform console).
+Tables: `docs/architecture/database.md` (V287). Validation: `docs/validation-matrix.md` (Platform console).

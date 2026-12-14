@@ -21,10 +21,20 @@ export const DOCUMENT_CATEGORIES: {
   { value: "consent_evidence", label: "Consent evidence", className: "bg-u-direct-tint text-u-direct" },
 ];
 
+/** What a researcher may file a document as: only Uncava makes a confidential report, and a file moved in stays. */
+export const FILEABLE_CATEGORIES = DOCUMENT_CATEGORIES.filter((category) => category.value !== "confidential_report");
+
 const OTHER = DOCUMENT_CATEGORIES[DOCUMENT_CATEGORIES.length - 1];
 
 export function categoryOf(value: PersonDocumentCategory) {
   return DOCUMENT_CATEGORIES.find((category) => category.value === value) ?? OTHER;
+}
+
+/** A new version of a report keeps its category, so its held picker still names it. */
+export function categoryChoicesFor(current: PersonDocumentCategory) {
+  return FILEABLE_CATEGORIES.some((category) => category.value === current)
+    ? FILEABLE_CATEGORIES
+    : [...FILEABLE_CATEGORIES, categoryOf(current)];
 }
 
 /** `PersonDocumentCategory.guessFrom`, so the tray proposes what the server would have chosen. */

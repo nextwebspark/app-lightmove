@@ -362,6 +362,11 @@ exists. **Setting `--min-instances 1` is a prerequisite for meaningful profiling
 anyway, because a Spring Boot JVM cold start is seconds and right now the first user after an idle
 period pays for it.
 
+A deployed boot took 37–56s on one vCPU (December 2026). The release image now carries a JVM AOT cache
+that `ops/aot/train.sh` trains in the deploy job against a throwaway Postgres: about 30% off the boot
+locally at `--cpus=1` (18.7s → 13.0s), for about 210 MB more image and resident memory. A failed
+training ships the image without the cache and warns in the run.
+
 ### If GCP-native is acceptable
 
 **Google Cloud Profiler** is free, is an agent flag, works on Cloud Run without any of the above, and
@@ -403,7 +408,7 @@ Asked for, and the honest answer is that some of these are more urgent than the 
 
 6. **An external uptime check.** Health that is only checked from inside proves the inside works.
 7. **Capacity sanity.** `concurrency 200` × 3 instances = 600 concurrent requests against a Hikari pool
-   of 5 each, on 1 CPU and 1Gi, with a 60s request timeout. Those numbers should be reconciled against
+   of 5 each, on 1 CPU and 2Gi, with a 60s request timeout. Those numbers should be reconciled against
    a load test rather than against intuition — the pool is the ceiling that will bind first.
 8. **`--allow-unauthenticated` with no Cloud Armor in front.** No WAF, no DDoS filter, no IP
    reputation. Fine at launch, worth a plan.

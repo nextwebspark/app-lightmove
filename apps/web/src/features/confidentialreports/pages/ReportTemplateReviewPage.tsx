@@ -9,13 +9,7 @@ import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { saveBlob } from "../../../lib/saveBlob";
 import * as reportSettingsApi from "../api/reportSettingsApi";
 import * as reportTemplatesApi from "../api/reportTemplatesApi";
-import type {
-  ReportTemplate,
-  ReportTemplateChange,
-  TemplateLeftoverDecision,
-  TemplatePart,
-  TemplatePartChange,
-} from "../api/types";
+import type { ReportTemplate, ReportTemplateChange, TemplateLeftoverDecision, TemplatePart } from "../api/types";
 import { AttachmentCategoryTicks } from "../components/AttachmentCategoryTicks";
 import { ReportTemplatesBackLink } from "../components/ReportTemplatesBackLink";
 import { TemplateChoiceBlock } from "../components/TemplateChoiceBlock";
@@ -26,15 +20,20 @@ import { TemplatePill, TemplateStatusPill } from "../components/TemplatePills";
 import { TemplateRatingBlock } from "../components/TemplateRatingBlock";
 import { TemplateRepeatBlock } from "../components/TemplateRepeatBlock";
 import {
+  changeOf,
   isBeingRead,
+  partOf,
+  type PartEdit,
   publishBlockedBy,
   READING_POLL_MS,
   readFailureOf,
+  rebased,
   REPORT_LANGUAGES,
   REPORT_TEMPLATES_PATH,
   templateFileRefusal,
   WORD_FILES,
 } from "../lib/reportTemplates";
+import { failureToShow, pollingWhile } from "../lib/polling";
 import { confidentialReportsWording } from "../wording";
 
 const LONGEST_HINT = 500;
@@ -51,11 +50,10 @@ export function ReportTemplateReviewPage() {
   const template = useQuery({
     queryKey: templateKey,
     queryFn: ({ signal }) => reportTemplatesApi.getReportTemplate(templateId, signal),
-    refetchInterval: (query) =>
-      query.state.status !== "error" && isBeingRead(query.state.data?.readStatus) ? READING_POLL_MS : false,
+    refetchInterval: pollingWhile<ReportTemplate>((read) => isBeingRead(read?.readStatus), READING_POLL_MS),
   });
 
-  if (template.isError) {
+  if (failureToShow(template)) {
     return (
       <>
         <ReportTemplatesBackLink />
@@ -63,7 +61,7 @@ export function ReportTemplateReviewPage() {
       </>
     );
   }
-  if (template.isPending) {
+  if (template.data === undefined) {
     return <CardsSkeleton />;
   }
   return <TemplateReview template={template.data} templateKey={templateKey} />;
@@ -80,8 +78,12 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
     queryFn: ({ signal }) => reportSettingsApi.getReportSettings(signal),
   });
 
-  /** The version a change goes against: the latest this page holds, so changes made in a row each see the last. */
-  const versionNow = () => queryClient.getQueryData<ReportTemplate>(templateKey)?.version ?? template.version;
+  /**
+   * The template as the last answer left it. Changes queue behind each other in one scope, so each is built from this
+   * when it is sent: one built from what the screen drew when it was made would undo a change still on its way.
+   */
+  const latest = () => queryClient.getQueryData<ReportTemplate>(templateKey) ?? template;
+  const versionNow = () => latest().version;
   const scope = { id: `report-template-${template.id}` };
   const keep = (next: ReportTemplate) => {
     queryClient.setQueryData(templateKey, next);
@@ -104,12 +106,15 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
 
   const change = useMutation({
     ...changing,
-    mutationFn: (patch: ReportTemplateChange) => reportTemplatesApi.changeReportTemplate(template.id, patch),
+    mutationFn: (patchOf: (now: ReportTemplate) => ReportTemplateChange) =>
+      reportTemplatesApi.changeReportTemplate(template.id, patchOf(latest())),
   });
   const changePart = useMutation({
     ...changing,
-    mutationFn: ({ part, next }: { part: TemplatePart; next: TemplatePartChange }) =>
-      reportTemplatesApi.changeTemplatePart(template.id, part.id, { ...next, version: versionNow() }),
+    mutationFn: ({ part, edit }: { part: TemplatePart; edit: PartEdit }) => {
+      const now = latest();
+      return reportTemplatesApi.changeTemplatePart(template.id, part.id, changeOf(now, partOf(now, part.id) ?? part, edit));
+    },
   });
   const confirmPart = useMutation({
     ...changing,
@@ -315,7 +320,7 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
               {template.fontWarnings.length === 1 ? "it" : "them"}.
             </p>
           )}
-          <TemplateWide template={template} onChange={(patch) => change.mutate(patch)} />
+          <TemplateWide template={template} onChange={(patchOf) => change.mutate(patchOf)} />
           {template.standardTags ? (
             <p className="mb-4 text-note text-u-text3">
               {confidentialReportsWording.text("reportTemplateReviewPage.thisFileCarriesStandardsOwn")}
@@ -370,7 +375,7 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
                                 template={template}
                                 part={part}
                                 pending={pending}
-                                onChange={(next) => changePart.mutate({ part, next })}
+                                onChange={(edit) => changePart.mutate({ part, edit })}
                                 onConfirm={() => confirmPart.mutate(part)}
                               />
                             </PartWithGroup>
@@ -471,7 +476,13 @@ function PartWithGroup({ group, depth, children }: { group: string | null; depth
 }
 
 /** The report's language and the documents a report in it attaches by default, each kept as it is changed. */
-function TemplateWide({ template, onChange }: { template: ReportTemplate; onChange: (patch: ReportTemplateChange) => void }) {
+function TemplateWide({
+  template,
+  onChange,
+}: {
+  template: ReportTemplate;
+  onChange: (patchOf: (now: ReportTemplate) => ReportTemplateChange) => void;
+}) {
   const languages = REPORT_LANGUAGES.some((language) => language.value === template.language)
     ? REPORT_LANGUAGES
     : [...REPORT_LANGUAGES, { value: template.language, label: template.language }];
@@ -479,14 +490,14 @@ function TemplateWide({ template, onChange }: { template: ReportTemplate; onChan
   return (
     <div className="mb-4 flex flex-wrap gap-4 rounded-u-card border border-u-border bg-u-raised p-4">
       <div className="min-w-0 flex-[0_1_260px]">
-        <Field
-          label="Report language"
-          hint={confidentialReportsWording.text("reportTemplateReviewPage.readFromTheBodyText")}
-        >
+        <Field label="Report language" hint={confidentialReportsWording.text("reportTemplateReviewPage.readFromTheBodyText")}>
           <Select
             density="compact"
             value={template.language}
-            onChange={(event) => onChange({ language: event.target.value })}
+            onChange={(event) => {
+              const language = event.target.value;
+              onChange(() => ({ language }));
+            }}
           >
             {languages.map((language) => (
               <option key={language.value} value={language.value}>
@@ -501,7 +512,9 @@ function TemplateWide({ template, onChange }: { template: ReportTemplate; onChan
         <AttachmentCategoryTicks
           label="Attach by default"
           ticked={template.defaultAttachments}
-          onChange={(defaultAttachments) => onChange({ defaultAttachments })}
+          onChange={(ticked) =>
+            onChange((now) => ({ defaultAttachments: rebased(template.defaultAttachments, ticked, now.defaultAttachments) }))
+          }
         />
         <span className="mt-1.5 block font-mono text-meta text-u-text3">
           {confidentialReportsWording.text("reportTemplateReviewPage.addedUntouchedAtTheEnd")}

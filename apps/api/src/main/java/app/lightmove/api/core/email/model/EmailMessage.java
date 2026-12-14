@@ -10,6 +10,9 @@ import app.lightmove.api.core.email.constant.EmailSenderIdentity;
  *
  * <p>{@code senderName} and {@code replyTo} are null for Uncava's own mail. A privacy notice goes on a firm's behalf
  * (#923): the firm's name is shown beside Uncava's address, and a reply reaches the firm's privacy contact.
+ *
+ * <p>{@code oneClickUnsubscribeUrl} is set on mail to a candidate alone, and becomes its {@code List-Unsubscribe}
+ * header (RFC 8058); sign-in and staff mail never carries one.
  */
 public record EmailMessage(
         String to,
@@ -18,15 +21,21 @@ public record EmailMessage(
         String textBody,
         String senderName,
         String replyTo,
-        EmailSenderIdentity senderIdentity
+        EmailSenderIdentity senderIdentity,
+        String oneClickUnsubscribeUrl
 ) {
 
     public EmailMessage(String to, String subject, String htmlBody, String textBody) {
-        this(to, subject, htmlBody, textBody, null, null, EmailSenderIdentity.ACCOUNT);
+        this(to, subject, htmlBody, textBody, null, null, EmailSenderIdentity.ACCOUNT, null);
     }
 
     public EmailMessage onBehalfOf(String sender, String replyAddress, EmailSenderIdentity identity) {
-        return new EmailMessage(to, subject, htmlBody, textBody, sender, replyAddress, identity);
+        return new EmailMessage(to, subject, htmlBody, textBody, sender, replyAddress, identity,
+                oneClickUnsubscribeUrl);
+    }
+
+    public EmailMessage withOneClickUnsubscribe(String url) {
+        return new EmailMessage(to, subject, htmlBody, textBody, senderName, replyTo, senderIdentity, url);
     }
 
     public EmailMessage {

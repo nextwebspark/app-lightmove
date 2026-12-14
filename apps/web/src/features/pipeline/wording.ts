@@ -4,10 +4,30 @@ export const pipelineWording = defineWording(
   "pipeline",
   { page: "Pipeline" },
   {
-    "clientVisibleSwitch.requestSentToToast": {
+    "clientVisibleSwitch.visibleToTheWithoutConsentToast": {
       kind: "toast",
       area: "Client visible switch",
-      text: "Request sent to {split}.",
+      text: "Visible to the {unitLower}, without consent on record. The audit log notes it",
+    },
+    "consentPromptDialog.wasAskedByEmailOnAnd": {
+      kind: "dialog",
+      area: "Consent prompt dialog",
+      text: "{fullName} was asked by email on {askedOn} and hasn't answered.",
+    },
+    "consentPromptDialog.wasAskedByEmailAnd": {
+      kind: "dialog",
+      area: "Consent prompt dialog",
+      text: "{fullName} was asked by email and hasn't answered.",
+    },
+    "consentPromptDialog.hasntAgreedToBePut": {
+      kind: "dialog",
+      area: "Consent prompt dialog",
+      text: "{fullName} hasn't agreed to be put forward for this position.",
+    },
+    "consentPromptDialog.youTrackConsentSoTheir": {
+      kind: "dialog",
+      area: "Consent prompt dialog",
+      text: "You track consent, so their yes should come before the {unitLower} sees their profile. Record consent saves their answer and its proof; Show anyway shows them now, and the audit log notes it.",
     },
     "pipelineBoard.changedOnTheBoardWhileToast": {
       kind: "toast",
@@ -33,6 +53,11 @@ export const pipelineWording = defineWording(
       kind: "empty-state",
       area: "Pipeline view",
       text: "No executives on this position yet. Add one, or find executives from Table.",
+    },
+    "pipelineView.visibleToTheWithoutConsentToast": {
+      kind: "toast",
+      area: "Pipeline view",
+      text: "Visible to the {unitLower}, without consent on record. The audit log notes it",
     },
     "scheduleCallLauncher.isMarkedDoNotContact": {
       kind: "description",

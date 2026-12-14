@@ -27,21 +27,6 @@ export const workspaceWording = defineWording(
       area: "Invite modal",
       text: "They'll get access when they accept.",
     },
-    "inviteTeamForm.onePersonWasAlreadyAMemberToast": {
-      kind: "toast",
-      area: "Invite team form",
-      text: "1 person was already a member, so not invited again",
-    },
-    "inviteTeamForm.peopleWereAlreadyAMemberToast": {
-      kind: "toast",
-      area: "Invite team form",
-      text: "{count} people were already a member, so not invited again",
-    },
-    "inviteTeamForm.whoeverCreatesAPositionLeads": {
-      kind: "description",
-      area: "Invite team form",
-      text: "Whoever creates a position leads it and adds its team.",
-    },
     "memberManagement.roleUpdatedToast": { kind: "toast", area: "Member management", text: "Role updated" },
     "memberManagement.youreTheOnlyAdminMake": {
       kind: "dialog",
@@ -95,11 +80,6 @@ export const workspaceWording = defineWording(
       kind: "description",
       area: "New workspace modal",
       text: "A separate workspace with its own positions and team — you'll be its admin",
-    },
-    "newWorkspaceModal.optionalInvitePeopleLaterFrom": {
-      kind: "description",
-      area: "New workspace modal",
-      text: "Optional — invite people later from Team",
     },
     "organisationForm.couldNotLoadTheSign": {
       kind: "error",

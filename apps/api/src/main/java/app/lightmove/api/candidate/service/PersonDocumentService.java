@@ -144,6 +144,9 @@ public class PersonDocumentService {
         people.requireInWorkspace(personId, workspaceId);
         PersonDocumentCategory filedAs = ApiValueEnum.parse(PersonDocumentCategory.class, category, null,
                 "document category");
+        if (filedAs == PersonDocumentCategory.CONFIDENTIAL_REPORT) {
+            throw PersonDocumentWriter.onlyFiledAsReport();
+        }
         StagedDocumentFile staged = stage(workspaceId, personId, file);
         FiledPersonDocument filed = fileOrDiscard(staged,
                 () -> writer.file(userId, workspaceId, personId, projectId, staged, filedAs, asNewDocument));

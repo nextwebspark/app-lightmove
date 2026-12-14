@@ -3,7 +3,7 @@
 # Copies one LightMove database to another Cloud SQL instance, owned by the target's migrate role.
 #
 #   SRC_PORT=5433 SRC_USER=lm_app SRC_PGPASSWORD=… SRC_DB=lightmove \
-#   DST_PORT=5434 DST_USER=uncava_migrate DST_PGPASSWORD=… DST_DB=uncava \
+#   DST_PORT=5434 DST_USER=uncava_migrate DST_PGPASSWORD=… DST_DB=uncava DST_APP_USER=uncava_app \
 #     ./ops/cloudsql/copy-database.sh schema-pre | data | sequences | schema-post | verify
 #
 # Run the steps in that order against an empty target that already has the `vector` extension.
@@ -53,6 +53,22 @@ schema-pre|schema-post)
         | PGPASSWORD="$DST_PGPASSWORD" psql "host=127.0.0.1 port=$DST_PORT dbname=$DST_DB user=$DST_USER sslmode=require" \
             -v ON_ERROR_STOP=1 -q > /dev/null
     echo "✓ $section restored into $DST_DB"
+    if [[ "$1" == schema-post ]]; then
+        # --no-acl also drops each migration's REVOKE … FROM PUBLIC, leaving every SECURITY DEFINER resolver
+        # callable by any role that can connect. Put the lock back, with the runtime role's own grant first.
+        : "${DST_APP_USER:?DST_APP_USER names the runtime role of the target}"
+        dst -q -c "DO \$\$
+            DECLARE f regprocedure;
+            BEGIN
+                FOR f IN SELECT oid::regprocedure FROM pg_proc
+                          WHERE pronamespace = 'public'::regnamespace AND proowner = current_user::regrole AND prosecdef
+                LOOP
+                    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', f, '$DST_APP_USER');
+                    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', f);
+                END LOOP;
+            END \$\$;"
+        echo "✓ SECURITY DEFINER functions closed to PUBLIC, open to $DST_APP_USER"
+    fi
     ;;
 data)
     for t in $(tables); do

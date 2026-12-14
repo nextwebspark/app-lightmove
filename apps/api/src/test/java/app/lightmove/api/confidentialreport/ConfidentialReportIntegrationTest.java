@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -153,6 +154,14 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
         assertThat(sourceOf(again, "mobility")).isEqualTo("you");
         assertThat(codeOf(mvc.perform(delete(reportUrl(cfo, candidate)).header("Authorization", bearer()))
                 .andExpect(status().isConflict()).andReturn())).isEqualTo("CONFIDENTIAL_REPORT_ALREADY_CREATED");
+
+        MvcResult recategorised = mvc.perform(patch(documentsUrl(cfo, candidate) + "/" + document.get("id").asText())
+                        .header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"category":"cv"}"""))
+                .andExpect(status().isBadRequest()).andReturn();
+        assertThat(codeOf(recategorised)).isEqualTo("VALIDATION_FAILED");
+        assertThat(reportDocumentOf(cfo, candidate).get("category").asText()).isEqualTo("confidential_report");
     }
 
     @Test
@@ -203,6 +212,30 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
         mvc.perform(delete(reportUrl(cfo, candidate)).header("Authorization", bearer()))
                 .andExpect(status().isNoContent());
         assertThat(read(cfo, candidate).get("status").asText()).isEqualTo("none");
+    }
+
+    @Test
+    @DisplayName("a draft is replaced only by someone who read it: a stale start is refused and the edits stay")
+    void aDraftIsNotReplacedUnseen() throws Exception {
+        firm("Unseen Draft Firm", false);
+        String cfo = mandate("Chief Financial Officer");
+        JsonNode candidate = margotOn(cfo);
+        start(cfo, candidate, null).andExpect(status().isAccepted());
+        long read = awaitDraft(cfo, candidate).get("version").asLong();
+        mvc.perform(put(reportUrl(cfo, candidate) + "/draft").header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON).content(draftBody(read, """
+                                [{"key":"mobility","value":"Open to Riyadh"}]""")))
+                .andExpect(status().isOk());
+
+        assertThat(codeOf(startOver(cfo, candidate, null, null).andExpect(status().isConflict()).andReturn()))
+                .isEqualTo("CONFIDENTIAL_REPORT_STALE");
+        assertThat(codeOf(startOver(cfo, candidate, null, read).andExpect(status().isConflict()).andReturn()))
+                .isEqualTo("CONFIDENTIAL_REPORT_STALE");
+        JsonNode kept = read(cfo, candidate);
+        assertThat(kept.get("status").asText()).isEqualTo("review");
+        assertThat(valueOf(kept, "mobility")).isEqualTo("Open to Riyadh");
+
+        startOver(cfo, candidate, null, kept.get("version").asLong()).andExpect(status().isAccepted());
     }
 
     @Test
@@ -921,11 +954,19 @@ class ConfidentialReportIntegrationTest extends FlowTestSupport {
         worker.wake();
     }
 
+    /** Started as the Assessment tab starts one: over the report as it was just read. */
     private ResultActions start(String projectId, JsonNode candidate, String cvVersionId) throws Exception {
+        JsonNode version = read(projectId, candidate).get("version");
+        return startOver(projectId, candidate, cvVersionId, version.isNull() ? null : version.asLong());
+    }
+
+    private ResultActions startOver(String projectId, JsonNode candidate, String cvVersionId, Long readVersion)
+            throws Exception {
         return mvc.perform(post(reportUrl(projectId, candidate)).header("Authorization", bearer())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(cvVersionId == null ? "{}" : """
-                        {"template":"standard","cvVersionId":"%s"}""".formatted(cvVersionId)));
+                .content(cvVersionId == null ? """
+                        {"version":%s}""".formatted(readVersion) : """
+                        {"template":"standard","cvVersionId":"%s","version":%s}""".formatted(cvVersionId, readVersion)));
     }
 
     /** The code a second start answers while the first is still drafting, asked from the worker's own pause. */

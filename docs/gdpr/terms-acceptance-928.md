@@ -78,7 +78,8 @@ agreement existed, or under an older version. `/me` carries `dpaUpdate` (`{versi
 `WORKSPACE_MANAGE` in the session's workspace (never a member or a client representative, who keep working, and never a
 migration's sandbox, which holds the firm's data under the firm's own agreement). `DpaUpdateSheet`
 (`Login.dc.html` `screen=updated-dpa`, mounted after the terms sheet, which comes first) covers the app until the admin
-ticks or signs out. `POST /workspace/dpa-acceptance {version}` (`WORKSPACE_MANAGE`) refuses a version that is no longer
+ticks or signs out. **Hidden for now:** the sheet is not mounted in `main.tsx`, so no admin sees the prompt even
+with the DPA configured; the endpoint and `/me`'s `dpaUpdate` stay. `POST /workspace/dpa-acceptance {version}` (`WORKSPACE_MANAGE`) refuses a version that is no longer
 current (`DPA_VERSION_OUTDATED`; `NOT_FOUND` while the deployment names none), rewrites the three columns and audits
 `WORKSPACE_DPA_ACCEPTED` with `dpaVersion`; a workspace that already holds the version records nothing. The columns keep
 the latest acceptance only: the earlier ones are the audit trail's. Large customers who want a countersigned copy sign

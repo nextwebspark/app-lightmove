@@ -23,6 +23,7 @@ import {
   WORD_FILES,
   type TemplateRefusal,
 } from "../lib/reportTemplates";
+import { pollingWhile } from "../lib/polling";
 import { TemplateRefusalNotice, TemplateSummaryLines } from "./TemplateNotices";
 import { confidentialReportsWording } from "../wording";
 
@@ -68,8 +69,7 @@ export function UploadTemplateDialog({
   const reading = useQuery({
     queryKey: reportTemplateKey(templateId ?? ""),
     queryFn: templateId ? ({ signal }) => getReportTemplate(templateId, signal) : skipToken,
-    refetchInterval: (query) =>
-      query.state.status !== "error" && isBeingRead(query.state.data?.readStatus) ? READING_POLL_MS : false,
+    refetchInterval: pollingWhile<ReportTemplate>((read) => isBeingRead(read?.readStatus), READING_POLL_MS),
   });
   const template = templateId ? reading.data : undefined;
 

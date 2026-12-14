@@ -41,13 +41,16 @@ class RequestLogExclusionCoverageTest {
 
     /**
      * Picked from a fixed list, an id, or a value public by design. {@code code} is an OAuth authorization code: single
-     * use, redeemed within seconds and useless without the client's secret or PKCE verifier.
+     * use, redeemed within seconds and useless without the client's secret or PKCE verifier. {@code requestReference}
+     * is a firm's own case code, held to letters, digits and {@code . _ / # -} so it cannot carry a name, and written on
+     * the audit line anyway.
      */
     private static final Set<String> SAFE_TO_LOG = Set.of(
             "action", "activity", "added", "category", "challenge", "client_id", "code", "company", "consent", "contact",
             "country",
             "cursor", "direction", "doNotContact", "error", "executiveStatuses", "experience", "filter", "format",
-            "group", "linkedin", "outcome", "owner", "pipelineStage", "position", "redirect_uri", "scope", "seniority",
+            "group", "linkedin", "outcome", "owner", "pipelineStage", "position", "redirect_uri", "requestReference",
+            "scope", "seniority",
             "sort", "source", "stage", "state", "status", "tag", "tagMatch", "title", "triageStatus", "tz", "view",
             "who");
 

@@ -1,6 +1,5 @@
 package app.lightmove.api.retention.service;
 
-import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.model.ConsentClocks;
 import app.lightmove.api.candidate.service.CandidatePrivacySettingsService;
@@ -13,10 +12,17 @@ import app.lightmove.api.core.config.RetentionSettings;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.retention.dto.CandidateRetentionResponse;
+import app.lightmove.api.retention.dto.NeverContactedDueResponse;
+import app.lightmove.api.retention.dto.NeverContactedEraseResponse;
 import app.lightmove.api.retention.dto.RetentionDuePersonResponse;
 import app.lightmove.api.retention.dto.RetentionDueResponse;
 import app.lightmove.api.retention.dto.RetentionEraseResponse;
 import app.lightmove.api.retention.dto.RetentionKeepResponse;
+import app.lightmove.api.retention.model.CandidateRetentionChoice;
+import app.lightmove.api.retention.model.NeverContactedDue;
+import app.lightmove.api.retention.model.NeverContactedErased;
+import app.lightmove.api.workspace.model.Workspace;
+import app.lightmove.api.workspace.repository.WorkspaceRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -84,12 +90,13 @@ public class CandidateRetentionService {
     private final RetentionSettings settings;
     private final Optional<NeverContactedErasure> neverContacted;
     private final CandidatePrivacySettingsService privacy;
+    private final WorkspaceRepository workspaces;
     private final boolean dataProtection;
 
     public CandidateRetentionService(NamedParameterJdbcTemplate jdbc, PersonErasureService erasure,
                                      AuditService audit, Clock clock, LightMoveProperties properties,
                                      Optional<NeverContactedErasure> neverContacted,
-                                     CandidatePrivacySettingsService privacy) {
+                                     CandidatePrivacySettingsService privacy, WorkspaceRepository workspaces) {
         this.jdbc = jdbc;
         this.erasure = erasure;
         this.audit = audit;
@@ -97,6 +104,7 @@ public class CandidateRetentionService {
         this.settings = properties.retention();
         this.neverContacted = neverContacted;
         this.privacy = privacy;
+        this.workspaces = workspaces;
         this.dataProtection = properties.dataProtection().enabled();
     }
 
@@ -107,7 +115,58 @@ public class CandidateRetentionService {
         Integer months = chosen.isPresent() ? chosen.get().months() : settings.candidateMonths();
         return new CandidateRetentionResponse(months, chosen.isPresent(), settings.candidateMonths(),
                 RetentionSettings.CANDIDATE_MONTHS, neverContacted.map(NeverContactedErasure::months).orElse(null),
-                consentClocksRun(workspaceId));
+                requireWorkspace(workspaceId).isNeverContactedAutoErase(), consentClocksRun(workspaceId));
+    }
+
+    /** The period alone, with when the workspace chose it: one read, for the standard privacy notice. */
+    @Transactional(readOnly = true)
+    public CandidateRetentionChoice choiceOf(UUID workspaceId) {
+        return jdbc.query("""
+                SELECT candidate_retention_months, updated_at FROM app_lm_workspace_retention
+                WHERE workspace_id = :workspaceId
+                """, new MapSqlParameterSource("workspaceId", workspaceId),
+                (row, index) -> new CandidateRetentionChoice(row.getObject("candidate_retention_months", Integer.class),
+                        row.getTimestamp("updated_at").toInstant()))
+                .stream().findFirst()
+                .orElseGet(() -> new CandidateRetentionChoice(settings.candidateMonths(), null));
+    }
+
+    /** Off is always allowed; so is on, which only lets the daily pass do what Delete does. A no-op records nothing. */
+    @Transactional
+    public CandidateRetentionResponse changeNeverContactedAutoErase(UUID actorId, UUID workspaceId, boolean autoErase,
+                                                                    HttpServletRequest httpRequest) {
+        Workspace workspace = workspaces.lockById(workspaceId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.WORKSPACE_NOT_FOUND));
+        if (workspace.isNeverContactedAutoErase() != autoErase) {
+            workspace.changeNeverContactedAutoErase(autoErase);
+            audit.event(WorkspaceEventType.WORKSPACE_UPDATED)
+                    .actor(actorId).workspace(workspaceId).from(httpRequest)
+                    .detail("section", "retention")
+                    .detail("dailyDeletion", autoErase ? "on" : "off")
+                    .record();
+        }
+        return period(workspaceId);
+    }
+
+    public NeverContactedDueResponse neverContactedDue(UUID workspaceId) {
+        NeverContactedDue due = neverContacted.map(rule -> rule.dueIn(workspaceId))
+                .orElse(new NeverContactedDue(null, null, 0));
+        return new NeverContactedDueResponse(due.months(), due.cutoff(), due.total());
+    }
+
+    /** One batch of an admin's Delete of the never-contacted; each person is erased under the admin's name. */
+    public NeverContactedEraseResponse eraseNeverContacted(UUID actorId, UUID workspaceId, int limit,
+                                                           HttpServletRequest httpRequest) {
+        if (neverContacted.isEmpty()) {
+            return new NeverContactedEraseResponse(0, 0, 0);
+        }
+        NeverContactedErasure rule = neverContacted.get();
+        NeverContactedErased erased = rule.eraseNow(actorId, workspaceId, limit, httpRequest);
+        return new NeverContactedEraseResponse(erased.erased(), erased.sendInFlight(), rule.dueIn(workspaceId).total());
+    }
+
+    private Workspace requireWorkspace(UUID workspaceId) {
+        return workspaces.findById(workspaceId).orElseThrow(() -> ApiException.of(ErrorCode.WORKSPACE_NOT_FOUND));
     }
 
     /**
@@ -116,7 +175,7 @@ public class CandidateRetentionService {
      * them longer. Nobody is deleted on a clock; it only lists them here.
      */
     private boolean consentClocksRun(UUID workspaceId) {
-        return dataProtection && privacy.settingsOf(workspaceId).mode() == CandidatePrivacyMode.CONSENT;
+        return dataProtection && privacy.settingsOf(workspaceId).trackConsent();
     }
 
     /** The months of untouched time that lists a person; null is never. */

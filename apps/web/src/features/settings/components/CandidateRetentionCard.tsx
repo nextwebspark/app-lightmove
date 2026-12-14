@@ -10,7 +10,6 @@ import {
   consentClocksNote,
   NEVER,
   dueSummary,
-  neverContactedNote,
   peopleCount,
   periodLabel,
   retentionNote,
@@ -92,9 +91,6 @@ export function CandidateRetentionCard({ saved }: { saved: CandidateRetention })
       <p className="mt-2 font-mono text-meta text-u-text3">
         {saved.consentClocks ? consentClocksNote() : retentionNote(choice)}
       </p>
-      {saved.neverContactedMonths !== null && (
-        <p className="mt-0.5 font-mono text-meta text-u-text3">{neverContactedNote(saved.neverContactedMonths)}</p>
-      )}
 
       <div className="mt-3.5 divide-y divide-u-border rounded-u-chip border border-u-border bg-u-surface">
         <ListRow

@@ -956,7 +956,7 @@ V267 adds `app_lm_workspace_candidate_privacy.jurisdiction` (#1479, epic #1467 p
 `lightmove.data-protection.consent-mode-jurisdictions`, never the column (B13: the UAE's three until counsel answers).
 It sets `UAE` on every workspace whose company country is the United Arab Emirates (any case), and nothing else: the
 mode follows the deployment's list when the settings are read, and the firm's basis and choices stay its own. A
-workspace founded since is seeded the same way (`JurisdictionSeeding`, on `WorkspaceFounded`).
+workspace founded since is seeded the same way (`CandidatePrivacySeeding`, on `WorkspaceFounded`).
 
 V268 is the consent record (#1474). `app_lm_person_consent` takes the purpose `MANDATE` (consent for one position),
 and its position check covers it with the share (`app_lm_person_consent_position_chk`). Both the consent and its event
@@ -1039,7 +1039,61 @@ walk, any draft in review or failed and unchanged since the cutoff, wider than i
 V279 turns V216's defaults back to `true` for `ai_draft_assessments` and `ai_enrich_automatically`: a workspace founded
 from here on starts with both on; existing workspaces keep what they have.
 
-V280 adds the platform wording (`docs/platform-wording.md`), four platform tables, and seeds `WORDING_MANAGE` and
+V280 is consent as four answers a colleague records (all roles, this role, declined, none), proved by a note: both
+consent status checks allow `CLEARED` (a yes recorded by mistake, taken back; it hides nobody and unlocks its proof);
+`app_lm_person_consent` gains `evidence_note_id` (FK to the person's note, SET NULL) and `evidence_document_ids`
+(`uuid[]`, at most 10, the person's consent evidence files), and its event the same two with no foreign key (V223's
+trigger forbids the update a SET NULL would be), the ids GIN-indexed for the document delete's check. A note or file
+named by an event of a consent not cleared is locked (`CONSENT_PROOF_LOCKED`, `CONSENT_EVIDENCE_IN_USE`).
+`app_lm_workspace_candidate_privacy.track_consent` (default false, backfilled from `privacy_mode = 'CONSENT'`)
+replaces the mode, which is still written beside it until the next release drops it; `consent_renewal_days` is
+backfilled to a fixed 30, `keep_on_file_months` left as the admin chose. V246's client view widens:
+`client_hidden_reason` allows `OBJECTED`, an objection to contact hides the person from every client, and
+`app_lm_client_hidden_reason` reads the latest answer across the position's share and its consent for that position
+(the row's own status when answered, else its latest answering event); the person trigger also fires on
+`do_not_contact`/`do_not_contact_source`, the consent trigger on `MANDATE` rows and `answered_at`, and the backfill
+moves everyone the wider rule reaches.
+
+V281 turns contact lookup back on (`contact_lookup_enabled = true`) for every workspace an admin had switched off,
+with the deployment's blocked-jurisdiction list emptied the same day (2026-12-07); the column default stays true.
+
+V282 is the admin's switch for the never-contacted rule (#1490): `app_lm_workspace.never_contacted_auto_erase`, `NOT NULL
+DEFAULT false` for every workspace, existing and new. Off, `NeverContactedErasure`'s daily pass skips the workspace and
+only an admin's Delete erases anyone on that rule.
+
+V283 is the privacy requests list (`docs/gdpr/privacy-requests.md`): `app_lm_privacy_request`, one row per request a
+person made about their data — `requested_right` (COPY, DELETION, CORRECTION, OTHER), `source` (PRIVACY_PAGE, LOGGED),
+`received_on` and `due_on` (a month later), the firm's `reference` (≤ 40), who logged it, and `answered_at` /
+`answered_by` / `answered_how` (EXPORTED, ERASED, MARKED), set together. `person_id` is `ON DELETE SET NULL`: an erasure
+answers the person's open rows first, and the answered row stays as proof. A partial unique index keeps one open row
+per person and kind. Forced row-level security; `app_lm_workspaces_with_privacy_requests_due(date, date)` names the
+workspaces the reminder scan walks (open, not yet reminded, due between the dates). Seeds the `PRIVACY_REQUEST_MANAGE`
+action for ADMIN. Backfills the page's copy and deletion requests of the last 92 days from the timeline, open and
+counted as reminded. Adds `PRIVACY_REQUEST_DUE` to the notification kinds.
+
+V284 fills each workspace's candidate privacy with its firm (`docs/gdpr/privacy-notices-923.md`): a blank
+`controller_name` takes the workspace's name, a blank `privacy_contact_email` the address of its earliest-joined active
+admin; a workspace with no row gains one. A saved value is never overwritten, `notice_url` is never guessed, and a
+deleted workspace is skipped. A workspace founded since is filled at founding (`CandidatePrivacySeeding`).
+
+V285 gives every workspace a random `privacy_notice_key` (32 hex, unique, filled by the column default for every
+existing row) naming its page of Uncava's standard privacy notice, `/privacy-notice/:key`
+(`docs/gdpr/hosted-privacy-notice.md`). Not the slug or the id, so the public page reveals nothing about which firms use
+Uncava; not a credential, since the page is public. `app_lm_workspace` carries no row-level security, so the public
+endpoint finds the workspace by it and then opens `WorkspaceScope` for the rest.
+
+V286 simplifies candidate privacy to a name, a contact, a notice and one consent switch. A workspace its jurisdiction
+held in consent mode (`UAE`, `UAE_DIFC`, `UAE_ADGM`) gets `track_consent` on in its own row, so nothing changes for it
+until it turns the switch off. Before every `default_lawful_basis` becomes `LEGITIMATE_INTEREST` (the only basis the
+card saves), each person with no basis of their own in a firm whose default was another is given that default as
+their own, so nobody's basis changes after they were told it. A firm's own link that no version names gets one, named
+for the day V286 ran. `jurisdiction` and `app_lm_workspace_privacy_email_template` are no longer read (the renewal
+email is always Uncava's wording); both are dropped in a later release, once no running revision reads them, and
+`default_lawful_basis` can go with them. A changed own notice link now writes its own
+`app_lm_workspace_privacy_notice_version` row, named by the day (`2026-12-13`, then `-2`), and so does the next save
+of a link no version names.
+
+V287 adds the platform wording (`docs/platform-wording.md`), four platform tables, and seeds `WORDING_MANAGE` and
 `WORDING_PUBLISH` for `SUPER_ADMIN`. `app_lm_platform_wording_draft`: one unpublished edit per text (`key`, the
 catalogue's; `text`, null to put the shipped text back; `shipped_sha256` of the shipped text it was written against;
 `note`, `updated_by`, `updated_at`). `app_lm_platform_wording_release`: every published release (`version`; `overrides`,

@@ -136,6 +136,15 @@ public class OutreachSendService {
             log.error("Outreach email for enrollment {} was sent but could not be recorded; keeping its thread "
                     + "so a reply is still heard", prepared.enrollmentId(), failed);
             claims.recordDelivered(prepared.enrollmentId(), sent, now);
+            // The footer reached them, so the notice is recorded even though the send's own record failed.
+            try {
+                transactions.executeWithoutResult(status -> enrollments.findById(prepared.enrollmentId())
+                        .ifPresent(enrollment -> privacy.recordFooterDelivered(enrollment.getWorkspaceId(),
+                                enrollment.getPersonId(), enrollment.getSenderUserId(), prepared.footer(), now)));
+            } catch (RuntimeException untold) {
+                log.error("Outreach email for enrollment {} told its person, which could not be recorded",
+                        prepared.enrollmentId(), untold);
+            }
         }
     }
 
@@ -263,12 +272,8 @@ public class OutreachSendService {
             people.recordEmailSent(enrollment.getSenderUserId(), enrollment.getProjectId(), enrollment.getCandidateId(),
                     sequence.getId(), sequence.getName(), prepared.step() + 1, message.getId());
         }
-        if (prepared.footer() != null && prepared.footer().givesNotice()) {
-            privacy.recordToldByOutreach(enrollment.getWorkspaceId(), enrollment.getPersonId(),
-                    enrollment.getSenderUserId(), now);
-        }
-        privacy.recordUncavaNoticeDelivered(enrollment.getWorkspaceId(), enrollment.getPersonId(), prepared.footer(),
-                now);
+        privacy.recordFooterDelivered(enrollment.getWorkspaceId(), enrollment.getPersonId(),
+                enrollment.getSenderUserId(), prepared.footer(), now);
         audit.projectEvent(ProjectEventType.OUTREACH_EMAIL_SENT, enrollment.getSenderUserId(),
                         enrollment.getWorkspaceId(), enrollment.getProjectId(), null)
                 .detail("sequenceId", sequence.getId().toString())

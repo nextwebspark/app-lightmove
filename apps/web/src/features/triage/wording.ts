@@ -318,10 +318,15 @@ export const companiesWording = defineWording(
       area: "Stage page",
       text: "Every row of this stage",
     },
-    "triageStagePage.whoAgreedToBeShared": {
-      kind: "description",
+    "triageStagePage.everyAnswerAndItsProof": {
+      kind: "help",
       area: "Stage page",
-      text: "Who agreed to be shared with the {unitLower} · CSV",
+      text: "Every answer and its proof for this position · CSV",
+    },
+    "triageStagePage.eachPersonsConsentAnswerAnd": {
+      kind: "help",
+      area: "Stage page",
+      text: "Each person's consent answer and its proof · CSV",
     },
     "triageStagePage.noCompaniesMatchThatSearch": {
       kind: "empty-state",

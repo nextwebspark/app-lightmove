@@ -843,8 +843,9 @@ lightmove:
   notifications:
     email-delay: ${NOTIFICATION_EMAIL_DELAY:10m}
     email-scan: ${NOTIFICATION_EMAIL_SCAN_CRON:0 * * * * *}
-    digest-scan: ${NOTIFICATION_DIGEST_SCAN_CRON:0 0 * * * *}
+    digest-scan: ${NOTIFICATION_DIGEST_SCAN_CRON:0 */15 * * * *}
     digest-hour: ${NOTIFICATION_DIGEST_HOUR:8}
+    digest-catch-up: ${NOTIFICATION_DIGEST_CATCH_UP:2h}
     due-scan: ${NOTIFICATION_DUE_SCAN_CRON:0 */5 * * * *}
     due-soon-window: ${NOTIFICATION_DUE_SOON_WINDOW:1h}
 
@@ -856,13 +857,10 @@ lightmove:
   # The suppression list, erasure, restriction and the retention review (#917). Off, their routes are a 404.
   data-protection:
     enabled: ${DATA_PROTECTION_ENABLED:false}
+    # Uncava's standard privacy notice (V285) as every firm's notice until it links its own; on once counsel signs off.
+    standard-notice: ${PRIVACY_STANDARD_NOTICE_ENABLED:false}
     # Privacy notices (#923) one workspace may send a day through Uncava's own sender.
     privacy-notices-per-day: ${DATA_PROTECTION_PRIVACY_NOTICES_PER_DAY:500}
-    # The jurisdictions (#1479) whose workspaces must ask for consent: the UAE's three until counsel answers B13.
-    consent-mode-jurisdictions: ${DATA_PROTECTION_CONSENT_MODE_JURISDICTIONS:uae,uae_difc,uae_adgm}
-    # The jurisdictions (#1480) whose workspaces may not look up a private email or phone, whatever their admin's
-    # switch says: the UAE's three until the provider's written storage approval and warranty are in. Empty frees them.
-    contact-lookup-blocked-jurisdictions: ${DATA_PROTECTION_CONTACT_LOOKUP_BLOCKED_JURISDICTIONS:uae,uae_difc,uae_adgm}
     # The daily consent scan (#1267), UTC. Spelled out here: @Scheduled reads it from the environment.
     consent-scan: ${DATA_PROTECTION_CONSENT_SCAN:0 20 3 * * *}
 

@@ -332,7 +332,7 @@ public class ReportTemplateService {
         ReportTemplateVersion version = versions.findLockedByIdAndWorkspaceId(template.getCurrentVersionId(),
                         template.getWorkspaceId())
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
-        if (version.getVersion() != readVersion) {
+        if (version.changeToken() != readVersion) {
             throw ApiException.of(ErrorCode.REPORT_TEMPLATE_STALE);
         }
         return version;

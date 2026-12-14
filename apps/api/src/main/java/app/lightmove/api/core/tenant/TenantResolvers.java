@@ -1,7 +1,9 @@
 package app.lightmove.api.core.tenant;
 
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -155,6 +157,12 @@ public class TenantResolvers {
     /** A consent request past its date, a consent past its date, or one near enough to ask again (V223). */
     public List<UUID> workspacesWithConsentsDue(Instant at) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_consents_due(?)", Timestamp.from(at));
+    }
+
+    /** An open privacy request due between the two dates and not yet reminded of (V283). */
+    public List<UUID> workspacesWithPrivacyRequestsDue(LocalDate from, LocalDate until) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_privacy_requests_due(?, ?)", Date.valueOf(from),
+                Date.valueOf(until));
     }
 
     /** A spreadsheet import's enrichment row waiting its turn, or claimed before {@code staleBefore} (V225). */

@@ -11,8 +11,7 @@ const LABEL = "Find email and phone";
 
 /**
  * Settings → Data & retention's Contact lookup (#1480): the admin's switch for the paid private email and phone
- * lookup. Drawn only where the deployment offers lookup at all. A jurisdiction the deployment holds off (the UAE's three
- * by default) reads off and cannot be turned on.
+ * lookup. Drawn only where the deployment offers lookup at all.
  */
 export function ContactLookupCard() {
   const queryClient = useQueryClient();
@@ -22,15 +21,13 @@ export function ContactLookupCard() {
     mutationFn: (enabled: boolean) => contactLookupApi.updateContactLookup(enabled),
     onSuccess: (saved) => {
       queryClient.setQueryData(contactLookupApi.CONTACT_LOOKUP_CONFIG_KEY, saved);
-      toast(saved.enabled
-        ? settingsWording.text("contactLookupCard.contactLookupTurnedOnToast")
-        : settingsWording.text("contactLookupCard.contactLookupTurnedOffToast"));
+      toast(saved.enabled ? settingsWording.text("contactLookupCard.contactLookupTurnedOnToast") : settingsWording.text("contactLookupCard.contactLookupTurnedOffToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
 
   if (!config?.offered) return null;
-  const { enabled, locked } = config;
+  const { enabled } = config;
 
   return (
     <SettingsCard
@@ -48,17 +45,12 @@ export function ContactLookupCard() {
         <Toggle
           label={LABEL}
           checked={enabled}
-          disabled={locked || change.isPending}
+          disabled={change.isPending}
           onChange={(next) => {
             if (!change.isPending) change.mutate(next);
           }}
         />
       </div>
-      {locked && (
-        <p className="mt-2.5 font-mono text-meta text-u-signal">
-          {settingsWording.text("contactLookupCard.heldOffInYourJurisdiction")}
-        </p>
-      )}
     </SettingsCard>
   );
 }

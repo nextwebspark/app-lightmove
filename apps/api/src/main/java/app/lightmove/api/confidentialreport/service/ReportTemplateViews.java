@@ -56,7 +56,7 @@ final class ReportTemplateViews {
         List<TemplateSectionResponse> sections = mapping == null ? List.of()
                 : sectionsOf(mapping, version.getOutline());
         return new ReportTemplateResponse(template.getId(), template.getName(), template.getStatus().value(),
-                template.getLanguage(), isDefault, version.getVersion(), version.getVersionNo(), version.getFileName(),
+                template.getLanguage(), isDefault, version.changeToken(), version.getVersionNo(), version.getFileName(),
                 version.getReadStatus().value(),
                 version.getReadFailure() == null ? null : version.getReadFailure().value(), version.getHint(),
                 version.isTaggedByHand(), mapping != null && mapping.standardTags(), version.getFontWarnings(),

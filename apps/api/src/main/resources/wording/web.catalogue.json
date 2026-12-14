@@ -939,53 +939,53 @@
       "text": "AI-suggested — saving the Background section confirms it"
     },
     {
-      "key": "candidates.askShareConsentDialog.alreadyAgreedOn",
+      "key": "candidates.askConsentByEmailDialog.consentRequestSentToast",
       "page": "Candidates",
-      "area": "Ask share consent dialog",
-      "kind": "description",
-      "text": "{firstName} already agreed on {agreedOn}."
-    },
-    {
-      "key": "candidates.askShareConsentDialog.declinedOnYouCanAskAgain",
-      "page": "Candidates",
-      "area": "Ask share consent dialog",
-      "kind": "description",
-      "text": "{firstName} declined on {date}. You can ask again from {againFrom}."
-    },
-    {
-      "key": "candidates.askShareConsentDialog.getsOneEmailFromUncava",
-      "page": "Candidates",
-      "area": "Ask share consent dialog",
-      "kind": "dialog",
-      "text": "{firstName} gets one email from Uncava in your firm's name, asking whether you may share their profile for the {roleTitle} role. They answer Yes or No on the page it links to."
-    },
-    {
-      "key": "candidates.askShareConsentDialog.noAnswerChangesNothingAnd",
-      "page": "Candidates",
-      "area": "Ask share consent dialog",
-      "kind": "dialog",
-      "text": "No answer changes nothing, and the request closes after 30 days. Whether the {unitLower} sees them stays your switch."
-    },
-    {
-      "key": "candidates.askShareConsentDialog.requestSentToToast",
-      "page": "Candidates",
-      "area": "Ask share consent dialog",
+      "area": "Ask consent by email dialog",
       "kind": "toast",
-      "text": "Request sent to {firstName}"
+      "text": "Consent request sent"
     },
     {
-      "key": "candidates.askShareConsentDialog.wasAskedOnYouCanAskAgain",
+      "key": "candidates.askConsentByEmailDialog.consentRequestsSentToast",
       "page": "Candidates",
-      "area": "Ask share consent dialog",
-      "kind": "description",
-      "text": "{firstName} was asked on {date}. You can ask again from {againFrom}."
+      "area": "Ask consent by email dialog",
+      "kind": "toast",
+      "text": "{sent} consent requests sent"
     },
     {
-      "key": "candidates.askShareConsentDialog.withdrewOnYouCanAskAgain",
+      "key": "candidates.askConsentByEmailDialog.eachGetsOneEmailFrom",
       "page": "Candidates",
-      "area": "Ask share consent dialog",
-      "kind": "description",
-      "text": "{firstName} withdrew on {date}. You can ask again from {againFrom}."
+      "area": "Ask consent by email dialog",
+      "kind": "dialog",
+      "text": "Each gets one email from Uncava in your firm's name. No role is named, so it asks about future roles: two answers, Yes or No."
+    },
+    {
+      "key": "candidates.askConsentByEmailDialog.getsOneEmailAtFrom",
+      "page": "Candidates",
+      "area": "Ask consent by email dialog",
+      "kind": "dialog",
+      "text": "{first} gets one email at {email} from Uncava in your firm's name; replies go to your privacy contact. The answer lands here."
+    },
+    {
+      "key": "candidates.askConsentByEmailDialog.getsOneEmailAtTheirAddress",
+      "page": "Candidates",
+      "area": "Ask consent by email dialog",
+      "kind": "dialog",
+      "text": "{first} gets one email at their address from Uncava in your firm's name; replies go to your privacy contact. The answer lands here."
+    },
+    {
+      "key": "candidates.askConsentByEmailDialog.oneConsentRequestSentToast",
+      "page": "Candidates",
+      "area": "Ask consent by email dialog",
+      "kind": "toast",
+      "text": "1 consent request sent"
+    },
+    {
+      "key": "candidates.askConsentByEmailDialog.openingTheEmailRecordsNothing",
+      "page": "Candidates",
+      "area": "Ask consent by email dialog",
+      "kind": "dialog",
+      "text": "Opening the email records nothing: they confirm their answer on the page it links to. No answer in {askDays} days and the request lapses, back to No consent yet. Silence is never consent."
     },
     {
       "key": "candidates.assessmentReviewDialog.everyAiDraftHasBeen",
@@ -1408,53 +1408,200 @@
       "text": "No history captured yet."
     },
     {
-      "key": "candidates.consentPreview.forMonths",
+      "key": "candidates.consentPopup.addAtMostPicturesAndToast",
       "page": "Candidates",
-      "area": "Consent preview",
-      "kind": "description",
-      "text": "For {months} months"
+      "area": "Consent popup",
+      "kind": "toast",
+      "text": "Add at most {maxConsentEvidence} pictures and files"
     },
     {
-      "key": "candidates.consentPreview.forMonthsThenAskedAgain",
+      "key": "candidates.consentPopup.aFreshYesTheMonths",
       "page": "Candidates",
-      "area": "Consent preview",
+      "area": "Consent popup",
       "kind": "description",
-      "text": "For {months} months, then asked again {renewalDaysBefore} days before it ends"
+      "text": "A fresh yes: the {months} months start again today, to {endMonth}."
     },
     {
-      "key": "candidates.consentPreview.recordedOnlyUncavaSendsNo",
+      "key": "candidates.consentPopup.answerClearedBackToNoConsentToast",
       "page": "Candidates",
-      "area": "Consent preview",
-      "kind": "description",
-      "text": "Recorded only: Uncava sends no updates"
+      "area": "Consent popup",
+      "kind": "toast",
+      "text": "{first}'s answer cleared, back to No consent yet"
     },
     {
-      "key": "candidates.consentStanding.listedForReviewFrom",
+      "key": "candidates.consentPopup.checkWhatIsMarkedBelow",
       "page": "Candidates",
-      "area": "Consent standing",
+      "area": "Consent popup",
       "kind": "description",
-      "text": "Listed for review from {reviewFrom}."
+      "text": "Check what is marked below."
     },
     {
-      "key": "candidates.consentStanding.listedForReviewFromUnless",
+      "key": "candidates.consentPopup.chooseTheirAnswerFirst",
       "page": "Candidates",
-      "area": "Consent standing",
+      "area": "Consent popup",
       "kind": "description",
-      "text": "Listed for review from {reviewFrom} unless they consent."
+      "text": "Choose their answer first"
     },
     {
-      "key": "candidates.consentStanding.notListedForReviewWhile",
+      "key": "candidates.consentPopup.consentSavedCopyOnItsWayToast",
       "page": "Candidates",
-      "area": "Consent standing",
-      "kind": "description",
-      "text": "Not listed for review while their position is open."
+      "area": "Consent popup",
+      "kind": "toast",
+      "text": "Consent saved for {first}. The proof is on the Notes tab, and a copy is on its way to them"
     },
     {
-      "key": "candidates.consentStanding.theyObjectedNeverContactedAgain",
+      "key": "candidates.consentPopup.consentSavedToast",
       "page": "Candidates",
-      "area": "Consent standing",
+      "area": "Consent popup",
+      "kind": "toast",
+      "text": "Consent saved for {first}. The proof is on the Notes tab"
+    },
+    {
+      "key": "candidates.consentPopup.declinedNeverEndsOnlyAn",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "dialog",
+      "text": "Declined never ends. Only an admin can undo it, from the suppression list in Settings → Data & retention."
+    },
+    {
+      "key": "candidates.consentPopup.declinedOnTheSuppressionListToast",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "toast",
+      "text": "{first} declined: on the suppression list and hidden from every client"
+    },
+    {
+      "key": "candidates.consentPopup.doesntWantToBeContacted",
+      "page": "Candidates",
+      "area": "Consent popup",
       "kind": "description",
-      "text": "They objected: never contacted again."
+      "text": "{first} doesn't want to be contacted, for any role. Outreach stops on every position."
+    },
+    {
+      "key": "candidates.consentPopup.onlyAnAdminCanUndo",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "Only an admin can undo a Declined, from the suppression list"
+    },
+    {
+      "key": "candidates.consentPopup.recordedByMistakeTheirAnswer",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "Recorded by mistake: their answer goes back to No consent yet. Say what happened below. If they changed their mind, choose Declined."
+    },
+    {
+      "key": "candidates.consentPopup.sayWhatWasRecordedBy",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "Say what was recorded by mistake"
+    },
+    {
+      "key": "candidates.consentPopup.thatIsAlreadyTheirAnswer",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "That is already their answer"
+    },
+    {
+      "key": "candidates.consentPopup.theSameComposerAsEvery",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "dialog",
+      "text": "The same composer as every note"
+    },
+    {
+      "key": "candidates.consentPopup.thisTimeHasntHappenedYet",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "This time hasn't happened yet"
+    },
+    {
+      "key": "candidates.consentPopup.thisWorkspaceNoLongerTracks",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "This workspace no longer tracks consent. An admin can turn Track consent back on in Settings → Data & retention."
+    },
+    {
+      "key": "candidates.consentPopup.tickARoleTheyHavent",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "Tick a role they haven't said yes to yet"
+    },
+    {
+      "key": "candidates.consentPopup.tickAtLeastOneRole",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "Tick at least one role"
+    },
+    {
+      "key": "candidates.consentPopup.writeWhatHappenedOrAdd",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "Write what happened, or add a picture or a file"
+    },
+    {
+      "key": "candidates.consentPopup.youDontWorkOnAny",
+      "page": "Candidates",
+      "area": "Consent popup",
+      "kind": "description",
+      "text": "You don't work on any of the roles they said yes to"
+    },
+    {
+      "key": "candidates.consentProof.loadingTheProof",
+      "page": "Candidates",
+      "area": "Consent proof",
+      "kind": "description",
+      "text": "Loading the proof…"
+    },
+    {
+      "key": "candidates.consentProof.lockedWhileTheAnswerStands",
+      "page": "Candidates",
+      "area": "Consent proof",
+      "kind": "description",
+      "text": "Locked while the answer stands"
+    },
+    {
+      "key": "candidates.consentProof.noWordsWereWrittenWith",
+      "page": "Candidates",
+      "area": "Consent proof",
+      "kind": "description",
+      "text": "No words were written with this answer."
+    },
+    {
+      "key": "candidates.consentProof.thisProofIsNoLonger",
+      "page": "Candidates",
+      "area": "Consent proof",
+      "kind": "description",
+      "text": "This proof is no longer on their notes."
+    },
+    {
+      "key": "candidates.dataRequestFields.bothGoInTheAudit",
+      "page": "Candidates",
+      "area": "Data request fields",
+      "kind": "description",
+      "text": "Both go in the audit log beside this, as your record of the request."
+    },
+    {
+      "key": "candidates.dataRequestFields.useYourOwnReferenceNever",
+      "page": "Candidates",
+      "area": "Data request fields",
+      "kind": "description",
+      "text": "Use your own reference, never their name"
+    },
+    {
+      "key": "candidates.dataRequestFields.whenTheyAskedOnTheir",
+      "page": "Candidates",
+      "area": "Data request fields",
+      "kind": "help",
+      "text": "When they asked on their privacy page"
     },
     {
       "key": "candidates.documentCard.deleteThisDocumentAndEvery",
@@ -1534,11 +1681,32 @@
       "text": "You choose each file’s category before anything is uploaded"
     },
     {
+      "key": "candidates.erasePersonDialog.couldntCopyDownloadItInsteadToast",
+      "page": "Candidates",
+      "area": "Erase person dialog",
+      "kind": "toast",
+      "text": "Couldn't copy — download it instead"
+    },
+    {
       "key": "candidates.erasePersonDialog.everythingUncavaHoldsAboutThem",
       "page": "Candidates",
       "area": "Erase person dialog",
       "kind": "dialog",
       "text": "Everything Uncava holds about them goes, on every position and for everyone in the workspace. This cannot be undone."
+    },
+    {
+      "key": "candidates.erasePersonDialog.letterCopiedToast",
+      "page": "Candidates",
+      "area": "Erase person dialog",
+      "kind": "toast",
+      "text": "Letter copied"
+    },
+    {
+      "key": "candidates.erasePersonDialog.sendThemTheConfirmationLetter",
+      "page": "Candidates",
+      "area": "Erase person dialog",
+      "kind": "dialog",
+      "text": "Send them the confirmation letter. It says what was deleted, what is kept and why, and what Uncava can't reach."
     },
     {
       "key": "candidates.erasePersonDialog.theAuditLogRecordsThe",
@@ -1553,13 +1721,6 @@
       "area": "Erase person dialog",
       "kind": "dialog",
       "text": "Their LinkedIn profile and email addresses are kept as one-way hashes. Every way in checks them first, and an admin can remove the entry."
-    },
-    {
-      "key": "candidates.erasePersonDialog.wasDeletedPermanentlyToast",
-      "page": "Candidates",
-      "area": "Erase person dialog",
-      "kind": "toast",
-      "text": "{fullName} was deleted permanently"
     },
     {
       "key": "candidates.erasePersonDialog.withThemTheirProfileContacts",
@@ -1828,13 +1989,6 @@
       "text": "No next action here"
     },
     {
-      "key": "candidates.personPrivacySection.lawfulBasisRecordedToast",
-      "page": "Candidates",
-      "area": "Person privacy section",
-      "kind": "toast",
-      "text": "Lawful basis recorded"
-    },
-    {
       "key": "candidates.personProfileTab.noSummaryWrittenYet",
       "page": "Candidates",
       "area": "Person profile tab",
@@ -1940,104 +2094,6 @@
       "text": "Out of process on another position"
     },
     {
-      "key": "candidates.recordConsentDialog.answerRecordedToast",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "toast",
-      "text": "Answer recorded"
-    },
-    {
-      "key": "candidates.recordConsentDialog.answersRecordedToast",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "toast",
-      "text": "{count} answers recorded"
-    },
-    {
-      "key": "candidates.recordConsentDialog.aPdfAnImageOr",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "dialog",
-      "text": "A PDF, an image, or the email saved as .eml. Filed under their Documents as Consent evidence, staff only, and deleted with them."
-    },
-    {
-      "key": "candidates.recordConsentDialog.chooseAFileOrAttach",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "error",
-      "text": "Choose a file, or attach nothing."
-    },
-    {
-      "key": "candidates.recordConsentDialog.chooseATimeInThe",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "error",
-      "text": "Choose a time in the past."
-    },
-    {
-      "key": "candidates.recordConsentDialog.chooseAtLeastOnePosition",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "error",
-      "text": "Choose at least one position."
-    },
-    {
-      "key": "candidates.recordConsentDialog.chooseThePosition",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "error",
-      "text": "Choose the position."
-    },
-    {
-      "key": "candidates.recordConsentDialog.keptOnTheirTimeline",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "dialog",
-      "text": "Kept on their timeline and in the audit log, marked as recorded by hand."
-    },
-    {
-      "key": "candidates.recordConsentDialog.keptWithYourPrivacyNotice",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "dialog",
-      "text": "The answer is kept with your privacy notice {noticeVersion}. Kept on their timeline and in the audit log, marked as recorded by hand."
-    },
-    {
-      "key": "candidates.recordConsentDialog.theyAreOnNoPosition",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "dialog",
-      "text": "They are on no position you work."
-    },
-    {
-      "key": "candidates.recordConsentDialog.typeWhatTheySaidOr",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "error",
-      "text": "Type what they said, or attach nothing."
-    },
-    {
-      "key": "candidates.recordConsentDialog.useThisWhenTheyAnswered",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "dialog",
-      "text": "Use this when they answered you directly, for example on a call or in their own email."
-    },
-    {
-      "key": "candidates.recordConsentDialog.validUntil",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "description",
-      "text": "Valid until {until}."
-    },
-    {
-      "key": "candidates.recordConsentDialog.validWhileEachPositionIs",
-      "page": "Candidates",
-      "area": "Record consent dialog",
-      "kind": "description",
-      "text": "Valid while each position is open, then {months} months."
-    },
-    {
       "key": "candidates.recordObjectionDialog.markedDoNotContactTheirToast",
       "page": "Candidates",
       "area": "Record objection dialog",
@@ -2071,76 +2127,6 @@
       "area": "Remove candidate dialog",
       "kind": "dialog",
       "text": "This removes this mandate's research on {fullName} — their status, note and compensation go with it."
-    },
-    {
-      "key": "candidates.requestConsentDialog.askedOnYouCanAskAgain",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "description",
-      "text": "Asked on {date}. You can ask again from {againFrom}"
-    },
-    {
-      "key": "candidates.requestConsentDialog.consentRequestSentToast",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "toast",
-      "text": "Consent request sent"
-    },
-    {
-      "key": "candidates.requestConsentDialog.consentRequestsSentToast",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "toast",
-      "text": "{sent} consent requests sent"
-    },
-    {
-      "key": "candidates.requestConsentDialog.declinedOnYouCanAskAgain",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "description",
-      "text": "Declined on {date}. You can ask again from {againFrom}"
-    },
-    {
-      "key": "candidates.requestConsentDialog.eachGetsOneEmailFrom",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "dialog",
-      "text": "Each gets one email from Uncava in your firm's name, asking about what you tick, and answers each on the page it links to."
-    },
-    {
-      "key": "candidates.requestConsentDialog.getsOneEmailAtFrom",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "description",
-      "text": "{firstName} gets one email at {email} from Uncava in your firm's name, and answers each on the page it links to."
-    },
-    {
-      "key": "candidates.requestConsentDialog.getsOneEmailAtTheirAddress",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "description",
-      "text": "{firstName} gets one email at their address from Uncava in your firm's name, and answers each on the page it links to."
-    },
-    {
-      "key": "candidates.requestConsentDialog.oneConsentRequestSentToast",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "toast",
-      "text": "1 consent request sent"
-    },
-    {
-      "key": "candidates.requestConsentDialog.theYesAndNoFor",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "dialog",
-      "text": "The Yes and No for each are on the page the link opens. The request closes after 30 days, and no answer changes nothing."
-    },
-    {
-      "key": "candidates.requestConsentDialog.withdrawnOnYouCanAskAgain",
-      "page": "Candidates",
-      "area": "Request consent dialog",
-      "kind": "description",
-      "text": "Withdrawn on {date}. You can ask again from {againFrom}"
     },
     {
       "key": "candidates.restrictProcessingDialog.processingRestrictedAndAddedToToast",
@@ -2197,6 +2183,34 @@
       "area": "Restrict processing dialog",
       "kind": "dialog",
       "text": "Uncava keeps what's on file but stops using it: no AI, no research or contact lookups, no outreach, and nobody can add them to a new position. Use it while a request from them is open. Anyone on the team can lift it."
+    },
+    {
+      "key": "candidates.rolePicker.noneOfTheirPositionsIs",
+      "page": "Candidates",
+      "area": "Role picker",
+      "kind": "description",
+      "text": "None of their positions is one you work on, so none can be named here."
+    },
+    {
+      "key": "candidates.rolePicker.noRoleMatches",
+      "page": "Candidates",
+      "area": "Role picker",
+      "kind": "description",
+      "text": "No role matches “{query}”."
+    },
+    {
+      "key": "candidates.rolePicker.otherPositionIsntYoursTo",
+      "page": "Candidates",
+      "area": "Role picker",
+      "kind": "description",
+      "text": "1 other position isn't yours to record for."
+    },
+    {
+      "key": "candidates.rolePicker.otherPositionsArentYoursTo",
+      "page": "Candidates",
+      "area": "Role picker",
+      "kind": "description",
+      "text": "{hiddenCount} other positions aren't yours to record for."
     },
     {
       "key": "candidates.sendPrivacyNoticeDialog.beforeAnyoneCanSendA",
@@ -2281,62 +2295,6 @@
       "area": "Set owner dialog",
       "kind": "dialog",
       "text": "The owner keeps the relationship across searches. It changes nobody's access."
-    },
-    {
-      "key": "candidates.shareConsentBadge.agreedOnToBeShared",
-      "page": "Candidates",
-      "area": "Share consent badge",
-      "kind": "description",
-      "text": "Agreed on {answeredOn} to be shared with {clientName}"
-    },
-    {
-      "key": "candidates.shareConsentBadge.askedOnAnswerBy",
-      "page": "Candidates",
-      "area": "Share consent badge",
-      "kind": "description",
-      "text": "Asked on {askedOn} · answer by {answerBy}"
-    },
-    {
-      "key": "candidates.shareConsentBadge.noConsentToShareWith",
-      "page": "Candidates",
-      "area": "Share consent badge",
-      "kind": "description",
-      "text": "No consent to share with {clientName}"
-    },
-    {
-      "key": "candidates.shareConsentBadge.saidNoOnToBeing",
-      "page": "Candidates",
-      "area": "Share consent badge",
-      "kind": "description",
-      "text": "Said no on {answeredOn} to being shared with {clientName}"
-    },
-    {
-      "key": "candidates.shareConsentBadge.withdrewOnTheirConsentTo",
-      "page": "Candidates",
-      "area": "Share consent badge",
-      "kind": "description",
-      "text": "Withdrew on {answeredOn} their consent to be shared with {clientName}"
-    },
-    {
-      "key": "candidates.shareConsentPromptDialog.askFirstEmailsThemA",
-      "page": "Candidates",
-      "area": "Share consent prompt dialog",
-      "kind": "dialog",
-      "text": "Ask first emails them a request; they stay internal until you show them. Show anyway shows them to the {unitLower} now."
-    },
-    {
-      "key": "candidates.shareConsentPromptDialog.hasntAgreedToTheirProfile",
-      "page": "Candidates",
-      "area": "Share consent prompt dialog",
-      "kind": "dialog",
-      "text": "{fullName} hasn't agreed to their profile being shared with {clientName} for this position."
-    },
-    {
-      "key": "candidates.shareConsentPromptDialog.wasAskedOnWhetherYou",
-      "page": "Candidates",
-      "area": "Share consent prompt dialog",
-      "kind": "dialog",
-      "text": "{fullName} was asked on {askedOn} whether you may share their profile with {clientName} for this position, and hasn't answered yet."
     },
     {
       "key": "candidates.subjectAccessExportDialog.exportedEverythingHeldOnRecordedToast",
@@ -2850,6 +2808,20 @@
       "text": "Downloading the consent register for {positionTitle} as a CSV — recorded in the audit log"
     },
     {
+      "key": "companies.triageStagePage.eachPersonsConsentAnswerAnd",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "help",
+      "text": "Each person's consent answer and its proof · CSV"
+    },
+    {
+      "key": "companies.triageStagePage.everyAnswerAndItsProof",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "help",
+      "text": "Every answer and its proof for this position · CSV"
+    },
+    {
       "key": "companies.triageStagePage.everyRowOfThisStage",
       "page": "Companies",
       "area": "Stage page",
@@ -3002,13 +2974,6 @@
       "area": "Stage page",
       "kind": "description",
       "text": "Tick up to {companies} to find executives there"
-    },
-    {
-      "key": "companies.triageStagePage.whoAgreedToBeShared",
-      "page": "Companies",
-      "area": "Stage page",
-      "kind": "description",
-      "text": "Who agreed to be shared with the {unitLower} · CSV"
     },
     {
       "key": "companies.triageVocabulary.removeFromThisMandate",
@@ -4880,6 +4845,13 @@
       "text": "This draft changed since you opened it. Reload it to see the latest."
     },
     {
+      "key": "errors.CONFIDENTIAL_REPORT_TEMPLATE_BROKEN",
+      "page": "Errors",
+      "area": "CONFIDENTIAL_REPORT_TEMPLATE_BROKEN",
+      "kind": "error",
+      "text": "This template no longer draws a report: its file needs replacing. Use another template meanwhile."
+    },
+    {
       "key": "errors.CONFIDENTIAL_REPORT_TEMPLATE_CHANGED",
       "page": "Errors",
       "area": "CONFIDENTIAL_REPORT_TEMPLATE_CHANGED",
@@ -4915,11 +4887,11 @@
       "text": "This file proves a consent, so it stays while the consent does."
     },
     {
-      "key": "errors.CONSENT_MODE_REQUIRED",
+      "key": "errors.CONSENT_PROOF_LOCKED",
       "page": "Errors",
-      "area": "CONSENT_MODE_REQUIRED",
+      "area": "CONSENT_PROOF_LOCKED",
       "kind": "error",
-      "text": "Your firm's jurisdiction requires consent requests."
+      "text": "This note proves a consent answer, so it stays as written. Record a new answer to correct it."
     },
     {
       "key": "errors.CONSENT_RECENTLY_REQUESTED",
@@ -4948,13 +4920,6 @@
       "area": "CONTACT_LOOKUP_FAILED",
       "kind": "error",
       "text": "Contact lookup didn't respond — the provider may be busy. Try again in a minute."
-    },
-    {
-      "key": "errors.CONTACT_LOOKUP_LOCKED",
-      "page": "Errors",
-      "area": "CONTACT_LOOKUP_LOCKED",
-      "kind": "error",
-      "text": "Contact lookup is off for workspaces in your firm's jurisdiction for now. Uncava turns it back on once that is settled."
     },
     {
       "key": "errors.CONTACT_LOOKUP_NO_CREDITS",
@@ -6105,13 +6070,6 @@
       "text": "Your workspace has sent today's privacy emails. Try again tomorrow."
     },
     {
-      "key": "errors.PRIVACY_NOTICE_LINK_VERSIONED",
-      "page": "Errors",
-      "area": "PRIVACY_NOTICE_LINK_VERSIONED",
-      "kind": "error",
-      "text": "Publish a new version of your notice to change its link."
-    },
-    {
       "key": "errors.PRIVACY_NOTICE_NO_EMAIL",
       "page": "Errors",
       "area": "PRIVACY_NOTICE_NO_EMAIL",
@@ -6124,13 +6082,6 @@
       "area": "PRIVACY_NOTICE_RECENTLY_SENT",
       "kind": "error",
       "text": "This person was sent a privacy notice in the last 14 days."
-    },
-    {
-      "key": "errors.PRIVACY_NOTICE_VERSION_TAKEN",
-      "page": "Errors",
-      "area": "PRIVACY_NOTICE_VERSION_TAKEN",
-      "kind": "error",
-      "text": "That version of your privacy notice was published before. Give the new one its own name."
     },
     {
       "key": "errors.PROFILE_LOOKUP_FAILED",
@@ -8569,11 +8520,39 @@
       "text": "Zoom needs reconnecting."
     },
     {
-      "key": "pipeline.clientVisibleSwitch.requestSentToToast",
+      "key": "pipeline.clientVisibleSwitch.visibleToTheWithoutConsentToast",
       "page": "Pipeline",
       "area": "Client visible switch",
       "kind": "toast",
-      "text": "Request sent to {split}."
+      "text": "Visible to the {unitLower}, without consent on record. The audit log notes it"
+    },
+    {
+      "key": "pipeline.consentPromptDialog.hasntAgreedToBePut",
+      "page": "Pipeline",
+      "area": "Consent prompt dialog",
+      "kind": "dialog",
+      "text": "{fullName} hasn't agreed to be put forward for this position."
+    },
+    {
+      "key": "pipeline.consentPromptDialog.wasAskedByEmailAnd",
+      "page": "Pipeline",
+      "area": "Consent prompt dialog",
+      "kind": "dialog",
+      "text": "{fullName} was asked by email and hasn't answered."
+    },
+    {
+      "key": "pipeline.consentPromptDialog.wasAskedByEmailOnAnd",
+      "page": "Pipeline",
+      "area": "Consent prompt dialog",
+      "kind": "dialog",
+      "text": "{fullName} was asked by email on {askedOn} and hasn't answered."
+    },
+    {
+      "key": "pipeline.consentPromptDialog.youTrackConsentSoTheir",
+      "page": "Pipeline",
+      "area": "Consent prompt dialog",
+      "kind": "dialog",
+      "text": "You track consent, so their yes should come before the {unitLower} sees their profile. Record consent saves their answer and its proof; Show anyway shows them now, and the audit log notes it."
     },
     {
       "key": "pipeline.pipelineBoard.changedOnTheBoardWhileToast",
@@ -8609,6 +8588,13 @@
       "area": "Pipeline view",
       "kind": "empty-state",
       "text": "No executives on this position yet. Add one, or find executives from Table."
+    },
+    {
+      "key": "pipeline.pipelineView.visibleToTheWithoutConsentToast",
+      "page": "Pipeline",
+      "area": "Pipeline view",
+      "kind": "toast",
+      "text": "Visible to the {unitLower}, without consent on record. The audit log notes it"
     },
     {
       "key": "pipeline.scheduleCallLauncher.isMarkedDoNotContact",
@@ -9857,11 +9843,18 @@
       "text": "Add your firm's legal name, privacy contact and notice link to send privacy notices."
     },
     {
-      "key": "settings.candidatePrivacyCard.askedPerPositionTheStays",
+      "key": "settings.candidatePrivacyCard.addYourFirmsLegalNameAndContact",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Asked per position. The {unitLower} stays unnamed unless you name it."
+      "text": "Add your firm's legal name and privacy contact to send privacy notices."
+    },
+    {
+      "key": "settings.candidatePrivacyCard.aLinkToTheNotice",
+      "page": "Settings",
+      "area": "Candidate privacy card",
+      "kind": "description",
+      "text": "A link to the notice on your website."
     },
     {
       "key": "settings.candidatePrivacyCard.candidatePrivacySavedToast",
@@ -9869,20 +9862,6 @@
       "area": "Candidate privacy card",
       "kind": "toast",
       "text": "Candidate privacy saved"
-    },
-    {
-      "key": "settings.candidatePrivacyCard.candidatesAreToldAndAsked",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "Candidates are told, and asked to agree to the uses below."
-    },
-    {
-      "key": "settings.candidatePrivacyCard.candidatesAreToldYouHold",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "description",
-      "text": "Candidates are told you hold their details."
     },
     {
       "key": "settings.candidatePrivacyCard.downloadingTheConsentRegisterAsToast",
@@ -9906,46 +9885,39 @@
       "text": "Enter an email address"
     },
     {
-      "key": "settings.candidatePrivacyCard.enterZeroToNinetyDays",
-      "page": "Settings",
-      "area": "Candidate privacy card",
-      "kind": "error",
-      "text": "Enter 0 to 90 days"
-    },
-    {
-      "key": "settings.candidatePrivacyCard.everyRequestAndAnswerAs",
+      "key": "settings.candidatePrivacyCard.everyAnswerWhoRecordedIt",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Every request and answer, as a CSV."
+      "text": "Every answer, who recorded it, how and when, and what proves it, as a CSV."
     },
     {
-      "key": "settings.candidatePrivacyCard.keptPastYourRetentionPeriod",
+      "key": "settings.candidatePrivacyCard.finishYourFirmsDetailsAbove",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Kept past your retention period until the consent ends."
+      "text": "Finish your firm's details above first."
     },
     {
-      "key": "settings.candidatePrivacyCard.recordedOnlyUncavaSendsNo",
+      "key": "settings.candidatePrivacyCard.privacyNoticesStillGoWith",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Recorded only. Uncava sends no updates."
+      "text": "Privacy notices still go with every first email."
     },
     {
-      "key": "settings.candidatePrivacyCard.saveYourFirmsDetailsFirst",
+      "key": "settings.candidatePrivacyCard.recordEachPersonsAnswerYes",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Save your firm's details first."
+      "text": "Record each person's answer: yes for all roles, yes for one role, no consent yet, or declined."
     },
     {
-      "key": "settings.candidatePrivacyCard.toChangeItPublishA",
+      "key": "settings.candidatePrivacyCard.turningItOffHidesEvery",
       "page": "Settings",
       "area": "Candidate privacy card",
-      "kind": "help",
-      "text": "To change it, publish a new version."
+      "kind": "description",
+      "text": "Turning it off hides every consent chip, mark and filter. Answers already recorded are kept."
     },
     {
       "key": "settings.candidatePrivacyCard.whoAnswersForThePeople",
@@ -9955,11 +9927,11 @@
       "text": "Who answers for the people you hold, and what they are told."
     },
     {
-      "key": "settings.candidatePrivacyCard.yourJurisdictionRequiresConsentRequests",
+      "key": "settings.candidatePrivacyCard.writtenForExecutiveSearchIn",
       "page": "Settings",
       "area": "Candidate privacy card",
       "kind": "description",
-      "text": "Your jurisdiction requires consent requests."
+      "text": "Written for executive search, in your firm's name, from the details on this card."
     },
     {
       "key": "settings.candidateRetentionCard.howLongACandidateStays",
@@ -9995,13 +9967,6 @@
       "area": "Contact lookup card",
       "kind": "description",
       "text": "From a LinkedIn profile. Each lookup uses credits."
-    },
-    {
-      "key": "settings.contactLookupCard.heldOffInYourJurisdiction",
-      "page": "Settings",
-      "area": "Contact lookup card",
-      "kind": "description",
-      "text": "Held off in your jurisdiction for now. Uncava turns it back on."
     },
     {
       "key": "settings.contactLookupCard.whetherYourTeamMayLook",
@@ -10046,13 +10011,6 @@
       "text": "Anyone can then add this person again — from the browser plugin, an import or by hand."
     },
     {
-      "key": "settings.dataRetention.anyoneNeverContactedAndWithout",
-      "page": "Settings",
-      "area": "Data retention",
-      "kind": "description",
-      "text": "Anyone never contacted and without consent is deleted {period} after being added."
-    },
-    {
       "key": "settings.dataRetention.candidatesAreNowKeptFor",
       "page": "Settings",
       "area": "Data retention",
@@ -10081,6 +10039,13 @@
       "text": "Untouched for {savedMonths} months, in no live position."
     },
     {
+      "key": "settings.dataRetention.matchToday",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "{peopleCount} match today."
+    },
+    {
       "key": "settings.dataRetention.nobodyIsDeletedWithoutYour",
       "page": "Settings",
       "area": "Data retention",
@@ -10095,11 +10060,32 @@
       "text": "Nobody is due."
     },
     {
+      "key": "settings.dataRetention.nobodyMatchesToday",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Nobody matches today."
+    },
+    {
       "key": "settings.dataRetention.nothingIsDeletedUntilYou",
       "page": "Settings",
       "area": "Data retention",
       "kind": "description",
       "text": "Nothing is deleted until you say so."
+    },
+    {
+      "key": "settings.dataRetention.offNobodyIsDeletedUnless",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "Off: nobody is deleted unless you press Delete."
+    },
+    {
+      "key": "settings.dataRetention.onEveryNightAnyoneWho",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "On: every night, anyone who matches is deleted permanently."
     },
     {
       "key": "settings.dataRetention.pasteALinkedinProfileLink",
@@ -10135,6 +10121,13 @@
       "area": "Data retention",
       "kind": "toast",
       "text": "Retention turned off"
+    },
+    {
+      "key": "settings.dataRetention.theyObjectedToBeingContacted",
+      "page": "Settings",
+      "area": "Data retention",
+      "kind": "description",
+      "text": "They objected to being contacted. Once no other entry holds them, their Declined and Do not contact are lifted too, and anyone can add them again."
     },
     {
       "key": "settings.dataRetention.thisEntryCameFromA",
@@ -10410,32 +10403,74 @@
       "text": "Your own app, not saved yet"
     },
     {
-      "key": "settings.noticeVersionsBlock.aNameCantBeReused",
+      "key": "settings.logPrivacyRequestModal.forARequestThatCame",
       "page": "Settings",
-      "area": "Notice versions block",
+      "area": "Log privacy request modal",
       "kind": "description",
-      "text": "A name can't be reused. People told before keep the version they saw."
+      "text": "For a request that came by email, phone or letter. It is due one month after it arrived."
     },
     {
-      "key": "settings.noticeVersionsBlock.noticePublishedRecordedInTheToast",
+      "key": "settings.logPrivacyRequestModal.nobodyMatches",
       "page": "Settings",
-      "area": "Notice versions block",
+      "area": "Log privacy request modal",
+      "kind": "dialog",
+      "text": "Nobody matches."
+    },
+    {
+      "key": "settings.logPrivacyRequestModal.requestLoggedItIsDueToast",
+      "page": "Settings",
+      "area": "Log privacy request modal",
       "kind": "toast",
-      "text": "Notice {version} published — recorded in the audit log"
+      "text": "Request logged. It is due one month after it arrived"
     },
     {
-      "key": "settings.noticeVersionsBlock.onePersonWasToldUnderAnOlder",
+      "key": "settings.logPrivacyRequestModal.useYourOwnCodeNever",
       "page": "Settings",
-      "area": "Notice versions block",
-      "kind": "description",
-      "text": "1 person was told under an older version: Candidates → Show → On an older notice."
+      "area": "Log privacy request modal",
+      "kind": "dialog",
+      "text": "Use your own code, never their name: the audit log keeps it after they are deleted."
     },
     {
-      "key": "settings.noticeVersionsBlock.peopleWereToldUnderAnOlder",
+      "key": "settings.neverContactedCard.anyoneTouchedSinceThisCount",
       "page": "Settings",
-      "area": "Notice versions block",
-      "kind": "description",
-      "text": "{older} people were told under an older version: Candidates → Show → On an older notice."
+      "area": "Never contacted card",
+      "kind": "dialog",
+      "text": "Anyone touched since this count was read is kept. The audit log records each deletion under your name, never theirs. Copies in Uncava's backups age out within 30 days."
+    },
+    {
+      "key": "settings.neverContactedCard.anyoneYouKeepInDue",
+      "page": "Settings",
+      "area": "Never contacted card",
+      "kind": "dialog",
+      "text": "Anyone you Keep in Due for deletion is never deleted by this. The audit log records each deletion, never the name."
+    },
+    {
+      "key": "settings.neverContactedCard.dailyDeletionTurnedOffToast",
+      "page": "Settings",
+      "area": "Never contacted card",
+      "kind": "toast",
+      "text": "Daily deletion turned off"
+    },
+    {
+      "key": "settings.neverContactedCard.dailyDeletionTurnedOnToast",
+      "page": "Settings",
+      "area": "Never contacted card",
+      "kind": "toast",
+      "text": "Daily deletion turned on"
+    },
+    {
+      "key": "settings.neverContactedCard.everyoneWhoMatchesGoesNow",
+      "page": "Settings",
+      "area": "Never contacted card",
+      "kind": "dialog",
+      "text": "Everyone who matches goes now, with everything Uncava holds about them: profile, contacts, notes, documents, emails, meetings and recordings, on every position. This cannot be undone."
+    },
+    {
+      "key": "settings.neverContactedCard.yourFirmIsResponsibleFor",
+      "page": "Settings",
+      "area": "Never contacted card",
+      "kind": "dialog",
+      "text": "Your firm is responsible for this choice. Only turn it on if your retention policy says these people should go."
     },
     {
       "key": "settings.ownAppParts.calendarSyncIsOnRecall",
@@ -10732,6 +10767,48 @@
       "text": "Whoever holds it returns to {stageLabel}"
     },
     {
+      "key": "settings.privacyRequests.noOpenRequests",
+      "page": "Settings",
+      "area": "Privacy requests",
+      "kind": "description",
+      "text": "No open requests."
+    },
+    {
+      "key": "settings.privacyRequests.theNextIsDue",
+      "page": "Settings",
+      "area": "Privacy requests",
+      "kind": "description",
+      "text": "{count} · the next is due {date}."
+    },
+    {
+      "key": "settings.privacyRequestsCard.whatPeopleAskedYouTo",
+      "page": "Settings",
+      "area": "Privacy requests card",
+      "kind": "description",
+      "text": "What people asked you to do with their data. Answer each within one month."
+    },
+    {
+      "key": "settings.privacyRequestsDrawer.aRequestFromSomeonesPrivacy",
+      "page": "Settings",
+      "area": "Privacy requests drawer",
+      "kind": "dialog",
+      "text": "A request from someone's privacy page shows here by itself. Log one that came by email or phone."
+    },
+    {
+      "key": "settings.privacyRequestsDrawer.dueOneMonthAfterIt",
+      "page": "Settings",
+      "area": "Privacy requests drawer",
+      "kind": "dialog",
+      "text": "Due one month after it arrived. Exporting the person answers a copy; deleting them answers a deletion."
+    },
+    {
+      "key": "settings.privacyRequestsDrawer.markedAnsweredTheAuditLogToast",
+      "page": "Settings",
+      "area": "Privacy requests drawer",
+      "kind": "toast",
+      "text": "Marked answered. The audit log keeps the record"
+    },
+    {
       "key": "settings.profileForm.couldNotReachUncavaCheck",
       "page": "Settings",
       "area": "Profile form",
@@ -10891,27 +10968,6 @@
       "area": "Recovery codes modal",
       "kind": "toast",
       "text": "Recovery codes copied"
-    },
-    {
-      "key": "settings.renewalEmailBlock.backToUncavasWording",
-      "page": "Settings",
-      "area": "Renewal email block",
-      "kind": "toast",
-      "text": "Back to Uncava's wording"
-    },
-    {
-      "key": "settings.renewalEmailBlock.notAVariableUseOne",
-      "page": "Settings",
-      "area": "Renewal email block",
-      "kind": "description",
-      "text": "Not a variable: {variables}. Use one of those offered."
-    },
-    {
-      "key": "settings.renewalEmailBlock.renewalEmailSavedRecordedIn",
-      "page": "Settings",
-      "area": "Renewal email block",
-      "kind": "toast",
-      "text": "Renewal email saved — recorded in the audit log"
     },
     {
       "key": "settings.revealApiKeyModal.couldntCopySelectItAndToast",
@@ -14001,27 +14057,6 @@
       "text": "They're already a member"
     },
     {
-      "key": "workspace.inviteTeamForm.onePersonWasAlreadyAMemberToast",
-      "page": "Workspace",
-      "area": "Invite team form",
-      "kind": "toast",
-      "text": "1 person was already a member, so not invited again"
-    },
-    {
-      "key": "workspace.inviteTeamForm.peopleWereAlreadyAMemberToast",
-      "page": "Workspace",
-      "area": "Invite team form",
-      "kind": "toast",
-      "text": "{count} people were already a member, so not invited again"
-    },
-    {
-      "key": "workspace.inviteTeamForm.whoeverCreatesAPositionLeads",
-      "page": "Workspace",
-      "area": "Invite team form",
-      "kind": "description",
-      "text": "Whoever creates a position leads it and adds its team."
-    },
-    {
       "key": "workspace.memberManagement.couldntLoadTheInvitationsWaiting",
       "page": "Workspace",
       "area": "Member management",
@@ -14139,13 +14174,6 @@
       "area": "New workspace modal",
       "kind": "description",
       "text": "A separate workspace with its own positions and team — you'll be its admin"
-    },
-    {
-      "key": "workspace.newWorkspaceModal.optionalInvitePeopleLaterFrom",
-      "page": "Workspace",
-      "area": "New workspace modal",
-      "kind": "description",
-      "text": "Optional — invite people later from Team"
     },
     {
       "key": "workspace.organisationForm.couldNotLoadTheSign",

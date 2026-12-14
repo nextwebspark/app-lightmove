@@ -100,6 +100,16 @@ export class ApiRequestError extends Error {
 }
 
 /**
+ * A refusal (a 400, a 403, a 404, a 409 over a stale version) is answered the same again; only a failure of the trip —
+ * the network, a 5xx, a timeout, a rate limit — is worth asking again unchanged.
+ */
+export function isFailedTrip(error: unknown): boolean {
+  if (!(error instanceof ApiRequestError)) return true;
+  const status = error.problem.status;
+  return status >= 500 || status === 408 || status === 429;
+}
+
+/**
  * The single in-flight refresh: concurrent refreshes would replay a rotated token, which the server
  * reads as theft and revokes the whole session.
  */

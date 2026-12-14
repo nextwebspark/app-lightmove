@@ -296,6 +296,13 @@ public enum EmailWording {
     OBJECTION_REQUESTED_BODY("emails.objectionRequested.body", "Privacy request: objection",
             "Hi {firstName} — {executiveName} objected, from their privacy page, to your workspace holding and "
                 + "using their details. They are marked do not contact and on your suppression list."),
+    PRIVACY_REQUEST_DUE_SUBJECT("emails.privacyRequestDue.subject", "Privacy request due",
+            "A privacy request is due soon", Limit.LINE),
+    PRIVACY_REQUEST_DUE_HEADING("emails.privacyRequestDue.heading", "Privacy request due",
+            "A privacy request is due soon", Limit.LINE),
+    PRIVACY_REQUEST_DUE_BODY("emails.privacyRequestDue.body", "Privacy request due",
+            "Hi {firstName} — {executiveName}'s privacy request is due on {dueOn}. Answer it, or mark it answered once "
+                + "you have."),
     OBJECTION_RECORDED_SUBJECT("emails.objectionRecorded.subject", "Objection recorded",
             "A candidate asked not to be contacted", Limit.LINE),
     OBJECTION_RECORDED_HEADING("emails.objectionRecorded.heading", "Objection recorded",
@@ -307,10 +314,12 @@ public enum EmailWording {
             "Only an admin can lift it, from the suppression list in Settings."),
     DAILY_DIGEST_SUBJECT("emails.dailyDigest.subject", "Daily digest",
             "Your Uncava day — {date}", Limit.LINE),
+    DAILY_DIGEST_WORKSPACE_SUBJECT("emails.dailyDigest.workspaceSubject", "Daily digest",
+            "Your Uncava day — {date} · {workspaceName}", Limit.LINE),
     DAILY_DIGEST_GONE_QUIET_BODY("emails.dailyDigest.goneQuietBody", "Daily digest",
             "Still relevant? Close it or give it a new date in Uncava and it leaves this email."),
     DAILY_DIGEST_NOTE("emails.dailyDigest.note", "Daily digest",
-            "A digest goes each weekday morning there is something on your list. Change it or turn it off in "
+            "A digest goes each working-day morning there is something on your list. Change it or turn it off in "
                 + "Settings → Notifications.");
 
     public static final String PAGE = "Emails";

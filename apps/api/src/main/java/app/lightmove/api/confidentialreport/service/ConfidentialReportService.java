@@ -36,6 +36,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -94,6 +95,7 @@ public class ConfidentialReportService {
         if (existing.isPresent() && existing.get().isInProgress()) {
             throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_IN_PROGRESS);
         }
+        existing.ifPresent(report -> refuseUnseenDraft(report, request.version()));
         boolean aiAllowed = aiControls.aiControlsOf(workspaceId).draftAssessments();
         if (aiAllowed) {
             llmBudget.require(LlmBudget.CONFIDENTIAL_REPORT, userId);
@@ -114,6 +116,16 @@ public class ConfidentialReportService {
                 .detail("aiAllowed", Boolean.toString(aiAllowed))
                 .record();
         return responseOf(report);
+    }
+
+    /**
+     * A new draft replaces the one there, so only a caller who read it may: a stale tab still showing no report, or a
+     * created one before a colleague's edits, is refused before any budget is spent. Nothing is lost where no draft is.
+     */
+    static void refuseUnseenDraft(CandidateConfidentialReport report, @Nullable Long readVersion) {
+        if (report.getDraft() != null && (readVersion == null || readVersion != report.getVersion())) {
+            throw ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_STALE);
+        }
     }
 
     /** A template named, Standard asked for, or else the workspace's default. */

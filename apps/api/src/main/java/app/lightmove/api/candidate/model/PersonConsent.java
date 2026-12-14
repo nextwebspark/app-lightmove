@@ -5,12 +5,14 @@ import app.lightmove.api.candidate.constant.ConsentChannel;
 import app.lightmove.api.candidate.constant.ConsentPurpose;
 import app.lightmove.api.candidate.constant.ConsentStatus;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
  * Where one purpose stands for a person (V223). {@code requestExpiresAt} is set while a request waits for an answer;
  * {@code wording} is what the person last answered, the {@code request*} fields what the latest request asked. The last
- * answer's channel, evidence and the notice version the person had then are its proof (#1474).
+ * answer's channel, evidence and the notice version the person had then are its proof (#1474); a choice recorded since
+ * V280 is proved by a note and the consent evidence files beside it.
  */
 public record PersonConsent(
         UUID id,
@@ -35,8 +37,14 @@ public record PersonConsent(
         ConsentChannel answeredChannel,
         UUID evidenceDocumentId,
         String evidenceText,
-        String noticeVersion
+        String noticeVersion,
+        UUID evidenceNoteId,
+        List<UUID> evidenceDocumentIds
 ) {
+
+    public PersonConsent {
+        evidenceDocumentIds = evidenceDocumentIds == null ? List.of() : List.copyOf(evidenceDocumentIds);
+    }
 
     public boolean isOpenAt(Instant now) {
         return requestExpiresAt != null && requestExpiresAt.isAfter(now);

@@ -29,8 +29,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * An executive hidden from the client is absent from every read a client seat can reach — the list, the drawer, the
  * photo, the Companies grid's filters and sort, the talent map, the report, the export, the projects list's counts, a
- * personal API key and an AI app reading through one — whether staff hid them (V132), the firm restricted their processing, or they said no to being
- * shared or withdrew it (V246, #1488). A client seat sees exactly what it saw before while everyone is visible; staff,
+ * personal API key and an AI app reading through one — whether staff hid them (V132), the firm restricted their processing,
+ * they objected to contact (V280), or they said no to being shared or withdrew it (V246, #1488). A client seat sees exactly what it saw before while everyone is visible; staff,
  * and a workspace API key, still read them everywhere.
  */
 @IntegrationTest
@@ -67,7 +67,7 @@ class ClientVisibilityTest extends PipelineFlowSupport {
     }
 
     /** The ways someone leaves a client's view: staff's switch, the firm's restriction, the person's own no. */
-    enum HiddenBy { STAFF, RESTRICTION, SHARE_DECLINED, SHARE_WITHDRAWN }
+    enum HiddenBy { STAFF, RESTRICTION, OBJECTION, SHARE_DECLINED, SHARE_WITHDRAWN }
 
     @ParameterizedTest(name = "hidden by {0}")
     @EnumSource(HiddenBy.class)
@@ -330,6 +330,10 @@ class ClientVisibilityTest extends PipelineFlowSupport {
                     "/api/v1/candidates/" + personOf(candidateId) + "/processing-restriction", """
                             {"restricted":true,"reason":"Asked what we hold about them"}""")
                     .getResponse().getStatus()).isEqualTo(200);
+            case OBJECTION -> assertThat(write(admin, "PUT",
+                    "/api/v1/candidates/" + personOf(candidateId) + "/do-not-contact", """
+                            {"doNotContact":true,"reason":"Asked us to stop"}""")
+                    .getResponse().getStatus()).isEqualTo(200);
             case SHARE_DECLINED -> answerShare(candidateId, "DECLINED");
             case SHARE_WITHDRAWN -> answerShare(candidateId, "WITHDRAWN");
         }
@@ -358,6 +362,7 @@ class ClientVisibilityTest extends PipelineFlowSupport {
         return switch (by) {
             case STAFF -> null;
             case RESTRICTION -> "processing_restricted";
+            case OBJECTION -> "objected";
             case SHARE_DECLINED -> "share_declined";
             case SHARE_WITHDRAWN -> "share_withdrawn";
         };

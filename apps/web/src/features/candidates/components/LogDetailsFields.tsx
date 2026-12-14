@@ -120,7 +120,7 @@ const QUICK_TIMES: readonly { label: string; minutesAgo: number }[] = [
   { label: "Yesterday, same time", minutesAgo: 24 * 60 },
 ];
 
-function WhenChip({
+export function WhenChip({
   value,
   invalid,
   onChange,
