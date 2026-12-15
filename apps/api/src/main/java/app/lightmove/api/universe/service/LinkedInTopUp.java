@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.service;
 
 import app.lightmove.api.common.industry.service.Industries;
 import app.lightmove.api.common.location.service.Countries;

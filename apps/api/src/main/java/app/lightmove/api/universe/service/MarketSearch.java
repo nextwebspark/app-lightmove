@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.service;
 
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.strategy.constant.CompanySortField;

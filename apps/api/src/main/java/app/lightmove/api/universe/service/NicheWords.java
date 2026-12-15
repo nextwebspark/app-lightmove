@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.service;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;

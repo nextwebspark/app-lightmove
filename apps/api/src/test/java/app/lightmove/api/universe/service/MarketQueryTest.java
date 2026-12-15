@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
