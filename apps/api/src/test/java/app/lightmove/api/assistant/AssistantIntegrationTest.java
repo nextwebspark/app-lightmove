@@ -609,7 +609,7 @@ class AssistantIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isCreated());
         model.callToolWhenSystemContains(AGENT_MARKER, "listMappedExecutives", "{}");
 
-        askAndAwait(firm.admin, firm.projectId, null, "Who have we mapped so far?");
+        JsonNode turn = askAndAwait(firm.admin, firm.projectId, null, "Who have we mapped so far?");
 
         assertThat(toolResult("listMappedExecutives"))
                 .contains("Fatima Al Mazrouei")
@@ -617,6 +617,7 @@ class AssistantIntegrationTest extends FlowTestSupport {
                 .doesNotContain("fatima@aldar.example")
                 .doesNotContain("compensation")
                 .doesNotContain("customFields");
+        assertThat(stepsOf(turn)).contains("Listing mapped executives — 1 executive");
     }
 
     @Test
@@ -630,12 +631,13 @@ class AssistantIntegrationTest extends FlowTestSupport {
         file(firm, "a2", "inUniverse");
         model.callToolWhenSystemContains(AGENT_MARKER, "listMandateCompanies", "{\"stage\":\"shortlisted\"}");
 
-        askAndAwait(firm.admin, firm.projectId, null, "Split my shortlist into tiers by fit");
+        JsonNode turn = askAndAwait(firm.admin, firm.projectId, null, "Split my shortlist into tiers by fit");
 
         assertThat(toolResult("listMandateCompanies"))
                 .contains("ACWA Power")
                 .contains("oil & energy")
                 .doesNotContain("Marafiq");
+        assertThat(stepsOf(turn)).contains("Reading the shortlisted companies — 1 company");
     }
 
     @Test
@@ -649,7 +651,8 @@ class AssistantIntegrationTest extends FlowTestSupport {
                 UUID.class, UUID.fromString(turnId)).toString();
         model.callToolWhenSystemContains(AGENT_MARKER, "readCompanyDetails", "{\"keys\":[\"a2\",\"a1\"]}");
 
-        askAndAwait(firm.admin, firm.projectId, threadId, "Rank these by relevance to the job description");
+        JsonNode turn = askAndAwait(firm.admin, firm.projectId, threadId,
+                "Rank these by relevance to the job description");
 
         assertThat(toolResult("readCompanyDetails"))
                 .contains("Marafiq")
@@ -657,6 +660,7 @@ class AssistantIntegrationTest extends FlowTestSupport {
                 .contains("ACWA Power");
         assertThat(agentPrompt().getInstructions().stream().map(Message::getText))
                 .anyMatch(text -> text.contains("<suggested_companies"));
+        assertThat(stepsOf(turn)).contains("Reading 2 companies — 2 read");
     }
 
     private void file(Firm firm, String apolloAccountId, String stage) throws Exception {
@@ -686,6 +690,12 @@ class AssistantIntegrationTest extends FlowTestSupport {
                 .orElseThrow();
         JsonNode parsed = json.readTree(data);
         return parsed.isString() ? parsed.asString() : data;
+    }
+
+    private static List<String> stepsOf(JsonNode turn) {
+        return turn.get("steps").valueStream()
+                .map(step -> step.get("label").asString() + " — " + step.path("detail").asString())
+                .toList();
     }
 
     private String auditedSkills(JsonNode turn) {
