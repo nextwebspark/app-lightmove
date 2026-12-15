@@ -237,10 +237,13 @@ behind the same switch, since the same card draws the links:
   which is the same action filing the card needs. A client representative (`WORK_VIEW` only) is
   refused.
 - **Tools never take a project or workspace from the model.** Both come from `AssistantToolContext`,
-  which the service builds from the authorised request. So a tool needs no permission check of its
-  own. Keep it that way: a tool argument naming a project would reopen the hole.
+  which the service builds from the authorised request, and reach a toolkit as its `UniverseToolContext`
+  (`context.universe()`), which only a door's named factory (`UniverseToolContext.forAssistantAsk`) builds.
+  So a tool needs no permission check of its own. Keep it that way: a tool argument naming a project would
+  reopen the hole.
 - **The card is built from the universe, never from the model's text.** `proposeCompanies` takes
-  account ids and reads every name and figure from the universe row. Accept files only ids that the
+  account ids and reads every name and figure from the universe row. The card's rows are vetted in
+  `CompanyProposalToolkit`, which leaves out off-limits and unknown ids. Accept files only ids that the
   stored card holds.
 - A chat that is not yours answers 404, and so does one whose position you may no longer work (`WORK_EXECUTE`,
   re-read on every read and rating) or whose position was deleted.
@@ -254,13 +257,25 @@ behind the same switch, since the same card draws the links:
 
 ## Adding a tool
 
-1. Add a `@Tool` method to a `@Component` in `assistant/tool/`. Read the workspace and project with
-   `AssistantToolContext.from(toolContext)`, never from an argument. Report what it does with
-   `recorder().startStep("Searching …")` and `finishStep(index, "342 matched")`, so the person
-   waiting sees it.
-2. Add its bean to `AssistantToolset` and its name to `AssistantAgentTest`'s allowlist.
-3. Tell the model when to use it in the playbook that needs it, never in the core prompt.
-4. If it writes anything, it must propose rather than write. A person confirms every change, and the confirmed change
+1. If another door (MCP) will offer it, put the operation in a `*Toolkit` `@Service` in `universe/service/`:
+   - It takes `UniverseToolContext` first, the model's arguments next and `UniverseToolListener` last.
+   - It returns a record from `universe/model/` and reports `startStep("Searching …")` /
+     `finishStep(index, "342 matched")` through the listener, so the person waiting sees it.
+   - It never reads a principal, a tenant scope or a request, and holds no state, because its calls run side by side.
+   - Its description is a constant in `universe/constant/UniverseToolDescriptions`.
+2. Add the `@Tool` method to a `@Component` in `assistant/tool/`:
+   - The method is declared on that class, because Spring AI reads declared methods only.
+   - It reads `AssistantToolContext.from(toolContext)`, never an argument, and passes `context.universe()` and
+     `context.recorder()`.
+   - What belongs to one ask alone stays in the adapter and `TurnRecorder`: the one name lookup per answer
+     (`startNameLookup`), the card, and the researched pages it may carry (`proposablePages`).
+   - A tool only the assistant offers may stay a plain `@Tool` method there.
+3. Add its bean to `AssistantToolset` and its name to `AssistantAgentTest`'s allowlist. Regenerate
+   `docs/assistant/tools.json` and `tool-results.json` (`AssistantToolContractTest`,
+   `UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true`) and the behaviour golden (`AssistantToolBehaviourTest`,
+   `-Dgolden.record=true`), then read the diffs.
+4. Tell the model when to use it in the playbook that needs it, never in the core prompt.
+5. If it writes anything, it must propose rather than write. A person confirms every change, and the confirmed change
    runs through a `@Capability` (`publicapi/capability`), never a service call of the tool's own.
 
 ## Adding a playbook
@@ -288,11 +303,21 @@ behind the same switch, since the same card draws the links:
   - `service/AskUserQuestionCallback` offers the library's question tool, ending the answer rather than
     waiting for one.
   - `service/AssistantProposalService` handles accept.
-  - `tool/` holds `MandateTools`, `CompanySearchTools`, `SectorTools`, `NamedCompanyTools`, `CompanyDiscoveryTools` (over `CompanyDiscovery`), `ProposalTools`, `CandidateTools`, `CompanyDetailTools`, `MarketSearch`, `MarketQuery`, `AssistantToolContext` and `TurnRecorder`.
+  - `tool/` holds the adapters `MandateTools`, `CompanySearchTools`, `SectorTools`, `NamedCompanyTools`,
+    `CompanyDiscoveryTools`, `ProposalTools`, `CandidateTools` and `CompanyDetailTools`, plus `AssistantToolContext`
+    and `TurnRecorder` (each ask's `UniverseToolListener`).
   - The niche read is `ApolloCompanyQueryService.similarTo` / `distinctiveKeywords` / `nicheKeywordCounts` / `namedLike` (`strategy`), over V33's
     `app_lm_apollo_keywords`: a keyword on more than 3% of the universe distinguishes nothing and is not counted. The
     LinkedIn half is `CompanyResearch.pagesNamed` / `byActivity` over the company dataset's synchronous search, every
     hit cached in `app_lm_vendor_company`.
+- Backend `apps/api/.../universe` (#842), the toolkit the assistant's tools share with MCP's to come:
+  - `service/` holds `CompanySearchToolkit` (over `MarketSearch`, `MarketQuery`), `SectorToolkit`,
+    `NamedCompanyToolkit` (over `NamedCompanyResolver`), `CompanyDiscoveryToolkit` (over `CompanyDiscovery`,
+    `LinkedInTopUp`, `NicheWords`), `CompanyDetailToolkit`, `MappedExecutiveToolkit`, `CompanyProposalToolkit` and
+    `UniverseToolListener`.
+  - `model/` holds the records they answer and `UniverseToolContext`.
+  - `constant/UniverseToolDescriptions` holds the descriptions the doors share.
+  - `UniverseToolkitShapeTest` holds the boundary.
 - Frontend `apps/web/src/features/assistant`:
   - `AssistantProvider` holds whether the panel is open and the chat shown per project.
   - `components/AssistantPanel` has the history list, New chat, the transcript and the composer.

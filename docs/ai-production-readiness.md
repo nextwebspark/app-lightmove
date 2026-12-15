@@ -117,6 +117,6 @@ Metrics are unreachable today; see `production-observability.md`, gap 4.
 | Candidate AI enrich | `enrichment/candidate/service/CandidateAiEnricher`, `CandidateScorecardDrafter`, `CandidateAiEnrichService`, `CandidateAiEnrichWorker`, `candidate/model/CandidateDossier`, `prompts/candidate-ai-enrich-*`, `prompts/candidate-scorecard-draft-*` |
 | Confidential report | `confidentialreport/service/CvFactsReader`, `ReportNarrativeWriter`, `ReportDraftBuilder`, `ConfidentialReportWorker`, `ReportSourceReader`, `prompts/confidential-report-*` |
 | Notetaker summary | `notetaker/service/MeetingSummariser`, `MeetingNotesWorker`, `MeetingNoteMarkdown`, `prompts/meeting-summary-*` |
-| Assistant | `assistant/service/AssistantService`, `AssistantAskStream`, `assistant/tool/*`, `prompts/assistant-core.st`, `assistant/skills/*/SKILL.md` |
+| Assistant | `assistant/service/AssistantService`, `AssistantAskStream`, `assistant/tool/*`, `universe/*`, `prompts/assistant-core.st`, `assistant/skills/*/SKILL.md` |
 
 Related: `llm-guardrails.md`, `llm-google-genai-integration.md`, `assistant-tools.md`, `production-observability.md`.

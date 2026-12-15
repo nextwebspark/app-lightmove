@@ -1079,7 +1079,7 @@ visit.
 
 | Path | What |
 |---|---|
-| `apps/api` | Spring Boot 4.1 (Java 21, Maven). Features: `core`, `common`, `workspace`, `project`, `position`, `positiontemplate`, `strategy`, `triagecompany`, `candidate`, `enrichment` (with `sourcing`, the Find executives run, and `peoplesearch`, Strategy's People mode), `customcolumn`, `dataimport`, `dataexport`, `geocoding`, `talentmap`, `report`, `assistant`, `outreach`, `pairing`, `publicapi`, `mcp`, `billing` (epic #734: `plan`, the contact-credit ledger `credit`, fair use, `usage`, the Settings → Billing reads, `overview`, Stripe, `payment`, staff seats, `seat`, and the billing emails, `notice`), `task` and `notification` (epic #862, `docs/tasks-notifications.md`), `notetaker` (Recall.ai bots, `docs/notetaker.md`), `account` (a person's own account: its export and deletion, #926) |
+| `apps/api` | Spring Boot 4.1 (Java 21, Maven). Features: `core`, `common`, `workspace`, `project`, `position`, `positiontemplate`, `strategy`, `triagecompany`, `candidate`, `enrichment` (with `sourcing`, the Find executives run, and `peoplesearch`, Strategy's People mode), `customcolumn`, `dataimport`, `dataexport`, `geocoding`, `talentmap`, `report`, `assistant`, `universe` (the toolkit the assistant and MCP share, #842), `outreach`, `pairing`, `publicapi`, `mcp`, `billing` (epic #734: `plan`, the contact-credit ledger `credit`, fair use, `usage`, the Settings → Billing reads, `overview`, Stripe, `payment`, staff seats, `seat`, and the billing emails, `notice`), `task` and `notification` (epic #862, `docs/tasks-notifications.md`), `notetaker` (Recall.ai bots, `docs/notetaker.md`), `account` (a person's own account: its export and deletion, #926) |
 | `apps/web` | React 19 SPA (Vite 8, TypeScript, Tailwind v4) |
 | `apps/extension` | LightMove Capture — the Chrome extension (Manifest V3, React 19, Vite 8). Its own workspace; shares no code with `apps/web`. |
 | `../uncava-design/` (separate repo) | HTML mockups — **the source of truth for all UI**. Read the relevant `*.dc.html` before building a screen. |
@@ -1643,7 +1643,11 @@ AI apps (`PUT /workspace/external-writes`, both off by default), then the owner'
 `CAPABILITY_CALL` audit line; an executive answers an `ETag` of its version, a removal needs `If-Match`, and an add
 (`POST …/candidates`, `uncava_add_candidate`) runs once per `Idempotency-Key` (V253, `PublicIdempotency`). The
 assistant is a third door onto the same capabilities: its model proposes (`ChangeProposalTools`, V252) and the
-person confirms each change, which then runs as them.
+person confirms each change, which then runs as them. Its reads — the company universe, the mandate's companies, its
+mapped executives — are **`universe`** (#842): toolkits that take an explicit `UniverseToolContext` (workspace,
+position, acting user, caller) and answer plain records, so the assistant's `@Tool`s, and MCP's to come, are thin
+adapters over one layer. It composes `strategy`, `triagecompany`, `candidate` and `enrichment.company` through their
+services, owns no table, and imports neither door.
 `docs/public-api/capabilities.json` is the catalog's reviewed snapshot. `pairing` is the one place a stage's companies are
 paired with their executives — the talent map, the export and the public universe read all go through
 `StagePairingService`.
