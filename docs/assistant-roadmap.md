@@ -19,8 +19,8 @@ streamed text), #429 (chat-safe guard), #430 (budget), #455 (retry and observabi
 
 | Phase | What the consultant gets | Switch | Data | Size |
 |---|---|---|---|---|
-| **0. Measure and fence** | Thumbs up/down on answers; nothing else visible | `assistant.enabled` platform setting + a workspace switch | turn: `context_tokens`, `peak_context_tokens`, `cached_tokens`, `ttft_ms`, `feedback` | S |
-| **1. Fast and stoppable** | The answer types itself out as it is written; a **Stop** button; company searches about a round shorter | `ASSISTANT_STREAMING` | thread: `stop_requested_at` | M |
+| **0. Measure and fence** | Thumbs up/down on answers (API now, buttons with their mockup); nothing else visible | `ASSISTANT_ENABLED` (deployment); the workspace switch with #1088 | turn: `rounds`, `context_tokens`, `peak_context_tokens`, `cached_tokens`, `feedback`, `feedback_reason`, `feedback_at` | S |
+| **1. Fast and stoppable** | The answer types itself out as it is written; a **Stop** button; company searches about a round shorter | `ASSISTANT_STREAMING` | thread: `stop_requested_at`; turn: `ttft_ms` | M |
 | **2. Long chats that never forget silently** | A context meter, a warning before older messages are summarised, **Compact now**, **New chat from summary** | `ASSISTANT_COMPACTION` | thread: `summary`, `summary_through`, `state` | M |
 | **3. One tool layer, reads everywhere** | Ask about any executive, the position's state, tasks, documents, columns — inside the position | `ASSISTANT_READS_V2` | none | L |
 | **4. Everywhere in the app** | The assistant on every staff page and on **Ctrl/⌘-K**, aware of the page, with `@` mentions and record chips | `ASSISTANT_APP_WIDE` | thread: `project_id` nullable, `surface` | M |
@@ -73,14 +73,14 @@ Read from the code on this branch; numbers from `docs/eval/assistant-eval.md` (2
   The 13th question back is dropped without a word — neither the model nor the consultant knows.
 - Earlier tool results are never replayed; an earlier answer carries its card as a `<suggested_companies>` block
   (`CardMemory`: the newest three in full, older ones as title + count) and its questions (`QuestionMemory`).
-- Each turn records `model`, `input_tokens`, `output_tokens` — the sum over its rounds, so the size of the context a
-  round actually saw is not kept.
+- Each turn records `model`, `input_tokens`, `output_tokens` — the sum over its rounds — and, since Phase 0 (V287),
+  `rounds`, `context_tokens`, `peak_context_tokens` and `cached_tokens`.
 
 **Gaps already on record** (`ai-production-readiness.md`)
 
-- No input guard (#429), no runtime kill switch, per-instance rate limits, logs instead of metrics.
-- `GET /api/v1/assistant/threads/{id}` checks workspace membership only: someone taken off a position can still read
-  its old chats.
+- No input guard (#429), per-instance rate limits.
+- Closed by Phase 0: the deployment switch (`ASSISTANT_ENABLED`), the `assistant.*` meters, and the thread read, which
+  now re-checks `WORK_EXECUTE` on the thread's position.
 
 **The MCP server is ahead of the assistant.** It has 17 reads (positions, summaries, candidates search, tasks,
 documents, columns, tags, notes, universe) and 15 writes (create position, add candidate, statuses, stages, fields,
@@ -263,13 +263,16 @@ fences (a kill switch, the thread read) are cheap.
   `peak_context_tokens` (the largest round), `cached_tokens` (`GoogleGenAiUsage` reports
   `cachedContentTokenCount`), `rounds`. `ttft_ms` (time to the first answer text) waits for Phase 1, the first thing
   that can write it.
-- **Micrometer** timers and counters tagged by `playbook` and `outcome` (answered / asked / stopped / failed /
-  deadline), feeding the dashboards `production-observability.md` plans (#455).
+- **Micrometer**: the `assistant.answers` timer tagged by `playbook` and `outcome` (answered / asked / stopped /
+  failed / deadline); rounds, context and tokens by `playbook`. They feed the dashboards
+  `production-observability.md` plans (#455).
 - **Kill switch.** The deployment's `lightmove.assistant.enabled` (`ASSISTANT_ENABLED`, on by default), as
   `CANDIDATE_AI_ENRICH_ON_CAPTURE` is the enrichment's. Not a platform-console variable: the console holds whole
   numbers and says no rollout flag goes on it (`docs/platform-console.md`); changing the env is a new revision, not a
-  build. Off: `ask` answers a new `ASSISTANT_DISABLED` (503) before anything is spent, and Strategy's response says
-  `assistantOffered: false`, so AI Research is hidden and a panel left open closes. The **workspace switch** is
+  build. Each environment sets it with its GitHub variable `ASSISTANT_ENABLED`, which `deploy.yml` passes on; an edit
+  to the running service holds only until the next deploy. Off: `ask` answers a new `ASSISTANT_DISABLED` (409, so a
+  deliberate switch never counts toward the 5xx alert) before anything is spent, and Strategy's response says
+  `assistantOffered: false`, so AI Research is hidden and the panel is not docked. The **workspace switch** is
   #1088's (an "Assistant chat" row in `app_lm_workspace_data_policy`, `FEATURE_DISABLED_BY_WORKSPACE`), built there
   rather than ahead of it.
 - **Close the thread-read hole.** `GET /assistant/threads/{id}` re-checks `WORK_EXECUTE` on the thread's position, and
@@ -282,8 +285,8 @@ fences (a kill switch, the thread read) are cheap.
 **Switch:** none for the measurements (additive columns, nothing changes for the person). The feedback buttons need
 their mockup (`Assistant.dc.html`, a `feedback` state).
 
-**Cannot break:** columns are nullable and written after the answer is saved; a failure to record is logged, never
-thrown (as `PromptCallCounter` does).
+**Cannot break:** columns are nullable and set on the turn's one insert from values that cannot throw; the meters
+catch and log their own failure, never throw it (as `PromptCallCounter` does).
 
 **Done when:** a week of production asks shows p50/p95 of answer time, rounds, `context_tokens`,
 `peak_context_tokens` and cache hit rate per playbook. These numbers set Phase 1's targets and Phase 2's budget.

@@ -212,15 +212,18 @@ behind the same switch, since the same card draws the links:
 
 ## Switch, measurements and feedback (V287)
 
-- **The switch.** `lightmove.assistant.enabled` (`ASSISTANT_ENABLED`, on by default) is the deployment's. Off, `ask`
-  answers `ASSISTANT_DISABLED` (503) before the budget, fair use or the model are touched, and `GET …/strategy` answers
-  `assistantOffered: false`, so Strategy hides AI Research and closes a panel left open. Starters, history, a chat's
+- **The switch.** `lightmove.assistant.enabled` (`ASSISTANT_ENABLED`, on by default) is the deployment's, set per
+  environment by the GitHub variable of that name that `deploy.yml` passes on. Off, `ask` answers `ASSISTANT_DISABLED`
+  (409: a deliberate state, never a 5xx that pages) before the budget, fair use or the model are touched, and
+  `GET …/strategy` answers `assistantOffered: false`, so Strategy hides AI Research and `ProjectLayout` docks no panel,
+  in either mode; a client seat, whom every assistant route refuses, is offered neither. Starters, history, a chat's
   read, accept and confirm keep working, so nothing already said is lost. The workspace's own switch is #1088's.
 - **What each answer took** is kept on its turn: `rounds`, `context_tokens` (the first round's prompt: what the chat
   costs before a tool runs), `peak_context_tokens` (the largest round's) and `cached_tokens` (the prompt tokens the
   provider read from its cache, summed; null when it said nothing of its cache, never 0). The audit event adds
-  `outcome`: `ANSWERED`, `ASKED` (questions instead of an answer), `STOPPED` (a round failed after a card was made),
-  `DEADLINE` or `FAILED`.
+  `outcome`: `ANSWERED`, `ASKED` (questions instead of an answer), `STOPPED` (a round failed after a card was made)
+  or `DEADLINE` (it ran out of time, a retry the deadline refused included). An ask that threw saves and audits
+  nothing, so `failed` is a meter outcome only.
 - **Meters** (`AssistantMeters`, never throwing): the `assistant.answers` timer tagged `playbook` and `outcome`,
   `assistant.rounds`, `assistant.context.tokens` (`measure` first or peak) and the `assistant.tokens` counter (`kind`
   input, output or cached), each tagged by the playbooks loaded (`none`, or their names sorted and joined by `+`). An
@@ -270,9 +273,10 @@ behind the same switch, since the same card draws the links:
    - What belongs to one ask alone stays in the adapter and `TurnRecorder`: the one name lookup per answer
      (`startNameLookup`), the card, and the researched pages it may carry (`proposablePages`).
    - A tool only the assistant offers may stay a plain `@Tool` method there.
-3. Add its bean to `AssistantToolset` and its name to `AssistantAgentTest`'s allowlist. Regenerate
+3. Add its bean to `AssistantToolset`, its name to `AssistantAgentTest`'s allowlist and its class to
+   `AssistantToolContractTest.TOOL_CLASSES` (the test fails until every offered tool is there). Regenerate
    `docs/assistant/tools.json` and `tool-results.json` (`AssistantToolContractTest`,
-   `UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true`) and the behaviour golden (`AssistantToolBehaviourTest`,
+   `UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true`), give it a scenario in the behaviour golden (`AssistantToolBehaviourTest`,
    `-Dgolden.record=true`), then read the diffs.
 4. Tell the model when to use it in the playbook that needs it, never in the core prompt.
 5. If it writes anything, it must propose rather than write. A person confirms every change, and the confirmed change
