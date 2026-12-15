@@ -2,20 +2,14 @@ package app.lightmove.api.assistant.tool;
 
 import app.lightmove.api.assistant.model.AssistantProposal;
 import app.lightmove.api.assistant.model.ProposedCompany;
-import app.lightmove.api.core.config.LightMoveProperties;
-import app.lightmove.api.strategy.model.CompanyRow;
-import app.lightmove.api.strategy.service.ApolloCompanyQueryService;
-import app.lightmove.api.strategy.service.StrategyService;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
-import app.lightmove.api.triagecompany.model.MandateStages;
-import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
-import java.util.Comparator;
+import app.lightmove.api.universe.model.ProposableCompany;
+import app.lightmove.api.universe.service.CompanyProposalToolkit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -26,22 +20,12 @@ import org.springframework.stereotype.Component;
  * the card is saved with the answer and filed only when a person presses a stage button.
  */
 @Component
+@RequiredArgsConstructor
 public class ProposalTools {
 
     private static final int MAX_TITLE = 120;
 
-    private final ApolloCompanyQueryService market;
-    private final StrategyService strategies;
-    private final TriageCompanyReadService triaged;
-    private final int maxRows;
-
-    public ProposalTools(ApolloCompanyQueryService market, StrategyService strategies,
-                         TriageCompanyReadService triaged, LightMoveProperties properties) {
-        this.market = market;
-        this.strategies = strategies;
-        this.triaged = triaged;
-        this.maxRows = properties.assistant().toolRowLimit();
-    }
+    private final CompanyProposalToolkit proposals;
 
     @Tool(description = """
             List companies below the answer, for the user to tick and file into the mandate. Call it \
@@ -120,30 +104,8 @@ public class ProposalTools {
         TurnRecorder recorder = context.recorder();
         Map<String, CapturedCompanyDetails> researched = recorder.proposablePages();
         Map<String, String> operated = recorder.operatedBrands();
-        Set<String> offLimits = Set.copyOf(
-                strategies.scopeOf(context.workspaceId(), context.projectId()).offLimitsAccountIds());
-
-        List<String> accountIds = keys.stream().filter(key -> !researched.containsKey(key)).toList();
-        Stream<ProposedCompany> fromUniverse = accountIds.isEmpty() ? Stream.empty()
-                : market.byAccountIds(accountIds).stream()
-                        .filter(row -> !offLimits.contains(row.apolloAccountId()))
-                        .map(row -> fromUniverse(row, operated.get(row.apolloAccountId())));
-        Stream<ProposedCompany> fromLinkedIn = keys.stream()
-                .filter(researched::containsKey)
-                .map(slug -> fromLinkedIn(slug, researched.get(slug), operated.get(slug)));
-
-        List<ProposedCompany> found = Stream.concat(fromUniverse, fromLinkedIn).toList();
-        MandateStages stages = triaged.stagesOf(context.workspaceId(), context.projectId(),
-                found.stream().map(ProposedCompany::apolloAccountId).filter(Objects::nonNull).toList(),
-                found.stream().map(ProposedCompany::companyName).toList());
-        List<ProposedCompany> companies = found.stream()
-                .map(company -> company.inMandateAs(
-                        stages.stageTokenOf(company.apolloAccountId(), company.companyName())))
-                .sorted(Comparator.comparing(ProposedCompany::alreadyInMandate)
-                        .thenComparing(ProposedCompany::employees,
-                                Comparator.nullsLast(Comparator.reverseOrder())))
-                .limit(maxRows)
-                .toList();
+        List<ProposedCompany> companies = proposals.proposableCompanies(context.universe(), keys, researched, operated)
+                .stream().map(ProposalTools::onCard).toList();
         Map<String, CapturedCompanyDetails> carried = new LinkedHashMap<>();
         companies.stream()
                 .filter(company -> company.apolloAccountId() == null)
@@ -151,14 +113,9 @@ public class ProposalTools {
         return new AssistantProposal(title, companies, carried);
     }
 
-    private static ProposedCompany fromUniverse(CompanyRow row, String operates) {
-        return new ProposedCompany(row.apolloAccountId(), null, row.companyName(), row.companyCountry(),
-                row.numEmployees(), row.logoUrl(), operates, null);
-    }
-
-    private static ProposedCompany fromLinkedIn(String slug, CapturedCompanyDetails page, String operates) {
-        return new ProposedCompany(null, slug, page.companyName(), page.companyCountry(),
-                page.numEmployees(), page.logoUrl(), operates, null);
+    private static ProposedCompany onCard(ProposableCompany company) {
+        return new ProposedCompany(company.apolloAccountId(), company.linkedinSlug(), company.companyName(),
+                company.country(), company.employees(), company.logoUrl(), company.operates(), company.mandateStage());
     }
 
     private static String oneLine(String title) {

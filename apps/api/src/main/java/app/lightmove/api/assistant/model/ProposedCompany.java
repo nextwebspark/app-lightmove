@@ -19,9 +19,4 @@ public record ProposedCompany(String apolloAccountId, String linkedinSlug, Strin
     public boolean alreadyInMandate() {
         return stage != null;
     }
-
-    public ProposedCompany inMandateAs(String stageToken) {
-        return new ProposedCompany(apolloAccountId, linkedinSlug, companyName, country, employees, logoUrl,
-                operates, stageToken);
-    }
 }

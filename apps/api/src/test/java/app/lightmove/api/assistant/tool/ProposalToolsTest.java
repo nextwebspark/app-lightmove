@@ -19,6 +19,7 @@ import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.service.CompanyProposalToolkit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -193,7 +194,7 @@ class ProposalToolsTest {
     private ProposalTools tools() {
         LightMoveProperties properties = mock(LightMoveProperties.class, RETURNS_DEEP_STUBS);
         when(properties.assistant().toolRowLimit()).thenReturn(CAP);
-        return new ProposalTools(market, strategies, triaged, properties);
+        return new ProposalTools(new CompanyProposalToolkit(market, strategies, triaged, properties));
     }
 
     private ToolContext context() {
