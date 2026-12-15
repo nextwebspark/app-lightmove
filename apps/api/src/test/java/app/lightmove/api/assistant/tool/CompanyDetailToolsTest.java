@@ -41,7 +41,7 @@ class CompanyDetailToolsTest {
     private final TriageCompanyReadService triaged = mock(TriageCompanyReadService.class);
     private final TurnRecorder recorder = new TurnRecorder(step -> { });
     private final AssistantToolContext context = new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(),
-            recorder);
+            UUID.randomUUID(), recorder);
     private final CompanyDetailTools tools = new CompanyDetailTools(market, research, triaged);
 
     @Test

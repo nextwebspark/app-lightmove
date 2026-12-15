@@ -151,7 +151,7 @@ public class AssistantService {
                 : turns.findByThreadIdOrderByCreatedAtAsc(existing.getId()));
 
         TurnRecorder recorder = new TurnRecorder(onStep, onProposal);
-        AssistantToolContext context = new AssistantToolContext(workspaceId, projectId, recorder);
+        AssistantToolContext context = new AssistantToolContext(userId, workspaceId, projectId, recorder);
         String answer;
         try {
             answer = agent.answer(question, history, context);

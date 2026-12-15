@@ -122,7 +122,8 @@ class NamedCompanyToolsTest {
     }
 
     private ToolContext context() {
-        return new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), recorder).asMap());
+        return new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                recorder).asMap());
     }
 
     private static NamedCompanyFinding finding(String asked, NamedCompanyFinding.Status status, String accountId,

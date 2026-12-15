@@ -39,7 +39,7 @@ class CandidateToolsTest {
     private final TriageCompanyReadService triaged = mock(TriageCompanyReadService.class);
     private final TurnRecorder recorder = new TurnRecorder(step -> { });
     private final AssistantToolContext context = new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(),
-            recorder);
+            UUID.randomUUID(), recorder);
 
     @Test
     void namesEveryBuiltInStatusKey() {

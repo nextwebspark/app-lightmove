@@ -465,7 +465,7 @@ class AssistantToolBehaviourTest {
     }
 
     private static AssistantToolContext contextOf(TurnRecorder recorder) {
-        return new AssistantToolContext(WORKSPACE, PROJECT, recorder);
+        return new AssistantToolContext(USER, WORKSPACE, PROJECT, recorder);
     }
 
     private static void assertGolden(String actual) throws Exception {

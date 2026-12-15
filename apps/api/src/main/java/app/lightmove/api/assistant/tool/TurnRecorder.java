@@ -11,6 +11,7 @@ import app.lightmove.api.assistant.model.ContextTokens;
 import app.lightmove.api.assistant.model.ModelSpend;
 import app.lightmove.api.assistant.model.RoundTimings;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
+import app.lightmove.api.universe.service.UniverseToolListener;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Collection;
@@ -31,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
  * panel is told outside the lock, so a slow reader never holds up another tool's step.
  */
 @Slf4j
-public class TurnRecorder {
+public class TurnRecorder implements UniverseToolListener {
 
     private final List<AssistantStep> steps = new ArrayList<>();
     private final Map<Integer, Long> openStepStartedAt = new HashMap<>();
@@ -69,6 +70,7 @@ public class TurnRecorder {
         this.onProposal = onProposal;
     }
 
+    @Override
     public int startStep(String label) {
         int index;
         synchronized (this) {
@@ -80,6 +82,7 @@ public class TurnRecorder {
         return index;
     }
 
+    @Override
     public void finishStep(int index, String detail) {
         String label;
         Long startedAt;
@@ -105,6 +108,7 @@ public class TurnRecorder {
         return first;
     }
 
+    @Override
     public synchronized void found(Collection<String> apolloAccountIds) {
         foundAccountIds.addAll(apolloAccountIds);
     }
@@ -113,6 +117,7 @@ public class TurnRecorder {
         return List.copyOf(foundAccountIds);
     }
 
+    @Override
     public synchronized void countVendorSearches(int searches) {
         vendorSearches += searches;
     }
@@ -131,6 +136,7 @@ public class TurnRecorder {
         return List.copyOf(skillsUsed);
     }
 
+    @Override
     public synchronized void researched(String linkedinSlug, CapturedCompanyDetails details) {
         researched.put(linkedinSlug, details);
     }
@@ -156,6 +162,7 @@ public class TurnRecorder {
     }
 
     /** Records that the company under {@code companyKey} runs {@code brand} locally, as a franchise partner does. */
+    @Override
     public synchronized void operates(String companyKey, String brand) {
         operatedBrands.put(companyKey, brand);
     }

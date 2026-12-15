@@ -149,6 +149,7 @@ class CompanySearchToolsTest {
     }
 
     private ToolContext context() {
-        return new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), recorder).asMap());
+        return new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                recorder).asMap());
     }
 }

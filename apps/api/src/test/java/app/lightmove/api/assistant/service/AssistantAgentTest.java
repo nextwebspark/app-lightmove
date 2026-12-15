@@ -75,7 +75,7 @@ class AssistantAgentTest {
     private final ProposalTools proposalTools = mock(ProposalTools.class);
     private final TurnRecorder recorder = new TurnRecorder(step -> { });
     private final AssistantToolContext context = new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(),
-            recorder);
+            UUID.randomUUID(), recorder);
     private final AssistantToolset toolset = new AssistantToolset(AssistantSkills.fromClasspath(), new ObjectMapper(),
             mandateTools, mock(CompanySearchTools.class), mock(NamedCompanyTools.class),
             mock(CompanyDiscoveryTools.class), mock(SectorTools.class),
