@@ -61,6 +61,7 @@ public class ConsentChoiceService {
     private final ShareTargets shareTargets;
     private final ClientViewRefresh clientView;
     private final ConsentConfirmations confirmations;
+    private final SuppressionGate suppression;
     private final PersonActivityRecorder activity;
     private final AuditService audit;
     private final Clock clock;
@@ -119,7 +120,8 @@ public class ConsentChoiceService {
                 PersonActivityDetails.of("choice", choice.value()).and("channel", channel.value())
                         .and("via", "by_hand").and("noteId", noteId));
         boolean emailCopy = choice.isYes() && Boolean.TRUE.equals(request.emailCopy())
-                && firm.isReadyForNotices() && PrivacyEmailBudget.unreachableReasonOf(person, Set.of()) == null;
+                && firm.isReadyForNotices() && PrivacyEmailBudget.unreachableReasonOf(person,
+                        suppression.suppressedPeopleOf(workspaceId, List.of(person))) == null;
         audit.event(ProjectEventType.PERSON_CONSENT_RECORDED)
                 .actor(userId).workspace(workspaceId).target(PERSON_TARGET, personId).from(httpRequest)
                 .detail("choice", choice.value())

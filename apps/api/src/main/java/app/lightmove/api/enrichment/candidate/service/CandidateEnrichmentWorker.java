@@ -6,6 +6,7 @@ import app.lightmove.api.candidate.model.EnrichedProfile;
 import app.lightmove.api.candidate.model.PersonResearchRefreshRequested;
 import app.lightmove.api.candidate.service.CandidateService;
 import app.lightmove.api.candidate.service.PersonResearchRefreshService;
+import app.lightmove.api.candidate.service.SuppressedProfileResearch;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -29,6 +30,7 @@ class CandidateEnrichmentWorker {
 
     private final LinkedInProfileEnricher enricher;
     private final CandidateService candidates;
+    private final SuppressedProfileResearch suppressedResearch;
     private final PersonResearchRefreshService refreshes;
 
     @Async
@@ -37,6 +39,9 @@ class CandidateEnrichmentWorker {
         try {
             enricher.fetch(event.linkedinUrl()).ifPresentOrElse(
                     profile -> {
+                        if (suppressedResearch.refuseFor(event.projectId(), event.candidateId(), profile)) {
+                            return;
+                        }
                         candidates.applyResearch(event.projectId(), event.candidateId(), profile);
                         adoptPublicProfile(event, profile);
                     },

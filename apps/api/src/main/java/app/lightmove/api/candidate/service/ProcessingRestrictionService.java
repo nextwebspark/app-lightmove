@@ -38,10 +38,12 @@ public class ProcessingRestrictionService {
     private final AuditService audit;
     private final ApplicationEventPublisher events;
     private final ClientViewRefresh clientView;
+    private final PersonContactStop contactStop;
 
     /**
-     * Restricting needs a reason, and may also put the person on the suppression list as an objection; lifting leaves
-     * any such entry where it is, since an objection is its own decision.
+     * Restricting needs a reason, and may also record an objection: the person on the suppression list, and marked do
+     * not contact as the team's record of it. Lifting leaves both where they are, since an objection is its own
+     * decision; outreach reads do not contact, never the list, so without the mark a lift would reopen contact.
      */
     @Transactional
     public PersonRecordResponse restrictProcessing(UUID userId, UUID workspaceId, UUID personId,
@@ -78,6 +80,9 @@ public class ProcessingRestrictionService {
                     .detail("reason", SuppressionReason.OBJECTED.value())
                     .detail("added", suppressed)
                     .record();
+        }
+        if (suppressing) {
+            contactStop.recordedByTeam(person, userId, httpRequest);
         }
         return records.toRecord(userId, person);
     }

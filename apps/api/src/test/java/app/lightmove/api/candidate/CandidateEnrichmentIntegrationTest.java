@@ -414,6 +414,42 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("a member-id capture whose research names a suppressed profile is erased, and none of the research kept")
+    void aMemberIdCaptureOfASuppressedProfileIsErased() throws Exception {
+        String projectId = mandate("Member Id Suppressed Firm");
+        mvc.perform(post("/api/v1/workspace/suppressions")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"linkedinUrl":"https://www.linkedin.com/in/sample-profile","reason":"objected"}"""))
+                .andExpect(status().isCreated());
+        enricher.answerWith(RESEARCH.withPublicProfileUrl("https://www.linkedin.com/in/sample-profile/"));
+
+        String candidateId = capture(projectId, "Sample Person", "ACoAAB1234567890abcdefGHIJ");
+
+        assertThat(db.queryForObject("""
+                select count(*) from app_lm_person where workspace_id =
+                    (select workspace_id from app_lm_project where id = ?::uuid)""", Integer.class, projectId)).isZero();
+        assertThat(db.queryForObject("select count(*) from app_lm_project_candidate where id = ?::uuid",
+                Integer.class, candidateId)).isZero();
+        assertThat(companiesInUniverse(projectId)).isEmpty();
+        assertThat(db.queryForList("""
+                select a.metadata->>'reason' from app_lm_audit_event a
+                join app_lm_project p on p.workspace_id = a.workspace_id
+                where p.id = ?::uuid and a.event_type = 'PERSON_ERASED'""", String.class, projectId))
+                .containsExactly("suppressed-profile");
+        // The member id is listed beside the vanity profile, so the next capture at it is refused at the door.
+        mvc.perform(post(candidatesUrl(projectId))
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Sample Person","source":"extension",
+                                 "linkedinUrl":"https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ"}"""))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PERSON_SUPPRESSED"));
+    }
+
+    @Test
     @DisplayName("a member-id capture keeps its address when the vanity profile is already somebody else's")
     void aMemberIdCaptureLeavesAHeldVanityAlone() throws Exception {
         String projectId = mandate("Member Id Held Firm");

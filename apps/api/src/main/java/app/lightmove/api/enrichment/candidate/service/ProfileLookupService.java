@@ -61,6 +61,8 @@ public class ProfileLookupService {
         }
         return switch (researchOf(userId, workspaceId, profileUrl)) {
             case ProfileResearchOutcome.Refused refused -> throw refused.reason();
+            case ProfileResearchOutcome.NamesSuppressedProfile suppressed ->
+                    throw ApiException.of(ErrorCode.PERSON_SUPPRESSED);
             case ProfileResearchOutcome.OnFile onFile -> found(workspaceId, projectId, profileUrl, onFile.research());
             case ProfileResearchOutcome.Fetched bought -> found(workspaceId, projectId, profileUrl, bought.research());
             case ProfileResearchOutcome.Unavailable unavailable ->

@@ -37,7 +37,17 @@ is listed:
 - mapping someone the workspace already knows is refused when that person's own stored keys are listed, whatever the
   request carries;
 - an edit is refused only if it adds a suppressed key, so a person's own keys never block their edits;
-- Find executives, People Search and Add to position leave the person out and count them as `suppressed`.
+- Find executives, People Search and Add to position leave the person out and count them as `suppressed`;
+- research naming a listed profile behind a member-id address (`/in/ACoAA…`, which no door's gate can match) takes the
+  filing back (`SuppressedProfileResearch`, from the capture worker and an import's enrichment): a person that filing
+  founded (never researched, on that position alone) is erased with reason `suppressed-profile`, no actor and their own
+  keys suppressed; anyone else is only unmapped. The Add form's lookup answers `PERSON_SUPPRESSED` and keeps none of
+  the research;
+- Find email stores no listed address, unless the person already holds it.
+
+An `objected` entry, an admin's (`SuppressionAdd`) or the restriction dialog's, also stops contact with everyone on
+file it matches: `PersonContactStop.recordedByTeam` marks them do not contact as the drawer's button does, so outreach,
+which reads do not contact and never the list, stops too.
 
 ### How it is built
 

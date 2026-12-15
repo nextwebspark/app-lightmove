@@ -433,6 +433,12 @@ public class PrivacyPageService {
                         .collect(Collectors.toMap(PersonConsent::id, Function.identity()));
                 case NOTICE, OPT_OUT -> throw ApiException.of(ErrorCode.NOT_FOUND);
             };
+            // As the newer page holds it: a yes waits on no objection standing, and no objector is emailed.
+            boolean objecting = person.getDoNotContactSource() != null;
+            if (objecting && answers.stream()
+                    .anyMatch(answer -> answerOf(link.purpose(), answer.answer()) == ConsentStatus.GIVEN)) {
+                throw ApiException.of(ErrorCode.PERSON_OBJECTION_HELD);
+            }
             CandidatePrivacySettings firm = settings.settingsOf(link.workspaceId());
             List<AnsweredConsent> recorded = new ArrayList<>();
             UUID asker = null;
@@ -453,7 +459,9 @@ public class PrivacyPageService {
                 return null;
             }
             tellTheTeam(link, person, asker);
-            confirm(link, person, recorded, firm, now);
+            if (!objecting) {
+                confirm(link, person, recorded, firm, now);
+            }
             return null;
         });
     }

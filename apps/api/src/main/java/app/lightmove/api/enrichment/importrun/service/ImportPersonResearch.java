@@ -3,6 +3,7 @@ package app.lightmove.api.enrichment.importrun.service;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.model.EnrichedProfile;
 import app.lightmove.api.candidate.service.CandidateService;
+import app.lightmove.api.candidate.service.SuppressedProfileResearch;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
@@ -27,17 +28,20 @@ class ImportPersonResearch {
 
     private final ProfileResearch profiles;
     private final CandidateService candidates;
+    private final SuppressedProfileResearch suppressedResearch;
     private final TriageCompanyReadService companyReads;
     private final CompanyResearch companies;
     private final ImportEnrichmentItemStore store;
     private final ImportEnrichmentAllowance allowance;
     private final int runCeiling;
 
-    ImportPersonResearch(ProfileResearch profiles, CandidateService candidates, TriageCompanyReadService companyReads,
+    ImportPersonResearch(ProfileResearch profiles, CandidateService candidates,
+                         SuppressedProfileResearch suppressedResearch, TriageCompanyReadService companyReads,
                          CompanyResearch companies, ImportEnrichmentItemStore store,
                          ImportEnrichmentAllowance allowance, LightMoveProperties properties) {
         this.profiles = profiles;
         this.candidates = candidates;
+        this.suppressedResearch = suppressedResearch;
         this.companyReads = companyReads;
         this.companies = companies;
         this.store = store;
@@ -53,11 +57,16 @@ class ImportPersonResearch {
         }
         ProfileResearchOutcome outcome = profiles.researchOrFetch(item.workspaceId(),
                 LinkedInUrls.profileUrlOf(item.linkedinSlug()), () -> allowance.requirePaidRead(item));
-        if (outcome instanceof ProfileResearchOutcome.Fetched || outcome instanceof ProfileResearchOutcome.NotFound) {
+        if (outcome instanceof ProfileResearchOutcome.Fetched || outcome instanceof ProfileResearchOutcome.NotFound
+                || outcome instanceof ProfileResearchOutcome.NamesSuppressedProfile named && named.paidRead()) {
             allowance.recordPaidRead(item);
         }
         return switch (outcome) {
             case ProfileResearchOutcome.Refused refused -> ImportEnrichmentOutcome.REFUSED;
+            case ProfileResearchOutcome.NamesSuppressedProfile suppressed -> {
+                suppressedResearch.takeBack(item.projectId(), item.targetId());
+                yield ImportEnrichmentOutcome.REFUSED;
+            }
             case ProfileResearchOutcome.Unavailable unavailable -> ImportEnrichmentOutcome.UNAVAILABLE;
             case ProfileResearchOutcome.NotFound notFound -> ImportEnrichmentOutcome.NOT_FOUND;
             case ProfileResearchOutcome.OnFile onFile -> {

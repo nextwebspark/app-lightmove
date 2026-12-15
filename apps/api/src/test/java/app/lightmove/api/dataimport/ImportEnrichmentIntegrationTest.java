@@ -120,6 +120,33 @@ class ImportEnrichmentIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an imported member-id link whose research names a suppressed profile is erased, none of it written")
+    void aMemberIdRowNamingASuppressedProfileIsErased() throws Exception {
+        profiles.answerWith(RESEARCH.withPublicProfileUrl("https://www.linkedin.com/in/layla-haddad/"));
+        String admin = adminOf("Enrich Suppressed Firm");
+        String projectId = project(admin);
+        mvc.perform(post("/api/v1/workspace/suppressions")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"linkedinUrl":"https://www.linkedin.com/in/layla-haddad","reason":"objected"}"""))
+                .andExpect(status().isCreated());
+
+        JsonNode summary = importFile(admin, projectId, """
+                Company,Full Name,LinkedIn
+                ACWA Power,Layla Haddad,https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ
+                """, true, status().isOk());
+        assertThat(summary.get("enrichment").get("peopleQueued").asInt()).isEqualTo(1);
+        drainOnce(worker);
+
+        assertThat(profiles.fetchedUrls()).hasSize(1);
+        assertThat(candidates(admin, projectId).get("candidates")).isEmpty();
+        assertThat(db.queryForObject("""
+                SELECT count(*) FROM app_lm_person WHERE workspace_id =
+                    (SELECT workspace_id FROM app_lm_project WHERE id = ?::uuid)""", Integer.class, projectId)).isZero();
+    }
+
+    @Test
     @DisplayName("a file with more LinkedIn links than one import enriches is refused before anything is written")
     void refusesAFileTooBigToEnrich() throws Exception {
         String admin = adminOf("Enrich Too Big Firm");

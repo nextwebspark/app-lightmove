@@ -33,6 +33,7 @@ import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.rbac.ProjectAccess;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.WorkspaceAccess;
+import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import app.lightmove.api.core.security.repository.UserRepository;
 import app.lightmove.api.project.model.Project;
 import app.lightmove.api.project.repository.ProjectRepository;
@@ -180,7 +181,8 @@ public class CandidatePoolService {
 
     /**
      * With data protection on, marking records the person's objection (B16) and its fixed reason, ignoring the one
-     * sent; clearing it is refused while the suppression list holds them as objecting. Off, it is the team's flag.
+     * sent; clearing it is refused while the suppression list holds them as objecting, and to anyone but an admin
+     * where it no longer does. Off, it is the team's flag.
      */
     @Transactional
     public PersonRecordResponse markDoNotContact(UUID userId, UUID workspaceId, UUID personId, boolean doNotContact,
@@ -193,6 +195,12 @@ public class CandidatePoolService {
             }
             // Outreach reads do not contact, never the list, so clearing it here would reopen contact.
             if (person.isDoNotContact() && suppressionGate.holdsObjectionOf(workspaceId, person)) {
+                throw ApiException.of(ErrorCode.PERSON_OBJECTION_HELD);
+            }
+            // The list matches a person by the keys they hold now: once an address or profile changed, the entry no
+            // longer finds them, yet the objection stays theirs, and only whoever answers for the list may lift it.
+            if (person.getDoNotContactSource() != null
+                    && !workspaceAccess.holdsAction(userId, workspaceId, WorkspaceAction.WORKSPACE_MANAGE)) {
                 throw ApiException.of(ErrorCode.PERSON_OBJECTION_HELD);
             }
         }

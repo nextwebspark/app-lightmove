@@ -26,6 +26,7 @@ import app.lightmove.api.candidate.model.CandidateAiEnrichRequested;
 import app.lightmove.api.candidate.model.CandidateAttribution;
 import app.lightmove.api.candidate.model.CandidateCapturedEvent;
 import app.lightmove.api.candidate.model.CandidateContact;
+import app.lightmove.api.candidate.model.CandidateEmail;
 import app.lightmove.api.candidate.model.CandidateContactState;
 import app.lightmove.api.candidate.model.CandidateDetails;
 import app.lightmove.api.candidate.model.CandidateDossier;
@@ -1026,12 +1027,32 @@ public class CandidateService {
         if (person.hasAskedForEmails()) {
             return responses.toDto(candidate);
         }
-        person.recordFoundEmails(found);
+        FoundEmails kept = withoutSuppressed(person, found);
+        person.recordFoundEmails(kept);
         activity.record(candidate, userId, PersonActivityKind.CONTACT_FOUND,
                 PersonActivityDetails.of("channel", ContactChannel.EMAIL)
-                        .and("found", found.emails().size()).and("via", found.source()));
+                        .and("found", kept.emails().size()).and("via", found.source()));
         stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
         return responses.toDto(candidate);
+    }
+
+    /**
+     * A lookup never adds an address the suppression list holds — an objector's, found again on someone the list does
+     * not yet match — as an edit adding it is refused; one the person already holds stays theirs.
+     */
+    private FoundEmails withoutSuppressed(Person person, FoundEmails found) {
+        Set<String> suppressed = suppression.suppressedEmailsOf(person.getWorkspaceId(),
+                found.emails().stream().map(CandidateEmail::address).toList());
+        if (suppressed.isEmpty()) {
+            return found;
+        }
+        Set<String> held = person.emailContacts().stream()
+                .map(contact -> CandidateContact.keyOf(ContactChannel.EMAIL, contact.getValue()))
+                .collect(Collectors.toSet());
+        return new FoundEmails(found.source(), found.emails().stream()
+                .filter(email -> !suppressed.contains(email.address())
+                        || held.contains(CandidateContact.keyOf(ContactChannel.EMAIL, email.address())))
+                .toList());
     }
 
     /** The phone half of {@link #applyFoundEmails}. */

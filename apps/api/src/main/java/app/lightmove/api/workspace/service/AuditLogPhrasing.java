@@ -202,6 +202,8 @@ public class AuditLogPhrasing {
         on(ProjectEventType.PERSON_ERASED, line -> switch (PersonErasureReason.fromValueOrNull(line.text("reason"))) {
             case RETENTION -> "Permanently deleted a candidate past the retention period";
             case NEVER_CONTACTED -> "Automatically deleted a candidate never contacted within the retention period";
+            case SUPPRESSED_PROFILE ->
+                    "Automatically deleted a candidate whose research named someone on the suppression list";
             case null -> "Permanently deleted a candidate" + dataRequestOf(line);
         });
         on(ProjectEventType.PERSON_RETENTION_KEPT, line -> "Kept a candidate due for deletion");

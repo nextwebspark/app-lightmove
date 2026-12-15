@@ -82,7 +82,7 @@ class PersonProcessingRestrictionIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("restricting may also suppress the person as an objection, which lifting the restriction leaves")
+    @DisplayName("restricting may also record an objection, which lifting the restriction leaves, contact stopped")
     void restrictingMaySuppress() throws Exception {
         restrict("""
                 {"restricted":true,"reason":"Objected to being approached.","suppress":true}""")
@@ -90,11 +90,15 @@ class PersonProcessingRestrictionIntegrationTest extends FlowTestSupport {
         assertThat(db.queryForList("select kind || ':' || reason from app_lm_workspace_suppression s"
                 + " join app_lm_person p on p.workspace_id = s.workspace_id where p.id = ?::uuid", String.class, person))
                 .containsExactlyInAnyOrder("PROFILE_SLUG:OBJECTED", "EMAIL:OBJECTED");
+        assertThat(objection()).isEqualTo("true:RECORDED_BY_TEAM");
 
+        // Outreach reads do not contact, never the list: a lift that cleared it would reopen contact.
         restrict("""
                 {"restricted":false}""").andExpect(status().isOk());
         assertThat(db.queryForObject("select count(*) from app_lm_workspace_suppression s join app_lm_person p"
                 + " on p.workspace_id = s.workspace_id where p.id = ?::uuid", Long.class, person)).isEqualTo(2);
+        assertThat(objection()).isEqualTo("true:RECORDED_BY_TEAM");
+        assertThat(kinds()).contains("OBJECTION_RECORDED");
     }
 
     @Test
@@ -192,7 +196,9 @@ class PersonProcessingRestrictionIntegrationTest extends FlowTestSupport {
                 + " on p.workspace_id = s.workspace_id where p.id = ?::uuid", Long.class, person)).isEqualTo(2);
         assertThat(db.queryForList("select event_type from app_lm_audit_event where target_id = ?"
                 + " and event_type like 'PERSON_%' order by id", String.class, person))
-                .containsExactly("PERSON_PROCESSING_RESTRICTED", "PERSON_SUPPRESSION_ADDED");
+                .containsExactly("PERSON_PROCESSING_RESTRICTED", "PERSON_SUPPRESSION_ADDED",
+                        "PERSON_OBJECTION_RECORDED");
+        assertThat(objection()).isEqualTo("true:RECORDED_BY_TEAM");
         assertThat(db.queryForObject("select metadata ->> 'added' from app_lm_audit_event where target_id = ?"
                 + " and event_type = 'PERSON_SUPPRESSION_ADDED'", String.class, person)).isEqualTo("2");
         assertThat(kinds()).containsOnlyOnce("PROCESSING_RESTRICTED");
@@ -209,6 +215,11 @@ class PersonProcessingRestrictionIntegrationTest extends FlowTestSupport {
                 .header("Authorization", "Bearer " + bearer)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json));
+    }
+
+    private String objection() {
+        return db.queryForObject("select do_not_contact || ':' || coalesce(do_not_contact_source, '') from app_lm_person"
+                + " where id = ?::uuid", String.class, person);
     }
 
     private List<String> kinds() {

@@ -91,6 +91,9 @@ class AuditLogPhrasingTest {
         assertThat(phrase("PERSON_ERASED", Map.of("reason", PersonErasureReason.NEVER_CONTACTED.value()), null,
                 WorkspaceMode.COMPANY))
                 .isEqualTo("Automatically deleted a candidate never contacted within the retention period");
+        assertThat(phrase("PERSON_ERASED", Map.of("reason", PersonErasureReason.SUPPRESSED_PROFILE.value()), null,
+                WorkspaceMode.COMPANY))
+                .isEqualTo("Automatically deleted a candidate whose research named someone on the suppression list");
         assertThat(phrase("PERSON_ERASED", Map.of(), null, WorkspaceMode.COMPANY))
                 .isEqualTo("Permanently deleted a candidate");
     }
