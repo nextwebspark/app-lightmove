@@ -147,6 +147,40 @@ class ImportEnrichmentIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an imported row that updates someone already mapped keeps them when research names a suppressed profile")
+    void aHeldMappingNamingASuppressedProfileIsKept() throws Exception {
+        profiles.answerWith(RESEARCH.withPublicProfileUrl("https://www.linkedin.com/in/layla-haddad/"));
+        String admin = adminOf("Enrich Held Suppressed Firm");
+        String projectId = project(admin);
+        mvc.perform(post("/api/v1/projects/" + projectId + "/candidates")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Layla Haddad",
+                                 "linkedinUrl":"https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ"}"""))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/workspace/suppressions")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"linkedinUrl":"https://www.linkedin.com/in/layla-haddad"}"""))
+                .andExpect(status().isCreated());
+
+        JsonNode summary = importFile(admin, projectId, """
+                Company,Full Name,LinkedIn
+                ACWA Power,Layla Haddad,https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ
+                """, true, status().isOk());
+        drainOnce(worker);
+
+        assertThat(profiles.fetchedUrls()).hasSize(1);
+        assertThat(db.queryForObject("SELECT status FROM app_lm_import_enrichment_item WHERE run_id = ?::uuid",
+                String.class, summary.get("enrichment").get("runId").asText())).isEqualTo("REFUSED");
+        JsonNode kept = candidates(admin, projectId).get("candidates");
+        assertThat(kept).hasSize(1);
+        assertThat(kept.get(0).get("title").isNull()).as("none of the research written").isTrue();
+    }
+
+    @Test
     @DisplayName("a file with more LinkedIn links than one import enriches is refused before anything is written")
     void refusesAFileTooBigToEnrich() throws Exception {
         String admin = adminOf("Enrich Too Big Firm");

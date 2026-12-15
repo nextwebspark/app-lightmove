@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.lightmove.api.candidate.constant.CandidateFiling;
 import app.lightmove.api.candidate.model.CandidateCapturedEvent;
 import app.lightmove.api.candidate.model.EnrichedProfile;
 import app.lightmove.api.candidate.service.CandidateService;
@@ -39,7 +40,8 @@ class CandidateEnrichmentWorkerTest {
                 mock(SuppressedProfileResearch.class), mock(PersonResearchRefreshService.class));
 
         assertThatCode(() -> worker.enrich(new CandidateCapturedEvent(candidateId, projectId,
-                "https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ"))).doesNotThrowAnyException();
+                "https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ", CandidateFiling.NEW_PERSON)))
+                .doesNotThrowAnyException();
 
         verify(candidates).applyResearch(projectId, candidateId, research);
         verify(candidates).adoptPublicProfile(projectId, candidateId, research);
@@ -56,12 +58,13 @@ class CandidateEnrichmentWorkerTest {
         when(enricher.fetch(any())).thenReturn(Optional.of(research));
         CandidateService candidates = mock(CandidateService.class);
         SuppressedProfileResearch suppressedResearch = mock(SuppressedProfileResearch.class);
-        when(suppressedResearch.refuseFor(projectId, candidateId, research)).thenReturn(true);
+        when(suppressedResearch.refuseFor(projectId, candidateId, CandidateFiling.NEW_PERSON, research))
+                .thenReturn(true);
         CandidateEnrichmentWorker worker = new CandidateEnrichmentWorker(enricher, candidates, suppressedResearch,
                 mock(PersonResearchRefreshService.class));
 
         worker.enrich(new CandidateCapturedEvent(candidateId, projectId,
-                "https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ"));
+                "https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ", CandidateFiling.NEW_PERSON));
 
         verify(candidates, never()).applyResearch(any(), any(), any());
         verify(candidates, never()).adoptPublicProfile(any(), any(), any());

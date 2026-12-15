@@ -1092,3 +1092,7 @@ email is always Uncava's wording); both are dropped in a later release, once no 
 `default_lawful_basis` can go with them. A changed own notice link now writes its own
 `app_lm_workspace_privacy_notice_version` row, named by the day (`2026-12-13`, then `-2`), and so does the next save
 of a link no version names.
+
+V287 adds `filing` to `app_lm_import_enrichment_item`: what the row's filing created (`NEW_PERSON`, `NEW_MAPPING`,
+`HELD_MAPPING`), as the import knew it, so research naming a suppressed profile takes back only that
+(`SuppressedProfileResearch`, #1694). Null for a company row, and for a row queued before V287, which counts as held.

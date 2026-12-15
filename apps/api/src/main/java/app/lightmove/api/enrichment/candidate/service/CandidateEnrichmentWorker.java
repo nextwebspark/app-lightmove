@@ -39,7 +39,7 @@ class CandidateEnrichmentWorker {
         try {
             enricher.fetch(event.linkedinUrl()).ifPresentOrElse(
                     profile -> {
-                        if (suppressedResearch.refuseFor(event.projectId(), event.candidateId(), profile)) {
+                        if (suppressedResearch.refuseFor(event.projectId(), event.candidateId(), event.filing(), profile)) {
                             return;
                         }
                         candidates.applyResearch(event.projectId(), event.candidateId(), profile);

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import app.lightmove.api.core.audit.constant.AuditEventType;
 import app.lightmove.api.core.audit.constant.AuditOutcome;
 import app.lightmove.api.core.audit.constant.AuthEventType;
+import app.lightmove.api.core.audit.constant.CandidateRemovalReason;
 import app.lightmove.api.core.audit.constant.PersonErasureReason;
 import app.lightmove.api.core.audit.constant.PlatformEventType;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
@@ -96,6 +97,10 @@ class AuditLogPhrasingTest {
                 .isEqualTo("Automatically deleted a candidate whose research named someone on the suppression list");
         assertThat(phrase("PERSON_ERASED", Map.of(), null, WorkspaceMode.COMPANY))
                 .isEqualTo("Permanently deleted a candidate");
+        assertThat(phrase("CANDIDATE_REMOVED", Map.of("reason", CandidateRemovalReason.SUPPRESSED_PROFILE.value()),
+                null, WorkspaceMode.COMPANY))
+                .isEqualTo("Automatically took a candidate off a position: research named someone on the suppression list");
+        assertThat(phrase("CANDIDATE_REMOVED", Map.of(), null, WorkspaceMode.COMPANY)).isEqualTo("Candidate removed");
     }
 
     @Test

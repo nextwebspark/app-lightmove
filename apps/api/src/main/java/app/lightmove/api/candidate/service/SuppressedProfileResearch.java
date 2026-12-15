@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.candidate.constant.CandidateFiling;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.EnrichedProfile;
 import app.lightmove.api.candidate.model.Person;
@@ -16,8 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Research naming a profile the suppression list holds, for someone filed under another address of it — a Sales
- * Navigator member id ({@code /in/ACoAA…}) the door's gate could not match. Nothing of the research is kept, and the
- * filing it came for is taken back: the person is erased where this filing founded them, else unmapped from it.
+ * Navigator member id ({@code /in/ACoAA…}) the door's gate could not match. Nothing of the research is kept, and what
+ * the filing created is taken back, as the door reported it: never anything held before.
  */
 @Service
 @RequiredArgsConstructor
@@ -31,42 +32,45 @@ public class SuppressedProfileResearch {
     private final ProjectStreamPublisher stream;
 
     /**
-     * Takes the filing back when its research names a suppressed profile; answers whether it did. Its own transaction,
-     * as {@link CandidateService#applyResearch}: the capture worker can run in the capture's after-commit callback,
-     * where joining the finished transaction writes nothing.
+     * Takes the filing back when its research names a suppressed profile; answers whether the research was refused. Its
+     * own transaction, as {@link CandidateService#applyResearch}: the capture worker can run in the capture's
+     * after-commit callback, where joining the finished transaction writes nothing.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public boolean refuseFor(UUID projectId, UUID candidateId, EnrichedProfile research) {
+    public boolean refuseFor(UUID projectId, UUID candidateId, CandidateFiling filing, EnrichedProfile research) {
         Optional<Candidate> filed = candidates.findByIdAndProjectId(candidateId, projectId);
         if (filed.isEmpty()
                 || !suppression.holdsProfile(filed.get().getPerson().getWorkspaceId(), research.publicProfileUrl())) {
             return false;
         }
-        takeBack(filed.get());
+        takeBack(filed.get(), filing);
         return true;
     }
 
     /** Takes the filing back where the caller already found its research naming a suppressed profile. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void takeBack(UUID projectId, UUID candidateId) {
-        candidates.findByIdAndProjectId(candidateId, projectId).ifPresent(this::takeBack);
+    public void takeBack(UUID projectId, UUID candidateId, CandidateFiling filing) {
+        candidates.findByIdAndProjectId(candidateId, projectId).ifPresent(candidate -> takeBack(candidate, filing));
     }
 
     /**
-     * Never researched and on this position alone is a person the filing founded, erased; anyone the workspace held
-     * before keeps what they had and loses only this mapping.
+     * A person the filing founded is erased, unless someone has since mapped them elsewhere; a mapping it made is
+     * removed; a mapping held before keeps everything and only loses the research. An unknown filing counts as held.
      */
-    private void takeBack(Candidate candidate) {
+    private void takeBack(Candidate candidate, CandidateFiling filing) {
         Person person = candidate.getPerson();
-        boolean foundedByThisFiling = !person.isResearched()
-                && candidates.findPositionsOfPerson(person.getWorkspaceId(), person.getId()).size() == 1;
-        if (foundedByThisFiling) {
+        CandidateFiling undone = filing == CandidateFiling.NEW_PERSON
+                && candidates.existsByPersonIdAndProjectIdNot(person.getId(), candidate.getProjectId())
+                ? CandidateFiling.NEW_MAPPING : filing;
+        if (undone == CandidateFiling.NEW_PERSON) {
             erasure.eraseRefiledSuppressed(person.getWorkspaceId(), person.getId());
-        } else {
-            removal.unmap(candidate, null);
+        } else if (undone == CandidateFiling.NEW_MAPPING) {
+            removal.unmapRefiledSuppressed(candidate);
         }
-        stream.publish(candidate.getProjectId(), ProjectStreamKind.CANDIDATE_EDITED);
-        log.info("Candidate {} was taken back: research named a suppressed profile (person {} {})",
-                candidate.getId(), person.getId(), foundedByThisFiling ? "erased" : "kept");
+        if (undone == CandidateFiling.NEW_PERSON || undone == CandidateFiling.NEW_MAPPING) {
+            stream.publish(candidate.getProjectId(), ProjectStreamKind.CANDIDATE_EDITED);
+        }
+        log.info("Research for candidate {} named a suppressed profile (person {}): filing {} taken back as {}",
+                candidate.getId(), person.getId(), filing, undone);
     }
 }

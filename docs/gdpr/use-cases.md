@@ -43,8 +43,9 @@ A workspace's list of people who must never be added again. Once someone is on i
 - **Find executives**, **People Search** and **Add to position** leave them out and count how many were skipped.
 - Mapping a person the workspace already holds is refused when any of their stored keys is listed.
 - A Sales Navigator address (`/in/ACoAA…`) hides the profile behind it until research names it. When research names a
-  listed profile, the filing is taken back: someone that filing added is deleted, and anyone already on file is only
-  taken off that position. Add executive's lookup refuses them.
+  listed profile, the filing is taken back: someone that filing added is deleted, someone already on file is only
+  taken off the position it put them on, and someone already on that position keeps it. Add executive's lookup refuses
+  them.
 - **Find email** never stores a listed address.
 
 A person is matched by their **LinkedIn profile** or an **email address**, never by name or phone. A name is not

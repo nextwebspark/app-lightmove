@@ -11,7 +11,6 @@ import app.lightmove.api.core.text.service.LinkedInUrls;
 import app.lightmove.api.enrichment.candidate.model.ProfileResearchOutcome;
 import app.lightmove.api.enrichment.candidate.service.ProfileResearch;
 import app.lightmove.api.enrichment.company.service.CompanyResearch;
-import app.lightmove.api.enrichment.importrun.constant.ImportEnrichmentKind;
 import app.lightmove.api.enrichment.importrun.constant.ImportEnrichmentOutcome;
 import app.lightmove.api.enrichment.importrun.model.ClaimedEnrichmentItem;
 import app.lightmove.api.enrichment.importrun.model.ImportEnrichmentTarget;
@@ -64,7 +63,7 @@ class ImportPersonResearch {
         return switch (outcome) {
             case ProfileResearchOutcome.Refused refused -> ImportEnrichmentOutcome.REFUSED;
             case ProfileResearchOutcome.NamesSuppressedProfile suppressed -> {
-                suppressedResearch.takeBack(item.projectId(), item.targetId());
+                suppressedResearch.takeBack(item.projectId(), item.targetId(), item.filing());
                 yield ImportEnrichmentOutcome.REFUSED;
             }
             case ProfileResearchOutcome.Unavailable unavailable -> ImportEnrichmentOutcome.UNAVAILABLE;
@@ -97,8 +96,7 @@ class ImportPersonResearch {
         boolean pageless = company.apolloAccountId() == null
                 && LinkedInUrls.companySlugOrNull(company.companyLinkedinUrl()) == null;
         if (pageless && CompanyResearch.namesTheSameCompany(company.companyName(), research.employerName())) {
-            store.queueOne(item, new ImportEnrichmentTarget(ImportEnrichmentKind.COMPANY, company.id(),
-                    employerSlug), runCeiling);
+            store.queueOne(item, ImportEnrichmentTarget.company(company.id(), employerSlug), runCeiling);
         }
     }
 }

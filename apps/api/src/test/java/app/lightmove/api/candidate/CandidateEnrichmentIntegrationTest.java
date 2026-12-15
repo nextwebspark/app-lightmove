@@ -450,6 +450,47 @@ class CandidateEnrichmentIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("a member-id capture of someone already on file only takes back the new mapping, and says why")
+    void aMemberIdCaptureOfSomeoneHeldKeepsThem() throws Exception {
+        String earlier = mandate("Member Id Held Person Firm");
+        String earlierId = body(mvc.perform(post(candidatesUrl(earlier))
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Sample Person",
+                                 "linkedinUrl":"https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ"}"""))
+                .andExpect(status().isCreated())
+                .andReturn()).get("id").asText();
+        mvc.perform(delete(candidatesUrl(earlier) + "/" + earlierId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/workspace/suppressions")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"linkedinUrl":"https://www.linkedin.com/in/sample-profile"}"""))
+                .andExpect(status().isCreated());
+        String projectId = mandateInSameWorkspace("Chief Operating Officer");
+        enricher.answerWith(RESEARCH.withPublicProfileUrl("https://www.linkedin.com/in/sample-profile/"));
+
+        // On no position and never researched: a guess at "founded by this capture" would have erased them.
+        String candidateId = capture(projectId, "Sample Person", "ACoAAB1234567890abcdefGHIJ");
+
+        assertThat(db.queryForObject("select count(*) from app_lm_project_candidate where id = ?::uuid",
+                Integer.class, candidateId)).isZero();
+        assertThat(db.queryForList("""
+                select p.full_name from app_lm_person p
+                where p.workspace_id = (select workspace_id from app_lm_project where id = ?::uuid)""",
+                String.class, projectId)).containsExactly("Sample Person");
+        assertThat(db.queryForList("""
+                select a.event_type || ':' || coalesce(a.metadata->>'reason', '') from app_lm_audit_event a
+                join app_lm_project p on p.workspace_id = a.workspace_id
+                where p.id = ?::uuid and a.event_type in ('CANDIDATE_REMOVED', 'PERSON_ERASED')
+                  and a.actor_user_id is null""", String.class, projectId))
+                .containsExactly("CANDIDATE_REMOVED:suppressed-profile");
+    }
+
+    @Test
     @DisplayName("a member-id capture keeps its address when the vanity profile is already somebody else's")
     void aMemberIdCaptureLeavesAHeldVanityAlone() throws Exception {
         String projectId = mandate("Member Id Held Firm");

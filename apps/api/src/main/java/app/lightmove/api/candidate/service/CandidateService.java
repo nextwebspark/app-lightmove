@@ -2,6 +2,7 @@ package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.AiEnrichTrigger;
 import app.lightmove.api.candidate.constant.AiRunScope;
+import app.lightmove.api.candidate.constant.CandidateFiling;
 import app.lightmove.api.candidate.constant.CandidateSource;
 import app.lightmove.api.candidate.constant.ContactChannel;
 import app.lightmove.api.candidate.constant.ContactSource;
@@ -26,10 +27,10 @@ import app.lightmove.api.candidate.model.CandidateAiEnrichRequested;
 import app.lightmove.api.candidate.model.CandidateAttribution;
 import app.lightmove.api.candidate.model.CandidateCapturedEvent;
 import app.lightmove.api.candidate.model.CandidateContact;
-import app.lightmove.api.candidate.model.CandidateEmail;
 import app.lightmove.api.candidate.model.CandidateContactState;
 import app.lightmove.api.candidate.model.CandidateDetails;
 import app.lightmove.api.candidate.model.CandidateDossier;
+import app.lightmove.api.candidate.model.CandidateEmail;
 import app.lightmove.api.candidate.model.CandidateProfile;
 import app.lightmove.api.candidate.model.CandidateSearchMatches;
 import app.lightmove.api.candidate.model.CandidateStatusDefinition;
@@ -39,6 +40,7 @@ import app.lightmove.api.candidate.model.ExitReason;
 import app.lightmove.api.candidate.model.ResearchedCandidate;
 import app.lightmove.api.candidate.model.ResearchedEmployer;
 import app.lightmove.api.candidate.model.ResearchedFiling;
+import app.lightmove.api.candidate.model.FiledCandidate;
 import app.lightmove.api.candidate.model.FoundEmails;
 import app.lightmove.api.candidate.model.FoundPhones;
 import app.lightmove.api.candidate.model.InferredBackground;
@@ -415,6 +417,13 @@ public class CandidateService {
     @Transactional
     public CandidateResponse add(UUID userId, UUID workspaceId, UUID projectId,
                                  SaveCandidateRequest request, HttpServletRequest httpRequest) {
+        return addFiled(userId, workspaceId, projectId, request, httpRequest).candidate();
+    }
+
+    /** {@link #add}, saying whether the person was founded or already held. */
+    @Transactional
+    public FiledCandidate addFiled(UUID userId, UUID workspaceId, UUID projectId,
+                                   SaveCandidateRequest request, HttpServletRequest httpRequest) {
         projects.requireInWorkspace(projectId, workspaceId);
         CandidateSource source = requests.resolveSource(request.source());
         UUID triageCompanyId = requests.companyOf(projectId, request, null);
@@ -446,6 +455,7 @@ public class CandidateService {
         Filed filed = file(userId, workspaceId, projectId, triageCompanyId, source, status, reason,
                 request.exitNote(), details, known);
         Candidate candidate = filed.candidate();
+        CandidateFiling filing = filed.personWasKnown() ? CandidateFiling.NEW_MAPPING : CandidateFiling.NEW_PERSON;
         candidate.describeCustomFields(customColumns.applyTo(projectId, CustomColumnTarget.CANDIDATE,
                 candidate.getCustomFields(), request.customFields()));
 
@@ -458,14 +468,15 @@ public class CandidateService {
                         userId, AiEnrichTrigger.CAPTURE));
             } else {
                 events.publishEvent(new CandidateCapturedEvent(candidate.getId(), projectId,
-                        details.linkedinUrl()));
+                        details.linkedinUrl(), filing));
             }
         }
         if (research.isPresent()) {
             lookedUp.fileOnto(userId, workspaceId, projectId, candidate, research.get(), details.linkedinUrl());
         } else if (lookedUpProfile && !candidate.getPerson().isResearched()) {
             // Held no longer (past its window, or looked up on another instance): researched behind the save instead.
-            events.publishEvent(new CandidateCapturedEvent(candidate.getId(), projectId, details.linkedinUrl()));
+            events.publishEvent(new CandidateCapturedEvent(candidate.getId(), projectId, details.linkedinUrl(),
+                    filing));
         }
         if (researchedEmployer.isPresent()) {
             stream.publish(projectId, ProjectStreamKind.COMPANY_CAPTURED);
@@ -480,7 +491,7 @@ public class CandidateService {
             added.detail("exitReasonId", reason.getId().toString());
         }
         added.record();
-        return responses.toDto(candidate);
+        return new FiledCandidate(responses.toDto(candidate), filing);
     }
 
     /**

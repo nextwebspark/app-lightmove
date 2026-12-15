@@ -39,10 +39,12 @@ is listed:
 - an edit is refused only if it adds a suppressed key, so a person's own keys never block their edits;
 - Find executives, People Search and Add to position leave the person out and count them as `suppressed`;
 - research naming a listed profile behind a member-id address (`/in/ACoAA…`, which no door's gate can match) takes the
-  filing back (`SuppressedProfileResearch`, from the capture worker and an import's enrichment): a person that filing
-  founded (never researched, on that position alone) is erased with reason `suppressed-profile`, no actor and their own
-  keys suppressed; anyone else is only unmapped. The Add form's lookup answers `PERSON_SUPPRESSED` and keeps none of
-  the research;
+  filing back (`SuppressedProfileResearch`, from the capture worker and an import's enrichment). What it takes back is
+  what the door reported filing (`CandidateFiling`, on `CandidateCapturedEvent` and V287's import item column), never a
+  guess: a person the filing founded is erased with reason `suppressed-profile`, no actor and their own keys suppressed
+  (only unmapped if someone has since put them on another position); a known person it newly mapped is unmapped,
+  audited `CANDIDATE_REMOVED` with that reason; a mapping held before keeps everything. The Add form's lookup answers
+  `PERSON_SUPPRESSED` and keeps none of the research;
 - Find email stores no listed address, unless the person already holds it.
 
 An `objected` entry, an admin's (`SuppressionAdd`) or the restriction dialog's, also stops contact with everyone on
