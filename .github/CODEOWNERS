@@ -1,0 +1,4 @@
+# These paths reach the production deploy path, its credentials or the schema.
+/.github/ @nextwebspark
+/ops/ @nextwebspark
+/apps/api/src/main/resources/db/migration/ @nextwebspark
