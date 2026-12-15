@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.service;
 
 import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.NOT_CHECKED;
 import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.OFF_LIMITS;
