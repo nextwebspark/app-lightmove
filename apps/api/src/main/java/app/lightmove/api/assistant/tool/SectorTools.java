@@ -1,6 +1,7 @@
 package app.lightmove.api.assistant.tool;
 
 import app.lightmove.api.strategy.service.IndustryAdjacency;
+import app.lightmove.api.universe.constant.UniverseToolDescriptions;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.model.ToolContext;
@@ -15,12 +16,7 @@ public class SectorTools {
 
     private final IndustryAdjacency adjacency;
 
-    @Tool(description = """
-            List the industries whose executives transfer well into the given industry, from the \
-            firm's own adjacency list. Call it whenever the consultant is looking at one sector, and \
-            offer the adjacent industries that suit this role as the next place to look. Only an \
-            industry listed here may be offered as adjacent. An empty list means the industry is not \
-            spelled as the universe spells it — check with describeMarket.""")
+    @Tool(description = UniverseToolDescriptions.ADJACENT_INDUSTRIES)
     public AdjacentIndustries adjacentIndustries(
             @ToolParam(description = "Industry, spelled as describeMarket reports it") String industry,
             ToolContext toolContext) {

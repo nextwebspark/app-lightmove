@@ -2,6 +2,7 @@ package app.lightmove.api.assistant.tool;
 
 import app.lightmove.api.strategy.service.IndustryAdjacency;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.constant.UniverseToolDescriptions;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -21,20 +22,7 @@ public class CompanySearchTools {
     private final IndustryAdjacency adjacency;
     private final TriageCompanyReadService triaged;
 
-    @Tool(description = """
-            Search the company universe and return the largest matching companies, biggest first. \
-            Every argument is optional and an omitted one places no constraint, so give only what \
-            the question asks for. Several countries or several industries may be given in one \
-            search — a company matches any of them — so ask once for "retail and hospitality in the \
-            UAE and Saudi Arabia" rather than once per pair. Common spellings of a country or an \
-            industry are understood ("UAE", "KSA", "Retail"); any the universe does not know come \
-            back as unrecognisedSpellings — check those with describeMarket. The answer says how \
-            many companies matched in \
-            total and how many are shown — when those differ you are seeing the largest, not all of \
-            them, so narrow the search rather than reporting the list as the whole market. Each \
-            company comes with an Apollo account id, which is what identifies it everywhere else, \
-            and a mandateStage when this mandate has already filed it (inUniverse, shortlisted or \
-            declined). When an industry is given, the answer also lists the industries adjacent to it.""")
+    @Tool(description = UniverseToolDescriptions.SEARCH_COMPANY_UNIVERSE)
     public CompanyMatches searchCompanyUniverse(
             @ToolParam(required = false, description = "Countries; at most five")
             List<String> countries,
@@ -65,12 +53,7 @@ public class CompanySearchTools {
         return matches;
     }
 
-    @Tool(description = """
-            Report what the company universe holds: its industries grouped into sectors, the \
-            countries it covers, the market segments, and the headcount and revenue bands — each \
-            with how many companies it contains. Call this before searching when you are unsure how \
-            an industry or a country is spelled, because a search only matches the exact spelling. \
-            The counts are of the whole universe and are narrowed by nothing.""")
+    @Tool(description = UniverseToolDescriptions.DESCRIBE_MARKET)
     public MarketShape describeMarket(ToolContext toolContext) {
         TurnRecorder recorder = AssistantToolContext.from(toolContext).recorder();
         int step = recorder.startStep("Checking how countries and industries are spelled");

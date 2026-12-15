@@ -12,6 +12,7 @@ import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.model.TriageCompanyFilters;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.constant.UniverseToolDescriptions;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -47,12 +48,7 @@ public class CompanyDetailTools {
     private final CompanyResearch research;
     private final TriageCompanyReadService triaged;
 
-    @Tool(description = """
-            Read what companies do — industry, sector, country, city, headcount, founding year, a short \
-            about and their niche keywords — to rank, tier or compare them. Pass the keys of an earlier \
-            answer's <suggested_companies> rows (the apolloAccountId or linkedinSlug after the bracket), \
-            up to 50, in any order; they come back in the order given. notFound lists keys nothing is \
-            known about.""")
+    @Tool(description = UniverseToolDescriptions.READ_COMPANY_DETAILS)
     public CompanyDetails readCompanyDetails(
             @ToolParam(description = "The companies' keys, as the earlier rows give them") List<String> keys,
             ToolContext toolContext) {
@@ -93,10 +89,7 @@ public class CompanyDetailTools {
         return new CompanyDetails(staged, List.copyOf(notFound));
     }
 
-    @Tool(description = """
-            Read the companies this mandate has already filed at one stage — "my shortlist", "the \
-            universe", "the declined ones" — with what each does, to rank, tier or compare them. Answers \
-            the stage it read, the first 100 in name order, and total, how many the stage holds.""")
+    @Tool(description = UniverseToolDescriptions.LIST_MANDATE_COMPANIES)
     public MandateCompanies listMandateCompanies(
             @ToolParam(required = false, description = "inUniverse, shortlisted or declined; inUniverse when omitted")
             String stage,

@@ -12,6 +12,7 @@ import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.dto.TriageCompanyResponse;
 import app.lightmove.api.triagecompany.model.TriageCompanyMatches;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.constant.UniverseToolDescriptions;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -47,13 +48,7 @@ public class CandidateTools {
         this.maxRows = properties.assistant().toolRowLimit();
     }
 
-    @Tool(description = """
-            List the executives this mandate has mapped, first mapped first, with their title, \
-            company, seniority, status and location. Every argument is optional. The answer says \
-            how many matched in total and how many are shown — when those differ, ask for the next \
-            page or narrow the question rather than reporting the list as everyone. When \
-            companyNameTooBroad is true the name matched more companies than one read takes: say so \
-            and ask for a fuller name rather than reporting the count as complete.""")
+    @Tool(description = UniverseToolDescriptions.LIST_MAPPED_EXECUTIVES)
     public MappedExecutives listMappedExecutives(
             @ToolParam(required = false, description = "All or part of the company name they are mapped at")
             String companyName,
@@ -88,10 +83,7 @@ public class CandidateTools {
                 named != null && named.truncated(), executives);
     }
 
-    @Tool(description = """
-            Read one mapped executive's profile: their current role, summary, career, education, \
-            skills and languages. Takes the candidateId listMappedExecutives returned. Answers null \
-            when this mandate has no such executive, or processing of them is restricted.""")
+    @Tool(description = UniverseToolDescriptions.READ_EXECUTIVE_PROFILE)
     public CandidateDossier readExecutiveProfile(
             @ToolParam(description = "The candidateId from listMappedExecutives") String candidateId,
             ToolContext toolContext) {
@@ -113,9 +105,7 @@ public class CandidateTools {
         }
     }
 
-    @Tool(description = """
-            List the companies in this mandate's universe with no executive mapped at them yet — \
-            where mapping still has to be done. The answer gives the count and up to a page of names.""")
+    @Tool(description = UniverseToolDescriptions.COMPANIES_WITHOUT_EXECUTIVES)
     public UnmappedCompanies companiesWithoutExecutives(ToolContext toolContext) {
         AssistantToolContext context = AssistantToolContext.from(toolContext);
         TurnRecorder recorder = context.recorder();

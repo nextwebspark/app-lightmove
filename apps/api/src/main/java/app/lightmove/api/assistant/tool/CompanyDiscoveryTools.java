@@ -7,6 +7,7 @@ import app.lightmove.api.strategy.service.StrategyService;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.constant.UniverseToolDescriptions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -39,13 +40,7 @@ public class CompanyDiscoveryTools {
         this.settings = properties.assistant();
     }
 
-    @Tool(description = """
-            Find which company a name means, before looking for companies like it. Answers every company \
-            the name could be — in the company database first, on LinkedIn when the database has none — \
-            each with what it does (about, niche keywords), its industry, city and headcount. matches is \
-            ONE, SEVERAL (namesakes or sister companies — the consultant must choose) or NONE. Pass the \
-            chosen one's apolloAccountId, or its linkedinSlug where it has no account id, to \
-            findSimilarCompanies.""")
+    @Tool(description = UniverseToolDescriptions.IDENTIFY_COMPANY)
     public CompanyCandidates identifyCompany(
             @ToolParam(description = "The company's name as the consultant wrote it") String name,
             @ToolParam(required = false, description = "The country it is in, when the consultant said or the brief does")
@@ -71,14 +66,7 @@ public class CompanyDiscoveryTools {
         return candidates;
     }
 
-    @Tool(description = """
-            Find companies like one company — its competitors and peers: the same niche first (the rare \
-            keywords they share), then the same sector, then a similar headcount. When too few match, the \
-            headcount and then the sector are loosened, one at a time, and loosened lists each criterion \
-            given up; the country never is. The company database is searched first and LinkedIn only for \
-            what it lacks. Each company comes with an apolloAccountId or a linkedinSlug for \
-            proposeCompanies, the niche keywords it shares, and a mandateStage when this mandate already \
-            filed it. shortOf is how many fewer than asked could be found in those countries.""")
+    @Tool(description = UniverseToolDescriptions.FIND_SIMILAR_COMPANIES)
     public SimilarCompanies findSimilarCompanies(
             @ToolParam(description = "The apolloAccountId, or else the linkedinSlug, identifyCompany returned")
             String companyId,
@@ -111,14 +99,7 @@ public class CompanyDiscoveryTools {
                 shortOf, null);
     }
 
-    @Tool(description = """
-            Find companies by what they do when nobody has named one — "watch distributors", "luxury \
-            boutiques", "cold-chain logistics". Pass one to four single words for the activity or the \
-            product ("watch", "distributor"), not the country, the industry or the size, which have \
-            their own arguments — and the country always, the brief's when the question gives none. The company database is searched by the keywords companies describe themselves \
-            with, and LinkedIn for what it lacks. Each company comes with an apolloAccountId or a \
-            linkedinSlug for proposeCompanies, the keywords that matched, and a mandateStage when this \
-            mandate already filed it.""")
+    @Tool(description = UniverseToolDescriptions.SEARCH_COMPANIES_BY_ACTIVITY)
     public CompaniesByActivity searchCompaniesByActivity(
             @ToolParam(description = "One to four single words for what the companies do") List<String> words,
             @ToolParam(required = false, description = "Countries; at most five") List<String> countries,

@@ -11,6 +11,7 @@ import app.lightmove.api.strategy.service.StrategyService;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.constant.UniverseToolDescriptions;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -46,19 +47,7 @@ public class NamedCompanyTools {
         this.maxNames = properties.assistant().maxNamesPerLookup();
     }
 
-    @Tool(description = """
-            Check companies you know of by name, when the question asks for the leading or best \
-            companies in a sector and country. Pass up to ten real, currently operating companies you \
-            are confident of, by their common name — local ones and the global companies operating in \
-            that country. For a global brand run there by a local franchise partner or distributor, \
-            give the partner as localOperator (Carrefour in the UAE: Majid Al Futtaim). Each comes back \
-            as UNIVERSE (in the company universe, with an Apollo account id), RESEARCHED (found on \
-            LinkedIn, with a LinkedIn slug and its real headcount), OFF_LIMITS (ruled out by the \
-            client), UNVERIFIED (could not be confirmed anywhere) or NOT_CHECKED. global marks a \
-            company found as its own headquarters abroad; operates names the brand a company runs \
-            locally; mandateStage is set when this mandate has already filed the company \
-            (inUniverse, shortlisted or declined). State figures only as returned here. Call it once \
-            per answer.""")
+    @Tool(description = UniverseToolDescriptions.LOOK_UP_COMPANIES_BY_NAME)
     public NamedCompanies lookUpCompaniesByName(
             @ToolParam(description = "Companies, at most ten") List<NamedCompanyRequest> companies,
             @ToolParam(description = "Country the companies operate in") String country,
