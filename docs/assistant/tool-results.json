@@ -1,0 +1,234 @@
+{
+  "adjacentIndustries" : {
+    "industry" : "text",
+    "adjacent" : [ "text" ]
+  },
+  "companiesWithoutExecutives" : {
+    "unmapped" : 4,
+    "inUniverse" : 4,
+    "companyNames" : [ "text" ]
+  },
+  "describeMarket" : {
+    "sectors" : [ {
+      "name" : "text",
+      "industries" : [ {
+        "value" : "text",
+        "label" : "text",
+        "count" : 4
+      } ]
+    } ],
+    "countries" : [ {
+      "label" : "text",
+      "count" : 4
+    } ],
+    "marketSegments" : [ {
+      "value" : "text",
+      "label" : "text",
+      "count" : 4
+    } ],
+    "employeeBands" : [ {
+      "value" : "text",
+      "label" : "text",
+      "count" : 4
+    } ],
+    "revenueBands" : [ {
+      "value" : "text",
+      "label" : "text",
+      "count" : 4
+    } ]
+  },
+  "findSimilarCompanies" : {
+    "anchor" : {
+      "apolloAccountId" : "text",
+      "linkedinSlug" : "text",
+      "companyName" : "text",
+      "industry" : "text",
+      "country" : "text",
+      "city" : "text",
+      "employees" : 3,
+      "about" : "text",
+      "niche" : [ "text" ],
+      "mandateStage" : "text"
+    },
+    "companies" : [ {
+      "apolloAccountId" : "text",
+      "linkedinSlug" : "text",
+      "companyName" : "text",
+      "industry" : "text",
+      "country" : "text",
+      "city" : "text",
+      "employees" : 3,
+      "sharedNiche" : [ "text" ],
+      "mandateStage" : "text"
+    } ],
+    "loosened" : [ "text" ],
+    "searchedLinkedIn" : true,
+    "shortOf" : 3,
+    "note" : "text"
+  },
+  "identifyCompany" : {
+    "matches" : "ONE",
+    "candidates" : [ {
+      "apolloAccountId" : "text",
+      "linkedinSlug" : "text",
+      "companyName" : "text",
+      "industry" : "text",
+      "country" : "text",
+      "city" : "text",
+      "employees" : 3,
+      "about" : "text",
+      "niche" : [ "text" ],
+      "mandateStage" : "text"
+    } ]
+  },
+  "linkToScreen" : "text",
+  "listMandateCompanies" : {
+    "stage" : "text",
+    "total" : 4,
+    "companies" : [ {
+      "apolloAccountId" : "text",
+      "linkedinSlug" : "text",
+      "companyName" : "text",
+      "industry" : "text",
+      "sectorGroup" : "text",
+      "country" : "text",
+      "city" : "text",
+      "employees" : 3,
+      "foundedYear" : 3,
+      "about" : "text",
+      "niche" : [ "text" ],
+      "mandateStage" : "text"
+    } ]
+  },
+  "listMappedExecutives" : {
+    "matched" : 4,
+    "page" : 3,
+    "showing" : 3,
+    "companyNameTooBroad" : true,
+    "executives" : [ {
+      "candidateId" : "00000000-0000-0000-0000-000000000001",
+      "fullName" : "text",
+      "title" : "text",
+      "companyName" : "text",
+      "seniority" : "text",
+      "status" : "text",
+      "locationCity" : "text",
+      "locationCountry" : "text",
+      "yearsExperience" : 3
+    } ]
+  },
+  "lookUpCompaniesByName" : {
+    "companies" : [ {
+      "askedName" : "text",
+      "status" : "UNIVERSE",
+      "apolloAccountId" : "text",
+      "linkedinSlug" : "text",
+      "companyName" : "text",
+      "country" : "text",
+      "industry" : "text",
+      "city" : "text",
+      "employees" : 3,
+      "foundedYear" : 3,
+      "about" : "text",
+      "operates" : "text",
+      "global" : true,
+      "mandateStage" : "text"
+    } ],
+    "note" : "text"
+  },
+  "proposeCompanies" : {
+    "suggested" : 3,
+    "alreadyInMandate" : 3,
+    "leftOut" : 3
+  },
+  "proposeCompanyStage" : "text",
+  "proposeExecutiveStage" : "text",
+  "proposeExecutiveStatus" : "text",
+  "readCompanyDetails" : {
+    "companies" : [ {
+      "apolloAccountId" : "text",
+      "linkedinSlug" : "text",
+      "companyName" : "text",
+      "industry" : "text",
+      "sectorGroup" : "text",
+      "country" : "text",
+      "city" : "text",
+      "employees" : 3,
+      "foundedYear" : 3,
+      "about" : "text",
+      "niche" : [ "text" ],
+      "mandateStage" : "text"
+    } ],
+    "notFound" : [ "text" ]
+  },
+  "readExecutiveProfile" : {
+    "fullName" : "text",
+    "title" : "text",
+    "companyName" : "text",
+    "locationCity" : "text",
+    "locationCountry" : "text",
+    "linkedinUrl" : "text",
+    "summary" : "text",
+    "career" : [ {
+      "company" : "text",
+      "title" : "text",
+      "period" : "text",
+      "location" : "text",
+      "empty" : false
+    } ],
+    "education" : [ {
+      "school" : "text",
+      "degree" : "text",
+      "period" : "text",
+      "empty" : false
+    } ],
+    "skills" : [ "text" ],
+    "languages" : [ "text" ],
+    "missingBackground" : [ "YEARS_EXPERIENCE" ]
+  },
+  "readMandateBrief" : {
+    "roleTitle" : "text",
+    "seniority" : "text",
+    "department" : "text",
+    "locationCity" : "text",
+    "locationCountry" : "text",
+    "responsibilities" : [ "text" ],
+    "narrative" : "text",
+    "mandateReason" : "text",
+    "businessDriver" : "text",
+    "strategicPriorities" : [ "text" ]
+  },
+  "searchCompaniesByActivity" : {
+    "searchedFor" : [ "text" ],
+    "companies" : [ {
+      "apolloAccountId" : "text",
+      "linkedinSlug" : "text",
+      "companyName" : "text",
+      "industry" : "text",
+      "country" : "text",
+      "city" : "text",
+      "employees" : 3,
+      "sharedNiche" : [ "text" ],
+      "mandateStage" : "text"
+    } ],
+    "searchedLinkedIn" : true,
+    "shortOf" : 3
+  },
+  "searchCompanyUniverse" : {
+    "matched" : 4,
+    "showing" : 3,
+    "companies" : [ {
+      "apolloAccountId" : "text",
+      "companyName" : "text",
+      "industry" : "text",
+      "country" : "text",
+      "city" : "text",
+      "employees" : 3,
+      "foundedYear" : 3,
+      "website" : "text",
+      "mandateStage" : "text"
+    } ],
+    "adjacentIndustries" : [ "text" ],
+    "unrecognisedSpellings" : [ "text" ]
+  }
+}
