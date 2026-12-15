@@ -25,6 +25,7 @@ import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
 import app.lightmove.api.universe.model.MappedExecutiveSummary;
 import app.lightmove.api.universe.model.MappedExecutives;
 import app.lightmove.api.universe.model.UnmappedCompanies;
+import app.lightmove.api.universe.service.MappedExecutiveToolkit;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
@@ -127,7 +128,7 @@ class CandidateToolsTest {
         LightMoveProperties properties = mock(LightMoveProperties.class);
         when(properties.assistant()).thenReturn(new AssistantSettings("gemini-2.5-flash", 0.2, 512, 12, 25, 250,
                 4, 10, 5, Duration.ofSeconds(25), 15, Duration.ofSeconds(150), 4, Duration.ofSeconds(12), false, true));
-        return new CandidateTools(candidates, pipeline, triaged, properties);
+        return new CandidateTools(new MappedExecutiveToolkit(candidates, pipeline, triaged, properties));
     }
 
     private ToolContext toolContext() {
