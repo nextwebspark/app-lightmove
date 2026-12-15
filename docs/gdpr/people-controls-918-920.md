@@ -74,8 +74,10 @@ person permanently…**, with the person's name typed back.
   "requestReference": "DSR-14", "requestReceivedOn": "2026-12-01"}`. `suppress` is on unless sent `false`; the request
   fields are optional, checked by `PersonDataRequests` (trimmed, a code's characters, never any part of their name;
   received no later than the admin's today) before anything goes. It answers the confirmation letter,
-  `{fileName, html, text}` (`PersonErasureLetters` gathers the firm, contact and admin, `PersonErasureLetter` writes
-  it), dated in the admin's own zone, built from what the erasure read before deleting and never stored: the dialog
+  `{fileName, html, text}` (`PersonErasureLetters` gathers the firm, contact and admin inside the transaction and draws
+  the letter after it commits, `PersonErasureLetter` writes it), dated in the admin's own zone, the page headed by the
+  firm's logo (the copy email signatures keep, embedded as a `data:` URI so the file opens offline; never Uncava's, and
+  none where the logo cannot be read), built from what the erasure read before deleting and never stored: the dialog
   offers it to download or copy until Done, and Escape cannot close it or the drawer beneath.
 - **One transaction** locks the person row and runs each `PersonErasureContributor`. The interface is declared in
   `candidate` and implemented where the rows live:

@@ -3,6 +3,7 @@ package app.lightmove.api.candidate.controller;
 import app.lightmove.api.candidate.dto.ErasePersonRequest;
 import app.lightmove.api.candidate.dto.PersonErasureConfirmationResponse;
 import app.lightmove.api.candidate.dto.PersonErasurePreviewResponse;
+import app.lightmove.api.candidate.service.PersonErasureLetters;
 import app.lightmove.api.candidate.service.PersonErasureService;
 import app.lightmove.api.core.config.DataProtectionSettings;
 import app.lightmove.api.core.security.model.AuthPrincipal;
@@ -32,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PersonErasureController {
 
     private final PersonErasureService erasure;
+    private final PersonErasureLetters letters;
 
     @GetMapping("/erase-preview")
     @RequireWorkspacePermission(WorkspaceAction.PERSON_ERASE)
@@ -46,6 +48,8 @@ public class PersonErasureController {
                                                    @PathVariable UUID personId,
                                                    @Valid @RequestBody ErasePersonRequest request,
                                                    HttpServletRequest httpRequest) {
-        return erasure.erase(principal.userId(), principal.requireWorkspaceId(), personId, request, httpRequest);
+        UUID workspaceId = principal.requireWorkspaceId();
+        return letters.letterFor(workspaceId,
+                erasure.erase(principal.userId(), workspaceId, personId, request, httpRequest));
     }
 }
