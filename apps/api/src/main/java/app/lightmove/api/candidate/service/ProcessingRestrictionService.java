@@ -1,7 +1,6 @@
 package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.PersonActivityKind;
-import app.lightmove.api.candidate.constant.SuppressionReason;
 import app.lightmove.api.candidate.dto.PersonRecordResponse;
 import app.lightmove.api.candidate.dto.ProcessingRestrictionRequest;
 import app.lightmove.api.candidate.model.Person;
@@ -33,7 +32,6 @@ public class ProcessingRestrictionService {
     private final PersonRepository people;
     private final PersonRecordService records;
     private final PersonActivityRecorder activity;
-    private final SuppressionListService suppression;
     private final WorkspaceAccess workspaceAccess;
     private final AuditService audit;
     private final ApplicationEventPublisher events;
@@ -60,28 +58,19 @@ public class ProcessingRestrictionService {
         }
         boolean changed = restricting ? person.restrictProcessing(reason, userId)
                 : person.liftProcessingRestriction();
-        boolean suppressing = restricting && Boolean.TRUE.equals(request.suppress());
-        int suppressed = suppressing ? suppression.suppressPerson(person, userId, SuppressionReason.OBJECTED) : 0;
         if (changed) {
             activity.record(person, null, userId, restricting ? PersonActivityKind.PROCESSING_RESTRICTED
                     : PersonActivityKind.PROCESSING_RESTRICTION_LIFTED, PersonActivityDetails.none());
             audit.event(restricting ? ProjectEventType.PERSON_PROCESSING_RESTRICTED
                             : ProjectEventType.PERSON_PROCESSING_RESTRICTION_LIFTED)
                     .actor(userId).workspace(workspaceId).target(PERSON_TARGET, personId).from(httpRequest)
-                    .detailIfPresent("suppressionEntries", restricting ? suppressed : null)
                     .record();
             if (restricting) {
                 events.publishEvent(new PersonProcessingRestricted(workspaceId, personId, userId));
             }
             clientView.refreshPositionsOf(personId);
-        } else if (suppressing) {
-            audit.event(ProjectEventType.PERSON_SUPPRESSION_ADDED)
-                    .actor(userId).workspace(workspaceId).target(PERSON_TARGET, personId).from(httpRequest)
-                    .detail("reason", SuppressionReason.OBJECTED.value())
-                    .detail("added", suppressed)
-                    .record();
         }
-        if (suppressing) {
+        if (restricting && Boolean.TRUE.equals(request.suppress())) {
             contactStop.recordedByTeam(person, userId, httpRequest);
         }
         return records.toRecord(userId, person);

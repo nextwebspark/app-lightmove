@@ -199,7 +199,7 @@ public class CandidatePoolService {
             }
             // The list matches a person by the keys they hold now: once an address or profile changed, the entry no
             // longer finds them, yet the objection stays theirs, and only whoever answers for the list may lift it.
-            if (person.getDoNotContactSource() != null
+            if (person.hasRecordedObjection()
                     && !workspaceAccess.holdsAction(userId, workspaceId, WorkspaceAction.WORKSPACE_MANAGE)) {
                 throw ApiException.of(ErrorCode.PERSON_OBJECTION_HELD);
             }
@@ -336,7 +336,7 @@ public class CandidatePoolService {
                     holds(person, ContactChannel.EMAIL), holds(person, ContactChannel.PHONE),
                     chipsOf(rows, mandates, named), List.copyOf(person.getTagIds()), person.getOwnerUserId(),
                     latest.get(person.getId()), !drawsTone ? null
-                            : ConsentStanding.toneOf(person.getDoNotContactSource() != null,
+                            : ConsentStanding.toneOf(person.hasRecordedObjection(),
                                     consents.getOrDefault(person.getId(), List.of()), now).value());
         }).toList();
     }

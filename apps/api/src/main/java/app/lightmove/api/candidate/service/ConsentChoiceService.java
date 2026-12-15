@@ -75,7 +75,7 @@ public class ConsentChoiceService {
         }
         ConsentChoice choice = ApiValueEnum.require(ConsentChoice.class, request.choice(), "choice");
         Person person = people.requireInWorkspace(personId, workspaceId);
-        if (choice != ConsentChoice.DECLINED && person.getDoNotContactSource() != null) {
+        if (choice != ConsentChoice.DECLINED && person.hasRecordedObjection()) {
             throw ApiException.of(ErrorCode.PERSON_OBJECTION_HELD);
         }
         Map<UUID, ShareTarget> positions = positionsOf(userId, workspaceId, choice, request.projectIds(), person);

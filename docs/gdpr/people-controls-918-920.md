@@ -142,7 +142,8 @@ readable and editable, and nothing uses it until someone lifts the restriction.
   `403 PERSON_PROCESSING_RESTRICTION_NOT_YOURS`. The record's `processingRestriction.mayLift` tells the drawer whether
   to offer Lift.
 - **Records:** each change is a timeline line and an audit event (`PERSON_PROCESSING_RESTRICTED` / `_LIFTED`). An
-  objection added to someone already restricted is audited on its own as `PERSON_SUPPRESSION_ADDED`.
+  objection added with the restriction is the objection's own record (`PersonContactStop.recordedByTeam`):
+  `PERSON_OBJECTION_RECORDED` with its `suppressionEntries`.
 - **Notetaker:** `PersonProcessingRestricted` is heard inside the restricting transaction
   (`ProcessingRestrictionNotetaker`). The bots are locked, called off, audited (`NOTETAKER_CANCELLED`) and queued
   before the commit, so a crash afterwards can't leave a bot scheduled at Recall.
@@ -267,7 +268,7 @@ Run the database checks with `npm run dev:db:psql`. It connects as `postgres`, s
    where target_id = '<person id>' order by id;
    ```
    **Expect:** `PERSON_PROCESSING_RESTRICTED` / `_LIFTED`, each with no reason text. An objection added while already
-   restricted shows as its own `PERSON_SUPPRESSION_ADDED`.
+   restricted shows as its own `PERSON_OBJECTION_RECORDED`.
 8. Notetaker and live runs need Recall and a mailbox, which `npm run dev` doesn't have. They're covered by the
    integration tests in step 4.
 

@@ -8,7 +8,6 @@ import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.SuppressionAddition;
 import app.lightmove.api.candidate.model.SuppressionKey;
 import app.lightmove.api.candidate.model.WorkspaceSuppression;
-import app.lightmove.api.candidate.repository.PersonRepository;
 import app.lightmove.api.candidate.repository.WorkspaceSuppressionRepository;
 import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
@@ -21,7 +20,6 @@ import app.lightmove.api.core.security.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,7 +44,6 @@ public class SuppressionListService {
     private final SuppressionEntries entries;
     private final UserRepository users;
     private final AuditService audit;
-    private final PersonRepository people;
 
     /** Puts keys on the list; one already there, under any key of the keyset, keeps its first reason. */
     @Transactional
@@ -106,27 +103,8 @@ public class SuppressionListService {
                 .detail("reason", reason.value())
                 .detail("added", added)
                 .record();
-        Map<SuppressionKey, WorkspaceSuppression> held = entries.entriesFor(workspaceId, keys);
-        List<SuppressionKey> objectionKeys = held.entrySet().stream()
-                .filter(entry -> entry.getValue().getReason() == SuppressionReason.OBJECTED)
-                .map(Map.Entry::getKey)
-                .toList();
-        return new SuppressionAddition(toResponses(List.copyOf(held.values())), added,
-                holdersOf(workspaceId, objectionKeys));
-    }
-
-    /** Who the workspace already holds under these keys: a profile's holder by its slug, an address's by its key. */
-    private List<Person> holdersOf(UUID workspaceId, Collection<SuppressionKey> keys) {
-        Map<UUID, Person> holders = new LinkedHashMap<>();
-        for (SuppressionKey key : keys) {
-            List<Person> found = switch (key.kind()) {
-                case PROFILE_SLUG -> people.findByWorkspaceIdAndProfileSlug(workspaceId, key.normalised()).stream()
-                        .toList();
-                case EMAIL -> people.findByWorkspaceIdAndEmailKey(workspaceId, key.normalised());
-            };
-            found.forEach(person -> holders.putIfAbsent(person.getId(), person));
-        }
-        return List.copyOf(holders.values());
+        List<WorkspaceSuppression> rows = List.copyOf(entries.entriesFor(workspaceId, keys).values());
+        return new SuppressionAddition(toResponses(rows), added);
     }
 
     @Transactional(readOnly = true)
@@ -147,7 +125,7 @@ public class SuppressionListService {
                 .record();
     }
 
-    private static List<SuppressionKey> keysOf(AddSuppressionRequest request) {
+    static List<SuppressionKey> keysOf(AddSuppressionRequest request) {
         List<SuppressionKey> keys = new ArrayList<>();
         if (request.linkedinUrl() != null && !request.linkedinUrl().isBlank()) {
             SuppressionKey profile = SuppressionKey.ofProfileUrlOrNull(withScheme(request.linkedinUrl().strip()));

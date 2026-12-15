@@ -196,11 +196,10 @@ class PersonProcessingRestrictionIntegrationTest extends FlowTestSupport {
                 + " on p.workspace_id = s.workspace_id where p.id = ?::uuid", Long.class, person)).isEqualTo(2);
         assertThat(db.queryForList("select event_type from app_lm_audit_event where target_id = ?"
                 + " and event_type like 'PERSON_%' order by id", String.class, person))
-                .containsExactly("PERSON_PROCESSING_RESTRICTED", "PERSON_SUPPRESSION_ADDED",
-                        "PERSON_OBJECTION_RECORDED");
+                .containsExactly("PERSON_PROCESSING_RESTRICTED", "PERSON_OBJECTION_RECORDED");
         assertThat(objection()).isEqualTo("true:RECORDED_BY_TEAM");
-        assertThat(db.queryForObject("select metadata ->> 'added' from app_lm_audit_event where target_id = ?"
-                + " and event_type = 'PERSON_SUPPRESSION_ADDED'", String.class, person)).isEqualTo("2");
+        assertThat(db.queryForObject("select metadata ->> 'suppressionEntries' from app_lm_audit_event where target_id = ?"
+                + " and event_type = 'PERSON_OBJECTION_RECORDED'", String.class, person)).isEqualTo("2");
         assertThat(kinds()).containsOnlyOnce("PROCESSING_RESTRICTED");
     }
 

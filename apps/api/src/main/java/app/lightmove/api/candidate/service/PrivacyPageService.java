@@ -228,7 +228,7 @@ public class PrivacyPageService {
         if (!ask.offers(choice)) {
             throw notOffered();
         }
-        if (choice.isYes() && person.getDoNotContactSource() != null) {
+        if (choice.isYes() && person.hasRecordedObjection()) {
             throw ApiException.of(ErrorCode.PERSON_OBJECTION_HELD);
         }
         Instant now = clock.instant();
@@ -434,7 +434,7 @@ public class PrivacyPageService {
                 case NOTICE, OPT_OUT -> throw ApiException.of(ErrorCode.NOT_FOUND);
             };
             // As the newer page holds it: a yes waits on no objection standing, and no objector is emailed.
-            boolean objecting = person.getDoNotContactSource() != null;
+            boolean objecting = person.hasRecordedObjection();
             if (objecting && answers.stream()
                     .anyMatch(answer -> answerOf(link.purpose(), answer.answer()) == ConsentStatus.GIVEN)) {
                 throw ApiException.of(ErrorCode.PERSON_OBJECTION_HELD);
