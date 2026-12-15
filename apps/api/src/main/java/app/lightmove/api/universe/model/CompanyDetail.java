@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 import app.lightmove.api.common.industry.model.ResolvedIndustry;
 import app.lightmove.api.common.industry.service.Industries;
@@ -14,10 +14,10 @@ public record CompanyDetail(String apolloAccountId, String linkedinSlug, String 
                             String sectorGroup, String country, String city, Integer employees,
                             Integer foundedYear, String about, List<String> niche, String mandateStage) {
 
-    static final int MAX_ABOUT = 160;
-    static final int NICHE_SHOWN = 8;
+    public static final int MAX_ABOUT = 160;
+    public static final int NICHE_SHOWN = 8;
 
-    static CompanyDetail ofRow(CompanyRow row, List<String> niche) {
+    public static CompanyDetail ofRow(CompanyRow row, List<String> niche) {
         return new CompanyDetail(row.apolloAccountId(), LinkedInUrls.companySlugOrNull(row.companyLinkedinUrl()),
                 row.companyName(), row.industry(), sectorOf(row.industry()), row.companyCountry(),
                 row.companyCity(), row.numEmployees(), row.foundedYear(), shortened(row.shortDescription()), niche,
@@ -25,7 +25,7 @@ public record CompanyDetail(String apolloAccountId, String linkedinSlug, String 
     }
 
     /** The industry as a capture files it: the vendor's V2 leaf canonicalised to the universe's label. */
-    static CompanyDetail ofPage(VendorCompanyRecord page) {
+    public static CompanyDetail ofPage(VendorCompanyRecord page) {
         String industry = page.asCapturedDetails().map(CapturedCompanyDetails::industry).orElse(page.industry());
         List<String> specialties = page.keywords() == null ? List.of()
                 : page.keywords().stream().limit(NICHE_SHOWN).toList();
@@ -34,20 +34,20 @@ public record CompanyDetail(String apolloAccountId, String linkedinSlug, String 
                 shortened(page.about()), specialties, null);
     }
 
-    static CompanyDetail ofKept(String linkedinSlug, CapturedCompanyDetails kept) {
+    public static CompanyDetail ofKept(String linkedinSlug, CapturedCompanyDetails kept) {
         return new CompanyDetail(null, linkedinSlug, kept.companyName(), kept.industry(), sectorOf(kept.industry()),
                 kept.companyCountry(), kept.companyCity(), kept.numEmployees(), kept.foundedYear(),
                 shortened(kept.shortDescription()), List.of(), null);
     }
 
-    static CompanyDetail ofFiled(TriageCompanyResponse filed, List<String> niche, String stageToken) {
+    public static CompanyDetail ofFiled(TriageCompanyResponse filed, List<String> niche, String stageToken) {
         return new CompanyDetail(filed.apolloAccountId(), LinkedInUrls.companySlugOrNull(filed.companyLinkedinUrl()),
                 filed.companyName(), filed.industry(), sectorOf(filed.industry()), filed.companyCountry(),
                 filed.companyCity(), filed.numEmployees(), filed.foundedYear(), shortened(filed.shortDescription()),
                 niche, stageToken);
     }
 
-    CompanyDetail inMandateAs(String stageToken) {
+    public CompanyDetail inMandateAs(String stageToken) {
         return new CompanyDetail(apolloAccountId, linkedinSlug, companyName, industry, sectorGroup, country, city,
                 employees, foundedYear, about, niche, stageToken);
     }

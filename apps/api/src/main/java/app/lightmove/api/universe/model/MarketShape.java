@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 import app.lightmove.api.strategy.dto.FacetCount;
 import app.lightmove.api.strategy.dto.SectorGroup;

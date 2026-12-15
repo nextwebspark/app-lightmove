@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 import java.util.List;
 
@@ -6,7 +6,7 @@ import java.util.List;
 public record SimilarCompanies(CompanyProfile anchor, List<DiscoveredCompany> companies, List<String> loosened,
                                boolean searchedLinkedIn, int shortOf, String note) {
 
-    static SimilarCompanies refused(String note) {
+    public static SimilarCompanies refused(String note) {
         return new SimilarCompanies(null, List.of(), List.of(), false, 0, note);
     }
 }

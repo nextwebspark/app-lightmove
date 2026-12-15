@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 import java.util.List;
 

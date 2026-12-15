@@ -1,10 +1,10 @@
 package app.lightmove.api.assistant.tool;
 
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.NOT_CHECKED;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.OFF_LIMITS;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.RESEARCHED;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNIVERSE;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNVERIFIED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.NOT_CHECKED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.OFF_LIMITS;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.RESEARCHED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNIVERSE;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNVERIFIED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -23,6 +23,8 @@ import app.lightmove.api.enrichment.company.service.CompanyResearch;
 import app.lightmove.api.strategy.model.CompanyRow;
 import app.lightmove.api.strategy.service.ApolloCompanyQueryService;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
+import app.lightmove.api.universe.model.NamedCompanyFinding;
+import app.lightmove.api.universe.model.NamedCompanyRequest;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;

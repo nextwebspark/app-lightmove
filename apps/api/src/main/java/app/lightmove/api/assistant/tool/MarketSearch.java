@@ -6,6 +6,8 @@ import app.lightmove.api.strategy.constant.SortDirection;
 import app.lightmove.api.strategy.model.CompanyScope;
 import app.lightmove.api.strategy.service.ApolloCompanyQueryService;
 import app.lightmove.api.strategy.service.UniverseFacets;
+import app.lightmove.api.universe.model.CompanyMatches;
+import app.lightmove.api.universe.model.MarketShape;
 import org.springframework.stereotype.Component;
 
 /** One capped, counted read of the company universe, and the vocabulary it has to be asked in. */

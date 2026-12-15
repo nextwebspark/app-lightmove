@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 /**
  * What one name the model remembered turned out to be. {@code UNIVERSE} carries an Apollo account id,
@@ -14,12 +14,12 @@ public record NamedCompanyFinding(String askedName, Status status, String apollo
 
     public enum Status { UNIVERSE, RESEARCHED, OFF_LIMITS, UNVERIFIED, NOT_CHECKED }
 
-    static NamedCompanyFinding unresolved(String askedName, Status status) {
+    public static NamedCompanyFinding unresolved(String askedName, Status status) {
         return new NamedCompanyFinding(askedName, status, null, null, null, null, null, null, null, null,
                 null, null, false, null);
     }
 
-    NamedCompanyFinding inMandateAs(String stageToken) {
+    public NamedCompanyFinding inMandateAs(String stageToken) {
         return new NamedCompanyFinding(askedName, status, apolloAccountId, linkedinSlug, companyName, country,
                 industry, city, employees, foundedYear, about, operates, global, stageToken);
     }

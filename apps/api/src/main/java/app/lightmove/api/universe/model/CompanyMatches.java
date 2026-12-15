@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 import app.lightmove.api.strategy.model.CompanyRow;
 import app.lightmove.api.triagecompany.model.MandateStages;
@@ -12,31 +12,31 @@ import java.util.List;
 public record CompanyMatches(long matched, int showing, List<MarketCompanySummary> companies,
                              List<String> adjacentIndustries, List<String> unrecognisedSpellings) {
 
-    static CompanyMatches of(long matched, List<CompanyRow> page) {
+    public static CompanyMatches of(long matched, List<CompanyRow> page) {
         return of(matched, page.size(), page.stream().map(MarketCompanySummary::of).toList());
     }
 
     /** The industry and spelling lists start empty and are set by name, so the two cannot be swapped. */
-    static CompanyMatches of(long matched, int showing, List<MarketCompanySummary> companies) {
+    public static CompanyMatches of(long matched, int showing, List<MarketCompanySummary> companies) {
         return new CompanyMatches(matched, showing, companies, List.of(), List.of());
     }
 
-    CompanyMatches withAdjacentIndustries(List<String> adjacent) {
+    public CompanyMatches withAdjacentIndustries(List<String> adjacent) {
         return new CompanyMatches(matched, showing, companies, adjacent, unrecognisedSpellings);
     }
 
-    CompanyMatches withUnrecognisedSpellings(List<String> unrecognised) {
+    public CompanyMatches withUnrecognisedSpellings(List<String> unrecognised) {
         return new CompanyMatches(matched, showing, companies, adjacentIndustries, unrecognised);
     }
 
-    CompanyMatches withMandateStages(MandateStages stages) {
+    public CompanyMatches withMandateStages(MandateStages stages) {
         return new CompanyMatches(matched, showing, companies.stream()
                 .map(company -> company.inMandateAs(
                         stages.stageTokenOf(company.apolloAccountId(), company.companyName())))
                 .toList(), adjacentIndustries, unrecognisedSpellings);
     }
 
-    long alreadyInMandate() {
+    public long alreadyInMandate() {
         return companies.stream().filter(company -> company.mandateStage() != null).count();
     }
 }

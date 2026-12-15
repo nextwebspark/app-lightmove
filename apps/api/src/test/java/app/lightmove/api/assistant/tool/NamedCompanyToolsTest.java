@@ -1,8 +1,8 @@
 package app.lightmove.api.assistant.tool;
 
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.RESEARCHED;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNIVERSE;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNVERIFIED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.RESEARCHED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNIVERSE;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNVERIFIED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -19,6 +19,8 @@ import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.model.NamedCompanies;
+import app.lightmove.api.universe.model.NamedCompanyFinding;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

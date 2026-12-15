@@ -1,10 +1,10 @@
 package app.lightmove.api.assistant.tool;
 
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.NOT_CHECKED;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.OFF_LIMITS;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.RESEARCHED;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNIVERSE;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNVERIFIED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.NOT_CHECKED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.OFF_LIMITS;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.RESEARCHED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNIVERSE;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNVERIFIED;
 
 import app.lightmove.api.common.location.service.Countries;
 import app.lightmove.api.core.config.AssistantSettings;
@@ -17,6 +17,8 @@ import app.lightmove.api.enrichment.company.service.CompanyResearch;
 import app.lightmove.api.strategy.model.CompanyRow;
 import app.lightmove.api.strategy.service.ApolloCompanyQueryService;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
+import app.lightmove.api.universe.model.NamedCompanyFinding;
+import app.lightmove.api.universe.model.NamedCompanyRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

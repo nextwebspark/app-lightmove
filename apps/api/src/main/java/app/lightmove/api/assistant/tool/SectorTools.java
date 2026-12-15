@@ -2,6 +2,7 @@ package app.lightmove.api.assistant.tool;
 
 import app.lightmove.api.strategy.service.IndustryAdjacency;
 import app.lightmove.api.universe.constant.UniverseToolDescriptions;
+import app.lightmove.api.universe.model.AdjacentIndustries;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.model.ToolContext;

@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 import java.util.List;
 
@@ -7,7 +7,7 @@ public record CompanyCandidates(Match matches, List<CompanyProfile> candidates) 
 
     public enum Match { ONE, SEVERAL, NONE }
 
-    static CompanyCandidates of(List<CompanyProfile> candidates) {
+    public static CompanyCandidates of(List<CompanyProfile> candidates) {
         Match matches = switch (candidates.size()) {
             case 0 -> Match.NONE;
             case 1 -> Match.ONE;

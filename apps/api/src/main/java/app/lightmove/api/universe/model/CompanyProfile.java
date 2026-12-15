@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 import java.util.List;
 
@@ -7,7 +7,7 @@ public record CompanyProfile(String apolloAccountId, String linkedinSlug, String
                              String country, String city, Integer employees, String about, List<String> niche,
                              String mandateStage) {
 
-    CompanyProfile inMandateAs(String stageToken) {
+    public CompanyProfile inMandateAs(String stageToken) {
         return new CompanyProfile(apolloAccountId, linkedinSlug, companyName, industry, country, city, employees,
                 about, niche, stageToken);
     }

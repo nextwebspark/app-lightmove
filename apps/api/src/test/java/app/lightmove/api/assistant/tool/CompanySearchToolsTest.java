@@ -13,6 +13,8 @@ import app.lightmove.api.strategy.service.IndustryAdjacency;
 import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.model.CompanyMatches;
+import app.lightmove.api.universe.model.MarketCompanySummary;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

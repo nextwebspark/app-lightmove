@@ -1,10 +1,10 @@
 package app.lightmove.api.assistant.tool;
 
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.NOT_CHECKED;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.OFF_LIMITS;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.RESEARCHED;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNIVERSE;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNVERIFIED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.NOT_CHECKED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.OFF_LIMITS;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.RESEARCHED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNIVERSE;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNVERIFIED;
 
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.strategy.service.StrategyService;
@@ -12,6 +12,9 @@ import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
 import app.lightmove.api.universe.constant.UniverseToolDescriptions;
+import app.lightmove.api.universe.model.NamedCompanies;
+import app.lightmove.api.universe.model.NamedCompanyFinding;
+import app.lightmove.api.universe.model.NamedCompanyRequest;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;

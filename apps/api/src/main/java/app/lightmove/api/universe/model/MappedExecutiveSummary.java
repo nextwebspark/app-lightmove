@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import java.util.UUID;
@@ -12,7 +12,7 @@ public record MappedExecutiveSummary(UUID candidateId, String fullName, String t
                                      String seniority, String status, String locationCity,
                                      String locationCountry, Integer yearsExperience) {
 
-    static MappedExecutiveSummary of(CandidateResponse candidate) {
+    public static MappedExecutiveSummary of(CandidateResponse candidate) {
         return new MappedExecutiveSummary(candidate.id(), candidate.fullName(), candidate.title(),
                 candidate.companyName(), candidate.seniority(), candidate.status(), candidate.locationCity(),
                 candidate.locationCountry(), candidate.yearsExperience());

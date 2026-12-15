@@ -1,4 +1,4 @@
-package app.lightmove.api.assistant.tool;
+package app.lightmove.api.universe.model;
 
 /**
  * One company the model names from memory. {@code localOperator} is the company that runs a global
