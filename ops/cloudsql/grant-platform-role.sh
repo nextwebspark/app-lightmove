@@ -13,21 +13,19 @@
 #
 # There is no in-app way to do this, on purpose; see grant-platform-role.sql.
 #
-# On Cloud SQL it connects as the table's owner: lm_app until harden.sql reassigns the table, postgres
-# after. Set DB_GRANTOR accordingly.
+# On Cloud SQL it connects as the table's owner: uncava_app until harden.sql reassigns the table, postgres
+# after. Set DB_GRANTOR accordingly, and PGPASSWORD to its password (psql prompts otherwise).
 #
 # The audit row names the person who ran this, not the database role every operator shares: gcloud's
 # active account where there is one, else the shell user and host. Override with LM_OPERATOR.
 set -euo pipefail
 
-CONNECTION="${CLOUD_SQL_CONNECTION_NAME:-hak-talent-mapping:us-central1:bright-gcc}"
-DATABASE="${DB_NAME:-lightmove}"
-GRANTOR="${DB_GRANTOR:-lm_app}"
+CONNECTION="${CLOUD_SQL_CONNECTION_NAME:-uncava-prod:europe-west4:uncava-prod-pg}"
+DATABASE="${DB_NAME:-uncava}"
+GRANTOR="${DB_GRANTOR:-uncava_app}"
 PORT="${PROXY_PORT:-5435}"
 PG_CONTAINER="${PG_CONTAINER:-lm-dev-pg}"
 ROLE="SUPER_ADMIN"
-
-LOCAL_CONFIG="apps/api/src/main/resources/application-local.yml"
 
 operator_identity() {
     if [[ -n "${LM_OPERATOR:-}" ]]; then
@@ -71,12 +69,6 @@ fi
 # Homebrew keeps libpq keg-only, so psql is not on PATH by default.
 export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
 command -v psql >/dev/null || { echo "psql not found. brew install libpq"; exit 1; }
-
-# The grantor authenticates with a password. For lm_app it is already in the gitignored local config.
-if [[ -z "${PGPASSWORD:-}" && "$GRANTOR" == "lm_app" && -f "$repo_root/$LOCAL_CONFIG" ]]; then
-    PGPASSWORD="$(sed -n 's/^[[:space:]]*password:[[:space:]]*//p' "$repo_root/$LOCAL_CONFIG" | head -1 | tr -d '"'\''')"
-    export PGPASSWORD
-fi
 
 proxy_log=$(mktemp)
 cloud-sql-proxy "$CONNECTION" --port "$PORT" > "$proxy_log" 2>&1 &

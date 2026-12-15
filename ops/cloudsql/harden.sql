@@ -3,7 +3,7 @@
 -- Run ONCE, as a superuser, AFTER Flyway has applied the migrations (the tables must exist before
 -- their ownership can be reassigned):
 --
---   gcloud sql connect bright-gcc --user=postgres --database=lightmove < ops/cloudsql/harden.sql
+--   gcloud sql connect uncava-prod-pg --project=uncava-prod --user=postgres --database=uncava < ops/cloudsql/harden.sql
 --
 -- Why this is not a Flyway migration: Flyway connects as lm_app, so lm_app owns everything it
 -- creates — and a Postgres table owner can always re-grant itself a privilege it just revoked.
@@ -11,14 +11,14 @@
 
 -- The runtime role and the database are variables, so one file serves every stack:
 --   psql -v app_role=uncava_app -v db_name=uncava -f harden.sql
--- Left unset they are the legacy stack's (lm_app on lightmove), so an existing runbook keeps working.
+-- Left unset they are uncava-prod's (uncava_app on uncava); the legacy stack passes app_role=lm_app db_name=lightmove.
 \if :{?app_role}
 \else
-    \set app_role 'lm_app'
+    \set app_role 'uncava_app'
 \endif
 \if :{?db_name}
 \else
-    \set db_name 'lightmove'
+    \set db_name 'uncava'
 \endif
 -- A DO block is dollar-quoted, so psql does not interpolate into it: the role reaches it as a setting.
 SELECT set_config('harden.app_role', :'app_role', false);

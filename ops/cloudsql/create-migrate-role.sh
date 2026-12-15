@@ -46,10 +46,10 @@
 # they find out when a migration ships a table nobody can query.
 set -euo pipefail
 
-INSTANCE="${CLOUD_SQL_INSTANCE_NAME:-bright-gcc}"
-DATABASE="${DB_NAME:-lightmove}"
-APP_USER="${DB_USER:-lm_app}"
-MIGRATE_USER="${DB_MIGRATE_USER:-lm_migrate}"
+INSTANCE="${CLOUD_SQL_INSTANCE_NAME:-uncava-prod-pg}"
+DATABASE="${DB_NAME:-uncava}"
+APP_USER="${DB_USER:-uncava_app}"
+MIGRATE_USER="${DB_MIGRATE_USER:-uncava_migrate}"
 
 apply=false
 [[ "${1:-}" == "--apply" ]] && apply=true

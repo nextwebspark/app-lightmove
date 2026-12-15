@@ -33,7 +33,7 @@ separate one-time step — see **The company universe** below.
 
 ### Windows
 
-Every `npm run dev*` script (`dev`, `dev:api`, `dev:api:cloud`, ...) is Bash under the hood —
+Every `npm run dev*` script (`dev`, `dev:api`, `dev:db`, ...) is Bash under the hood —
 `ops/dev/api.sh`, `./mvnw` — because that is what Testcontainers, CI and every other contributor's
 shell already are. npm on Windows defaults to `cmd.exe` for running package.json scripts, which
 cannot execute them and fails immediately with `'.' is not recognized as an internal or external
@@ -109,52 +109,25 @@ same `ops/dev/.cache/apollo.dump` on the way past. It refuses if the table alrea
 `ops/dev/.cache/` is gitignored and stays that way — it is licensed third-party data, not source.
 Don't commit it, and don't forward it outside the team.
 
-### Running against the shared Cloud SQL database
+### OAuth sign-in and the deployed database
 
-Only when you actually need the shared data — a new migration should be proven on the local container
-first, because Flyway runs at boot and applies it to everyone the moment the API starts.
+There is no shared dev database: uncava-prod's Cloud SQL instance holds production and nothing else, so
+`npm run dev` against the local container is the only way to run the app.
 
-```bash
-gcloud auth login
-gcloud auth application-default login
-gcloud config set project hak-talent-mapping
-
-cp apps/api/src/main/resources/application-local.yml{.example,}   # fill in the lm_app password
-
-npm run dev:cloud
-```
-
-This one needs `roles/cloudsql.client` on the `hak-talent-mapping` project — ask an admin. The database
-already exists; you don't create it and you don't run a proxy. Note that `application-local.yml` may pin
-`provider: resend` with a live key, which `npm run dev` overrides and `npm run dev:cloud` does not — see
-**Precedence** below.
-
-**OAuth sign-in** needs `application-local.yml` either way: it is where the Google and LinkedIn client
-credentials live, and it is still read on the `local` profile that both commands use. Without the file
-you get password auth only, and `GET /api/v1/auth/providers` reports the buttons as unavailable.
-
-**`app_lm_companies` is empty locally.** The company universe is copied from the `brightdata` warehouse
-by `ops/cloudsql/sync-companies.sh`, which only targets Cloud SQL.
+**OAuth sign-in** needs `cp apps/api/src/main/resources/application-local.yml{.example,}`: it is where the
+Google and LinkedIn client credentials live, read on the `local` profile `npm run dev` uses. Without the
+file you get password auth only, and `GET /api/v1/auth/providers` reports the buttons as unavailable.
 
 Sign up with a **work email** — gmail and friends are refused, because the email domain is what tells us
 which firm someone works at. **No email provider is needed:** `LogEmailSender` is the default and prints
 the verification and invitation links straight to the API console.
 
-**How it connects.** `application.yml` declares one datasource: a Cloud SQL **Java connector** URL —
-no host, no IP allowlist, no proxy process. Your Google identity authorises the *connection*
-(`roles/cloudsql.client`); the database login itself is `lm_app` and its password. `cloud-sql-proxy`
-appears in exactly one place in this repo — `psql.sh` — and running the app never needs it.
-
-`ops/dev/api.sh` steps around all of that by exporting `SPRING_DATASOURCE_URL` with a host in it: an
-environment variable outranks every profile file, and a host-bearing JDBC URL never reaches the socket
-factory. That is the whole trick, and it is the same one `e2e/stack/up.sh` uses.
-
-**The `lm_app` password** is printed once, when the database is created, and cannot be recovered. Ask
-whoever set the environment up, or reset it:
-
-```bash
-gcloud sql users set-password lm_app --instance=bright-gcc --prompt-for-password
-```
+**How the deployed app connects.** `application.yml` declares one datasource: a Cloud SQL **Java
+connector** URL — no host, no IP allowlist, no proxy process. The service account authorises the
+*connection* (`roles/cloudsql.client`); the database login itself is the app role and its password, from
+Secret Manager. `ops/dev/api.sh` steps around all of that by exporting `SPRING_DATASOURCE_URL` with a host
+in it: an environment variable outranks every profile file, and a host-bearing JDBC URL never reaches the
+socket factory. That is the whole trick, and it is the same one `e2e/stack/up.sh` uses.
 
 **JWT keys are automatic.** On first boot the API generates an RSA keypair into `apps/api/.keys/`
 (gitignored — never commit it). Only the `local`, `dev` and `test` profiles may do that: started with no
@@ -276,22 +249,15 @@ comparison for you against `main` on every pull request and merge-queue entry.
 **A migration renumbered after it was applied.** Renumbering is only safe while nothing has *applied*
 the old number. A database that already ran it keeps a history row for a version that no longer exists
 on disk, and the next boot fails the other way — "Detected applied migration not resolved locally: N".
-Locally, `npm run dev:db:reset` is the whole answer. On the **shared** Cloud SQL dev database, drop the
-stale row instead — the column it added is already there and the renumbered file is written to tolerate
-that:
-
-```bash
-./ops/cloudsql/psql.sh -c "DELETE FROM flyway_schema_history WHERE version = '51';"
-```
-
-Never do this to production. Check first that the number really was never released: a release tag ships
-the migrations in that tag, so `git ls-tree <tag> apps/api/src/main/resources/db/migration/` is the
+Locally, `npm run dev:db:reset` is the whole answer. Never renumber one that was released: a release tag
+ships the migrations in that tag, so `git ls-tree <tag> apps/api/src/main/resources/db/migration/` is the
 honest record of what the deployed database has been asked to run.
 
 ## Reading the database (optional)
 
-This is the **Cloud SQL** database. For the local Docker one, `npm run dev:db:psql` needs no setup at
-all. Not needed to run the app either way — for querying the shared tables by hand:
+This is the **Cloud SQL** database — uncava-prod's, which is production. For the local Docker one,
+`npm run dev:db:psql` needs no setup at all. Not needed to run the app either way — for querying the
+deployed tables by hand:
 
 ```bash
 ./ops/cloudsql/psql.sh                                     # interactive shell
@@ -307,14 +273,10 @@ where they are validated and audited.
 > `gcloud sql connect` does **not** work for this. It prompts for a password, and an IAM principal hasn't
 > got one — it authenticates with an OAuth token. That is the whole reason `psql.sh` exists.
 
-This needs a *database* role, which is a separate thing from the `roles/cloudsql.client` you already have.
-Migration `V2` grants `SELECT` to `$DB_IAM_USER`, but only on the run that first applies the schema, and
-Flyway never re-runs a migration — so setting `DB_IAM_USER` on an existing database does nothing. To add
-someone now, an admin registers them and grants by hand:
+This needs a *database* role as well as project IAM, and an admin grants both in one go:
 
 ```bash
-gcloud sql users create you@example.com --instance=bright-gcc --type=cloud_iam_user
-# then, as an owner: GRANT USAGE ON SCHEMA public + GRANT SELECT ON ALL TABLES ... TO "you@example.com";
+./ops/cloudsql/grant-db-user.sh you@example.com    # needs the app role's password; see the script's header
 ```
 
 ## Bootstrapping a new environment
@@ -323,7 +285,8 @@ Once per Cloud SQL instance — not something a developer joining the project ru
 
 ```bash
 DB_IAM_USER=you@example.com ./ops/cloudsql/create-database.sh   # database, app user, IAM principals
-DB_IAM_USER=you@example.com npm run dev:api:cloud               # Flyway applies the schema; V2 grants you SELECT
+# deploy — the pipeline's Flyway step applies the schema
+./ops/cloudsql/grant-db-user.sh you@example.com                  # then grants you SELECT
 ```
 
 `create-database.sh` is idempotent — on an existing database it says so and changes nothing.

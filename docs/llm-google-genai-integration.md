@@ -109,10 +109,9 @@ spring:
           text:
             model: text-embedding-004
 ```
-No API key anywhere — Vertex AI mode authenticates via Application Default Credentials, the same
-`gcloud auth application-default login` already documented for `npm run dev:cloud`. Unlike the DB,
-which only needs ADC on the `dev:cloud` path, this feature needs ADC on **every** path, including
-plain `npm run dev` — there's no local emulator for Vertex AI. `application-local.yml.example`'s
+No API key anywhere — Vertex AI mode authenticates via Application Default Credentials
+(`gcloud auth application-default login`), needed on **every** path, including plain `npm run dev` —
+there's no local emulator for Vertex AI. `application-local.yml.example`'s
 header comment calls this out.
 
 **`apps/api/src/test/resources/application-test.yml`** — disables the real auto-configuration:

@@ -105,7 +105,7 @@ BEGIN
     -- Without this, every table a future migration adds is invisible until someone re-runs this script.
     -- FOR ROLE is load-bearing: the default attaches to the role that *creates* the table, not the one
     -- issuing this statement. V2 could omit it only because Flyway ran as lm_app itself.
-    FOREACH creator IN ARRAY ARRAY['lm_app', 'lm_migrate'] LOOP
+    FOREACH creator IN ARRAY ARRAY['uncava_app', 'uncava_migrate', 'lm_app', 'lm_migrate'] LOOP
         CONTINUE WHEN NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = creator);
         CONTINUE WHEN NOT pg_has_role(current_user, creator, 'USAGE');
 

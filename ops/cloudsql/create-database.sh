@@ -10,9 +10,9 @@
 # start, which is the only thing that ever defines or changes a table.
 set -euo pipefail
 
-INSTANCE="${CLOUD_SQL_INSTANCE_NAME:-bright-gcc}"
-DATABASE="${DB_NAME:-lightmove}"
-APP_USER="${DB_USER:-lm_app}"
+INSTANCE="${CLOUD_SQL_INSTANCE_NAME:-uncava-prod-pg}"
+DATABASE="${DB_NAME:-uncava}"
+APP_USER="${DB_USER:-uncava_app}"
 
 # Cloud SQL IAM principals granted read access. They authenticate with their Google identity, so no
 # password is ever shared. Read-only: interactive humans look, the application writes.
@@ -35,8 +35,7 @@ else
     echo "✓ Created database '$DATABASE'."
 fi
 
-# The application's own role. Its password lives in application-local.yml (gitignored) or, in
-# production, in Secret Manager.
+# The application's own role. Its password lives in Secret Manager.
 if gcloud sql users list --instance="$INSTANCE" --format='value(name)' | grep -qx "$APP_USER"; then
     echo "✓ App user '$APP_USER' already exists."
 else
@@ -44,13 +43,13 @@ else
     gcloud sql users create "$APP_USER" --instance="$INSTANCE" --password="$password"
     echo "✓ Created app user '$APP_USER'."
     echo
-    echo "  Put this in apps/api/src/main/resources/application-local.yml — it is shown once:"
-    echo "      spring.datasource.password: $password"
+    echo "  Store it in Secret Manager — it is shown once:"
+    echo "      gcloud secrets versions add uncava-db-app-password --data-file=- <<< '$password'"
     echo
 fi
 
 # IAM principals: registered on the *instance* here, which creates the matching Postgres role. The
-# per-database GRANTs are applied by Flyway migration V2, driven by $DB_IAM_USER.
+# per-database GRANTs are ops/cloudsql/grant-db-user.sh's.
 for iam_user in "${IAM_USERS[@]}"; do
     if gcloud sql users list --instance="$INSTANCE" --format='value(name)' | grep -qx "$iam_user"; then
         echo "✓ IAM user '$iam_user' already registered on the instance."
@@ -62,10 +61,10 @@ done
 
 cat <<EOF
 
-Next: start the API. Flyway applies the schema and, because DB_IAM_USER is set, grants
-${IAM_USERS[0]} read access to it.
+Next: deploy, and the pipeline's Flyway step applies the schema. Then give ${IAM_USERS[0]}
+read access to it:
 
-    DB_IAM_USER=${IAM_USERS[0]} npm run dev:api:cloud
+    ./ops/cloudsql/grant-db-user.sh ${IAM_USERS[0]}
 
 Then query it as yourself, with no password:
 

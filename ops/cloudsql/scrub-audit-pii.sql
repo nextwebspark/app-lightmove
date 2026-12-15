@@ -3,7 +3,7 @@
 -- Run ONCE, AFTER the release that records ids only is deployed — run before it, the old revision keeps writing names
 -- into new rows in the meantime — as the audit table's owner (postgres once harden.sql has run), in a quiet moment:
 --
---   gcloud sql connect bright-gcc --user=postgres --database=lightmove < ops/cloudsql/scrub-audit-pii.sql
+--   gcloud sql connect uncava-prod-pg --project=uncava-prod --user=postgres --database=uncava < ops/cloudsql/scrub-audit-pii.sql
 --   docker exec -i lm-dev-pg psql -U postgres -d lightmove < ops/cloudsql/scrub-audit-pii.sql   # npm run dev
 --
 -- The trail is append-only by trigger and readable only through row-level security that has no UPDATE policy, so
