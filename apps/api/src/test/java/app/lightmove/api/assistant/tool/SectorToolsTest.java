@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import app.lightmove.api.assistant.model.AssistantStepEvent;
 import app.lightmove.api.strategy.service.IndustryAdjacency;
 import app.lightmove.api.universe.model.AdjacentIndustries;
+import app.lightmove.api.universe.service.SectorToolkit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -26,7 +27,8 @@ class SectorToolsTest {
     void listsTheNeighbours() {
         when(adjacency.neighboursOf("Real Estate")).thenReturn(List.of("construction", "insurance"));
 
-        AdjacentIndustries answer = new SectorTools(adjacency).adjacentIndustries("Real Estate", context());
+        AdjacentIndustries answer = new SectorTools(new SectorToolkit(adjacency))
+                .adjacentIndustries("Real Estate", context());
 
         assertThat(answer.adjacent()).containsExactly("construction", "insurance");
         assertThat(recorder.steps()).singleElement().satisfies(step -> {
@@ -40,7 +42,8 @@ class SectorToolsTest {
     void answersEmptyForAnUnknownIndustry() {
         when(adjacency.neighboursOf("Property")).thenReturn(List.of());
 
-        AdjacentIndustries answer = new SectorTools(adjacency).adjacentIndustries("Property", context());
+        AdjacentIndustries answer = new SectorTools(new SectorToolkit(adjacency))
+                .adjacentIndustries("Property", context());
 
         assertThat(answer.adjacent()).isEmpty();
         assertThat(recorder.steps().getFirst().detail()).isEqualTo("None listed");
