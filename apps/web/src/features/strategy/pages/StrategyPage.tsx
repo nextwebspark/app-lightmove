@@ -114,11 +114,9 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
     queryFn: () => strategyApi.getStrategy(project.id),
   });
   // Offered until the read says otherwise, so the button does not blink out of a toolbar that already drew it.
-  const assistantOffered = strategy.data?.assistantOffered !== false;
-  // The open panel is remembered across reloads, so a switch turned off since would otherwise reopen it.
-  useEffect(() => {
-    if (!assistantOffered && assistantOpen) closeAssistant();
-  }, [assistantOffered, assistantOpen, closeAssistant]);
+  // ProjectLayout docks the panel on the same read; every assistant route asks WORK_EXECUTE, which a client seat lacks.
+  const assistantOffered =
+    strategy.data?.assistantOffered !== false && canExecuteProjectWork(project, user?.id, user?.workspace?.roles);
   const facets = useQuery({
     queryKey: companiesApi.FACETS_KEY,
     queryFn: companiesApi.getFacets,

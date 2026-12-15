@@ -5,7 +5,6 @@ import { MemoryRouter, Outlet, Route, Routes, useLocation, useNavigate } from "r
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui/Toast";
 import { AssistantProvider } from "../../assistant/AssistantProvider";
-import { ASSISTANT_OPEN_KEY } from "../../assistant/assistantStorage";
 import type { Project } from "../../projects/api/types";
 import * as companiesApi from "../api/companiesApi";
 import * as strategyApi from "../api/strategyApi";
@@ -35,8 +34,9 @@ vi.mock("../api/strategyApi", async (importOriginal) => ({
 }));
 // The toolbar splits saved searches into the viewer's own and the mandate's, so the page needs a
 // signed-in user. Mocking the hook keeps that to one line instead of standing up a whole session.
+const viewer = vi.hoisted(() => ({ roles: ["ADMIN"] as string[] }));
 vi.mock("../../auth/AuthProvider", () => ({
-  useAuth: () => ({ user: { id: "u1", fullName: "Nadia Haddad" } }),
+  useAuth: () => ({ user: { id: "u1", fullName: "Nadia Haddad", workspace: { roles: viewer.roles } } }),
 }));
 vi.mock("../../triage/api/triageApi", async (importOriginal) => ({
   ...(await importOriginal<typeof triageApi>()),
@@ -1216,13 +1216,25 @@ describe("StrategyPage — AI Research", () => {
     expect(button).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("offers no AI Research while the assistant is switched off, and closes one left open", async () => {
-    localStorage.setItem(ASSISTANT_OPEN_KEY, project.id);
+  it("offers no AI Research while the assistant is switched off", async () => {
     vi.mocked(strategyApi.getStrategy).mockResolvedValue({ ...strategyOf(), assistantOffered: false });
     renderPage();
 
-    await waitFor(() => expect(localStorage.getItem(ASSISTANT_OPEN_KEY)).toBeNull());
+    await waitFor(() => expect(strategyApi.getStrategy).toHaveBeenCalled());
+    await screen.findByRole("button", { name: "Save Search" });
     expect(screen.queryByRole("button", { name: "AI Research" })).not.toBeInTheDocument();
+  });
+
+  it("offers no AI Research to a client seat, whom every assistant route refuses", async () => {
+    viewer.roles = ["CLIENT"];
+    try {
+      renderPage();
+
+      await screen.findByRole("button", { name: "Save Search" });
+      expect(screen.queryByRole("button", { name: "AI Research" })).not.toBeInTheDocument();
+    } finally {
+      viewer.roles = ["ADMIN"];
+    }
   });
 });
 
