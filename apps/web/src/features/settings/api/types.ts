@@ -81,6 +81,7 @@ export type ApiKeyScope =
   | "documents:write"
   | "notes:write"
   | "people:write"
+  | "webhooks:subscribe"
   | "mcp:use";
 
 /** Never the secret: `tokenHint` is its first and last characters, which cannot be used. */

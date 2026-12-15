@@ -68,13 +68,19 @@ public enum ApiKeyScope implements ApiValueEnum {
     PEOPLE_WRITE("people:write"),
 
     /**
+     * Lets a key register its own webhook subscriptions (V288) for the events its reads cover, and reads nothing by
+     * itself: an event of a type the key cannot read is never sent to it.
+     */
+    WEBHOOKS_SUBSCRIBE("webhooks:subscribe"),
+
+    /**
      * Opens the MCP server to a key, opt-in, and reads nothing by itself. Never an OAuth scope: an MCP client's token is
      * for the MCP server already.
      */
     MCP_USE("mcp:use");
 
     private static final List<ApiKeyScope> DATA_SCOPES = Arrays.stream(values())
-            .filter(scope -> scope != MCP_USE)
+            .filter(scope -> scope != MCP_USE && scope != WEBHOOKS_SUBSCRIBE)
             .toList();
 
     /** What the consent screen draws today; a scope it cannot name is never offered, so never granted unseen. */
@@ -111,7 +117,7 @@ public enum ApiKeyScope implements ApiValueEnum {
         };
     }
 
-    /** The scopes that read or change something: everything but {@link #MCP_USE}. */
+    /** The scopes that read or change something: everything but {@link #MCP_USE} and {@link #WEBHOOKS_SUBSCRIBE}. */
     public static List<ApiKeyScope> dataScopes() {
         return DATA_SCOPES;
     }

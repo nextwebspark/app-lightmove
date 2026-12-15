@@ -103,6 +103,10 @@ public class ApiKey extends BaseEntity {
         return expiresAt.isAfter(now) ? ApiKeyStatus.ACTIVE : ApiKeyStatus.EXPIRED;
     }
 
+    public boolean holds(ApiKeyScope scope) {
+        return scopes.contains(scope.value());
+    }
+
     public boolean isOwnedBy(UUID userId) {
         return kind == ApiKeyKind.PERSONAL && ownerUserId.equals(userId);
     }

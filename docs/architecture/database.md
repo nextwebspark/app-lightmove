@@ -1099,3 +1099,10 @@ back by `GET /api/v1/public/events` (`docs/webhooks.md`). Forced row-level secur
 has no foreign key, since the change behind an event may be the one removing its position. The hourly webhook sweep
 calls `app_lm_purge_old_integration_events` (`SECURITY DEFINER`, the maintenance flag for its one statement, as
 V260's deliveries purge does) to delete what is older than 30 days.
+
+V288 lets an API key register its own webhook subscriptions (`docs/webhooks.md`). `app_lm_api_key`'s scope CHECK
+gains `webhooks:subscribe`. `app_lm_webhook_endpoint` gains `kind` (`ADMIN`, the default every existing row takes, or
+`KEY`), `api_key_id` (cascading with the key; set exactly when the kind is `KEY`) and `position_id` (a `KEY` row's
+alone, with no foreign key, as V287's). `app_lm_purge_lapsed_webhook_subscriptions` (`SECURITY DEFINER`, as V260's
+purge) deletes, across every workspace, the subscriptions whose key is revoked or expired; the hourly webhook sweep
+calls it.

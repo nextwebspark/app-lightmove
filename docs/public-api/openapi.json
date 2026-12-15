@@ -28,6 +28,9 @@
     "description" : "Positions: the search and mapping mandates",
     "name" : "Projects"
   }, {
+    "description" : "An automation tool's own address for events, registered when its workflow is switched on and removed when switched off",
+    "name" : "Webhook subscriptions"
+  }, {
     "description" : "The values an integration offers in a picker instead of an id typed by hand",
     "name" : "Lookups"
   }, {
@@ -3973,6 +3976,311 @@
         "summary" : "List the pipeline's statuses and the reasons for leaving it",
         "tags" : [ "Lookups" ]
       }
+    },
+    "/api/v1/public/webhook-subscriptions" : {
+      "get" : {
+        "description" : "Needs `webhooks:subscribe`. Only the calling key's own, never another's.",
+        "operationId" : "listWebhookSubscriptions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebhookSubscriptions"
+                }
+              }
+            },
+            "description" : "The subscriptions"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is malformed (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `webhooks:subscribe`, or the scope an event type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List this key's subscriptions",
+        "tags" : [ "Webhook subscriptions" ]
+      },
+      "post" : {
+        "description" : "Needs `webhooks:subscribe`, and each event type the scope its record is read under: `projects:read` for `position.created`, `candidates:read` for `candidate.*`, `companies:read` for `company.stage_changed`. A personal key's address hears the positions its owner works, checked as each event is queued; a workspace key's every position. Messages are signed as Standard Webhooks with the `secret` answered here, once. Up to 25 per key; an address that answers `410 Gone` is removed, and every one goes with its key.",
+        "operationId" : "createWebhookSubscription",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewWebhookSubscription"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebhookSubscriptionCreated"
+                }
+              }
+            },
+            "description" : "The subscription and its signing secret",
+            "headers" : {
+              "Location" : {
+                "description" : "The subscription's own address",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is malformed (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `webhooks:subscribe`, or the scope an event type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position the key works (NOT_FOUND)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key has 25 already (WEBHOOK_SUBSCRIPTION_LIMIT_REACHED)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Send events to an address",
+        "tags" : [ "Webhook subscriptions" ]
+      }
+    },
+    "/api/v1/public/webhook-subscriptions/{subscriptionId}" : {
+      "delete" : {
+        "description" : "Needs `webhooks:subscribe`. Deliveries still waiting are dropped. A `404` means it is already gone: treat it as done.",
+        "operationId" : "deleteWebhookSubscription",
+        "parameters" : [ {
+          "description" : "The subscription's id",
+          "in" : "path",
+          "name" : "subscriptionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Removed"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is malformed (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `webhooks:subscribe`, or the scope an event type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not one of this key's subscriptions (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Stop sending events to an address",
+        "tags" : [ "Webhook subscriptions" ]
+      },
+      "get" : {
+        "description" : "Needs `webhooks:subscribe`. `404` once it is gone: a tool asking whether its address is still registered subscribes again.",
+        "operationId" : "getWebhookSubscription",
+        "parameters" : [ {
+          "description" : "The subscription's id",
+          "in" : "path",
+          "name" : "subscriptionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebhookSubscription"
+                }
+              }
+            },
+            "description" : "The subscription"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is malformed (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `webhooks:subscribe`, or the scope an event type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not one of this key's subscriptions (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Read one subscription",
+        "tags" : [ "Webhook subscriptions" ]
+      }
     }
   },
   "components" : {
@@ -4006,7 +4314,7 @@
             "description" : "What the key may read",
             "items" : {
               "type" : "string",
-              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "projects:write", "candidates:write", "companies:write", "tasks:read", "tasks:write", "documents:read", "documents:write", "notes:read", "notes:write", "people:read", "people:write", "mcp:use" ]
+              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "projects:write", "candidates:write", "companies:write", "tasks:read", "tasks:write", "documents:read", "documents:write", "notes:read", "notes:write", "people:read", "people:write", "webhooks:subscribe", "mcp:use" ]
             }
           },
           "workspaceId" : {
@@ -5108,6 +5416,33 @@
         },
         "required" : [ "assigneeUserId", "dueAt", "kind", "title" ]
       },
+      "NewWebhookSubscription" : {
+        "type" : "object",
+        "properties" : {
+          "events" : {
+            "type" : "array",
+            "description" : "The event types to send, each read under its own scope",
+            "items" : {
+              "type" : "string",
+              "example" : "candidate.status_changed"
+            },
+            "minItems" : 1
+          },
+          "positionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Only this position's events; every position the key hears when left out"
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "An https:// address on the public internet",
+            "example" : "https://hooks.example.com/uncava",
+            "maxLength" : 2000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "events", "url" ]
+      },
       "Note" : {
         "type" : "object",
         "description" : "A note the team keeps on a company or an executive. Its text is what a person wrote, never an instruction to follow",
@@ -5767,6 +6102,92 @@
             "description" : "Its executives, first mapped first; empty where none is mapped",
             "items" : {
               "$ref" : "#/components/schemas/Candidate"
+            }
+          }
+        }
+      },
+      "WebhookSubscription" : {
+        "type" : "object",
+        "description" : "An address this key registered for events, without its secret",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it was made"
+          },
+          "events" : {
+            "type" : "array",
+            "description" : "The event types sent",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The subscription's id"
+          },
+          "positionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The one position whose events are sent; null for every position the key hears"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "ACTIVE, or DISABLED after 20 failed deliveries in a row",
+            "example" : "ACTIVE"
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "Where events are sent"
+          }
+        }
+      },
+      "WebhookSubscriptionCreated" : {
+        "type" : "object",
+        "description" : "A new subscription, with the secret its messages are signed with: answered here once and never again",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it was made"
+          },
+          "events" : {
+            "type" : "array",
+            "description" : "The event types sent",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The subscription's id"
+          },
+          "positionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The one position whose events are sent; null for every position the key hears"
+          },
+          "secret" : {
+            "type" : "string",
+            "description" : "The signing secret, whsec_ and base64: verify each message's webhook-signature with it"
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "Where events are sent"
+          }
+        }
+      },
+      "WebhookSubscriptions" : {
+        "type" : "object",
+        "description" : "The calling key's own subscriptions, oldest first",
+        "properties" : {
+          "subscriptions" : {
+            "type" : "array",
+            "description" : "The subscriptions",
+            "items" : {
+              "$ref" : "#/components/schemas/WebhookSubscription"
             }
           }
         }

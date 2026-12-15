@@ -5,6 +5,10 @@ import app.lightmove.api.candidate.model.CandidateStatusChanged;
 import app.lightmove.api.candidate.model.CandidateUnmapped;
 import app.lightmove.api.core.capability.CapabilityCallContext;
 import app.lightmove.api.core.migration.service.ImportContext;
+import app.lightmove.api.core.security.apikey.ApiKey;
+import app.lightmove.api.core.security.apikey.ApiKeyKind;
+import app.lightmove.api.core.security.apikey.ApiKeyRepository;
+import app.lightmove.api.core.security.apikey.ApiKeyStatus;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.repository.UserRepository;
 import app.lightmove.api.project.model.Project;
@@ -42,6 +46,8 @@ public class WebhookEventRecorder {
     private final WebhookEndpointRepository endpoints;
     private final WebhookDeliveries deliveries;
     private final IntegrationEvents events;
+    private final IntegrationEventReach reach;
+    private final ApiKeyRepository apiKeys;
     private final ProjectRepository projects;
     private final UserRepository users;
     private final ObjectMapper json;
@@ -119,19 +125,42 @@ public class WebhookEventRecorder {
         List<WebhookEndpoint> listening = cached().endpointsOf
                 .computeIfAbsent(workspaceId, endpoints::findByWorkspaceIdOrderByCreatedAtAsc).stream()
                 .filter(endpoint -> endpoint.isActive() && endpoint.hears(type.value()))
+                .filter(endpoint -> !endpoint.isKeySubscription() || keyHears(endpoint, type, positionId, at))
                 .toList();
         listening.forEach(endpoint -> deliveries.enqueue(workspaceId, endpoint.getId(), eventId, type.value(),
                 payload, at));
     }
 
     /**
+     * A key's subscription hears only what its key could read now: a live key, the type's read scope, its own
+     * position if it named one, and for a person's key a position they work.
+     */
+    private boolean keyHears(WebhookEndpoint subscription, WebhookEventType type, UUID positionId, Instant at) {
+        if (subscription.getPositionId() != null && !subscription.getPositionId().equals(positionId)) {
+            return false;
+        }
+        ApiKey key = cached().keys.computeIfAbsent(subscription.getApiKeyId(),
+                keyId -> apiKeys.findById(keyId).orElse(null));
+        if (key == null || key.statusAt(at) != ApiKeyStatus.ACTIVE || !key.holds(type.readScope())) {
+            return false;
+        }
+        if (key.getKind() == ApiKeyKind.SERVICE) {
+            return true;
+        }
+        return cached().reach.computeIfAbsent(key.getOwnerUserId() + ":" + positionId,
+                pair -> reach.hears(key.getOwnerUserId(), subscription.getWorkspaceId(), positionId));
+    }
+
+    /**
      * What one transaction has already looked up: an import filing a thousand rows, or a move carrying a company's
-     * executives, asks for the workspace's endpoints and the actor's kind once, not once per event.
+     * executives, asks for the workspace's endpoints, the actor's kind and a subscription's key once, not per event.
      */
     private static final class Lookups {
         final Map<UUID, List<WebhookEndpoint>> endpointsOf = new HashMap<>();
         final Map<UUID, UUID> workspaceOfProject = new HashMap<>();
         final Map<UUID, Boolean> serviceAccount = new HashMap<>();
+        final Map<UUID, ApiKey> keys = new HashMap<>();
+        final Map<String, Boolean> reach = new HashMap<>();
     }
 
     private static final Object LOOKUPS = new Object();

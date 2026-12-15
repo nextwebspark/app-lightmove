@@ -12,8 +12,12 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.jspecify.annotations.Nullable;
 
-/** An admin's HTTPS address for webhook events (V260). Its secret is held encrypted, never raw. */
+/**
+ * An HTTPS address for webhook events (V260): an admin's, or an API key's own subscription (V288), which hears only
+ * what its key may read and goes with it. Its secret is held encrypted, never raw.
+ */
 // Only changed columns are written: the dispatcher counts failures in SQL, and an admin's edit must not undo a count.
 @Entity
 @DynamicUpdate
@@ -24,6 +28,8 @@ public class WebhookEndpoint extends BaseEntity {
 
     public static final String ACTIVE = "ACTIVE";
     public static final String DISABLED = "DISABLED";
+    public static final String ADMIN = "ADMIN";
+    public static final String KEY = "KEY";
 
     @Column(name = "workspace_id", nullable = false, updatable = false)
     private UUID workspaceId;
@@ -47,6 +53,15 @@ public class WebhookEndpoint extends BaseEntity {
     @Column(name = "created_by", updatable = false)
     private UUID createdBy;
 
+    @Column(name = "kind", nullable = false, length = 8, updatable = false)
+    private String kind = ADMIN;
+
+    @Column(name = "api_key_id", updatable = false)
+    private UUID apiKeyId;
+
+    @Column(name = "position_id", updatable = false)
+    private UUID positionId;
+
     public static WebhookEndpoint registered(UUID workspaceId, String url, List<String> events,
                                              String secretCiphertext, UUID createdBy) {
         WebhookEndpoint endpoint = new WebhookEndpoint();
@@ -56,6 +71,19 @@ public class WebhookEndpoint extends BaseEntity {
         endpoint.secretCiphertext = secretCiphertext;
         endpoint.createdBy = createdBy;
         return endpoint;
+    }
+
+    public static WebhookEndpoint subscribed(UUID workspaceId, UUID apiKeyId, String url, List<String> events,
+                                             @Nullable UUID positionId, String secretCiphertext, UUID createdBy) {
+        WebhookEndpoint endpoint = registered(workspaceId, url, events, secretCiphertext, createdBy);
+        endpoint.kind = KEY;
+        endpoint.apiKeyId = apiKeyId;
+        endpoint.positionId = positionId;
+        return endpoint;
+    }
+
+    public boolean isKeySubscription() {
+        return KEY.equals(kind);
     }
 
     public boolean isActive() {

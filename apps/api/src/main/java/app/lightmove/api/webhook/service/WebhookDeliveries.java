@@ -116,6 +116,13 @@ public class WebhookDeliveries {
         return purged == null ? 0 : purged;
     }
 
+    /** API keys' subscriptions whose key is revoked or expired (V288), across every workspace. */
+    public int purgeLapsedSubscriptions(Instant at) {
+        Integer purged = jdbc.queryForObject("SELECT app_lm_purge_lapsed_webhook_subscriptions(?)", Integer.class,
+                Timestamp.from(at));
+        return purged == null ? 0 : purged;
+    }
+
     private static WebhookDeliveryRow row(ResultSet rs, int rowNum) throws SQLException {
         Timestamp delivered = rs.getTimestamp("delivered_at");
         int code = rs.getInt("last_status_code");

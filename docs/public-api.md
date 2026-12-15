@@ -90,6 +90,10 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `GET /members` | `projects:read` | `{ members: [{ userId, name, email, title }] }`: the workspace's active staff, whom `Uncava-On-Behalf-Of` names |
 | `GET /clients?q=` | `projects:read` | `{ clients: [{ id, name }] }`: the live client or business unit records a new position is opened under; `q` filters by a case-insensitive substring |
 | `GET /events?types=&positionId=&since=&order=&limit=` | `projects:read`, and each type's own read scope | `{ events: [{ id, type, occurredAt, workspaceId, actor, data }] }`: what changed in the last 30 days, the same envelopes a [webhook](webhooks.md#catch-up-or-poll-instead) delivers |
+| `POST /webhook-subscriptions` | `webhooks:subscribe`, and each event type's own read scope | `{ url, events, positionId? }` → `201` with a `Location` header and `{ id, url, events, positionId, secret, createdAt }`: an address of the key's own for those events ([webhooks](webhooks.md#subscribe-through-an-api-key)) |
+| `GET /webhook-subscriptions` | `webhooks:subscribe` | `{ subscriptions: [{ id, url, events, positionId, status, createdAt }] }`: the calling key's own |
+| `GET /webhook-subscriptions/{id}` | `webhooks:subscribe` | One of them, or `404` once it is gone |
+| `DELETE /webhook-subscriptions/{id}` | `webhooks:subscribe` | `204`; `404` when already gone |
 
 - `stage` is `inUniverse` (the default), `shortlisted` or `declined`.
 - `status` is `identified`, `contacted`, `engaged`, `interested`, `notInterested`, `offLimits` or `outOfScope`.
@@ -132,6 +136,7 @@ curl -s "$BASE/projects/$PROJECT_ID/universe?stage=inUniverse" -H "Authorization
 | `notes:write` | Adds notes on companies and executives. Brings `notes:read` |
 | `people:read` | The workspace's tags for its talent pool |
 | `people:write` | Tags and untags the talent pool's people. Brings `people:read` |
+| `webhooks:subscribe` | Registers the key's own webhook subscriptions, for the event types its other scopes read. Reads nothing by itself |
 
 - **Personal data:** without its scope, `contacts`, `compensation`, `localNational`, `gender` or `nationality` is `null`. It is never left out of the
   response, so a client can tell "not allowed" from "a field that does not exist".

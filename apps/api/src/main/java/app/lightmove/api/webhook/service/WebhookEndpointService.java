@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Settings → Webhooks: an admin's endpoints, their secrets and their delivery logs. Never reached through a key or an
- * AI app: who hears about the workspace is an admin's decision, made in a session. An address is checked for shape
+ * AI app, and never a key's own subscriptions, which are {@link WebhookSubscriptionService}'s. An address is checked for shape
  * here and for where it resolves on every send, since a name can be pointed somewhere else after it was saved.
  */
 @Service
@@ -54,7 +54,8 @@ public class WebhookEndpointService {
 
     @Transactional(readOnly = true)
     public List<WebhookEndpointResponse> list(UUID workspaceId) {
-        return endpoints.findByWorkspaceIdOrderByCreatedAtAsc(workspaceId).stream().map(this::toDto).toList();
+        return endpoints.findByWorkspaceIdAndKindOrderByCreatedAtAsc(workspaceId, WebhookEndpoint.ADMIN).stream()
+                .map(this::toDto).toList();
     }
 
     @Transactional
@@ -62,7 +63,7 @@ public class WebhookEndpointService {
                                         HttpServletRequest httpRequest) {
         URI url = requireHttps(request.url());
         List<String> events = requireEvents(request.events());
-        if (endpoints.countByWorkspaceId(workspaceId) >= MAX_ENDPOINTS) {
+        if (endpoints.countByWorkspaceIdAndKind(workspaceId, WebhookEndpoint.ADMIN) >= MAX_ENDPOINTS) {
             throw ApiException.of(ErrorCode.WEBHOOK_ENDPOINT_LIMIT_REACHED);
         }
         String secret = WebhookSigner.newSecret();
@@ -126,11 +127,11 @@ public class WebhookEndpointService {
     }
 
     private WebhookEndpoint require(UUID workspaceId, UUID endpointId) {
-        return endpoints.findByIdAndWorkspaceId(endpointId, workspaceId)
+        return endpoints.findByIdAndWorkspaceIdAndKind(endpointId, workspaceId, WebhookEndpoint.ADMIN)
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
     }
 
-    private String encrypt(UUID workspaceId, String secret) {
+    String encrypt(UUID workspaceId, String secret) {
         if (!cipher.isAvailable()) {
             throw ApiException.of(ErrorCode.WEBHOOK_SIGNING_UNAVAILABLE);
         }
@@ -138,7 +139,7 @@ public class WebhookEndpointService {
     }
 
     /** An absolute https address with a host, no credentials in it and no fragment. */
-    private static URI requireHttps(String raw) {
+    static URI requireHttps(String raw) {
         URI url;
         try {
             url = new URI(raw.strip());
@@ -158,7 +159,7 @@ public class WebhookEndpointService {
                 "Enter an https:// address on the public internet");
     }
 
-    private static List<String> requireEvents(List<String> requested) {
+    static List<String> requireEvents(List<String> requested) {
         LinkedHashSet<String> events = new LinkedHashSet<>();
         for (String token : requested) {
             WebhookEventType type = token == null ? null : ApiValueEnum.fromValue(WebhookEventType.class, token);

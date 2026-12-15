@@ -37,5 +37,7 @@ Changing data, not only reading it, also needs an admin to allow changes through
 - **A webhook message names records by id.** Read what you need with your key.
 - **A webhook address is a secret.** Anyone who has it can send to it. Where the tool lets you, check the
   `webhook-signature` header against the signing secret.
+- **A tool that sets up its own webhook** needs a key with `webhooks:subscribe` beside what it reads. It hears only
+  what that key can read, and stops when the key is revoked or expires.
 - **Each key may make 60 requests a minute.** In a loop over many rows, wait between calls.
 - **The full reference** is at your Uncava address followed by `/api/v1/public/docs`.

@@ -232,4 +232,28 @@
   "action" : "WORK_VIEW",
   "risk" : "READ",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "webhooks.get_subscription",
+  "scope" : "webhooks:subscribe",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "webhooks.list_subscriptions",
+  "scope" : "webhooks:subscribe",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "webhooks.subscribe",
+  "scope" : "webhooks:subscribe",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "webhooks.unsubscribe",
+  "scope" : "webhooks:subscribe",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
 } ]

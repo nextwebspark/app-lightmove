@@ -6,8 +6,9 @@ the change was made on screen, through an API key or by an AI app.
 
 ## Add an endpoint
 
-Settings → Webhooks, as an admin. Endpoints are managed only there, in a signed-in session: no API key or AI app can
-add, change or read one.
+Settings → Webhooks, as an admin. An admin's endpoints are managed only there, in a signed-in session: no API key or
+AI app can add, change or read one. An automation tool registers its own address through its key instead
+([below](#subscribe-through-an-api-key)).
 
 1. Enter an `https://` address on the public internet.
 2. Tick the events it should hear about.
@@ -71,6 +72,23 @@ Refuse a message whose signature does not match, or whose timestamp is more than
 - **Log.** Each endpoint's deliveries of the last 30 days are listed, with their attempts and answers; older ones
   are deleted.
 
+## Subscribe through an API key
+
+A tool such as n8n, Zapier or Make registers its own address when a workflow is switched on, and removes it when it
+is switched off, through `/api/v1/public/webhook-subscriptions` ([public API](public-api.md)). The key needs
+`webhooks:subscribe`, and each event type the scope its record is read under.
+
+- **What it hears.** Only what its key could read: a personal key the positions its owner works, checked as each event
+  is queued; a workspace key every position; `positionId` narrows it to one. A type the key cannot read is refused
+  when subscribing, `403 API_KEY_SCOPE_MISSING`.
+- **Sent the same way.** Signed with the secret answered once at subscribing, retried, and switched off after 20
+  failures in a row, as an admin's endpoint is.
+- **Gone with its key.** A revoked or expired key's subscriptions hear nothing more, deliveries already waiting
+  included, and are removed within the hour. An address that answers `410 Gone` is removed at once.
+- **Up to 25 per key** (`409 WEBHOOK_SUBSCRIPTION_LIMIT_REACHED`), apart from the workspace's ten.
+- **Not in Settings → Webhooks yet.** That screen lists the admin's endpoints; a key's subscriptions join it once its
+  mockup is drawn. Revoking the key removes them meanwhile.
+
 ## Catch up, or poll instead
 
 Every event is also kept for 30 days whether or not an endpoint hears it, and a key reads it back with
@@ -106,6 +124,11 @@ cannot take a webhook polls it instead. The feed answers the same envelope a del
   `position_id` carries no foreign key, since the change behind an event may be the one removing its position.
   `PublicEventService` reads it for the feed: each type under `WebhookEventType.readScope`, and for a person the
   positions `IntegrationEventReach` answers (`WORK_EXECUTE`, re-read every call).
+- **Key subscriptions (V288).** An `app_lm_webhook_endpoint` of `kind` `KEY`, with its `api_key_id` (cascading) and an
+  optional `position_id` (no foreign key, as V287's). `WebhookSubscriptionService` makes, reads and removes a key's
+  own; the recorder queues one only while `IntegrationEventReach` and the key's scopes allow it, the dispatcher
+  checks the key again before sending and removes one answering 410, and the hourly sweep calls
+  `app_lm_purge_lapsed_webhook_subscriptions`. The admin routes read `ADMIN` rows only.
 - **Management.** `/api/v1/workspace/webhooks` is `WORKSPACE_MANAGE`: list, create (secret once), `PATCH` (events,
   `enabled`), delete, `POST …/secret` to rotate, `POST …/test`, `GET …/deliveries` and `POST …/deliveries/{id}/redeliver`.
   Audit lines (`WEBHOOK_ENDPOINT_*`, `WEBHOOK_SECRET_ROTATED`) name the endpoint's host, never its path, which often
