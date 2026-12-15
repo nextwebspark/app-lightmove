@@ -27,7 +27,7 @@ Without these four, the first bad day is an incident rather than a bug report. E
 
 **Done when:**
 - a shared budget (Postgres, not instance memory) caps each workspace per day, counting every billed call, retries, repair asks and grounding included;
-- each AI surface has a runtime on/off flag. Today `position.extraction.enabled` and `ai-enrich-on-capture` exist, and #922's per-workspace switches cover the run on capture and Assess with AI; the assistant has none;
+- each AI surface has a runtime on/off flag. Today `position.extraction.enabled` and `ai-enrich-on-capture` exist, and #922's per-workspace switches cover the run on capture and Assess with AI; the assistant has a deployment switch (`ASSISTANT_ENABLED`) and its workspace switch waits for #1088;
 - a GCP billing budget alert sits on the Vertex `app` label.
 
 ### 2. Legal sign-off on candidate AI enrichment — protected attributes and data residency

@@ -65,6 +65,7 @@ public class StrategyService {
     private final PeopleFilterReader peopleFilters;
     private final CompanyListSettings listConfig;
     private final CompanySearchSettings searchConfig;
+    private final boolean assistantSwitchedOn;
 
     public StrategyService(StrategyRepository strategies, ProjectRepository projects,
                            StrategySearchService searches, AuditService audit,
@@ -79,6 +80,7 @@ public class StrategyService {
         this.peopleFilters = peopleFilters;
         this.listConfig = properties.company().list();
         this.searchConfig = properties.company().search();
+        this.assistantSwitchedOn = properties.assistant().enabled();
     }
 
     /** Does not seed: the endpoint is WORK_VIEW, and a client's page load must not INSERT. */
@@ -293,7 +295,8 @@ public class StrategyService {
                 StrategyFilterDto.of(strategy.getFilter()),
                 PeopleFilterDto.of(strategy.getPeopleFilter()),
                 strategy.getOffLimitsCompanies().stream().map(StrategyService::toDto).toList(),
-                searches.list(userId, workspaceId, projectId));
+                searches.list(userId, workspaceId, projectId),
+                assistantSwitchedOn);
     }
 
     private static CompanyRefDto toDto(StrategyCompanyRef ref) {

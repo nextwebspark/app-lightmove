@@ -166,7 +166,7 @@ contacted (#1490), and only where both `RETENTION_ENABLED` and `DATA_PROTECTION_
 | `app_lm_import_enrichment_item` | profile or company slug, our outcome | which imported people and companies an import asked to have researched (V225) | `lightmove.spreadsheet-import.enrichment-keep-for` (30 days) after finishing | age, erasure | `ImportEnrichmentPurge` (daily), `ImportEnrichmentErasure` |
 | `app_lm_company_note` | staff's notes about a company | the team's record | with the company; a deleted note 30 days ⚖️ | delete | `CompanyNotePurge` |
 | `app_lm_assistant_thread` | user, questions asked | the assistant's chats | 180 days past the last turn ⚖️ | inactivity, account deletion | `RetentionSweeper` |
-| `app_lm_assistant_turn` | user, questions and answers | one exchange | with the thread | thread swept | cascade |
+| `app_lm_assistant_turn` | user, questions and answers, their rating and its reason | one exchange | with the thread | thread swept | cascade |
 | `app_lm_usage_event` | user | fair use and billing usage | 400 days ⚖️ | age | `RetentionSweeper` |
 | `app_lm_credit_hold` | user, person | a paid find in flight | with the ledger | — | — |
 | `app_lm_credit_entry` | user, person | the contact-credit ledger, append-only | statutory ⚖️; financial record | — | none: append-only (#256) |

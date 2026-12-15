@@ -666,6 +666,9 @@ public enum ErrorCode {
     /** A second confirmation of a turn's proposed changes, or one sent while the first is still being made. */
     ASSISTANT_CHANGES_ALREADY_CONFIRMED(HttpStatus.CONFLICT, "These changes have already been confirmed"),
 
+    /** The deployment's switch ({@code ASSISTANT_ENABLED}) is off: nothing is asked, spent or saved. */
+    ASSISTANT_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "The assistant is turned off for now"),
+
     /** Nothing is spent: the deployment has no people-search provider configured. */
     EXECUTIVE_SOURCING_UNAVAILABLE(HttpStatus.CONFLICT,
             "Find executives is not set up on this deployment"),

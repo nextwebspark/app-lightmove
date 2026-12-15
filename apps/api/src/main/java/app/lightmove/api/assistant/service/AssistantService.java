@@ -1,5 +1,6 @@
 package app.lightmove.api.assistant.service;
 
+import app.lightmove.api.assistant.constant.AnswerRating;
 import app.lightmove.api.assistant.dto.AssistantThreadResponse;
 import app.lightmove.api.assistant.dto.AssistantThreadSummary;
 import app.lightmove.api.assistant.dto.AssistantTurnResponse;
@@ -20,6 +21,8 @@ import app.lightmove.api.core.config.AssistantSettings;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
+import app.lightmove.api.core.security.rbac.ProjectAccess;
+import app.lightmove.api.core.security.rbac.ProjectAction;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -27,11 +30,13 @@ import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Answers a question in one request through {@link AssistantAgent}, and saves the answer as a turn of
- * the chat. Nothing is written when the model call fails before finding anything.
+ * the chat. Nothing is written when the model call fails before finding anything. A chat is read back,
+ * and its answers rated, only by its own person while they may still work its position.
  */
 @Slf4j
 @Service
@@ -46,17 +51,22 @@ public class AssistantService {
     private final TransactionTemplate transactions;
     private final AuditService audit;
     private final UsageRecorder usage;
+    private final ProjectAccess projectAccess;
+    private final AssistantMeters meters;
     private final AssistantSettings settings;
 
     public AssistantService(AssistantThreadRepository threads, AssistantTurnRepository turns,
                             AssistantAgent agent, TransactionTemplate transactions, AuditService audit,
-                            UsageRecorder usage, LightMoveProperties properties) {
+                            UsageRecorder usage, ProjectAccess projectAccess, AssistantMeters meters,
+                            LightMoveProperties properties) {
         this.threads = threads;
         this.turns = turns;
         this.agent = agent;
         this.transactions = transactions;
         this.audit = audit;
         this.usage = usage;
+        this.projectAccess = projectAccess;
+        this.meters = meters;
         this.settings = properties.assistant();
     }
 
@@ -67,12 +77,38 @@ public class AssistantService {
     }
 
     public AssistantThreadResponse thread(UUID threadId, UUID userId, UUID workspaceId) {
-        AssistantThread thread = threads.findByIdAndWorkspaceIdAndUserId(threadId, workspaceId, userId)
-                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        AssistantThread thread = requireReadable(threads.findByIdAndWorkspaceIdAndUserId(threadId, workspaceId, userId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND)), userId, workspaceId);
         List<AssistantTurnResponse> answered = turns.findByThreadIdOrderByCreatedAtAsc(thread.getId())
                 .stream().map(AssistantTurnResponse::of).toList();
         return new AssistantThreadResponse(thread.getId(), thread.getTitle(), thread.getProjectId(),
                 answered);
+    }
+
+    /** The person's thumb on one of their own answers, with what they wrote beside it; a second replaces the first. */
+    @Transactional
+    public AssistantTurnResponse rate(UUID turnId, UUID userId, UUID workspaceId, AnswerRating rating,
+                                      String reason) {
+        AssistantTurn turn = turns.findForUpdateByIdAndWorkspaceIdAndActorUserId(turnId, workspaceId, userId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        requireReadable(threads.findById(turn.getThreadId())
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND)), userId, workspaceId);
+        String written = reason == null || reason.isBlank() ? null : reason.strip();
+        turn.rate(rating, written, Instant.now());
+        return AssistantTurnResponse.of(turns.saveAndFlush(turn));
+    }
+
+    /**
+     * A chat is the research of one position, so it is read as asking is allowed: with {@code WORK_EXECUTE} on that
+     * position now. One whose position was deleted, or that its person may no longer work, answers as one that is not
+     * theirs, so the panel stops looking for an answer it will never be shown.
+     */
+    private AssistantThread requireReadable(AssistantThread thread, UUID userId, UUID workspaceId) {
+        if (thread.getProjectId() == null
+                || !projectAccess.allows(userId, workspaceId, thread.getProjectId(), ProjectAction.WORK_EXECUTE)) {
+            throw ApiException.of(ErrorCode.NOT_FOUND);
+        }
+        return thread;
     }
 
     /**
@@ -116,20 +152,28 @@ public class AssistantService {
 
         TurnRecorder recorder = new TurnRecorder(onStep, onProposal);
         AssistantToolContext context = new AssistantToolContext(workspaceId, projectId, recorder);
-        String answer = agent.answer(question, history, context);
+        String answer;
+        try {
+            answer = agent.answer(question, history, context);
+        } catch (RuntimeException failed) {
+            meters.record(recorder, millisSince(startedAt));
+            throw failed;
+        }
 
         AssistantTurnResponse saved = transactions.execute(status -> {
             AssistantThread thread = existing != null ? existing
                     : threads.save(AssistantThread.of(workspaceId, userId, projectId,
                             titleOf(question)));
-            AssistantTurn turn = turns.saveAndFlush(AssistantTurn.answered(thread, question, answer,
+            AssistantTurn answered = AssistantTurn.answered(thread, question, answer,
                     recorder.steps(), recorder.askedQuestions() ? null : recorder.proposal(),
                     recorder.questions(), recorder.askedQuestions() ? List.of() : recorder.proposedChanges(),
-                    recorder.askedQuestions() ? List.of() : recorder.handoffs(), recorder.spend()));
+                    recorder.askedQuestions() ? List.of() : recorder.handoffs(), recorder.spend());
+            answered.measured(recorder.roundTimings(), recorder.contextTokens());
+            AssistantTurn turn = turns.saveAndFlush(answered);
             threads.touch(thread.getId(), Instant.now());
             return AssistantTurnResponse.of(turn);
         });
-        long answerMs = (System.nanoTime() - startedAt) / 1_000_000;
+        long answerMs = millisSince(startedAt);
         log.info("Assistant answered in {}ms with {} tool steps", answerMs, recorder.steps().size());
         audit.event(ProjectEventType.ASSISTANT_ASKED)
                 .actor(userId).workspace(workspaceId).target(AuditService.PROJECT_TARGET, projectId)
@@ -147,9 +191,15 @@ public class AssistantService {
                 .detail("questionsAsked", String.valueOf(recorder.questions().size()))
                 .detail("companiesOnCard", String.valueOf(
                         recorder.proposal() == null ? 0 : recorder.proposal().companies().size()))
+                .detail("outcome", recorder.outcome().name())
                 .record();
         usage.record(MeteredUse.of(workspaceId, userId, projectId, UsageKind.ASSISTANT_ASK, 1));
+        meters.record(recorder, answerMs);
         return saved;
+    }
+
+    private static long millisSince(long startedAt) {
+        return (System.nanoTime() - startedAt) / 1_000_000;
     }
 
     private List<AssistantTurn> recentOf(List<AssistantTurn> history) {

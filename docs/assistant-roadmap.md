@@ -261,15 +261,22 @@ fences (a kill switch, the thread read) are cheap.
 - **Per-round measurements.** `AssistantRounds` already reads usage each round. Keep on the turn:
   `context_tokens` (the first round's prompt tokens — what the chat costs before any tool runs),
   `peak_context_tokens` (the largest round), `cached_tokens` (`GoogleGenAiUsage` reports
-  `cachedContentTokenCount`), `ttft_ms` (time to the first answer text, once Phase 1 streams it), `rounds`.
+  `cachedContentTokenCount`), `rounds`. `ttft_ms` (time to the first answer text) waits for Phase 1, the first thing
+  that can write it.
 - **Micrometer** timers and counters tagged by `playbook` and `outcome` (answered / asked / stopped / failed /
   deadline), feeding the dashboards `production-observability.md` plans (#455).
-- **Kill switches.** A platform setting `assistant.enabled` (runtime, through `PlatformSettingService`) and a
-  workspace switch beside `aiDraftAssessments` / `aiEnrichAutomatically` on `Workspace` (#1088's Settings → Data &
-  AI). Off: the launcher hides and `ask` answers a new `ASSISTANT_DISABLED` code.
-- **Close the thread-read hole.** `GET /assistant/threads/{id}` re-checks `WORK_EXECUTE` on the thread's position.
+- **Kill switch.** The deployment's `lightmove.assistant.enabled` (`ASSISTANT_ENABLED`, on by default), as
+  `CANDIDATE_AI_ENRICH_ON_CAPTURE` is the enrichment's. Not a platform-console variable: the console holds whole
+  numbers and says no rollout flag goes on it (`docs/platform-console.md`); changing the env is a new revision, not a
+  build. Off: `ask` answers a new `ASSISTANT_DISABLED` (503) before anything is spent, and Strategy's response says
+  `assistantOffered: false`, so AI Research is hidden and a panel left open closes. The **workspace switch** is
+  #1088's (an "Assistant chat" row in `app_lm_workspace_data_policy`, `FEATURE_DISABLED_BY_WORKSPACE`), built there
+  rather than ahead of it.
+- **Close the thread-read hole.** `GET /assistant/threads/{id}` re-checks `WORK_EXECUTE` on the thread's position, and
+  answers 404 for a chat whose position was deleted (V65 kept those readable).
 - **Feedback.** 👍 / 👎 with an optional reason on each answer (`POST /assistant/turns/{id}/feedback`), saved on the
-  turn, shown in the platform console beside the eval runs. A 👎 with its turn is an eval case waiting to be written.
+  turn by its own person while they may still work its position. The buttons, and the console view beside the eval
+  runs, wait for their mockup. A 👎 with its turn is an eval case waiting to be written.
 - **The chat-safe guard (#429)** if it is ready; it is not a blocker for later phases.
 
 **Switch:** none for the measurements (additive columns, nothing changes for the person). The feedback buttons need
@@ -301,7 +308,7 @@ thrown (as `PromptCallCounter` does).
   `event: delta {text}`; `done` still carries the saved turn, so a panel that ignores `delta` works as before.
   `AssistantRounds` gains a stream path: a round may be asked again **only before its first token went out**; after
   that a dropped stream ends the answer with what was written ("stopped early", as today's
-  `STOPPED_EARLY_LEAD_IN`).
+  `STOPPED_EARLY_LEAD_IN`). The turn gains `ttft_ms`, the time to the first `delta`.
 - **Skip the playbook round.** The playbook is chosen before the model is asked and its text is put into the system
   prompt for this ask, in this order of preference:
   1. a starter chip carries its playbook (today's `StarterKind`s — `SECTOR`, `ADJACENT`, `SIZE` — are all

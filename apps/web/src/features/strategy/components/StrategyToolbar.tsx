@@ -73,7 +73,8 @@ export function StrategyToolbar({
   onSetSearchVisibility: (searchId: string, visibility: SearchVisibility) => void;
   onOverwriteSearch: (searchId: string) => void;
   onDeleteSearch: (searchId: string) => void;
-  onAiResearch: () => void;
+  /** Absent while the assistant is switched off, and the button with it. */
+  onAiResearch?: () => void;
   /** The assistant is docked beside the page, so the button reads pressed. */
   aiResearchOpen: boolean;
   columnVisibility: ColumnVisibilityState;
@@ -119,6 +120,7 @@ export function StrategyToolbar({
         {/* Hidden below `lg` with the panel it opens: the assistant has no layout on a phone or a tablet yet, so
             here it would set the open flag and show nothing at all. One of the toolbar's own bordered controls, the
             AI told by the sparkle's violet alone; pressed while the panel is open, and a second press closes it. */}
+        {onAiResearch && (
         <button
           type="button"
           onClick={onAiResearch}
@@ -133,6 +135,7 @@ export function StrategyToolbar({
           <Icon d={ICONS.sparkle} size={15} className="flex-none text-u-inferred" />
           <ToolbarLabel>AI Research</ToolbarLabel>
         </button>
+        )}
 
         <ColumnPicker
           columns={HIDEABLE_COMPANY_COLUMNS}

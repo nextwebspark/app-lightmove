@@ -1,11 +1,13 @@
 package app.lightmove.api.assistant.tool;
 
+import app.lightmove.api.assistant.constant.AnswerOutcome;
 import app.lightmove.api.assistant.model.AssistantHandoff;
 import app.lightmove.api.assistant.model.AssistantProposal;
 import app.lightmove.api.assistant.model.ProposedChange;
 import app.lightmove.api.assistant.model.AssistantQuestion;
 import app.lightmove.api.assistant.model.AssistantStep;
 import app.lightmove.api.assistant.model.AssistantStepEvent;
+import app.lightmove.api.assistant.model.ContextTokens;
 import app.lightmove.api.assistant.model.ModelSpend;
 import app.lightmove.api.assistant.model.RoundTimings;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
@@ -52,6 +54,8 @@ public class TurnRecorder {
     private final List<AssistantHandoff> handoffs = new ArrayList<>();
     private ModelSpend spend = ModelSpend.NONE;
     private RoundTimings roundTimings = RoundTimings.NONE;
+    private ContextTokens contextTokens = ContextTokens.NONE;
+    private AnswerOutcome outcome = AnswerOutcome.FAILED;
     private long toolStepMsTotal;
     private List<AssistantQuestion> questions = List.of();
 
@@ -207,6 +211,24 @@ public class TurnRecorder {
 
     public synchronized void roundTook(long roundMs, int attemptsReAsked) {
         roundTimings = roundTimings.plus(roundMs, attemptsReAsked);
+    }
+
+    /** One round's prompt, and the part of it the provider read from its cache: null where it did not say. */
+    public synchronized void contextSent(Integer promptTokens, Long cachedTokens) {
+        contextTokens = contextTokens.plus(promptTokens, cachedTokens);
+    }
+
+    public synchronized ContextTokens contextTokens() {
+        return contextTokens;
+    }
+
+    public synchronized void endedAs(AnswerOutcome outcome) {
+        this.outcome = outcome;
+    }
+
+    /** {@code FAILED} until the answer says otherwise, so an ask that threw reads as failed. */
+    public synchronized AnswerOutcome outcome() {
+        return outcome;
     }
 
     public synchronized RoundTimings roundTimings() {

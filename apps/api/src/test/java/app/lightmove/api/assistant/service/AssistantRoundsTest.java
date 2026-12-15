@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import app.lightmove.api.assistant.model.AssistantRoundFailed;
 import app.lightmove.api.assistant.tool.TurnRecorder;
 import com.google.genai.errors.ClientException;
+import com.google.genai.types.GenerateContentResponseUsageMetadata;
 import java.io.InterruptedIOException;
 import java.time.Duration;
 import java.util.List;
@@ -26,8 +27,10 @@ import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.google.genai.metadata.GoogleGenAiUsage;
 
 class AssistantRoundsTest {
 
@@ -133,7 +136,8 @@ class AssistantRoundsTest {
     void startsNoRoundPastTheDeadline() {
         AssistantRounds rounds = roundsWith(Duration.ZERO);
 
-        assertThatThrownBy(() -> rounds.adviseCall(request, chain)).isInstanceOf(AssistantRoundFailed.class);
+        assertThatThrownBy(() -> rounds.adviseCall(request, chain))
+                .isInstanceOfSatisfying(AssistantRoundFailed.class, failed -> assertThat(failed.isPastDeadline()).isTrue());
 
         verify(chain, never()).copy(any());
     }
@@ -152,6 +156,53 @@ class AssistantRoundsTest {
         assertThat(recorder.spend().inputTokens()).isEqualTo(400);
         assertThat(recorder.spend().outputTokens()).isEqualTo(60);
         assertThat(recorder.roundTimings().rounds()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("an answer keeps its first round's context, its largest, and the tokens the provider had cached")
+    void keepsEachRoundsContext() {
+        AssistantRounds rounds = roundsWith(Duration.ofMinutes(2));
+        when(chain.copy(rounds)).thenReturn(rest);
+        when(rest.nextCall(request)).thenReturn(answering(geminiUsage(5_200, 40, null)),
+                answering(geminiUsage(9_800, 60, 4_096)), answering(geminiUsage(7_000, 30, 4_096)));
+
+        rounds.adviseCall(request, chain);
+        rounds.adviseCall(request, chain);
+        rounds.adviseCall(request, chain);
+
+        assertThat(recorder.contextTokens().first()).isEqualTo(5_200);
+        assertThat(recorder.contextTokens().peak()).isEqualTo(9_800);
+        assertThat(recorder.contextTokens().cached()).isEqualTo(8_192);
+        assertThat(recorder.spend().inputTokens()).isEqualTo(22_000);
+    }
+
+    @Test
+    @DisplayName("a provider that says nothing of its cache leaves the cached tokens unknown, not zero")
+    void leavesAnUnreportedCacheUnknown() {
+        AssistantRounds rounds = roundsWith(Duration.ofMinutes(2));
+        when(chain.copy(rounds)).thenReturn(rest);
+        when(rest.nextCall(request)).thenReturn(answering("done", 300, 40));
+
+        rounds.adviseCall(request, chain);
+
+        assertThat(recorder.contextTokens().first()).isEqualTo(300);
+        assertThat(recorder.contextTokens().cached()).isNull();
+    }
+
+    private static GoogleGenAiUsage geminiUsage(int promptTokens, int outputTokens, Integer cachedTokens) {
+        GenerateContentResponseUsageMetadata.Builder metadata = GenerateContentResponseUsageMetadata.builder()
+                .promptTokenCount(promptTokens)
+                .candidatesTokenCount(outputTokens);
+        if (cachedTokens != null) {
+            metadata.cachedContentTokenCount(cachedTokens);
+        }
+        return GoogleGenAiUsage.from(metadata.build());
+    }
+
+    private static ChatClientResponse answering(Usage usage) {
+        ChatResponse response = new ChatResponse(List.of(new Generation(new AssistantMessage("searching"))),
+                ChatResponseMetadata.builder().usage(usage).build());
+        return ChatClientResponse.builder().chatResponse(response).build();
     }
 
     private AssistantRounds roundsWith(Duration answerDeadline) {

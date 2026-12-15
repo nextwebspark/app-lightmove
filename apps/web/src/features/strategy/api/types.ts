@@ -114,6 +114,8 @@ export interface Strategy {
   peopleFilter: PeopleFilter;
   offLimits: CompanyRef[];
   searches: SavedSearch[];
+  /** False while the assistant is switched off, so AI Research is hidden rather than refused on press. */
+  assistantOffered: boolean;
 }
 
 /**

@@ -381,6 +381,8 @@ lightmove:
     max-vendor-searches-per-ask: ${ASSISTANT_MAX_VENDOR_SEARCHES:15}
     # Off until the panel draws proposed changes: the model is offered no change to propose.
     writes-enabled: ${ASSISTANT_WRITES_ENABLED:false}
+    # The kill switch: off, an ask answers ASSISTANT_DISABLED before anything is spent, and Strategy hides AI Research.
+    enabled: ${ASSISTANT_ENABLED:true}
 
   email:
     provider: ${EMAIL_PROVIDER:resend}

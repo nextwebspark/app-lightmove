@@ -6,6 +6,8 @@ import app.lightmove.api.assistant.dto.AskRequest;
 import app.lightmove.api.assistant.dto.AssistantStartersResponse;
 import app.lightmove.api.assistant.dto.AssistantThreadResponse;
 import app.lightmove.api.assistant.dto.AssistantThreadSummary;
+import app.lightmove.api.assistant.dto.AssistantTurnResponse;
+import app.lightmove.api.assistant.dto.RateAnswerRequest;
 import app.lightmove.api.assistant.model.ChangesOutcome;
 import app.lightmove.api.assistant.service.AssistantAskStream;
 import app.lightmove.api.assistant.service.AssistantChangeService;
@@ -34,7 +36,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 /**
  * The assistant inside one project. Asking needs {@code WORK_EXECUTE} on that project — the same
  * action filing the card needs — so the tools, which read the project from the request and never
- * from the model, need no check of their own. A chat that is not the caller's answers 404.
+ * from the model, need no check of their own. A chat that is not the caller's, or whose project they
+ * may no longer work, answers 404.
  */
 @RestController
 @RequiredArgsConstructor
@@ -87,6 +90,16 @@ public class AssistantController {
                                         HttpServletRequest httpRequest) {
         return proposals.accept(turnId, principal.userId(),
                 principal.requireWorkspaceId(), request, httpRequest);
+    }
+
+    /** The asker's own thumb on an answer; {@code WORK_EXECUTE} on the chat's project is checked inside. */
+    @PostMapping("/api/v1/assistant/turns/{turnId}/feedback")
+    @PreAuthorize("@workspaceAuthorizer.member(principal)")
+    public AssistantTurnResponse rate(@AuthenticationPrincipal AuthPrincipal principal,
+                                      @PathVariable UUID turnId,
+                                      @Valid @RequestBody RateAnswerRequest request) {
+        return assistant.rate(turnId, principal.userId(), principal.requireWorkspaceId(), request.rating(),
+                request.reason());
     }
 
     /**

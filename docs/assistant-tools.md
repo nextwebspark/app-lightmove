@@ -208,7 +208,28 @@ behind the same switch, since the same card draws the links:
 | Table | Row |
 |---|---|
 | `app_lm_assistant_thread` | One chat: `workspace_id`, `user_id`, `project_id`, `title`. Private to its user. |
-| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer), `proposed_changes` and `changes_applied` (jsonb, V252: the changes proposed, and what became of each once confirmed). |
+| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer), `proposed_changes` and `changes_applied` (jsonb, V252: the changes proposed, and what became of each once confirmed), `rounds`, `context_tokens`, `peak_context_tokens` and `cached_tokens` (V287: what the answer's rounds sent), `feedback`, `feedback_reason` and `feedback_at` (V287: its person's thumb). |
+
+## Switch, measurements and feedback (V287)
+
+- **The switch.** `lightmove.assistant.enabled` (`ASSISTANT_ENABLED`, on by default) is the deployment's. Off, `ask`
+  answers `ASSISTANT_DISABLED` (503) before the budget, fair use or the model are touched, and `GET …/strategy` answers
+  `assistantOffered: false`, so Strategy hides AI Research and closes a panel left open. Starters, history, a chat's
+  read, accept and confirm keep working, so nothing already said is lost. The workspace's own switch is #1088's.
+- **What each answer took** is kept on its turn: `rounds`, `context_tokens` (the first round's prompt: what the chat
+  costs before a tool runs), `peak_context_tokens` (the largest round's) and `cached_tokens` (the prompt tokens the
+  provider read from its cache, summed; null when it said nothing of its cache, never 0). The audit event adds
+  `outcome`: `ANSWERED`, `ASKED` (questions instead of an answer), `STOPPED` (a round failed after a card was made),
+  `DEADLINE` or `FAILED`.
+- **Meters** (`AssistantMeters`, never throwing): the `assistant.answers` timer tagged `playbook` and `outcome`,
+  `assistant.rounds`, `assistant.context.tokens` (`measure` first or peak) and the `assistant.tokens` counter (`kind`
+  input, output or cached), each tagged by the playbooks loaded (`none`, or their names sorted and joined by `+`). An
+  answer that throws is metered too. Until the deployed metrics are scraped (`docs/production-observability.md`), the
+  turn's columns are the data.
+- **Feedback.** `POST /api/v1/assistant/turns/{turnId}/feedback {rating: HELPFUL|UNHELPFUL, reason?}` (≤ 500
+  characters, blank kept as none) saves the asker's thumb on the turn and answers the turn. Rating again replaces it.
+  Another person's turn, or one whose position the asker may no longer work, is 404. No screen draws it until the
+  mockup does.
 
 ## Security
 
@@ -221,7 +242,8 @@ behind the same switch, since the same card draws the links:
 - **The card is built from the universe, never from the model's text.** `proposeCompanies` takes
   account ids and reads every name and figure from the universe row. Accept files only ids that the
   stored card holds.
-- A chat that is not yours answers 404.
+- A chat that is not yours answers 404, and so does one whose position you may no longer work (`WORK_EXECUTE`,
+  re-read on every read and rating) or whose position was deleted.
 - **What a model may read about a person is an allowlist.** The mapped-executives tools return
   `MappedExecutiveSummary` (name, title, company, seniority, status, location, years) and
   `CandidateDossier`. Contacts, compensation, notes, custom fields, nationality and gender never reach
@@ -254,9 +276,10 @@ behind the same switch, since the same card draws the links:
 ## Code map
 
 - Backend `apps/api/.../assistant`:
-  - `controller/AssistantController` has the four endpoints.
+  - `controller/AssistantController` has the seven endpoints.
   - `service/AssistantAskStream` streams an ask's steps and result.
-  - `service/AssistantService` handles ask, the history list and reading a chat.
+  - `service/AssistantService` handles ask, the history list, reading a chat and rating an answer;
+    `AssistantMeters` records each ask's meters.
   - `service/AssistantAgent` and `AssistantModelCall` run the one model call over `AssistantToolset`;
     `AssistantSkills` (built by `config/AssistantSkillsConfig`) holds the playbooks and
     `SkillStepListener` shows each one loaded as a step.

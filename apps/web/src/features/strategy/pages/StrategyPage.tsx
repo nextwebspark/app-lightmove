@@ -113,6 +113,12 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
     queryKey: strategyApi.STRATEGY_KEY(project.id),
     queryFn: () => strategyApi.getStrategy(project.id),
   });
+  // Offered until the read says otherwise, so the button does not blink out of a toolbar that already drew it.
+  const assistantOffered = strategy.data?.assistantOffered !== false;
+  // The open panel is remembered across reloads, so a switch turned off since would otherwise reopen it.
+  useEffect(() => {
+    if (!assistantOffered && assistantOpen) closeAssistant();
+  }, [assistantOffered, assistantOpen, closeAssistant]);
   const facets = useQuery({
     queryKey: companiesApi.FACETS_KEY,
     queryFn: companiesApi.getFacets,
@@ -402,7 +408,9 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
         onSetSearchVisibility={(searchId, visibility) => editSearch.mutate({ searchId, visibility })}
         onOverwriteSearch={(searchId) => overwriteSearch.mutate(searchId)}
         onDeleteSearch={(searchId) => deleteSearch.mutate(searchId)}
-        onAiResearch={() => (assistantOpen ? closeAssistant() : openAssistant(project.id))}
+        onAiResearch={
+          assistantOffered ? () => (assistantOpen ? closeAssistant() : openAssistant(project.id)) : undefined
+        }
         aiResearchOpen={assistantOpen}
         columnVisibility={columnVisibility}
         onColumnVisibilityChange={setColumnVisibility}

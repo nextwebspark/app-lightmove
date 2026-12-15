@@ -6,7 +6,22 @@ package app.lightmove.api.assistant.model;
  */
 public class AssistantRoundFailed extends RuntimeException {
 
+    private final boolean pastDeadline;
+
     public AssistantRoundFailed(String message, Throwable cause) {
+        this(message, cause, false);
+    }
+
+    private AssistantRoundFailed(String message, Throwable cause, boolean pastDeadline) {
         super(message, cause);
+        this.pastDeadline = pastDeadline;
+    }
+
+    public static AssistantRoundFailed pastDeadline(int round) {
+        return new AssistantRoundFailed("The answer passed its deadline before round " + round, null, true);
+    }
+
+    public boolean isPastDeadline() {
+        return pastDeadline;
     }
 }

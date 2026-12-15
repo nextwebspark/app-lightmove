@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.lightmove.api.assistant.model.AssistantProposal;
+import app.lightmove.api.assistant.constant.AnswerOutcome;
 import app.lightmove.api.assistant.model.AssistantRoundFailed;
 import app.lightmove.api.assistant.model.HiringSide;
 import app.lightmove.api.assistant.model.ProposedCompany;
@@ -168,6 +169,7 @@ class AssistantAgentTest {
         assertThat(agent.answer("Find utilities", List.of(), context)).isEqualTo("Four utilities");
 
         verify(proposalTools).proposeWhatWasFound(context);
+        assertThat(recorder.outcome()).isEqualTo(AnswerOutcome.ANSWERED);
     }
 
     @Test
@@ -227,6 +229,7 @@ class AssistantAgentTest {
         assertThat(agent.answer("Find me companies", List.of(), context)).isEqualTo(AssistantAgent.ASKED_LEAD_IN);
 
         verify(proposalTools, never()).proposeWhatWasFound(any());
+        assertThat(recorder.outcome()).isEqualTo(AnswerOutcome.ASKED);
     }
 
     @Test
@@ -265,6 +268,22 @@ class AssistantAgentTest {
 
         assertThat(agent.answer("Find utilities", List.of(), context))
                 .isEqualTo(AssistantAgent.STOPPED_EARLY_LEAD_IN);
+        assertThat(recorder.outcome()).isEqualTo(AnswerOutcome.STOPPED);
+    }
+
+    @Test
+    @DisplayName("an answer that ran out of time reads as past its deadline, with its card or without")
+    void recordsAnAnswerPastItsDeadline() {
+        when(model.ask(anyMap(), anyList(), anyList(), anyString(), any()))
+                .thenThrow(AssistantRoundFailed.pastDeadline(4));
+        doAnswer(call -> {
+            recorder.propose(new AssistantProposal("Companies found", List.of(utility()), Map.of()));
+            return null;
+        }).when(proposalTools).proposeWhatWasFound(context);
+
+        assertThat(agent.answer("Find utilities", List.of(), context))
+                .isEqualTo(AssistantAgent.STOPPED_EARLY_LEAD_IN);
+        assertThat(recorder.outcome()).isEqualTo(AnswerOutcome.DEADLINE);
     }
 
     @Test
@@ -301,6 +320,7 @@ class AssistantAgentTest {
                 .isInstanceOf(ApiException.class);
 
         verify(proposalTools, never()).proposeWhatWasFound(any());
+        assertThat(recorder.outcome()).isEqualTo(AnswerOutcome.FAILED);
     }
 
     private static AssistantRoundFailed roundFailed() {

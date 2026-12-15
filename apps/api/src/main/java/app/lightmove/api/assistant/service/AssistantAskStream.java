@@ -39,6 +39,7 @@ public class AssistantAskStream {
     private final FairUseGuard fairUse;
     private final Semaphore slots;
     private final long stillAnsweringAfterMs;
+    private final boolean switchedOn;
 
     public AssistantAskStream(AssistantService assistant, AssistantThreads threads, LlmBudgetGuard budget,
                               FairUseGuard fairUse, LightMoveProperties properties) {
@@ -48,9 +49,13 @@ public class AssistantAskStream {
         this.fairUse = fairUse;
         this.slots = new Semaphore(properties.assistant().maxConcurrentAsks());
         this.stillAnsweringAfterMs = properties.assistant().answerDeadline().toMillis();
+        this.switchedOn = properties.assistant().enabled();
     }
 
     public SseEmitter ask(UUID userId, UUID workspaceId, UUID projectId, UUID threadId, String question) {
+        if (!switchedOn) {
+            throw ApiException.of(ErrorCode.ASSISTANT_DISABLED);
+        }
         AssistantThread existing = assistant.requireThread(userId, workspaceId, projectId, threadId);
         budget.require(LlmBudget.ASSISTANT, userId);
         fairUse.check(workspaceId, userId, UsageKind.ASSISTANT_ASK, 1);

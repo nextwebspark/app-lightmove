@@ -5,6 +5,7 @@ import { MemoryRouter, Outlet, Route, Routes, useLocation, useNavigate } from "r
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui/Toast";
 import { AssistantProvider } from "../../assistant/AssistantProvider";
+import { ASSISTANT_OPEN_KEY } from "../../assistant/assistantStorage";
 import type { Project } from "../../projects/api/types";
 import * as companiesApi from "../api/companiesApi";
 import * as strategyApi from "../api/strategyApi";
@@ -111,6 +112,7 @@ const strategyOf = (filter: StrategyFilter = EMPTY_FILTER, searches: SavedSearch
   peopleFilter: NO_PEOPLE_FILTER,
   offLimits: [],
   searches,
+  assistantOffered: true,
 });
 
 const pageOf = (overrides: Partial<CompanyPage> = {}): CompanyPage => ({
@@ -1212,6 +1214,15 @@ describe("StrategyPage — AI Research", () => {
 
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("offers no AI Research while the assistant is switched off, and closes one left open", async () => {
+    localStorage.setItem(ASSISTANT_OPEN_KEY, project.id);
+    vi.mocked(strategyApi.getStrategy).mockResolvedValue({ ...strategyOf(), assistantOffered: false });
+    renderPage();
+
+    await waitFor(() => expect(localStorage.getItem(ASSISTANT_OPEN_KEY)).toBeNull());
+    expect(screen.queryByRole("button", { name: "AI Research" })).not.toBeInTheDocument();
   });
 });
 
