@@ -49,10 +49,10 @@ class RequestLogExclusionCoverageTest {
             "action", "activity", "added", "category", "challenge", "client_id", "code", "company", "consent", "contact",
             "country",
             "cursor", "direction", "doNotContact", "error", "executiveStatuses", "experience", "filter", "format",
-            "group", "linkedin", "outcome", "owner", "pipelineStage", "position", "redirect_uri", "requestReference",
-            "scope", "seniority",
-            "sort", "source", "stage", "state", "status", "tag", "tagMatch", "title", "triageStatus", "tz", "view",
-            "who");
+            "group", "linkedin", "order", "outcome", "owner", "pipelineStage", "position", "redirect_uri",
+            "requestReference", "scope", "seniority",
+            "sort", "source", "stage", "state", "status", "tag", "tagMatch", "title", "triageStatus", "types", "tz",
+            "view", "who");
 
     /**
      * A handler that takes its query as a map reads the keys itself, so the keys are read off the class that does it.
