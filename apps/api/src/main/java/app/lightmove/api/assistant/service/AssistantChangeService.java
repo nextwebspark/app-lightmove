@@ -65,10 +65,12 @@ public class AssistantChangeService {
         } finally {
             // Whatever escaped, the turn never stays claimed: what ran is recorded, and the card shows it.
             ChangesOutcome recorded = new ChangesOutcome(List.copyOf(results), results.size() == asked.size());
-            transactions.executeWithoutResult(status -> turns.findById(turnId).ifPresent(turn -> {
-                turn.recordChanges(recorded);
-                turns.save(turn);
-            }));
+            transactions.executeWithoutResult(status -> turns
+                    .findForUpdateByIdAndWorkspaceIdAndActorUserId(turnId, workspaceId, userId)
+                    .ifPresent(turn -> {
+                        turn.recordChanges(recorded);
+                        turns.save(turn);
+                    }));
         }
         return new ChangesOutcome(List.copyOf(results), true);
     }

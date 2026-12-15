@@ -33,23 +33,20 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.definition.ToolDefinition;
 import org.springframework.ai.tool.execution.DefaultToolCallResultConverter;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * What the assistant's model is told about each of its own tools, held still at {@code docs/assistant/tools.json}:
- * name, description and input schema, writes on. A change to what the model reads is reviewed in the PR that makes it,
- * and a refactor proves it changed nothing. After a deliberate change, rerun with
- * {@code UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true} and commit the file; under {@code CI} that variable fails the test.
- * The playbook and question tools are left out: their text is the playbooks' own and the library's.
- *
- * <p>What each tool answers is held the same way at {@code docs/assistant/tool-results.json}: a sample of every
- * tool's return type, built from its record components, as Spring AI's own converter writes it for the model.
+ * Holds what the assistant's model is told about its tools ({@code docs/assistant/tools.json}) and what each answers
+ * ({@code docs/assistant/tool-results.json}); after a deliberate change, rerun with
+ * {@code UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true}.
  */
 class AssistantToolContractTest {
 
@@ -66,14 +63,7 @@ class AssistantToolContractTest {
     @Test
     @DisplayName("every tool the assistant offers matches the committed snapshot")
     void matchesTheSnapshot() throws Exception {
-        AssistantToolset toolset = new AssistantToolset(AssistantSkills.fromClasspath(), json,
-                mock(MandateTools.class), mock(CompanySearchTools.class), mock(NamedCompanyTools.class),
-                mock(CompanyDiscoveryTools.class), mock(SectorTools.class), mock(ProposalTools.class),
-                mock(CandidateTools.class), mock(CompanyDetailTools.class),
-                Optional.of(mock(ChangeProposalTools.class)), Optional.of(mock(HandoffTools.class)));
-        List<JsonNode> tools = toolset.forAsk(new TurnRecorder(step -> { })).stream()
-                .map(tool -> tool.getToolDefinition())
-                .filter(definition -> !NOT_OURS.contains(definition.name()))
+        List<JsonNode> tools = offeredDefinitions().stream()
                 .sorted(Comparator.comparing(definition -> definition.name()))
                 .map(definition -> {
                     ObjectNode tool = json.createObjectNode();
@@ -91,7 +81,8 @@ class AssistantToolContractTest {
             Files.writeString(SNAPSHOT, generated, StandardCharsets.UTF_8);
         }
 
-        assertThat(SNAPSHOT).as("docs/assistant/tools.json — rerun with UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true").exists();
+        assertThat(SNAPSHOT)
+                .as("docs/assistant/tools.json — rerun with UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true").exists();
         assertThat(json.readTree(Files.readString(SNAPSHOT, StandardCharsets.UTF_8)))
                 .as("what the assistant's model is told changed; review it, then rerun with "
                         + "UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true")
@@ -114,7 +105,9 @@ class AssistantToolContractTest {
                 results.put(name, json.readTree(converter.convert(sampleOf(returned, 0), returned)));
             }
         }
-        assertThat(results).hasSize(18);
+        assertThat(results.keySet())
+                .as("every tool the assistant offers is a declared method of a class in TOOL_CLASSES")
+                .isEqualTo(offeredDefinitions().stream().map(ToolDefinition::name).collect(Collectors.toSet()));
         String generated = json.writerWithDefaultPrettyPrinter().writeValueAsString(results) + "\n";
 
         if ("true".equals(System.getenv("UPDATE_ASSISTANT_TOOLS_SNAPSHOT"))) {
@@ -128,6 +121,18 @@ class AssistantToolContractTest {
                 .as("what a tool answers the model changed; review it, then rerun with "
                         + "UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true")
                 .isEqualTo(json.readTree(generated));
+    }
+
+    private List<ToolDefinition> offeredDefinitions() {
+        AssistantToolset toolset = new AssistantToolset(AssistantSkills.fromClasspath(), json,
+                mock(MandateTools.class), mock(CompanySearchTools.class), mock(NamedCompanyTools.class),
+                mock(CompanyDiscoveryTools.class), mock(SectorTools.class), mock(ProposalTools.class),
+                mock(CandidateTools.class), mock(CompanyDetailTools.class),
+                Optional.of(mock(ChangeProposalTools.class)), Optional.of(mock(HandoffTools.class)));
+        return toolset.forAsk(new TurnRecorder(step -> { })).stream()
+                .map(tool -> tool.getToolDefinition())
+                .filter(definition -> !NOT_OURS.contains(definition.name()))
+                .toList();
     }
 
     /** One value of every component, so each field the model could be sent is written once. */

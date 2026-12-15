@@ -272,7 +272,7 @@ class AssistantAgentTest {
     }
 
     @Test
-    @DisplayName("an answer that ran out of time reads as past its deadline, with its card or without")
+    @DisplayName("an answer that ran out of time with a card reads as past its deadline")
     void recordsAnAnswerPastItsDeadline() {
         when(model.ask(anyMap(), anyList(), anyList(), anyString(), any()))
                 .thenThrow(AssistantRoundFailed.pastDeadline(4));
@@ -283,6 +283,18 @@ class AssistantAgentTest {
 
         assertThat(agent.answer("Find utilities", List.of(), context))
                 .isEqualTo(AssistantAgent.STOPPED_EARLY_LEAD_IN);
+        assertThat(recorder.outcome()).isEqualTo(AnswerOutcome.DEADLINE);
+    }
+
+    @Test
+    @DisplayName("an answer that ran out of time with nothing found is unavailable, and reads as past its deadline")
+    void recordsAnAnswerPastItsDeadlineWithNothingFound() {
+        when(model.ask(anyMap(), anyList(), anyList(), anyString(), any()))
+                .thenThrow(AssistantRoundFailed.pastDeadline(4));
+
+        assertThatThrownBy(() -> agent.answer("Find utilities", List.of(), context))
+                .isInstanceOfSatisfying(ApiException.class,
+                        refused -> assertThat(refused.getCode()).isEqualTo(ErrorCode.ASSISTANT_UNAVAILABLE));
         assertThat(recorder.outcome()).isEqualTo(AnswerOutcome.DEADLINE);
     }
 

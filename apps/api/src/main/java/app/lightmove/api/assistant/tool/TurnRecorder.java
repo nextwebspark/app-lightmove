@@ -96,7 +96,8 @@ public class TurnRecorder implements UniverseToolListener {
             synchronized (this) {
                 toolStepMsTotal += tookMs;
             }
-            log.info("Assistant step '{}' took {}ms", label, tookMs);
+            // Never the label: "Looking for <full name>" names a person, and Cloud Logging outlives an erasure.
+            log.info("Assistant step {} took {}ms", index, tookMs);
         }
         onStep.accept(new AssistantStepEvent(index, label, detail, true));
     }

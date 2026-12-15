@@ -86,12 +86,16 @@ class AssistantRounds implements CallAdvisor {
                 recorder.roundTook(millisSince(roundStartedAt), attempt - 1);
                 return response;
             } catch (RuntimeException failed) {
-                boolean again = !last && worthAskingAgain(failed) && !outOfTime();
+                boolean retryable = !last && worthAskingAgain(failed);
+                boolean outOfTime = retryable && outOfTime();
+                boolean again = retryable && !outOfTime;
                 log.warn("Assistant round {} failed after {}ms on attempt {}{}: {}", round, millisSince(startedAt),
                         attempt, again ? ", asking it again" : "", reasonOf(failed).toString());
                 if (!again) {
                     recorder.roundTook(millisSince(roundStartedAt), attempt - 1);
-                    throw new AssistantRoundFailed("Round " + round + " failed", failed);
+                    throw outOfTime
+                            ? AssistantRoundFailed.pastDeadline(round, failed)
+                            : new AssistantRoundFailed("Round " + round + " failed", failed);
                 }
                 if (reasonOf(failed) instanceof ApiException) {
                     pause(REFUSAL_PAUSE.multipliedBy(attempt));

@@ -21,6 +21,10 @@ public class AssistantRoundFailed extends RuntimeException {
         return new AssistantRoundFailed("The answer passed its deadline before round " + round, null, true);
     }
 
+    public static AssistantRoundFailed pastDeadline(int round, Throwable cause) {
+        return new AssistantRoundFailed("Round " + round + " failed and the answer passed its deadline", cause, true);
+    }
+
     public boolean isPastDeadline() {
         return pastDeadline;
     }

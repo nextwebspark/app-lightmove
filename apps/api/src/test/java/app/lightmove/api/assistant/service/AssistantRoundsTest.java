@@ -137,9 +137,28 @@ class AssistantRoundsTest {
         AssistantRounds rounds = roundsWith(Duration.ZERO);
 
         assertThatThrownBy(() -> rounds.adviseCall(request, chain))
-                .isInstanceOfSatisfying(AssistantRoundFailed.class, failed -> assertThat(failed.isPastDeadline()).isTrue());
+                .isInstanceOfSatisfying(AssistantRoundFailed.class,
+                        failed -> assertThat(failed.isPastDeadline()).isTrue());
 
         verify(chain, never()).copy(any());
+    }
+
+    @Test
+    @DisplayName("a round whose retry the deadline refused failed for want of time, with its cause kept")
+    void readsARetryTheDeadlineRefusedAsPastTheDeadline() {
+        when(chain.copy(any())).thenReturn(rest);
+        when(rest.nextCall(request)).thenAnswer(call -> {
+            Thread.sleep(1_500);
+            throw timedOut();
+        });
+        AssistantRounds rounds = roundsWith(Duration.ofSeconds(1));
+
+        assertThatThrownBy(() -> rounds.adviseCall(request, chain))
+                .isInstanceOfSatisfying(AssistantRoundFailed.class,
+                        failed -> assertThat(failed.isPastDeadline()).isTrue())
+                .hasRootCauseInstanceOf(InterruptedIOException.class);
+
+        verify(rest, times(1)).nextCall(request);
     }
 
     @Test

@@ -116,7 +116,8 @@ class CompanyDiscoveryToolkitTest {
     }
 
     @Test
-    @DisplayName("peers are looked for in the company's own country, kept for the card, and the step says what was given up")
+    @DisplayName("peers are looked for in the company's own country, kept for the card, "
+            + "and the step says what was given up")
     void findsPeersInTheAnchorsCountry() {
         CompanyDiscovery.Found anchor = CompanyDiscovery.Found.of(row("seddiqi", "Ahmed Seddiqi & Sons", 950));
         when(discovery.anchorOf("seddiqi")).thenReturn(Optional.of(anchor));
