@@ -40,7 +40,7 @@ is listed:
 - Find executives, People Search and Add to position leave the person out and count them as `suppressed`;
 - research naming a listed profile behind a member-id address (`/in/ACoAA…`, which no door's gate can match) takes the
   filing back (`SuppressedProfileResearch`, from the capture worker and an import's enrichment). What it takes back is
-  what the door reported filing (`CandidateFiling`, on `CandidateCapturedEvent` and V287's import item column), never a
+  what the door reported filing (`CandidateFiling`, on `CandidateCapturedEvent` and V288's import item column), never a
   guess: a person the filing founded is erased with reason `suppressed-profile`, no actor and their own keys suppressed
   (only unmapped if someone has since put them on another position); a known person it newly mapped is unmapped,
   audited `CANDIDATE_REMOVED` with that reason; a mapping held before keeps everything. The Add form's lookup answers

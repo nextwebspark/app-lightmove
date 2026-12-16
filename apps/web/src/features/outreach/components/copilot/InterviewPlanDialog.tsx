@@ -17,6 +17,7 @@ import type {
 import * as notetakerApi from "../../api/notetakerApi";
 import { GAP_LABEL } from "../../lib/copilotWords";
 import { meetingDayOf } from "../../lib/meetingTimes";
+import { outreachWording } from "../../wording";
 
 /** A question as the dialog edits it: the server's id when it has one, and a key of its own either way. */
 interface DraftQuestion extends InterviewQuestion {
@@ -94,7 +95,7 @@ export function InterviewPlanDialog({
       notetakerApi.saveInterviewPlan(projectId, candidateId, meetingId, edited.map(questionOf)),
     onSuccess: (plan) => {
       adopt(plan);
-      toast(`Questions for ${firstName} saved.`);
+      toast(outreachWording.text("interviewPlanDialog.questionsForSavedToast", { firstName }));
       onClose();
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -132,8 +133,8 @@ export function InterviewPlanDialog({
       .map((question, index) => `${index + 1}. ${question.text}`)
       .join("\n");
     navigator.clipboard?.writeText(text).then(
-      () => toast("Questions copied."),
-      () => toast.error("Couldn't copy the questions."),
+      () => toast(outreachWording.text("interviewPlanDialog.questionsCopiedToast")),
+      () => toast.error(outreachWording.text("interviewPlanDialog.couldntCopyTheQuestionsToast")),
     );
   };
 
@@ -214,7 +215,7 @@ export function InterviewPlanDialog({
         {failed && (
           <p className="py-6 text-body text-u-text2" role="alert">
             {codeOf(draftFailure ?? read.error) === "AI_UNAVAILABLE"
-              ? "Couldn't prepare the questions just now."
+              ? outreachWording.text("interviewPlanDialog.couldntPrepareTheQuestionsJust")
               : messageFor(draftFailure ?? read.error)}
           </p>
         )}
@@ -243,7 +244,7 @@ export function InterviewPlanDialog({
         }}
         onClose={() => setConfirmingClose(false)}
       >
-        <p>The questions you ticked, reworded or added since the last save are lost.</p>
+        <p>{outreachWording.text("interviewPlanDialog.theQuestionsYouTickedReworded")}</p>
       </ConfirmDialog>
     </>
   );
@@ -259,7 +260,11 @@ function DraftingProgress({ firstName }: { firstName: string }) {
   }, []);
   return (
     <div className="flex flex-col gap-4 py-6" aria-live="polite">
-      <p className="text-body text-u-text2">Preparing questions for {firstName}. This takes a few seconds.</p>
+      <p className="text-body text-u-text2">
+        {outreachWording.text("interviewPlanDialog.preparingQuestionsForThisTakes", {
+          firstName,
+        })}
+      </p>
       <ol className="flex flex-col gap-2.5">
         {steps.map((step, index) => (
           <li
@@ -303,14 +308,14 @@ function PlanBody({
 }) {
   const sectionRefs = useRef<Partial<Record<InterviewQuestionSection, HTMLElement | null>>>({});
   const hints: Record<InterviewQuestionSection, string> = {
-    FIT: `How ${firstName} matches the brief. Competencies the notes don't show yet come first.`,
-    GAP: `Facts missing from ${firstName}'s record. The call is the chance to fill them.`,
-    CLARIFY: `Points in ${firstName}'s career worth a closer look.`,
+    FIT: outreachWording.text("interviewPlanDialog.howMatchesTheBriefCompetencies", { firstName }),
+    GAP: outreachWording.text("interviewPlanDialog.factsMissingFromSRecord", { firstName }),
+    CLARIFY: outreachWording.text("interviewPlanDialog.pointsInSCareerWorth", { firstName }),
   };
   return (
     <div className="flex flex-col gap-6 pb-3">
       <div className="flex flex-col gap-2">
-        <p className="text-note text-u-text2">Tick what you'll ask. Click a question to reword it.</p>
+        <p className="text-note text-u-text2">{outreachWording.text("interviewPlanDialog.tickWhatYoullAskClick")}</p>
         <nav aria-label="Parts of the plan" className="flex flex-wrap gap-1.5">
           {SECTIONS.map(({ section, short }) => (
             <button
@@ -360,7 +365,9 @@ function PlanBody({
               ))
             )}
             {section === "GAP" && plan.missing.length === 0 && under.length === 0 && (
-              <p className="text-note text-u-text3">The record holds every fact a call usually fills.</p>
+              <p className="text-note text-u-text3">
+                {outreachWording.text("interviewPlanDialog.theRecordHoldsEveryFact")}
+              </p>
             )}
             <button
               type="button"

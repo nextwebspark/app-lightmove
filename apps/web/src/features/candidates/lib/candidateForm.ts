@@ -25,6 +25,7 @@ import type {
   SaveCandidatePayload,
 } from "../api/types";
 import { NOTE_MAX_STORED } from "../../tasks/lib/mentions";
+import { candidatesWording } from "../wording";
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -64,7 +65,13 @@ export function contactKeyOf(channel: "email" | "phone", value: string): string 
 export function contactEntries(channel: "email" | "phone") {
   return z
     .array(contactEntrySchema)
-    .max(CONTACTS_PER_CHANNEL, `Ten ${channel === "email" ? "email addresses" : "phone numbers"} is the most a profile holds`)
+    .max(CONTACTS_PER_CHANNEL, {
+      // Read when the form checks, never at import: the schema is built once, and a published edit must reach it.
+      error: () =>
+        channel === "email"
+          ? candidatesWording.text("candidateForm.tenEmailAddressesIsThe")
+          : candidatesWording.text("candidateForm.tenPhoneNumbersIsThe"),
+    })
     .superRefine((entries, context) => {
       const seen = new Set<string>();
       entries.forEach((entry, index) => {
@@ -74,7 +81,7 @@ export function contactEntries(channel: "email" | "phone") {
           context.addIssue({
             code: "custom",
             path: [index, "value"],
-            message: "That doesn't look like a valid email",
+            message: candidatesWording.text("candidateForm.thatDoesntLookLikeA"),
           });
           return;
         }
@@ -82,7 +89,10 @@ export function contactEntries(channel: "email" | "phone") {
           context.addIssue({
             code: "custom",
             path: [index, "value"],
-            message: `This ${channel} is already listed`,
+            message:
+              channel === "email"
+                ? candidatesWording.text("candidateForm.thisEmailIsAlreadyListed")
+                : candidatesWording.text("candidateForm.thisPhoneIsAlreadyListed"),
           });
         }
         seen.add(key);
@@ -206,7 +216,10 @@ function money(label: string) {
 }
 
 function textUpTo(longest: number) {
-  return z.string().trim().max(longest, `Keep it to ${longest} characters`);
+  return z
+    .string()
+    .trim()
+    .max(longest, { error: () => candidatesWording.text("candidateForm.keepItToCharacters", { longest }) });
 }
 
 /** The bonus, which alone may carry a "%": a share of base is shown as "45%". */
@@ -226,13 +239,17 @@ export function refineCompensation(
   context: z.RefinementCtx,
 ) {
   if (values.bonusBasis === "fixed" && values.bonus !== undefined && !Number.isInteger(values.bonus)) {
-    context.addIssue({ code: "custom", path: ["bonus"], message: "Bonus must be a whole number" });
+    context.addIssue({
+      code: "custom",
+      path: ["bonus"],
+      message: candidatesWording.text("candidateForm.bonusMustBeAWhole"),
+    });
   }
   if (values.bonusBasis === "percent" && values.bonus !== undefined && values.baseSalary === undefined) {
     context.addIssue({
       code: "custom",
       path: ["bonus"],
-      message: "A share of base needs a base — enter one or switch to Fixed",
+      message: candidatesWording.text("candidateForm.aShareOfBaseNeeds"),
     });
   }
 }

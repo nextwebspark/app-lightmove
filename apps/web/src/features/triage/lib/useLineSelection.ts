@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useToast } from "../../../components/ui/Toast";
 import { triageRowId, type TriageCompanyRow } from "./triageRows";
+import { companiesWording } from "../wording";
 
 /** A ticked grid line, kept as what it names so a tick made on another page still counts. */
 interface TickedLine {
@@ -26,7 +27,7 @@ export function useLineSelection(cap: number) {
     if (next.has(id)) {
       next.delete(id);
     } else if (next.size >= cap) {
-      toast(`${cap} rows can be ticked at once`);
+      toast(companiesWording.text("useLineSelection.rowsCanBeTickedAtToast", { max: cap }));
       return;
     } else {
       next.set(id, lineOf(row));
@@ -47,7 +48,7 @@ export function useLineSelection(cap: number) {
       .slice(0, room)
       .forEach((row) => next.set(triageRowId(row), lineOf(row)));
     if (adding.length > room)
-      toast(`${cap} rows can be ticked at once — the first ${cap} are ticked`);
+      toast(companiesWording.text("useLineSelection.rowsCanBeTickedAtOnceToast", { max: cap }));
     setTicked(next);
   };
 

@@ -13,6 +13,7 @@ import { isArchived } from "../../projects/lib/filtering";
 import * as startPageApi from "../api/startPageApi";
 import type { PositionSection, SaveStartPage, StartPageKind } from "../api/types";
 import { POSITION_SECTIONS, START_PAGE_OPTIONS } from "../lib/startPage";
+import { startPageWording } from "../wording";
 
 const WORKSPACE_DASHBOARDS = { kind: "workspace" } as const;
 
@@ -94,7 +95,9 @@ export function StartPageSection() {
     try {
       await startPageApi.saveStartPage(body);
       await reload();
-      toast(choice.kind === "HOME" ? "Uncava opens on Home" : "Uncava will open here next time");
+      toast(choice.kind === "HOME"
+        ? startPageWording.text("startPageSection.uncavaOpensOnHomeToast")
+        : startPageWording.text("startPageSection.uncavaWillOpenHereNextToast"));
     } catch (error) {
       if (codeOf(error) === "START_PAGE_UNAVAILABLE" && (choice.kind === "DASHBOARD" || choice.kind === "POSITION")) {
         setErrors(choice.kind === "DASHBOARD" ? { dashboard: messageFor(error) } : { project: messageFor(error) });
@@ -123,7 +126,7 @@ export function StartPageSection() {
 
       {startPage && !startPage.available && (
         <div role="status" className="mb-3.5 rounded-u-chip border border-u-offlimits bg-u-offlimits-tint px-3 py-2.5 text-note text-u-text">
-          Your start page is no longer available to you, so Uncava opens Home. Choose another below.
+          {startPageWording.text("startPageSection.yourStartPageIsNo")}
         </div>
       )}
 

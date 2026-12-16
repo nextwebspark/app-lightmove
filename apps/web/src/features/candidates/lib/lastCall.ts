@@ -2,6 +2,7 @@ import { formatInstantDateTime } from "../../../lib/datetime";
 import type { LastCall } from "../api/types";
 import { shortWhen } from "./candidateActivity";
 import { outcomeLabel } from "./noteOutcomes";
+import { candidatesWording } from "../wording";
 
 /** "Last call 14 Sep · No answer · Sara Al-Mansour": when, how it went and who logged it. An older year names itself. */
 export function lastCallLine(call: LastCall, now: Date = new Date()): string {
@@ -13,6 +14,6 @@ export function lastCallLine(call: LastCall, now: Date = new Date()): string {
 
 export function lastCallTitle(call: LastCall): string {
   const when = formatInstantDateTime(call.at);
-  const what = "The newest call anyone on the team logged with this person, on any position";
+  const what = candidatesWording.text("lastCall.theNewestCallAnyoneOn");
   return when ? `${when} · ${what}` : what;
 }

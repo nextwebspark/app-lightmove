@@ -1,5 +1,6 @@
 import type { ApiKeyScope } from "../../settings/api/types";
 import type { ClientIdentity, ConsentContext } from "../api/types";
+import { connectAppWording } from "../wording";
 
 /** What each scope reads, in the API's order; the last two are personal data and say so. */
 export const CONSENT_SCOPES: readonly { scope: ApiKeyScope; label: string; note: string; personalData: boolean }[] = [
@@ -151,16 +152,16 @@ export function refusalMessage(code: string): string {
     case "OAUTH_CLIENT_NOT_FOUND":
     case "invalid_client":
     case "unauthorized_client":
-      return "The app isn't one Uncava knows, or asked to send you back to an address it never registered.";
+      return connectAppWording.text("consentRequest.theAppIsntOneUncava");
     case "OAUTH_REQUEST_NOT_FOUND":
-      return "This request has expired or was already answered.";
+      return connectAppWording.text("consentRequest.thisRequestHasExpiredOr");
     case "invalid_scope":
-      return "The app asked for access Uncava doesn't offer.";
+      return connectAppWording.text("consentRequest.theAppAskedForAccess");
     case "server_error":
     case "temporarily_unavailable":
     case "INTERNAL_ERROR":
-      return "Uncava couldn't complete the connection. Try again in a moment.";
+      return connectAppWording.text("consentRequest.uncavaCouldntCompleteTheConnection");
     default:
-      return "The app's request was incomplete or not one Uncava accepts.";
+      return connectAppWording.text("consentRequest.theAppsRequestWasIncomplete");
   }
 }

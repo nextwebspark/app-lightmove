@@ -11,6 +11,7 @@ import { useSignatureChoice } from "../../signatures/lib/useSignatureChoice";
 import * as emailTemplatesApi from "../api/emailTemplatesApi";
 import type { EmailTemplate } from "../api/emailTemplatesApi";
 import { templateVocabulary, variableProblemOf } from "../lib/templateVariables";
+import { emailTemplatesWording } from "../wording";
 
 const NAME_MAX_LENGTH = 80;
 const SUBJECT_MAX_LENGTH = 200;
@@ -53,7 +54,9 @@ export function EmailTemplateEditor({
   const subjectProblem = variableProblemOf(subject, vocabulary) ?? serverErrors.subject ?? null;
   const bodyProblem =
     variableProblemOf(body, vocabulary) ??
-    (body.length > BODY_MAX_LENGTH ? `Too long. Shorten it to ${BODY_MAX_LENGTH.toLocaleString("en-GB")} characters.` : null) ??
+    (body.length > BODY_MAX_LENGTH ? emailTemplatesWording.text("emailTemplateEditor.tooLongShortenItTo", {
+      bodyMaxLength: BODY_MAX_LENGTH.toLocaleString("en-GB"),
+    }) : null) ??
     serverErrors.body ??
     null;
   const canSave = name.trim() !== "" && body.trim() !== "" && !subjectProblem && !bodyProblem;
@@ -69,7 +72,7 @@ export function EmailTemplateEditor({
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: emailTemplatesApi.EMAIL_TEMPLATES_KEY });
-      toast("Template saved");
+      toast(emailTemplatesWording.text("emailTemplateEditor.templateSavedToast"));
       onDone();
     },
     onError: (error) => {
@@ -105,8 +108,12 @@ export function EmailTemplateEditor({
       {template?.shared && (
         <p role="status" className="mb-4 rounded-u-control border border-u-border bg-u-surface px-3 py-2.5 text-note text-u-text2">
           {isColleagues
-            ? `${template.owner.fullName ?? "A colleague"}'s template, shared with the workspace. You can change it as an admin: everyone who uses it next gets your version, and the change is in the audit log.`
-            : "Shared with the workspace. A change reaches everyone who uses it next, and is recorded in the audit log."}
+            ? template.owner.fullName != null
+              ? emailTemplatesWording.text("emailTemplateEditor.ownersTemplateSharedWithTheWorkspace", {
+                fullName: template.owner.fullName,
+              })
+              : emailTemplatesWording.text("emailTemplateEditor.colleaguesTemplateSharedWithTheWorkspace")
+            : emailTemplatesWording.text("emailTemplateEditor.sharedWithTheWorkspaceA")}
         </p>
       )}
       <Field label="Name" error={serverErrors.name}>
@@ -127,7 +134,7 @@ export function EmailTemplateEditor({
 
       <Field
         label="Subject"
-        hint="Optional. Used only by a new email; a reply keeps its own."
+        hint={emailTemplatesWording.text("emailTemplateEditor.optionalUsedOnlyByA")}
         error={subjectProblem ?? undefined}
       >
         <Input
@@ -167,8 +174,7 @@ export function EmailTemplateEditor({
         <SignatureUnderEmail choice={signature} />
         {signature.included && (
           <p className="mt-1 font-mono text-meta text-u-text3">
-            Your default signature. Include signature adds the sender's own when the email goes; a template never holds
-            one.
+            {emailTemplatesWording.text("emailTemplateEditor.yourDefaultSignatureIncludeSignature")}
           </p>
         )}
       </div>
@@ -178,8 +184,7 @@ export function EmailTemplateEditor({
         <span>
           <span className="block text-body font-medium text-u-text">Share with workspace</span>
           <span className="mt-0.5 block text-note text-u-text3">
-            Everyone on the team can use it, filled with their own name and booking link. Only you and admins can change
-            or delete it.
+            {emailTemplatesWording.text("emailTemplateEditor.everyoneOnTheTeamCan")}
           </span>
         </span>
       </div>

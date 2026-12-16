@@ -1,6 +1,7 @@
 import type { TimeSpan } from "../api/meetingApi";
 import { instantOf, wallClockOf } from "./sendSchedule";
 import { shiftDateOf } from "./meetingTimes";
+import { outreachWording } from "../wording";
 
 /**
  * Book a call's week as the grid draws it: days in the consultant's own zone, every stretch placed by its minutes
@@ -199,19 +200,19 @@ export function refusalOf(
   },
 ): string | null {
   if (Date.parse(choice.start) % (SNAP_MINUTES * 60_000) !== 0 || choice.minutes % SNAP_MINUTES !== 0) {
-    return "Pick times on a five-minute mark.";
+    return outreachWording.text("weekGrid.pickTimesOnAFive");
   }
   if (choice.minutes < minMinutes || choice.minutes > maxMinutes) {
-    return `A call runs ${minMinutes} min to ${maxMinutes / 60} hr.`;
+    return outreachWording.text("weekGrid.aCallRunsMinTo", { minMinutes, maxHours: maxMinutes / 60 });
   }
   if (Date.parse(choice.start) < now.getTime() + SNAP_MINUTES * 60_000) {
-    return "That time has passed. Pick a later one.";
+    return outreachWording.text("weekGrid.thatTimeHasPassedPick");
   }
   if (wallClockOf(new Date(choice.start), timeZone).date > latestDate) {
-    return "That's further ahead than calls can be booked.";
+    return outreachWording.text("weekGrid.thatsFurtherAheadThanCalls");
   }
   if (overlapsAny(choice, busy)) {
-    return "Your calendar is busy then.";
+    return outreachWording.text("weekGrid.yourCalendarIsBusyThen");
   }
   return null;
 }

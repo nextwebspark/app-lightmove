@@ -6,6 +6,7 @@ import { cn } from "../../../lib/cn";
 import { RolePill } from "../../tasks/components/TaskBits";
 import type { Mention } from "../../tasks/lib/mentions";
 import type { TeammateOption } from "../../tasks/lib/team";
+import { notesWording } from "../wording";
 
 export type MentionPickerOption = { mention: Mention; teammate: TeammateOption | null };
 
@@ -104,7 +105,9 @@ export function MentionPickerList({
                   ))}
                 </span>
                 <span className="flex-1 text-body font-semibold text-u-text">@team</span>
-                <span className="text-meta text-u-text3">Everyone on this position</span>
+                <span className="text-meta text-u-text3">
+                  {notesWording.text("mentionPickerList.everyoneOnThisPosition")}
+                </span>
               </li>
             );
           }
@@ -126,10 +129,12 @@ export function MentionPickerList({
         })}
       </ul>
       {options.length === 0 && (
-        <p className="px-2 py-1.5 text-note text-u-text3">No one on this position's team matches.</p>
+        <p className="px-2 py-1.5 text-note text-u-text3">
+          {notesWording.text("mentionPickerList.noOneOnThisPositions")}
+        </p>
       )}
       <p className="mt-1 border-t border-u-border px-2 pb-1 pt-1.5 text-meta text-u-text3">
-        Only this position's team. They're told who mentioned them, never what the note says.
+        {notesWording.text("mentionPickerList.onlyThisPositionsTeamTheyre")}
       </p>
     </div>,
     document.body,

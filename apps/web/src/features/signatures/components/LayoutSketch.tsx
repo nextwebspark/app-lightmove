@@ -1,4 +1,5 @@
 import type { SignatureLayout } from "../api/signaturesApi";
+import { signaturesWording } from "../wording";
 
 /**
  * A layout drawn small, with the person's own name, for the gallery: a sketch of the arrangement rather than the
@@ -19,7 +20,7 @@ export function LayoutSketch({ layout, name, title }: { layout: SignatureLayout;
         <>
           <div>Kind regards,</div>
           <div className="mt-1 font-semibold text-u-text">{name}</div>
-          <div className="mt-1 italic text-u-text3">Write it your own way</div>
+          <div className="mt-1 italic text-u-text3">{signaturesWording.text("layoutSketch.writeItYourOwnWay")}</div>
         </>
       ) : layout === "MINIMAL" ? (
         <div className="pt-6">

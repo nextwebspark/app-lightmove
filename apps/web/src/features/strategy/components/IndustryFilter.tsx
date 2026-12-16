@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import type { FacetCount, SectorGroup } from "../api/types";
 import { TagCombobox } from "./TagCombobox";
+import { strategyWording } from "../wording";
 
 const SPARKLE =
   "M9.9 2.6 11 5.9a2 2 0 0 0 1.3 1.3l3.3 1.1-3.3 1.1a2 2 0 0 0-1.3 1.3L9.9 14l-1.1-3.3a2 2 0 0 0-1.3-1.3L4.2 8.3l3.3-1.1a2 2 0 0 0 1.3-1.3ZM18 14l.6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6Z";
@@ -82,7 +83,7 @@ export function IndustryFilter({
         noun="industries"
         tags={selected.map((value) => ({ value, label: leafOf(value)?.label ?? value }))}
         options={offered}
-        emptyText="No industry matches that."
+        emptyText={strategyWording.text("industryFilter.noIndustryMatchesThat")}
         onQueryChange={setQuery}
         onPick={addIndustry}
         onRemove={removeIndustry}
@@ -99,7 +100,9 @@ export function IndustryFilter({
                 Adjacent Industries
               </span>
             </span>
-            <span className="font-sans text-[11px] text-u-text3">Based on your selection</span>
+            <span className="font-sans text-[11px] text-u-text3">
+              {strategyWording.text("industryFilter.basedOnYourSelection")}
+            </span>
           </div>
 
           <div role="group" aria-label="Adjacent Industries" className="flex flex-wrap gap-[6px]">

@@ -6,6 +6,7 @@ import type { ChartAnswer, ChartQueryDef, DashboardScope, DashboardWidget } from
 import { CHART_LABELS, defaultTitle, optionSummary } from "../lib/chartRules";
 import { useRelabel } from "../lib/useRelabel";
 import { DashboardChart } from "./DashboardChart";
+import { dashboardsWording } from "../wording";
 
 /**
  * One chart on a dashboard, drawn from its answer in the dashboard's batch. A chart whose query left the library, or whose type no longer fits its
@@ -34,7 +35,6 @@ export function ChartCard({
 }) {
   const relabel = useRelabel();
   const result = answer?.result ?? undefined;
-  const askWhom = scope.kind === "project" ? "the position's lead" : "an admin";
   const title = widget.title || (query ? relabel(defaultTitle(query, widget.options)) : "Chart");
   const caption = query ? relabel(optionSummary(query, widget.options)) : "";
   const fits = result?.allowedCharts.includes(widget.chart) ?? true;
@@ -51,15 +51,21 @@ export function ChartCard({
       {/* An unknown query is retired only once the reads have settled: a library that failed to load knows no query,
           and told the reader to remove charts that were fine. */}
       {answer?.code === "CHART_QUERY_NOT_FOUND" || (query === undefined && !isPending && !isError) ? (
-        <Unavailable>This chart is no longer available. Remove it, or pick a replacement from the library.</Unavailable>
+        <Unavailable>{dashboardsWording.text("chartCard.thisChartIsNoLonger")}</Unavailable>
       ) : isPending ? (
         <div className="mt-4">
           <LinesSkeleton lines={4} />
         </div>
       ) : isError || !result ? (
-        <Unavailable>{`Couldn't load this chart. Reload the page, and ask ${askWhom} if it keeps happening.`}</Unavailable>
+        <Unavailable>
+          {scope.kind === "project"
+            ? dashboardsWording.text("chartCard.couldntLoadThisChartAskTheLead")
+            : dashboardsWording.text("chartCard.couldntLoadThisChartAskAnAdmin")}
+        </Unavailable>
       ) : !fits ? (
-        <Unavailable>{`This data no longer fits the ${CHART_LABELS[widget.chart]} chart type. Use the pencil to pick another way to show it.`}</Unavailable>
+        <Unavailable>{dashboardsWording.text("chartCard.thisDataNoLongerFits", {
+          chartLabels: CHART_LABELS[widget.chart],
+        })}</Unavailable>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-auto">
           <DashboardChart result={{ ...result, dimension: relabel(result.dimension) }} chart={widget.chart} />

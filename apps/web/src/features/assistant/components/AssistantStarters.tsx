@@ -4,6 +4,7 @@ import { cn } from "../../../lib/cn";
 import { useWorkspaceVocabulary, type WorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import * as assistantApi from "../api/assistantApi";
 import type { AssistantStarter } from "../api/types";
+import { assistantWording } from "../wording";
 
 function kindTagOf(kind: AssistantStarter["kind"], vocabulary: WorkspaceVocabulary): string {
   if (kind === "SECTOR") return vocabulary.sectorStarterTag;
@@ -37,7 +38,9 @@ export function AssistantStarters({
   return (
     <div className="my-auto">
       <div className="mb-4 text-center">
-        <p className="font-sans text-[13px] text-u-text2">Find companies for this mandate.</p>
+        <p className="font-sans text-[13px] text-u-text2">
+          {assistantWording.text("assistantStarters.findCompaniesForThisMandate")}
+        </p>
         <p className="mt-1 font-mono text-[11px] text-u-text3">Suggested from {vocabulary.hiringCompanyPossessive} sector</p>
       </div>
 
@@ -64,7 +67,9 @@ export function AssistantStarters({
 
       {suggestions.data?.sectorAssumed && (
         <p className="mt-3 text-center font-mono text-[10.5px] text-u-text3">
-          Assuming retail — {vocabulary.hiringProfileHint} to tailor these.
+          {assistantWording.text("assistantStarters.assumingRetailToTailorThese", {
+            hiringProfileHint: vocabulary.hiringProfileHint,
+          })}
         </p>
       )}
     </div>

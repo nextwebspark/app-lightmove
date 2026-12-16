@@ -5,6 +5,7 @@ import { messageFor } from "../../../lib/errorCodes";
 import * as webhooksApi from "../api/webhooksApi";
 import type { WebhookEndpoint } from "../api/types";
 import { deliveryLineOf } from "../lib/webhooks";
+import { webhooksWording } from "../wording";
 
 /** An endpoint's last 30 days of deliveries; a failed one can be sent again, keeping its event's id. */
 export function WebhookDeliveriesDialog({ endpoint, onClose }: { endpoint: WebhookEndpoint; onClose: () => void }) {
@@ -17,7 +18,7 @@ export function WebhookDeliveriesDialog({ endpoint, onClose }: { endpoint: Webho
   const sendAgain = useMutation({
     mutationFn: (deliveryId: string) => webhooksApi.sendAgain(endpoint.id, deliveryId),
     onSuccess: () => {
-      toast("Sent again. It appears here within a minute.");
+      toast(webhooksWording.text("webhookDeliveriesDialog.sentAgainItAppearsHereToast"));
       void queryClient.invalidateQueries({ queryKey: webhooksApi.deliveriesKey(endpoint.id) });
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -29,7 +30,11 @@ export function WebhookDeliveriesDialog({ endpoint, onClose }: { endpoint: Webho
       open
       onClose={onClose}
       title="Deliveries"
-      subtitle={<span className="font-mono [overflow-wrap:anywhere]">{endpoint.url} · the last 30 days</span>}
+      subtitle={<span className="font-mono [overflow-wrap:anywhere]">
+        {webhooksWording.text("webhookDeliveriesDialog.theLastThirtyDays", {
+          url: endpoint.url,
+        })}
+      </span>}
       className="md:w-[640px]"
       footer={
         <Button variant="secondary" onClick={onClose}>
@@ -42,7 +47,9 @@ export function WebhookDeliveriesDialog({ endpoint, onClose }: { endpoint: Webho
       ) : deliveries.isPending ? (
         <LinesSkeleton lines={4} />
       ) : rows.length === 0 ? (
-        <p className="font-mono text-note text-u-text3">Nothing sent in the last 30 days.</p>
+        <p className="font-mono text-note text-u-text3">
+          {webhooksWording.text("webhookDeliveriesDialog.nothingSentInTheLast")}
+        </p>
       ) : (
         <ul className="divide-y divide-u-border rounded-lg border border-u-border bg-u-raised px-3">
           {rows.map((delivery) => {

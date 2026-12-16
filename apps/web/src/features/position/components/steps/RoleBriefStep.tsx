@@ -37,6 +37,7 @@ import { IdealProfileField } from "../IdealProfileField";
 import { LocationFields } from "../LocationFields";
 import { ProvenanceMarker } from "../ProvenanceMarker";
 import { RoleTitleField } from "../RoleTitleField";
+import { briefWording } from "../../wording";
 
 const EMPLOYMENT_OPTIONS: ChipOption<EmploymentType>[] = OFFERED_EMPLOYMENT_TYPES.map((value) => ({
   value,
@@ -187,7 +188,7 @@ export function RoleBriefStep({
           />
           {!details.roleTitle.trim() && (
             <span role="alert" className="mt-1.5 block text-note text-u-offlimits">
-              Give the role a title. Nothing on this step saves until it has one.
+              {briefWording.text("roleBriefStep.giveTheRoleATitle")}
             </span>
           )}
         </FieldBlock>

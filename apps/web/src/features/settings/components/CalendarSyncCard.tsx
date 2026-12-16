@@ -3,6 +3,7 @@ import { SegmentedControl, useToast, type SegmentedOption } from "../../../compo
 import { messageFor } from "../../../lib/errorCodes";
 import type { CalendarSync } from "../../workspace/api/types";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
+import { settingsWording } from "../wording";
 
 const OPTIONS: readonly SegmentedOption<CalendarSync>[] = [
   { value: "RECALL", label: "Recall" },
@@ -21,7 +22,9 @@ export function CalendarSyncCard({ calendarSync, recallOffered }: { calendarSync
     mutationFn: (next: CalendarSync) => workspaceApi.changeCalendarSync(next),
     onSuccess: (saved) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, saved);
-      toast(saved.calendarSync === "RECALL" ? "Calendars sync through Recall" : "Calendars are read directly");
+      toast(saved.calendarSync === "RECALL"
+        ? settingsWording.text("calendarSyncCard.calendarsSyncThroughRecallToast")
+        : settingsWording.text("calendarSyncCard.calendarsAreReadDirectlyToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -35,7 +38,9 @@ export function CalendarSyncCard({ calendarSync, recallOffered }: { calendarSync
       <div className="mb-3.5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-[12rem] flex-1">
           <div className="text-sm font-semibold">Calendar sync</div>
-          <div className="mt-0.5 font-mono text-[11.5px] text-u-text3">How meetings with candidates reach their drawer.</div>
+          <div className="mt-0.5 font-mono text-[11.5px] text-u-text3">
+            {settingsWording.text("calendarSyncCard.howMeetingsWithCandidatesReach")}
+          </div>
         </div>
         <SegmentedControl label="Calendar sync" options={OPTIONS} value={calendarSync} onChange={handleChoose} />
       </div>
@@ -57,7 +62,7 @@ export function CalendarSyncCard({ calendarSync, recallOffered }: { calendarSync
       </p>
       {!recallOffered && (
         <p className="mt-2.5 font-mono text-[11.5px] text-u-text3">
-          Recall isn't available for your workspace yet, so calendars are read directly whichever you choose.
+          {settingsWording.text("calendarSyncCard.recallIsntAvailableForYour")}
         </p>
       )}
     </section>

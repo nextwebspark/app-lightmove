@@ -1,4 +1,5 @@
 import { Icon, ICONS } from "../../../components/layout/Icon";
+import { candidatesWording } from "../wording";
 
 /**
  * Marks a value the AI proposed that nobody has made their own yet — a background field in
@@ -7,7 +8,7 @@ import { Icon, ICONS } from "../../../components/layout/Icon";
  */
 export function AiInferredBadge({
   label = "AI-suggested",
-  title = "AI-suggested — saving the Background section confirms it",
+  title = candidatesWording.text("aiInferredBadge.aiSuggestedSavingTheBackground"),
 }: {
   label?: string;
   title?: string;

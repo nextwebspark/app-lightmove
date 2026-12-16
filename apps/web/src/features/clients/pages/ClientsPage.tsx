@@ -25,6 +25,7 @@ import {
 } from "../lib/clientColumns";
 import { chipsFor, CLIENT_CHIP_KEYS, filterClients, liveClients, type ChipKey } from "../lib/filtering";
 import { useAddressedSearch } from "../../../lib/useAddressedSearch";
+import { unitsWording } from "../wording";
 
 
 const DEFAULT_CLIENT_SORT = { field: "name", direction: "asc" } as const;
@@ -119,8 +120,8 @@ export function ClientsPage() {
         <PageHeader title={vocabulary.units} subtitle={`${vocabulary.unitsLower} shared across reqs`} />
         <EmptyState
           icon={<Icon d={ICONS.lock} size={24} />}
-          title={`Couldn't load the ${vocabulary.unitsLower}`}
-          body="You may no longer have access to it, or the request failed. Reload the page, and ask an admin if it keeps happening."
+          title={unitsWording.text("clientsPage.couldntLoadTheTitle", { unitsLower: vocabulary.unitsLower })}
+          body={unitsWording.text("clientsPage.youMayNoLongerHave")}
         />
       </>
     );
@@ -137,7 +138,7 @@ export function ClientsPage() {
       {clients.length === 0 ? (
         <EmptyState
           icon={<Icon d={ICONS.clients} size={24} />}
-          title={`Add your first ${vocabulary.unitLower}`}
+          title={unitsWording.text("clientsPage.addYourFirstTitle", { unitLower: vocabulary.unitLower })}
           body={vocabulary.unitExplainer}
         >
           {newClientButton}
