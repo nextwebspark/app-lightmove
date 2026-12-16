@@ -54,7 +54,7 @@ core/
                 LoginErrorRedirector, ProviderQuirkAwareRequestResolver,
                 CurrentUser, ClientIpResolver
     config/     SecurityConfig
-    controller/ AuthController, AuthResponseAssembler
+    controller/ AuthController
     dto/        one record per file (SignupRequest, LoginRequest, AuthResponse, UserResponse, …)
     jwt/        JwtConfig, JwtPrincipalConverter, RsaKeyProvider          (flat concern pkg)
     token/      RefreshToken, RefreshTokenRepository, TokenService, TokenPair,
@@ -204,7 +204,8 @@ Membership is access data and lives in `core/security/membership` (`WorkspaceMem
 `WorkspaceMemberRepository`), so sign-in and `WorkspaceAccess` read it without leaving `core`. The seams
 `core` declares and `workspace` answers: `AuthResponseAssembler` (the `/me` and auth responses, implemented by
 `SessionResponseAssembler`), `WorkspaceNames` (OAuth consent) and `WorkspaceDateTimeDefaults` (billing's
-notices). `ProjectAccess`/`ProjectAuthorizer` live in `project`, `PublicApiAuthorizer` in `publicapi`; their
+notices). `CapabilityPositionCheck` is `core`'s other port, answered by `project`, so `CapabilityGate` checks a
+position without reading `project`'s tables. `ProjectAccess`/`ProjectAuthorizer` live in `project`, `PublicApiAuthorizer` in `publicapi`; their
 bean names are unchanged, since `core`'s permission annotations name them only in SpEL.
 
 **`strategy`, `triagecompany` and `candidate` are three tiers of one story, and the lines between them
@@ -317,10 +318,10 @@ method plus the records it returns — never another feature's internals:
   `kind`); `peoplesearch` reads the stored filter through `StrategyService.peopleFilterOf`, the declined
   companies through `TriageCompanyReadService.listAllOfStage`, and files through
   `CandidateService.addResearched` and `TriageCompanyService.captureFromResearch`.
-- `position`'s `PositionService` reads `project`'s repositories for the mandate a brief belongs to,
+- `position`'s `PositionService` reads `project` through its facades (`ProjectLookup`, `ClientLookup`) for the mandate a brief belongs to,
   the same way `CandidateService` does — a brief cannot be scoped, titled or dated without it — and
-  `project`'s `ProjectService.create` seeds the new mandate's brief through one call taking primitives
-  rather than handing a `Project` across.
+  `project`'s `ProjectService.create` publishes `ProjectCreated` (primitives only), on which `position`'s
+  `PositionSeeding` drafts the brief in the same transaction.
 - `position` reads `positiontemplate` through `PositionTemplateService.matching` (seeding a new
   mandate), `require` (applying a picked template) and `suggestFor`/`matchingByTitle` (position
   extraction proposing a template), and writes the result onto the brief in its own

@@ -22,17 +22,17 @@ Each module may depend only on the layers below it. Its `package-info.java` list
 | Layer | Modules |
 |---|---|
 | 0 | `core`: platform kernel. Open; may depend on nothing. |
-| 1 | `common` (shared vocabulary; open, → core) · `billing` |
-| 2 | `universe` (the Apollo company universe) · `positiontemplate` · `geocoding` |
+| 1 | `common` (shared vocabulary; open, → core) · `billing` · `platformsettings` · `promptregistry` |
+| 2 | `universe` (the Apollo company universe) · `positiontemplate` · `geocoding` · `prompteval` |
 | 3 | `workspace` |
-| 4 | `account` · `project` |
+| 4 | `account` · `project` · `migration` · `subprocessor` |
 | 5 | `customcolumn` · `strategy` · `position` |
 | 6 | `triagecompany` |
 | 7 | `candidate` |
-| 8 | `pairing` · `report` · `enrichment` · `outreach` |
-| 9 | `dataimport` · `retention` · `task` · `dataexport` · `publicapi` · `talentmap` |
-| 10 | `notification` · `notetaker` · `mcp` |
-| 11 | `assistant` |
+| 8 | `pairing` · `report` · `enrichment` · `outreach` · `webhook` |
+| 9 | `dataimport` · `retention` · `task` · `dataexport` · `talentmap` · `dashboard` |
+| 10 | `notification` · `notetaker` · `publicapi` · `privacynotice` · `startpage` |
+| 11 | `mcp` · `assistant` · `confidentialreport` |
 
 `core` and `common` are the shared kernel: `@Modulithic(sharedModules = {"core", "common"})` on
 `LightMoveApplication`. Every module may use them without listing them.
@@ -76,6 +76,8 @@ When a lower module needs something from a higher one, pick the first of these t
    - Examples: `core`'s `AuthResponseAssembler`, `WorkspaceNames` and `WorkspaceDateTimeDefaults` are answered
      by `workspace`.
    - `project`'s `ProjectCompanyCounter` is answered by `triagecompany`.
+   - `core`'s `CapabilityPositionCheck` is answered by `project`, so the capability gate checks a position without
+     reading `project`'s tables; `StartPageLookup` is answered by `startpage`.
 3. **Move the shared type down** to the lowest module that owns its meaning.
    - Example: membership moved into `core.security.membership` because every sign-in reads it.
 
