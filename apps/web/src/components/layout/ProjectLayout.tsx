@@ -24,6 +24,7 @@ import * as triageApi from "../../features/triage/api/triageApi";
 import { OFFERED_TRIAGE_STAGES } from "../../features/triage/lib/triageStages";
 import { ProjectBreadcrumb } from "./Topbar";
 import { usePositionsOrigin } from "../../features/projects/lib/positionsOrigin";
+import { appShellWording } from "./wording";
 
 /**
  * Tabs whose own content scrolls, so the shell must not. They need a *definite* height to size that
@@ -102,7 +103,7 @@ export function ProjectLayout() {
     return (
       <NotFoundPage
         title="We couldn't open that position"
-        body="It may have been deleted, or you may not be on its team. Ask the mandate's lead if you think you should have access."
+        body={appShellWording.text("projectLayout.itMayHaveBeenDeleted")}
       />
     );
   }
@@ -186,7 +187,9 @@ export function ProjectLayout() {
           onClose={() => setConfirmingArchive(false)}
           onArchived={() => {
             setConfirmingArchive(false);
-            toast.success(`${project.positionTitle} archived`);
+            toast.success(appShellWording.text("projectLayout.archivedToast", {
+              positionTitle: project.positionTitle,
+            }));
             navigate(origin.path.startsWith("/clients") ? "/" : origin.path);
           }}
         />

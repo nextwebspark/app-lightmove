@@ -39,6 +39,7 @@ import { CHIP_CLASS, chipOf, piecesOf, VARIABLE_LABELS, type VariableChip, type 
 import { createVariableChips, replaceRangeInEditor, replaceVariableInEditor } from "../lib/variableChipsExtension";
 import type { MailboxConnect } from "../lib/useMailboxConnect";
 import { formatClock, getDateTimePreferences } from "../../../lib/datetime";
+import { outreachWording } from "../wording";
 
 /** As far ahead as the server takes a scheduled email. */
 const SCHEDULE_HORIZON_DAYS = 60;
@@ -242,7 +243,11 @@ function OpenComposer({
       setSubject("");
       setAttachments([]);
       setAppliedTemplateId(null);
-      toast(sendAt ? `Scheduled for ${whenLabelOf(new Date(scheduled.sendAt), timeZone)}.` : `Goes to ${firstName} within a minute.`);
+      toast(sendAt ? outreachWording.text("replyComposer.scheduledForToast", {
+        whenLabel: whenLabelOf(new Date(scheduled.sendAt), timeZone),
+      }) : outreachWording.text("replyComposer.goesToWithinAMinuteToast", {
+        firstName,
+      }));
       void queryClient.invalidateQueries({ queryKey: ["outreach", projectId] });
       void queryClient.invalidateQueries({ queryKey: mailboxApi.MAILBOX_KEY });
       onSent?.();
@@ -266,7 +271,7 @@ function OpenComposer({
     onSuccess: (sequence) => {
       const step = nextStepIndex === null ? undefined : sequence.steps[nextStepIndex];
       if (!step) {
-        toast("Every step of this sequence has gone.");
+        toast(outreachWording.text("replyComposer.everyStepOfThisSequenceToast"));
         return;
       }
       // A step is plain text: read as Markdown, a "*" in it would turn into emphasis.
@@ -564,7 +569,9 @@ function OpenComposer({
               )}
               {isTooLong && (
                 <p role="alert" className="mb-1.5 text-meta text-u-offlimits">
-                  Too long to send. Shorten it to {BODY_MAX_LENGTH.toLocaleString("en-GB")} characters.
+                  {outreachWording.text("replyComposer.tooLongToSendShorten", {
+                    bodyMaxLength: BODY_MAX_LENGTH.toLocaleString("en-GB"),
+                  })}
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-2">
@@ -678,12 +685,17 @@ function unsendableLineOf(problems: readonly UnsendableVariable[], firstName: st
   if (blanks.length === problems.length) {
     const labels = blanks.map((problem) => VARIABLE_LABELS[problem.name] ?? problem.name);
     return blanks.length === 1
-      ? `${labels[0]} has nothing on file for ${firstName}: click it to type one for this email, or remove it.`
-      : `${blanks.length} variables have nothing on file for ${firstName}: ${labels.join(", ")}. Click one to type it for this email, or remove it.`;
+      ? outreachWording.text("replyComposer.hasNothingOnFileFor", { labels: labels[0], firstName })
+      : outreachWording.text("replyComposer.variablesHaveNothingOnFile", {
+        blanksCount: blanks.length,
+        firstName,
+        labels: labels.join(", "),
+      });
   }
-  return `Fill in or remove ${problems.length === 1 ? "1 variable" : `${problems.length} variables`} to send: ${problems
-    .map((problem) => problem.text)
-    .join("; ")}.`;
+  const listed = problems.map((problem) => problem.text).join("; ");
+  return problems.length === 1
+    ? outreachWording.text("replyComposer.fillInOrRemoveOneVariable", { problems: listed })
+    : outreachWording.text("replyComposer.fillInOrRemoveVariables", { count: problems.length, problems: listed });
 }
 
 /**
@@ -729,11 +741,11 @@ function SchedulePicker({
   // A cleared date input reports "": an instant built from it is invalid, and formatting one throws mid-render.
   const at = date && time ? instantOf(date, time, timeZone) : null;
   const problem = !at
-    ? "Choose a day and a time"
+    ? outreachWording.text("replyComposer.chooseADayAndA")
     : at.getTime() <= now.getTime()
-      ? "Pick a time still ahead"
+      ? outreachWording.text("replyComposer.pickATimeStillAhead")
       : at.getTime() > horizon
-        ? "Pick a time within the next 60 days"
+        ? outreachWording.text("replyComposer.pickATimeWithinSixtyDays")
         : null;
 
   return (
@@ -846,21 +858,21 @@ function lockedSentenceOf(reason: LockReason, mailbox: MailboxState): string {
     case "mailbox":
       switch (mailbox.kind) {
         case "none":
-          return "Connect your mailbox to write from here. Emails go from your own address.";
+          return outreachWording.text("replyComposer.connectYourMailboxToWrite");
         case "error":
-          return "Your mailbox needs reconnecting before anything more can go from it.";
+          return outreachWording.text("replyComposer.yourMailboxNeedsReconnectingBefore");
         case "unavailable":
-          return "Outreach email isn't switched on for your workspace.";
+          return outreachWording.text("replyComposer.outreachEmailIsntSwitchedOn");
         case "loading":
           return "Checking your mailbox…";
         default:
-          return "Your mailbox couldn't be read just now.";
+          return outreachWording.text("replyComposer.yourMailboxCouldntBeRead");
       }
     case "archived":
-      return "This position is archived. Restore it to write from here.";
+      return outreachWording.text("replyComposer.thisPositionIsArchivedRestore");
     case "doNotContact":
-      return `${reason.firstName} is marked do not contact.`;
+      return outreachWording.text("replyComposer.isMarkedDoNotContact", { firstName: reason.firstName });
     case "noEmail":
-      return `No email address on file for ${reason.firstName}. Add one in the candidate record.`;
+      return outreachWording.text("replyComposer.noEmailAddressOnFile", { firstName: reason.firstName });
   }
 }

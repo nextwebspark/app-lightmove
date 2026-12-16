@@ -10,6 +10,7 @@ import { RETENTION_LIST_PARAM } from "./CandidateRetentionCard";
 import { LogPrivacyRequestModal } from "./LogPrivacyRequestModal";
 import { PrivacyRequestsDrawer } from "./PrivacyRequestsDrawer";
 import { SettingsCard } from "./SettingsCard";
+import { settingsWording } from "../wording";
 
 /** `?list=requests`, beside the retention card's own lists. */
 export const PRIVACY_REQUESTS_LIST = "requests";
@@ -28,7 +29,7 @@ export function PrivacyRequestsCard() {
   return (
     <SettingsCard
       title="Privacy requests"
-      description="What people asked you to do with their data. Answer each within one month."
+      description={settingsWording.text("privacyRequestsCard.whatPeopleAskedYouTo")}
       learnMoreHref={dataRetentionDocsUrl("privacy-requests")}
       footerAction={
         <Button variant="secondary" size="sm" onClick={() => setLogging(true)}>

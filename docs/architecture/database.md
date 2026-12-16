@@ -1092,3 +1092,14 @@ email is always Uncava's wording); both are dropped in a later release, once no 
 `default_lawful_basis` can go with them. A changed own notice link now writes its own
 `app_lm_workspace_privacy_notice_version` row, named by the day (`2026-12-13`, then `-2`), and so does the next save
 of a link no version names.
+
+V287 adds the platform wording (`docs/platform-wording.md`), four platform tables, and seeds `WORDING_MANAGE` and
+`WORDING_PUBLISH` for `SUPER_ADMIN`. `app_lm_platform_wording_draft`: one unpublished edit per text (`key`, the
+catalogue's; `text`, null to put the shipped text back; `shipped_sha256` of the shipped text it was written against;
+`note`, `updated_by`, `updated_at`). `app_lm_platform_wording_release`: every published release (`version`; `overrides`,
+the full set of edited texts it serves, `{key: {text, shippedSha256}}`; `changes`, `[{key, from, to}]`; `note`, who and
+when). Release 1 is seeded empty: the shipped wording, so a roll back can always reach it. `app_lm_platform_wording_label`
+(`live` → version) and `app_lm_platform_wording_label_move` (every move, with its reason) mirror V235's production
+label. Releases and moves are append-only by trigger, an UPDATE of the author column alone let through for account
+erasure, and `harden.sql` step 2f takes UPDATE and DELETE from the runtime role besides. No workspace and no reference
+into a tenant table. The catalogue of texts, their kinds and limits is code (`wording/*.catalogue.json`), never data.

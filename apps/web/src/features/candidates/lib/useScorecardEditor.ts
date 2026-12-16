@@ -15,6 +15,7 @@ import type {
 } from "../api/scorecardTypes";
 import { scorecardDraftKey } from "./scorecardDrafts";
 import { criterionKey, tallyOf, type LiveTally } from "./scorecardScoring";
+import { candidatesWording } from "../wording";
 
 export type ReportSection = keyof ScorecardReport;
 
@@ -122,7 +123,9 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
     },
     onSuccess: (answer, markReviewed) => {
       settle(answer, markReviewed);
-      toast(markReviewed ? "Assessment submitted" : "Assessment draft saved");
+      toast(markReviewed
+        ? candidatesWording.text("useScorecardEditor.assessmentSubmittedToast")
+        : candidatesWording.text("useScorecardEditor.assessmentDraftSavedToast"));
     },
     onError: refuse,
   });
@@ -140,8 +143,10 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
       const count = Object.keys(chosen).length;
       toast(
         markReviewed
-          ? "AI drafts decided and the assessment submitted"
-          : `${count} ${count === 1 ? "decision" : "decisions"} saved`,
+          ? candidatesWording.text("useScorecardEditor.aiDraftsDecidedAndTheToast")
+          : count === 1
+            ? candidatesWording.text("useScorecardEditor.decisionSavedToast")
+            : candidatesWording.text("useScorecardEditor.decisionsSavedToast", { count }),
       );
     },
     onError: refuse,
@@ -156,7 +161,7 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
       setRestored(false);
       setStale(false);
       if (holdsDrafts(answer)) setReviewOpen(true);
-      else toast("The AI found too little to draft anything new");
+      else toast(candidatesWording.text("useScorecardEditor.theAiFoundTooLittleToast"));
     },
     onError: (error) => {
       if (!isBillingRefusal(error)) toast.error(messageFor(error));
@@ -282,7 +287,7 @@ export function useScorecardEditor(projectId: string, candidateId: string, enabl
       const { data: fresh, isError } = await saved.refetch();
       if (isError || !fresh) {
         setStale(true);
-        toast.error("The assessment could not be reloaded. Try again.");
+        toast.error(candidatesWording.text("useScorecardEditor.theAssessmentCouldNotBeToast"));
         return;
       }
       const mine = latestDraft.current;

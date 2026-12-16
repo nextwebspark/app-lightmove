@@ -16,6 +16,7 @@ import { NOTE_PROSE } from "../lib/noteProse";
 import type { NoteEditorProps, NoteEvidenceFile } from "./NoteEditor";
 import { MentionPickerList, mentionOptionsFor, type MentionPickerOption } from "./MentionPickerList";
 import { NoteToolbar } from "./NoteToolbar";
+import { notesWording } from "../wording";
 
 interface Picker {
   options: MentionPickerOption[];
@@ -495,7 +496,7 @@ export default function RichNoteEditor({
   return (
     <>
       <p className="rounded-u-control border border-dashed border-u-border px-3 py-2 text-note text-u-text3">
-        Editing in the larger view…
+        {notesWording.text("richNoteEditor.editingInTheLargerView")}
       </p>
       <Modal
         open

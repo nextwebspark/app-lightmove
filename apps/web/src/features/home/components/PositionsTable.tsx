@@ -9,6 +9,7 @@ import type { Project } from "../../projects/api/types";
 import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
 import { nextMilestoneOf } from "../lib/milestone";
 import { CardEmpty, HomeCard } from "./HomeCard";
+import { homeWording } from "../wording";
 
 const HEALTH_RANK = { OFF: 0, RISK: 1, OK: 2, DONE: 3 } as const;
 
@@ -58,7 +59,7 @@ export function PositionsTable({
       footer={
         rows.length === 0 ? undefined : (
         <>
-          <span className="text-u-text3">Showing positions you are on</span>
+          <span className="text-u-text3">{homeWording.text("positionsTable.showingPositionsYouAreOn")}</span>
           <Link to="/dashboards" className="ml-auto font-medium text-u-accent hover:underline">
             View dashboards
           </Link>
@@ -69,8 +70,8 @@ export function PositionsTable({
       {rows.length === 0 ? (
         <CardEmpty
           icon={ICONS.briefcase}
-          title="You're not on any position yet"
-          body="When a lead adds you to a position, it appears here with its stage, health and next milestone. You can also open one yourself."
+          title={homeWording.text("positionsTable.youreNotOnAnyPositionTitle")}
+          body={homeWording.text("positionsTable.whenALeadAddsYou")}
           action={
             <Button size="sm" onClick={onNewPosition}>
               <Icon d={ICONS.plus} size={14} />

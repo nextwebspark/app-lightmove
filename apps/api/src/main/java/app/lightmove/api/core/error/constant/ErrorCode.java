@@ -132,6 +132,27 @@ public enum ErrorCode {
     /** Resetting an application variable that nothing overrides. */
     PLATFORM_SETTING_NOT_CHANGED(HttpStatus.CONFLICT, "That value is already on its default"),
 
+    /** A wording edit that drops, adds or breaks a {placeholder} the code fills for each reader. Carried on {@code text}. */
+    WORDING_PLACEHOLDERS_CHANGED(HttpStatus.BAD_REQUEST, "Keep the words in braces exactly as written"),
+
+    /** A wording edit naming a vendor, an internal word or the old product name. Carried on {@code text}. */
+    WORDING_FORBIDDEN_WORD(HttpStatus.BAD_REQUEST, "That word can't appear on screen"),
+
+    /** Publishing with no draft saved. */
+    WORDING_NOTHING_TO_PUBLISH(HttpStatus.CONFLICT, "There are no drafts to publish"),
+
+    /** A draft written against shipped text a release has since changed, or a text the release no longer has. */
+    WORDING_DRAFT_OUTDATED(HttpStatus.CONFLICT, "Some drafts were written against wording that has since changed"),
+
+    /** Publishing drafts that each already say what serves now; carries their {@code keys}. */
+    WORDING_DRAFTS_CHANGE_NOTHING(HttpStatus.CONFLICT, "These drafts already say what serves now"),
+
+    /** Putting live the wording release that already serves. */
+    WORDING_ALREADY_LIVE(HttpStatus.CONFLICT, "That release is already live"),
+
+    /** Putting live a release whose new edits today's rules refuse, as a word banned since; carries {@code keys}. */
+    WORDING_RELEASE_BREAKS_RULES(HttpStatus.CONFLICT, "That release has wording the rules no longer allow"),
+
     /** An objection to a sub-processor change on or after the day it took effect. */
     SUBPROCESSOR_NOTICE_CLOSED(HttpStatus.CONFLICT,
             "This change has already taken effect, so it can no longer be objected to"),

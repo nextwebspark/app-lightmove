@@ -5,6 +5,7 @@ import { FileDropzone } from "../../../components/ui/FileDropzone";
 import { formatInstantDate } from "../../../lib/format";
 import type { PositionDocument } from "../api/types";
 import { BriefButton } from "./BriefFields";
+import { briefWording } from "../wording";
 
 const ACCEPT = ".pdf,.doc,.docx,.txt";
 
@@ -95,7 +96,7 @@ export function DocumentCard({
           accept={ACCEPT}
           label="Position description file"
           title="Attach the position description"
-          hint="Read once to fill the brief, then kept with the mandate."
+          hint={briefWording.text("documentCard.readOnceToFillThe")}
           disabled={uploading}
           onFile={onAttach}
         />

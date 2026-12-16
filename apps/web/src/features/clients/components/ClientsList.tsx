@@ -16,6 +16,7 @@ import {
 } from "../lib/clientColumns";
 import { openPositionsLabel } from "../lib/openPositions";
 import { ClientMark } from "./ClientMark";
+import { unitsWording } from "../wording";
 
 /** The client registry: the shared grid on a wide screen, a stack of cards below `md`. */
 export function ClientsList({
@@ -69,8 +70,8 @@ export function ClientsList({
       // The page answers the pending and refused reads before it renders this.
       loading={false}
       error={false}
-      errorMessage="That list could not be loaded. Refresh, or check you still have access."
-      emptyMessage={`No ${vocabulary.unitsLower} match. Clear the search or add a new one.`}
+      errorMessage={unitsWording.text("clientsList.thatListCouldNotBe")}
+      emptyMessage={unitsWording.text("clientsList.noMatchClearTheSearch", { unitsLower: vocabulary.unitsLower })}
       onRowClick={(client) => onOpen(client.id)}
       renderCard={(client) => <ClientCard client={client} onOpen={() => onOpen(client.id)} />}
     />

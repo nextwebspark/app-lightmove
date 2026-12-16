@@ -13,6 +13,7 @@ import type { GridSort } from "../../../lib/useGridSort";
 import { CandidateAvatar } from "../../candidates/components/CandidateAvatar";
 import type { RankedRow } from "../lib/ranking";
 import { rankShiftLabel, signedPoints, unscoredLabel, wholeNumber } from "../lib/rankingWording";
+import { reportsWording } from "../wording";
 
 interface RankingTableMeta {
   projectId: string;
@@ -165,8 +166,8 @@ export function RankingTable({
     selected.length === 2
       ? `${selected[0].candidate.fullName} + ${selected[1].candidate.fullName} · compared below`
       : selected.length === 1
-        ? `${selected[0].candidate.fullName} · tick one more to compare`
-        : "Tick two candidates to compare them";
+        ? reportsWording.text("rankingTable.tickOneMoreToCompare", { fullName: selected[0].candidate.fullName })
+        : reportsWording.text("rankingTable.tickTwoCandidatesToCompare");
   const checkbox = (row: RankedRow) => (
     <SelectionCheckbox
       checked={selectedIds.includes(row.candidate.candidateId)}
@@ -214,8 +215,8 @@ export function RankingTable({
           onLayoutChange={setLayout}
           loading={false}
           error={false}
-          errorMessage="The ranking could not be loaded."
-          emptyMessage="No candidate matches these filters."
+          errorMessage={reportsWording.text("rankingTable.theRankingCouldNotBe")}
+          emptyMessage={reportsWording.text("rankingTable.noCandidateMatchesTheseFilters")}
           columnFilters={columnFilters}
           headerLead={<span aria-hidden="true" className="size-4 flex-none" />}
           rowLead={checkbox}
@@ -232,8 +233,7 @@ export function RankingTable({
         )}
       </div>
       <p className="mt-3 border-t border-dashed border-u-border-strong pt-3 text-note italic leading-relaxed text-u-text2">
-        Both levels of weighting are applied together. Score shifts use unrounded totals; assessment scores are
-        unchanged. Equal totals order a reviewed assessment first, then the one with more scored.
+        {reportsWording.text("rankingTable.bothLevelsOfWeightingAre")}
       </p>
     </section>
   );

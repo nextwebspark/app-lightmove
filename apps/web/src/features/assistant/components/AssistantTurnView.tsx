@@ -11,6 +11,7 @@ import { AssistantHandoffCard } from "./AssistantHandoffCard";
 import { AssistantProposalCard, outcomeLine } from "./AssistantProposalCard";
 import { AssistantQuestionCard } from "./AssistantQuestionCard";
 import { AssistantSteps } from "./AssistantSteps";
+import { assistantWording } from "../wording";
 
 /**
  * One question and its answer, with the card it proposed or the questions it asked. Filing the card happens
@@ -47,7 +48,9 @@ export function AssistantTurnView({
       await rowsChanged(projectId);
       void queryClient.invalidateQueries({ queryKey: assistantApi.ASSISTANT_THREAD_KEY(turn.threadId) });
       const made = result.results.filter((one) => one.applied).length;
-      toast(made === 0 ? "No change could be made" : `${made} ${made === 1 ? "change" : "changes"} made`);
+      toast(made === 0 ? assistantWording.text("assistantTurnView.noChangeCouldBeMadeToast") : made === 1
+        ? assistantWording.text("assistantTurnView.changeMadeToast", { made })
+        : assistantWording.text("assistantTurnView.changesMadeToast", { made }));
     },
     // Confirmed already, from another tab: the stored outcome is the answer, so read it rather than show an error.
     onError: (error) => {

@@ -40,6 +40,7 @@ import {
 } from "./CandidateFieldGroups";
 import { PossibleDuplicateDialog } from "./PossibleDuplicateDialog";
 import { ProfileLookupStep } from "./ProfileLookupStep";
+import { candidatesWording } from "../wording";
 
 /** An add the server paused on: the payload as sent, and the people of that name at that employer. */
 interface PausedAdd {
@@ -135,7 +136,9 @@ export function AddCandidateForm({
             version: held.version,
           });
         } catch {
-          toast.error(`${saved.fullName} was added, but their background was not saved. Set it on their profile.`);
+          toast.error(candidatesWording.text("addCandidateForm.wasAddedButTheirBackgroundToast", {
+            fullName: saved.fullName,
+          }));
         }
       }
       return saved;
@@ -143,11 +146,11 @@ export function AddCandidateForm({
     onSuccess: (saved, payload) => {
       setPausedAdd(null);
       if (payload.existingPersonId) {
-        toast(`${saved.fullName} added to this position — their notes, contacts and history came with them`);
+        toast(candidatesWording.text("addCandidateForm.addedToThisPositionTheirToast", { fullName: saved.fullName }));
       } else if (payload.addAsNewPerson) {
-        toast(`Added ${saved.fullName} as a new person — the two stay separate until someone merges them`);
+        toast(candidatesWording.text("addCandidateForm.addedAsANewPersonToast", { fullName: saved.fullName }));
       } else {
-        toast(`${saved.fullName} added`);
+        toast(candidatesWording.text("addCandidateForm.addedToast", { fullName: saved.fullName }));
       }
       onSaved(saved);
     },
@@ -174,8 +177,8 @@ export function AddCandidateForm({
         <h2 className="font-sans text-base font-semibold">Add executive</h2>
         <p className="mt-1 pe-8 font-mono text-[11.5px] text-u-text3">
           {company
-            ? `At ${company.companyName}`
-            : "Paste their LinkedIn profile to fill this in — their employer joins this position's universe."}
+            ? candidatesWording.text("addCandidateForm.atCompany", { companyName: company.companyName })
+            : candidatesWording.text("addCandidateForm.pasteTheirLinkedinProfileTo")}
         </p>
       </div>
 

@@ -20,6 +20,7 @@ import {
   DrawerFieldGroup,
   Representatives,
 } from "./ClientRecordParts";
+import { unitsWording } from "../wording";
 
 /**
  * An agency's client, drawn as the company panel Strategy and Companies open: the company's own facts
@@ -67,7 +68,7 @@ export function AgencyClientView({
         <ClientDetailsSection client={client} editsCompanyFacts={accountId === null} />
         <ClientPersonaSection
           client={client}
-          hint="What this client does — Uncava's assistant tailors research for its positions to it."
+          hint={unitsWording.text("agencyClientView.whatThisClientDoesUncavas")}
           summaryPlaceholder="e.g. Saudi Arabia's largest private hospital operator, expanding into outpatient care"
         />
         <section className="border-b border-u-border py-4">
@@ -102,7 +103,7 @@ function ClientDetailsSection({ client, editsCompanyFacts }: { client: ClientDet
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: clientsApi.clientKey(client.id) });
       void queryClient.invalidateQueries({ queryKey: clientsApi.CLIENTS_KEY });
-      toast("Client saved");
+      toast(unitsWording.text("agencyClientView.clientSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),
   });

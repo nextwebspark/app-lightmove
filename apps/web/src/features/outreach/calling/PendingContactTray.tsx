@@ -11,6 +11,7 @@ import { NoteComposerModal } from "../components/NoteComposerModal";
 import { usePendingContacts } from "./pendingContactsContext";
 import { isFresh, type PendingContact } from "./pendingContactStore";
 import { kindOfCard, useLogPendingContact } from "./useLogPendingContact";
+import { outreachWording } from "../wording";
 
 /** From this many cards on, the newest shows and the rest wait a press away. */
 const COLLAPSE_FROM = 3;
@@ -130,7 +131,9 @@ function PendingCard({
       </div>
       {isWrong ? (
         <div className="ms-9 mt-2.5 flex flex-wrap items-center gap-2">
-          <span className="text-note text-u-text2">Logged as Wrong number.</span>
+          <span className="text-note text-u-text2">
+            {outreachWording.text("pendingContactTray.loggedAsWrongNumber")}
+          </span>
           <button
             type="button"
             onClick={() => {
