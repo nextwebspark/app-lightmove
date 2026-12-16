@@ -17,6 +17,7 @@ import { loginSchema, type LoginValues } from "../schemas";
 import { takeAccountDeleted } from "../accountDeletedNotice";
 import { useAuthProviders } from "../useAuthProviders";
 import { TWO_FACTOR_SIGN_IN_PATH } from "./TwoFactorChallengePage";
+import { signInWording } from "../wording";
 
 type SignInStep = "email" | "password";
 
@@ -135,7 +136,7 @@ export function LoginPage() {
         </>
       }
     >
-      {step === "email" && accountDeleted && <Notice>Your account was deleted.</Notice>}
+      {step === "email" && accountDeleted && <Notice>{signInWording.text("loginPage.yourAccountWasDeleted")}</Notice>}
       {step === "email" && <OAuthButtons onError={setFormError} placement="above" />}
 
       <form onSubmit={step === "email" ? handleContinue : handleSubmit(onSubmit)} noValidate>

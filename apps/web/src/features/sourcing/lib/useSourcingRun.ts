@@ -6,6 +6,7 @@ import { isBillingRefusal } from "../../billing/lib/billingView";
 import * as sourcingApi from "../api/sourcingApi";
 import { isInProgress, type SourcingRun } from "../api/sourcingApi";
 import { companiesOf, peopleOf } from "./sourcingSummary";
+import { sourcingWording } from "../wording";
 
 const POLL_EVERY_MS = 3_000;
 const POLL_WHILE_STREAMING_MS = 15_000;
@@ -48,7 +49,9 @@ export function useSourcingRun(projectId: string, enabled: boolean, streamIsLive
   const isStale = latestRun !== null && isInProgress(latestRun) && isLost(latestRun, lostAfterMs);
   const run = useMemo<SourcingRun | null>(
     () =>
-      latestRun && isStale ? { ...latestRun, status: "FAILED", error: "Uncava lost track of this search" } : latestRun,
+      latestRun && isStale
+        ? { ...latestRun, status: "FAILED", error: sourcingWording.text("useSourcingRun.uncavaLostTrackOfThis") }
+        : latestRun,
     [latestRun, isStale],
   );
 
@@ -69,12 +72,19 @@ export function useSourcingRun(projectId: string, enabled: boolean, streamIsLive
       void queryClient.invalidateQueries({ queryKey: sourcingApi.sourcingKeys.suggestions(projectId) });
       toast(
         run.suggested > 0
-          ? `${peopleOf(run.suggested)} found at ${companiesOf(run.companiesTotal)} — open Find executives to review`
-          : `Nobody who fits was found at ${companiesOf(run.companiesTotal)}`,
+          ? sourcingWording.text("useSourcingRun.foundAtOpenFindExecutivesToast", {
+            people: peopleOf(run.suggested),
+            companies: companiesOf(run.companiesTotal),
+          })
+          : sourcingWording.text("useSourcingRun.nobodyWhoFitsWasFoundToast", {
+            companies: companiesOf(run.companiesTotal),
+          }),
       );
     } else if (run.status === "FAILED" || run.status === "STOPPED") {
       void queryClient.invalidateQueries({ queryKey: sourcingApi.sourcingKeys.suggestions(projectId) });
-      toast(`Search stopped — ${peopleOf(run.suggested)} found before it did`);
+      toast(sourcingWording.text("useSourcingRun.searchStoppedFoundBeforeItToast", {
+        people: peopleOf(run.suggested),
+      }));
     }
   }, [run, projectId, queryClient, toast]);
 

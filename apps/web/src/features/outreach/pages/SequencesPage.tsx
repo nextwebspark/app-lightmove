@@ -11,6 +11,7 @@ import { SequenceCards } from "../components/SequenceCards";
 import { mailboxStateOf } from "../lib/mailboxState";
 import { useMailbox } from "../lib/useMailbox";
 import { useMailboxConnect } from "../lib/useMailboxConnect";
+import { outreachWording } from "../wording";
 
 /**
  * A position's sequences and everyone in them, the Outreach header's second view: the cards, the counts and the
@@ -41,7 +42,7 @@ export function SequencesPage() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-screen-2xl px-4 pb-16 pt-5 md:px-7">
           <p className="mb-4 font-mono text-note text-u-text3">
-            A first email and up to two follow-ups in the same thread. A sequence stops the moment someone replies.
+            {outreachWording.text("sequencesPage.aFirstEmailAndUp")}
           </p>
           <PeopleInOutreach projectId={project.id} onOpenCandidate={setOpenCandidateId}>
             <SequenceCards projectId={project.id} />

@@ -10,6 +10,7 @@ import * as candidatePrivacyApi from "../../api/candidatePrivacyApi";
 import * as poolApi from "../../api/poolApi";
 import type { BulkPrivacyNoticeResult, PersonRecord } from "../../api/types";
 import { noticePreviewParagraphs, skipReasonLabel } from "../../lib/candidatePrivacy";
+import { candidatesWording } from "../../wording";
 
 /** One person from the drawer, or the Candidates selection. */
 export type PrivacyNoticeTarget =
@@ -51,12 +52,14 @@ export function SendPrivacyNoticeDialog({
     onSuccess: ({ record, bulk }) => {
       onSent(record);
       if (record) {
-        toast.success("Privacy notice sent");
+        toast.success(candidatesWording.text("sendPrivacyNoticeDialog.privacyNoticeSentToast"));
         onClose();
         return;
       }
       if (bulk && bulk.skipped.length === 0) {
-        toast.success(`${bulk.sent} privacy ${bulk.sent === 1 ? "notice" : "notices"} sent`);
+        toast.success(bulk.sent === 1
+          ? candidatesWording.text("sendPrivacyNoticeDialog.onePrivacyNoticeSentToast")
+          : candidatesWording.text("sendPrivacyNoticeDialog.privacyNoticesSentToast", { sent: bulk.sent }));
         onClose();
         return;
       }
@@ -129,15 +132,22 @@ export function SendPrivacyNoticeDialog({
         {settings.isSuccess && !ready ? (
           <p>
             {isAdmin
-              ? "Before anyone can send a privacy notice, fill in your firm's legal name, a privacy contact and your notice link in Settings → Data & retention."
-              : "Before anyone can send a privacy notice, an admin needs to fill in your firm's privacy details in Settings → Data & retention."}
+              ? candidatesWording.text("sendPrivacyNoticeDialog.beforeAnyoneCanSendA")
+              : candidatesWording.text("sendPrivacyNoticeDialog.beforeAnyoneCanSendAPrivacy")}
           </p>
         ) : (
           <>
             <p>
               {single
-                ? `${single.fullName.split(" ")[0]} gets an email${email ? ` at ${email}` : ""} from Uncava in your firm's name, saying you hold their details, where they came from, and how to object or ask for a copy.`
-                : "Each gets an email from Uncava in your firm's name saying you hold their details, where they came from, and how to object or ask for a copy. Anyone who can't be sent one is skipped, and you'll see who and why."}
+                ? email
+                  ? candidatesWording.text("sendPrivacyNoticeDialog.getsAnEmailAtFromUncava", {
+                    firstName: single.fullName.split(" ")[0],
+                    email,
+                  })
+                  : candidatesWording.text("sendPrivacyNoticeDialog.getsAnEmailFromUncava", {
+                    firstName: single.fullName.split(" ")[0],
+                  })
+                : candidatesWording.text("sendPrivacyNoticeDialog.eachGetsAnEmailFrom")}
             </p>
             {firm && (
               <div
@@ -159,10 +169,7 @@ export function SendPrivacyNoticeDialog({
             )}
             <div className="flex gap-2.5 rounded-u-chip border border-u-border bg-u-raised px-3 py-2.5 font-mono text-meta text-u-text2">
               <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
-              <span>
-                The person is marked notified once it&apos;s sent, and it&apos;s recorded on their timeline. Anyone sent a
-                notice in the last 14 days is skipped.
-              </span>
+              <span>{candidatesWording.text("sendPrivacyNoticeDialog.thePersonIsMarkedNotified")}</span>
             </div>
           </>
         )}

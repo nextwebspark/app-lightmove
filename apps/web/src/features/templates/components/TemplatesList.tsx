@@ -15,6 +15,7 @@ import {
 } from "../lib/templateColumns";
 import { TemplateActions } from "./TemplateActions";
 import { LibraryUpdatedPill, TemplateBadge } from "./TemplateBadge";
+import { templatesWording } from "../wording";
 
 /** A Templates list: the shared grid on a wide screen, a stack of cards below `md`. */
 export function TemplatesList({
@@ -77,8 +78,8 @@ export function TemplatesList({
       onLayoutChange={onLayoutChange}
       loading={loading}
       error={error}
-      errorMessage="The templates could not be loaded. Refresh to try again."
-      emptyMessage="No templates match. Clear the search or pick another filter."
+      errorMessage={templatesWording.text("templatesList.theTemplatesCouldNotBe")}
+      emptyMessage={templatesWording.text("templatesList.noTemplatesMatchClearThe")}
       onRowClick={onOpen}
       columnFilters={columnFilters}
       renderCard={(template) => (

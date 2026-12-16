@@ -1093,16 +1093,31 @@ email is always Uncava's wording); both are dropped in a later release, once no 
 `app_lm_workspace_privacy_notice_version` row, named by the day (`2026-12-13`, then `-2`), and so does the next save
 of a link no version names.
 
-V287 adds `app_lm_integration_event`, the integration event log: every webhook event as the envelope its deliveries
+V287 adds the platform wording (`docs/platform-wording.md`), four platform tables, and seeds `WORDING_MANAGE` and
+`WORDING_PUBLISH` for `SUPER_ADMIN`. `app_lm_platform_wording_draft`: one unpublished edit per text (`key`, the
+catalogue's; `text`, null to put the shipped text back; `shipped_sha256` of the shipped text it was written against;
+`note`, `updated_by`, `updated_at`). `app_lm_platform_wording_release`: every published release (`version`; `overrides`,
+the full set of edited texts it serves, `{key: {text, shippedSha256}}`; `changes`, `[{key, from, to}]`; `note`, who and
+when). Release 1 is seeded empty: the shipped wording, so a roll back can always reach it. `app_lm_platform_wording_label`
+(`live` → version) and `app_lm_platform_wording_label_move` (every move, with its reason) mirror V235's production
+label. Releases and moves are append-only by trigger, an UPDATE of the author column alone let through for account
+erasure, and `harden.sql` step 2f takes UPDATE and DELETE from the runtime role besides. No workspace and no reference
+into a tenant table. The catalogue of texts, their kinds and limits is code (`wording/*.catalogue.json`), never data.
+
+V288 adds `filing` to `app_lm_import_enrichment_item`: what the row's filing created (`NEW_PERSON`, `NEW_MAPPING`,
+`HELD_MAPPING`), as the import knew it, so research naming a suppressed profile takes back only that
+(`SuppressedProfileResearch`, #1694). Null for a company row, and for a row queued before V288, which counts as held.
+
+V289 adds `app_lm_integration_event`, the integration event log: every webhook event as the envelope its deliveries
 send, written by `WebhookEventRecorder` in the change's own transaction whether or not an endpoint hears it, and read
 back by `GET /api/v1/public/events` (`docs/webhooks.md`). Forced row-level security on `workspace_id`; `position_id`
 has no foreign key, since the change behind an event may be the one removing its position. The hourly webhook sweep
 calls `app_lm_purge_old_integration_events` (`SECURITY DEFINER`, the maintenance flag for its one statement, as
 V260's deliveries purge does) to delete what is older than 30 days.
 
-V288 lets an API key register its own webhook subscriptions (`docs/webhooks.md`). `app_lm_api_key`'s scope CHECK
+V290 lets an API key register its own webhook subscriptions (`docs/webhooks.md`). `app_lm_api_key`'s scope CHECK
 gains `webhooks:subscribe`. `app_lm_webhook_endpoint` gains `kind` (`ADMIN`, the default every existing row takes, or
 `KEY`), `api_key_id` (cascading with the key; set exactly when the kind is `KEY`) and `position_id` (a `KEY` row's
-alone, with no foreign key, as V287's). `app_lm_purge_lapsed_webhook_subscriptions` (`SECURITY DEFINER`, as V260's
+alone, with no foreign key, as V289's). `app_lm_purge_lapsed_webhook_subscriptions` (`SECURITY DEFINER`, as V260's
 purge) deletes, across every workspace, the subscriptions whose key is revoked or expired; the hourly webhook sweep
 calls it.

@@ -1,5 +1,6 @@
 import { Button, Modal } from "../../../components/ui";
 import type { ApiKey } from "../api/types";
+import { settingsWording } from "../wording";
 
 export function RevokeApiKeyModal({
   apiKey,
@@ -16,8 +17,10 @@ export function RevokeApiKeyModal({
 }) {
   const whatStops =
     apiKey.kind === "SERVICE"
-      ? "Every integration using this workspace key stops at once. This cannot be undone; create a new key to reconnect them."
-      : `${whoseUse(apiKey, ownKey)} stops at once. This cannot be undone; create a new key to reconnect it.`;
+      ? settingsWording.text("revokeApiKeyModal.everyIntegrationUsingThisWorkspace")
+      : ownKey || !apiKey.ownerName
+        ? settingsWording.text("revokeApiKeyModal.anythingUsingThisKeyStops")
+        : settingsWording.text("revokeApiKeyModal.anythingUsingTheirKeyStops", { ownerName: apiKey.ownerName });
 
   return (
     <Modal
@@ -42,9 +45,4 @@ export function RevokeApiKeyModal({
       <p className="text-[13px] text-u-text2">{whatStops}</p>
     </Modal>
   );
-}
-
-function whoseUse(apiKey: ApiKey, ownKey: boolean): string {
-  if (ownKey || !apiKey.ownerName) return "Anything using this key";
-  return `Anything using ${apiKey.ownerName}'s key`;
 }

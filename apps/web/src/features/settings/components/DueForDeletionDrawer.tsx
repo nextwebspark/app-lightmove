@@ -22,6 +22,7 @@ import {
   peopleCount,
   positionsPhrase,
 } from "../lib/dataRetention";
+import { settingsWording } from "../wording";
 
 /**
  * The people past the saved period, for an admin to delete or keep (`SettingsDataRetention.dc.html`, `dataDrawer=due`).
@@ -49,7 +50,10 @@ export function DueForDeletionDrawer({ savedMonths, onClose }: { savedMonths: nu
     mutationFn: () => dataRetentionApi.keepDue(chosen.map((person) => person.personId)),
     onSuccess: ({ kept }) => {
       settle();
-      toast(`${peopleCount(kept)} kept for another ${savedMonths} months`);
+      toast(settingsWording.text("dueForDeletionDrawer.keptForAnotherMonthsToast", {
+        peopleCount: peopleCount(kept),
+        savedMonths,
+      }));
     },
     onError: (error) => toast.error(messageFor(error)),
   });
@@ -103,7 +107,11 @@ export function DueForDeletionDrawer({ savedMonths, onClose }: { savedMonths: nu
             onChange={toggleAll}
           />
           <span className="min-w-0 flex-1 font-mono text-meta text-u-text3">
-            {chosen.length === 0 ? "Select people to act on" : `${chosen.length} selected`}
+            {chosen.length === 0
+              ? settingsWording.text("dueForDeletionDrawer.selectPeopleToActOn")
+              : settingsWording.text("dueForDeletionDrawer.selected", {
+                chosenCount: chosen.length,
+              })}
           </span>
           <Button
             variant="secondary"
@@ -141,7 +149,10 @@ export function DueForDeletionDrawer({ savedMonths, onClose }: { savedMonths: nu
             ))}
             {due.data.total > people.length && (
               <p className="mt-3 font-mono text-meta text-u-text3">
-                Showing the {people.length} untouched longest of {due.data.total}. Keep or delete them to see the rest.
+                {settingsWording.text("dueForDeletionDrawer.showingTheUntouchedLongestOf", {
+                  shown: people.length,
+                  total: due.data.total,
+                })}
               </p>
             )}
           </div>
@@ -150,7 +161,9 @@ export function DueForDeletionDrawer({ savedMonths, onClose }: { savedMonths: nu
             <span className="mx-auto mb-2.5 grid size-9 place-items-center rounded-u-card bg-u-direct-tint text-u-direct">
               <Icon d={ICONS.check} size={17} />
             </span>
-            <div className="text-note font-semibold text-u-text">Nobody is due for deletion</div>
+            <div className="text-note font-semibold text-u-text">
+              {settingsWording.text("dueForDeletionDrawer.nobodyIsDueForDeletion")}
+            </div>
             <p className="mx-auto mt-1 max-w-[380px] font-mono text-meta text-u-text3">{dueEmptyBody(savedMonths)}</p>
           </div>
         )}
@@ -170,8 +183,7 @@ export function DueForDeletionDrawer({ savedMonths, onClose }: { savedMonths: nu
           recordings, on every position. This cannot be undone.
         </p>
         <p className="font-mono text-meta text-u-text3">
-          The audit log records that they were deleted under your retention period, never their names. Copies in
-          Uncava's backups age out within 30 days.
+          {settingsWording.text("dueForDeletionDrawer.theAuditLogRecordsThat")}
         </p>
       </ConfirmDialog>
     </Drawer>

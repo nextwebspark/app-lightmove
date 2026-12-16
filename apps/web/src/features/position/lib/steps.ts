@@ -1,6 +1,7 @@
 import { ICONS } from "../../../components/layout/Icon";
 import type { Position } from "../api/types";
 import { directReportsOf, labelOfNode, managerOf } from "./orgChart";
+import { briefWording } from "../wording";
 
 /**
  * The brief's five screens. The rail, review cards, readiness bar and URL all read from here, so a step's name, lede,
@@ -34,8 +35,8 @@ export const POSITION_STEPS: PositionStep[] = [
     icon: ICONS.file,
     isDone: (p) => Boolean(p.details.roleTitle.trim() && placeOf(p)),
     attention: (p) => {
-      if (!p.details.roleTitle.trim()) return "The role has no title yet.";
-      if (!placeOf(p)) return "No location yet — name the city or the country.";
+      if (!p.details.roleTitle.trim()) return briefWording.text("steps.theRoleHasNoTitle");
+      if (!placeOf(p)) return briefWording.text("steps.noLocationYetNameThe");
       return null;
     },
   },
@@ -48,8 +49,8 @@ export const POSITION_STEPS: PositionStep[] = [
     isDone: (p) =>
       Boolean(labelOfNode(managerOf(p.reporting.orgChart))) && directReportsOf(p.reporting.orgChart).length > 0,
     attention: (p) => {
-      if (!labelOfNode(managerOf(p.reporting.orgChart))) return "Nobody is named as the manager yet.";
-      if (directReportsOf(p.reporting.orgChart).length === 0) return "No direct reports drawn yet.";
+      if (!labelOfNode(managerOf(p.reporting.orgChart))) return briefWording.text("steps.nobodyIsNamedAsThe");
+      if (directReportsOf(p.reporting.orgChart).length === 0) return briefWording.text("steps.noDirectReportsDrawnYet");
       return null;
     },
   },
@@ -61,8 +62,8 @@ export const POSITION_STEPS: PositionStep[] = [
     icon: ICONS.currency,
     isDone: (p) => hasBand(p) && allowancesQuantified(p),
     attention: (p) => {
-      if (!hasBand(p)) return "No base salary band yet.";
-      if (!allowancesQuantified(p)) return "Allowances not fully quantified — give every benefit a figure.";
+      if (!hasBand(p)) return briefWording.text("steps.noBaseSalaryBandYet");
+      if (!allowancesQuantified(p)) return briefWording.text("steps.allowancesNotFullyQuantifiedGive");
       return null;
     },
   },
@@ -75,9 +76,9 @@ export const POSITION_STEPS: PositionStep[] = [
     isDone: (p) => panelTotal(p, "technical") === 100 && panelTotal(p, "behavioural") === 100,
     attention: (p) => {
       const technical = panelTotal(p, "technical");
-      if (technical !== 100) return `Technical weights total ${technical}%, not 100%.`;
+      if (technical !== 100) return briefWording.text("steps.technicalWeightsTotalNotHundred", { technical });
       const behavioural = panelTotal(p, "behavioural");
-      if (behavioural !== 100) return `Behavioural weights total ${behavioural}%, not 100%.`;
+      if (behavioural !== 100) return briefWording.text("steps.behaviouralWeightsTotalNotHundred", { behavioural });
       return null;
     },
   },

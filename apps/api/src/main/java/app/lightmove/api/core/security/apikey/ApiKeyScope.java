@@ -68,7 +68,7 @@ public enum ApiKeyScope implements ApiValueEnum {
     PEOPLE_WRITE("people:write"),
 
     /**
-     * Lets a key register its own webhook subscriptions (V288) for the events its reads cover, and reads nothing by
+     * Lets a key register its own webhook subscriptions (V290) for the events its reads cover, and reads nothing by
      * itself: an event of a type the key cannot read is never sent to it.
      */
     WEBHOOKS_SUBSCRIBE("webhooks:subscribe"),

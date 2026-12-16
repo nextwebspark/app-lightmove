@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * The integration event log (V287): every webhook event as the envelope its deliveries send, whether or not an
+ * The integration event log (V289): every webhook event as the envelope its deliveries send, whether or not an
  * endpoint hears it, read back by the public event feed and kept 30 days.
  */
 @Service

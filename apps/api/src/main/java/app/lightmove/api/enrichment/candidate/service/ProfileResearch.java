@@ -2,6 +2,7 @@ package app.lightmove.api.enrichment.candidate.service;
 
 import app.lightmove.api.candidate.model.EnrichedProfile;
 import app.lightmove.api.candidate.service.LookedUpResearch;
+import app.lightmove.api.candidate.service.SuppressionGate;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.enrichment.candidate.model.ProfileResearchOutcome;
 import java.util.Optional;
@@ -20,6 +21,7 @@ public class ProfileResearch {
 
     private final LookedUpResearch lookedUp;
     private final LinkedInProfileEnricher enricher;
+    private final SuppressionGate suppression;
 
     /**
      * {@code beforePaidRead} runs only when the vendor is about to be asked — a budget or an allowance — and stops
@@ -33,7 +35,9 @@ public class ProfileResearch {
         }
         Optional<EnrichedProfile> onFile = lookedUp.researchOnFile(workspaceId, profileUrl);
         if (onFile.isPresent()) {
-            return new ProfileResearchOutcome.OnFile(onFile.get());
+            return suppression.holdsProfile(workspaceId, onFile.get().publicProfileUrl())
+                    ? new ProfileResearchOutcome.NamesSuppressedProfile(false)
+                    : new ProfileResearchOutcome.OnFile(onFile.get());
         }
         if (!enricher.isOffered()) {
             return new ProfileResearchOutcome.Unavailable();
@@ -42,6 +46,10 @@ public class ProfileResearch {
         Optional<EnrichedProfile> fetched = enricher.fetch(profileUrl);
         if (fetched.isEmpty()) {
             return new ProfileResearchOutcome.NotFound();
+        }
+        // A member-id address (/in/ACoAA…) passes the gate above; only research names the profile behind it.
+        if (suppression.holdsProfile(workspaceId, fetched.get().publicProfileUrl())) {
+            return new ProfileResearchOutcome.NamesSuppressedProfile(true);
         }
         lookedUp.remember(workspaceId, profileUrl, fetched.get());
         return new ProfileResearchOutcome.Fetched(fetched.get());

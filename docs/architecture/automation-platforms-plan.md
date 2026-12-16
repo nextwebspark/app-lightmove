@@ -55,7 +55,7 @@ Research and plan, December 2026. Nothing here is built yet.
 | `GET /api/v1/public/webhook-subscriptions` | Lists the calling key's own subscriptions |
 | `DELETE /api/v1/public/webhook-subscriptions/{id}` | `204`. Callers treat `404` as done |
 
-- **Scope and lifetime.** `webhooks:subscribe` (V288), which reads nothing by itself; each event type also needs its
+- **Scope and lifetime.** `webhooks:subscribe` (V290), which reads nothing by itself; each event type also needs its
   record's read scope (`WebhookEventType.readScope`). A subscription belongs to the key that made it: a revoked or
   expired key's subscriptions hear nothing more (checked when an event is queued and again before it is sent), and
   the hourly sweep deletes them. An owner who leaves has their personal keys revoked, so theirs go too.
@@ -87,7 +87,7 @@ Research and plan, December 2026. Nothing here is built yet.
   - `performList` sample data then matches the live hook payload, which Zapier requires.
   - Make's polling epoch and n8n's `poll()` keep `occurredAt` as their cursor, overlapping a little and dropping
     ids already seen, since two changes committing together may be logged out of order.
-- **Storage:** V287's `app_lm_integration_event`, written by `WebhookEventRecorder` for every event whether or not an
+- **Storage:** V289's `app_lm_integration_event`, written by `WebhookEventRecorder` for every event whether or not an
   endpoint listens, under forced RLS, purged after 30 days by the deliveries' hourly sweep. Any webhook consumer
   catches up on what it missed there.
 - **Scopes:** the feed needs `projects:read`, and each type its record's read scope (`WebhookEventType.readScope`):

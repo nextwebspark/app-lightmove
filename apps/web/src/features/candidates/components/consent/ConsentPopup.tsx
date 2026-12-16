@@ -42,6 +42,7 @@ import { ConsentChip } from "./ConsentChip";
 import { ConsentProof, ProofToggle } from "./ConsentProof";
 import { ConsentMark } from "./ConsentMark";
 import { RolePicker } from "./RolePicker";
+import { candidatesWording } from "../../wording";
 
 /** The firm's terms a fresh answer is given under. */
 export interface ConsentTerms {
@@ -136,7 +137,9 @@ export function ConsentPopup({
   const [evidence] = useState<NoteEvidence>(() => ({
     upload: consentEvidenceUploader(person.personId),
     max: MAX_CONSENT_EVIDENCE,
-    onLimit: () => toast.error(`Add at most ${MAX_CONSENT_EVIDENCE} pictures and files`),
+    onLimit: () => toast.error(candidatesWording.text("consentPopup.addAtMostPicturesAndToast", {
+      maxConsentEvidence: MAX_CONSENT_EVIDENCE,
+    })),
     onError: (failure) => toast.error(messageFor(failure)),
   }));
 
@@ -168,23 +171,23 @@ export function ConsentPopup({
     ids.map((id) => roles.find((role) => role.projectId === id)?.title ?? "").filter(Boolean);
 
   const saveBlock = !pick
-    ? "Choose their answer first"
+    ? candidatesWording.text("consentPopup.chooseTheirAnswerFirst")
     : locked
-      ? "Only an admin can undo a Declined, from the suppression list"
+      ? candidatesWording.text("consentPopup.onlyAnAdminCanUndo")
       : pick === "some" && sentRoles.length === 0
         ? clearableRoles.length > 0
-          ? "Tick a role they haven't said yes to yet"
-          : "Tick at least one role"
+          ? candidatesWording.text("consentPopup.tickARoleTheyHavent")
+          : candidatesWording.text("consentPopup.tickAtLeastOneRole")
         : fixing && !position && now === "role" && clearableRoles.length === 0
-          ? "You don't work on any of the roles they said yes to"
+          ? candidatesWording.text("consentPopup.youDontWorkOnAny")
           : same
-            ? "That is already their answer"
+            ? candidatesWording.text("consentPopup.thatIsAlreadyTheirAnswer")
             : !hasProof
               ? pick === "none"
-                ? "Say what was recorded by mistake"
-                : "Write what happened, or add a picture or a file"
+                ? candidatesWording.text("consentPopup.sayWhatWasRecordedBy")
+                : candidatesWording.text("consentPopup.writeWhatHappenedOrAdd")
               : inFuture
-                ? "This time hasn't happened yet"
+                ? candidatesWording.text("consentPopup.thisTimeHasntHappenedYet")
                 : null;
 
   const saving = useRecordConsentChoice(person.personId);
@@ -209,10 +212,12 @@ export function ConsentPopup({
       onSuccess: (record) => {
         toast.success(
           pick === "declined"
-            ? `${first} declined: on the suppression list and hidden from every client`
+            ? candidatesWording.text("consentPopup.declinedOnTheSuppressionListToast", { first })
             : pick === "none"
-              ? `${first}'s answer cleared, back to No consent yet`
-              : `Consent saved for ${first}. The proof is on the Notes tab${copying ? ", and a copy is on its way to them" : ""}`,
+              ? candidatesWording.text("consentPopup.answerClearedBackToNoConsentToast", { first })
+              : copying
+                ? candidatesWording.text("consentPopup.consentSavedCopyOnItsWayToast", { first })
+                : candidatesWording.text("consentPopup.consentSavedToast", { first }),
         );
         onSaved?.(record);
         onClose();
@@ -322,10 +327,7 @@ export function ConsentPopup({
       footer={
         <div className="flex w-full flex-col gap-3">
           {locked && (
-            <p className="text-meta text-u-text3">
-              Declined never ends. Only an admin can undo it, from the suppression list in Settings → Data &amp;
-              retention.
-            </p>
+            <p className="text-meta text-u-text3">{candidatesWording.text("consentPopup.declinedNeverEndsOnlyAn")}</p>
           )}
           <div className="flex items-center gap-2">
             {onAskByEmail && !locked && (
@@ -449,7 +451,9 @@ export function ConsentPopup({
           <div aria-label="Proof" role="group" className="flex flex-col gap-2.5">
             <div className="flex items-baseline gap-2">
               <span className="type-micro-label text-u-text3">{proofTitle}</span>
-              <span className="font-mono text-meta text-u-text3">The same composer as every note</span>
+              <span className="font-mono text-meta text-u-text3">
+                {candidatesWording.text("consentPopup.theSameComposerAsEvery")}
+              </span>
             </div>
             <div>
               <NoteEditor
@@ -602,7 +606,7 @@ function toldOf({
     return `That is already their answer.${pick === "all" ? " Renew records a fresh yes." : ""}${pick === "none" ? " To ask them, use Ask by email instead." : ""}`;
   }
   const endMonth = formatMonthYear(ends) ?? "";
-  if (renewing) return `A fresh yes: the ${months} months start again today, to ${endMonth}.`;
+  if (renewing) return candidatesWording.text("consentPopup.aFreshYesTheMonths", { months, endMonth });
   const narrows = now === "all" ? " Their yes for all roles ends." : "";
   switch (pick) {
     case "all":
@@ -613,10 +617,10 @@ function toldOf({
       return someRoles;
     case "none":
       return fixing
-        ? "Recorded by mistake: their answer goes back to No consent yet. Say what happened below. If they changed their mind, choose Declined."
+        ? candidatesWording.text("consentPopup.recordedByMistakeTheirAnswer")
         : "";
     case "declined":
-      return `${first} doesn't want to be contacted, for any role. Outreach stops on every position.`;
+      return candidatesWording.text("consentPopup.doesntWantToBeContacted", { first });
   }
 }
 
@@ -648,9 +652,9 @@ function someRolesToldOf({
 function saveErrorOf(error: unknown): string {
   switch (codeOf(error)) {
     case "CONSENT_REQUESTS_OFF":
-      return "This workspace no longer tracks consent. An admin can turn Track consent back on in Settings → Data & retention.";
+      return candidatesWording.text("consentPopup.thisWorkspaceNoLongerTracks");
     case "VALIDATION_FAILED":
-      return "Check what is marked below.";
+      return candidatesWording.text("consentPopup.checkWhatIsMarkedBelow");
     default:
       return messageFor(error);
   }

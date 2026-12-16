@@ -7,6 +7,7 @@ import { recordPath } from "../lib/taskPath";
 import { isOverAt, lengthOf, type TodayEvent } from "../lib/today";
 import { CardEmpty, HomeCard } from "./HomeCard";
 import type { MailboxGap } from "./NeedsAttention";
+import { homeWording } from "../wording";
 
 /**
  * Today: the meetings on the caller's calendar and the calls they set for today, on one timeline. The next one with
@@ -48,19 +49,19 @@ export function TodayPanel({
       ) : events.length === 0 && tasksRefused ? (
         <CardEmpty
           icon={ICONS.calendar}
-          title="Couldn't load today"
+          title={homeWording.text("todayPanel.couldntLoadTodayTitle")}
           body={
             calendarRefused
-              ? "Reload the page. Your calendar and the calls you set are still on each executive."
-              : "Reload the page. The calls you set for today are still on My tasks."
+              ? homeWording.text("todayPanel.reloadThePageYourCalendar")
+              : homeWording.text("todayPanel.reloadThePageTheCalls")
           }
         />
       ) : events.length === 0 ? (
         mailboxGap === "missing" ? (
           <CardEmpty
             icon={ICONS.calendar}
-            title="No calendar connected"
-            body="Connect your mailbox and today's meetings with executives show here, with a link to read up before each one."
+            title={homeWording.text("todayPanel.noCalendarConnectedTitle")}
+            body={homeWording.text("todayPanel.connectYourMailboxAndTodays")}
             action={
               <Link to="/settings/integrations" className={buttonClassName("secondary", "px-3 py-1.5 text-note")}>
                 Connect mailbox
@@ -70,11 +71,11 @@ export function TodayPanel({
         ) : (
           <CardEmpty
             icon={ICONS.calendar}
-            title="A clear day"
+            title={homeWording.text("todayPanel.aClearDayTitle")}
             body={
               calendarRefused
-                ? "Couldn't read your calendar just now. Calls you set on an executive still show here."
-                : "No meetings with executives or calls set for today."
+                ? homeWording.text("todayPanel.couldntReadYourCalendarJust")
+                : homeWording.text("todayPanel.noMeetingsWithExecutivesOr")
             }
           />
         )
@@ -91,12 +92,16 @@ export function TodayPanel({
               />
             ))}
           </ol>
-          {calendarRefused && <p className="text-meta text-u-text3">Couldn't read your calendar. Calls you set still show.</p>}
-          {tasksRefused && <p className="text-meta text-u-text3">Couldn't read the calls you set. Your calendar still shows.</p>}
+          {calendarRefused && <p className="text-meta text-u-text3">
+            {homeWording.text("todayPanel.couldntReadYourCalendarCalls")}
+          </p>}
+          {tasksRefused && <p className="text-meta text-u-text3">
+            {homeWording.text("todayPanel.couldntReadTheCallsYou")}
+          </p>}
           {nextWithPerson ? (
             <BeforeNextCall event={nextWithPerson} />
           ) : (
-            <p className="mt-auto text-meta text-u-text3">That's everything for today.</p>
+            <p className="mt-auto text-meta text-u-text3">{homeWording.text("todayPanel.thatsEverythingForToday")}</p>
           )}
         </div>
       )}
@@ -146,14 +151,18 @@ function TimelineItem({ event, past, isNext, last }: { event: TodayEvent; past: 
 }
 
 function BeforeNextCall({ event }: { event: TodayEvent }) {
-  const firstName = event.personName?.split(/\s+/)[0] ?? "them";
+  const firstName = event.personName?.split(/\s+/)[0];
   return (
     <div className="mt-auto rounded-u-chip border border-u-border bg-u-raised px-4 py-3">
       <div className="flex items-center gap-2 text-body font-medium">
         <Icon d={ICONS.fileText} size={14} className="text-u-text2" />
         Before your next call
       </div>
-      <p className="mt-1 text-note text-u-text3">Review {firstName}'s profile and notes.</p>
+      <p className="mt-1 text-note text-u-text3">
+        {firstName != null
+          ? homeWording.text("todayPanel.reviewFirstNamesProfileAndNotes", { firstName })
+          : homeWording.text("todayPanel.reviewThemProfileAndNotes")}
+      </p>
       <Link
         to={recordPath(event.projectId ?? "", event.candidateId, event.personId)}
         className="mt-2 inline-flex items-center gap-1 text-note font-medium text-u-accent hover:underline"

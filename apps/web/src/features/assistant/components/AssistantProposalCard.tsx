@@ -8,6 +8,7 @@ import type { TriageCompanyStatus } from "../../triage/api/types";
 import { OFFERED_TRIAGE_STAGES, TRIAGE_STAGES } from "../../triage/lib/triageStages";
 import { isStageOffered } from "../../triage/lib/triageVocabulary";
 import { companyKey, type AssistantProposal, type ProposalOutcome, type ProposedCompany } from "../api/types";
+import { assistantWording } from "../wording";
 
 const STAGE_BY_STATUS = new Map(TRIAGE_STAGES.map((stage) => [stage.status, stage]));
 
@@ -132,7 +133,9 @@ export function AssistantProposalCard({
 
       <div className="border-t border-u-border bg-u-raised px-3 py-2.5">
         <p className="mb-[7px] font-mono text-[11px] text-u-text3">
-          {allHeld ? "All already in this mandate" : acceptCountLabel(ticked.length)}
+          {allHeld
+            ? assistantWording.text("assistantProposalCard.allAlreadyInThisMandate")
+            : acceptCountLabel(ticked.length)}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
           {OFFERED_TRIAGE_STAGES.map((stage) => (

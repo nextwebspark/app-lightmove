@@ -11,6 +11,7 @@ import { CONSENT_PROOF_TAGS } from "../../lib/consentChoice";
 import { happenedAtOf, noteKindLabel } from "../../lib/noteKinds";
 import { NoteKindMark } from "../NoteKindMark";
 import { ConsentChip } from "./ConsentChip";
+import { candidatesWording } from "../../wording";
 
 /**
  * The note proving a consent answer, read in place under what it proves (`CandidatesConsentDialogs.dc.html`): how and when,
@@ -48,7 +49,7 @@ export function ConsentProof({
   if (!note) {
     return (
       <p id={id} role="status" className={cn(frame, "text-note text-u-text3", className)}>
-        {notes.isPending ? "Loading the proof…" : "This proof is no longer on their notes."}
+        {notes.isPending ? candidatesWording.text("consentProof.loadingTheProof") : candidatesWording.text("consentProof.thisProofIsNoLonger")}
       </p>
     );
   }
@@ -73,12 +74,12 @@ export function ConsentProof({
           <NoteText body={note.body} format={note.format} className="text-body leading-[1.6] text-u-text2" />
         </div>
       ) : (
-        <p className="text-note text-u-text3">No words were written with this answer.</p>
+        <p className="text-note text-u-text3">{candidatesWording.text("consentProof.noWordsWereWrittenWith")}</p>
       )}
       {note.lockedAsConsentProof && (
         <span className="flex items-center gap-1.5 text-meta text-u-text3">
           <Icon d={ICONS.lock} size={12} />
-          Locked while the answer stands
+          {candidatesWording.text("consentProof.lockedWhileTheAnswerStands")}
         </span>
       )}
     </section>

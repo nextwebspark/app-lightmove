@@ -19,6 +19,7 @@ import { ConversationDock } from "./ConversationDock";
 import { ConversationEventCard } from "./ConversationEventCard";
 import { ConversationGlance } from "./ConversationGlance";
 import { NextActionStrip } from "./NextActionStrip";
+import { outreachWording } from "../wording";
 
 /** While the page's stream is down, how often an executive's history is read again. */
 export const CONVERSATION_REFRESH_MS = 60_000;
@@ -175,7 +176,9 @@ function LoadedConversation({
           <ConversationGlance conversation={conversation} />
           {events.length === 0 ? (
             <p className="text-body text-u-text3">
-              Nothing yet with {firstName} on this position. Write the first email below, or add them to a sequence.
+              {outreachWording.text("conversationPane.nothingYetWithOnThis", {
+                firstName: firstName,
+              })}
             </p>
           ) : (
             <ol className="flex flex-col gap-2.5">

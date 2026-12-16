@@ -7,6 +7,7 @@ import { Eyebrow, FieldBlock } from "../BriefFields";
 import { OrgChartCanvas } from "../OrgChartCanvas";
 import { ProvenanceMarker } from "../ProvenanceMarker";
 import { SuggestedSeatsRow } from "../SuggestedSeatsRow";
+import { briefWording } from "../../wording";
 
 /**
  * Step two: the org chart around the role, and what it reads as. Who the role reports to and how
@@ -44,7 +45,7 @@ export function ReportingStep({
     <div className="flex flex-col gap-6">
       <div>
         <div className="mb-2 flex justify-end">
-          <Eyebrow>Drag to arrange · Hover a seat to add or remove · Drag a handle to re-parent</Eyebrow>
+          <Eyebrow>{briefWording.text("reportingStep.dragToArrangeHoverA")}</Eyebrow>
         </div>
         <OrgChartCanvas
           chart={reporting.orgChart}

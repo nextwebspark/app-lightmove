@@ -13,6 +13,7 @@ import { sourcePhraseOf } from "../../lib/candidatePrivacy";
 import { ASK_DAYS, consentStateOf } from "../../lib/consentChoice";
 import { consentAskPreview, consentSkipLabel } from "../../lib/consentPreview";
 import { useDataProtection } from "../../lib/useDataProtection";
+import { candidatesWording } from "../../wording";
 
 const DAY_MS = 86_400_000;
 const NO_ROLE = "";
@@ -99,12 +100,14 @@ export function AskConsentByEmailDialog({
     onSuccess: ({ record, bulk }) => {
       onSent(record);
       if (record) {
-        toast.success("Consent request sent");
+        toast.success(candidatesWording.text("askConsentByEmailDialog.consentRequestSentToast"));
         onClose();
         return;
       }
       if (bulk && bulk.skipped.length === 0) {
-        toast.success(`${bulk.sent} consent ${bulk.sent === 1 ? "request" : "requests"} sent`);
+        toast.success(bulk.sent === 1
+          ? candidatesWording.text("askConsentByEmailDialog.oneConsentRequestSentToast")
+          : candidatesWording.text("askConsentByEmailDialog.consentRequestsSentToast", { sent: bulk.sent }));
         onClose();
         return;
       }
@@ -181,8 +184,10 @@ export function AskConsentByEmailDialog({
         <FormError message={error} />
         <p>
           {one
-            ? `${first} gets one email at ${one.email ?? "their address"} from Uncava in your firm's name; replies go to your privacy contact. The answer lands here.`
-            : "Each gets one email from Uncava in your firm's name. No role is named, so it asks about future roles: two answers, Yes or No."}
+            ? one.email
+              ? candidatesWording.text("askConsentByEmailDialog.getsOneEmailAtFrom", { first, email: one.email })
+              : candidatesWording.text("askConsentByEmailDialog.getsOneEmailAtTheirAddress", { first })
+            : candidatesWording.text("askConsentByEmailDialog.eachGetsOneEmailFrom")}
         </p>
         {one && (
           <label className="flex flex-wrap items-center gap-2.5">
@@ -255,8 +260,9 @@ export function AskConsentByEmailDialog({
         <div className="flex gap-2.5 rounded-u-card border border-u-border bg-u-raised px-3 py-2.5 font-mono text-meta text-u-text2">
           <Icon d={ICONS.info} size={15} className="mt-px flex-none text-u-text3" />
           <span>
-            Opening the email records nothing: they confirm their answer on the page it links to. No answer in{" "}
-            {ASK_DAYS} days and the request lapses, back to No consent yet. Silence is never consent.
+            {candidatesWording.text("askConsentByEmailDialog.openingTheEmailRecordsNothing", {
+              askDays: ASK_DAYS,
+            })}
           </span>
         </div>
       </div>

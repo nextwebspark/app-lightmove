@@ -119,13 +119,13 @@ cannot take a webhook polls it instead. The feed answers the same envelope a del
   records the outcome, fenced on the claim it answers, so a late answer never overwrites a newer one. The endpoint's
   failure count moves in one SQL statement. An hourly sweep calls `app_lm_purge_old_webhook_deliveries` and
   `app_lm_purge_old_integration_events`.
-- **The event log (V287).** The recorder writes every event to `app_lm_integration_event` before it looks for an
+- **The event log (V289).** The recorder writes every event to `app_lm_integration_event` before it looks for an
   endpoint, in the same transaction, with the payload a delivery would carry; an import's quiet writes log nothing.
   `position_id` carries no foreign key, since the change behind an event may be the one removing its position.
   `PublicEventService` reads it for the feed: each type under `WebhookEventType.readScope`, and for a person the
   positions `IntegrationEventReach` answers (`WORK_EXECUTE`, re-read every call).
-- **Key subscriptions (V288).** An `app_lm_webhook_endpoint` of `kind` `KEY`, with its `api_key_id` (cascading) and an
-  optional `position_id` (no foreign key, as V287's). `WebhookSubscriptionService` makes, reads and removes a key's
+- **Key subscriptions (V290).** An `app_lm_webhook_endpoint` of `kind` `KEY`, with its `api_key_id` (cascading) and an
+  optional `position_id` (no foreign key, as V289's). `WebhookSubscriptionService` makes, reads and removes a key's
   own; the recorder queues one only while `IntegrationEventReach` and the key's scopes allow it, the dispatcher
   checks the key again before sending and removes one answering 410, and the hourly sweep calls
   `app_lm_purge_lapsed_webhook_subscriptions`. The admin routes read `ADMIN` rows only.

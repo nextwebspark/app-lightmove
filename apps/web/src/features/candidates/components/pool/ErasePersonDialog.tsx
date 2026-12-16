@@ -10,6 +10,7 @@ import { saveBlob } from "../../../../lib/saveBlob";
 import * as poolApi from "../../api/poolApi";
 import type { PersonErasureConfirmation, PersonErasurePreview } from "../../api/types";
 import { DataRequestFields, dataRequestOf, referenceProblemOf } from "./DataRequestFields";
+import { candidatesWording } from "../../wording";
 
 const SEND_IN_FLIGHT = "PERSON_ERASE_SEND_IN_FLIGHT";
 
@@ -85,13 +86,12 @@ export function ErasePersonDialog({
       onClose={onClose}
     >
       <FormError message={error ?? (preview.isError ? messageFor(preview.error) : null)} />
-      <p>
-        Everything Uncava holds about them goes, on every position and for everyone in the workspace. This cannot be
-        undone.
-      </p>
+      <p>{candidatesWording.text("erasePersonDialog.everythingUncavaHoldsAboutThem")}</p>
       <span className="type-label mt-1 text-u-text3">What goes</span>
       {preview.data && <WhatGoes preview={preview.data} />}
-      <p className="text-note text-u-text3">With them: their profile, contacts, tags, timeline and AI readings.</p>
+      <p className="text-note text-u-text3">
+        {candidatesWording.text("erasePersonDialog.withThemTheirProfileContacts")}
+      </p>
       <label className="mt-1 flex cursor-pointer items-start gap-2.5 rounded-u-card border border-u-border p-2.5">
         <input
           type="checkbox"
@@ -104,8 +104,7 @@ export function ErasePersonDialog({
             Add to the suppression list so they&apos;re never added again
           </span>
           <span className="text-note text-u-text3">
-            Their LinkedIn profile and email addresses are kept as one-way hashes. Every way in checks them first, and
-            an admin can remove the entry.
+            {candidatesWording.text("erasePersonDialog.theirLinkedinProfileAndEmailAddresses")}
           </span>
         </span>
       </label>
@@ -136,10 +135,7 @@ export function ErasePersonDialog({
           </span>
         </div>
       )}
-      <p className="text-note text-u-text3">
-        The audit log records the deletion, never their name. Copies in Uncava&apos;s backups are not restored and age
-        out with them.
-      </p>
+      <p className="text-note text-u-text3">{candidatesWording.text("erasePersonDialog.theAuditLogRecordsThe")}</p>
     </ConfirmDialog>
   );
 }
@@ -157,7 +153,11 @@ function ErasureLetterModal({
   const toast = useToast();
 
   const handleCopy = async () => {
-    toast((await copyText(letter.text)) ? "Letter copied" : "Couldn't copy — download it instead");
+    toast(
+      (await copyText(letter.text))
+        ? candidatesWording.text("erasePersonDialog.letterCopiedToast")
+        : candidatesWording.text("erasePersonDialog.couldntCopyDownloadItInsteadToast"),
+    );
   };
 
   const handleDownload = () => saveBlob(new Blob([letter.html], { type: "text/html" }), letter.fileName);
@@ -171,10 +171,7 @@ function ErasureLetterModal({
       footer={<Button onClick={onDone}>Done</Button>}
     >
       <div className="flex flex-col gap-3 text-body text-u-text2">
-        <p>
-          Send them the confirmation letter. It says what was deleted, what is kept and why, and what Uncava can&apos;t
-          reach.
-        </p>
+        <p>{candidatesWording.text("erasePersonDialog.sendThemTheConfirmationLetter")}</p>
         <div className="flex gap-2">
           <Button type="button" variant="secondary" size="sm" onClick={handleDownload}>
             <Icon d={ICONS.download} size={14} />

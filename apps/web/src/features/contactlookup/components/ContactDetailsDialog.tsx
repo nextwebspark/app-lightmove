@@ -25,6 +25,7 @@ import {
   type ParsedContactSectionForm,
 } from "../../candidates/lib/candidateForm";
 import { useContactLookup } from "../lib/useContactLookup";
+import { contactLookupWording } from "../wording";
 
 type Channel = "email" | "phone";
 
@@ -90,7 +91,7 @@ export function ContactDetailsDialog({
         phones: contactInputsOf(parsed.phones),
       }),
     onSuccess: (saved) => {
-      toast("Contact saved");
+      toast(contactLookupWording.text("contactDetailsDialog.contactSavedToast"));
       onSaved(saved);
       onClose();
     },
@@ -365,14 +366,14 @@ function EmptyChannel({
 }) {
   const words = CHANNEL_WORDS[channel];
   const hint = lookedUp
-    ? "A lookup found none. Type one in if you have it."
+    ? contactLookupWording.text("contactDetailsDialog.aLookupFoundNoneType")
     : !find
-      ? "Type one in to keep it on their record."
+      ? contactLookupWording.text("contactDetailsDialog.typeOneInToKeep")
       : find.turnedOff
-        ? "Type one in."
+        ? contactLookupWording.text("contactDetailsDialog.typeOneIn")
         : find.needsProfile
-        ? "Type one in. Uncava can find one once their LinkedIn profile URL is added."
-        : "Type one in, or find it with Uncava.";
+        ? contactLookupWording.text("contactDetailsDialog.typeOneInUncavaCan")
+        : contactLookupWording.text("contactDetailsDialog.typeOneInOrFind");
   return (
     <div className="flex flex-col gap-3 rounded-u-chip border border-dashed border-u-border-strong px-4 py-3.5 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">

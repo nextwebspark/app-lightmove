@@ -4,6 +4,7 @@ import { cn } from "../../../lib/cn";
 import type { TemplateRepeat } from "../api/types";
 import { repeatLineOf } from "../lib/reportTemplates";
 import { TemplatePill } from "./TemplatePills";
+import { confidentialReportsWording } from "../wording";
 
 type ExamplesMode = "remove" | "keep";
 
@@ -53,7 +54,7 @@ export function TemplateRepeatBlock({
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <TemplatePill tone="inferred">AI unsure · confirm</TemplatePill>
           <span className="min-w-0 flex-1 text-note text-u-text2">
-            Check in the preview that each item prints once, then confirm.
+            {confidentialReportsWording.text("templateRepeatBlock.checkInThePreviewThat")}
           </span>
           <Button size="xs" variant="secondary" disabled={pending} onClick={() => onChange(repeat.keepExamples)}>
             Confirm

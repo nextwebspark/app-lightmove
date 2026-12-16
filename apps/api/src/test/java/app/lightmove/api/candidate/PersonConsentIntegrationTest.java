@@ -199,6 +199,29 @@ class PersonConsentIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an objector's older page takes a no and sends nothing back, and refuses a yes")
+    void anObjectorsOlderPageTakesNoYesAndSendsNothing() throws Exception {
+        call(put("/api/v1/workspace/candidate-privacy"), CONSENT_MODE).andExpect(status().isOk());
+        ask(person, "keep_on_file", "marketing").andExpect(status().isOk());
+        String token = tokenOf(emailTo("noor@example.com"));
+        JsonNode page = body(mvc.perform(get("/api/v1/privacy/links/" + token)).andExpect(status().isOk())
+                .andReturn());
+        db.update("update app_lm_person set do_not_contact = true, do_not_contact_source = 'OPTED_OUT_BY_EMAIL'"
+                + " where id = ?::uuid", UUID.fromString(person));
+        long sentBefore = email.sent().size();
+
+        assertThat(codeOf(answer(token, consentIdOf(page, "keep_on_file"), "given", consentIdOf(page, "marketing"),
+                "declined").andExpect(status().isConflict()).andReturn())).isEqualTo("PERSON_OBJECTION_HELD");
+        answer(token, consentIdOf(page, "marketing"), "declined", null, null).andExpect(status().isNoContent());
+
+        assertThat(db.queryForObject("select status from app_lm_person_consent where id = ?::uuid", String.class,
+                UUID.fromString(consentIdOf(page, "marketing")))).isEqualTo("DECLINED");
+        assertThat(db.queryForObject("select status from app_lm_person_consent where id = ?::uuid", String.class,
+                UUID.fromString(consentIdOf(page, "keep_on_file")))).isEqualTo("REQUESTED");
+        assertThat(email.sent()).hasSize((int) sentBefore);
+    }
+
+    @Test
     @DisplayName("a consent with no end date keeps its withdraw link past the longest dated one")
     void manageLinkOutlastsAnUndatedConsent() throws Exception {
         call(put("/api/v1/workspace/candidate-privacy"), CONSENT_MODE).andExpect(status().isOk());

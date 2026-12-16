@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * An API key's own webhook subscriptions (V288), for an automation tool that registers its address when a workflow
+ * An API key's own webhook subscriptions (V290), for an automation tool that registers its address when a workflow
  * is switched on and removes it when switched off. A key reaches only its own; each event type must be one its
  * scopes read, and a position one it works. Delivery is the admin's endpoints' own machinery.
  */

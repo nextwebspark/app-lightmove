@@ -15,7 +15,7 @@ import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
 /**
- * An HTTPS address for webhook events (V260): an admin's, or an API key's own subscription (V288), which hears only
+ * An HTTPS address for webhook events (V260): an admin's, or an API key's own subscription (V290), which hears only
  * what its key may read and goes with it. Its secret is held encrypted, never raw.
  */
 // Only changed columns are written: the dispatcher counts failures in SQL, and an admin's edit must not undo a count.

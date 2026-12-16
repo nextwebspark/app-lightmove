@@ -7,6 +7,7 @@ import {
   takeMailboxHandshake,
   takeMailboxReturnTo,
 } from "../lib/mailboxPopup";
+import { outreachWording } from "../wording";
 
 /**
  * Where the server sends the browser once the mailbox provider, or Zoom, has answered. The server has already
@@ -36,7 +37,9 @@ export function MailboxCallbackPage() {
     <div className="grid min-h-screen place-items-center bg-u-bg px-4 text-center">
       <div>
         <Logo />
-        <p className="mt-4 text-[13px] text-u-text2">Connecting… you can close this window.</p>
+        <p className="mt-4 text-[13px] text-u-text2">
+          {outreachWording.text("mailboxCallbackPage.connectingYouCanCloseThis")}
+        </p>
       </div>
     </div>
   );

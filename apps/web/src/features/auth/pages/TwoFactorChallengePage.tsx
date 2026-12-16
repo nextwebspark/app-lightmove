@@ -9,6 +9,7 @@ import { ThemeToggle } from "../../theme/ThemeToggle";
 import { useAuth } from "../AuthProvider";
 import { landingAfterSignIn, safeReturnTo } from "../returnTo";
 import { authenticatorCodeSchema, recoveryCodeSchema, type SecondFactorCodeValues } from "../schemas";
+import { signInWording } from "../wording";
 
 export const TWO_FACTOR_SIGN_IN_PATH = "/login/two-factor";
 
@@ -51,7 +52,7 @@ export function TwoFactorChallengePage() {
       setFormError(
         error instanceof ApiRequestError
           ? messageFor(error)
-          : "Could not reach Uncava. Check your connection and try again.",
+          : signInWording.text("twoFactorChallengePage.couldNotReachUncavaCheck"),
       );
       reset({ code: "" }, { keepErrors: true });
     }
@@ -66,8 +67,8 @@ export function TwoFactorChallengePage() {
         <h1 className="type-title">Two-factor authentication</h1>
         <p className="mb-6 mt-1 font-mono text-note text-u-text3">
           {usingRecoveryCode
-            ? "Enter one of the recovery codes you saved. Each works once."
-            : "Enter the 6-digit code from your authenticator app."}
+            ? signInWording.text("twoFactorChallengePage.enterOneOfTheRecovery")
+            : signInWording.text("twoFactorChallengePage.enterTheSixDigitCode")}
         </p>
 
         <FormError message={formError} />

@@ -6,6 +6,7 @@ import * as candidatesApi from "../../candidates/api/candidatesApi";
 import * as pipelineApi from "../api/pipelineApi";
 import type { PipelinePage, PipelineRow, PipelineStageCount } from "../api/types";
 import type { BoardPlacement } from "./pipelineView";
+import { pipelineWording } from "../wording";
 
 type Snapshot = [QueryKey, PipelinePage | undefined][];
 
@@ -92,7 +93,11 @@ export function useBoardMove(projectId: string, queryKey: QueryKey) {
     },
     onSuccess: ({ saved, rankRefused }, { stageLabel }) => {
       if (rankRefused) toast.error(messageFor(rankRefused));
-      else if (saved) toast(`${saved.fullName} moved to ${stageLabel} · ${saved.statusLabel ?? saved.status}`);
+      else if (saved) toast(pipelineWording.text("usePipelineWrites.movedToToast", {
+        fullName: saved.fullName,
+        stageLabel,
+        statusLabel: saved.statusLabel ?? saved.status,
+      }));
     },
     onSettled: (_result, _error, placement) => {
       void rowsChanged(projectId);

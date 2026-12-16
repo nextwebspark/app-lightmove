@@ -116,7 +116,7 @@ public class WebhookDeliveries {
         return purged == null ? 0 : purged;
     }
 
-    /** API keys' subscriptions whose key is revoked or expired (V288), across every workspace. */
+    /** API keys' subscriptions whose key is revoked or expired (V290), across every workspace. */
     public int purgeLapsedSubscriptions(Instant at) {
         Integer purged = jdbc.queryForObject("SELECT app_lm_purge_lapsed_webhook_subscriptions(?)", Integer.class,
                 Timestamp.from(at));

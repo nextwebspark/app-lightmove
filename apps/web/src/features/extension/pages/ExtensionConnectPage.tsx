@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, Logo, Spinner } from "../../../components/ui";
 import { ApiRequestError } from "../../../lib/apiClient";
 import * as extensionApi from "../api/extensionApi";
+import { extensionWording } from "../wording";
 
 /**
  * The extension this page hands the session to: the EXTENSION_ID build arg (fallback in `vite.config.ts`). Must
@@ -126,8 +127,7 @@ function ConnectStatus({
       <>
         <h1 className="mt-6 text-lg font-semibold text-u-text">Uncava Capture is connected</h1>
         <p className="mt-2 text-sm leading-relaxed text-u-text2">
-          You can close this tab. Open the extension from your toolbar, or press ⌥⇧L, on any company
-          page to capture it into a mandate.
+          {extensionWording.text("extensionConnectPage.youCanCloseThisTab")}
         </p>
         <p className="mt-4 text-xs text-u-text3">
           It appears in Settings → Active sessions as <span className="font-medium">Uncava Capture</span>,
@@ -169,7 +169,9 @@ function ConnectStatus({
   return (
     <>
       <h1 className="mt-6 text-lg font-semibold text-u-text">Connecting Uncava Capture…</h1>
-      <p className="mt-2 text-sm leading-relaxed text-u-text2">Handing the session to the extension.</p>
+      <p className="mt-2 text-sm leading-relaxed text-u-text2">
+        {extensionWording.text("extensionConnectPage.handingTheSessionToThe")}
+      </p>
       <div className="mt-5 flex justify-center">
         <Spinner />
       </div>
@@ -185,7 +187,7 @@ function ConnectStatus({
  */
 function refusalMessage(error: unknown): string {
   if (error instanceof ApiRequestError && error.code === "RATE_LIMITED") {
-    return "Too many attempts to connect the extension. Try again in an hour.";
+    return extensionWording.text("extensionConnectPage.tooManyAttemptsToConnect");
   }
-  return "The workspace could not create a session for the extension.";
+  return extensionWording.text("extensionConnectPage.theWorkspaceCouldNotCreate");
 }

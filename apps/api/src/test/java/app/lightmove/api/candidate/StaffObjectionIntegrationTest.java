@@ -197,6 +197,55 @@ class StaffObjectionIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an admin's objection entry for someone on file is their objection: contact stops, as marking does")
+    void anObjectionEntryStopsContactWithWhoeverItHolds() throws Exception {
+        call(admin, post("/api/v1/workspace/suppressions"), """
+                {"email":"Noor@Example.com","reason":"objected"}""").andExpect(status().isCreated());
+
+        // Outreach reads do not contact, never the list: an entry that left the flag alone left them emailable.
+        assertThat(db.queryForObject("select do_not_contact_source from app_lm_person where id = ?::uuid",
+                String.class, person)).isEqualTo("RECORDED_BY_TEAM");
+        assertThat(activityKinds()).containsOnlyOnce("OBJECTION_RECORDED");
+        assertThat(db.queryForList("select kind || ':' || reason from app_lm_workspace_suppression"
+                + " where workspace_id = ?::uuid", String.class, workspace))
+                .containsExactlyInAnyOrder("EMAIL:OBJECTED", "PROFILE_SLUG:OBJECTED");
+        assertThat(codeOf(mark(admin, false).andExpect(status().isConflict()).andReturn()))
+                .isEqualTo("PERSON_OBJECTION_HELD");
+    }
+
+    @Test
+    @DisplayName("an entry for another reason never marks whoever it holds")
+    void anotherReasonsEntryMarksNobody() throws Exception {
+        call(admin, post("/api/v1/workspace/suppressions"), """
+                {"linkedinUrl":"https://www.linkedin.com/in/noor-haddad/","reason":"manual"}""")
+                .andExpect(status().isCreated());
+
+        assertThat(db.queryForObject("select do_not_contact from app_lm_person where id = ?::uuid", Boolean.class,
+                person)).isFalse();
+        assertThat(activityKinds()).doesNotContain("OBJECTION_RECORDED");
+    }
+
+    @Test
+    @DisplayName("an objection the list no longer matches, once their address changed, is still lifted only by an admin")
+    void anObjectionOutlivesItsKeys() throws Exception {
+        mark(admin, true).andExpect(status().isOk());
+        db.update("update app_lm_person set linkedin_url = null, profile_slug = null where id = ?::uuid", person);
+        db.update("update app_lm_person_contact set value = 'noor@newco.com', value_key = 'noor@newco.com'"
+                + " where person_id = ?::uuid and channel = 'EMAIL'", person);
+        inviteAndAccept(admin, "Mira Member", "mira@" + domain, "MEMBER");
+        String member = login("mira@" + domain);
+
+        assertThat(codeOf(mark(member, false).andExpect(status().isConflict()).andReturn()))
+                .isEqualTo("PERSON_OBJECTION_HELD");
+        assertThat(db.queryForObject("select do_not_contact from app_lm_person where id = ?::uuid", Boolean.class,
+                person)).isTrue();
+
+        mark(admin, false).andExpect(status().isOk());
+        assertThat(db.queryForObject("select do_not_contact from app_lm_person where id = ?::uuid", Boolean.class,
+                person)).isFalse();
+    }
+
+    @Test
     @DisplayName("a suppression list this deployment cannot read refuses the mark, and nothing changes")
     void anUnreadableListRefusesTheMark() throws Exception {
         call(admin, post("/api/v1/workspace/suppressions"), """

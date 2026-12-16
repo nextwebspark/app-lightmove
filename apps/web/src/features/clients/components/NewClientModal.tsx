@@ -10,6 +10,7 @@ import type { CompanyPick } from "../lib/companyPick";
 import { liveClients } from "../lib/filtering";
 import { BusinessUnitCombobox } from "./BusinessUnitCombobox";
 import { CompanyPicker } from "./CompanyPicker";
+import { unitsWording } from "../wording";
 
 /** Mirrors `@Size(max = 160)` on CreateClientRequest.customName. */
 const MAX_UNIT_NAME_LENGTH = 160;
@@ -51,10 +52,13 @@ export function NewClientModal({
   const holder = holdersByName.get(trimmedUnitName.toLowerCase());
   const unitNameError = holder
     ? holder.archivedAt
-      ? `${trimmedUnitName} is an archived ${vocabulary.unitLower} — restore it from the Archived list`
-      : `${trimmedUnitName} is already a ${vocabulary.unitLower}`
+      ? unitsWording.text("newClientModal.isAnArchivedRestoreIt", {
+        name: trimmedUnitName,
+        unitLower: vocabulary.unitLower,
+      })
+      : unitsWording.text("newClientModal.isAlreadyAUnit", { name: trimmedUnitName, unitLower: vocabulary.unitLower })
     : trimmedUnitName.length > MAX_UNIT_NAME_LENGTH
-      ? `That name is too long — keep it to ${MAX_UNIT_NAME_LENGTH} characters or fewer`
+      ? unitsWording.text("newClientModal.thatNameIsTooLong", { limit: MAX_UNIT_NAME_LENGTH })
       : undefined;
   const isReady = isAgency ? pick !== null : trimmedUnitName !== "" && !unitNameError;
 
@@ -77,8 +81,11 @@ export function NewClientModal({
       void queryClient.invalidateQueries({ queryKey: clientsApi.CLIENTS_KEY });
       toast(
         contactEmail.trim()
-          ? `${client.name} added — invite sent to ${contactEmail.trim()}`
-          : `${client.name} added as a ${vocabulary.unitLower}`,
+          ? unitsWording.text("newClientModal.addedInviteSentToToast", {
+            name: client.name,
+            contactEmail: contactEmail.trim(),
+          })
+          : unitsWording.text("newClientModal.addedAsAToast", { name: client.name, unitLower: vocabulary.unitLower }),
       );
       onCreated(client);
       onClose();
@@ -96,11 +103,11 @@ export function NewClientModal({
     // The three contact fields move together: any one filled requires all three (and a valid email).
     const anyContact = contactName.trim() || contactPosition.trim() || contactEmail.trim();
     if (anyContact && (!contactName.trim() || !contactPosition.trim() || !contactEmail.trim())) {
-      setError("All three fields are required to send an invite.");
+      setError(unitsWording.text("newClientModal.allThreeFieldsAreRequired"));
       return;
     }
     if (contactEmail.trim() && !isValidEmail(contactEmail)) {
-      setError("Enter a valid work email address.");
+      setError(unitsWording.text("newClientModal.enterAValidWorkEmail"));
       return;
     }
     create.mutate();
@@ -129,8 +136,8 @@ export function NewClientModal({
     >
       <p className="-mt-2 mb-4 font-mono text-[11.5px] text-u-text3">
         {isAgency
-          ? `Search the company database first — or add a ${vocabulary.unitLower} that isn't listed.`
-          : `Name the ${vocabulary.unitLower} — it is added to your organisation.`}
+          ? unitsWording.text("newClientModal.searchTheCompanyDatabaseFirst", { unitLower: vocabulary.unitLower })
+          : unitsWording.text("newClientModal.nameTheUnitItIsAdded", { unitLower: vocabulary.unitLower })}
       </p>
       <FormError message={error} />
 
@@ -139,7 +146,10 @@ export function NewClientModal({
           pick={pick}
           onPick={handlePick}
           existingClients={clients}
-          onRejectExisting={(name) => toast(`${name} is already a ${vocabulary.unitLower}`)}
+          onRejectExisting={(name) => toast(unitsWording.text("newClientModal.isAlreadyAToast", {
+            name,
+            unitLower: vocabulary.unitLower,
+          }))}
           autoFocus
         />
       ) : (

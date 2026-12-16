@@ -20,6 +20,7 @@ import {
 } from "../lib/chartRules";
 import { useRelabel } from "../lib/useRelabel";
 import { DashboardChart } from "./DashboardChart";
+import { dashboardsWording } from "../wording";
 
 export const CHART_TITLE_LIMIT = 80;
 
@@ -176,7 +177,9 @@ function Library({
             ))}
           </div>
         ))}
-        {groups.length === 0 && <p className="py-10 text-center text-body text-u-text3">No chart matches that search.</p>}
+        {groups.length === 0 && <p className="py-10 text-center text-body text-u-text3">
+          {dashboardsWording.text("chartLibraryDrawer.noChartMatchesThatSearch")}
+        </p>}
       </div>
       <DrawerFooter>
         <Button variant="secondary" type="button" onClick={onClose}>
@@ -245,7 +248,9 @@ function ShowAs({
             );
           })}
         </div>
-        <p className="mt-1.5 text-meta text-u-text3">Only the chart types that fit this data can be picked.</p>
+        <p className="mt-1.5 text-meta text-u-text3">
+          {dashboardsWording.text("chartLibraryDrawer.onlyTheChartTypesThat")}
+        </p>
 
         {query.options.length > 0 && (
           <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -277,7 +282,9 @@ function ShowAs({
           {isPending ? (
             <LinesSkeleton lines={4} className="mt-4" />
           ) : isError ? (
-            <p className="mt-4 text-note text-u-text3">Couldn't load a preview. The chart can still be added.</p>
+            <p className="mt-4 text-note text-u-text3">
+              {dashboardsWording.text("chartLibraryDrawer.couldntLoadAPreviewThe")}
+            </p>
           ) : (
             <DashboardChart result={{ ...result, dimension: relabel(result.dimension) }} chart={chart} />
           )}

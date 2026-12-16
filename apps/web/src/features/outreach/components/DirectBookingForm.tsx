@@ -6,6 +6,7 @@ import { codeOf } from "../../../lib/errorCodes";
 import * as bookingApi from "../api/bookingApi";
 import { slotDayLabelOf, slotTimeOf } from "../lib/meetingTimes";
 import { SlotDayTiles, SlotGroup, SlotPager } from "./BookCallTimes";
+import { outreachWording } from "../wording";
 
 /**
  * A direct mailbox's booking page: the consultant's free times, read from their calendar, and a short form.
@@ -78,7 +79,12 @@ export function DirectBookingForm({ slug, consultantName }: { slug: string; cons
     <div className="grid w-full gap-6 rounded-[10px] border border-u-border bg-u-raised p-5 md:grid-cols-[minmax(0,1fr)_260px]">
       <section aria-label="Time" className="min-w-0">
         <div className="mb-3 flex items-center gap-2">
-          <span className="type-label text-u-text3">{minutes} min · times in {timeZone}</span>
+          <span className="type-label text-u-text3">
+            {outreachWording.text("directBookingForm.minTimesIn", {
+              minutes: minutes,
+              timeZone: timeZone ?? "",
+            })}
+          </span>
           {shownDays.length > 0 && (
             <SlotPager
               firstShown={shownDays[0].date}
@@ -99,7 +105,9 @@ export function DirectBookingForm({ slug, consultantName }: { slug: string; cons
           <div className="min-h-[200px]">
             {activeDay && activeDay.starts.length === 0 ? (
               <p className="py-16 text-center text-[13px] text-u-text2">
-                No free time on {slotDayLabelOf(activeDay.date)}. Pick another day, or page ahead.
+                {outreachWording.text("directBookingForm.noFreeTimeOnPick", {
+                  slotDayLabel: slotDayLabelOf(activeDay.date),
+                })}
               </p>
             ) : (
               <>
@@ -112,7 +120,7 @@ export function DirectBookingForm({ slug, consultantName }: { slug: string; cons
       </section>
 
       <section aria-label="Your details" className="border-t border-u-border pt-5 md:border-s md:border-t-0 md:ps-6 md:pt-0">
-        <Field label="Your email" hint="The invite goes here.">
+        <Field label="Your email" hint={outreachWording.text("directBookingForm.theInviteGoesHere")}>
           <Input
             aria-label="Your email"
             type="email"
@@ -137,23 +145,23 @@ export function DirectBookingForm({ slug, consultantName }: { slug: string; cons
 function slotsErrorOf(error: unknown): string {
   switch (codeOf(error)) {
     case "NOT_FOUND":
-      return "This booking link is no longer available.";
+      return outreachWording.text("directBookingForm.thisBookingLinkIsNo");
     case "RATE_LIMITED":
-      return "Too many tries just now. Wait a few minutes, then reload.";
+      return outreachWording.text("directBookingForm.tooManyTriesJustNow");
     default:
-      return "The calendar couldn't be read just now. Try again in a moment.";
+      return outreachWording.text("directBookingForm.theCalendarCouldntBeRead");
   }
 }
 
 function bookErrorOf(error: unknown): string {
   switch (codeOf(error)) {
     case "MEETING_SLOT_TAKEN":
-      return "That time was just taken. Pick another.";
+      return outreachWording.text("directBookingForm.thatTimeWasJustTaken");
     case "NOT_FOUND":
-      return "This booking link is no longer available.";
+      return outreachWording.text("directBookingForm.thisBookingLinkIsNo");
     case "RATE_LIMITED":
-      return "Too many bookings from here just now. Try again later.";
+      return outreachWording.text("directBookingForm.tooManyBookingsFromHere");
     default:
-      return "That couldn't be booked. Check your email address and try again.";
+      return outreachWording.text("directBookingForm.thatCouldntBeBookedCheck");
   }
 }
