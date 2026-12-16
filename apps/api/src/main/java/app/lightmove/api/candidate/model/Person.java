@@ -837,6 +837,11 @@ public class Person extends BaseEntity {
      * Do not contact as the person's own objection (B16): replaces the team's own flag, so the consent register and
      * the drawer read the objection; an objection already standing is kept as first recorded.
      */
+    /** An objection stands: do not contact set by one of the person's own doors or recorded as theirs by the team. */
+    public boolean hasRecordedObjection() {
+        return doNotContactSource != null;
+    }
+
     public boolean markObjection(ContactStopKind source, UUID setBy, Instant now) {
         if (doNotContact && doNotContactSource != null) {
             return false;

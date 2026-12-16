@@ -2,6 +2,7 @@ package app.lightmove.api.workspace.service;
 
 import app.lightmove.api.core.audit.constant.AuditEventType;
 import app.lightmove.api.core.audit.constant.AuthEventType;
+import app.lightmove.api.core.audit.constant.CandidateRemovalReason;
 import app.lightmove.api.core.audit.constant.PersonErasureReason;
 import app.lightmove.api.core.audit.constant.PlatformEventType;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
@@ -199,9 +200,16 @@ public class AuditLogPhrasing {
         on(ProjectEventType.PERSON_SUPPRESSION_REMOVED, line -> "Removed someone from the suppression list");
         on(ProjectEventType.PERSON_PROCESSING_RESTRICTED, line -> "Restricted processing of a candidate");
         on(ProjectEventType.PERSON_PROCESSING_RESTRICTION_LIFTED, line -> "Lifted a candidate's processing restriction");
+        on(ProjectEventType.CANDIDATE_REMOVED, line -> switch (CandidateRemovalReason.fromValueOrNull(line.text("reason"))) {
+            case SUPPRESSED_PROFILE ->
+                    "Automatically took a candidate off a position: research named someone on the suppression list";
+            case null -> humanised(line.code());
+        });
         on(ProjectEventType.PERSON_ERASED, line -> switch (PersonErasureReason.fromValueOrNull(line.text("reason"))) {
             case RETENTION -> "Permanently deleted a candidate past the retention period";
             case NEVER_CONTACTED -> "Automatically deleted a candidate never contacted within the retention period";
+            case SUPPRESSED_PROFILE ->
+                    "Automatically deleted a candidate whose research named someone on the suppression list";
             case null -> "Permanently deleted a candidate" + dataRequestOf(line);
         });
         on(ProjectEventType.PERSON_RETENTION_KEPT, line -> "Kept a candidate due for deletion");

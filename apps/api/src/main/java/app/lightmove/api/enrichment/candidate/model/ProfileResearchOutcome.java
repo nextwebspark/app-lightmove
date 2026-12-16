@@ -14,6 +14,12 @@ public sealed interface ProfileResearchOutcome {
 
     record Unavailable() implements ProfileResearchOutcome {}
 
+    /**
+     * The research named a profile the suppression list holds, for an address the list did not: the same human, so
+     * nothing of it is held. {@code paidRead} when the vendor was asked for it.
+     */
+    record NamesSuppressedProfile(boolean paidRead) implements ProfileResearchOutcome {}
+
     /** Suppressed or restricted: researching them again would itself be processing. */
     record Refused(ApiException reason) implements ProfileResearchOutcome {}
 }

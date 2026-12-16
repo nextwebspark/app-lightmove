@@ -2,6 +2,7 @@ package app.lightmove.api.candidate.service;
 
 import app.lightmove.api.candidate.constant.AiEnrichTrigger;
 import app.lightmove.api.candidate.constant.AiRunScope;
+import app.lightmove.api.candidate.constant.CandidateFiling;
 import app.lightmove.api.candidate.constant.CandidateSource;
 import app.lightmove.api.candidate.constant.ContactChannel;
 import app.lightmove.api.candidate.constant.ContactSource;
@@ -29,6 +30,7 @@ import app.lightmove.api.candidate.model.CandidateContact;
 import app.lightmove.api.candidate.model.CandidateContactState;
 import app.lightmove.api.candidate.model.CandidateDetails;
 import app.lightmove.api.candidate.model.CandidateDossier;
+import app.lightmove.api.candidate.model.CandidateEmail;
 import app.lightmove.api.candidate.model.CandidateProfile;
 import app.lightmove.api.candidate.model.CandidateSearchMatches;
 import app.lightmove.api.candidate.model.CandidateStatusDefinition;
@@ -38,6 +40,7 @@ import app.lightmove.api.candidate.model.ExitReason;
 import app.lightmove.api.candidate.model.ResearchedCandidate;
 import app.lightmove.api.candidate.model.ResearchedEmployer;
 import app.lightmove.api.candidate.model.ResearchedFiling;
+import app.lightmove.api.candidate.model.FiledCandidate;
 import app.lightmove.api.candidate.model.FoundEmails;
 import app.lightmove.api.candidate.model.FoundPhones;
 import app.lightmove.api.candidate.model.InferredBackground;
@@ -414,6 +417,13 @@ public class CandidateService {
     @Transactional
     public CandidateResponse add(UUID userId, UUID workspaceId, UUID projectId,
                                  SaveCandidateRequest request, HttpServletRequest httpRequest) {
+        return addFiled(userId, workspaceId, projectId, request, httpRequest).candidate();
+    }
+
+    /** {@link #add}, saying whether the person was founded or already held. */
+    @Transactional
+    public FiledCandidate addFiled(UUID userId, UUID workspaceId, UUID projectId,
+                                   SaveCandidateRequest request, HttpServletRequest httpRequest) {
         projects.requireInWorkspace(projectId, workspaceId);
         CandidateSource source = requests.resolveSource(request.source());
         UUID triageCompanyId = requests.companyOf(projectId, request, null);
@@ -445,6 +455,7 @@ public class CandidateService {
         Filed filed = file(userId, workspaceId, projectId, triageCompanyId, source, status, reason,
                 request.exitNote(), details, known);
         Candidate candidate = filed.candidate();
+        CandidateFiling filing = filed.personWasKnown() ? CandidateFiling.NEW_MAPPING : CandidateFiling.NEW_PERSON;
         candidate.describeCustomFields(customColumns.applyTo(projectId, CustomColumnTarget.CANDIDATE,
                 candidate.getCustomFields(), request.customFields()));
 
@@ -457,14 +468,15 @@ public class CandidateService {
                         userId, AiEnrichTrigger.CAPTURE));
             } else {
                 events.publishEvent(new CandidateCapturedEvent(candidate.getId(), projectId,
-                        details.linkedinUrl()));
+                        details.linkedinUrl(), filing));
             }
         }
         if (research.isPresent()) {
             lookedUp.fileOnto(userId, workspaceId, projectId, candidate, research.get(), details.linkedinUrl());
         } else if (lookedUpProfile && !candidate.getPerson().isResearched()) {
             // Held no longer (past its window, or looked up on another instance): researched behind the save instead.
-            events.publishEvent(new CandidateCapturedEvent(candidate.getId(), projectId, details.linkedinUrl()));
+            events.publishEvent(new CandidateCapturedEvent(candidate.getId(), projectId, details.linkedinUrl(),
+                    filing));
         }
         if (researchedEmployer.isPresent()) {
             stream.publish(projectId, ProjectStreamKind.COMPANY_CAPTURED);
@@ -479,7 +491,7 @@ public class CandidateService {
             added.detail("exitReasonId", reason.getId().toString());
         }
         added.record();
-        return responses.toDto(candidate);
+        return new FiledCandidate(responses.toDto(candidate), filing);
     }
 
     /**
@@ -1026,12 +1038,32 @@ public class CandidateService {
         if (person.hasAskedForEmails()) {
             return responses.toDto(candidate);
         }
-        person.recordFoundEmails(found);
+        FoundEmails kept = withoutSuppressed(person, found);
+        person.recordFoundEmails(kept);
         activity.record(candidate, userId, PersonActivityKind.CONTACT_FOUND,
                 PersonActivityDetails.of("channel", ContactChannel.EMAIL)
-                        .and("found", found.emails().size()).and("via", found.source()));
+                        .and("found", kept.emails().size()).and("via", found.source()));
         stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
         return responses.toDto(candidate);
+    }
+
+    /**
+     * A lookup never adds an address the suppression list holds — an objector's, found again on someone the list does
+     * not yet match — as an edit adding it is refused; one the person already holds stays theirs.
+     */
+    private FoundEmails withoutSuppressed(Person person, FoundEmails found) {
+        Set<String> suppressed = suppression.suppressedEmailsOf(person.getWorkspaceId(),
+                found.emails().stream().map(CandidateEmail::address).toList());
+        if (suppressed.isEmpty()) {
+            return found;
+        }
+        Set<String> held = person.emailContacts().stream()
+                .map(contact -> CandidateContact.keyOf(ContactChannel.EMAIL, contact.getValue()))
+                .collect(Collectors.toSet());
+        return new FoundEmails(found.source(), found.emails().stream()
+                .filter(email -> !suppressed.contains(email.address())
+                        || held.contains(CandidateContact.keyOf(ContactChannel.EMAIL, email.address())))
+                .toList());
     }
 
     /** The phone half of {@link #applyFoundEmails}. */

@@ -1103,3 +1103,7 @@ when). Release 1 is seeded empty: the shipped wording, so a roll back can always
 label. Releases and moves are append-only by trigger, an UPDATE of the author column alone let through for account
 erasure, and `harden.sql` step 2f takes UPDATE and DELETE from the runtime role besides. No workspace and no reference
 into a tenant table. The catalogue of texts, their kinds and limits is code (`wording/*.catalogue.json`), never data.
+
+V288 adds `filing` to `app_lm_import_enrichment_item`: what the row's filing created (`NEW_PERSON`, `NEW_MAPPING`,
+`HELD_MAPPING`), as the import knew it, so research naming a suppressed profile takes back only that
+(`SuppressedProfileResearch`, #1694). Null for a company row, and for a row queued before V288, which counts as held.

@@ -42,6 +42,11 @@ A workspace's list of people who must never be added again. Once someone is on i
   workspace's suppression list".
 - **Find executives**, **People Search** and **Add to position** leave them out and count how many were skipped.
 - Mapping a person the workspace already holds is refused when any of their stored keys is listed.
+- A Sales Navigator address (`/in/ACoAA…`) hides the profile behind it until research names it. When research names a
+  listed profile, the filing is taken back: someone that filing added is deleted, someone already on file is only
+  taken off the position it put them on, and someone already on that position keeps it. Add executive's lookup refuses
+  them.
+- **Find email** never stores a listed address.
 
 A person is matched by their **LinkedIn profile** or an **email address**, never by name or phone. A name is not
 unique, and a phone is often a switchboard.
@@ -54,7 +59,7 @@ cannot be checked against a guessed email. Each entry records its reason, an opt
 | Reason | How an entry gets there | Who |
 |---|---|---|
 | **Erased** | An erasure adds the person's profile and every email held for them. The box is ticked by default, and the Admin can untick it. | Admin, as part of an erasure |
-| **Objected** | The person objected to being processed (Art. 21). It is added by hand, or by ticking "also add to the suppression list" when restricting processing. | Admin by hand; anyone on the team through the restriction dialog |
+| **Objected** | The person objected to being processed (Art. 21). It is added by hand, or by ticking "also add to the suppression list" when restricting processing. Either way, everyone on file it matches is marked **do not contact** and their objection recorded, as when the team records one from the drawer. | Admin by hand; anyone on the team through the restriction dialog |
 | **Manual** | Any other reason, for example a person who asked by phone never to be approached. This is the default reason. | Admin |
 
 Deleting someone under the retention period never adds them to the list. Passing the period is not an objection, so
@@ -62,8 +67,9 @@ the firm may meet them again.
 
 ### Taking someone off
 
-An Admin removes an entry from the list, and that person can then be added again. Lifting a restriction leaves any
-objection entries in place; they have to be removed on their own. Every addition and removal is in the audit log.
+An Admin removes an entry from the list, and that person can then be added again. Removing the last Objected entry
+that holds someone clears their do not contact. Lifting a restriction leaves any objection entries in place, and
+contact stays stopped; they have to be removed on their own. Every addition and removal is in the audit log.
 
 ---
 
@@ -129,8 +135,10 @@ record stays readable and editable, but while it is restricted:
 Client-facing reads (the Companies grid, talent map, report and export) still show them. Whether they should is
 waiting on counsel.
 
-An **objection** to processing is a restriction with "also add to the suppression list" ticked, or an Admin's entry
-on the list with the reason Objected.
+An **objection** to processing is a restriction with "also add to the suppression list" ticked, the drawer's **Do not
+contact**, or an Admin's entry on the list with the reason Objected. Each marks the person do not contact and records
+the objection on their timeline and in the audit log. Do not contact cannot be cleared while an Objected entry holds
+them; once their email and profile have changed so that no entry matches them, only an Admin can clear it.
 
 ---
 

@@ -291,7 +291,7 @@ _Superseded by the 2026-12 simplification for screens (the Reminder email, a fix
   — a mail scanner opens every link. The page reuses `ConsentChoiceAnswer`, the mapping a colleague's choice uses,
   proved by the page itself (via `PAGE`, channel `PRIVACY_PAGE`, the words and their version `2026-12-06`), no note.
   *This role only* on a position ask also answers its future-roles half as `DECLINED`, so nothing waits or lapses as
-  unanswered. A No or Let it end sends no email. Asked in the older per-purpose words (`2026-12-02`), a link still answers per purpose.
+  unanswered. A No or Let it end sends no email. Asked in the older per-purpose words (`2026-12-02`), a link still answers per purpose, under the same rules: no yes while an objection stands (`PERSON_OBJECTION_HELD`), and no confirmation to an objector.
 - **Renewal:** "Yes, keep me" renews from the current end; "Let it end" closes the request and records nothing but an
   audit line. A renewal is the request the daily scan sent (`REQUESTED` by `SYSTEM` on the link).
 - **Candidates filter** `consent=` is now `all_roles`, `named_roles`, `asked`, `declined` or `none`, ranked as the
