@@ -2,6 +2,7 @@ package app.lightmove.api.project.service;
 
 import app.lightmove.api.project.model.Client;
 import app.lightmove.api.project.repository.ClientRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -18,5 +19,9 @@ public class ClientLookup {
 
     public Optional<Client> findByIdAndWorkspaceId(UUID clientId, UUID workspaceId) {
         return clients.findByIdAndWorkspaceId(clientId, workspaceId);
+    }
+
+    public List<Client> findAllById(Iterable<UUID> clientIds) {
+        return clients.findAllById(clientIds);
     }
 }

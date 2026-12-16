@@ -25,6 +25,11 @@ public class WorkspaceLookup {
         return workspaces.findAllById(workspaceIds);
     }
 
+    /** The row, locked for the caller's transaction. */
+    public Optional<Workspace> lockById(UUID workspaceId) {
+        return workspaces.lockById(workspaceId);
+    }
+
     /** Roster changes wait their turn, so two admins stepping each other down cannot both count the other. */
     public Optional<Workspace> lockForRosterChange(UUID workspaceId) {
         return workspaces.lockForRosterChange(workspaceId);

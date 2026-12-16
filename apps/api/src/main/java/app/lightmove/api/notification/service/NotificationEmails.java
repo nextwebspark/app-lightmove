@@ -30,7 +30,7 @@ import app.lightmove.api.task.dto.TaskResponse;
 import app.lightmove.api.task.model.TaskHolder;
 import app.lightmove.api.task.service.TaskService;
 import app.lightmove.api.workspace.model.Workspace;
-import app.lightmove.api.workspace.repository.WorkspaceRepository;
+import app.lightmove.api.workspace.service.WorkspaceLookup;
 import app.lightmove.api.workspace.service.DateTimePreferenceService;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -105,7 +105,7 @@ public class NotificationEmails {
     private final TaskDigestComposer digestComposer;
     private final NotificationLinks links;
     private final AvailabilityService availability;
-    private final WorkspaceRepository workspaceRows;
+    private final WorkspaceLookup workspaceRows;
 
     @Scheduled(cron = "${lightmove.notifications.email-scan}", zone = "UTC")
     public void scheduledEmails() {

@@ -9,7 +9,7 @@ import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.repository.UserRepository;
 import app.lightmove.api.project.model.Project;
 import app.lightmove.api.project.model.ProjectCreated;
-import app.lightmove.api.project.repository.ProjectRepository;
+import app.lightmove.api.project.service.ProjectLookup;
 import app.lightmove.api.triagecompany.model.TriageCompanyMoved;
 import app.lightmove.api.webhook.constant.WebhookEventType;
 import app.lightmove.api.webhook.model.WebhookEndpoint;
@@ -41,7 +41,7 @@ public class WebhookEventRecorder {
 
     private final WebhookEndpointRepository endpoints;
     private final WebhookDeliveries deliveries;
-    private final ProjectRepository projects;
+    private final ProjectLookup projects;
     private final UserRepository users;
     private final ObjectMapper json;
     private final Clock clock;

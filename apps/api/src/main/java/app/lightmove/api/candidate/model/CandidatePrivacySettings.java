@@ -7,11 +7,13 @@ import app.lightmove.api.candidate.constant.StandardNoticeEdition;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Set;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * The firm as controller of its candidates (#923): who it is, its notice and version (#1474), and whether it tracks
  * consent (V280). Its notice is its own link, or else Uncava's standard notice written in its name (V285).
  */
+@NamedInterface(name = "api", propagate = false)
 public record CandidatePrivacySettings(
         String controllerName,
         String privacyContactEmail,

@@ -22,7 +22,7 @@ import app.lightmove.api.retention.model.CandidateRetentionChoice;
 import app.lightmove.api.retention.model.NeverContactedDue;
 import app.lightmove.api.retention.model.NeverContactedErased;
 import app.lightmove.api.workspace.model.Workspace;
-import app.lightmove.api.workspace.repository.WorkspaceRepository;
+import app.lightmove.api.workspace.service.WorkspaceLookup;
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -35,6 +35,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.modulith.NamedInterface;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Reads run in the workspace scope; without one, row-level security shows nobody due.
  */
 @Service
+@NamedInterface(name = "api", propagate = false)
 public class CandidateRetentionService {
 
     private static final String KEPT_KIND = "RETENTION_KEPT";
@@ -90,13 +92,13 @@ public class CandidateRetentionService {
     private final RetentionSettings settings;
     private final Optional<NeverContactedErasure> neverContacted;
     private final CandidatePrivacySettingsService privacy;
-    private final WorkspaceRepository workspaces;
+    private final WorkspaceLookup workspaces;
     private final boolean dataProtection;
 
     public CandidateRetentionService(NamedParameterJdbcTemplate jdbc, PersonErasureService erasure,
                                      AuditService audit, Clock clock, LightMoveProperties properties,
                                      Optional<NeverContactedErasure> neverContacted,
-                                     CandidatePrivacySettingsService privacy, WorkspaceRepository workspaces) {
+                                     CandidatePrivacySettingsService privacy, WorkspaceLookup workspaces) {
         this.jdbc = jdbc;
         this.erasure = erasure;
         this.audit = audit;

@@ -21,6 +21,7 @@ import app.lightmove.api.publicapi.service.PublicReadService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * The public reads behind the same gate as every write: the scope, then the caller's {@code WORK_VIEW} on the
@@ -29,6 +30,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Capabilities
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class ReadCapabilities {
 
     private final PublicReadService reads;

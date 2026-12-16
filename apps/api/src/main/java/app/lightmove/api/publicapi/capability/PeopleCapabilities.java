@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * The talent pool's tags, through the services the Candidates page uses: the workspace's people are worked under
@@ -27,6 +28,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Capabilities
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class PeopleCapabilities {
 
     public static final String TAGS_LIST = "people.tags.list";

@@ -18,6 +18,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.NamedInterface;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
@@ -27,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Capabilities
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class DocumentCapabilities {
 
     public static final String LIST = "documents.list";

@@ -16,10 +16,12 @@ import app.lightmove.api.publicapi.service.HandoffLinks;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.NamedInterface;
 
 /** A link to the screen for what a key or an agent may not do, for whoever may read the position. */
 @Capabilities
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class HandoffCapabilities {
 
     public static final String LINK = "handoffs.link";

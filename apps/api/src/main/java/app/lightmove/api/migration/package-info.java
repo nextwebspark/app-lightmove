@@ -5,4 +5,9 @@
  * migration with its own service account and sandbox, its bundle uploaded in parts, checked where it is stored and
  * staged under the firm's workspace. It writes through the feature services, never their tables; none depends back.
  */
+@ApplicationModule(allowedDependencies = {
+        "workspace :: api"
+})
 package app.lightmove.api.migration;
+
+import org.springframework.modulith.ApplicationModule;

@@ -11,7 +11,7 @@ import app.lightmove.api.outreach.model.PersonMeeting;
 import app.lightmove.api.outreach.repository.PersonMeetingRepository;
 import app.lightmove.api.project.model.Client;
 import app.lightmove.api.project.model.Project;
-import app.lightmove.api.project.repository.ClientRepository;
+import app.lightmove.api.project.service.ClientLookup;
 import app.lightmove.api.core.security.membership.WorkspaceMember;
 import java.time.Clock;
 import java.time.DateTimeException;
@@ -42,7 +42,7 @@ public class MyMeetingsService {
     private final WorkspaceAccess workspaceAccess;
     private final ProjectAccess projectAccess;
     private final MySeatedPositions seatedPositions;
-    private final ClientRepository clients;
+    private final ClientLookup clients;
     private final PersonMeetingRepository meetings;
     private final CandidateOutreachService candidates;
     private final Clock clock;

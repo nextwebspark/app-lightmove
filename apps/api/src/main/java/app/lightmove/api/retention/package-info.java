@@ -1,6 +1,8 @@
 @ApplicationModule(allowedDependencies = {
         "candidate :: api",
-        "enrichment :: api"
+        "enrichment :: api",
+        "outreach :: api",
+        "workspace :: api"
 })
 package app.lightmove.api.retention;
 

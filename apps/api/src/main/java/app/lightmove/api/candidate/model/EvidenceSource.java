@@ -4,6 +4,7 @@ import app.lightmove.api.candidate.constant.EvidenceSourceKind;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * One piece of material an AI draft cited, as stored: what it is, the note, call or document it points at, and when.
@@ -14,4 +15,5 @@ import java.util.UUID;
  * @param at    when the note was written, the call held or the file uploaded; null for the profile
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
+@NamedInterface(name = "api", propagate = false)
 public record EvidenceSource(EvidenceSourceKind kind, UUID refId, Instant at) {}

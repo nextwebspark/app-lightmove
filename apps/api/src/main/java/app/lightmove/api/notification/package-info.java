@@ -6,6 +6,7 @@
 @ApplicationModule(allowedDependencies = {
         "account :: api",
         "candidate :: api",
+        "outreach :: api",
         "project :: api",
         "task :: api",
         "workspace :: api"

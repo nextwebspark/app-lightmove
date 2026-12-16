@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * Positions themselves, through the service the screens use: whoever opens one becomes its lead, and its client is
@@ -34,6 +35,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Capabilities
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class ProjectCapabilities {
 
     public static final String CREATE = "projects.create";

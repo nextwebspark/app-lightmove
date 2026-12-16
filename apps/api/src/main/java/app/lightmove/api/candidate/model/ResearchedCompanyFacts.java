@@ -1,8 +1,10 @@
 package app.lightmove.api.candidate.model;
 
 import java.util.List;
+import org.springframework.modulith.NamedInterface;
 
 /** What research said of the person's current employer; every field may be absent. */
+@NamedInterface(name = "api", propagate = false)
 public record ResearchedCompanyFacts(String name, String website, String domain, String emailDomain, String industry,
                                      String type, String size, Long employees, String country, String headquarter,
                                      Integer foundedYear, String revenue, String overview, String logoUrl,

@@ -62,6 +62,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamSource;
+import org.springframework.modulith.NamedInterface;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -75,6 +76,7 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Slf4j
 @Service
+@NamedInterface(name = "api", propagate = false)
 public class PersonDocumentService {
 
     private static final String PERSON_TARGET = "person";

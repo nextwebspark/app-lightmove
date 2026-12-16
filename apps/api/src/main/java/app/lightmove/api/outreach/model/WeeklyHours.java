@@ -9,11 +9,13 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * The hours someone works on each day of the week, a day with none closed. A {@code weekly_hours} jsonb document as
  * well as a value: {@link JsonValue} and {@link JsonCreator} keep it flat, {@code {"MONDAY": {"start", "end"}}}.
  */
+@NamedInterface(name = "api", propagate = false)
 public final class WeeklyHours {
 
     private static final WeeklyHours CLOSED = new WeeklyHours(new EnumMap<>(DayOfWeek.class));

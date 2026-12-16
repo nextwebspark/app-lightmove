@@ -32,10 +32,12 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.NamedInterface;
 
 /** A position's companies, changed through the service the screens change them with. */
 @Capabilities
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class CompanyCapabilities {
 
     public static final String MOVE_STAGE = "companies.move_stage";

@@ -10,6 +10,7 @@
         "enrichment :: api",
         "position :: api",
         "project :: api",
+        "publicapi :: api",
         "strategy :: api",
         "triagecompany :: api",
         "universe :: api",

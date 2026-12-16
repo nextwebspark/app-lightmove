@@ -1,15 +1,12 @@
 package app.lightmove.api.outreach.service;
 
 import app.lightmove.api.project.model.Project;
-import app.lightmove.api.project.model.ProjectMember;
-import app.lightmove.api.project.repository.ProjectMemberRepository;
-import app.lightmove.api.project.repository.ProjectRepository;
+import app.lightmove.api.project.service.ProjectLookup;
 import app.lightmove.api.core.security.membership.WorkspaceMember;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -21,12 +18,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class MySeatedPositions {
 
-    private final ProjectMemberRepository seats;
-    private final ProjectRepository projects;
+    private final ProjectLookup projects;
 
     public List<Project> liveOf(WorkspaceMember member) {
-        Set<UUID> seated = seats.findByMemberId(member.getId()).stream()
-                .map(ProjectMember::getProjectId).collect(Collectors.toSet());
+        Set<UUID> seated = projects.seatedProjectIdsOf(member.getId());
         return projects.findAllById(seated).stream()
                 .filter(project -> project.getWorkspaceId().equals(member.getWorkspaceId()) && !project.isArchived()
                         && !project.getStage().isDone())
