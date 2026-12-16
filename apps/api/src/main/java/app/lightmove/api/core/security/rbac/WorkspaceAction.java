@@ -18,8 +18,11 @@ public enum WorkspaceAction {
     /** Start a mandate — the creator becomes its project-ADMIN (and LEAD). */
     PROJECT_CREATE,
 
-    /** See the workspace's project list. */
+    /** Reference data a member works with (currencies, countries, templates, the company search). */
     PROJECT_BROWSE,
+
+    /** Every position of the workspace in the list, not only the ones the member holds a seat on. An admin's alone. */
+    PROJECT_BROWSE_ALL,
 
     /** The client registry — hiring-entity records, not client users. */
     CLIENT_RECORD_MANAGE,
@@ -40,5 +43,11 @@ public enum WorkspaceAction {
     PERSON_ERASE,
 
     /** Export everything held about a person, to answer their subject access request (#919). An admin's alone. */
-    PERSON_SUBJECT_ACCESS
+    PERSON_SUBJECT_ACCESS,
+
+    /** Settings → Data & retention's privacy requests: the open ones, logging one, marking one answered. An admin's. */
+    PRIVACY_REQUEST_MANAGE,
+
+    /** Settings → Confidential report templates: the templates a report is written in, and Standard's branding. */
+    REPORT_TEMPLATE_MANAGE
 }

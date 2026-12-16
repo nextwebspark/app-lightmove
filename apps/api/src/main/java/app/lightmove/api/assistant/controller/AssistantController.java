@@ -1,11 +1,14 @@
 package app.lightmove.api.assistant.controller;
 
 import app.lightmove.api.assistant.dto.AcceptProposalRequest;
+import app.lightmove.api.assistant.dto.ConfirmChangesRequest;
 import app.lightmove.api.assistant.dto.AskRequest;
 import app.lightmove.api.assistant.dto.AssistantStartersResponse;
 import app.lightmove.api.assistant.dto.AssistantThreadResponse;
 import app.lightmove.api.assistant.dto.AssistantThreadSummary;
+import app.lightmove.api.assistant.model.ChangesOutcome;
 import app.lightmove.api.assistant.service.AssistantAskStream;
+import app.lightmove.api.assistant.service.AssistantChangeService;
 import app.lightmove.api.assistant.service.AssistantProposalService;
 import app.lightmove.api.assistant.service.AssistantService;
 import app.lightmove.api.assistant.service.AssistantStarters;
@@ -39,6 +42,7 @@ public class AssistantController {
 
     private final AssistantService assistant;
     private final AssistantProposalService proposals;
+    private final AssistantChangeService changes;
     private final AssistantAskStream askStream;
     private final AssistantStarters starters;
 
@@ -83,5 +87,18 @@ public class AssistantController {
                                         HttpServletRequest httpRequest) {
         return proposals.accept(turnId, principal.userId(),
                 principal.requireWorkspaceId(), request, httpRequest);
+    }
+
+    /**
+     * Makes the changes the answer proposed that the person ticked, each as them through its capability, whose gate
+     * checks {@code WORK_EXECUTE} on the stored chat's project for every one.
+     */
+    @PostMapping("/api/v1/assistant/turns/{turnId}/changes")
+    @PreAuthorize("@workspaceAuthorizer.staff(principal)")
+    public ChangesOutcome confirmChanges(@AuthenticationPrincipal AuthPrincipal principal,
+                                         @PathVariable UUID turnId,
+                                         @Valid @RequestBody ConfirmChangesRequest request,
+                                         HttpServletRequest httpRequest) {
+        return changes.confirm(turnId, principal.userId(), principal.requireWorkspaceId(), request, httpRequest);
     }
 }

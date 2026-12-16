@@ -160,6 +160,44 @@ class EmailImageEncoderTest {
         assertThat(EmailImageEncoder.signaturePicture(picture(40, 40, "gif"))).isEmpty();
     }
 
+    @Test
+    @DisplayName("a report's print logo keeps print resolution and its transparency, and a small one is never enlarged")
+    void printLogoKeepsPrintResolution() throws Exception {
+        EncodedImage large = EmailImageEncoder.printLogo(picture(3600, 1200, "png")).orElseThrow();
+        EncodedImage small = EmailImageEncoder.printLogo(picture(420, 140, "jpg")).orElseThrow();
+
+        assertThat(large.contentType()).isEqualTo("image/png");
+        assertThat(large.width()).isEqualTo(2400);
+        assertThat(large.height()).isEqualTo(800);
+        assertThat(small.contentType()).isEqualTo("image/jpeg");
+        assertThat(small.width()).isEqualTo(420);
+        assertThat(EmailImageEncoder.printLogo("%PDF-1.7".getBytes(StandardCharsets.UTF_8))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a report's candidate photo is a square JPEG at print size, and a small one is never enlarged")
+    void reportPhotoIsSquareAtPrintSize() throws Exception {
+        EncodedImage large = EmailImageEncoder.reportPhoto(picture(1600, 2000, "png")).orElseThrow();
+        EncodedImage small = EmailImageEncoder.reportPhoto(picture(400, 300, "jpg")).orElseThrow();
+
+        assertThat(large.contentType()).isEqualTo("image/jpeg");
+        assertThat(large.width()).isEqualTo(600);
+        assertThat(large.height()).isEqualTo(600);
+        assertThat(ImageIO.read(new ByteArrayInputStream(large.content())).getHeight()).isEqualTo(600);
+        assertThat(small.width()).isEqualTo(300);
+        assertThat(small.height()).isEqualTo(300);
+        assertThat(EmailImageEncoder.reportPhoto(picture(20, 20, "gif"))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a wide picture still gives a report photo at print size, from the pixels its square holds")
+    void wideReportPhotoKeepsPrintSize() throws Exception {
+        EncodedImage wide = EmailImageEncoder.reportPhoto(picture(4800, 1200, "png")).orElseThrow();
+
+        assertThat(wide.width()).isEqualTo(600);
+        assertThat(wide.height()).isEqualTo(600);
+    }
+
     private static byte[] chunk(String type, byte[] data) {
         byte[] typeBytes = type.getBytes(StandardCharsets.ISO_8859_1);
         java.util.zip.CRC32 crc = new java.util.zip.CRC32();

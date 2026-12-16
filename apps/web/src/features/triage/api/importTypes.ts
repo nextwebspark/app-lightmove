@@ -80,6 +80,8 @@ export interface ImportSummary {
   candidatesUpdated: number;
   customColumnsCreated: string[];
   rowErrors: ImportRowError[];
+  /** Rows imported with one cell left out — a nationality naming no country, say. */
+  rowWarnings: ImportRowError[];
   /** What the import handed to enrichment; `null` when it was not asked to enrich. */
   enrichment: ImportEnrichmentQueued | null;
 }

@@ -8,7 +8,8 @@
 # use". Windows Terminal, PowerShell and cmd deliver Ctrl+C properly; this is for when it was not.
 #
 # It stops whatever listens on a port, without asking whose it is: right for the defaults, and worth a look
-# before passing a port something else of yours may hold. Leaves the Docker Postgres to `dev:db:down`.
+# before passing a port something else of yours may hold. Leaves the Docker Postgres and the PDF converter to
+# `dev:db:down`.
 set -euo pipefail
 
 PORTS=("$@")

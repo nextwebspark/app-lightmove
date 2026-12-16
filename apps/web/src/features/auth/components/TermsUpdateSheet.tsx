@@ -12,7 +12,7 @@ import { LegalConsent } from "./LegalConsent";
  * Pages a signed-in person may open that are not the app: someone else's booking or privacy page, the public guide,
  * and the popups' landing pages. The sheet waits for the next screen of the app itself.
  */
-const OUTSIDE_THE_APP = ["/book/", "/privacy/", "/docs/", "/auth/callback", "/outreach/mailbox/callback"];
+export const OUTSIDE_THE_APP = ["/book/", "/privacy/", "/docs/", "/auth/callback", "/outreach/mailbox/callback"];
 
 /**
  * Login.dc.html `screen=updated-terms` (#928): once the terms or privacy policy change, every signed-in screen is

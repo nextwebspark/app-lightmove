@@ -39,7 +39,7 @@ describe("where sign-in should land", () => {
 });
 
 describe("landingAfterSignIn", () => {
-  const member = { emailVerified: true, workspace: { roles: ["MEMBER"] }, pendingInvitations: [] };
+  const member = { id: "u1", emailVerified: true, workspace: { id: "w1", roles: ["MEMBER"] }, pendingInvitations: [] };
 
   it("returns to the interrupted page once the user is in a workspace, and goes home otherwise", () => {
     expect(landingAfterSignIn(member, "/oauth/consent?client_id=x")).toBe("/oauth/consent?client_id=x");
@@ -47,5 +47,11 @@ describe("landingAfterSignIn", () => {
     expect(landingAfterSignIn({ ...member, workspace: null, emailVerified: false }, "/oauth/consent")).toBe(
       "/signup/verify-email",
     );
+  });
+
+  it("takes the bare root for no destination, so Uncava opened signed out lands on the start page", () => {
+    const startPage = { kind: "TASKS", dashboardId: null, projectId: null, section: null, available: true } as const;
+    expect(landingAfterSignIn({ ...member, startPage }, "/")).toBe("/tasks");
+    expect(landingAfterSignIn({ ...member, startPage }, "/candidates?owner=me")).toBe("/candidates?owner=me");
   });
 });

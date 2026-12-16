@@ -3,7 +3,6 @@ import type { CompensationBand, Disclosure, ReportRemuneration } from "../api/ty
 export type CompensationMeasure = "package" | "fixed";
 
 export const ALL_COUNTRIES = "All countries";
-export const ALL_NATIONALITIES = "All nationalities";
 
 /** Below this many disclosures a percentile is a coin toss, so the screen shows the points and no rank. */
 export const MIN_DISCLOSURES_FOR_PERCENTILE = 5;
@@ -11,7 +10,6 @@ export const MIN_DISCLOSURES_FOR_PERCENTILE = 5;
 export interface CompensationFilter {
   measure: CompensationMeasure;
   country: string;
-  nationality: string;
 }
 
 export interface CompensationStats {
@@ -43,9 +41,7 @@ export function bandFor(remuneration: ReportRemuneration, measure: CompensationM
 export function compensationStats(remuneration: ReportRemuneration, filter: CompensationFilter): CompensationStats {
   const band = bandFor(remuneration, filter.measure);
   const disclosures = remuneration.disclosures.filter(
-    (d) =>
-      (filter.country === ALL_COUNTRIES || d.country === filter.country) &&
-      (filter.nationality === ALL_NATIONALITIES || d.nationality === filter.nationality),
+    (d) => filter.country === ALL_COUNTRIES || d.country === filter.country,
   );
   const values = disclosures.map((d) => measureValue(d, filter.measure));
   const isReliable = disclosures.length >= MIN_DISCLOSURES_FOR_PERCENTILE;
@@ -82,50 +78,35 @@ export function median(values: number[]): number {
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[Math.floor(mid)];
 }
 
-export interface NationalityGap {
-  largestNationality: string;
-  largestCount: number;
-  restCount: number;
-  largestMedian: number;
-  restMedian: number;
-  isReliable: boolean;
-  higherSide: "largest" | "rest";
+export interface LocalNationalGap {
+  gccCount: number;
+  notLocalCount: number;
+  gccMedian: number;
+  notLocalMedian: number;
+  higherSide: "gcc" | "notLocal";
   gapPct: number;
 }
 
 /**
- * The largest nationality group against everyone else, on total package and independent of the
- * chapter's filters. Two buckets only: most single groups in a sixteen-disclosure set are one or two
- * people, and largest-vs-rest is the one split where both sides can clear the reliability floor.
- * Null when nobody disclosed with a nationality on file.
+ * GCC nationals against executives confirmed as no local national, on total package and independent of the chapter's
+ * filters. The server aggregates it and sends the medians only once both sides clear the reliability floor: a
+ * disclosure names its executive, so it carries no background of its own. Null until then, and always for a client
+ * seat, which the server sends no comparison at all.
  */
-export function nationalityGap(remuneration: ReportRemuneration): NationalityGap | null {
-  const known = remuneration.disclosures.filter((d): d is Disclosure & { nationality: string } => d.nationality !== null);
-  if (known.length === 0) return null;
-  const counts = new Map<string, number>();
-  known.forEach((d) => counts.set(d.nationality, (counts.get(d.nationality) ?? 0) + 1));
-  const largestNationality = [...counts.entries()].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
-  const largest = known.filter((d) => d.nationality === largestNationality).map((d) => d.totalPackage);
-  const rest = known.filter((d) => d.nationality !== largestNationality).map((d) => d.totalPackage);
-  const largestMedian = median(largest);
-  const restMedian = rest.length ? median(rest) : 0;
-  const lower = Math.min(largestMedian, restMedian);
+export function localNationalGap(remuneration: ReportRemuneration): LocalNationalGap | null {
+  const pay = remuneration.localNationalPay;
+  if (pay === null || pay.gccMedian === null || pay.notLocalMedian === null) return null;
+  const lower = Math.min(pay.gccMedian, pay.notLocalMedian);
   return {
-    largestNationality,
-    largestCount: largest.length,
-    restCount: rest.length,
-    largestMedian,
-    restMedian,
-    isReliable: largest.length >= MIN_DISCLOSURES_FOR_PERCENTILE && rest.length >= MIN_DISCLOSURES_FOR_PERCENTILE,
-    higherSide: restMedian > largestMedian ? "rest" : "largest",
-    gapPct: lower === 0 ? 0 : Math.round((Math.abs(restMedian - largestMedian) / lower) * 100),
+    gccCount: pay.gccNationals,
+    notLocalCount: pay.notLocalNationals,
+    gccMedian: pay.gccMedian,
+    notLocalMedian: pay.notLocalMedian,
+    higherSide: pay.notLocalMedian > pay.gccMedian ? "notLocal" : "gcc",
+    gapPct: lower === 0 ? 0 : Math.round((Math.abs(pay.notLocalMedian - pay.gccMedian) / lower) * 100),
   };
 }
 
 export function countriesOf(remuneration: ReportRemuneration): string[] {
   return [ALL_COUNTRIES, ...new Set(remuneration.disclosures.flatMap((d) => (d.country ? [d.country] : [])))];
-}
-
-export function nationalitiesOf(remuneration: ReportRemuneration): string[] {
-  return [ALL_NATIONALITIES, ...new Set(remuneration.disclosures.flatMap((d) => (d.nationality ? [d.nationality] : [])))];
 }

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
 import { saveBlob } from "../../../lib/saveBlob";
@@ -10,6 +10,8 @@ import type { User } from "../../auth/api/types";
 import * as projectsApi from "../../projects/api/projectsApi";
 import type { Project } from "../../projects/api/types";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
+import * as candidatePrivacyApi from "../api/candidatePrivacyApi";
+import type { CandidatePrivacySettings } from "../api/candidatePrivacyApi";
 import * as dataProtectionApi from "../api/dataProtectionApi";
 import * as poolApi from "../api/poolApi";
 import * as tasksApi from "../../tasks/api/tasksApi";
@@ -28,6 +30,7 @@ vi.mock("../api/poolApi", async (importOriginal) => ({
   setDoNotContact: vi.fn(),
   setProcessingRestriction: vi.fn(),
   exportSubjectAccess: vi.fn(),
+  getSubjectAccessPreview: vi.fn(),
   tagPerson: vi.fn(),
   untagPerson: vi.fn(),
   retagPeople: vi.fn(),
@@ -41,6 +44,10 @@ vi.mock("../api/poolApi", async (importOriginal) => ({
   getActivityFeed: vi.fn(),
   tagCatalog: vi.fn(),
   createTag: vi.fn(),
+}));
+vi.mock("../api/candidatePrivacyApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/candidatePrivacyApi")>()),
+  getCandidatePrivacy: vi.fn(),
 }));
 vi.mock("../api/dataProtectionApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/dataProtectionApi")>()),
@@ -140,6 +147,7 @@ const fatima: PoolRow = {
     noteEditedAt: null,
     noteEditedByName: null,
   },
+  consentTone: null,
 };
 
 const rajesh: PoolRow = {
@@ -164,9 +172,7 @@ const page = (people: PoolRow[]): PoolPage => ({
     active: 1,
     unplaced: 1,
     not_notified: 0,
-    consent_asked: 0,
-    consent_ending: 0,
-    consent_refused: 0,
+    notice_outdated: 0,
   },
   poolSize: 2,
   countries: ["United Arab Emirates"],
@@ -182,6 +188,7 @@ const record: PersonRecord = {
   enrichedAt: null,
   locationCity: "Abu Dhabi",
   locationCountry: "United Arab Emirates",
+  localNational: null,
   nationality: null,
   gender: null,
   yearsExperience: null,
@@ -195,6 +202,7 @@ const record: PersonRecord = {
     noticePeriod: null,
     allowanceLines: [],
     longTermIncentiveTypes: [],
+    expectations: null,
   },
   career: [],
   contacts: { emails: [], phones: [], emailsLookedUpAt: null, phonesLookedUpAt: null, source: null },
@@ -209,9 +217,12 @@ const record: PersonRecord = {
     basisSetAt: null,
     notifiedAt: null,
     noticeChannel: null,
+    noticeVersion: null,
+    currentNoticeVersion: null,
     optedOutAt: null,
     consents: [],
     consentWarning: false,
+    standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false, choice: "none", thisRolePositionIds: [] },
   },
   tagIds: ["t1"],
   source: "manual",
@@ -220,12 +231,45 @@ const record: PersonRecord = {
   addedByName: "Alok Kumar",
 };
 
+const TRACKING_FIRM: CandidatePrivacySettings = {
+  controllerName: "Meridian Search Partners FZ-LLC",
+  privacyContactEmail: "privacy@meridian.example",
+  noticeUrl: "https://meridian.example/privacy",
+  defaultLawfulBasis: "legitimate_interest",
+  readyForNotices: true,
+  privacyMode: "consent",
+  keepOnFile: true,
+  keepOnFileMonths: 36,
+  shareWithClient: true,
+  marketing: false,
+  renewalDaysBefore: 30,
+  readyForConsent: true,
+  noticeVersion: "2026-09",
+  trackConsent: true,
+  usesStandardNotice: false,
+  standardNoticeUrl: "https://app.uncava.test/privacy-notice/0123456789abcdef0123456789abcdef",
+};
+
+function Where() {
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output aria-label="Address">{search}</output>
+      <button type="button" onClick={() => navigate(-1)}>
+        Browser back
+      </button>
+    </>
+  );
+}
+
 function renderPage(path = "/candidates") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ToastProvider>
           <CandidatesPage />
+          <Where />
         </ToastProvider>
       </QueryClientProvider>
     </MemoryRouter>,
@@ -545,7 +589,35 @@ describe("CandidatesPage", () => {
     expect(within(dialog).queryByRole("radio", { name: /Chief Financial Officer/ })).not.toBeInTheDocument();
   });
 
-  it("opens a person's drawer and marks them do not contact", async () => {
+  it("marks a person do not contact as their objection, after asking, while data protection is on", async () => {
+    const marked: PersonRecord = {
+      ...record,
+      doNotContact: {
+        reason: "Objected when contacted, recorded by the team",
+        setByUserId: "u1",
+        setByName: "Alok Kumar",
+        setAt: "2026-09-22T17:05:00Z",
+      },
+    };
+    vi.mocked(poolApi.setDoNotContact).mockResolvedValue(marked);
+    vi.mocked(poolApi.getPerson).mockResolvedValueOnce(record).mockResolvedValue(marked);
+    renderPage("/candidates?person=person-1");
+
+    expect(await screen.findByRole("heading", { name: "Fatima Al Mazrouei" })).toBeInTheDocument();
+    await waitFor(() => expect(dataProtectionApi.getDataProtectionConfig).toHaveBeenCalled());
+    await userEvent.click(await screen.findByRole("button", { name: "Do not contact" }));
+    const dialog = await screen.findByRole("dialog", { name: "Mark Fatima Al Mazrouei do not contact?" });
+    expect(dialog).toHaveTextContent("they join the suppression list");
+    expect(poolApi.setDoNotContact).not.toHaveBeenCalled();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Mark do not contact" }));
+
+    await waitFor(() => expect(poolApi.setDoNotContact).toHaveBeenCalledWith("person-1", true));
+    expect(await screen.findByRole("note")).toHaveTextContent("Objected when contacted, recorded by the team");
+  });
+
+  it("marks a person do not contact at once, with the team's reason, while data protection is off", async () => {
+    vi.mocked(dataProtectionApi.getDataProtectionConfig).mockResolvedValue({ enabled: false });
     const marked: PersonRecord = {
       ...record,
       doNotContact: {
@@ -560,11 +632,13 @@ describe("CandidatesPage", () => {
     renderPage("/candidates?person=person-1");
 
     expect(await screen.findByRole("heading", { name: "Fatima Al Mazrouei" })).toBeInTheDocument();
+    await waitFor(() => expect(dataProtectionApi.getDataProtectionConfig).toHaveBeenCalled());
     await userEvent.click(screen.getByRole("button", { name: "Do not contact" }));
 
     await waitFor(() =>
       expect(poolApi.setDoNotContact).toHaveBeenCalledWith("person-1", true, "Marked from the candidate drawer."),
     );
+    expect(screen.queryByRole("dialog", { name: /do not contact\?/ })).not.toBeInTheDocument();
     expect(await screen.findByRole("note")).toHaveTextContent("Set by Alok Kumar");
   });
 
@@ -624,6 +698,7 @@ describe("CandidatesPage", () => {
   it("lets an admin export everything held on the person from the ⋯, recorded in the audit log", async () => {
     const zip = new Blob(["zip"], { type: "application/zip" });
     vi.mocked(poolApi.exportSubjectAccess).mockResolvedValue(zip);
+    vi.mocked(poolApi.getSubjectAccessPreview).mockResolvedValue({ requestedOn: null });
     renderPage("/candidates?person=person-1");
     await screen.findByRole("heading", { name: "Fatima Al Mazrouei" });
 
@@ -633,7 +708,12 @@ describe("CandidatesPage", () => {
     expect(within(dialog).getByRole("note")).toHaveTextContent("Check it before you send it.");
     await userEvent.click(within(dialog).getByRole("button", { name: "Download" }));
 
-    await waitFor(() => expect(poolApi.exportSubjectAccess).toHaveBeenCalledWith("person-1"));
+    await waitFor(() =>
+      expect(poolApi.exportSubjectAccess).toHaveBeenCalledWith("person-1", {
+        requestReference: null,
+        requestReceivedOn: null,
+      }),
+    );
     expect(saveBlob).toHaveBeenCalledWith(
       zip,
       expect.stringMatching(/^uncava-subject-access-fatima-al-mazrouei-\d{4}-\d{2}-\d{2}\.zip$/),
@@ -660,6 +740,70 @@ describe("CandidatesPage", () => {
     expect(screen.queryByRole("button", { name: "More for Fatima Al Mazrouei" })).not.toBeInTheDocument();
   });
 
+  it("puts the consent chip in the drawer's header where the firm tracks consent, with no Privacy box or consent menu items", async () => {
+    vi.mocked(candidatePrivacyApi.getCandidatePrivacy).mockResolvedValue(TRACKING_FIRM);
+    vi.mocked(poolApi.getPerson).mockResolvedValue({
+      ...record,
+      positions: [{ ...record.positions[0], workable: true }],
+      privacy: {
+        ...record.privacy,
+        consents: [
+          {
+            id: "k1",
+            purpose: "keep_on_file",
+            projectId: null,
+            status: "given",
+            requestedAt: null,
+            requestedByName: null,
+            requestOpenUntil: null,
+            answeredAt: "2026-09-18T16:20:00Z",
+            answeredVia: "by_hand",
+            validUntil: "2029-09-18T16:20:00Z",
+            clientNamed: false,
+            channel: "phone",
+            evidenceDocumentId: null,
+            evidenceText: null,
+            noticeVersion: null,
+            evidenceNoteId: "n1",
+            evidenceDocumentIds: [],
+          },
+        ],
+        standing: { tone: "keep_on_file", reviewFrom: null, heldWhileOpen: false, choice: "all_roles", thisRolePositionIds: [] },
+      },
+    });
+    renderPage("/candidates?person=person-1");
+    await screen.findByRole("heading", { name: "Fatima Al Mazrouei" });
+
+    const chip = await screen.findByRole("button", { name: "Consent: Consent · all roles. Change or see the proof" });
+    expect(screen.queryByRole("group", { name: "Consent" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Lawful basis")).not.toBeInTheDocument();
+
+    await userEvent.click(chip);
+    const popup = await screen.findByRole("dialog", { name: "Consent from Fatima Al Mazrouei" });
+    expect(within(popup).getByRole("radio", { name: /Yes · all roles/ })).toHaveTextContent("now");
+    await userEvent.click(within(popup).getByRole("button", { name: "Cancel" }));
+
+    await userEvent.click(screen.getByRole("tab", { name: /^Positions/ }));
+    expect(
+      await screen.findByRole("button", { name: "Consent on Chief Financial Officer: Yes · all roles. Change or see the proof" }),
+    ).toHaveTextContent("All roles");
+
+    await userEvent.click(screen.getByRole("button", { name: "More for Fatima Al Mazrouei" }));
+    expect(await screen.findByRole("menuitem", { name: /Send privacy notice/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Mark as notified/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Ask for consent/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Record an answer/ })).not.toBeInTheDocument();
+  });
+
+  it("draws no consent chip where the firm does not track consent", async () => {
+    vi.mocked(candidatePrivacyApi.getCandidatePrivacy).mockResolvedValue({ ...TRACKING_FIRM, trackConsent: false });
+    renderPage("/candidates?person=person-1");
+    await screen.findByRole("heading", { name: "Fatima Al Mazrouei" });
+
+    await waitFor(() => expect(candidatePrivacyApi.getCandidatePrivacy).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: /^Consent:/ })).not.toBeInTheDocument();
+  });
+
   it("draws the position drawer's tabs, less what only a position holds, with tags and contacts in the header", async () => {
     vi.mocked(poolApi.getPerson).mockResolvedValue({
       ...record,
@@ -671,17 +815,17 @@ describe("CandidatesPage", () => {
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+$/, ""))).toEqual([
       "Profile",
       "Notes",
+      "Documents",
       "Activity",
       "Positions",
     ]);
     // Tags are the person's, on view whichever tab is open; so is the primary email.
     expect(await screen.findByRole("button", { name: "Remove tag Open to work" })).toBeInTheDocument();
     expect(screen.getByText("fatima@example.com")).toBeInTheDocument();
-    // The package and the documents are folds of Profile, closed until asked for.
+    // The package is a fold of Profile, closed until asked for.
     const profile = screen.getByRole("tabpanel");
     expect(within(profile).getByRole("button", { name: /^Summary/ })).toHaveAttribute("aria-expanded", "true");
     expect(within(profile).getByRole("button", { name: /^Compensation/ })).toHaveAttribute("aria-expanded", "false");
-    expect(within(profile).getByRole("button", { name: /^Documents/ })).toHaveAttribute("aria-expanded", "false");
 
     await userEvent.click(screen.getByRole("tab", { name: /^Notes/ }));
     expect(await screen.findByLabelText("New note")).toBeInTheDocument();
@@ -886,6 +1030,30 @@ describe("CandidatesPage", () => {
     expect(await screen.findByText("tagged Fatima Al Mazrouei Open to work")).toBeInTheDocument();
     await userEvent.click(screen.getByText("tagged Fatima Al Mazrouei Open to work"));
     expect(await screen.findByRole("tab", { name: /Activity/, selected: true })).toBeInTheDocument();
+  });
+
+  it("opens a person as a step and moves between their tabs in place, so Back closes the drawer", async () => {
+    renderPage();
+    await userEvent.click((await screen.findAllByText("Fatima Al Mazrouei"))[0]);
+    expect(await screen.findByRole("heading", { name: "Fatima Al Mazrouei" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Address")).toHaveTextContent("person=person-1");
+    await userEvent.click(screen.getByRole("tab", { name: /^Notes/ }));
+    expect(screen.getByLabelText("Address")).toHaveTextContent("tab=notes");
+
+    await userEvent.click(screen.getByRole("button", { name: "Browser back" }));
+
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Fatima Al Mazrouei" })).not.toBeInTheDocument());
+    expect(screen.getByLabelText("Address")).toBeEmptyDOMElement();
+  });
+
+  it("keeps the page it was left on in the address, through the reset its filters run on arriving", async () => {
+    vi.mocked(poolApi.listPool).mockResolvedValue({ ...page([fatima, rajesh]), totalCount: 120 });
+    renderPage("/candidates?page=2");
+
+    await screen.findAllByText("Fatima Al Mazrouei");
+    await new Promise((settle) => setTimeout(settle, 0));
+    expect(poolApi.listPool).toHaveBeenLastCalledWith(expect.anything(), 1, 50, expect.anything());
+    expect(screen.getByLabelText("Address")).toHaveTextContent("page=2");
   });
 
   it("says the workspace has nobody yet rather than drawing an empty grid", async () => {

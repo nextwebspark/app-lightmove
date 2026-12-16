@@ -53,7 +53,7 @@ class AuditDetailKeysTest {
             Map.entry("name", Set.of("ClientRegistrar", "ClientService", "OnboardingService", "StrategySearchService",
                     "WorkspaceSettingsService")),
             // "true" when a catalog entry was renamed; never the label.
-            Map.entry("renamed", Set.of("CandidateTagService", "TaskPresetService")),
+            Map.entry("renamed", Set.of("CandidateTagService", "ReportTemplateService", "TaskPresetService")),
             // A workspace's slug.
             Map.entry("slug", Set.of("OnboardingService")),
             // A pipeline status's label, the workspace's own vocabulary.

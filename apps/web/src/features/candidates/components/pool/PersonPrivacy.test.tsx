@@ -11,7 +11,6 @@ import * as poolApi from "../../api/poolApi";
 import type { PersonRecord } from "../../api/types";
 import { todayIso } from "../../lib/candidatePrivacy";
 import { MarkNotifiedDialog } from "./MarkNotifiedDialog";
-import { PersonPrivacySection } from "./PersonPrivacySection";
 import { SendPrivacyNoticeDialog } from "./SendPrivacyNoticeDialog";
 
 // An agency workspace, so the client is called a client (useWorkspaceVocabulary).
@@ -45,6 +44,10 @@ const READY: CandidatePrivacySettings = {
   marketing: false,
   renewalDaysBefore: 30,
   readyForConsent: false,
+  noticeVersion: null,
+  trackConsent: false,
+  usesStandardNotice: false,
+  standardNoticeUrl: "https://app.uncava.test/privacy-notice/0123456789abcdef0123456789abcdef",
 };
 
 const PERSON = {
@@ -65,9 +68,12 @@ const PERSON = {
     basisSetAt: null,
     notifiedAt: null,
     noticeChannel: null,
+    noticeVersion: null,
+    currentNoticeVersion: null,
     optedOutAt: null,
     consents: [],
     consentWarning: false,
+    standing: { tone: "no_consent", reviewFrom: null, heldWhileOpen: false, choice: "none", thisRolePositionIds: [] },
   },
   addedAt: "2026-07-01T10:00:00Z",
   source: "extension",
@@ -95,40 +101,6 @@ describe("the drawer's privacy record", () => {
     vi.mocked(candidatePrivacyApi.getCandidatePrivacy).mockResolvedValue(READY);
   });
 
-  it("says who was never told, offers both ways to record it, and records a basis on the person", async () => {
-    const onSend = vi.fn();
-    const onMark = vi.fn();
-    const onChanged = vi.fn();
-    vi.mocked(poolApi.setLawfulBasis).mockResolvedValue({
-      ...PERSON,
-      privacy: { ...PERSON.privacy, lawfulBasis: "consent", basisIsDefault: false, basisSetByName: "Yara Haddad" },
-    });
-    const user = userEvent.setup();
-    renderWith(
-      <PersonPrivacySection person={PERSON} onChanged={onChanged} onSendNotice={onSend} onMarkNotified={onMark} />,
-    );
-
-    expect(screen.getByText("Not notified")).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Legitimate interest (workspace default)" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Send privacy notice/ }));
-    await user.click(screen.getByRole("button", { name: "Mark as notified" }));
-    expect(onSend).toHaveBeenCalled();
-    expect(onMark).toHaveBeenCalled();
-
-    await user.selectOptions(screen.getByRole("combobox", { name: "Lawful basis" }), "consent");
-    await waitFor(() => expect(poolApi.setLawfulBasis).toHaveBeenCalledWith("person-1", "consent"));
-    await waitFor(() => expect(onChanged).toHaveBeenCalled());
-  });
-
-  it("names how and when someone notified was told, and offers no notice again", () => {
-    renderWith(
-      <PersonPrivacySection person={NOTIFIED} onChanged={vi.fn()} onSendNotice={vi.fn()} onMarkNotified={vi.fn()} />,
-    );
-    expect(screen.getByText("Notified")).toBeInTheDocument();
-    expect(screen.getByText(/privacy email/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Send privacy notice/ })).not.toBeInTheDocument();
-  });
-
   it("previews the firm's notice, sends it, and hands back the person marked notified", async () => {
     vi.mocked(poolApi.sendPrivacyNotice).mockResolvedValue(NOTIFIED);
     const onSent = vi.fn();
@@ -143,6 +115,7 @@ describe("the drawer's privacy record", () => {
         "Meridian Search Partners FZ-LLC holds some of your professional details, such as your name, career history and work contact details, which came from your public professional profile. We hold them to consider you for senior roles, on the basis of our legitimate interest in finding people for senior roles.",
       ),
     ).toBeInTheDocument();
+    expect(within(preview).getByText(/no decision about you is made by AI alone/)).toBeInTheDocument();
     expect(screen.getByText(/at noor@example.com/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Send notice" }));
 

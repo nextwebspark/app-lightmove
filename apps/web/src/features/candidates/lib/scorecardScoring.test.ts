@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { ScorecardCriterion, ScorecardPanel, ScorecardPanelTally } from "../api/scorecardTypes";
-import { criterionKey, tallyOf } from "./scorecardScoring";
+import { apportioned, criterionKey, tallyOf } from "./scorecardScoring";
 
 const criterion = (panel: ScorecardPanel, name: string, weight: number): ScorecardCriterion => ({
+  key: `${panel.toUpperCase()}:${name.toLowerCase()}`,
   panel,
   name,
   description: null,
@@ -13,6 +14,8 @@ const criterion = (panel: ScorecardPanel, name: string, weight: number): Scoreca
   points: 0,
   evidence: null,
   aiDrafted: false,
+  sources: [],
+  insufficientEvidence: false,
 });
 
 const panel = (name: ScorecardPanel, share: number, criteria: ScorecardCriterion[]): ScorecardPanelTally => ({
@@ -40,7 +43,7 @@ const MOCKUP = [
 ];
 
 describe("tallyOf", () => {
-  it("adds the mockup's example up as the server does", () => {
+  it("adds the mockup's example up as the server does, in whole points, each panel the sum of its rows", () => {
     const scores: Record<string, number> = {
       [criterionKey("technical", "Enterprise Architecture")]: 8,
       [criterionKey("technical", "Cybersecurity")]: 6,
@@ -52,8 +55,20 @@ describe("tallyOf", () => {
     };
     const tally = tallyOf(MOCKUP, (key) => scores[key] ?? null);
 
-    expect(tally.panels.map((p) => p.points)).toEqual([42, 28.2]);
-    expect(tally.overall).toBe(70.2);
+    expect(tally.panels[0].criteria.map((c) => [c.maxPoints, c.points])).toEqual([
+      [21, 17],
+      [21, 13],
+      [18, 13],
+    ]);
+    expect(tally.panels[1].criteria.map((c) => [c.maxPoints, c.points])).toEqual([
+      [12, 10],
+      [10, 6],
+      [10, 7],
+      [8, 6],
+    ]);
+    expect(tally.panels.map((p) => p.points)).toEqual([43, 29]);
+    expect(tally.panels.map((p) => p.average)).toEqual([7, 7]);
+    expect(tally.overall).toBe(72);
     expect(tally.scoredCount).toBe(7);
   });
 
@@ -70,5 +85,12 @@ describe("tallyOf", () => {
     const thirds = [panel("technical", 100, ["A", "B", "C"].map((name) => criterion("technical", name, 1)))];
 
     expect(tallyOf(thirds, () => 10).overall).toBe(100);
+    expect(tallyOf(thirds, () => 10).panels[0].criteria.map((c) => c.maxPoints)).toEqual([34, 33, 33]);
+  });
+
+  it("splits a share as the server does, the earlier criterion first on a tie", () => {
+    expect(apportioned([10, 30], 50)).toEqual([13, 37]);
+    expect(apportioned([0, 0], 40)).toEqual([20, 20]);
+    expect(apportioned([], 40)).toEqual([]);
   });
 });

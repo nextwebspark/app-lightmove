@@ -1,5 +1,7 @@
 package app.lightmove.api.candidate.constant;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -127,6 +129,9 @@ public enum PersonActivityKind {
 
     PRIVACY_OPTED_OUT,
 
+    /** A colleague recorded that the person objected when contacted: the same stop as the page's, with an actor. */
+    OBJECTION_RECORDED,
+
     /** The person was asked for consent (#1267); {@code purposes} names what, {@code renewal} a renewal. */
     CONSENT_REQUESTED,
 
@@ -141,4 +146,9 @@ public enum PersonActivityKind {
 
     /** Kinds still on old rows that no read shows. */
     public static final Set<PersonActivityKind> RETIRED = Set.of(NOTE_EDITED);
+
+    /** The kinds a consent line writes: asking is not a touch, so none of them keeps a person (#1267, #1475). */
+    public static List<String> consentKinds() {
+        return Arrays.stream(values()).map(Enum::name).filter(kind -> kind.startsWith("CONSENT_")).toList();
+    }
 }

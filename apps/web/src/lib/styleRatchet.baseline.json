@@ -10,7 +10,7 @@
     "arbitraryRadius": 1
   },
   "components/layout/Topbar.tsx": {
-    "arbitraryText": 7,
+    "arbitraryText": 3,
     "arbitraryRadius": 3
   },
   "components/layout/UncavaRailNav.tsx": {
@@ -50,17 +50,8 @@
   "features/auth/pages/AcceptInvitePage.tsx": {
     "arbitraryText": 4
   },
-  "features/auth/pages/ForgotPasswordPage.tsx": {
-    "arbitraryText": 4
-  },
-  "features/auth/pages/LoginPage.tsx": {
-    "arbitraryText": 3
-  },
   "features/auth/pages/ResetPasswordPage.tsx": {
     "arbitraryText": 4
-  },
-  "features/auth/pages/SignupPage.tsx": {
-    "arbitraryText": 3
   },
   "features/auth/pages/SignupVerifyStepPage.tsx": {
     "arbitraryText": 1
@@ -119,7 +110,7 @@
   },
   "features/candidates/components/documents/DocumentsPanel.tsx": {
     "arbitraryRadius": 7,
-    "arbitraryText": 18
+    "arbitraryText": 14
   },
   "features/candidates/components/NoteParts.tsx": {
     "arbitraryText": 8,
@@ -151,7 +142,7 @@
   },
   "features/candidates/components/pool/PersonNotesTab.tsx": {
     "arbitraryRadius": 1,
-    "arbitraryText": 3
+    "arbitraryText": 2
   },
   "features/candidates/components/pool/PersonProfileTab.tsx": {
     "arbitraryText": 1
@@ -215,7 +206,7 @@
     "arbitraryText": 4
   },
   "features/contactlookup/components/ContactPanel.tsx": {
-    "arbitraryText": 7
+    "arbitraryText": 6
   },
   "features/customcolumns/components/CustomFieldsFieldset.tsx": {
     "arbitraryText": 1
@@ -392,7 +383,7 @@
     "arbitraryRadius": 1
   },
   "features/reports/components/GenderPyramid.tsx": {
-    "arbitraryText": 7
+    "arbitraryText": 6
   },
   "features/reports/components/HubMapPanel.tsx": {
     "arbitraryRadius": 1
@@ -695,9 +686,6 @@
   },
   "features/triage/pages/TriageStagePage.tsx": {
     "arbitraryText": 1
-  },
-  "features/workspace/components/InviteTeamForm.tsx": {
-    "arbitraryText": 3
   },
   "features/workspace/components/MembersList.tsx": {
     "arbitraryRadius": 1,

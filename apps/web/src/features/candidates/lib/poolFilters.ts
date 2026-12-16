@@ -1,12 +1,14 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { DataGridColumnFilter } from "../../../lib/gridFilters";
 import { CANDIDATE_SENIORITIES, CANDIDATE_SOURCE_STYLES } from "./candidateVocabulary";
+import { CONSENT_FILTER_OPTIONS } from "./consentChoice";
 import { liveStages, liveStatuses, offeredStatusLabel } from "./pipelineStatus";
 import type { Project } from "../../projects/api/types";
 import type { Member, PipelineCatalog } from "../../workspace/api/types";
 import type {
   CandidateSource,
   CandidateTag,
+  PoolConsentFilter,
   PoolContactFilter,
   PoolExperienceBand,
   PoolFilters,
@@ -36,6 +38,7 @@ export const NO_POOL_FILTERS: PoolFilters = {
   sources: [],
   added: [],
   doNotContact: [],
+  consent: [],
   sort: "activity",
   direction: "desc",
 };
@@ -53,6 +56,8 @@ const PRESENCE: Option<PoolPresence>[] = [
   { value: "yes", label: "Yes" },
   { value: "no", label: "No" },
 ];
+
+const CONSENT: Option<PoolConsentFilter>[] = CONSENT_FILTER_OPTIONS.map((option) => ({ ...option }));
 
 const LINKEDIN: Option<PoolPresence>[] = [
   { value: "yes", label: "Has a LinkedIn profile" },
@@ -88,16 +93,11 @@ const VIEWS: Option<Exclude<PoolView, "all">>[] = [
   { value: "active", label: "In an active position" },
   { value: "unplaced", label: "Not in a position" },
   { value: "not_notified", label: "Not notified" },
-  { value: "consent_asked", label: "Asked, no answer" },
-  { value: "consent_ending", label: "Consent ending in 30 days" },
-  { value: "consent_refused", label: "Declined or withdrawn" },
+  { value: "notice_outdated", label: "On an older notice" },
 ];
 
 /** Held over a month and never told the firm holds their data (#923); only where the people controls are offered. */
-const PRIVACY_VIEWS: readonly PoolView[] = ["not_notified"];
-
-/** Where consent requests stand (#1267); only while the workspace asks for consent. */
-const CONSENT_VIEWS: readonly PoolView[] = ["consent_asked", "consent_ending", "consent_refused"];
+const PRIVACY_VIEWS: readonly PoolView[] = ["not_notified", "notice_outdated"];
 
 export interface PoolFilterSources {
   tags: CandidateTag[];
@@ -106,7 +106,8 @@ export interface PoolFilterSources {
   countries: string[];
   catalog: PipelineCatalog;
   showsPrivacyViews: boolean;
-  showsConsentViews: boolean;
+  /** The Consent filter, only while the workspace tracks consent (V280). */
+  showsConsent: boolean;
 }
 
 /**
@@ -188,6 +189,7 @@ export function poolColumnFilters(
     ),
     added: ticked("added", "Added", ADDED),
     doNotContact: ticked("doNotContact", "Do not contact", PRESENCE),
+    ...(sources.showsConsent ? { consent: ticked("consent", "Consent", CONSENT) } : {}),
     activity: ticked("activity", "Last activity", ACTIVITY),
     view: viewFilter(filters, onChange, sources),
   };
@@ -212,11 +214,7 @@ function viewFilter(
   return {
     kind: "check",
     label: "Show",
-    options: VIEWS.filter(
-      (option) =>
-        (sources.showsPrivacyViews || !PRIVACY_VIEWS.includes(option.value)) &&
-        (sources.showsConsentViews || !CONSENT_VIEWS.includes(option.value)),
-    ),
+    options: VIEWS.filter((option) => sources.showsPrivacyViews || !PRIVACY_VIEWS.includes(option.value)),
     selected: filters.view === "all" ? [] : [filters.view],
     onChange: (selected) => onChange((current) => ({ ...current, view: pickedView(selected, current.view) })),
     "aria-label": "Filter by who to show",

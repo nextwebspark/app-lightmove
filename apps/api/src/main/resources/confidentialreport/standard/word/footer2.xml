@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+  <w:tbl>
+    <w:tblPr>
+      <w:tblStyle w:val="ReportLayout"/>
+      <w:tblW w:w="9746" w:type="dxa"/>
+      <w:tblLayout w:type="fixed"/>
+      <w:tblBorders>
+        <w:top w:val="single" w:sz="4" w:space="0" w:color="E3E6EA"/>
+      </w:tblBorders>
+      <w:tblCellMar>
+        <w:top w:w="270" w:type="dxa"/>
+        <w:left w:w="0" w:type="dxa"/>
+        <w:bottom w:w="0" w:type="dxa"/>
+        <w:right w:w="240" w:type="dxa"/>
+      </w:tblCellMar>
+      <w:tblLook w:val="0000" w:firstRow="0" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/>
+    </w:tblPr>
+    <w:tblGrid>
+      <w:gridCol w:w="2900"/>
+      <w:gridCol w:w="2900"/>
+      <w:gridCol w:w="3946"/>
+    </w:tblGrid>
+    <w:tr>
+      <w:trPr>
+        <w:cantSplit/>
+      </w:trPr>
+      <w:tc>
+        <w:tcPr>
+          <w:tcW w:w="2900" w:type="dxa"/>
+        </w:tcPr>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="MetaLabel"/>
+          </w:pPr>
+          <w:r>
+            <w:t xml:space="preserve">{{#position.clientName}}{{position.clientLabel}}</w:t>
+          </w:r>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="MetaValue"/>
+          </w:pPr>
+          <w:r>
+            <w:t xml:space="preserve">{{position.clientName}}{{/position.clientName}}</w:t>
+          </w:r>
+        </w:p>
+      </w:tc>
+      <w:tc>
+        <w:tcPr>
+          <w:tcW w:w="2900" w:type="dxa"/>
+        </w:tcPr>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="MetaLabel"/>
+          </w:pPr>
+          <w:r>
+            <w:t xml:space="preserve">Date</w:t>
+          </w:r>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="MetaValue"/>
+          </w:pPr>
+          <w:r>
+            <w:t xml:space="preserve">{{report.date}}</w:t>
+          </w:r>
+        </w:p>
+      </w:tc>
+      <w:tc>
+        <w:tcPr>
+          <w:tcW w:w="3946" w:type="dxa"/>
+        </w:tcPr>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="MetaLabel"/>
+          </w:pPr>
+          <w:r>
+            <w:t xml:space="preserve">Prepared by</w:t>
+          </w:r>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="MetaValue"/>
+          </w:pPr>
+          <w:r>
+            <w:t xml:space="preserve">{{consultant.name}}</w:t>
+          </w:r>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="MetaAside"/>
+          </w:pPr>
+          <w:r>
+            <w:t xml:space="preserve">{{#consultant.titleLine}}{{consultant.titleLine}}{{/consultant.titleLine}}</w:t>
+          </w:r>
+        </w:p>
+      </w:tc>
+    </w:tr>
+  </w:tbl>
+  <w:p>
+    <w:pPr>
+      <w:pStyle w:val="CoverNotice"/>
+    </w:pPr>
+    <w:r>
+      <w:t xml:space="preserve">{{report.notice}}</w:t>
+    </w:r>
+  </w:p>
+</w:ftr>

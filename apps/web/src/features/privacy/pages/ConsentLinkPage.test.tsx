@@ -66,7 +66,7 @@ function renderPage() {
   );
 }
 
-describe("a consent request's page", () => {
+describe("an older request asked per purpose", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("asks each purpose with nothing selected, and sends the answers given", async () => {
@@ -169,13 +169,13 @@ describe("a consent request's page", () => {
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "This request has closed" })).toBeInTheDocument();
-    expect(screen.getByText(/Anything you didn't answer changed nothing/)).toBeInTheDocument();
+    expect(screen.getByText(/Not answering changed nothing/)).toBeInTheDocument();
     expect(screen.queryByText(/you didn't agree to anything/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "privacy@meridian.example" })).toBeInTheDocument();
   });
 });
 
-describe("a manage link's page", () => {
+describe("a manage link holding only older consents per purpose", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("lists what is in force and withdraws one only once confirmed", async () => {
@@ -184,8 +184,17 @@ describe("a manage link's page", () => {
       purpose: "manage",
       expiresAt: "2028-09-22T10:00:00Z",
       consents: [
-        { ...KEEP, status: "given", open: false, answeredAt: "2026-09-22T10:00:00Z", validUntil: "2028-09-22T10:00:00Z" },
+        {
+          ...UPDATES,
+          status: "given",
+          open: false,
+          answeredAt: "2026-09-22T10:00:00Z",
+          validUntil: "2028-09-22T10:00:00Z",
+        },
       ],
+      ask: null,
+      choices: [],
+      choice: null,
     });
     vi.mocked(privacyPageApi.answerConsents).mockResolvedValue(undefined);
     const user = userEvent.setup();
@@ -199,14 +208,14 @@ describe("a manage link's page", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Withdraw" }));
     expect(
-      screen.getByRole("heading", { name: "Withdraw your consent to keep your details on file?" }),
+      screen.getByRole("heading", { name: "Withdraw your consent to career and market updates?" }),
     ).toBeInTheDocument();
     expect(privacyPageApi.answerConsents).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Withdraw consent" }));
 
     expect(await screen.findByRole("heading", { name: "Your consent is withdrawn" })).toBeInTheDocument();
     expect(privacyPageApi.answerConsents).toHaveBeenCalledWith("the-token", [
-      { consentId: "keep-1", answer: "withdrawn" },
+      { consentId: "updates-1", answer: "withdrawn" },
     ]);
   });
 });

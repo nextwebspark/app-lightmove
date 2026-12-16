@@ -12,6 +12,8 @@ public record ImportSummaryResponse(
         int candidatesUpdated,
         List<String> customColumnsCreated,
         List<ImportRowErrorDto> rowErrors,
+        /** Rows imported with a cell left out, because it named nothing the field holds. */
+        List<ImportRowErrorDto> rowWarnings,
         /** Null when the import did not ask for enrichment. */
         ImportEnrichmentQueuedDto enrichment
 ) {}

@@ -14,9 +14,10 @@ import * as candidatesApi from "../api/candidatesApi";
 import * as personCrmApi from "../api/personCrmApi";
 import * as poolApi from "../api/poolApi";
 import * as scorecardApi from "../api/scorecardApi";
-import type { CandidateScorecard } from "../api/scorecardTypes";
+import type { AssessmentAiDecision, CandidateScorecard } from "../api/scorecardTypes";
 import type {
   Candidate,
+  CandidateMoveExpectations,
   CandidateTag,
   LookedUpProfile,
   PersonNote,
@@ -47,7 +48,10 @@ vi.mock("../api/candidatesApi", async (importOriginal) => ({
   lookUpProfile: vi.fn(),
   updateCandidate: vi.fn(),
   changeCandidateStatus: vi.fn(),
+  getBackground: vi.fn(),
+  saveBackground: vi.fn(),
 }));
+vi.mock("../../../lib/countries", () => import("../../../test/countries"));
 
 vi.mock("../api/personCrmApi", async (importOriginal) => ({
   ...(await importOriginal<typeof personCrmApi>()),
@@ -62,6 +66,7 @@ vi.mock("../api/scorecardApi", async (importOriginal) => ({
   getScorecard: vi.fn(),
   saveScorecard: vi.fn(),
   assessWithAi: vi.fn(),
+  getAiDecisions: vi.fn(),
 }));
 vi.mock("../api/poolApi", async (importOriginal) => ({
   ...(await importOriginal<typeof poolApi>()),
@@ -123,6 +128,15 @@ vi.mock("../../contactlookup/api/contactLookupApi", async (importOriginal) => ({
   findPhone: vi.fn(),
 }));
 
+const UNASKED: CandidateMoveExpectations = {
+  expectedBaseSalary: null,
+  expectedTotalPackage: null,
+  expectedPackageNote: null,
+  mobility: null,
+  mobilityNote: null,
+  availableFrom: null,
+};
+
 const yasmin: Candidate = {
   id: "c1",
   triageCompanyId: "co1",
@@ -134,8 +148,6 @@ const yasmin: Candidate = {
   linkedinUrl: null,
   locationCountry: "UAE",
   locationCity: "Dubai",
-  nationality: "Egyptian",
-  gender: "female",
   yearsExperience: 18,
   aiInferredFields: [],
   summary: null,
@@ -150,6 +162,7 @@ const yasmin: Candidate = {
     noticePeriod: "3 months",
     allowanceLines: [],
     longTermIncentiveTypes: [],
+    expectations: UNASKED,
   },
   career: [{ company: "Regional Foods Co.", title: "Finance Director", period: "2017–2021" }],
   languages: ["English", "Arabic"],
@@ -177,6 +190,8 @@ const yasmin: Candidate = {
     source: null,
   },
 };
+
+const summarised: Candidate = { ...yasmin, summary: "Group finance lead across GCC consumer goods." };
 
 const renderDrawer = (
   props: Partial<Parameters<typeof CandidateDrawer>[0]> = {},
@@ -316,7 +331,7 @@ const activityLine = (
 });
 
 /** The parts of the Profile tab that were tabs of their own, and the folds beside them. */
-const PROFILE_FOLDS = ["Summary", "Experience", "Education", "Background", "Compensation", "Documents"];
+const PROFILE_FOLDS = ["Summary", "Experience", "Education", "Background", "Compensation"];
 
 /** Opens the currency picker and picks one, as a consultant does. */
 const pickCurrency = async (option: string) => {
@@ -374,6 +389,12 @@ describe("CandidateDrawer", () => {
     ]);
     vi.mocked(personCrmApi.getPersonNotes).mockResolvedValue([]);
     vi.mocked(poolApi.getPerson).mockResolvedValue(yasminRecord);
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: "not_local_national",
+      nationality: "EG",
+      gender: "female",
+      version: 4,
+    });
     vi.mocked(poolApi.tagCatalog).mockResolvedValue([shortlistTag]);
     vi.mocked(personCrmApi.getPositionHistory).mockResolvedValue({ entries: [], truncated: false });
     vi.mocked(notetakerApi.getNotetaker).mockResolvedValue({
@@ -434,6 +455,53 @@ describe("CandidateDrawer", () => {
     expect(payload.triageCompanyId).toBe("co1");
     // A blank field is an omission, not an empty string the network log would misreport as typed.
     expect(payload.title).toBeUndefined();
+  });
+
+  it("records an add's background through its own door after the add, filling only what nobody recorded", async () => {
+    vi.mocked(candidatesApi.createCandidate).mockResolvedValue(yasmin);
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: null,
+      nationality: "EG",
+      gender: null,
+      version: 7,
+    });
+    vi.mocked(candidatesApi.saveBackground).mockResolvedValue({
+      localNational: "not_local_national",
+      nationality: "EG",
+      gender: "female",
+      version: 8,
+    });
+    renderDrawer();
+
+    expect(screen.getByText("Background stays with your team — client contacts never see it on a profile."))
+      .toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/Full name/i), "Yasmin El-Sayed");
+    await userEvent.selectOptions(screen.getByLabelText(/^Local national/i), "Not a local national");
+    await userEvent.selectOptions(screen.getByLabelText(/^Nationality/i), "Qatar");
+    await userEvent.selectOptions(screen.getByLabelText(/^Gender/i), "Female");
+    await userEvent.click(screen.getByRole("button", { name: /^Add executive$/i }));
+
+    await waitFor(() => expect(candidatesApi.saveBackground).toHaveBeenCalled());
+    expect(vi.mocked(candidatesApi.createCandidate).mock.calls[0][1]).not.toHaveProperty("nationality");
+    // The person was already known as an Egyptian citizen: the add fills the rest, and leaves that standing.
+    expect(candidatesApi.saveBackground).toHaveBeenCalledWith("p1", yasmin.id, {
+      localNational: "not_local_national",
+      nationality: "EG",
+      gender: "female",
+      version: 7,
+    });
+  });
+
+  it("asks nothing of the background door when the add chose no background", async () => {
+    vi.mocked(candidatesApi.createCandidate).mockResolvedValue(yasmin);
+    renderDrawer();
+
+    await userEvent.type(screen.getByLabelText(/Full name/i), "Omar Haddad");
+    await userEvent.click(screen.getByRole("button", { name: /^Add executive$/i }));
+
+    await waitFor(() => expect(candidatesApi.createCandidate).toHaveBeenCalled());
+    expect(candidatesApi.getBackground).not.toHaveBeenCalled();
+    expect(candidatesApi.saveBackground).not.toHaveBeenCalled();
   });
 
   it("splits the language field and drops the blanks a trailing comma leaves", async () => {
@@ -961,6 +1029,105 @@ describe("CandidateDrawer", () => {
       .toBe("3 months");
   });
 
+  it("saves what a move would take with the rest of the package, in the package's currency", async () => {
+    vi.mocked(candidatesApi.updateCandidate).mockResolvedValue(yasmin);
+    renderDrawer({ candidate: yasmin, company: null });
+
+    await openTab("Compensation");
+    await userEvent.click(screen.getByRole("button", { name: /Edit compensation/i }));
+    await userEvent.type(screen.getByLabelText(/^Expected base$/i), "1700000");
+    await userEvent.type(screen.getByLabelText(/^Expected total package$/i), "4,000,000");
+    await userEvent.type(screen.getByLabelText(/^Expectations, in their words$/i), "Wants the LTIP to carry over");
+    await userEvent.type(screen.getByLabelText(/^Available from$/i), "Jan 2027");
+    await userEvent.selectOptions(screen.getByLabelText(/^Mobility$/i), "Open within the region");
+    await userEvent.type(
+      screen.getByLabelText(/^Where, or what would make a move work$/i),
+      "GCC; family stays in Abu Dhabi",
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+
+    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
+    expect(vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].compensation).toMatchObject({
+      currency: "AED",
+      baseSalary: 420_000,
+      noticePeriod: "3 months",
+      expectations: {
+        expectedBaseSalary: 1_700_000,
+        expectedTotalPackage: 4_000_000,
+        expectedPackageNote: "Wants the LTIP to carry over",
+        availableFrom: "Jan 2027",
+        mobility: "region",
+        mobilityNote: "GCC; family stays in Abu Dhabi",
+      },
+    });
+  });
+
+  it("saves a mobility set back to Not established as nobody's answer, never as Not open to relocating", async () => {
+    vi.mocked(candidatesApi.updateCandidate).mockResolvedValue(yasmin);
+    renderDrawer({
+      candidate: {
+        ...yasmin,
+        compensation: {
+          ...yasmin.compensation,
+          expectations: { ...UNASKED, mobility: "none", availableFrom: "Immediately" },
+        },
+      },
+      company: null,
+    });
+
+    await openTab("Compensation");
+    await userEvent.click(screen.getByRole("button", { name: /Edit compensation/i }));
+    const mobility = screen.getByLabelText(/^Mobility$/i);
+    expect(mobility).toHaveValue("none");
+    await userEvent.selectOptions(mobility, "Not established");
+    await userEvent.clear(screen.getByLabelText(/^Available from$/i));
+    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+
+    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
+    const sent = vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].compensation?.expectations;
+    expect(sent?.mobility).toBeNull();
+    expect(sent?.availableFrom).toBeNull();
+  });
+
+  it("reads a dash under the total for each part of a move nobody has asked about", async () => {
+    renderDrawer({ candidate: yasmin, company: null });
+
+    await openTab("Compensation");
+
+    for (const label of ["Expected package", "Available from", "Mobility"]) {
+      expect(screen.getByText(label).nextElementSibling).toHaveTextContent(/^—$/);
+    }
+    expect(screen.getByText("Notice period").nextElementSibling).toHaveTextContent("3 months");
+  });
+
+  it("reads what a move would take as one line each, the expected figures in the package's currency", async () => {
+    renderDrawer({
+      candidate: {
+        ...yasmin,
+        compensation: {
+          ...yasmin.compensation,
+          expectations: {
+            expectedBaseSalary: 1_700_000,
+            expectedTotalPackage: 4_000_000,
+            expectedPackageNote: "Wants the LTIP to carry over",
+            mobility: "region",
+            mobilityNote: "GCC; family stays in Abu Dhabi",
+            availableFrom: "Jan 2027",
+          },
+        },
+      },
+      company: null,
+    });
+
+    await openTab("Compensation");
+
+    expect(
+      screen.getByText("AED 4,000,000 total · base 1,700,000 · Wants the LTIP to carry over"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Available from").nextElementSibling).toHaveTextContent("Jan 2027");
+    expect(screen.getByText("Open within the region · GCC; family stays in Abu Dhabi")).toBeInTheDocument();
+  });
+
   it("offers a new executive the mandate's currency, and never overwrites one already picked", async () => {
     renderDrawer({}, BriefArrivesLate);
 
@@ -983,55 +1150,147 @@ describe("CandidateDrawer", () => {
     expect(screen.getByText(/^From brief$/i)).toBeInTheDocument();
   });
 
-  it("records a gender only where one is picked, and reads an unrecorded one as nothing", async () => {
-    vi.mocked(candidatesApi.updateCandidate).mockResolvedValue({ ...yasmin, gender: "male" });
-    renderDrawer({ candidate: { ...yasmin, gender: null }, company: null });
+  it("records background through its own door on the version it opened with, never the profile save", async () => {
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: null,
+      nationality: null,
+      gender: null,
+      version: 4,
+    });
+    vi.mocked(candidatesApi.saveBackground).mockResolvedValue({
+      localNational: "uae_national",
+      nationality: "AE",
+      gender: "male",
+      version: 5,
+    });
+    vi.mocked(candidatesApi.updateCandidate).mockResolvedValue(yasmin);
+    renderDrawer({ candidate: yasmin, company: null });
 
+    expect(await screen.findByText("Not confirmed")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Edit background/i })).toBeEnabled());
     await userEvent.click(screen.getByRole("button", { name: /Edit background/i }));
+    const local = screen.getByLabelText(/^Local national/i);
     const gender = screen.getByLabelText(/^Gender/i);
-    // Not recorded is the absence of a value, never a fourth gender.
+    // Not confirmed and Not recorded are the absence of a value, never a fifth status or a fourth gender.
+    expect(local).toHaveValue("");
+    expect(within(local).getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Not confirmed",
+      "UAE national",
+      "KSA national",
+      "Other GCC national",
+      "Not a local national",
+    ]);
     expect(gender).toHaveValue("");
-    expect(within(gender).getByRole("option", { name: "Not recorded" })).toBeInTheDocument();
+    expect(screen.getByText("Counted in the Diversity report. Recorded by your team, never guessed.")).toBeInTheDocument();
+    expect(screen.getByText("Citizenship, not where they live.")).toBeInTheDocument();
+    expect(screen.getByText("Recorded by your team only. Shown to clients only as report totals.")).toBeInTheDocument();
 
+    await userEvent.selectOptions(local, "UAE national");
+    await userEvent.selectOptions(screen.getByLabelText(/^Nationality/i), "United Arab Emirates");
     await userEvent.selectOptions(gender, "Male");
     await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
 
     await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
-    expect(vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].gender).toBe("male");
+    expect(candidatesApi.saveBackground).toHaveBeenCalledWith("p1", yasmin.id, {
+      localNational: "uae_national",
+      nationality: "AE",
+      gender: "male",
+      version: 4,
+    });
+    const payload = vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2];
+    expect(payload).not.toHaveProperty("nationality");
+    expect(payload).not.toHaveProperty("gender");
   });
 
-  it("offers nationality as the eleven groups, and saves the one picked", async () => {
-    vi.mocked(candidatesApi.updateCandidate).mockResolvedValue({ ...yasmin, nationality: "Emirati" });
-    renderDrawer({ candidate: { ...yasmin, nationality: null }, company: null });
-
-    await userEvent.click(screen.getByRole("button", { name: /Edit background/i }));
-    const nationality = screen.getByLabelText(/^Nationality/i);
-    expect(nationality).toHaveValue("");
-    expect(within(nationality).getAllByRole("option")).toHaveLength(12);
-    expect(within(nationality).getByRole("option", { name: "Asian" })).toBeInTheDocument();
-    expect(within(nationality).getByRole("option", { name: "Other expat" })).toBeInTheDocument();
-
-    await userEvent.selectOptions(nationality, "Emirati");
-    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
-
-    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
-    expect(vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].nationality).toBe("Emirati");
-  });
-
-  it("keeps a stored nationality the eleven do not carry", async () => {
+  it("offers nationality as the country catalog by code, and writes no background when none of it changed", async () => {
     vi.mocked(candidatesApi.updateCandidate).mockResolvedValue(yasmin);
     renderDrawer({ candidate: yasmin, company: null });
 
+    expect(await screen.findByText("Egypt")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: /Edit background/i })).toBeEnabled());
     await userEvent.click(screen.getByRole("button", { name: /Edit background/i }));
     const nationality = screen.getByLabelText(/^Nationality/i);
-    expect(nationality).toHaveValue("Egyptian");
-    expect(within(nationality).getByRole("option", { name: "Egyptian (as recorded)" })).toBeInTheDocument();
+    expect(nationality).toHaveValue("EG");
+    expect(within(nationality).getAllByRole("option")).toHaveLength(9);
+    expect(within(nationality).getByRole("option", { name: "Not recorded" })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
 
-    // Saving the section without touching the field says the stored value again, not a blank.
     await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalled());
-    expect(vi.mocked(candidatesApi.updateCandidate).mock.calls[0][2].nationality).toBe("Egyptian");
+    expect(candidatesApi.saveBackground).not.toHaveBeenCalled();
+  });
+
+  it("shows the background tiles and the staff note to staff", async () => {
+    renderDrawer({ candidate: yasmin, company: null });
+
+    expect(await screen.findByText("Not a local national")).toBeInTheDocument();
+    expect(screen.getByText("Background stays with your team — client contacts never see it on a profile."))
+      .toBeInTheDocument();
+  });
+
+  it("keeps the version a background write moved on to, so a retry after a failed profile save is not stale", async () => {
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: null,
+      nationality: null,
+      gender: null,
+      version: 4,
+    });
+    vi.mocked(candidatesApi.saveBackground)
+      .mockResolvedValueOnce({ localNational: "uae_national", nationality: null, gender: "male", version: 5 })
+      .mockResolvedValueOnce({ localNational: "uae_national", nationality: null, gender: "female", version: 6 });
+    const failed = new ApiRequestError({ code: "INTERNAL_ERROR", detail: "boom", status: 500, correlationId: "x" });
+    vi.mocked(candidatesApi.updateCandidate)
+      .mockRejectedValueOnce(failed)
+      .mockRejectedValueOnce(failed)
+      .mockResolvedValueOnce(yasmin);
+    renderDrawer({ candidate: yasmin, company: null });
+
+    await waitFor(() => expect(screen.getByRole("button", { name: /Edit background/i })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: /Edit background/i }));
+    await userEvent.selectOptions(screen.getByLabelText(/^Local national/i), "UAE national");
+    await userEvent.selectOptions(screen.getByLabelText(/^Gender/i), "Male");
+    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalledTimes(1));
+
+    // The background is already saved, so a retry of the same values writes it no second time...
+    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalledTimes(2));
+    expect(candidatesApi.saveBackground).toHaveBeenCalledTimes(1);
+
+    // ...and a change made in the form still open is sent on the version that write moved on to.
+    await userEvent.selectOptions(screen.getByLabelText(/^Gender/i), "Female");
+    await userEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+    await waitFor(() => expect(candidatesApi.updateCandidate).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(candidatesApi.saveBackground).mock.calls[1][2]).toEqual({
+      localNational: "uae_national",
+      nationality: null,
+      gender: "female",
+      version: 5,
+    });
+    expect(await screen.findByText("Background saved")).toBeInTheDocument();
+  });
+
+  it("says the background could not be read, rather than showing it as unrecorded, and reads it again on Try again", async () => {
+    vi.mocked(candidatesApi.getBackground).mockRejectedValue(
+      new ApiRequestError({ code: "INTERNAL_ERROR", detail: "boom", status: 500, correlationId: "x" }),
+    );
+    renderDrawer({ candidate: yasmin, company: null });
+
+    const failure = await screen.findByText(/Couldn't load the background\./);
+    expect(screen.queryByText("Not confirmed")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Edit background/i })).toBeDisabled();
+
+    vi.mocked(candidatesApi.getBackground).mockResolvedValue({
+      localNational: "not_local_national",
+      nationality: "EG",
+      gender: "female",
+      version: 4,
+    });
+    // The fold opens on Edit; a reader who only wants to retry opens it by hand.
+    await userEvent.click(screen.getByRole("button", { name: /^Background/ }));
+    await userEvent.click(within(failure.closest("[role=alert]") as HTMLElement).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Not a local national")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Edit background/i })).toBeEnabled();
   });
 
   it("writes a note about this position by default, and lists it with its author", async () => {
@@ -1266,7 +1525,7 @@ describe("CandidateDrawer", () => {
   });
 
   it("folds a section on its header, and keeps that fold for the next profile", async () => {
-    const { unmount } = renderDrawer({ candidate: yasmin, company: null });
+    const { unmount } = renderDrawer({ candidate: summarised, company: null });
 
     const background = screen.getByRole("button", { name: /^Background/ });
     expect(background).toHaveAttribute("aria-expanded", "false");
@@ -1276,16 +1535,12 @@ describe("CandidateDrawer", () => {
 
     // A fold is the reader's preference, not a fact about one candidate.
     unmount();
-    renderDrawer({ candidate: { ...yasmin, id: "c2", fullName: "Omar Haddad" }, company: null });
+    renderDrawer({ candidate: { ...summarised, id: "c2", fullName: "Omar Haddad" }, company: null });
     expect(screen.getByRole("button", { name: /^Background/ })).toHaveAttribute("aria-expanded", "true");
     // Except Summary, which every profile opens on; everything else waits to be asked for.
     expect(screen.getByRole("button", { name: /^Summary/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: /^Experience/ })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: /^Compensation/ })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: /^Documents/ })).toHaveAttribute("aria-expanded", "false");
-
-    await userEvent.click(screen.getByRole("button", { name: /Collapse all/i }));
-    expect(screen.getByRole("button", { name: /^Background/ })).toHaveAttribute("aria-expanded", "false");
   });
 
   it("shows education and skills only when research produced them", async () => {
@@ -1498,7 +1753,7 @@ describe("CandidateDrawer", () => {
 
   it("cancels a section on Escape and leaves the panel open", async () => {
     const onClose = vi.fn();
-    renderDrawer({ candidate: yasmin, company: null, onClose });
+    renderDrawer({ candidate: summarised, company: null, onClose });
 
     await userEvent.click(screen.getByRole("button", { name: /Edit summary/i }));
     expect(screen.getByLabelText(/Profile summary/i)).toBeInTheDocument();
@@ -1517,9 +1772,9 @@ describe("CandidateDrawer", () => {
   });
 
   it("splits the profile into the mockup's tabs, and opens the next person on the tab this one was left on", async () => {
-    const { unmount } = renderDrawer({ candidate: yasmin, company: null });
+    const { unmount } = renderDrawer({ candidate: summarised, company: null });
 
-    expect(tabLabels()).toEqual(["Profile", "Notes", "Assessment", "Outreach", "Activity"]);
+    expect(tabLabels()).toEqual(["Profile", "Notes", "Documents", "Assessment", "Outreach", "Activity"]);
     expect(screen.getByRole("tab", { name: "Profile" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: /^Summary/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: /^Experience/ })).toHaveAttribute("aria-expanded", "false");
@@ -1664,7 +1919,7 @@ describe("CandidateDrawer", () => {
     expect(screen.getByRole("tab", { name: "Profile" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("keeps tags in the header, notes on their own tab, documents a fold of Profile, and no Positions tab", async () => {
+  it("keeps tags in the header, notes and documents on their own tabs, and no Positions tab", async () => {
     renderDrawer({ candidate: yasmin, company: null });
 
     // Tags are a fact about the person, on view whichever tab is open.
@@ -1672,10 +1927,9 @@ describe("CandidateDrawer", () => {
     await openTab("Notes");
     expect(screen.getByRole("tabpanel", { name: /^Notes/ })).toContainElement(screen.getByRole("region", { name: "Notes" }));
     await openTab("Documents");
-    expect(screen.getByRole("tabpanel", { name: /^Profile/ })).toContainElement(
-      document.getElementById("documents-section-body"),
+    expect(screen.getByRole("tabpanel", { name: /^Documents/ })).toContainElement(
+      screen.getByRole("button", { name: "Upload" }),
     );
-    expect(screen.queryByRole("tab", { name: /^Documents/ })).not.toBeInTheDocument();
     // The person's other positions are the Candidates page's drawer's alone: this one's bar was too crowded.
     expect(screen.queryByRole("tab", { name: /^Positions/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Other positions" })).not.toBeInTheDocument();
@@ -1703,12 +1957,50 @@ describe("CandidateDrawer", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("gives a client seat the profile alone, with no tab bar and no package", async () => {
+  it("offers what the profile lacks as one line of additions instead of empty sections", async () => {
+    renderDrawer({ candidate: { ...yasmin, career: [], languages: [] }, company: null });
+
+    const additions = screen.getByRole("group", { name: "Add to the profile" });
+    expect(within(additions).getAllByRole("button").map((chip) => chip.textContent)).toEqual([
+      "Summary",
+      "Experience",
+      "Languages",
+    ]);
+    expect(screen.queryByRole("button", { name: /Edit summary/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Edit experience/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("No languages recorded.")).not.toBeInTheDocument();
+
+    await userEvent.click(within(additions).getByRole("button", { name: "Summary" }));
+    expect(screen.getByLabelText(/Profile summary/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^Cancel$/i }));
+    expect(screen.queryByLabelText(/Profile summary/i)).not.toBeInTheDocument();
+    expect(within(additions).getByRole("button", { name: "Summary" })).toBeInTheDocument();
+  });
+
+  it("offers a client seat no additions", async () => {
     renderDrawer({ candidate: yasmin, company: null, canWrite: false });
+
+    expect(screen.queryByRole("group", { name: "Add to the profile" })).not.toBeInTheDocument();
+  });
+
+  it("gives a client seat the profile alone, with no tab bar and no package", async () => {
+    renderDrawer({
+      candidate: {
+        ...summarised,
+        compensation: {
+          ...summarised.compensation,
+          expectations: { ...UNASKED, expectedTotalPackage: 4_000_000, mobility: "region" },
+        },
+      },
+      company: null,
+      canWrite: false,
+    });
 
     expect(screen.queryByRole("tablist", { name: "Executive sections" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Summary/ })).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("button", { name: /^Compensation/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Expected package")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Open within the region/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Documents/ })).not.toBeInTheDocument();
   });
 
@@ -1738,17 +2030,36 @@ describe("CandidateDrawer", () => {
     });
 
     beforeEach(() => {
-      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ enabled: true });
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: true });
     });
 
     it("offers no buttons where the deployment has no contact provider", async () => {
-      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ enabled: false });
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: false, enabled: false });
       renderDrawer({ candidate: yasmin, company: null });
 
       expect(await screen.findByRole("heading", { name: "Yasmin El-Sayed" })).toBeInTheDocument();
       await openContactDetails();
       expect(screen.queryByRole("button", { name: /Find email/i })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Find phone/i })).not.toBeInTheDocument();
+    });
+
+    it("keeps the buttons, disabled with the reason, while the workspace's lookup is off", async () => {
+      vi.mocked(contactLookupApi.getContactLookupConfig).mockResolvedValue({ offered: true, enabled: false });
+      renderDrawer({
+        candidate: { ...yasmin, contacts: { ...yasmin.contacts, emails: [] },
+          linkedinUrl: "https://linkedin.com/in/yasmin" },
+        company: null,
+      });
+
+      expect(await screen.findByRole("heading", { name: "Yasmin El-Sayed" })).toBeInTheDocument();
+      await openContactDetails();
+      const find = await screen.findByRole("button", { name: /Find email/i });
+      expect(find).toBeDisabled();
+      expect(find.closest("[title]")).toHaveAttribute(
+        "title",
+        "Contact lookup is turned off for this workspace. An admin can turn it on in Settings → Data & retention.",
+      );
+      expect(contactLookupApi.findEmail).not.toHaveBeenCalled();
     });
 
     it("fills the phone row from what the lookup answered", async () => {
@@ -1812,6 +2123,7 @@ describe("CandidateDrawer", () => {
 
   describe("assessment", () => {
     const criterion = (panel: "technical" | "behavioural", name: string, weight: number, maxPoints: number) => ({
+      key: `${panel.toUpperCase()}:${name.toLowerCase()}`,
       panel,
       name,
       description: panel === "technical" ? "Treasury at group scale" : null,
@@ -1822,6 +2134,8 @@ describe("CandidateDrawer", () => {
       points: 0,
       evidence: null,
       aiDrafted: false,
+      sources: [],
+      insufficientEvidence: false,
     });
     const blank: CandidateScorecard = {
       status: "draft",
@@ -1850,12 +2164,18 @@ describe("CandidateDrawer", () => {
       retired: [],
       report: { careerSummary: null, coreValue: null, concerns: null, workingStyle: null, motivation: null },
       reportAiDrafted: [],
+      reportEvidence: {},
       aiDraftedAt: null,
       updatedAt: null,
       updatedByName: null,
       reviewedAt: null,
       reviewedByName: null,
+      aiDrafting: "open",
     };
+
+    beforeEach(() => {
+      vi.mocked(scorecardApi.getAiDecisions).mockResolvedValue([]);
+    });
 
     it("totals the scores out of 100 as they move, and saves them as a draft from the footer", async () => {
       vi.mocked(scorecardApi.getScorecard).mockResolvedValue(blank);
@@ -1864,7 +2184,12 @@ describe("CandidateDrawer", () => {
 
       await openTab("Assessment");
       expect(await screen.findByText("0 / 2 criteria scored", { exact: false })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
+      expect(
+        screen.getByText(
+          "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You review each one.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
 
       // The first press lands mid-scale; two more make it a 7 — 7/10 of Treasury's 60.
       for (let press = 0; press < 3; press += 1) {
@@ -1893,13 +2218,13 @@ describe("CandidateDrawer", () => {
       renderDrawer({ candidate: yasmin, company: null });
 
       await openTab("Assessment");
-      expect(await screen.findByRole("button", { name: "Mark reviewed & submit" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Submit assessment" })).toBeInTheDocument();
       const footer = screen.getByRole("contentinfo");
       expect(await within(footer).findByRole("button", { name: "Set next action" })).toBeInTheDocument();
       expect(within(footer).queryByText("No next action for Yasmin")).toBeNull();
 
       await openTab("Notes");
-      expect(screen.queryByRole("button", { name: "Mark reviewed & submit" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Submit assessment" })).not.toBeInTheDocument();
     });
 
     it("says a teammate saved first rather than overwriting them", async () => {
@@ -1911,13 +2236,15 @@ describe("CandidateDrawer", () => {
 
       await openTab("Assessment");
       await userEvent.click(await screen.findByRole("button", { name: "Raise Leadership" }));
-      await userEvent.click(screen.getByRole("button", { name: "Mark reviewed & submit" }));
+      await userEvent.click(screen.getByRole("button", { name: "Submit assessment" }));
+      const confirm = await screen.findByRole("dialog", { name: "Submit assessment" });
+      await userEvent.click(within(confirm).getByRole("button", { name: "Submit assessment" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent(/saved this assessment after you opened it/);
       expect(screen.getByLabelText("Leadership score")).toHaveTextContent("5");
     });
 
-    it("drafts the open scores with AI, marks them until edited, and holds off while changes are unsaved", async () => {
+    it("drafts the open scores with AI, opens the review, marks each an AI draft until a person acts, and holds off while changes are unsaved", async () => {
       const drafted: CandidateScorecard = {
         ...blank,
         version: 1,
@@ -1951,17 +2278,119 @@ describe("CandidateDrawer", () => {
       await userEvent.click(screen.getByRole("button", { name: "Assess with AI" }));
 
       await waitFor(() => expect(scorecardApi.assessWithAi).toHaveBeenCalledWith("p1", "c1"));
-      expect(await screen.findByLabelText("Treasury score")).toHaveTextContent("8");
+      const review = await screen.findByRole("dialog", { name: "Review AI drafts" });
+      expect(within(review).getByRole("region", { name: "Technical" })).toHaveTextContent("Treasury");
+      expect(within(review).getByRole("region", { name: "Assessment report" })).toHaveTextContent("Reporting unproven");
+      await userEvent.click(within(review).getByRole("button", { name: "Not now" }));
+
+      expect(screen.queryByRole("dialog", { name: "Review AI drafts" })).not.toBeInTheDocument();
+      expect(scorecardApi.saveScorecard).not.toHaveBeenCalled();
+      expect(screen.getByLabelText("Treasury score")).toHaveTextContent("8");
       expect(screen.getByText(/^AI drafted/)).toBeInTheDocument();
-      const treasury = () => screen.getByRole("button", { name: /^Treasury/ });
-      expect(within(treasury()).getByRole("img", { name: "AI-drafted" })).toBeInTheDocument();
+      expect(screen.getByText("AI draft")).toBeInTheDocument();
+      expect(screen.getByText("2 AI drafts need your decision")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Review 2 AI drafts" })).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole("button", { name: "Lower Treasury" }));
-      expect(within(treasury()).queryByRole("img", { name: "AI-drafted" })).not.toBeInTheDocument();
+      expect(screen.queryByText("AI draft")).not.toBeInTheDocument();
+      expect(screen.getByText("Edited · not saved")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Review 1 AI draft" })).toBeInTheDocument();
 
       await userEvent.click(screen.getByRole("radio", { name: "Assessment report" }));
-      const concerns = screen.getByRole("button", { name: /^Concerns/ });
-      expect(within(concerns).getByRole("img", { name: "AI-drafted" })).toBeInTheDocument();
+      expect(screen.getByText("AI draft")).toBeInTheDocument();
+    });
+
+    it("names what each drafted score and section rests on, until a person changes it", async () => {
+      const call = { kind: "transcript" as const, refId: "m1", label: "Call", at: "2026-09-14T10:00:00Z" };
+      const sourced: CandidateScorecard = {
+        ...blank,
+        version: 1,
+        aiDraftedAt: "2026-10-14T10:00:00Z",
+        panels: [
+          {
+            ...blank.panels[0],
+            criteria: [
+              {
+                ...criterion("technical", "Treasury", 100, 60),
+                score: 8,
+                evidence: "Ran group treasury",
+                aiDrafted: true,
+                sources: [
+                  { kind: "document", refId: "d1", label: "CV · Fatima_CV.pdf", at: "2026-03-12T08:00:00Z" },
+                  { kind: "profile", refId: null, label: "LinkedIn profile", at: null },
+                ],
+              },
+            ],
+          },
+          {
+            ...blank.panels[1],
+            criteria: [
+              { ...criterion("behavioural", "Leadership", 100, 40), score: 7, aiDrafted: true, sources: [call] },
+            ],
+          },
+        ],
+        report: { ...blank.report, motivation: "Wants group scope." },
+        reportAiDrafted: ["motivation"],
+        reportEvidence: { motivation: { sources: [call], insufficientEvidence: false } },
+      };
+      vi.mocked(scorecardApi.getScorecard).mockResolvedValue(sourced);
+      renderDrawer({ candidate: yasmin, company: null });
+      await openTab("Assessment");
+
+      await userEvent.click(await screen.findByRole("button", { name: /^Treasury/ }));
+      await userEvent.click(screen.getByRole("button", { name: /^Leadership/ }));
+      const lists = screen.getAllByRole("list", { name: "Sources" });
+      expect(within(lists[0]).getAllByRole("listitem").map((chip) => chip.textContent)).toEqual([
+        "CV · Fatima_CV.pdf · 12 Mar 2026",
+        "LinkedIn profile",
+      ]);
+      expect(within(lists[1]).getByRole("listitem")).toHaveTextContent(/^Call · 14 Sep 2026$/);
+
+      await userEvent.click(screen.getByRole("button", { name: "Lower Treasury" }));
+      expect(screen.getAllByRole("list", { name: "Sources" })).toHaveLength(1);
+
+      await userEvent.click(screen.getByRole("radio", { name: "Assessment report" }));
+      await userEvent.click(screen.getByRole("button", { name: /^Motivation for the role/ }));
+      expect(screen.getByRole("list", { name: "Sources" })).toHaveTextContent("Call · 14 Sep 2026");
+    });
+
+    it("draws a behavioural score and section the AI had no note or call for as insufficient evidence", async () => {
+      const lacking: CandidateScorecard = {
+        ...blank,
+        version: 1,
+        aiDraftedAt: "2026-10-14T10:00:00Z",
+        panels: [
+          blank.panels[0],
+          {
+            ...blank.panels[1],
+            criteria: [{ ...criterion("behavioural", "Leadership", 100, 40), insufficientEvidence: true }],
+          },
+        ],
+        reportEvidence: { workingStyle: { sources: [], insufficientEvidence: true } },
+      };
+      vi.mocked(scorecardApi.getScorecard).mockResolvedValue(lacking);
+      renderDrawer({ candidate: yasmin, company: null });
+      await openTab("Assessment");
+
+      expect(
+        await screen.findByText(
+          "Insufficient evidence — add a note or log a call to score this. Uncava does not score behaviour from a career history.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Leadership score")).toHaveTextContent("—");
+      expect(screen.getByRole("button", { name: "Lower Leadership" })).toBeDisabled();
+      expect(screen.queryByRole("list", { name: "Sources" })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Raise Leadership" }));
+      expect(screen.getByLabelText("Leadership score")).toHaveTextContent("1");
+      expect(screen.queryByText(/^Insufficient evidence — add a note or log a call to score this/)).toBeNull();
+
+      await userEvent.click(screen.getByRole("radio", { name: "Assessment report" }));
+      expect(
+        screen.getByText(
+          "Insufficient evidence — add a note or log a call to draft this. Uncava does not score behaviour from a career history.",
+        ),
+      ).toBeInTheDocument();
     });
 
     it("holds the tab still while the AI drafts, so nothing typed meanwhile is lost to its answer", async () => {
@@ -1972,9 +2401,9 @@ describe("CandidateDrawer", () => {
 
       await userEvent.click(await screen.findByRole("button", { name: "Assess with AI" }));
 
-      expect(await screen.findByText("The AI is reading the profile, notes and documents…")).toBeInTheDocument();
+      expect(await screen.findByText("The AI is reading the profile, notes, calls and documents…")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Raise Treasury" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "Mark reviewed & submit" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Submit assessment" })).toBeDisabled();
     });
 
     it("offers nothing to draft once every score and section is the team's", async () => {
@@ -1986,6 +2415,7 @@ describe("CandidateDrawer", () => {
           criteria: panel.criteria.map((one) => ({ ...one, score: 7 })),
         })),
         report: { careerSummary: "a", coreValue: "b", concerns: "c", workingStyle: "d", motivation: "e" },
+        aiDrafting: "nothing_left",
       };
       vi.mocked(scorecardApi.getScorecard).mockResolvedValue(allTheirs);
       renderDrawer({ candidate: yasmin, company: null });
@@ -1995,9 +2425,27 @@ describe("CandidateDrawer", () => {
       expect(screen.getByText(/nothing is left for the AI to draft/)).toBeInTheDocument();
     });
 
+    it("waits for something new to be filed before the AI drafts again", async () => {
+      vi.mocked(scorecardApi.getScorecard).mockResolvedValue({
+        ...blank,
+        version: 2,
+        aiDraftedAt: "2026-10-14T10:00:00Z",
+        aiDrafting: "nothing_new",
+      });
+      renderDrawer({ candidate: yasmin, company: null });
+      await openTab("Assessment");
+
+      expect(await screen.findByRole("button", { name: "Assess with AI" })).toBeDisabled();
+      expect(
+        screen.getByText(
+          "Nothing new since the AI drafted 14 Oct 2026 — add a note, log a call or upload a document, and it can draft again",
+        ),
+      ).toBeInTheDocument();
+    });
+
     it("offers no Assess with AI where the workspace has AI-drafted assessments off", async () => {
       vi.mocked(workspaceApi.workspace).mockResolvedValue({
-        aiControls: { inferGender: true, inferNationality: true, draftAssessments: false, enrichAutomatically: true },
+        aiControls: { draftAssessments: false, enrichAutomatically: true },
       } as WorkspaceDetail);
       vi.mocked(scorecardApi.getScorecard).mockResolvedValue(blank);
       renderDrawer({ candidate: yasmin, company: null });
@@ -2056,6 +2504,240 @@ describe("CandidateDrawer", () => {
       expect(await screen.findByRole("button", { name: "Assess with AI" })).toBeEnabled();
       expect(screen.queryByText("Your unsaved changes from earlier are back.")).not.toBeInTheDocument();
       sessionStorage.clear();
+    });
+
+    describe("the review of AI drafts", () => {
+      const yara = { decidedByName: "Yara Haddad", decidedAt: "2026-10-14T10:00:00Z", draftedAt: "2026-10-13T09:00:00Z" };
+      const drafted: CandidateScorecard = {
+        ...blank,
+        version: 3,
+        aiDraftedAt: "2026-10-13T09:00:00Z",
+        panels: [
+          {
+            ...blank.panels[0],
+            criteria: [
+              { ...criterion("technical", "Treasury", 100, 60), score: 8, evidence: "Ran group treasury", aiDrafted: true },
+            ],
+          },
+          blank.panels[1],
+        ],
+        report: { ...blank.report, concerns: "Reporting unproven" },
+        reportAiDrafted: ["concerns"],
+      };
+      const treasuryKept: AssessmentAiDecision = {
+        key: "TECHNICAL:treasury",
+        panel: "technical",
+        criterion: "Treasury",
+        section: null,
+        outcome: "kept",
+        aiScore: 8,
+        finalScore: 8,
+        ...yara,
+      };
+      const openReview = async (pending: number) => {
+        await userEvent.click(await screen.findByRole("button", { name: `Review ${pending} AI drafts` }));
+        return screen.findByRole("dialog", { name: "Review AI drafts" });
+      };
+
+      it("keeps, changes or clears each draft, and writes them all in one save that may submit once every one is decided", async () => {
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue(drafted);
+        vi.mocked(scorecardApi.saveScorecard).mockResolvedValue({
+          ...drafted,
+          status: "reviewed",
+          version: 4,
+          panels: [{ ...drafted.panels[0], criteria: [{ ...drafted.panels[0].criteria[0], aiDrafted: false }] }, blank.panels[1]],
+          report: blank.report,
+          reportAiDrafted: [],
+          reviewedByName: "Yara Haddad",
+          reviewedAt: "2026-10-14T10:00:00Z",
+        });
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+        const review = await openReview(2);
+
+        expect(within(review).getByText("0 of 2 decided")).toBeInTheDocument();
+        expect(within(review).getByRole("button", { name: "Save decisions" })).toBeDisabled();
+        expect(within(review).queryByRole("button", { name: "Save & submit" })).not.toBeInTheDocument();
+
+        await userEvent.click(within(review).getByRole("button", { name: "Keep Treasury" }));
+        expect(within(review).getByRole("button", { name: "Keep Treasury" })).toHaveAttribute("aria-pressed", "true");
+        expect(within(review).getByRole("button", { name: "Save 1 decision" })).toBeEnabled();
+        await userEvent.click(within(review).getByRole("button", { name: "Clear Concerns / areas to probe" }));
+        expect(within(review).getByText("2 of 2 decided")).toBeInTheDocument();
+        await userEvent.click(within(review).getByRole("button", { name: "Save & submit" }));
+
+        await waitFor(() => expect(scorecardApi.saveScorecard).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(scorecardApi.saveScorecard).mock.calls[0][2]).toEqual({
+          version: 3,
+          markReviewed: true,
+          keep: ["TECHNICAL:treasury"],
+          report: { ...blank.report, concerns: "" },
+          scores: [
+            { panel: "technical", name: "Treasury", score: 8, evidence: "Ran group treasury" },
+            { panel: "behavioural", name: "Leadership", score: null, evidence: null },
+          ],
+        });
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "Review AI drafts" })).not.toBeInTheDocument());
+        const footer = screen.getByRole("contentinfo");
+        expect(within(footer).getByText(/Yara Haddad/)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Submit assessment" })).not.toBeInTheDocument();
+      });
+
+      it("decides by keyboard, and a changed score is saved as the person's own", async () => {
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue(drafted);
+        vi.mocked(scorecardApi.saveScorecard).mockResolvedValue({ ...drafted, version: 4 });
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+        const review = await openReview(2);
+
+        await userEvent.keyboard("c");
+        await userEvent.click(within(review).getByRole("button", { name: "Lower Treasury" }));
+        const rationale = within(review).getByRole("textbox", { name: "Your rationale for Treasury" });
+        await userEvent.clear(rationale);
+        await userEvent.type(rationale, "Group treasury, no capital markets");
+        expect(within(review).getByText("1 of 2 decided")).toBeInTheDocument();
+        await userEvent.click(within(review).getByRole("button", { name: "Save 1 decision" }));
+
+        await waitFor(() => expect(scorecardApi.saveScorecard).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(scorecardApi.saveScorecard).mock.calls[0][2]).toEqual({
+          version: 3,
+          markReviewed: false,
+          report: drafted.report,
+          scores: [
+            { panel: "technical", name: "Treasury", score: 7, evidence: "Group treasury, no capital markets" },
+            { panel: "behavioural", name: "Leadership", score: null, evidence: null },
+          ],
+        });
+      });
+
+      it("writes nothing when closed with Not now", async () => {
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue(drafted);
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+        const review = await openReview(2);
+
+        await userEvent.keyboard("k");
+        expect(within(review).getByText("1 of 2 decided")).toBeInTheDocument();
+        await userEvent.click(within(review).getByRole("button", { name: "Not now" }));
+
+        expect(screen.queryByRole("dialog", { name: "Review AI drafts" })).not.toBeInTheDocument();
+        expect(scorecardApi.saveScorecard).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Review 2 AI drafts" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Submit assessment" })).not.toBeInTheDocument();
+      });
+
+      it("flags a 0 the AI scored while citing sources", async () => {
+        const zero: CandidateScorecard = {
+          ...drafted,
+          panels: [
+            {
+              ...drafted.panels[0],
+              criteria: [
+                {
+                  ...drafted.panels[0].criteria[0],
+                  score: 0,
+                  sources: [{ kind: "profile", refId: null, label: "LinkedIn profile", at: null }],
+                },
+              ],
+            },
+            blank.panels[1],
+          ],
+        };
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue(zero);
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+        const review = await openReview(2);
+
+        expect(within(review).getByText(/^Scored 0 while citing sources/)).toBeInTheDocument();
+        await userEvent.click(within(review).getByRole("button", { name: "Clear Treasury" }));
+        expect(within(review).queryByText(/^Scored 0 while citing sources/)).not.toBeInTheDocument();
+      });
+
+      it("asks once before submitting, then shows who reviewed it rather than a button to press again", async () => {
+        const decided: CandidateScorecard = {
+          ...blank,
+          version: 5,
+          panels: [
+            { ...blank.panels[0], criteria: [{ ...criterion("technical", "Treasury", 100, 60), score: 7 }] },
+            blank.panels[1],
+          ],
+        };
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue(decided);
+        vi.mocked(scorecardApi.saveScorecard).mockResolvedValue({
+          ...decided,
+          status: "reviewed",
+          version: 6,
+          reviewedByName: "Yara Haddad",
+          reviewedAt: "2026-10-14T10:00:00Z",
+        });
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+
+        expect(screen.queryByText(/need your decision/)).not.toBeInTheDocument();
+        await userEvent.click(await screen.findByRole("button", { name: "Submit assessment" }));
+        const confirm = await screen.findByRole("dialog", { name: "Submit assessment" });
+        expect(confirm).toHaveTextContent("42 / 100 overall");
+        expect(confirm).toHaveTextContent("1 of 2 criteria scored");
+        await userEvent.click(within(confirm).getByRole("button", { name: "Submit assessment" }));
+
+        await waitFor(() => expect(scorecardApi.saveScorecard).toHaveBeenCalledTimes(1));
+        expect(vi.mocked(scorecardApi.saveScorecard).mock.calls[0][2]).toMatchObject({ version: 5, markReviewed: true });
+        await waitFor(() =>
+          expect(screen.queryByRole("button", { name: "Submit assessment" })).not.toBeInTheDocument(),
+        );
+        expect(within(screen.getByRole("contentinfo")).getByText(/Yara Haddad/)).toBeInTheDocument();
+      });
+
+      it("logs what the AI drafted against what the team kept, staff-only", async () => {
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue({ ...drafted, panels: blank.panels });
+        vi.mocked(scorecardApi.getAiDecisions).mockResolvedValue([
+          { ...treasuryKept, outcome: "changed", aiScore: 6, finalScore: 7 },
+          {
+            key: "report:careerSummary",
+            panel: null,
+            criterion: null,
+            section: "careerSummary",
+            outcome: "cleared",
+            aiScore: null,
+            finalScore: null,
+            ...yara,
+          },
+          {
+            key: "BEHAVIOURAL:leadership",
+            panel: "behavioural",
+            criterion: "Leadership",
+            section: null,
+            outcome: "scored",
+            aiScore: null,
+            finalScore: 4,
+            ...yara,
+          },
+        ]);
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+
+        const log = await screen.findByRole("region", { name: "AI decisions" });
+        const lines = await within(log).findAllByRole("listitem");
+        expect(lines.map((line) => line.textContent)).toEqual([
+          "Treasury · AI 6 → 7 · Changed · Yara Haddad · 14 Oct",
+          "Career summary · AI draft → removed · Cleared · Yara Haddad · 14 Oct",
+        ]);
+        expect(within(log).getByText("2 of 3 AI drafts decided")).toBeInTheDocument();
+        expect(within(log).getByText("Only your team sees this log.")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: /^Leadership/ }));
+        expect(screen.getByText("Scored by Yara Haddad · 14 Oct 2026")).toBeInTheDocument();
+        expect(screen.getByText("Your team sees this assessment; client contacts never do.")).toBeInTheDocument();
+      });
+
+      it("says no draft has been decided yet", async () => {
+        vi.mocked(scorecardApi.getScorecard).mockResolvedValue(drafted);
+        renderDrawer({ candidate: yasmin, company: null });
+        await openTab("Assessment");
+
+        const log = await screen.findByRole("region", { name: "AI decisions" });
+        expect(within(log).getByText("0 of 2 AI drafts decided")).toBeInTheDocument();
+        expect(within(log).getByText("No AI draft kept, changed or cleared yet.")).toBeInTheDocument();
+      });
     });
 
     it("points to the brief when it has nothing to score against", async () => {

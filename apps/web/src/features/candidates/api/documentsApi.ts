@@ -23,6 +23,12 @@ export const DOCUMENTS_KEY = (scope: DocumentScope) =>
     ? ([...CANDIDATES_KEY_PREFIX(scope.projectId), "documents", scope.candidateId] as const)
     : ([...POOL_KEY, "documents", scope.personId] as const);
 
+/** Any position's document list, for a write that knows the person but not their row on each position. */
+export function isAnyPositionDocumentsRead(queryKey: readonly unknown[]): boolean {
+  const key = DOCUMENTS_KEY({ kind: "position", projectId: "", candidateId: "" });
+  return queryKey[0] === key[0] && queryKey[2] === key[2];
+}
+
 /** The timeline a document change adds a line to, under the same door. */
 export const DOCUMENT_TIMELINE_KEY = (scope: DocumentScope) =>
   scope.kind === "position"
@@ -85,4 +91,9 @@ export function documentContent(
 ): Promise<Blob> {
   const query = preview ? "?preview=true" : "";
   return requestBlob(`${baseOf(scope)}/${documentId}/versions/${versionId}/content${query}`, { signal });
+}
+
+/** A Word, ODT or RTF version converted to a PDF on the way out; nothing converted is kept. Audited like any download. */
+export function documentPdf(scope: DocumentScope, documentId: string, versionId: string): Promise<Blob> {
+  return requestBlob(`${baseOf(scope)}/${documentId}/versions/${versionId}/content?format=pdf`);
 }

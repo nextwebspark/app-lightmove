@@ -3,7 +3,6 @@ package app.lightmove.api.candidate.service;
 import app.lightmove.api.candidate.constant.CandidateSource;
 import app.lightmove.api.candidate.constant.ContactChannel;
 import app.lightmove.api.candidate.constant.ContactKind;
-import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.candidate.constant.LongTermIncentiveType;
 import app.lightmove.api.candidate.dto.CandidateCompensationDto;
 import app.lightmove.api.candidate.dto.ContactEntryDto;
@@ -17,6 +16,7 @@ import app.lightmove.api.candidate.model.CandidateDetails;
 import app.lightmove.api.candidate.model.CandidateProfile;
 import app.lightmove.api.candidate.model.CompensationBreakdown;
 import app.lightmove.api.candidate.model.ContactEntry;
+import app.lightmove.api.candidate.model.MoveExpectations;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.repository.CandidateRepository;
 import app.lightmove.api.core.constant.ApiValueEnum;
@@ -90,10 +90,9 @@ class CandidateRequestReader {
                 entriesOf(ContactChannel.EMAIL, request.emails(), request.email()),
                 entriesOf(ContactChannel.PHONE, request.phones(), request.phone()),
                 request.linkedinUrl(), request.locationCountry(),
-                request.locationCity(), request.nationality(), resolveGender(request.gender()),
-                request.yearsExperience(),
+                request.locationCity(), request.yearsExperience(),
                 request.summary(), request.note(), compensationOf(request.compensation()),
-                profileOf(request), request.sourceUrl());
+                expectationsOf(request.compensation()), profileOf(request), request.sourceUrl());
 
         if (request.triageCompanyId() == null) {
             return details;
@@ -203,6 +202,11 @@ class CandidateRequestReader {
                 breakdownOf(supplied));
     }
 
+    private static MoveExpectations expectationsOf(CandidateCompensationDto supplied) {
+        return supplied == null || supplied.expectations() == null ? MoveExpectations.unknown()
+                : supplied.expectations().toExpectations();
+    }
+
     private static CompensationBreakdown breakdownOf(CandidateCompensationDto supplied) {
         List<AllowanceLine> lines = supplied.allowanceLines() == null ? List.of()
                 : supplied.allowanceLines().stream()
@@ -230,11 +234,6 @@ class CandidateRequestReader {
     /** Null when nobody named a level, which is not the same as naming an unknown one. */
     private static Seniority resolveSeniority(String token) {
         return ApiValueEnum.parse(Seniority.class, token, null, "seniority level");
-    }
-
-    /** Null when nobody recorded it. Absent is not {@code OTHER}, and the report counts them apart. */
-    private static Gender resolveGender(String token) {
-        return ApiValueEnum.parse(Gender.class, token, null, "gender");
     }
 
     CandidateSource resolveSource(String token) {

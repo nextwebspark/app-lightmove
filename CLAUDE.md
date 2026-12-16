@@ -18,9 +18,9 @@ workspace (V84 `mode`) says Client / Client contact — every such label via `us
 `docs/architecture/features.md` (the full product/feature narrative) and `docs/architecture/database.md`
 (every migration/table note) for its class, route, table or V-number, then read its own doc:
 `docs/candidate-crm.md`, `candidate-documents.md`, `outreach-conversations.md`, `notetaker.md`,
-`tasks-notifications.md`, `email-signatures.md`, `spreadsheet-import.md`, `position-extraction.md`,
-`workspace-modes.md`, `assistant-tools.md`, `public-api.md`, `mcp.md`, `llm-guardrails.md`,
-`security/row-level-security.md`, `gdpr/*`, `integrations/*`, `glossary.md` (on-screen words),
+`tasks-notifications.md`, `email-signatures.md`, `spreadsheet-import.md`, `data-migration.md`, `position-extraction.md`,
+`workspace-modes.md`, `custom-dashboards.md`, `confidential-reports.md`, `platform-console.md`, `assistant-tools.md`, `public-api.md`, `mcp.md`, `webhooks.md`, `llm-guardrails.md`,
+`security/row-level-security.md`, `security/platform-two-factor.md`, `gdpr/*`, `integrations/*`, `glossary.md` (on-screen words),
 `validation-matrix.md` (every form field's rules).
 
 **UI mockups are the source of truth** and live in the separate private repo
@@ -36,7 +36,7 @@ Read the relevant `../uncava-design/*.dc.html` before building a screen. Don't b
 | `apps/extension` | LightMove Capture — Chrome extension (MV3, React 19, Vite 8). Shares no code with `apps/web`. |
 | `e2e/` | End-to-end matrix |
 | `ops/` | Cloud SQL bootstrap/hardening, GCP, eval scripts |
-| `docs/` | Feature docs, contracts read by tests (`public-api/openapi.json`, `mcp/tools.json`, `gdpr/retention-schedule.md`, `gdpr/subject-access-export.md`, `eval/*`) |
+| `docs/` | Feature docs, contracts read by tests (`public-api/openapi.json`, `mcp/tools.json`, `gdpr/retention-schedule.md`, `gdpr/subject-access-export.md`), eval reports and how-to (`eval/*`) |
 
 **Module boundaries are enforced, not described.** Every top-level package is a Spring Modulith module whose
 `package-info.java` lists what it may depend on; `ModuleBoundariesTest` and `ModuleConventionTest` fail the build
@@ -99,21 +99,24 @@ its area — the invariants below are the summary; the skills hold the rationale
 - Verification gates the *proof of mailbox*, not the channel — an invite token or a password reset proves it too.
 - **Tenant isolation:** every workspace-scoped query filters by `AuthPrincipal.requireWorkspaceId()`, never a request parameter. Forced Postgres row-level security (V184, V190, `core/tenant`) is the backstop on every tenant table, which `TenantTableGuard` reads off the schema and the boot refuses unprotected: every borrowed connection carries the caller's workspace, a job, webhook or worker with no principal names its own with `WorkspaceScope`, and a door that knows only a key (a grant, a bot, a slug, a token's hash) resolves its workspace through V189's `TenantResolvers` first — with none, tenant tables answer nothing (`db-ops`).
 - **Authorise by action, never by role** (`@PreAuthorize` + `@workspaceAuthorizer`/`@projectAuthorizer`); guard beans re-read the DB every check; the JWT `roles` claim is never trusted for a decision.
+- **Positions are seen by the people on them:** all to `PROJECT_BROWSE_ALL` (ADMIN), seated ones to anyone else.
 - Client access is **two tiers, two decisions**: registry (`CLIENT_RECORD_MANAGE`, ADMIN+MEMBER) vs mandate (`CLIENT_ACCESS_MANAGE`, LEAD only). Project content is seat-gated `WORK_VIEW`/`WORK_EXECUTE`, not `PROJECT_BROWSE`.
-- **A platform role sits above every tenant and inside none**: `SUPER_ADMIN` gates `/api/v1/platform/**` (`@platformAuthorizer`) and nothing else, is granted by ops script only, and never rides in the JWT.
+- **A platform role sits above every tenant and inside none**: `SUPER_ADMIN` gates `/api/v1/platform/**` (`@platformAuthorizer`) and nothing else, is granted by ops script only, and never rides in the JWT; `lightmove.platform.require-two-factor` adds a factor, and a fresh code on high-impact routes.
 - **An identity provider is a yml block** — never branch on a provider name anywhere.
 - **Tokens are never stored raw** (SHA-256) — the exceptions a profile photo's link and an email picture's (`app_lm_email_image.token`, which a sent email names), which every colleague's screen draws and which opens that one image; the refresh cookie rotates on every use; the access token lives in JS memory only.
 - **The SPA and API are one origin**; every endpoint lives under `/api/v1`. Don't split hosts.
 - **An MCP token's `aud` is the MCP endpoint and it is signed by its own key**; the session decoder checks our issuer and refuses any token carrying an `aud`, so neither token opens the other's routes.
 - **No token passthrough:** an MCP tool calls our services in-process as its `McpCaller`; a caller's token is never forwarded to another service, ours or a provider's.
-- **An API key reaches only `/api/v1/public/**`**, and `/api/v1/mcp` once it holds `mcp:use`; read-only, and never more than its scopes ∩ its owner's live permissions — re-read every call; a session token opens neither.
+- **An API key reaches only `/api/v1/public/**`**, and `/api/v1/mcp` once it holds `mcp:use`; it writes only through a `@Capability` behind `CapabilityGate` (a write scope, the workspace's switch on; a workspace key writes as its own service account), and never more than its scopes ∩ its owner's live permissions — re-read every call; a session token opens neither.
 - **Auth errors are deliberately vague** — one sentence, one timing, for every password-login failure.
 - **A log line names a person by id, never by address** — the deployed JSON encoder masks emails, LinkedIn profile links and `+`-dialled phones in every message and stack trace (`PersonalDataLogMasker`, #927), since Cloud Logging outlives an erasure; local, test and e2e keep the plain console, which e2e reads emailed links from (`docs/production-observability.md`).
 - **Two-factor is the person's, and every sign-in door asks `SignInCompletion`** — a right password, reset link or provider sign-in (the OAuth callback answers `?challenge=two-factor`, no token) from a factor holder earns the `lm_mfa_challenge` cookie, never a session; only the right code clears the lock.
 
 ## Database
 
-Cloud SQL Postgres 16, instance `bright-gcc`, database `lightmove`. All tables prefixed **`app_lm_`**.
+Cloud SQL Postgres 16 in the EU (`europe-west4`), project `uncava-prod`, instance `uncava-prod-pg`, database `uncava`,
+roles `uncava_app` (runtime) / `uncava_migrate` (Flyway). All tables prefixed **`app_lm_`**. Until the EU cutover the
+live stack is still `bright-gcc` / `lightmove` / `lm_app` / `lm_migrate` (project `hak-talent-mapping`, `us-central1`).
 **Hibernate never touches the schema** (`ddl-auto: none`); hand-written Flyway SQL in
 `apps/api/src/main/resources/db/migration/`. **Never edit an applied migration; add a new one** (comments
 included — they are in the checksum). Branches collide on V-numbers: renumber above main's head before merge.

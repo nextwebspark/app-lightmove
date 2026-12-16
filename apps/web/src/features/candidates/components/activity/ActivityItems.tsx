@@ -20,7 +20,9 @@ import {
   type NoteEdit,
   type ActivityExecutive,
   type TaskState,
+  type ActivityScope,
 } from "../../lib/activityPresentation";
+import { ConsentProof, ProofToggle } from "../consent/ConsentProof";
 import { ActorFace, EntryKindTile, KindTile } from "./ActivityVisuals";
 import { datePartsOf, formatInstantTime } from "../../../../lib/datetime";
 
@@ -37,6 +39,11 @@ interface ItemProps {
   showsPosition?: boolean;
   /** The workspace's statuses, so a move out of process reads red. */
   catalog?: PipelineCatalog;
+  /**
+   * Whose notes a recorded consent answer's proof is read from, opened under its card; an answer given on the consent
+   * page has no note.
+   */
+  proofScope?: ActivityScope;
 }
 
 const CARD = cn(
@@ -48,7 +55,18 @@ const CARD = cn(
  * Every event is one card on the spine, its kind's tile beside it and who and when on top: a note or a call runs
  * taller with its preview, a tag or a ticked task is the header and one line.
  */
-export function ActivityCard({ entry, executive, now, onOpen, notes, taskStates, showsPosition = false, catalog }: ItemProps) {
+export function ActivityCard({
+  entry,
+  executive,
+  now,
+  onOpen,
+  notes,
+  taskStates,
+  showsPosition = false,
+  catalog,
+  proofScope,
+}: ItemProps) {
+  const [proofOpen, setProofOpen] = useState(false);
   const actor = actorOf(entry);
   const name = actorNameOf(actor, executive);
   const preview = previewOf(entry, catalog);
@@ -57,6 +75,7 @@ export function ActivityCard({ entry, executive, now, onOpen, notes, taskStates,
   const aside = preview ? null : asideOf(entry);
   const position = showsPosition && entry.projectId ? (entry.projectTitle ?? "A position") : null;
   const noteEdit = latestEditOf(note, preview);
+  const proofNoteId = entry.kind === "CONSENT_ANSWERED" ? entry.details.noteId : undefined;
   return (
     <li className="relative">
       <EntryKindTile entry={entry} size="tile" className="absolute -start-[42px] top-2.5 bg-u-surface" />
@@ -89,6 +108,19 @@ export function ActivityCard({ entry, executive, now, onOpen, notes, taskStates,
           <Icon d={ICONS.chevronRight} size={14} />
         </span>
       </button>
+      {proofNoteId && proofScope && (
+        <>
+          <ProofToggle
+            open={proofOpen}
+            onToggle={() => setProofOpen((open) => !open)}
+            controls={`proof-${entry.id}`}
+            className="ms-9 mt-1"
+          />
+          {proofOpen && (
+            <ConsentProof id={`proof-${entry.id}`} scope={proofScope} noteId={proofNoteId} framed className="ms-9 mt-2" />
+          )}
+        </>
+      )}
     </li>
   );
 }

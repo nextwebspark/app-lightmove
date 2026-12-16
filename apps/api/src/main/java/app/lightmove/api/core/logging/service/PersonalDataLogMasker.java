@@ -8,13 +8,16 @@ import java.util.regex.Pattern;
 import net.logstash.logback.mask.ValueMasker;
 
 /**
- * Masks emails, LinkedIn profile links and dialled phones in every deployed log line's message and stack trace (#927).
+ * Masks emails, LinkedIn profile links, dialled phones (#927) and the raw token in a privacy link or an email picture's
+ * path (#1505) in every deployed log line's message and stack trace.
  * Built by Logback via {@code logback-spring.xml}, not Spring. A phone needs its leading {@code +}, unlike
  * {@link ContactRedaction#redact}, whose looser rule would mask every line's UUIDs and epoch timestamps.
  */
 public class PersonalDataLogMasker implements ValueMasker {
 
     private static final String PROFILE_REMOVED = "[profile removed]";
+
+    private static final String TOKEN_REMOVED = "[token removed]";
 
     private static final Set<String> MASKED_FIELDS = Set.of("message", "stack_trace");
 
@@ -26,6 +29,14 @@ public class PersonalDataLogMasker implements ValueMasker {
     private static final Pattern LINKEDIN_PROFILE = Pattern.compile("(?i)(?<![a-z0-9.-])"
             + "(?:https?(?::|%3A)(?://|%2F%2F))?(?:[a-z0-9-]+\\.)*linkedin\\.com(?:/|%2F)(?:in|pub)(?:/|%2F)"
             + "[^\\s/?#&\"'<>]+/?");
+
+    /**
+     * A 4xx's line names its URI, so an expired privacy link would keep its token there; a mail provider's error may
+     * quote the page link a notice carries. The page form is anchored at its host, so a staff route ending in
+     * {@code /privacy} keeps its id.
+     */
+    private static final Pattern PATH_TOKEN = Pattern.compile(
+            "((?:/api/v1/(?:privacy/links|email-images)|https?://[^\\s/]+/privacy)/)[^\\s/?#&\"'<>]+");
 
     private static final Pattern DIALLED_PHONE = Pattern.compile("(?<![\\w.+])\\+\\d[\\d\\- \\t()]{6,}\\d");
 
@@ -46,6 +57,9 @@ public class PersonalDataLogMasker implements ValueMasker {
             return text;
         }
         String masked = text;
+        if (masked.contains("/api/v1/") || masked.contains("/privacy/")) {
+            masked = PATH_TOKEN.matcher(masked).replaceAll("$1" + Matcher.quoteReplacement(TOKEN_REMOVED));
+        }
         if (containsIgnoringCase(masked, "linkedin")) {
             masked = LINKEDIN_PROFILE.matcher(masked).replaceAll(PROFILE_REMOVED);
         }

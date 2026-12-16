@@ -19,6 +19,9 @@ public enum ErrorCode {
      */
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Invalid email or password"),
 
+    /** Every address, until single sign-on ships: an answer that varied would say which firms are customers. */
+    SSO_NOT_CONFIGURED(HttpStatus.NOT_FOUND, "We couldn't find an SSO account for that email"),
+
     ACCOUNT_LOCKED(HttpStatus.LOCKED, "Too many failed attempts. Try again later"),
     ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "This account has been suspended"),
     EMAIL_NOT_VERIFIED(HttpStatus.FORBIDDEN, "Please verify your email address to continue"),
@@ -41,6 +44,8 @@ public enum ErrorCode {
 
     /** The deployment names a data processing agreement, and the founder did not accept it. Nothing was created. */
     DPA_ACCEPTANCE_REQUIRED(HttpStatus.BAD_REQUEST, "Accept the Data Processing Agreement to create the workspace"),
+    /** The sheet showed a version of the agreement that is no longer current (#1332): read the new one. */
+    DPA_VERSION_OUTDATED(HttpStatus.CONFLICT, "The Data Processing Agreement has changed. Read the current version"),
 
     TOKEN_INVALID(HttpStatus.BAD_REQUEST, "This link is not valid"),
     TOKEN_EXPIRED(HttpStatus.BAD_REQUEST, "This link has expired"),
@@ -78,6 +83,71 @@ public enum ErrorCode {
 
     /** A person with no password proves it is them by having signed in moments ago. */
     MFA_SIGN_IN_AGAIN(HttpStatus.CONFLICT, "Sign out and back in, then turn on two-factor authentication within 10 minutes"),
+
+    /**
+     * A super admin with no factor, where the deployment requires one (#1313). Answered only to a holder of the
+     * platform action asked for: anyone else gets the 404 that hides the route.
+     */
+    PLATFORM_TWO_FACTOR_REQUIRED(HttpStatus.FORBIDDEN, "Set up two-factor authentication to use the platform console"),
+
+    /** A high-impact platform action with no code entered inside the step-up window: the SPA asks for one and retries. */
+    PLATFORM_STEP_UP_REQUIRED(HttpStatus.FORBIDDEN, "Enter a code from your authenticator app to continue"),
+
+    /** A prompt edit that drops, adds or breaks a variable the code fills on every call. Carried on {@code body}. */
+    PROMPT_CONTRACT_BROKEN(HttpStatus.BAD_REQUEST, "This prompt must keep its variables exactly as written"),
+
+    /** A version saved on a model that is off the catalogue, retired, or cannot do what the prompt needs. */
+    PROMPT_MODEL_UNAVAILABLE(HttpStatus.BAD_REQUEST, "That model can't be used for this prompt"),
+
+    /** Try it on a prompt that has no fictional input to run on. */
+    PROMPT_TRIAL_UNAVAILABLE(HttpStatus.CONFLICT, "This prompt can't be tried here yet"),
+
+    /** Putting live the version that already serves. */
+    PROMPT_ALREADY_LIVE(HttpStatus.CONFLICT, "That version is already live"),
+
+    /** The prompt has no eval subject, so nothing can check a case's shape or run one. */
+    EVAL_SUBJECT_UNAVAILABLE(HttpStatus.CONFLICT, "Cases can't be added for this prompt yet"),
+
+    /** A commit of a file whose preview named rows that cannot be imported. Nothing was added. */
+    EVAL_IMPORT_INVALID(HttpStatus.BAD_REQUEST, "Some rows cannot be imported. Fix the file and choose it again"),
+
+    /** One run goes at a time, platform-wide: a second start is refused, never queued. */
+    EVAL_RUN_IN_PROGRESS(HttpStatus.CONFLICT, "Another run is going. Wait for it to end, or cancel it"),
+
+    /** The run would make more model calls than one run may. */
+    EVAL_RUN_TOO_LARGE(HttpStatus.BAD_REQUEST, "That run would make more calls than one run may"),
+
+    /** The dataset holds no case in use in the chosen split. */
+    EVAL_NO_CASES(HttpStatus.BAD_REQUEST, "That dataset has no cases in that split"),
+
+    /** Label pairs are drawn from finished runs on the dev cases, and there are too few answers there to draw from. */
+    EVAL_CALIBRATION_NO_PAIRS(HttpStatus.CONFLICT, "Finish a run on this dataset's dev cases first"),
+
+    /** The judge is checked against a whole set of labels: some pair still has a criterion with no pick. */
+    EVAL_CALIBRATION_INCOMPLETE(HttpStatus.CONFLICT, "Label every pair before checking the judge"),
+
+    /** One check of a rubric goes at a time. */
+    EVAL_JUDGE_CHECK_IN_PROGRESS(HttpStatus.CONFLICT, "The judge is being checked already"),
+
+    /** Resetting an application variable that nothing overrides. */
+    PLATFORM_SETTING_NOT_CHANGED(HttpStatus.CONFLICT, "That value is already on its default"),
+
+    /** An objection to a sub-processor change on or after the day it took effect. */
+    SUBPROCESSOR_NOTICE_CLOSED(HttpStatus.CONFLICT,
+            "This change has already taken effect, so it can no longer be objected to"),
+
+    MIGRATION_FIRM_NOT_ELIGIBLE(HttpStatus.CONFLICT, "That workspace cannot take a migration"),
+
+    MIGRATION_UPLOAD_NOT_OPEN(HttpStatus.CONFLICT, "This upload is no longer open. Choose the file again"),
+
+    MIGRATION_BUNDLE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "That file is larger than a migration takes"),
+
+    MIGRATION_PART_INVALID(HttpStatus.BAD_REQUEST, "Part of the file did not arrive whole. Choose the file again"),
+
+    MIGRATION_UPLOAD_INCOMPLETE(HttpStatus.CONFLICT, "Some of the file has not arrived. Choose the file again"),
+
+    /** A new upload while the last one is being checked: the check would stage a file that is no longer there. */
+    MIGRATION_CHECK_RUNNING(HttpStatus.CONFLICT, "The file is being checked. Upload another once the check is done"),
 
     /** Account deletion, by a person with no password: the proof is a sign-in moments ago, as for two-factor. */
     ACCOUNT_SIGN_IN_AGAIN(HttpStatus.CONFLICT, "Sign in again, then delete your account within 10 minutes"),
@@ -234,6 +304,9 @@ public enum ErrorCode {
     CONTACT_LOOKUP_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE,
             "Contact lookup is not available on this deployment"),
 
+    /** The workspace's admin turned lookup off (#1480). Nothing was asked or charged. */
+    CONTACT_LOOKUP_TURNED_OFF(HttpStatus.CONFLICT, "Contact lookup is turned off for this workspace"),
+
     /** Not SERVICE_UNAVAILABLE, which reads as "try again shortly": a monthly quota will not refill shortly. */
     CONTACT_LOOKUP_NO_CREDITS(HttpStatus.CONFLICT,
             "Contact lookup has no credits left this period"),
@@ -274,6 +347,105 @@ public enum ErrorCode {
     /** Past lightmove.person-documents' ceilings on documents per person or versions per document. */
     PERSON_DOCUMENT_LIMIT(HttpStatus.CONFLICT, "This candidate has reached the limit for documents"),
 
+    /** No converter on this deployment, or it did not answer in time: nothing about the file, so worth a retry. */
+    DOCUMENT_PDF_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE,
+            "The PDF could not be made just now. Try again in a moment, or download the original"),
+
+    /** The converter refused this file: password-protected, damaged, or too large to turn into a PDF. */
+    DOCUMENT_PDF_NOT_CONVERTIBLE(HttpStatus.UNPROCESSABLE_CONTENT,
+            "This file could not be turned into a PDF. Download the original instead"),
+
+    /** Only a Word, ODT or RTF file converts; a PDF is served as it is, and an image or text file not at all. */
+    DOCUMENT_PDF_FORMAT_UNSUPPORTED(HttpStatus.BAD_REQUEST,
+            "Only Word, ODT and RTF documents can be downloaded as a PDF"),
+
+    /** A report logo that is not a PNG or JPEG this server can read, or claims a raster too large to decode. */
+    REPORT_LOGO_UNREADABLE(HttpStatus.BAD_REQUEST, "That logo could not be read. Use a PNG or JPEG"),
+
+    REPORT_LOGO_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "That logo is over 2 MB"),
+
+    /** A report template that is not a Word file: a PDF, or another format by its bytes. */
+    REPORT_TEMPLATE_NOT_WORD(HttpStatus.BAD_REQUEST, "Upload the Word version of this template (.docx)"),
+
+    REPORT_TEMPLATE_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "That template is over 10 MB"),
+
+    /** A macro-enabled file: the code is never kept, and the file without it is not what was uploaded. */
+    REPORT_TEMPLATE_HAS_MACROS(HttpStatus.BAD_REQUEST,
+            "That template holds macros. Save it as a plain Word document (.docx) and upload it again"),
+
+    /** A .docx whose package cannot be opened: damaged, or past the bounds a stranger's file is held to. */
+    REPORT_TEMPLATE_UNREADABLE(HttpStatus.BAD_REQUEST, "That Word file could not be opened"),
+
+    /** A file uploaded with tags in it, some of which Uncava does not fill; {@code tags} names them. */
+    REPORT_TEMPLATE_TAGS_UNKNOWN(HttpStatus.BAD_REQUEST, "Some of the template's tags are not ones Uncava fills"),
+
+    /** A file uploaded with tags in it that do not pair up. */
+    REPORT_TEMPLATE_TAGS_BROKEN(HttpStatus.BAD_REQUEST, "The template's tags do not pair up"),
+
+    /** Publish asked of a template with parts left to confirm, or a preview of one whose reading failed. */
+    REPORT_TEMPLATE_NOT_READY(HttpStatus.CONFLICT, "This template is not ready yet"),
+
+    /** A change, publish or preview asked of a template whose file is still being read. */
+    REPORT_TEMPLATE_BEING_READ(HttpStatus.CONFLICT, "This template is still being read"),
+
+    /** A reading asked of a file uploaded with its own tags: they change in Word, and the file is replaced. */
+    REPORT_TEMPLATE_TAGGED_BY_HAND(HttpStatus.CONFLICT,
+            "This template carries its own tags. Change them in Word and replace the file"),
+
+    /** A draft template made the default: new reports start only in a published one. */
+    REPORT_TEMPLATE_NOT_PUBLISHED(HttpStatus.CONFLICT, "Publish this template before making it the default"),
+
+    /** Past the uploaded templates a workspace keeps ({@code ReportTemplateService.MOST_TEMPLATES}). */
+    REPORT_TEMPLATE_LIMIT(HttpStatus.CONFLICT, "Your workspace has reached the limit for report templates"),
+
+    /** A change asked of a template whose file was replaced or read again since the page read it. */
+    REPORT_TEMPLATE_STALE(HttpStatus.CONFLICT, "This template changed since you opened it. Reload it to see why"),
+
+    CONFIDENTIAL_REPORT_IN_PROGRESS(HttpStatus.CONFLICT, "A draft of this report is still being made"),
+
+    /** Keep, Create or a pick asked of a report with no draft to review: still drafting, failed, or none at all. */
+    CONFIDENTIAL_REPORT_NOT_READY(HttpStatus.CONFLICT, "This report has no draft to review yet"),
+
+    /** A report started in a firm's template that is not published: a draft, being read, or one whose reading failed. */
+    CONFIDENTIAL_REPORT_TEMPLATE_UNAVAILABLE(HttpStatus.CONFLICT,
+            "That template is not published yet. Pick another, or Standard"),
+
+    /** Create asked of a draft whose template an admin changed since it was written: its parts are laid over it again. */
+    CONFIDENTIAL_REPORT_TEMPLATE_CHANGED(HttpStatus.CONFLICT,
+            "The template changed since this draft was written. Its parts are updated: check them and create again"),
+
+    /** A firm's template that passed its upload and no longer draws a report: an admin replaces its file. */
+    CONFIDENTIAL_REPORT_TEMPLATE_BROKEN(HttpStatus.CONFLICT,
+            "This template no longer draws a report: its file needs replacing. Use another template meanwhile"),
+
+    /** Create asked of a draft whose template was deleted since it was started: start it again in another. */
+    CONFIDENTIAL_REPORT_TEMPLATE_GONE(HttpStatus.CONFLICT,
+            "The template this draft was written for has been deleted. Start a new draft in another template"),
+
+    CONFIDENTIAL_REPORT_NOT_SETTLED(HttpStatus.CONFLICT,
+            "Pick a value wherever the sources disagree, and give the candidate a name, before creating the report"),
+
+    CONFIDENTIAL_REPORT_STALE(HttpStatus.CONFLICT, "This draft changed since you opened it. Reload it to see why"),
+
+    /** A created report is a document on file; its draft is edited and created again, never discarded. */
+    CONFIDENTIAL_REPORT_ALREADY_CREATED(HttpStatus.CONFLICT, "This report has been created and is in Documents"),
+
+    /** An attached PDF with a password: it cannot be appended untouched. {@code documentId} names which. */
+    CONFIDENTIAL_REPORT_ATTACHMENT_PROTECTED(HttpStatus.UNPROCESSABLE_CONTENT,
+            "An attached PDF is password-protected, so it can't be added to the report's PDF"),
+
+    /** An attachment over the pages one may add ({@code ReportPdfBinder}). {@code documentId} names which. */
+    CONFIDENTIAL_REPORT_ATTACHMENT_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT,
+            "An attached document has more pages than a report's PDF can carry"),
+
+    /** An attachment that could not be read as the PDF or image it was filed as. {@code documentId} names which. */
+    CONFIDENTIAL_REPORT_ATTACHMENT_UNREADABLE(HttpStatus.UNPROCESSABLE_CONTENT,
+            "An attached document could not be read"),
+
+    /** The attachments together are more pages or bytes than one PDF carries. */
+    CONFIDENTIAL_REPORT_PDF_TOO_LARGE(HttpStatus.UNPROCESSABLE_CONTENT,
+            "With these attachments the report's PDF would be too large"),
+
     /** Tags are unique per workspace whatever their case. */
     CANDIDATE_TAG_EXISTS(HttpStatus.CONFLICT, "Your team already has that tag"),
 
@@ -284,9 +456,43 @@ public enum ErrorCode {
     CANDIDATE_ASSESSMENT_STALE(HttpStatus.CONFLICT,
             "Someone saved this assessment after you opened it. Reload to see their changes"),
 
+    /** The person was saved elsewhere after their Background section was opened here. */
+    PERSON_BACKGROUND_STALE(HttpStatus.CONFLICT,
+            "This profile changed after you opened it. Reload to see the changes"),
+
     /** A teammate saved the position's ranking scenario after it was opened here. */
     RANKING_SCENARIO_STALE(HttpStatus.CONFLICT,
             "Someone saved this scenario after you opened it. Reload to see their changes"),
+
+    /** A dashboard that does not exist, is another workspace's, or is someone else's and not shared. */
+    DASHBOARD_NOT_FOUND(HttpStatus.NOT_FOUND, "That dashboard does not exist or is not shared with you"),
+
+    /** A teammate's shared dashboard: anyone it is shared with may open it, only the one who made it changes it. */
+    DASHBOARD_READ_ONLY(HttpStatus.FORBIDDEN, "Only the person who made this dashboard can change it"),
+
+    /** The dashboard was saved elsewhere after it was opened here. */
+    DASHBOARD_STALE(HttpStatus.CONFLICT, "This dashboard was changed since you opened it. Reload to see the changes"),
+
+    /**
+     * A start page the member may not open: a dashboard or position that is gone, not theirs, or another workspace's,
+     * and the staff pages for a pure client. One answer for all of them, so a guessed id learns nothing.
+     */
+    START_PAGE_UNAVAILABLE(HttpStatus.UNPROCESSABLE_CONTENT, "That page is not available to you. Choose another"),
+
+    /** A dashboard holds at most thirty charts, so it stays readable and quick to load. */
+    DASHBOARD_TOO_MANY_WIDGETS(HttpStatus.BAD_REQUEST, "A dashboard can hold up to 30 charts"),
+
+    /** A library query that does not exist, or not on this kind of dashboard. */
+    CHART_QUERY_NOT_FOUND(HttpStatus.NOT_FOUND, "That chart is no longer available"),
+
+    /** A chart type that cannot honestly draw this query's answer: a pie of a median, a line of a breakdown. */
+    CHART_TYPE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "That chart type does not fit this data"),
+
+    /** An option the query does not offer, or a value it does not allow. */
+    CHART_OPTION_INVALID(HttpStatus.BAD_REQUEST, "That option is not available for this chart"),
+
+    /** One chart of a dashboard's batch failed to answer (a query past its time limit); the rest still draw. */
+    CHART_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "That chart could not be answered just now. Try again in a moment"),
 
     /** The brief's competencies changed after the ranking was opened, so the scenario names the wrong ones. */
     RANKING_BRIEF_CHANGED(HttpStatus.CONFLICT,
@@ -299,6 +505,19 @@ public enum ErrorCode {
     /** Every score and section is a consultant's: a draft could write nothing, so it is never paid for. */
     CANDIDATE_ASSESSMENT_NOTHING_OPEN(HttpStatus.CONFLICT,
             "Every score and section is already your team's. There is nothing left for the AI to draft"),
+
+    /** What is open the AI has already read, and nothing has been filed since: a draft would say the same again. */
+    CANDIDATE_ASSESSMENT_NOTHING_NEW(HttpStatus.CONFLICT,
+            "Nothing has been filed since the AI last drafted this assessment. Add a note, log a call or upload a "
+                    + "document first"),
+
+    /** Counsel C5 (#1469). */
+    ASSESSMENT_UNCONFIRMED_SCORES(HttpStatus.CONFLICT,
+            "Keep, change or clear every AI draft before you submit this assessment"),
+
+    /** A teammate decided on the draft first. */
+    ASSESSMENT_DRAFT_ALREADY_DECIDED(HttpStatus.CONFLICT,
+            "That AI draft has already been confirmed, changed or cleared. Reload to see it"),
 
     /** The workspace has switched AI-drafted assessments off (#922); a consultant still scores by hand. */
     AI_ASSESSMENT_DISABLED(HttpStatus.CONFLICT,
@@ -354,6 +573,9 @@ public enum ErrorCode {
 
     TASK_PRESET_EXISTS(HttpStatus.CONFLICT, "Your team already has that preset"),
 
+    /** A done or cancelled task is history: it is reopened before it is changed or handed to someone. */
+    TASK_CLOSED(HttpStatus.CONFLICT, "Reopen this task to change it"),
+
     /** A person's owner is a colleague: an active member who is not a client representative. */
     PERSON_OWNER_NOT_STAFF(HttpStatus.BAD_REQUEST, "The owner must be someone on your team"),
 
@@ -368,6 +590,18 @@ public enum ErrorCode {
             "Processing is restricted for this person, so this can't be done until the restriction is lifted"),
     PERSON_PROCESSING_RESTRICTION_NOT_YOURS(HttpStatus.FORBIDDEN,
             "Only the person who restricted processing, or an admin, can lift it"),
+    PERSON_RESEARCH_NEEDS_PROFILE(HttpStatus.UNPROCESSABLE_CONTENT,
+            "Add their LinkedIn profile first, so research has a profile to read"),
+    /** Asked again before the last refresh had time to land: the paid read is already on its way. */
+    PERSON_RESEARCH_REFRESHING(HttpStatus.CONFLICT,
+            "Their research is already being refreshed. Give it a few minutes"),
+
+    /**
+     * Clearing do not contact on someone who objected while their suppression entries stand (B16): outreach does not
+     * read the list, so clearing would reopen contact. An admin removes the entries in Settings first.
+     */
+    PERSON_OBJECTION_HELD(HttpStatus.CONFLICT,
+            "They objected to being contacted. An admin can lift that from the suppression list in Settings"),
 
     /** A LinkedIn profile or email the workspace's suppression list holds: nobody may file that person again. */
     PERSON_SUPPRESSED(HttpStatus.CONFLICT,
@@ -376,6 +610,11 @@ public enum ErrorCode {
     /** The firm's legal name, privacy contact and notice link are needed before any privacy notice is sent (#923). */
     CANDIDATE_PRIVACY_NOT_SET_UP(HttpStatus.CONFLICT,
             "An admin needs to fill in your firm's privacy details in Settings → Data & retention first"),
+    /** A consent's proof stays while the consent it proves does (#1474). */
+    CONSENT_EVIDENCE_IN_USE(HttpStatus.CONFLICT, "This file proves a consent, so it stays while the consent does"),
+    /** A note written as an answer's proof stays as written while the answer stands (V280); a correction is a new one. */
+    CONSENT_PROOF_LOCKED(HttpStatus.CONFLICT,
+            "This note proves a consent answer, so it stays as written. Record a new answer to correct it"),
     PRIVACY_NOTICE_NO_EMAIL(HttpStatus.CONFLICT, "There's no email address on file for this person"),
     PRIVACY_NOTICE_RECENTLY_SENT(HttpStatus.CONFLICT, "This person was sent a privacy notice in the last 14 days"),
     /** The workspace's day of privacy notices is spent; the deployment sets how many. */
@@ -423,6 +662,9 @@ public enum ErrorCode {
     /** A conflict rather than a quiet re-run, whose "added 0" would read as a failure. */
     ASSISTANT_PROPOSAL_ALREADY_ACCEPTED(HttpStatus.CONFLICT,
             "This proposal has already been filed"),
+
+    /** A second confirmation of a turn's proposed changes, or one sent while the first is still being made. */
+    ASSISTANT_CHANGES_ALREADY_CONFIRMED(HttpStatus.CONFLICT, "These changes have already been confirmed"),
 
     /** Nothing is spent: the deployment has no people-search provider configured. */
     EXECUTIVE_SOURCING_UNAVAILABLE(HttpStatus.CONFLICT,
@@ -506,6 +748,10 @@ public enum ErrorCode {
 
     /** A sequence people are on keeps their history: it can be edited, never deleted. */
     OUTREACH_SEQUENCE_IN_USE(HttpStatus.CONFLICT, "People are on this sequence, so it cannot be deleted"),
+
+    /** A run holds only the number of its next step, so a step added or removed would shift it onto another email. */
+    OUTREACH_SEQUENCE_STEPS_FIXED(HttpStatus.CONFLICT,
+            "People are on this sequence, so steps cannot be added or removed"),
 
     /**
      * Someone chosen may not be approached — no email, do not contact, out of the running or already in a
@@ -706,6 +952,45 @@ public enum ErrorCode {
 
     /** A live key asking a route outside its scopes; the body names the scope as {@code requiredScope}. */
     API_KEY_SCOPE_MISSING(HttpStatus.FORBIDDEN, "This API key does not carry the scope this request needs"),
+
+    /** A workspace key changing something only a person changes, such as a task, without naming who it acts for. */
+    API_KEY_ON_BEHALF_OF_REQUIRED(HttpStatus.BAD_REQUEST,
+            "A workspace key changes this only for a member: send Uncava-On-Behalf-Of with their user id"),
+
+    /** {@code Uncava-On-Behalf-Of} from a personal key, or naming no active staff member of the key's workspace. */
+    API_KEY_ON_BEHALF_OF_INVALID(HttpStatus.BAD_REQUEST,
+            "Uncava-On-Behalf-Of must name an active staff member of this workspace, and only a workspace key may send it"),
+
+    /** A write through a key or an AI app in a workspace whose admin has not allowed that door to write. */
+    /** A workspace holds as many webhook endpoints as it may. */
+    WEBHOOK_ENDPOINT_LIMIT_REACHED(HttpStatus.CONFLICT,
+            "This workspace already has as many webhook endpoints as it may. Delete one first"),
+
+    /** No credential encryption key is configured, so no webhook's signing secret can be stored. */
+    WEBHOOK_SIGNING_UNAVAILABLE(HttpStatus.CONFLICT, "Webhooks cannot be signed on this deployment"),
+
+    EXTERNAL_WRITES_DISABLED(HttpStatus.FORBIDDEN,
+            "This workspace does not allow changes through this connection. An admin of the workspace can allow them"),
+
+    /** A destructive public route called without {@code If-Match}: a removal must name the version it saw. */
+    PRECONDITION_REQUIRED(HttpStatus.PRECONDITION_REQUIRED,
+            "Send If-Match with the ETag you read, so nothing changed since is removed"),
+
+    /** An {@code Idempotency-Key} whose first request is still running: retry once it has answered. */
+    IDEMPOTENCY_IN_PROGRESS(HttpStatus.CONFLICT,
+            "A request with this Idempotency-Key is still running. Retry once it has answered"),
+
+    /** An {@code Idempotency-Key} already used for a different request by the same credential. */
+    IDEMPOTENCY_KEY_REUSED(HttpStatus.UNPROCESSABLE_CONTENT,
+            "This Idempotency-Key was already used for a different request. Use a new key for a new request"),
+
+    /** An {@code Idempotency-Key} that is blank, longer than 255 characters, or not printable ASCII. */
+    IDEMPOTENCY_KEY_INVALID(HttpStatus.BAD_REQUEST,
+            "An Idempotency-Key is 1 to 255 printable characters, such as a UUID"),
+
+    /** An {@code If-Match} naming a version the row has moved past. */
+    PRECONDITION_FAILED(HttpStatus.PRECONDITION_FAILED,
+            "This record changed since you read it. Read it again and retry"),
 
     /** A universe read past {@code lightmove.export.*}: refused, never truncated, as the export is. */
     PUBLIC_API_UNIVERSE_TOO_LARGE(HttpStatus.BAD_REQUEST,

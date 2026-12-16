@@ -82,9 +82,19 @@ core/
   crypto/      model/(EncryptionContext)  config/(SecretCipherConfig)
                service/(SecretCipher, TinkSecretCipher, UnconfiguredSecretCipher)
                                                           (every secret the app stores — encrypted, never logged)
-  persistence/ model/(BaseEntity)
+  pdf/         config/(PdfConverterConfig)
+               service/(PdfConverter, GotenbergPdfConverter, UnconfiguredPdfConverter)
+                                                          (office document → PDF through our own Gotenberg service,
+                                                           ops/pdf-converter; an ID token per call, not a vendor)
+  persistence/ model/(BaseEntity, ImportAwareCreationTimestamp)
+  migration/   constant/(SourceSystem)  model/(ImportedWrite)  service/(ImportContext)
+                                                          (a migrated write: backdated and quiet; docs/data-migration.md)
   logging/     service/(CorrelationId, CorrelationIdFilter)
-  config/      LightMoveProperties (root record) + one *Settings record per branch,
+  llm/         every model call: PromptCalls and StructuredPrompt (what a caller asks through), PromptSource and
+               RegistryPromptSource (the version serving now), AiModelCatalog, ChatModelProvider, LlmCallPolicy
+               (guard and schema advisors), PromptCallCounter and PromptOutcomes (counts, never content)
+  reload/      PlatformConfigReload, ReloadableSnapshot — a cache every instance drops when a platform change commits
+  config/      LightMoveProperties (root record) + one *Settings record per branch, ApplicationVariables,
                SpaResourceConfig                          (cross-cutting; no type split)
 
 workspace/                 # feature template — project / position / strategy / triagecompany / candidate copy this
@@ -141,7 +151,7 @@ report/                    # the mandate's talent mapping report — four chapte
   dto/(ReportResponse + one record per chapter and per row of it; RankingResponse, SaveRankingScenarioRequest)
   repository/(RankingScenarioRepository)
   service/(ReportService, ReportSourceLoader, MappingProgressReporter, MarketShapeReporter,
-           RemunerationReporter, DiversityReporter, NationalityCatalog, Tally,
+           RemunerationReporter, DiversityReporter, Tally,
            RankingService, RankingScenarioRules)  controller/(ReportController, RankingController)
 ```
 
@@ -297,9 +307,9 @@ method plus the records it returns — never another feature's internals:
   The Ranking chapter reads `CandidateScorecardService.rankingInputsOf` (every assessment of the position
   tallied by `ScorecardScoring`, which stays package-private in `candidate`) and `scoringBriefOf`, so its baseline
   totals are the drawer's own.
-  Nationality is the one thing it folds: `NationalityCatalog` counts a row's free-text value under
-  one of eleven groups at read time — a country it resolves but no other group claims is Other
-  expat — and never rewrites what is stored.
+  Background (local-national status, citizenship, gender) is not on `CandidateResponse`: it reads
+  `PersonBackgroundService.confirmedOf` (recorded values only), and holds every group with a cell of 1 or 2 back
+  under `SmallGroups`, the one rule the dashboard shares, before anything leaves the server (#1468).
 - `enrichment/peoplesearch` (Strategy's People mode) sits in `enrichment`, not `strategy`, though it is
   a search: it files people, so it depends on `candidate` and `triagecompany`, which already depend on
   `strategy` — placed in `strategy` it would close the loop. `strategy` owns what a search is expressed
@@ -390,6 +400,23 @@ more than one instance).
 - Comments explain *why*, not *what*. Every class carries a class-level doc; the inline comments that
   document shipped bugs (the traps below) are load-bearing and must not be stripped. If a line needs a
   comment to say what it *does*, rename something.
+
+## The platform console's seams
+
+`docs/platform-console.md` has the whole of it. Four rules a change is most likely to break:
+
+- **A model call asks through `PromptCalls`** (a structured one through `StructuredPromptFactory`), never
+  `chatClient.prompt()` with a text read off the classpath: that is what serves the version put live, on its model
+  and settings, and counts the call. A caller that wants what a person then does with the answer counted takes
+  `askAttributed` and reports through `PromptOutcomes`.
+- **A value on the variables allowlist is read through `ApplicationVariables`**, never its `*Settings` record, or
+  a change in the console does nothing. A long job reads its limits once, at the start.
+- **A cache of platform configuration is a `ReloadableSnapshot`**, read in its own transaction: a failed read must
+  not abort the caller's (#1446).
+- **A platform route takes `@RequirePlatformPermission` or `@RequireRecentTwoFactor`**, the second for anything
+  that reaches every workspace at once. `PlatformRouteGate` already answers 404 to everyone else in the security
+  filter chain, before a handler is looked up; never move that rule into an interceptor or a guard, where a wrong
+  method answers 405.
 
 ## Secrets the app holds
 

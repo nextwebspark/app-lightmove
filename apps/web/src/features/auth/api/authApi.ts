@@ -95,6 +95,11 @@ export function acceptTerms(version: string): Promise<User> {
   return request<User>("/auth/me/terms-acceptance", { method: "POST", body: { version } });
 }
 
+/** The DPA sheet's tick (#1332): an admin accepts the version it showed for the workspace. */
+export function acceptDpa(version: string): Promise<User> {
+  return request<User>("/workspace/dpa-acceptance", { method: "POST", body: { version } });
+}
+
 export async function logout(): Promise<void> {
   await request<void>("/auth/logout", { method: "POST", withCsrf: true });
   setAccessToken(null);
@@ -163,6 +168,15 @@ export function resendVerification(email: string): Promise<void> {
 /** Always resolves with 202 — the server answers identically whether the address exists or not. */
 export function requestPasswordReset(email: string): Promise<void> {
   return request<void>("/auth/password/forgot", {
+    method: "POST",
+    body: { email },
+    anonymous: true,
+  });
+}
+
+/** Asks where an address's single sign-on lives; every address answers `SSO_NOT_CONFIGURED` until it ships. */
+export function discoverSso(email: string): Promise<void> {
+  return request<void>("/auth/sso/discover", {
     method: "POST",
     body: { email },
     anonymous: true,

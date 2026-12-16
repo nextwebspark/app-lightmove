@@ -1,5 +1,6 @@
 package app.lightmove.api.core.config;
 
+import app.lightmove.api.core.llm.model.GenerationSettings;
 import java.time.Duration;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
@@ -47,7 +48,12 @@ public record AssistantSettings(
         @DefaultValue("4") int toolParallelism,
 
         /** How long a model round is waited for before it is asked again; its last attempt is not held to it. */
-        @DefaultValue("12s") Duration roundPatience
+        @DefaultValue("12s") Duration roundPatience,
+        /**
+         * Off: the model is offered no change to propose. On, it may propose a capability's change, which a person
+         * confirms under the answer and which then runs as them through {@code CapabilityGate}.
+         */
+        @DefaultValue("false") boolean writesEnabled
 ) {
 
     public AssistantSettings {
@@ -87,5 +93,10 @@ public record AssistantSettings(
             throw new IllegalArgumentException(
                     "lightmove.assistant.vocabulary-limit must be at least 1, but was " + vocabularyLimit);
         }
+    }
+
+    /** What an assistant prompt version naming no settings is asked with: the console shows the same. */
+    public GenerationSettings generationDefaults() {
+        return new GenerationSettings(temperature, thinkingBudget, null);
     }
 }

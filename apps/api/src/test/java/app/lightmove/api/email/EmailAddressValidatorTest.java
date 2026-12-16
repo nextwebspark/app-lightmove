@@ -126,7 +126,7 @@ class EmailAddressValidatorTest {
     private static EmailAddressValidator validatorWith(EmailValidationSettings validation) {
         return new EmailAddressValidator(new LightMoveProperties(
                 null,
-                new EmailSettings("log", "LightMove", "noreply@lightmove.app", null, validation),
+                new EmailSettings("log", "LightMove", "noreply@lightmove.app", null, null, validation),
                 null,
                 null,
                 null,
@@ -134,7 +134,7 @@ class EmailAddressValidatorTest {
                 null,
                 null,
                 null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null));
     }
 
     private static EmailValidationSettings defaults() {

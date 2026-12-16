@@ -1,6 +1,7 @@
 package app.lightmove.api.candidate.model;
 
 import app.lightmove.api.common.constant.CompetencyPanel;
+import java.util.List;
 import org.springframework.modulith.NamedInterface;
 
 /**
@@ -8,6 +9,7 @@ import org.springframework.modulith.NamedInterface;
  *
  * @param weightInPanel its weight as a share of its panel's, 0–100
  * @param maxPoints     what a 10 would earn, out of the assessment's 100
+ * @param sources       what the AI drafted the held value from
  */
 @NamedInterface(name = "api", propagate = false)
 public record ScoredCriterion(
@@ -15,9 +17,11 @@ public record ScoredCriterion(
         String name,
         String description,
         int weight,
-        double weightInPanel,
-        double maxPoints,
+        int weightInPanel,
+        int maxPoints,
         Integer score,
-        double points,
-        String evidence
+        int points,
+        String evidence,
+        List<EvidenceSource> sources,
+        boolean insufficientEvidence
 ) {}

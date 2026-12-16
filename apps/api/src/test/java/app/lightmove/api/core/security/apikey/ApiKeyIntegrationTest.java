@@ -132,7 +132,7 @@ class ApiKeyIntegrationTest extends FlowTestSupport {
         assertThat(tooLong.getResponse().getStatus()).isEqualTo(400);
         assertThat(body(tooLong).get("detail").asText()).contains("365 days");
         assertThat(create(admin, """
-                {"name":"Writes","scopes":["projects:write"]}""").getResponse().getStatus()).isEqualTo(400);
+                {"name":"Unknown","scopes":["projects:delete"]}""").getResponse().getStatus()).isEqualTo(400);
         assertThat(create(admin, """
                 {"name":"Nothing","scopes":[]}""").getResponse().getStatus()).isEqualTo(400);
         assertThat(create(admin, """

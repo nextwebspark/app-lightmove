@@ -17,6 +17,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, mkdirSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fillSignIn } from "./sign-in.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RUN_DIR = process.env.RUN_DIR ?? join(HERE, "..", "results", "current");
@@ -198,9 +199,7 @@ const dialog = (name) => page.getByRole("dialog", { name });
 
 async function signIn(email) {
   await page.goto(`${WEB}/login`);
-  await page.getByPlaceholder("you@firm.com").fill(email);
-  await page.getByPlaceholder("••••••••").fill(PASSWORD);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await fillSignIn(page, email, PASSWORD);
   await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20000 });
 }
 
@@ -230,9 +229,7 @@ try {
   await step("C1.1", "the lead signs in through /login and lands on the universe page", async () => {
     await page.goto(stageUrl("universe"));
     await page.waitForURL(/\/login/, { timeout: 15000 });
-    await page.getByPlaceholder("you@firm.com").fill(LEAD_EMAIL);
-    await page.getByPlaceholder("••••••••").fill(PASSWORD);
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await fillSignIn(page, LEAD_EMAIL, PASSWORD);
     await page.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 20000 });
     await openStage("universe");
     check("C1.1", "the lead signs in through /login and lands on the universe page", true, page.url().endsWith("/companies/universe"));
@@ -329,7 +326,8 @@ try {
     const drawer = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Add executive" }) });
     await drawer.getByLabel("Full name").fill(NADIA);
     await drawer.getByLabel("Title").fill("Chief Commercial Officer");
-    await drawer.getByLabel("Nationality").selectOption("Emirati");
+    await drawer.getByLabel("Local national").selectOption("uae_national");
+    await drawer.getByLabel("Nationality").selectOption("AE");
     await drawer.getByLabel("Gender").selectOption("female");
     await shot("add-executive-form");
     await drawer.getByRole("button", { name: "Add executive", exact: true }).click();
@@ -339,12 +337,13 @@ try {
     const seen = await until(async () => (await gridRows()).some((cells) => cells[nameAt] === BEACON && cells[execAt] === NADIA), true);
     check("C4.1", "the slot opens the executive drawer and saving adds a grid line at that company", true, seen);
   });
-  await step("C4.2", "the executive is a row at that company with the gender and nationality group chosen", async () => {
+  await step("C4.2", "the executive is a row at that company with the background chosen, through its own door", async () => {
     nadiaId = sql(`SELECT c.id FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.project_id = '${PROJECT}' AND p.full_name = '${q(NADIA)}'`);
-    check("C4.2", "the executive is a row at that company with the gender and nationality group chosen",
-      `${BEACON_ID}|FEMALE|Emirati|MANUAL|Chief Commercial Officer`,
-      sql(`SELECT c.triage_company_id || '|' || p.gender || '|' || p.nationality || '|' || c.source || '|' || p.title
-           FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.id = '${nadiaId}'`));
+    check("C4.2", "the executive is a row at that company with the background chosen, through its own door",
+      `${BEACON_ID}|FEMALE|AE|UAE_NATIONAL|MANUAL|Chief Commercial Officer`,
+      await until(() => sql(`SELECT c.triage_company_id || '|' || p.gender || '|' || p.nationality || '|' || p.local_national || '|' || c.source || '|' || p.title
+           FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.id = '${nadiaId}'`),
+        `${BEACON_ID}|FEMALE|AE|UAE_NATIONAL|MANUAL|Chief Commercial Officer`));
   });
   await step("C4.3", "the Beacon line no longer offers the empty Add executive slot", async () => {
     check("C4.3", "the Beacon line no longer offers the empty Add executive slot", 0,

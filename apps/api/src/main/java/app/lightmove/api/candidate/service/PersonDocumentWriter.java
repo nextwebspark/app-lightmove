@@ -89,6 +89,36 @@ class PersonDocumentWriter {
         return new FiledPersonDocument(PersonDocumentUploadOutcome.CREATED, document);
     }
 
+    /** A document Uncava made, founding a document of its own whatever it is called; never refused as a copy. */
+    @Transactional
+    public FiledPersonDocument fileGenerated(UUID userId, UUID workspaceId, UUID personId, UUID projectId,
+                                             StagedDocumentFile file, PersonDocumentCategory category, String title) {
+        Person person = people.requireInWorkspace(personId, workspaceId);
+        if (documents.countByWorkspaceIdAndPersonId(workspaceId, personId) >= settings.maxDocumentsPerPerson()) {
+            throw new ApiException(ErrorCode.PERSON_DOCUMENT_LIMIT,
+                    "person " + personId + " already holds " + settings.maxDocumentsPerPerson() + " documents");
+        }
+        PersonDocument document = PersonDocument.filed(person, category, file.fileName(), projectId,
+                titleOf(projectId), userId);
+        document.rename(title);
+        documents.save(document);
+        versions.save(new PersonDocumentVersion(document, 1, file, userId));
+        activity.record(person, projectId, userId, PersonActivityKind.DOCUMENT_ADDED,
+                PersonActivityDetails.of("documentId", document.getId()).and("version", 1)
+                        .and("category", document.getCategory()));
+        return new FiledPersonDocument(PersonDocumentUploadOutcome.CREATED, document);
+    }
+
+    /** The next version of a document Uncava made before; never refused as a copy. */
+    @Transactional
+    public FiledPersonDocument addGeneratedVersion(UUID userId, UUID workspaceId, UUID personId, UUID documentId,
+                                                   UUID projectId, StagedDocumentFile file) {
+        Person person = people.requireInWorkspace(personId, workspaceId);
+        PersonDocument document = documents.requireOnPerson(documentId, workspaceId, personId);
+        appendVersion(person, document, projectId, file, userId);
+        return new FiledPersonDocument(PersonDocumentUploadOutcome.NEW_VERSION, document);
+    }
+
     /** "Upload new version" on a card: the file joins that document whatever it is called. */
     @Transactional
     public FiledPersonDocument addVersion(UUID userId, UUID workspaceId, UUID personId, UUID documentId,
@@ -112,7 +142,16 @@ class PersonDocumentWriter {
             }
             document.rename(stripped);
         }
-        if (category != null) {
+        if (category != null && category != document.getCategory()) {
+            // A report holds the package and the scores, which no model reads: moved to CV, it would be read as one.
+            if (document.getCategory() == PersonDocumentCategory.CONFIDENTIAL_REPORT) {
+                throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "category",
+                        "A confidential report stays a confidential report");
+            }
+            // Only the filer makes one: a CV moved in by a slip could never be moved back.
+            if (category == PersonDocumentCategory.CONFIDENTIAL_REPORT) {
+                throw onlyFiledAsReport();
+            }
             document.recategorise(category);
         }
         if (Boolean.TRUE.equals(primaryCv)) {
@@ -224,5 +263,10 @@ class PersonDocumentWriter {
 
     private String titleOf(UUID projectId) {
         return projectId == null ? null : projects.findById(projectId).map(Project::getPositionTitle).orElse(null);
+    }
+
+    static ApiException onlyFiledAsReport() {
+        return ApiException.withField(ErrorCode.VALIDATION_FAILED, "category",
+                "Only a report created here is a confidential report");
     }
 }

@@ -39,6 +39,9 @@ public record UserResponse(
         /** The session's workspace — the token's {@code wsId} — or null; the frontend routes on it. */
         WorkspaceSummary workspace,
 
+        /** Where Uncava opens in that workspace; null with no workspace. */
+        StartPageResponse startPage,
+
         /** Every active membership, oldest first — what the switcher lists. */
         List<WorkspaceSummary> workspaces,
 
@@ -55,5 +58,11 @@ public record UserResponse(
         boolean termsUpdateRequired,
 
         /** The version in force, which the re-acceptance sheet sends back so a tick names what was read. */
-        String termsVersion
+        String termsVersion,
+
+        /**
+         * The agreement the session's workspace still owes, for a caller holding {@code WORKSPACE_MANAGE} there (#1332);
+         * null for everyone else, and while the deployment names no agreement.
+         */
+        DpaUpdateResponse dpaUpdate
 ) {}

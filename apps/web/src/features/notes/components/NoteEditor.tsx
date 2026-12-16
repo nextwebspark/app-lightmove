@@ -18,6 +18,32 @@ export interface NotePictures {
   onError: (error: unknown) => void;
 }
 
+/** One of a person's documents a note's evidence was filed as, and where its content is served. */
+export interface NoteEvidenceFile {
+  documentId: string;
+  /** The person's document content route (`evidenceContentPathOf`); a picture asks it for a preview. */
+  src: string;
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+/**
+ * An editor whose note proves a consent answer: pictures pasted, dropped or inserted, and files attached, each filed
+ * among the person's documents as consent evidence and kept by its private address. Off everywhere else.
+ */
+export interface NoteEvidence {
+  upload: (file: File) => Promise<NoteEvidenceFile>;
+  /** The most it keeps, pictures and files together; one more is refused through `onLimit`. */
+  max: number;
+  onLimit: () => void;
+  onError: (error: unknown) => void;
+  /** The file picker's filter for Attach file; the server reads the bytes and decides. */
+  accept?: string;
+  /** The documents the note holds, each time they change. */
+  onDocumentsChange?: (documentIds: string[]) => void;
+}
+
 /** What a control outside the editor may do to it. */
 export interface NoteEditorHandle {
   /** Puts text at the cursor as typed, or at the end where the editor was never focused. */
@@ -64,6 +90,8 @@ export interface NoteEditorProps {
   editorRef?: MutableRefObject<NoteEditorHandle | null>;
   /** Fixed for the editor's life: it decides the schema the stored Markdown is read with. */
   pictures?: NotePictures;
+  /** Fixed for the editor's life, as `pictures` is, and never beside it. */
+  evidence?: NoteEvidence;
   /** Behaviour a surface adds to the editor, such as the composer's variable chips. Fixed for the editor's life. */
   extraExtensions?: AnyExtension[];
 }

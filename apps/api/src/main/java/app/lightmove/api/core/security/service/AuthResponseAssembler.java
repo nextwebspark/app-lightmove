@@ -21,6 +21,9 @@ public interface AuthResponseAssembler {
     /** @param membership the workspace this <i>session</i> is in, or null — never "the user's", of several */
     UserResponse user(User user, WorkspaceMember membership);
 
+    /** {@link #user} for the extension, which never opens a start page and so does not pay for reading one. */
+    UserResponse extensionUser(User user, WorkspaceMember membership);
+
     /** As a member of exactly this workspace, or none — the session's, or one just created or joined. */
     UserResponse userIn(UUID userId, UUID workspaceId);
 }

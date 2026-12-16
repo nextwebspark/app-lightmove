@@ -7,14 +7,20 @@ import app.lightmove.api.candidate.constant.CandidateSource;
 import app.lightmove.api.candidate.constant.ContactSource;
 import app.lightmove.api.candidate.constant.EnrichmentVendor;
 import app.lightmove.api.candidate.constant.Gender;
+import app.lightmove.api.candidate.constant.LocalNational;
 import app.lightmove.api.common.constant.Seniority;
+import app.lightmove.api.core.llm.model.PromptVersionRef;
 import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * The two rules enrichment lives by, on the person it researches: vendor data never outranks a researcher, and a drawer edit never
@@ -31,9 +37,7 @@ class CandidateEnrichmentTest {
             List.of("Financial Planning"), List.of("English", "Arabic"), null,
             EnrichmentVendor.BRIGHTDATA);
 
-    private static final InferredBackground PROPOSED = new InferredBackground(Gender.FEMALE, 14, Seniority.N_MINUS_1);
-
-    private static final NationalityReading DECISIVE = reading("Emirati", "high");
+    private static final InferredBackground PROPOSED = new InferredBackground(14, Seniority.N_MINUS_1);
 
     @Test
     @DisplayName("research fills in what nobody typed")
@@ -94,6 +98,52 @@ class CandidateEnrichmentTest {
     }
 
     @Test
+    @DisplayName("refreshed research replaces what only research writes and fills only what nobody typed")
+    void refreshedResearchNeverOverwritesAnEdit() {
+        Person person = captured(details("Sample Person", "Chief Financial Officer", null, null, null, null));
+        person.enrich(RESEARCH);
+
+        person.refreshResearch(new EnrichedProfile("Group CEO", "A new about.", null, null, null, "Riyadh",
+                "Saudi Arabia", List.of(new CandidateCareerEntry("New Co", "Group CEO", "2026 – Present", null)),
+                List.of(new CandidateEducationEntry("LBS", "MSc", "2015")), List.of("Treasury"), List.of("French"),
+                null, EnrichmentVendor.HARVESTAPI));
+
+        assertThat(person.getTitle()).isEqualTo("Chief Financial Officer");
+        assertThat(person.getSummary()).isEqualTo("Finance leader across GCC retail.");
+        assertThat(person.getLocationCity()).isEqualTo("Dubai");
+        assertThat(person.getProfile().career()).extracting(CandidateCareerEntry::company)
+                .containsExactly("Al Rawabi Dairy");
+        assertThat(person.getProfile().languages()).containsExactly("English", "Arabic");
+        assertThat(person.getProfile().education()).extracting(CandidateEducationEntry::school).containsExactly("LBS");
+        assertThat(person.getProfile().skills()).containsExactly("Treasury");
+        assertThat(person.getEnrichedBy()).isEqualTo(EnrichmentVendor.HARVESTAPI);
+    }
+
+    @Test
+    @DisplayName("a refresh that finds no education or skills keeps the ones on file")
+    void aThinRefreshKeepsWhatIsOnFile() {
+        Person person = captured(details("Sample Person", null, null, null, null, null));
+        person.enrich(RESEARCH);
+
+        person.refreshResearch(new EnrichedProfile(null, null, null, null, null, null, null, List.of(), List.of(),
+                List.of(), List.of(), null, EnrichmentVendor.BRIGHTDATA));
+
+        assertThat(person.getProfile().education()).extracting(CandidateEducationEntry::school).containsExactly("AUC");
+        assertThat(person.getProfile().skills()).containsExactly("Financial Planning");
+    }
+
+    @Test
+    @DisplayName("a refresh fills a title cleared to blank")
+    void aRefreshFillsABlankTitle() {
+        Person person = captured(details("Sample Person", " ", null, null, null, null));
+
+        person.refreshResearch(new EnrichedProfile("Group CEO", null, null, null, null, null, null, List.of(),
+                List.of(), List.of(), List.of(), null, EnrichmentVendor.BRIGHTDATA));
+
+        assertThat(person.getTitle()).isEqualTo("Group CEO");
+    }
+
+    @Test
     @DisplayName("an unresearched candidate names no provider")
     void anUnresearchedCandidateNamesNoProvider() {
         Person person = captured(details("Sample Person", null, null, null, null, null));
@@ -106,8 +156,8 @@ class CandidateEnrichmentTest {
     void researchNeverOverwritesTheResearcher() {
         CandidateDetails typed = new CandidateDetails("Sample Person", "CFO, as we met them",
                 null, "The Firm They Told Us", null,
-                null, null, "UAE", "Abu Dhabi", null, null, null, "Our own read of them.", null,
-                CandidateCompensation.unknown(),
+                null, null, "UAE", "Abu Dhabi", null, "Our own read of them.", null,
+                CandidateCompensation.unknown(), MoveExpectations.unknown(),
                 new CandidateProfile(
                         List.of(new CandidateCareerEntry("The Firm They Told Us", "CFO", "2019 –", null)),
                         List.of("French"), null, null, null, null),
@@ -132,109 +182,101 @@ class CandidateEnrichmentTest {
     void aProposedBackgroundIsFilledAndFlagged() {
         Person person = captured(details("Sample Person", null, null, null, null, null));
 
-        assertThat(person.proposeBackground(PROPOSED)).isTrue();
+        assertThat(person.proposeBackground(PROPOSED, null)).isTrue();
 
-        assertThat(person.getGender()).isEqualTo(Gender.FEMALE);
         assertThat(person.getYearsExperience()).isEqualTo(14);
         assertThat(person.getSeniorityLevel()).isEqualTo(Seniority.N_MINUS_1);
+        assertThat(person.getGender()).isNull();
         assertThat(person.getNationality()).isNull();
-        assertThat(person.getAiInferredFields()).containsExactlyInAnyOrder(
-                "gender", "yearsExperience", "seniority");
+        assertThat(person.getAiInferredFields()).containsExactlyInAnyOrder("yearsExperience", "seniority");
     }
 
     @Test
     @DisplayName("a proposal never overwrites a background already on the row, and flags nothing")
     void aProposalNeverOverwritesAnExistingBackground() {
-        Person person = captured(detailsWithBackground("Omani", Gender.MALE, 20, Seniority.C_SUITE));
+        Person person = captured(detailsWithBackground(20, Seniority.C_SUITE));
+        person.recordBackground(LocalNational.OTHER_GCC_NATIONAL, "OM", Gender.MALE);
 
-        assertThat(person.proposeBackground(PROPOSED)).isFalse();
-        person.recordNationalityReading(DECISIVE);
+        assertThat(person.proposeBackground(PROPOSED, null)).isFalse();
 
-        assertThat(person.getNationality()).isEqualTo("Omani");
+        assertThat(person.getLocalNational()).isEqualTo(LocalNational.OTHER_GCC_NATIONAL);
+        assertThat(person.getNationality()).isEqualTo("OM");
         assertThat(person.getGender()).isEqualTo(Gender.MALE);
         assertThat(person.getYearsExperience()).isEqualTo(20);
         assertThat(person.getSeniorityLevel()).isEqualTo(Seniority.C_SUITE);
         assertThat(person.getAiInferredFields()).isEmpty();
-        assertThat(person.getAiNationalityReading()).isEqualTo(DECISIVE);
     }
 
     @Test
     @DisplayName("a researcher changing an inferred value clears its flag")
     void editingAnInferredValueClearsItsFlag() {
         Person person = captured(details("Sample Person", null, null, null, null, null));
-        person.proposeBackground(PROPOSED);
-        person.recordNationalityReading(DECISIVE);
+        person.proposeBackground(PROPOSED, null);
 
-        person.describe(detailsWithBackground("Western expat", Gender.FEMALE, 14, Seniority.N_MINUS_2),
-                ContactSource.MANUAL);
+        person.describe(detailsWithBackground(14, Seniority.N_MINUS_2), ContactSource.MANUAL);
 
-        // Nationality and seniority changed; gender and yearsExperience were resubmitted unchanged, so
-        // nothing about them was actually reviewed and their flags stand.
-        assertThat(person.getAiInferredFields()).containsExactlyInAnyOrder("gender", "yearsExperience");
+        // Seniority changed; yearsExperience was resubmitted unchanged, so nothing about it was actually
+        // reviewed and its flag stands.
+        assertThat(person.getAiInferredFields()).containsExactly("yearsExperience");
     }
 
     @Test
     @DisplayName("resubmitting an inferred value unchanged leaves it flagged")
     void resubmittingTheSameInferredValueLeavesItFlagged() {
         Person person = captured(details("Sample Person", null, null, null, null, null));
-        person.proposeBackground(PROPOSED);
-        person.recordNationalityReading(DECISIVE);
+        person.proposeBackground(PROPOSED, null);
 
-        person.describe(detailsWithBackground("Emirati", Gender.FEMALE, 14, Seniority.N_MINUS_1),
-                ContactSource.MANUAL);
+        person.describe(detailsWithBackground(14, Seniority.N_MINUS_1), ContactSource.MANUAL);
 
-        assertThat(person.getAiInferredFields()).containsExactlyInAnyOrder(
-                "nationality", "gender", "yearsExperience", "seniority");
+        assertThat(person.getAiInferredFields()).containsExactlyInAnyOrder("yearsExperience", "seniority");
+    }
+
+    @Test
+    @DisplayName("a gender or nationality the AI flagged before #1468 becomes the researcher's once they change it")
+    void changingARetiredGuessClearsItsFlag() {
+        Person person = captured(detailsWithBackground(null, null));
+        person.recordBackground(null, "AE", Gender.MALE);
+        ReflectionTestUtils.setField(person, "aiInferredFields",
+                new HashSet<>(Set.of(RetiredInference.GENDER, RetiredInference.NATIONALITY)));
+
+        person.recordBackground(LocalNational.UAE_NATIONAL, "AE", Gender.FEMALE);
+
+        assertThat(person.getAiInferredFields()).as("the unchanged nationality stays a guess")
+                .containsExactly(RetiredInference.NATIONALITY);
     }
 
     @Test
     @DisplayName("saving the Background section confirms every AI-proposed value in it")
     void confirmingTheBackgroundClearsEveryFlag() {
         Person person = captured(details("Sample Person", null, null, null, null, null));
-        person.proposeBackground(PROPOSED);
-        person.recordNationalityReading(DECISIVE);
+        person.proposeBackground(PROPOSED, null);
 
         person.confirmBackground();
 
         assertThat(person.getAiInferredFields()).isEmpty();
-        assertThat(person.getNationality()).isEqualTo("Emirati");
         assertThat(person.getSeniorityLevel()).isEqualTo(Seniority.N_MINUS_1);
     }
 
     @Test
-    @DisplayName("only the fields still empty are named as missing")
+    @DisplayName("each value the model filled remembers the prompt version that proposed it, until a person decides")
+    void aFilledValueRemembersItsPromptVersion() {
+        PromptVersionRef enrich = new PromptVersionRef("candidate-ai-enrich", 4);
+        Person person = captured(detailsWithBackground(20, null));
+
+        person.proposeBackground(PROPOSED, enrich);
+
+        assertThat(person.inferredBy()).containsOnly(Map.entry("seniority", enrich));
+
+        person.describe(detailsWithBackground(20, Seniority.N_MINUS_2), ContactSource.MANUAL);
+        assertThat(person.inferredBy()).as("the changed seniority is no longer the model's").isEmpty();
+    }
+
+    @Test
+    @DisplayName("only the empty fields a model may propose are named as missing, never nationality or gender")
     void missingBackgroundNamesOnlyTheEmptyFields() {
-        Person person = captured(detailsWithBackground(null, null, 20, null));
+        Person person = captured(detailsWithBackground(20, null));
 
-        assertThat(person.missingBackground()).containsExactlyInAnyOrder(
-                BackgroundField.NATIONALITY, BackgroundField.GENDER, BackgroundField.SENIORITY);
-    }
-
-    @Test
-    @DisplayName("a high-confidence nationality reading fills the empty field and flags it")
-    void aDecisiveReadingFillsAndFlags() {
-        Person person = captured(details("Sample Person", null, null, null, null, null));
-
-        person.recordNationalityReading(DECISIVE);
-
-        assertThat(person.getNationality()).isEqualTo("Emirati");
-        assertThat(person.getAiInferredFields()).containsExactly("nationality");
-        assertThat(person.getAiNationalityReading()).isEqualTo(DECISIVE);
-    }
-
-    @Test
-    @DisplayName("a medium, low or Unknown reading is kept as a suggestion and never fills the field")
-    void anIndecisiveReadingIsOnlyKept() {
-        for (NationalityReading reading : List.of(reading("Emirati", "medium"),
-                reading("Emirati", "low"), reading(NationalityReading.UNKNOWN, "high"))) {
-            Person person = captured(details("Sample Person", null, null, null, null, null));
-
-            person.recordNationalityReading(reading);
-
-            assertThat(person.getNationality()).isNull();
-            assertThat(person.getAiInferredFields()).isEmpty();
-            assertThat(person.getAiNationalityReading()).isEqualTo(reading);
-        }
+        assertThat(person.missingBackground()).containsExactly(BackgroundField.SENIORITY);
     }
 
     @Test
@@ -317,28 +359,21 @@ class CandidateEnrichmentTest {
                                             String summary, List<CandidateCareerEntry> career,
                                             List<String> languages) {
         return new CandidateDetails(fullName, title, null, employerName,
-                null, null, "https://www.linkedin.com/in/sample-profile", null, null, null, null,
-                null, summary, null, CandidateCompensation.unknown(),
+                null, null, "https://www.linkedin.com/in/sample-profile", null, null,
+                null, summary, null, CandidateCompensation.unknown(), MoveExpectations.unknown(),
                 new CandidateProfile(career, languages, null, null, null, null), null);
     }
 
     private static CandidateDetails atProfile(String linkedinUrl) {
         return new CandidateDetails("Sample Person", null, null, null,
-                null, null, linkedinUrl, null, null, null, null,
-                null, null, null, CandidateCompensation.unknown(),
+                null, null, linkedinUrl, null, null,
+                null, null, null, CandidateCompensation.unknown(), MoveExpectations.unknown(),
                 new CandidateProfile(List.of(), List.of("English", "Arabic"), null, null, null, null), null);
     }
 
-    private static NationalityReading reading(String category, String confidence) {
-        return new NationalityReading(category, confidence, List.of("evidence"), List.of(), "none",
-                "2026-09-27T10:00:00Z");
-    }
-
-    private static CandidateDetails detailsWithBackground(String nationality, Gender gender,
-                                                           Integer yearsExperience, Seniority seniority) {
+    private static CandidateDetails detailsWithBackground(Integer yearsExperience, Seniority seniority) {
         return new CandidateDetails("Sample Person", null, seniority, null,
-                null, null, "https://www.linkedin.com/in/sample-profile", null, null, nationality,
-                gender, yearsExperience, null, null, CandidateCompensation.unknown(),
-                CandidateProfile.empty(), null);
+                null, null, "https://www.linkedin.com/in/sample-profile", null, null, yearsExperience, null, null,
+                CandidateCompensation.unknown(), MoveExpectations.unknown(), CandidateProfile.empty(), null);
     }
 }

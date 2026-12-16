@@ -6,6 +6,7 @@
  * OpenAPI document instead of maintaining it twice.
  */
 
+import type { StartPage } from "../../startpage/api/types";
 import type { DateFormatStyle, DateTimePreferences, TimeFormatStyle } from "../../../lib/datetime";
 
 export type WorkspaceRole = "ADMIN" | "MEMBER" | "CLIENT";
@@ -18,7 +19,17 @@ export const WORKSPACE_MODES = ["AGENCY", "COMPANY"] as const;
 export type WorkspaceMode = (typeof WORKSPACE_MODES)[number];
 
 /** Mirrors the API's `PlatformAction`: what a user may do outside any workspace. */
-export type PlatformAction = "TEMPLATE_LIBRARY_MANAGE" | "CREDIT_GRANT" | "SUBSCRIPTION_MANAGE";
+export type PlatformAction =
+  | "TEMPLATE_LIBRARY_MANAGE"
+  | "CREDIT_GRANT"
+  | "SUBSCRIPTION_MANAGE"
+  | "WORKSPACE_LIFECYCLE_MANAGE"
+  | "PROMPT_MANAGE"
+  | "PROMPT_PROMOTE"
+  | "EVAL_RUN"
+  | "PLATFORM_SETTINGS_MANAGE"
+  | "SUBPROCESSOR_NOTICE_MANAGE"
+  | "MIGRATION_MANAGE";
 
 export interface WorkspaceSummary {
   id: string;
@@ -44,6 +55,12 @@ export interface WorkspaceCompany {
   website: string | null;
   linkedinUrl: string | null;
   logoUrl: string | null;
+}
+
+/** The Data Processing Agreement an admin is asked to accept for the session's workspace (#1332). */
+export interface DpaUpdate {
+  version: string;
+  url: string;
 }
 
 export interface User {
@@ -82,6 +99,9 @@ export interface User {
    */
   workspace: WorkspaceSummary | null;
 
+  /** Where Uncava opens in that workspace (Home when nothing is saved); null with no workspace. */
+  startPage: StartPage | null;
+
   /** Every workspace the user is an active member of, oldest first. What the switcher lists. */
   workspaces: WorkspaceSummary[];
 
@@ -97,6 +117,11 @@ export interface User {
   termsUpdateRequired: boolean;
   /** The version in force, sent back with the tick so it names what was read. */
   termsVersion: string;
+  /**
+   * The Data Processing Agreement the session's workspace has not accepted (#1332), for a caller who may accept it for
+   * the firm; null for everyone else and while Uncava names none.
+   */
+  dpaUpdate?: DpaUpdate | null;
 
   /**
    * Empty for everyone but LightMove staff. Shows the Platform settings group and nothing more — the
@@ -314,6 +339,10 @@ export interface ApiError {
   personIds?: string[];
   /** Present on PERSON_DOCUMENT_DUPLICATE: the file already holding the same bytes. */
   duplicateOf?: { documentId: string; versionNo: number };
+  /** Present on a confidential report's attachment refusals: the document that would not go into the PDF. */
+  documentId?: string;
+  /** Present on REPORT_TEMPLATE_TAGS_UNKNOWN: the template's tags Uncava does not fill. */
+  tags?: string[];
   /** Present on INSUFFICIENT_CREDITS: what the find costs and what the workspace has. */
   required?: number;
   available?: number;

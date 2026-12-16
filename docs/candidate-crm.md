@@ -226,7 +226,7 @@ keeps every edit.
 
 - `model/Candidate` — the **person** entity (table `app_lm_candidate`). Keeps the aggregate methods that
   are about the human: `describe`, `remember`, `replaceContacts`, `enrich`, `proposeBackground`,
-  `confirmBackground`, `recordNationalityReading`, `recordFoundEmails/Phones`, `compensation()`.
+  `confirmBackground`, `recordFoundEmails/Phones`, `compensation()`.
 - `model/MandateCandidate` — the mapping entity (table `app_lm_project_candidate`): `moveTo(status)`,
   `remapTo(triageCompany)`, `annotate(note)`, `rank(int)`, `describeCustomFields`, `assess(aiAssessment)`.
 - `model/CandidateMatch` — result of the pool lookup: `HARD(candidate, key)` / `POSSIBLE(candidates)` / `NONE`.
@@ -357,6 +357,48 @@ Sara Al-Mansour", `shortWhen`'s day, the exact time in the title; `lib/lastCall.
 dates adds a Last call row ("05 OCT 2026 · CONNECTED") once there is one. Every note write refreshes the person's
 conversation on every position and nobody else's (`invalidateConversationsOf`), since Last call spans positions.
 
+### Expected package, mobility, available from (V249)
+
+What a move would take, recorded in the drawer's Compensation section under the current package
+(`PositionExecutiveProfile.dc.html`, `Candidates.dc.html`), saved by the section's one Save:
+
+- **Expected base** and **Expected total package**, in the record's one compensation currency (the editor's picker),
+  never converted; null is not established, never nought; negatives are refused like the package's own figures.
+  **Expectations, in their words** is one line (≤ 200).
+- **Available from** is free text (≤ 60): "Jan 2027", "Immediately". Notice period stays the V60 column.
+- **Mobility** is Not established (null) · Not open to relocating (`none`) · Open within the country · Open within the
+  region · Open internationally, with **Where, or what would make a move work** (≤ 200). The Open to relocate tag is
+  separate and stays.
+
+The person's, like the package (`Person.expectations()`, `MoveExpectations`): a second position filing someone known
+fills them only where nobody has recorded any, and a re-imported sheet carries them across untouched. They ride
+`CandidateCompensationDto.expectations` (`MoveExpectationsDto`) on `CandidateResponse` and `PersonRecordResponse`.
+**A client seat is never handed them**: `CandidateResponseMapper` reads the caller's `ProjectAudience`, and a client
+seat's list, drawer, talent map and every other read through `CandidateService.list`/`get`/`listAllOfProject` carries
+`expectations: null` while the current package stays as it was. Target pay is the figure most damaging to hand the
+hiring company mid-negotiation, and the two notes are the team's interview notes — staff-only like every other note.
+The confidential report is where staff choose what of it a client sees. A client seat never writes, so the null it
+reads is never replayed over what staff hold; a save without `expectations` records none, like the package's own
+fields. A future read that reaches a client (an export column, the public API) has to drop them the same way.
+
+The read view lays them under the total: Expected package (one line, "AED 4,000,000 total · base 1,700,000 · Wants the
+LTIP to carry over"), Notice period, Available from, Mobility ("Open within the region · GCC; family stays in Abu
+Dhabi"), a dash for each nobody asked. With no base and no notice period, the folded Compensation line reads them
+("Expected: AED 4,000,000 total · Available from Jan 2027") rather than "Nothing on file". A change is a
+`PROFILE_EDITED` line like the package's (`ProfileChanges`: the figures in the package's currency, mobility in the
+editor's words from `Mobility.label`, the two notes redacted and clipped as the About is). The privacy page counts them
+under `compensation` ("Pay and notice period").
+
+The expected figures are held in the package's currency, and nothing that writes the package may relabel them: one
+rule, `CandidateCompensation.wouldRelabel` over `MoveExpectations.wouldRelabel`, serves the call suggestions
+(`CallHeldFields`, offered and applied) and a re-import (`CandidateCompensationDto.wouldRelabelExpectations`). An
+expected figure held with no currency counts as held in another — a write naming one would give it a currency nobody
+stated.
+
+The confidential report (planned) reads these facts first, before any call transcript or CV. Not yet read by the
+notetaker's suggestions (`EXPECTED_PACKAGE` still appends to Motivation, `OPEN_TO_RELOCATE` still tags), the public API
+and MCP, the spreadsheet import's columns or the CSV export.
+
 ### Tags (Phase 4, V98): "Open to work", "Open to relocate", …
 
 How the products do it: LinkedIn Recruiter exposes *Open to work* and *Open to relocate* as structured
@@ -432,6 +474,19 @@ spelled one way. So:
 > - **Research once.** A plugin capture of someone already researched spends no vendor call; the new
 >   mandate still has them scored against its own brief, and files them under the employer their latest
 >   position recorded, as research would have — that position's company row, LinkedIn page and all.
+> - **Every research answer is kept (V229).** Each vendor's own record behind a research — the people dataset's
+>   hit, Business Search's document, ContactOut's people record, HarvestAPI's scrape — is kept on the person in
+>   `app_lm_person_vendor_record` with its typed reading (headline, followers, certifications, awards,
+>   organisations, posts, role descriptions, the employer's facts…), whether or not the profile itself changes.
+>   The drawer reads it laid together from `GET /candidates/{personId}` (`research`). **Refresh research**
+>   (`POST /candidates/{personId}/research`, `POST /candidates/bulk/research` for up to 50, `CANDIDATE_POOL_MANAGE`,
+>   `lightmove.enrichment.research-refreshes-per-user-per-hour`) asks the vendor again past the people cache:
+>   education, skills, the employer mark and the vendor record are replaced, title, summary, location, career and
+>   languages filled only where still blank (`Person.refreshResearch`; a drawer save never writes education or
+>   skills, so they are research's alone), and the timeline says `RESEARCHED` (`refreshed`). One refresh per person
+>   per ten minutes: the drawer's second ask answers `409 PERSON_RESEARCH_REFRESHING`, a person with no LinkedIn
+>   profile `422 PERSON_RESEARCH_NEEDS_PROFILE`, and the bulk ask passes both over. A record is stored without NUL
+>   characters (jsonb refuses them) and not at all past 1 MB, so keeping it can never fail the filing.
 > - The within-mandate name rule (`CANDIDATE_ALREADY_MAPPED` for a second person of one name at one
 >   company) is held by the service alone now that V36's name indexes are gone.
 > - Scripts that write or read the tables directly moved with it: `ops/dev/seed-report.sql` files a person
@@ -810,7 +865,7 @@ and nobody has needed V91's copies for a repair. Take the next free migration nu
   - **Photos** are read and written only through `PersonPhoto` (`app_lm_person_photo`), on both photo
     routes.
   - **The mandate row:** the `Candidate` entity maps none of the columns listed above.
-  - **Native SQL and scripts** (`CandidateRepository`, `PersonPoolQuery`, `export-golden.sh`,
+  - **Native SQL and scripts** (`CandidateRepository`, `PersonPoolQuery`,
     `seed-report.sql`, `e2e/api/{17,18,19}`, `e2e/spa/companies.mjs`) read name, gender, nationality and
     profile from `app_lm_person`.
   - **Only the two migration tests** name the old tables, and they run Flyway to a fixed version.
@@ -893,7 +948,7 @@ CLAUDE.md and the skill paragraphs in the same PR as the behaviour.
 `enrichment/candidate/service/{CandidateEnrichmentWorker,CandidateAiEnrichWorker}.java`,
 migrations `V91__candidate_person_pool.sql` and `V95__person_profile_slug.sql` (built), then
 `V96__person_notes.sql`, `V97__candidate_pool_action.sql`, `V98__person_owner_tags.sql`, `ops/cloudsql/harden.sql`.
-Scripts that touch the tables directly: `ops/dev/seed-report.sql`, `ops/eval/export-golden.sh`, `e2e/api/{17,18,19}-*.sh`,
+Scripts that touch the tables directly: `ops/dev/seed-report.sql`, `e2e/api/{17,18,19}-*.sh`,
 `e2e/spa/{companies,import-export}.mjs`.
 
 **Web** (`web/`): `features/candidates/api/{candidatesApi,poolApi,types}.ts`,

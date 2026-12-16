@@ -111,6 +111,7 @@ const summary: ImportSummary = {
   candidatesUpdated: 0,
   customColumnsCreated: ["Ethnicity"],
   rowErrors: [],
+      rowWarnings: [],
   enrichment: null,
 };
 

@@ -1,6 +1,7 @@
 package app.lightmove.api.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -79,9 +80,10 @@ class ReportIntegrationTest extends FlowTestSupport {
                 .andExpect(jsonPath("$.remuneration.fixedBand").doesNotExist())
                 .andExpect(jsonPath("$.remuneration.disclosures").isEmpty())
                 .andExpect(jsonPath("$.diversity.nationalities").isEmpty())
+                .andExpect(jsonPath("$.diversity.levels").isEmpty())
+                .andExpect(jsonPath("$.diversity.localNationals.notConfirmed").value(0))
                 .andExpect(jsonPath("$.diversity.genderUnrecorded").value(0))
-                .andExpect(jsonPath("$.diversity.genderByLevel[4].level").value("N-3"))
-                .andExpect(jsonPath("$.diversity.genderByLevel[0].female").value(0))
+                .andExpect(jsonPath("$.diversity.genderByLevel").isEmpty())
                 .andExpect(jsonPath("$.diversity.genderWithoutLevel.female").value(0));
     }
 
@@ -93,20 +95,21 @@ class ReportIntegrationTest extends FlowTestSupport {
         capture(f.admin, f.projectId, "Panda Retail", "retail", null);
         capture(f.admin, f.projectId, "Gulf Trader", null, null);
         capture(f.admin, f.projectId, "Ruled Out Co", "retail", "declined");
-        candidate(f.admin, f.projectId, """
+        String yasmin = candidate(f.admin, f.projectId, """
                 {"triageCompanyId":"%s","fullName":"Yasmin El-Sayed","title":"CFO","seniority":"C-Suite",
                  "status":"interested","locationCity":"Riyadh","locationCountry":"KSA",
-                 "nationality":"saudi arabian","gender":"female",
                  "compensation":{"currency":"USD","baseSalary":300000,"allowances":20000,"bonus":50000}}"""
                 .formatted(almarai));
-        candidate(f.admin, f.projectId, """
+        background(f.admin, f.projectId, yasmin, "ksa_national", "SA", "female");
+        String omar = candidate(f.admin, f.projectId, """
                 {"triageCompanyId":"%s","fullName":"Omar Haddad","title":"Finance Director","seniority":"N-1",
-                 "locationCity":"Dubai","locationCountry":"UAE","nationality":"Egypt","gender":"male",
+                 "locationCity":"Dubai","locationCountry":"UAE",
                  "compensation":{"currency":"AED","baseSalary":400000}}"""
                 .formatted(almarai));
-        candidate(f.admin, f.projectId, """
-                {"fullName":"Lina Said","employerName":"Somewhere Untriaged","nationality":"Emirati",
-                 "locationCountry":"Oman"}""");
+        background(f.admin, f.projectId, omar, "not_local_national", "EG", "male");
+        String lina = candidate(f.admin, f.projectId, """
+                {"fullName":"Lina Said","employerName":"Somewhere Untriaged","locationCountry":"Oman"}""");
+        background(f.admin, f.projectId, lina, "uae_national", "AE", null);
         putCompensation(f.admin, f.projectId, """
                 {"currency":"USD","salaryMin":20000,"salaryMax":25000,"baseSalaryMode":"MONTHLY",
                  "bonusValue":20,"bonusBasis":"PERCENT_OF_BASE","incentiveType":"LTIP_CASH",
@@ -146,6 +149,10 @@ class ReportIntegrationTest extends FlowTestSupport {
         assertThat(market.get("hubs")).hasSize(3);
         assertThat(market.at("/hubs/0/country").asText()).isEqualTo("Saudi Arabia");
         assertThat(market.at("/hubs/0/interested").asInt()).isEqualTo(1);
+        // Yasmin's level is held back in chapter four, so no hub's share counts her either.
+        assertThat(market.at("/hubs/0/gccNationals").asInt()).isZero();
+        assertThat(market.at("/hubs/0/localNationalConfirmed").asInt()).isZero();
+        assertThat(market.at("/hubs/0/recordedGender").asInt()).isZero();
         assertThat(market.at("/hubs/2/country").asText()).isEqualTo("Oman");
         assertThat(market.at("/hubs/2/count").asInt()).isEqualTo(1);
         assertThat(market.get("unlocated").asInt()).isZero();
@@ -159,45 +166,57 @@ class ReportIntegrationTest extends FlowTestSupport {
         assertThat(remuneration.get("disclosures")).hasSize(1);
         assertThat(remuneration.at("/disclosures/0/fixed").asLong()).isEqualTo(320_000);
         assertThat(remuneration.at("/disclosures/0/totalPackage").asLong()).isEqualTo(370_000);
-        assertThat(remuneration.at("/disclosures/0/nationality").asText()).isEqualTo("Saudi");
+        assertThat(remuneration.at("/disclosures/0").has("nationality")).as("a named disclosure carries no background")
+                .isFalse();
+        assertThat(remuneration.at("/localNationalPay/gccNationals").asInt()).isEqualTo(1);
+        assertThat(remuneration.at("/localNationalPay/gccMedian").isNull()).as("a median of one is their package")
+                .isTrue();
         assertThat(remuneration.at("/disclosures/0/status").asText()).isEqualTo("interested");
         assertThat(remuneration.get("otherCurrency").asInt()).isEqualTo(1);
 
-        // Diversity: three spellings, three headings, two of them Gulf.
+        // Diversity: what the team recorded, every group of one folded or held back, and no total counting them.
         JsonNode diversity = report.get("diversity");
-        assertThat(diversity.get("nationalities")).hasSize(3);
-        assertThat(nationality(diversity, "Saudi").get("gcc").asBoolean()).isTrue();
-        assertThat(nationality(diversity, "Arab expat, non-GCC").get("gcc").asBoolean()).isFalse();
-        assertThat(nationality(diversity, "Emirati").get("unclassified").asInt()).isEqualTo(1);
-        assertThat(diversity.get("gccNationals").asInt()).isEqualTo(2);
-        assertThat(diversity.get("unknownNationality").asInt()).isZero();
-        // Two of the three recorded a gender; the third is unrecorded and is not counted as a man.
-        assertThat(level(diversity, "C-Suite").get("female").asInt()).isEqualTo(1);
-        assertThat(level(diversity, "C-Suite").get("male").asInt()).isZero();
-        assertThat(level(diversity, "N-1").get("male").asInt()).isEqualTo(1);
+        assertThat(diversity.get("localNationalByLevel")).isEmpty();
+        assertThat(diversity.at("/localNationals/uaeNationals").asInt()).isZero();
+        assertThat(diversity.at("/localNationals/ksaNationals").asInt()).isZero();
+        assertThat(diversity.at("/localNationals/notLocalNationals").asInt()).isZero();
+        assertThat(diversity.get("localNationalHeldBack").asInt()).isEqualTo(3);
+        assertThat(diversity.get("nationalities")).hasSize(1);
+        JsonNode folded = nationality(diversity, "Other / fewer than 3");
+        assertThat(folded.get("total").asInt()).isEqualTo(3);
+        assertThat(folded.get("countries").asInt()).isEqualTo(3);
+        assertThat(diversity.get("nationalityUnrecorded").asInt()).isZero();
+        // Two recorded a gender, one at each of two levels: too few to show even folded, so held back.
+        assertThat(diversity.get("genderByLevel")).isEmpty();
+        assertThat(diversity.get("genderHeldBack").asInt()).isEqualTo(2);
+        assertThat(diversity.at("/genderRecorded/female").asInt()).isZero();
+        assertThat(diversity.at("/genderRecorded/male").asInt()).isZero();
         assertThat(diversity.get("genderUnrecorded").asInt()).isEqualTo(1);
+        assertThat(report.toString()).doesNotContain("\"SA\"", "\"EG\"", "ksa_national");
     }
 
     @Test
-    @DisplayName("a gender recorded on an executive with no seniority is still counted, apart from the levels")
-    void genderWithoutALevelIsCounted() throws Exception {
+    @DisplayName("one gender recorded on an executive with no seniority is held back, like a level of one")
+    void aLoneGenderWithoutALevelIsHeldBack() throws Exception {
         Fixture f = fixture("Report Unlevelled Firm");
-        candidate(f.admin, f.projectId, """
-                {"fullName":"Huda Al-Mansoori","employerName":"Somewhere Untriaged","gender":"female"}""");
+        String huda = candidate(f.admin, f.projectId, """
+                {"fullName":"Huda Al-Mansoori","employerName":"Somewhere Untriaged"}""");
+        background(f.admin, f.projectId, huda, null, null, "female");
         candidate(f.admin, f.projectId, """
                 {"fullName":"Karim Aziz","employerName":"Somewhere Untriaged"}""");
 
         mvc.perform(get(reportUrl(f.projectId)).header("Authorization", "Bearer " + f.admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.diversity.genderWithoutLevel.female").value(1))
-                .andExpect(jsonPath("$.diversity.genderWithoutLevel.male").value(0))
+                .andExpect(jsonPath("$.diversity.genderWithoutLevel").value(nullValue()))
+                .andExpect(jsonPath("$.diversity.genderRecorded.female").value(0))
+                .andExpect(jsonPath("$.diversity.genderHeldBack").value(1))
                 .andExpect(jsonPath("$.diversity.genderUnrecorded").value(1))
-                .andExpect(jsonPath("$.diversity.genderByLevel[1].female").value(0));
+                .andExpect(jsonPath("$.diversity.genderByLevel").isEmpty());
     }
 
     @Test
-    @DisplayName("researcher performance is staff-only: a client representative reads the report but not the team")
-    void teamReadIsStaffOnly() throws Exception {
+    @DisplayName("researcher performance and pay by local-national status are staff-only: a client seat reads the rest")
+    void staffOnlyFiguresStayOffTheClientSeat() throws Exception {
         Fixture f = fixture("Report Team Gate Firm");
         String repEmail = "ext@report-client.example";
         JsonNode representative = body(mvc.perform(post("/api/v1/clients/" + f.clientId + "/representatives")
@@ -224,7 +243,12 @@ class ReportIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isOk());
 
         mvc.perform(get(reportUrl(f.projectId)).header("Authorization", "Bearer " + rep))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.remuneration.disclosures").isArray())
+                .andExpect(jsonPath("$.remuneration.localNationalPay").value(nullValue()));
+        mvc.perform(get(reportUrl(f.projectId)).header("Authorization", "Bearer " + f.admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.remuneration.localNationalPay.reliableFrom").value(5));
         mvc.perform(get(teamUrl(f.projectId)).header("Authorization", "Bearer " + rep))
                 .andExpect(status().isForbidden());
         mvc.perform(get(teamUrl(f.projectId)).header("Authorization", "Bearer " + f.admin))
@@ -347,15 +371,6 @@ class ReportIntegrationTest extends FlowTestSupport {
         throw new AssertionError("No cell for " + sector + " × " + level);
     }
 
-    private static JsonNode level(JsonNode diversity, String label) {
-        for (JsonNode row : diversity.get("genderByLevel")) {
-            if (row.get("level").asText().equals(label)) {
-                return row;
-            }
-        }
-        throw new AssertionError("No gender row for " + label);
-    }
-
     private static JsonNode nationality(JsonNode diversity, String label) {
         for (JsonNode row : diversity.get("nationalities")) {
             if (row.get("nationality").asText().equals(label)) {
@@ -377,12 +392,32 @@ class ReportIntegrationTest extends FlowTestSupport {
                 .andReturn()).get("id").asText();
     }
 
-    private void candidate(String token, String projectId, String json) throws Exception {
-        mvc.perform(post("/api/v1/projects/" + projectId + "/candidates")
+    private String candidate(String token, String projectId, String json) throws Exception {
+        return body(mvc.perform(post("/api/v1/projects/" + projectId + "/candidates")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andReturn()).get("id").asText();
+    }
+
+    /** Background has its own door (#1468); null leaves a field not recorded. */
+    private void background(String token, String projectId, String candidateId, String localNational,
+                            String nationality, String gender) throws Exception {
+        String url = "/api/v1/projects/" + projectId + "/candidates/" + candidateId + "/background";
+        long version = body(mvc.perform(get(url).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn()).get("version").asLong();
+        java.util.Map<String, Object> fields = new java.util.HashMap<>();
+        fields.put("localNational", localNational);
+        fields.put("nationality", nationality);
+        fields.put("gender", gender);
+        fields.put("version", version);
+        mvc.perform(put(url)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(fields)))
+                .andExpect(status().isOk());
     }
 
     private void putCompensation(String token, String projectId, String json) throws Exception {

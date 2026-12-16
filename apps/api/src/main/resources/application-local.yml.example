@@ -87,6 +87,8 @@ lightmove:
     # `log` prints the verification link straight to the console: no provider account, no cost,
     # and signup is fully testable today. Switch to `resend` when you have an API key.
     provider: log
+    # Privacy notices and consent emails (#1493); unset sends them from from-address.
+    # privacy-from-address: privacy-mail@example.com
 
   # Candidate enrichment: a plugin-captured executive is researched automatically (experience,
   # education, skills, photo, and their employer filed into the universe). `brightdata` reads the
@@ -125,6 +127,11 @@ lightmove:
   # that is the one case that wants a second, unrestricted `geocoding-token:` beside it.
   mapbox:
     public-token:
+
+  # Candidate privacy as beta runs it: Uncava's standard notice is every firm's until it links its own.
+  data-protection:
+    enabled: true
+    standard-notice: true
 
 logging:
   level:

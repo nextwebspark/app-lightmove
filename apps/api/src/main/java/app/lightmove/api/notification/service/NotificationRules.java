@@ -1,11 +1,13 @@
 package app.lightmove.api.notification.service;
 
+import app.lightmove.api.project.service.ProjectAccess;
 import app.lightmove.api.candidate.model.ConsentAnswered;
 import app.lightmove.api.candidate.model.PersonNoteMentioned;
 import app.lightmove.api.candidate.model.PersonOptedOut;
 import app.lightmove.api.candidate.model.PersonPrivacyRequested;
+import app.lightmove.api.candidate.model.PrivacyRequestsFallingDue;
 import app.lightmove.api.candidate.service.CandidateTaskService;
-import app.lightmove.api.project.service.ProjectAccess;
+import app.lightmove.api.core.migration.service.ImportContext;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.WorkspaceAccess;
 import app.lightmove.api.core.security.rbac.WorkspaceAction;
@@ -17,7 +19,10 @@ import app.lightmove.api.task.model.OutreachFollowUp;
 import app.lightmove.api.task.model.TaskAssigned;
 import app.lightmove.api.task.model.TaskFallingDue;
 import app.lightmove.api.task.model.TasksMovedToLead;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
@@ -129,9 +134,33 @@ public class NotificationRules {
                     .get(requested.personId());
             for (UUID admin : workspaceAccess.activeUsersHolding(requested.workspaceId(),
                     WorkspaceAction.WORKSPACE_MANAGE)) {
-                deliver(new NotificationDraft(requested.workspaceId(), admin, kind, null, null,
+                if (admin.equals(requested.actorUserId())) {
+                    continue;
+                }
+                deliver(new NotificationDraft(requested.workspaceId(), admin, kind, requested.actorUserId(), null,
                         requested.personId(), null, null, null,
                         kind.value() + ":" + requested.personId(), name, null, 1, null));
+            }
+        });
+    }
+
+    /** To every admin who answers them; names and admins are read once for the scan's whole batch. */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onPrivacyRequestsFallingDue(PrivacyRequestsFallingDue due) {
+        inItsWorkspace(due.workspaceId(), () -> {
+            Map<UUID, String> names = people.personNamesOf(due.workspaceId(),
+                    due.requests().stream().map(PrivacyRequestsFallingDue.Request::personId).distinct().toList());
+            List<UUID> admins = workspaceAccess.activeUsersHolding(due.workspaceId(),
+                    WorkspaceAction.PRIVACY_REQUEST_MANAGE);
+            for (PrivacyRequestsFallingDue.Request request : due.requests()) {
+                Instant dueAt = request.dueOn().atStartOfDay(ZoneOffset.UTC).toInstant();
+                for (UUID admin : admins) {
+                    deliver(new NotificationDraft(due.workspaceId(), admin, NotificationKind.PRIVACY_REQUEST_DUE, null,
+                            null, request.personId(), null, null, null,
+                            NotificationKind.PRIVACY_REQUEST_DUE.value() + ":" + request.requestId(),
+                            names.get(request.personId()), dueAt, 1, null));
+                }
             }
         });
     }
@@ -184,6 +213,9 @@ public class NotificationRules {
      * pool thread, or on the deleting thread itself once it has committed, where a plain scope is refused.
      */
     private void inItsWorkspace(UUID workspaceId, Runnable delivery) {
+        if (ImportContext.isQuiet()) {
+            return;
+        }
         TransactionTemplate own = new TransactionTemplate(transactionManager);
         own.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         WorkspaceScope.runInJoinedTransaction(workspaceId, () -> own.executeWithoutResult(status -> delivery.run()));

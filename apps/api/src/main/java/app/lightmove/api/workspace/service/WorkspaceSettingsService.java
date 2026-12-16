@@ -20,7 +20,6 @@ import app.lightmove.api.core.time.service.StandardTimeZones;
 import app.lightmove.api.workspace.constant.CalendarSync;
 import app.lightmove.api.workspace.constant.InvitationStatus;
 import app.lightmove.api.workspace.model.CalendarSyncChanged;
-import app.lightmove.api.workspace.model.InferredBackgroundCounts;
 import app.lightmove.api.workspace.model.SuggestedDateTime;
 import app.lightmove.api.workspace.model.Workspace;
 import app.lightmove.api.workspace.model.WorkspaceAiControls;
@@ -39,7 +38,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.NamedInterface;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -63,7 +61,6 @@ public class WorkspaceSettingsService implements WorkspaceAiControlsReader {
     private final DateTimePreferenceService dateTimePreferences;
     private final WorkspaceBillingClosure billing;
     private final UserRepository users;
-    private final InferredBackgroundEraser inferredBackground;
     private final LightMoveProperties properties;
     private final Clock clock;
 
@@ -212,12 +209,7 @@ public class WorkspaceSettingsService implements WorkspaceAiControlsReader {
         return detail(workspace);
     }
 
-    /**
-     * Turning an inference off clears what it left on the workspace's people in the same transaction, so a value
-     * the workspace has said it does not want is never held past the switch. The row is locked before anything is
-     * cleared, so an AI write in flight either lands first and is cleared, or waits and sees the switch off
-     * ({@link #aiControlsHeldForWrite}). A no-op change records nothing.
-     */
+    /** A no-op change records nothing. */
     @Transactional
     public WorkspaceDetail changeAiControls(UUID actorId, UUID workspaceId, WorkspaceAiControls controls,
                                             HttpServletRequest request) {
@@ -228,21 +220,13 @@ public class WorkspaceSettingsService implements WorkspaceAiControlsReader {
             return detail(workspace);
         }
         workspace.changeAiControls(controls);
-        InferredBackgroundCounts cleared = inferredBackground.clear(workspaceId,
-                previous.inferGender() && !controls.inferGender(),
-                previous.inferNationality() && !controls.inferNationality());
         audit.event(WorkspaceEventType.WORKSPACE_UPDATED)
                 .actor(actorId).workspace(workspaceId).from(request)
                 .detail("section", "aiControls")
-                .detailIfPresent("inferGender", switched(previous.inferGender(), controls.inferGender()))
-                .detailIfPresent("inferNationality",
-                        switched(previous.inferNationality(), controls.inferNationality()))
                 .detailIfPresent("draftAssessments",
                         switched(previous.draftAssessments(), controls.draftAssessments()))
                 .detailIfPresent("enrichAutomatically",
                         switched(previous.enrichAutomatically(), controls.enrichAutomatically()))
-                .detail("genderCleared", String.valueOf(cleared.gender()))
-                .detail("nationalityCleared", String.valueOf(cleared.nationality()))
                 .record();
         return detail(workspace);
     }
@@ -251,21 +235,6 @@ public class WorkspaceSettingsService implements WorkspaceAiControlsReader {
     @Transactional(readOnly = true)
     public WorkspaceAiControls aiControlsOf(UUID workspaceId) {
         return requireWorkspace(workspaceId).getAiControls();
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public WorkspaceAiControls aiControlsHeldForWrite(UUID workspaceId) {
-        return workspaces.lockForShareById(workspaceId)
-                .orElseThrow(() -> ApiException.of(ErrorCode.WORKSPACE_NOT_FOUND))
-                .getAiControls();
-    }
-
-    /** What turning the two inferences off would clear now, for the confirmation's count. */
-    @Transactional(readOnly = true)
-    public InferredBackgroundCounts inferredBackgroundOf(UUID workspaceId) {
-        requireWorkspace(workspaceId);
-        return inferredBackground.heldIn(workspaceId);
     }
 
     /** What a new brief and a new package start in; {@code position} reads it when it drafts a brief. */

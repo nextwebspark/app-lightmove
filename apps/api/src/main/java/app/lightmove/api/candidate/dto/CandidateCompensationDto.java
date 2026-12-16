@@ -7,8 +7,10 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
- * A package as the drawer edits it, nested so the currency stays with its figures. No upper bound (weak currencies
+ * The Compensation section as the drawer edits it, nested so the currency stays with its figures: the current package,
+ * then what a move would take ({@code expectations}), its figures in the same currency. No upper bound (weak currencies
  * quote large figures); only negatives are refused. The lists itemise {@code allowances} and {@code longTermIncentive}.
+ * A client seat's read carries no {@code expectations}, and a save without them records none.
  */
 public record CandidateCompensationDto(
         @SuppliedCurrencyCode
@@ -34,5 +36,13 @@ public record CandidateCompensationDto(
         List<AllowanceLineDto> allowanceLines,
 
         @Size(max = 4)
-        List<String> longTermIncentiveTypes
-) {}
+        List<String> longTermIncentiveTypes,
+
+        @Valid
+        MoveExpectationsDto expectations
+) {
+
+    public boolean wouldRelabelExpectations(String newCurrency) {
+        return expectations != null && expectations.toExpectations().wouldRelabel(currency, newCurrency);
+    }
+}

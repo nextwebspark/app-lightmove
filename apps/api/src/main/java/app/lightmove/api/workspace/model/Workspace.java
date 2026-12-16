@@ -43,6 +43,8 @@ public class Workspace extends BaseEntity {
 
     public static final int DEFAULT_RECENTLY_APPROACHED_DAYS = 90;
     public static final int MAX_RECENTLY_APPROACHED_DAYS = 365;
+    public static final String SANDBOX_SUFFIX = " (sandbox)";
+    private static final int MAX_SANDBOX_FIRM_NAME = 160 - SANDBOX_SUFFIX.length();
 
     @Setter
     @Column(nullable = false, length = 160)
@@ -69,18 +71,12 @@ public class Workspace extends BaseEntity {
     @Column(name = "calendar_sync", nullable = false, length = 16)
     private CalendarSync calendarSync = CalendarSync.RECALL;
 
-    /** #922's four switches (V216): off for a workspace founded since, on for the ones that existed before. */
-    @Column(name = "ai_infer_gender", nullable = false)
-    private boolean aiInferGender;
-
-    @Column(name = "ai_infer_nationality", nullable = false)
-    private boolean aiInferNationality;
-
+    /** #922's switches (V216): on for a new workspace (V279) until an admin turns one off. */
     @Column(name = "ai_draft_assessments", nullable = false)
-    private boolean aiDraftAssessments;
+    private boolean aiDraftAssessments = true;
 
     @Column(name = "ai_enrich_automatically", nullable = false)
-    private boolean aiEnrichAutomatically;
+    private boolean aiEnrichAutomatically = true;
 
     /** How far back a teammate's approach warns before outreach (V222); 0 turns the warning off. */
     @Column(name = "recently_approached_days", nullable = false)
@@ -141,8 +137,28 @@ public class Workspace extends BaseEntity {
     @Column(nullable = false, length = 32)
     private WorkspaceStatus status = WorkspaceStatus.ACTIVE;
 
+    /** Whether personal keys holding a write scope may change data through the public API (V250). */
+    @Column(name = "public_api_writes_allowed", nullable = false)
+    private boolean publicApiWritesAllowed;
+
+    /** Whether AI apps connected over MCP may change data (V250). */
+    @Column(name = "mcp_writes_allowed", nullable = false)
+    private boolean mcpWritesAllowed;
+
+    /** Whether Find email and Find phone may run (V271). */
+    @Column(name = "contact_lookup_enabled", nullable = false)
+    private boolean contactLookupEnabled = true;
+
+    /** Whether the daily pass erases this workspace's never-contacted without review (V282); off unless an admin chose. */
+    @Column(name = "never_contacted_auto_erase", nullable = false)
+    private boolean neverContactedAutoErase;
+
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
+
+    /** The firm's live workspace, on a migration's sandbox (V266); null on every other. */
+    @Column(name = "sandbox_for", updatable = false)
+    private UUID sandboxFor;
 
     @Column(name = "deleted_at")
     private Instant deletedAt;
@@ -165,14 +181,18 @@ public class Workspace extends BaseEntity {
     @Column(name = "purged_at", insertable = false, updatable = false)
     private Instant purgedAt;
 
-    /** The data processing agreement the founder accepted for the firm (#928); null where none was asked. */
-    @Column(name = "dpa_accepted_at", updatable = false)
+    /**
+     * The data processing agreement accepted for the firm (#928): by the founder, or by an admin once a version the
+     * workspace never accepted is published (#1332, B18). Null where none was ever asked; earlier versions are in the
+     * audit trail.
+     */
+    @Column(name = "dpa_accepted_at")
     private Instant dpaAcceptedAt;
 
-    @Column(name = "dpa_version", updatable = false, length = 32)
+    @Column(name = "dpa_version", length = 32)
     private String dpaVersion;
 
-    @Column(name = "dpa_accepted_by", updatable = false)
+    @Column(name = "dpa_accepted_by")
     private UUID dpaAcceptedBy;
 
     public static Workspace create(String name, String slug, String emailDomain, UUID createdBy,
@@ -190,7 +210,29 @@ public class Workspace extends BaseEntity {
         return workspace;
     }
 
-    /** Only as the workspace is founded: a new version of the agreement asks the workspaces created after it. */
+    /**
+     * A migration's sandbox: the firm's name, domain, mode and company, founded by the migration's own account. It
+     * holds the dry run's data alone, and the firm's reviewers are invited into it.
+     */
+    public static Workspace sandboxOf(Workspace firm, String slug, UUID foundedBy) {
+        String name = firm.name.length() > MAX_SANDBOX_FIRM_NAME
+                ? firm.name.substring(0, MAX_SANDBOX_FIRM_NAME).strip() : firm.name;
+        Workspace sandbox = create(name + SANDBOX_SUFFIX, slug, firm.emailDomain, foundedBy, firm.mode,
+                firm.getCompany());
+        sandbox.sandboxFor = firm.getId();
+        return sandbox;
+    }
+
+    public boolean isSandbox() {
+        return sandboxFor != null;
+    }
+
+    /** A migration's sandbox holds the firm's own data under the firm's agreement, so it is never asked itself. */
+    public boolean owesDpaAcceptance(String currentVersion) {
+        return currentVersion != null && !isSandbox() && !currentVersion.equals(dpaVersion);
+    }
+
+    /** At founding, or an admin accepting a version the workspace has not (#1332); always through an audited path. */
     public void recordDpaAcceptance(String version, UUID acceptedBy, Instant acceptedAt) {
         this.dpaVersion = Objects.requireNonNull(version, "version");
         this.dpaAcceptedBy = acceptedBy;
@@ -216,14 +258,28 @@ public class Workspace extends BaseEntity {
     }
 
     public WorkspaceAiControls getAiControls() {
-        return new WorkspaceAiControls(aiInferGender, aiInferNationality, aiDraftAssessments, aiEnrichAutomatically);
+        return new WorkspaceAiControls(aiDraftAssessments, aiEnrichAutomatically);
+    }
+
+    /** The one write of the external-write switches, so every change passes the audited path that calls it. */
+    public void changeExternalWrites(boolean publicApi, boolean mcp) {
+        this.publicApiWritesAllowed = publicApi;
+        this.mcpWritesAllowed = mcp;
+    }
+
+    /** The one write of the contact lookup switch, so every change passes the audited path that calls it. */
+    public void changeContactLookup(boolean enabled) {
+        this.contactLookupEnabled = enabled;
+    }
+
+    /** The one write of the never-contacted switch, so every change passes the audited path that calls it. */
+    public void changeNeverContactedAutoErase(boolean enabled) {
+        this.neverContactedAutoErase = enabled;
     }
 
     /** The one write of the AI switches, so every change passes the audited path that calls it. */
     public void changeAiControls(WorkspaceAiControls controls) {
         Objects.requireNonNull(controls, "controls");
-        this.aiInferGender = controls.inferGender();
-        this.aiInferNationality = controls.inferNationality();
         this.aiDraftAssessments = controls.draftAssessments();
         this.aiEnrichAutomatically = controls.enrichAutomatically();
     }

@@ -8,7 +8,6 @@ import app.lightmove.api.core.security.rbac.RequireWorkspacePermission;
 import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import app.lightmove.api.core.text.service.SuppliedText;
 import app.lightmove.api.workspace.dto.DeleteWorkspaceRequest;
-import app.lightmove.api.workspace.dto.InferredBackgroundResponse;
 import app.lightmove.api.workspace.dto.UpdateRecentlyApproachedRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceAiControlsRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceCalendarSyncRequest;
@@ -96,7 +95,6 @@ public class WorkspaceController {
                 principal.userId(), principal.requireWorkspaceId(), request.calendarSync(), httpRequest));
     }
 
-    /** Turning gender or nationality off clears the AI's unconfirmed values for every person, in the same write. */
     @PutMapping("/ai-controls")
     @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
     public WorkspaceResponse changeAiControls(@AuthenticationPrincipal AuthPrincipal principal,
@@ -113,12 +111,6 @@ public class WorkspaceController {
                                                       HttpServletRequest httpRequest) {
         return toResponse(settings.changeRecentlyApproachedDays(
                 principal.userId(), principal.requireWorkspaceId(), request.days(), httpRequest));
-    }
-
-    @GetMapping("/ai-controls/inferred-background")
-    @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
-    public InferredBackgroundResponse inferredBackground(@AuthenticationPrincipal AuthPrincipal principal) {
-        return InferredBackgroundResponse.of(settings.inferredBackgroundOf(principal.requireWorkspaceId()));
     }
 
     @PutMapping("/date-time")

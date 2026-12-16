@@ -12,14 +12,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum LlmBudget {
 
-    /** The demo shortlist endpoint's own meter. */
-    SHORTLIST("shortlist", LlmRateLimitSettings::shortlistRequestsPerMinute),
-
     /** The demo embedding endpoint's own meter. */
     EMBED("embed", LlmRateLimitSettings::embedRequestsPerMinute),
 
-    /** The import's column-mapping call — its own meter, so a large import cannot eat the shortlist a
-     *  consultant is about to run. */
+    /** The import's column-mapping call — its own meter, so a large import cannot eat another call's budget. */
     IMPORT_COLUMN_MAPPING("import-column-mapping", LlmRateLimitSettings::defaultRequestsPerMinute),
 
     /** Step one's "Read from document" — position details extraction. */
@@ -50,7 +46,19 @@ public enum LlmBudget {
     OUTREACH_DRAFT("outreach-draft", LlmRateLimitSettings::defaultRequestsPerMinute),
 
     /** One Prepare questions press, drafting an interview plan for a call. */
-    INTERVIEW_PLAN("interview-plan", LlmRateLimitSettings::defaultRequestsPerMinute);
+    INTERVIEW_PLAN("interview-plan", LlmRateLimitSettings::defaultRequestsPerMinute),
+
+    /** One confidential report drafted from the Assessment tab — spent when it is asked for, whatever it calls. */
+    CONFIDENTIAL_REPORT("confidential-report", LlmRateLimitSettings::defaultRequestsPerMinute),
+
+    /** One uploaded report template read by the model — spent when it is uploaded or read again. */
+    REPORT_TEMPLATE("report-template", LlmRateLimitSettings::defaultRequestsPerMinute),
+
+    /** One Try it of a prompt version in the platform console. */
+    PROMPT_TRIAL("prompt-trial", LlmRateLimitSettings::defaultRequestsPerMinute),
+
+    /** One eval run started in the platform console, spent when it is started, whatever it goes on to call. */
+    EVAL_RUN("eval-run", LlmRateLimitSettings::defaultRequestsPerMinute);
 
     private final String meter;
     private final ToIntFunction<LlmRateLimitSettings> callsPerMinute;

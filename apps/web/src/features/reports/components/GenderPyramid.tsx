@@ -1,3 +1,4 @@
+import { cn } from "../../../lib/cn";
 import type { GenderLevel, GenderStats } from "../lib/diversityStats";
 
 const W = 720;
@@ -47,7 +48,10 @@ export function GenderPyramid({ stats }: { stats: GenderStats }) {
                 x={CENTER}
                 y={barY + BAR_H + 14}
                 textAnchor="middle"
-                className={level.recorded === 0 ? "fill-u-text3 text-[9.5px] font-semibold" : "fill-u-accent text-[9.5px] font-semibold"}
+                className={cn(
+                  "text-[9.5px] font-semibold",
+                  level.recorded === 0 ? "fill-u-text3" : level.foldedLevels.length > 0 ? "fill-u-text2" : "fill-u-accent",
+                )}
               >
                 {captionOf(level)}
               </text>
@@ -61,5 +65,6 @@ export function GenderPyramid({ stats }: { stats: GenderStats }) {
 
 function captionOf(level: GenderLevel): string {
   if (level.recorded === 0) return "none recorded";
-  return `${level.femalePct}% female${level.other > 0 ? ` · ${level.other} other` : ""}`;
+  const folded = level.foldedLevels.length > 0 ? `${level.foldedLevels.join(" · ")} folded together · ` : "";
+  return `${folded}${level.femalePct}% female${level.other > 0 ? ` · ${level.other} other` : ""}`;
 }

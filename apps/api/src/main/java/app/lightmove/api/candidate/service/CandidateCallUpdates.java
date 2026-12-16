@@ -3,6 +3,7 @@ package app.lightmove.api.candidate.service;
 import app.lightmove.api.candidate.constant.CallField;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.constant.ScorecardReportSection;
+import app.lightmove.api.candidate.model.AiDraftDecision;
 import app.lightmove.api.candidate.model.CallHeldFields;
 import app.lightmove.api.candidate.model.CallReference;
 import app.lightmove.api.candidate.model.Candidate;
@@ -22,6 +23,7 @@ import app.lightmove.api.core.time.service.DateTimeFormats;
 import app.lightmove.api.project.service.ProjectLookup;
 import app.lightmove.api.workspace.service.DateTimePreferenceService;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
@@ -56,6 +58,7 @@ public class CandidateCallUpdates {
     private final PersonActivityRecorder activity;
     private final AuditService audit;
     private final DateTimePreferenceService dateTimePreferences;
+    private final AssessmentAiDecisions aiDecisions;
 
     @Transactional(readOnly = true)
     public CallHeldFields heldOf(UUID workspaceId, UUID projectId, UUID candidateId) {
@@ -68,13 +71,14 @@ public class CandidateCallUpdates {
                 .orElse(null);
         return new CallHeldFields(pay.noticePeriod(), pay.currency(), pay.baseSalary(), pay.bonus(), pay.allowances(),
                 pay.longTermIncentive(), person.getLocationCity(), person.getLocationCountry(), motivation,
-                relocationTag, relocationTag != null && person.getTagIds().contains(relocationTag));
+                relocationTag, relocationTag != null && person.getTagIds().contains(relocationTag),
+                person.expectations());
     }
 
     /**
      * Writes the named fields. A package in another currency than the one on file is refused while a figure it would
-     * not replace is still held in the old one: relabelling that figure's currency would restate somebody else's
-     * number.
+     * not replace is still held in the old one, an expected package included: relabelling that figure's currency would
+     * restate somebody else's number.
      */
     @Transactional
     public void applyProfile(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId, ProfileFromCall change,
@@ -83,7 +87,7 @@ public class CandidateCallUpdates {
         Person person = candidate.getPerson();
         if (change.touchesPackage() && person.compensation().wouldRelabel(change.currency(),
                 change.fields().contains(CallField.BASE_SALARY), change.fields().contains(CallField.BONUS),
-                change.fields().contains(CallField.ALLOWANCES))) {
+                change.fields().contains(CallField.ALLOWANCES), person.expectations())) {
             throw ApiException.of(ErrorCode.NOTETAKER_SUGGESTION_UNAVAILABLE);
         }
         ProfileChanges changes = ProfileChanges.before(person);
@@ -98,7 +102,9 @@ public class CandidateCallUpdates {
 
     /**
      * Adds the call's words below whatever the Motivation section holds, never over it — one paragraph per field, in
-     * the fields' order — and refuses them all when the section could not hold them.
+     * the fields' order — and refuses them all when the section could not hold them. The researcher chose and could
+     * edit each of those words in Suggest changes, so they are the researcher's; an AI draft the section still held
+     * becomes theirs with them, and its decision is logged as changed.
      */
     @Transactional
     public void appendToMotivation(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
@@ -118,8 +124,9 @@ public class CandidateCallUpdates {
             throw ApiException.userFacing(ErrorCode.VALIDATION_FAILED,
                     "The Motivation section is full. Shorten it on the Assessment tab, then apply this again.");
         }
-        scorecard.writeSection(ScorecardReportSection.MOTIVATION, next, userId);
-        scorecards.saveAndFlush(scorecard);
+        Optional<AiDraftDecision> decided = scorecard.writeSection(ScorecardReportSection.MOTIVATION, next, userId);
+        CandidateScorecard saved = scorecards.saveAndFlush(scorecard);
+        aiDecisions.record(saved, decided.stream().toList(), userId, Instant.now());
         line(candidate, userId, ordered.keySet(), call, List.of());
         audit.projectEvent(ProjectEventType.CANDIDATE_ASSESSMENT_SAVED, userId, workspaceId, projectId, httpRequest)
                 .detail("candidateId", candidateId.toString())

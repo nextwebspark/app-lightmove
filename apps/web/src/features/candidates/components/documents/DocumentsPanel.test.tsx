@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../../components/ui/Toast";
 import { ApiRequestError } from "../../../../lib/apiClient";
+import { saveBlob } from "../../../../lib/saveBlob";
 import * as documentsApi from "../../api/documentsApi";
 import type { DocumentScope } from "../../api/documentsApi";
 import type { PersonDocument } from "../../api/types";
@@ -15,7 +16,10 @@ vi.mock("../../api/documentsApi", async (importOriginal) => ({
   listDocuments: vi.fn(),
   uploadDocument: vi.fn(),
   uploadVersion: vi.fn(),
+  documentPdf: vi.fn(),
 }));
+
+vi.mock("../../../../lib/saveBlob", () => ({ saveBlob: vi.fn() }));
 
 const scope: DocumentScope = { kind: "person", personId: "p1" };
 
@@ -42,6 +46,7 @@ const cv: PersonDocument = {
       uploadedByName: "Yousef Iman",
       uploadedAt: "2026-09-12T09:40:00Z",
       previewable: true,
+      pdfConvertible: false,
       removable: false,
     },
     {
@@ -54,22 +59,48 @@ const cv: PersonDocument = {
       uploadedByName: "Yara Haddad",
       uploadedAt: "2026-04-14T10:20:00Z",
       previewable: false,
+      pdfConvertible: true,
       removable: true,
     },
   ],
 };
 
-function Harness({ onPreview = () => {} }: { onPreview?: () => void }) {
+const reference: PersonDocument = {
+  ...cv,
+  id: "d2",
+  category: "reference",
+  title: "Reference from Emirates NBD",
+  primaryCv: false,
+  versions: [
+    {
+      id: "r1",
+      versionNo: 1,
+      fileName: "Reference_Emirates_NBD.docx",
+      contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      sizeBytes: 54_000,
+      uploadedBy: "u1",
+      uploadedByName: "Yara Haddad",
+      uploadedAt: "2026-08-02T11:00:00Z",
+      previewable: false,
+      pdfConvertible: true,
+      removable: true,
+    },
+  ],
+};
+
+function Harness({ onPreview = () => {}, noConsent }: { onPreview?: () => void; noConsent?: { onRecord: () => void } }) {
   const documents = usePersonDocuments(scope);
-  return <DocumentsPanel scope={scope} documents={documents} personName="Fatima" onPreview={onPreview} />;
+  return (
+    <DocumentsPanel scope={scope} documents={documents} personName="Fatima" onPreview={onPreview} noConsent={noConsent} />
+  );
 }
 
-function renderPanel(onPreview?: () => void) {
+function renderPanel(onPreview?: () => void, noConsent?: { onRecord: () => void }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <ToastProvider>
-        <Harness onPreview={onPreview} />
+        <Harness onPreview={onPreview} noConsent={noConsent} />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -102,6 +133,23 @@ describe("DocumentsPanel", () => {
     });
     expect(await screen.findByText("1 new document — on the timeline")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Ready to upload" })).not.toBeInTheDocument();
+  });
+
+  it("warns, never blocks, when a CV goes up for someone who has not agreed (#1476)", async () => {
+    const user = userEvent.setup();
+    const onRecord = vi.fn();
+    renderPanel(undefined, { onRecord });
+    await screen.findByText("Fatima Al Mazrouei CV");
+
+    await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Board_presentation.pdf"));
+    const tray = screen.getByRole("region", { name: "Ready to upload" });
+    expect(within(tray).queryByText("No consent yet.")).not.toBeInTheDocument();
+
+    await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Fatima_CV_2026.pdf"));
+    expect(within(tray).getByText("No consent yet.")).toBeInTheDocument();
+    await user.click(within(tray).getByRole("button", { name: "Record their answer" }));
+    expect(onRecord).toHaveBeenCalled();
+    expect(within(tray).getByRole("button", { name: /Upload 2 files/ })).toBeEnabled();
   });
 
   it("keeps a file the server already holds in the tray, greyed, naming where it is", async () => {
@@ -159,5 +207,93 @@ describe("DocumentsPanel", () => {
     expect(within(latest).getByRole("button", { name: "Delete" })).toBeDisabled();
     expect(within(first).getByRole("button", { name: "Delete" })).toBeEnabled();
     expect(within(first).queryByRole("button", { name: "Preview" })).not.toBeInTheDocument();
+  });
+
+  it("never offers Confidential report as a category: only Uncava files one, and one moved in could not leave", async () => {
+    const user = userEvent.setup();
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([cv, reference]);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Reference from Emirates NBD" }));
+    const picker = within(screen.getByRole("menu", { name: "Reference from Emirates NBD actions" })).getByRole("group", {
+      name: "Category",
+    });
+    expect(within(picker).getByRole("menuitemradio", { name: "CV" })).toBeInTheDocument();
+    expect(within(picker).queryByRole("menuitemradio", { name: "Confidential report" })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.upload(screen.getByLabelText("Choose files to upload"), pdf("Board_pack.pdf"));
+    const choices = within(screen.getByRole("region", { name: "Ready to upload" })).getByRole("combobox", {
+      name: "Category of Board_pack.pdf",
+    });
+    expect(within(choices).getByRole("option", { name: "Other" })).toBeInTheDocument();
+    expect(within(choices).queryByRole("option", { name: "Confidential report" })).not.toBeInTheDocument();
+  });
+
+  it("offers no category change on a confidential report, which a CV's place would have the AI read", async () => {
+    const user = userEvent.setup();
+    const report: PersonDocument = { ...reference, id: "d3", category: "confidential_report", title: "Confidential report" };
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([reference, report]);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Confidential report" }));
+    expect(
+      within(screen.getByRole("menu", { name: "Confidential report actions" })).queryByRole("group", { name: "Category" }),
+    ).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "More for Reference from Emirates NBD" }));
+    expect(
+      within(screen.getByRole("menu", { name: "Reference from Emirates NBD actions" })).getByRole("group", { name: "Category" }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers Download as PDF first for a Word document, and never for a PDF", async () => {
+    const user = userEvent.setup();
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([cv, reference]);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Reference from Emirates NBD" }));
+    const wordMenu = screen.getByRole("menu", { name: "Reference from Emirates NBD actions" });
+    expect(within(wordMenu).getAllByRole("menuitem")[0]).toHaveAccessibleName("Download as PDF");
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "More for Fatima Al Mazrouei CV" }));
+    const pdfMenu = screen.getByRole("menu", { name: "Fatima Al Mazrouei CV actions" });
+    expect(within(pdfMenu).queryByRole("menuitem", { name: "Download as PDF" })).not.toBeInTheDocument();
+  });
+
+  it("saves the converted PDF under the document's own name", async () => {
+    const user = userEvent.setup();
+    const converted = new Blob(["%PDF-1.7"], { type: "application/pdf" });
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([reference]);
+    vi.mocked(documentsApi.documentPdf).mockResolvedValue(converted);
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Reference from Emirates NBD" }));
+    await user.click(screen.getByRole("menuitem", { name: "Download as PDF" }));
+
+    expect(documentsApi.documentPdf).toHaveBeenCalledWith(scope, "d2", "r1");
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(converted, "Reference_Emirates_NBD.pdf"));
+  });
+
+  it("says why when the PDF cannot be made", async () => {
+    const user = userEvent.setup();
+    vi.mocked(documentsApi.listDocuments).mockResolvedValue([reference]);
+    vi.mocked(documentsApi.documentPdf).mockRejectedValue(
+      new ApiRequestError({
+        code: "DOCUMENT_PDF_UNAVAILABLE",
+        detail: "The PDF could not be made just now",
+        status: 503,
+        correlationId: "c",
+      }),
+    );
+    renderPanel();
+
+    await user.click(await screen.findByRole("button", { name: "More for Reference from Emirates NBD" }));
+    await user.click(screen.getByRole("menuitem", { name: "Download as PDF" }));
+
+    expect(
+      await screen.findByText("The PDF couldn't be made just now. Try again in a moment, or download the original."),
+    ).toBeInTheDocument();
   });
 });

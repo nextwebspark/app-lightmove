@@ -2,6 +2,8 @@
 
 Moved verbatim from CLAUDE.md (2026-11-11) so it loads only when read. Grep this file for a feature, class or V-number before touching it.
 
+Migrating a firm's data in from another platform (research, gaps, phase tracker): `docs/data-migration.md`.
+
 ## Product and features
 
 Multi-tenant SaaS for executive search and talent mapping.
@@ -18,9 +20,10 @@ workspace `CLIENT` role grants nothing; access is the project `CLIENT` seat, whi
 **Built so far: auth, workspace management, projects, the RBAC layer, and the search layer.** Signup
 (4 steps), login, OAuth sign-in (Google and LinkedIn, run in a popup; a first one creates the account only at the
 terms step, `/signup/terms`), the terms tick on every signup door with re-acceptance when they change and the DPA tick
-when founding a workspace (#928, `docs/gdpr/terms-acceptance-928.md`), invitations, the roster, **several
+when founding a workspace, asked again of a workspace's admins while it has not accepted the current version (#928,
+#1332, `docs/gdpr/terms-acceptance-928.md`), invitations, the roster, **several
 workspaces per user** (V81: a staff member founds a further one from Settings → Workspaces through the
-wizard's organisation and invite steps in a modal, an invitation to a second workspace is accepted from
+wizard's organisation step in a modal, which switches into it, an invitation to a second workspace is accepted from
 the topbar menu or the emailed link, and the topbar menu switches — a session is in exactly one
 workspace, `wsId`, moved by `POST /auth/switch-workspace` or, audited, by a web refresh once its membership
 has ended), the projects/clients
@@ -129,7 +132,11 @@ mid-send, queues their Recall bots in `app_lm_recall_bot_erasure` (global, bot i
 call back and strip of media until Recall answers, forgets the vendor cache's copy of the profile and scrubs the name from the bell
 and Find executives' runs; their files are queued in `app_lm_storage_deletion` (global, keys only) for
 `StorageDeletionSweeper`, and their profile and addresses suppressed unless the admin unticks it. Audited by id and
-counts, never the name. **An admin exports everything held on a person (#919, `PERSON_SUBJECT_ACCESS`, V209, GDPR
+counts, never the name. It answers with the letter confirming the erasure to the person (`PersonErasureLetter`, a page
+and plain text, never stored), and both the erasure and the export take the request they answer — the firm's own
+reference and the day it arrived (`PersonDataRequests`, prefilled from a privacy-page request) — onto their audit line,
+so the audit log's **Data requests** category (`AuditLogGroup.DATA_REQUESTS`: privacy-page asks, objections,
+restrictions, exports and erasures, each type in one category only) is the firm's record of requests. **An admin exports everything held on a person (#919, `PERSON_SUBJECT_ACCESS`, V209, GDPR
 Art. 15 and 20)** from the same ⋯ (`GET /candidates/{personId}/subject-access-export`, `PersonSubjectAccessService`): one
 zip of `person.json`, `person.html` (escaped, no script) and the latest file of each document, every row read whole
 (`core/export`'s `RowSnapshotReader`, only machinery withheld) through each `SubjectAccessContributor` — declared in
@@ -161,7 +168,11 @@ workspace's period (`app_lm_workspace_retention`, 12/24/36/60 months or never; n
 (`app_lm_person.retention_kept_at`) or founding since — on no live position and not restricted, and Settings → Data &
 retention (`CandidateRetentionService`, `WORKSPACE_MANAGE`; deleting `PERSON_ERASE`) lists them for an admin to keep for
 another period or delete through `PersonErasureService.eraseUnderRetention` — each in its own transaction, asked again
-once their row is held, never suppressed, audited `reason: retention`; the same page carries the suppression list. A plugin capture of someone already researched spends no second vendor call, and is filed under the employer their latest position recorded (`PersonEmployerResolver.knownEmployerOf`, that position's company row's LinkedIn page and all). Every change to a
+once their row is held, never suppressed, audited `reason: retention`; the same page carries the suppression list.
+The never-contacted rule (#1490, `NeverContactedErasure`) erases on its own only where the admin switched it on (V282,
+off by default); otherwise its card's Delete erases whoever it reaches, at most the number typed back, 25 to a request
+(`/workspace/retention/never-contacted`, `PERSON_ERASE` to delete or switch it on), audited `reason: never_contacted`
+under the admin's name. A plugin capture of someone already researched spends no second vendor call, and is filed under the employer their latest position recorded (`PersonEmployerResolver.knownEmployerOf`, that position's company row's LinkedIn page and all). Every change to a
 person — added, mapped, unmapped, status, profile, contacts, research, AI — is a line of
 `app_lm_person_activity` naming who did it, on which mandate, and when, written in the same transaction
 as the change (`PersonActivityRecorder`); the security audit trail is written as before, beside it.
@@ -194,8 +205,9 @@ Candidates page's — share one header (`PersonHeaderLayout`: the photo beside o
 mark — the drawer's only view of the link, edited with the details' pencil — then on a position the
 status picker and that pencil, the primary email and phone with "+N" and the contact details window, the tags held to
 one line with a +N chip, and do not contact) and one tab order, `Position.dc.html`'s, grouped by what the consultant
-is doing: **Profile · Notes · Assessment · Outreach · Activity** — Profile's folds Summary, Experience, Education,
-Background, Compensation, Documents and Your columns, Summary alone open on arrival (`useProfileSections`); Outreach
+is doing: **Profile · Notes · Documents · Assessment · Outreach · Activity** — Profile's folds Summary, Experience,
+Education, Background, Compensation and Your columns, Summary alone open on arrival (`useProfileSections`); Documents
+the whole tab a drop target, and a file dragged over any tab opens it; Outreach
 the conversation — the action row first (Write email, Log call, Log meeting, Log LinkedIn, Log WhatsApp, Book a meeting, Add to sequence, held
 while a run is live), then the run where there is one, the calls to come, then one timeline (its latest five, See more for
 the rest) (`DrawerOutreachTimeline`, over the conversation read and
@@ -212,17 +224,51 @@ screen, though `CandidateResponse` still carries the package; the workspace draw
 holds (Assessment and Outreach). **Assessment** (V135) is the
 consultant's own scorecard against the brief's competencies: 0–10 or unscored (an open question, never a zero) per
 competency, out of 100 by each panel's `technical_share` (`ScorecardScoring`, mirrored live by
-`lib/scorecardScoring.ts`), plus evidence and a five-section report, saved from the footer as a draft or **Mark
-reviewed & submit**. A score snapshots its criterion and is matched on panel + name, so one the brief drops is kept,
+`lib/scorecardScoring.ts`) in whole points — a panel's share apportioned over its criteria so the maxima add up to it,
+each row's points rounded and a panel the sum of its rows, as the Ranking chapter shows them (#1469) — plus evidence and a five-section report, saved from the footer as a draft or by **Submit
+assessment** (a confirm over the totals; once submitted and unchanged the footer names who reviewed it and offers no
+button, and a resubmit changing nothing writes nothing — no second activity line or audit event). A score snapshots its criterion and is matched on panel + name, so one the brief drops is kept,
 uncounted. A stale save is `CANDIDATE_ASSESSMENT_STALE`; it is staff-only (`WORK_EXECUTE`, never on `CandidateResponse`).
 **Assess with AI** (V136, `POST …/candidates/{id}/assessment/ai`, answered while the consultant waits) drafts it:
 `CandidateScorecardDrafter` sends the `CandidateDossier`, the person's notes and documents (below) and the brief's
 `AssessmentBrief` seam (role, criteria, competencies with ids — never compensation or the internal context) and gets
-back, per competency, evidence naming its source then a 0–10 score against an anchored rubric — a note, a reference
-or a CV can state a behaviour; read from the career alone a score is held to 3–7 and marked "Inferred from …", and
-null only with nothing on file — and the five sections; the weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, or one still in
-`ai_drafted` (an untouched earlier draft, sparkled in the tab) — never a consultant's; an edit takes a value out of
-`ai_drafted`, and **Mark reviewed & submit** adopts every AI value. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
+back, per competency, evidence naming its source, the ids of the material it rests on and a 0–10 score against an
+anchored rubric, and the five sections with theirs. Every block the model reads is led by an id — `P` the profile,
+`N1…` the notes, `T1…` the calls, `D1…` the documents — and `MaterialText.sources` resolves each to an
+`EvidenceSource` (kind, the note's, meeting's or document's id, and when the note was written, the call held or the
+file uploaded), stored on the score (`CriterionScore.sources`) or the section (`ScorecardReport.evidence`) and drawn as
+the tab's **Sources** chips. A chip's words are never stored: `EvidenceSourceNaming` resolves them on every read, in
+one batch per kind, as the note's author ("Note · Yara Haddad") and the document ("CV · …") stand today — a deleted
+note or document reads "Note" or "Document", and a renamed or erased colleague's old name is nowhere in the row. **Behaviour is evidenced, never inferred** (counsel decision C5, #1469):
+`BehaviouralEvidenceRule` drops an id the material did not hold, then a behavioural competency or the working style or
+motivation section left without a note or a call behind it holds nothing and is marked `insufficientEvidence` — with
+neither on file, the behavioural competencies are not even asked. A technical score may rest on any source (read from
+the career alone it stays 3–7 and says "Inferred from …"); a technical score or another section citing nothing, or a
+technical score the model itself marks insufficient, is no draft. The weights and the total stay `ScorecardScoring`'s. It writes only what nobody holds — an empty value, an
+insufficient-evidence mark, or one still in `ai_drafted` (an untouched earlier draft) — never a value a person
+confirmed, changed or scored, nor one whose AI draft a person cleared (`ai_declined`, V265: a cleared key stays out of
+every later draft and is no gap for "nothing left to draft", though a person may still score or write it); a mark never
+enters `ai_drafted`, there being no AI value to confirm.
+**Every AI score is decided by a person** (counsel C5, #1469 part 2): each criterion and section still in `ai_drafted`
+wears **AI draft**, and **Review AI drafts** (`AssessmentReviewDialog`, opened when Assess with AI answers, from the
+tab's banner and from the footer's one primary button while any is left) lists them all — Technical, Behavioural,
+Assessment report, No longer in the brief (Keep only) — each kept, changed or cleared (K / C / X), and writes them in
+one save: `SaveScorecardRequest.keep` names the drafts adopted as they stand with their sources, an edit takes a value
+out of `ai_drafted` as changed, emptying it as cleared, and drops its sources (they are the server's: a save naming any
+is refused, and a value saved as it was keeps them). Nothing is written until the dialog saves, and Save & submit is
+offered once every draft is decided. `POST …/assessment/confirm` (`{version, key}`) still adopts one draft for any other
+caller. A submit adopts nothing it does not name: it is refused while any draft is left
+(`ASSESSMENT_UNCONFIRMED_SCORES`). Every decision — kept, changed, cleared, and a criterion the AI
+found no evidence for that a person scored — is a row of `app_lm_candidate_assessment_ai_decision` (V265,
+`AssessmentAiDecisions`), written in the transaction that adopted it with the AI's score, text and sources and the
+prompt version that drafted it (`ai_draft_origins` on the scorecard, kept per key from `askAttributed`); kept or changed
+is counted against that version (`PromptOutcomes`, so the console shows the assessment draft's kept share). The tab
+names each item Kept / Edited / Cleared / Scored by whom and when from those rows, inside the item, and draws the **AI decisions**
+log under both views (`GET …/assessment/ai-decisions`, newest first, `decidedByName` named at read time) — staff-only.
+The one thing a client seat learns of any of it is `ReportResponse.aiAssisted`, the report's and its dashboards'
+footer line "AI-assisted" once a person has decided on an AI draft on the position. Words applied to Motivation from a
+call are the researcher's, who chose them in Suggest changes; an AI draft the section held is logged as changed. An
+interview plan counts no unconfirmed AI score as evidence. It runs only when pressed — never on a filing. The executive drawer draws **Notes** and **Activity** for staff, through the
 position's own `WORK_EXECUTE` routes (`…/candidates/{id}/positions|notes|timeline`, `PersonCrmController`).
 **A position's timeline is that position's alone** (`PersonTimelineService.positionTimelineOf`): its own lines and the
 person-level kinds (`PERSON_LEVEL_KINDS`: profile, contacts, tags, owner, do not contact, documents) wherever they were
@@ -247,8 +293,45 @@ uploader's or a `WORKSPACE_MANAGE` holder's (`PERSON_DOCUMENT_NOT_YOURS`), every
 and each change is a timeline line that names the document only while it exists. The bytes live in a
 private GCS bucket behind `core/storage`'s `DocumentStore` (`lightmove.storage.*`; the filesystem store
 for `npm run dev` and tests), streamed by the API, never by a signed URL. The SPA draws them in
-`components/documents`: both drawers' Documents fold (on Profile) and a preview sheet (a PDF or image fetched as a blob, never a link); the
+`components/documents`: both drawers' Documents tab and a preview sheet (a PDF or image fetched as a blob, never a link); the
 upload tray says what each file will become before sending, and a duplicate is the server's 409.
+**Download as PDF** (the card's ⋯, first, on a version whose `pdfConvertible` is set) is the same content route with
+`?format=pdf`: a Word, ODT or RTF file converted on the way out through `core/pdf`'s `PdfConverter` (our own
+Gotenberg service on Cloud Run, `ops/pdf-converter`, called with a Google ID token; `UnconfiguredPdfConverter`,
+which converts nothing and so offers no PDF, without `lightmove.pdf-converter.url`), a PDF served as it is,
+anything else `DOCUMENT_PDF_FORMAT_UNSUPPORTED`. The source streams to the converter; the PDF is held, at most
+30 MB and four at once per instance.
+Nothing converted is stored; the download is audited with `format=pdf`, and each conversion spends a per-person
+`RateLimitGuard` budget. A converter that cannot answer is `DOCUMENT_PDF_UNAVAILABLE`, a file it refuses
+`DOCUMENT_PDF_NOT_CONVERTIBLE` (`docs/candidate-documents.md`, "PDF download"). The confidential report renders
+through the same seam.
+**Confidential reports** (`docs/confidential-reports.md`, `confidentialreport`; `core/docx`) are the document a firm
+sends its client on one candidate, laid out in a Word template. `core/docx`'s `DocxTemplateRenderer` fills a template's
+mustache tags (`{{path}}`, sections, `{{@picture}}`) on the package's own XML, a section spanning the smallest piece of
+the layout holding both its tags, and never reads a value as a tag. The built-in **Standard** template is kept as XML
+parts under `resources/confidentialreport/standard`, recoloured to the workspace's accent; Settings → Confidential
+report templates (`REPORT_TEMPLATE_MANAGE`, V272) brands it — accent, the "Prepared with Uncava" line, a print logo —
+and previews it on a fictional candidate. A report is created per candidate per position (V273): `POST …/confidential-report`
+queues a draft that `ConfidentialReportWorker` fills from the record, the chosen CV (`confidential-report-cv-facts`,
+every item checked word for word against the CV), the Assessment tab's report, calls nobody has applied and, for the
+parts nobody wrote, `confidential-report-narrative` (each part citing passages the code finds in the material);
+the researcher picks wherever the record and a call disagree, and Create renders Standard into the person's Documents
+(`CONFIDENTIAL_REPORT`, a version per re-create), with the package and scores read live. The Assessment tab's card
+draws each state, and its review panel shows every value with its source chip for the researcher to settle and create.
+The person's own documents can follow the report in its PDF, untouched (V274): ticked on the review panel (report
+settings name the categories ticked by default), pinned at Create, and bound after the report's last page by
+`GET …/confidential-report/pdf` (`ReportPdfBinder`, PDFBox), each with a bookmark; the DOCX is the report alone.
+The review's Preview PDF draws the draft with its unsaved edits (`POST …/preview`), and a draft unchanged for 30 days
+expires (V275, `ConfidentialReportDraftExpiry`). A firm's own Word template (V276) is uploaded, cleaned
+(`DocxSanitiser`), read once by `confidential-report-template-map` over `DocxOutline`'s numbered paragraphs, held to the
+file by `TemplateMapChecks` and tagged by `TemplateTagger`; an admin confirms what the reading was unsure of and
+publishes it on Settings → Confidential reports (`ReportTemplateReviewPage`, every change kept as it is made). A file
+carrying its own tags, Standard's starting point included, is read as it is. A report started in a published template
+pins its version (V277); the parts it asks the AI for are written by `confidential-report-template-parts` once at the
+top or per employer, role, school or course, each grounded word for word, and Create draws the tagged copy through
+`TemplateReportFields`. The create dialog picks the template (the default first, one not yet published held back),
+the review panel shows the parts under Written for this template and under each entry and role, and the created
+card offers Create from another template.
 `CandidateResponse.linkedinUrlLocked` says the plugin read the held URL off its page; it fences nothing —
 a person's URL is always editable, and an edit that changes it clears the flag.
 **The workspace's Candidates page** (`/candidates`, `RequireStaff`, `Candidates.dc.html`, Phase 4) reads
@@ -298,6 +381,14 @@ captured keeps their LinkedIn URL editable, since people change their address (`
 a second person's profile). `lightmove.enrichment.contactout` sits **beside**
 `…enrichment.provider` and is never selected by it: contact lookup is its own account with its own bill,
 so `provider: off` leaves the buttons working, and an unconfigured deployment simply does not offer them.
+**A workspace may switch lookup off** (#1480, V271 `app_lm_workspace.contact_lookup_enabled`, Settings → Data &
+retention → Contact lookup, an admin's); a jurisdiction list
+(B13/B17) held it off until V286 removed the jurisdiction; the admin's switch alone decides now. V281 turned the switch
+back on for every workspace. `ContactLookupSettingsService` answers it, and `ContactLookupService` refuses a press
+with `CONTACT_LOOKUP_TURNED_OFF` before the rate limit, the credit hold, the vendor and the replay of an earlier answer, so
+nothing is asked or charged. The rule holds whether or not the people controls are on. The drawer keeps Find email and
+Find phone, disabled with the reason; contacts already found stay, and people search on the same provider is untouched.
+The public API, MCP and the assistant never run a lookup (their `find_contact` link lands on the drawer).
 The **spreadsheet import** is that fourth door and carries both halves at once: a CSV or Excel file
 whose rows are people at companies, mapped column-by-column onto our fields, then confirmed by a
 person before anything is written. **The model is asked only where a header is in doubt** — a sheet
@@ -355,7 +446,27 @@ Email, Add note and Schedule (Book a call, said why not where do not contact or 
 The In-universe page also reads as a **map**: the Map view (offered only
 where a Mapbox public token is configured) swaps the grid for a mapping panel (country → company →
 executives) beside a Mapbox globe, with a pin per company and
-per executive and the same two drawers opened from a pin's popup or a panel row. Nothing carries a
+per executive and the same two drawers opened from a pin's popup or a panel row. The executive drawer over the
+grid or the map is held in the URL as `?candidate=` (and `?tab=` from a link), so a refresh, Back or a shared link
+reopens it; over the grid its header steps to the previous and next executive in the grid's order (↑ ↓, or K and J),
+held while an edit is open (`RecordCornerControls`); the open person's line stays tinted in the grid after the peek
+closes (`DataGrid`'s `activeRowId`). Every stage also reads as **Executives** (`?view=executives`,
+`CandidateRecordPage`; the old `?record=page` link lands there): a list of the grid's executives — the grid's own read,
+so its stage, filters, sort and page, in the grid's order, turned by the list's own pager — each a photo with a status
+dot, the name with the company's logo, and title · company under it, beside the record at the full width left, opening
+on the page's first person. The toolbar keeps the view switch, its search and Filter (which narrow the list) and the
+record bar (Hide list, "N of M", ↑ ↓, Back to …), which the record's controls portal into (`RecordStepper.bar`); the
+grid's actions (Add to sequence for ticks, Find executives, Advanced, Create) are the Table's.
+An action row under the header (`RecordActionRow`) offers Write email and Add to sequence, then Add note, Log and ⋯ (Book a
+meeting, Set next action, Remove). From `xl` the Details rail (`RecordDetailsRail`) holds what stays true on every tab —
+next action, contact, tags, client visibility and the person's other positions (staff only), and when and how they were
+added — so the header, footer and Outreach tab leave theirs out there; Profile's folds split into two columns once the
+record is wide enough. Profile hides an empty Summary, Experience or Languages and offers them as one line of "+" chips
+instead; its figures read as label-over-value text (`DetailTile`), and section pencils show on hover where there is one. The peek's ⤢
+(the grid's, and the board's) opens Executives as a visit: a step in history that leaves the remembered view alone, so
+the record's ⤡ Back to Table / Back to Pipeline, Esc or Back return there with the peek open on whoever is open by then.
+The list is as wide as Outreach's conversations (`listPane.ts`). Below `lg` the list waits behind a List button. Nothing
+carries a
 coordinate, so `geocoding` resolves each distinct city + country once through Mapbox and keeps it in
 `app_lm_geocoded_place`; `talentmap` composes the stage's companies, people and points into one
 unpaged, capped read (`GET /projects/{id}/talent-map`), with `…/talent-map/locations` answering the
@@ -439,6 +550,61 @@ in the mandate the panel's Contact fold is the candidate drawer's, Find email an
 results read as a Table or as Cards (a per-viewer localStorage choice). The Location box suggests from
 two letters: countries, then LinkedIn's own spellings of where people on file live (`raw ->> 'city'`),
 then Mapbox, sent as `City, Country`. Saved searches carry a `kind`.
+**Custom dashboards** (`dashboard`, docs/custom-dashboards.md): beside the fixed report, a member builds named
+dashboards — under **Your dashboards** in the report's rail (`?dashboard=<id>` replaces the chapter body) and on
+**Dashboards** in the workspace sidebar (`/dashboards`) — from a server-side library of ready-made chart queries, each
+drawn as one of the chart types its answer fits. Private, or shared read-only with the staff; staff only throughout.
+`dashboard` reads `report` (`ReportService`), `candidate` and `project` through their public services; nothing
+depends back.
+
+**Home** (`/`, `features/home`, `uncava-design` `Workspace.dc.html?view=home`) is the page after sign-in, and
+**Positions** (`/positions`) the one list beside it — `/all` redirects there, and the old My/All split and the tasks
+card on the list are gone. The list is the server's answer: every position for a holder of `PROJECT_BROWSE_ALL`
+(V232, ADMIN), only the ones the caller holds a seat on for anyone else. A staff member's Home is three fixed cards
+under a greeting that counts what waits, today's meetings and the caller's active positions — nothing on it is
+arranged or added to (the customisable grid of V233 is gone; its table stays unread until a later migration drops it).
+
+- **Needs your attention** — their outreach To do across the positions they work (`GET /me/outreach/needs`,
+  `MyOutreachQueueService`, each position's own `ConversationService.list`, the merged rows cut to 50 most pressing
+  first — replies, delivery problems and overdue actions ahead of the rest — so the cap never drops one; **Team** for a
+  lead reads the whole queue of the positions they lead, and adds what they handed out to their own) and their
+  overdue and today's tasks, a task a row already carries never drawn twice.
+  One list, most urgent first (`attentionOf`): overdue, then replies and delivery problems (newest first), then what
+  is due today. A task due tomorrow or later is not listed, even a follow-up an executive's outreach row carries; the
+  foot counts it ("N coming up") beside All my tasks — the caller's own by My tasks' Upcoming tally, a teammate's
+  from the rows. A task read holds 50; a longer list marks the count `50+`. A read that failed says so on its card,
+  and the greeting leaves its count out, rather than reading as nothing due. Each line names the position and its unit (from the positions list), carries a chip
+  (`2d overdue`, `24m ago`, `Due 16:00`, `Delivery problem`) and one action — Reply or Resolve into the position's
+  queue, Follow up or Open on the executive's record — the first line's drawn primary.
+- **Today** — the meetings on the caller's own calendar today (`GET /me/meetings/today?tz=`, `MyMeetingsService`:
+  `app_lm_person_meeting` rows of the caller between their local midnights, each placed on the newest live position
+  they may work where that executive is mapped, its unit named) merged with today's call and meeting tasks still
+  ahead, a task at a meeting's time for the same person drawn once as the meeting. **Before your next call** links
+  the next executive's record.
+- **Your positions** — the live positions the caller holds a seat on, off track and at risk first: stage, health,
+  the **next milestone** (`nextMilestoneOf`, from the position's dates: Universe mapped by `mappingTargetDate` until
+  outreach is live, Map/Shortlist delivered by `deliveryDate` until delivered, then Target start while ahead; a date
+  passed and unmet is overdue) and the due date (`deliveryDate`, else `targetDate`).
+
+Home never needs a reload. It draws the cached answer at once and reads again behind it: any successful write anywhere
+marks its queries stale (`OVERVIEW_QUERY` meta, `markOverviewsStale` on the `MutationCache` in `main.tsx`), so a task
+completed on My tasks or a reply sent from Outreach is gone when Home opens; it also reads again on tab focus and
+every two minutes while open, for replies and calendar changes that arrive by webhook.
+
+**Start page** (`startpage`, Settings → Profile → Start page, `uncava-design` `Settings.dc.html?startPage=…`) is where
+Uncava opens in a workspace: Home (the default, no row), Positions, Candidates, Tasks, one of the member's workspace
+dashboards, or a position on one tab (Brief, Strategy, In universe, Outreach, Dashboard); a pure client is offered Home,
+Positions and a position, never Outreach. It is per member per workspace (V237, `PUT /me/start-page`), and every auth
+response carries it as `startPage` (`AuthResponseAssembler` asks `StartPageLookup`, which `startpage` answers, so core
+reads no feature), checked against the member's access on every read: a dashboard deleted or unshared, a seat lost
+(`WORK_VIEW`, `WORK_EXECUTE` for Outreach) reads `available: false`, and Home opens with a notice (Choose another, Open
+on Home). It applies on a sign-in (`homeFor`; a remembered destination still wins, the bare root excepted, and an expiry or a deep link is the only thing that remembers one: Sign out and Delete my account set `endedOnPurpose`, so the guards send the person to login with no `from`) and when the
+SPA is opened at its bare root as the tab's first entry (`OpenAtStartPage`), a reload of `/` included, on purpose;
+Home reached from inside the app stays Home. The extension's auth response carries no start page. A save of a page the member cannot open is one `START_PAGE_UNAVAILABLE`, whatever the reason. A pure client's Home
+is the positions shared with them, with no queue and nothing staff-only; an admin of a workspace with no position
+sees the four set-up steps. The AI cards the mockup draws (Since you were last here, drafted replies, meeting prep
+and recaps, positions at risk) are the next steps, not built.
+
 The **Reports**
 tab — **Dashboard** in the rail and the phone's bar, while the route and code keep `reports` — is the mandate's talent
 mapping report (`GET /projects/{id}/report`): four chapters — mapping
@@ -449,53 +615,49 @@ step rail, the chapter kept in the URL (`?chapter=`), and its mockup is the `rep
 the code has: the old app names (`panel`, `amber`, `sky`, …) are gone from both apps, and an unset
 theme opens dark. It states only what the rows carry: a candidate's
 status but no pipeline outcome, and a package in another currency is counted rather than converted.
-**Gender (V56) is recorded on a candidate, or proposed and flagged — never silently inferred** — the
-chapter divides by the executives who have one on file, not by the headcount, so a mandate nobody has
-recorded reads as unmeasured rather than as a pool of one gender. **The AI on an executive** is ungrounded
-Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher` and
-the nationality classifier, asked side by side by `BackgroundProposer`) and the assessment draft (above).
-**What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds four
-switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Infer gender, Infer nationality,
-Draft assessments with AI, AI-enrich on capture. A gender or nationality switched off is never listed to the model
-nor kept from its answer (`BackgroundNeeds`), the classifier is not asked and its reading answers 204, Assess with AI
-is `AI_ASSESSMENT_DISABLED`, and the worker below runs nothing; turning gender or nationality off clears the AI's
-unconfirmed values and every reading across the workspace in the same write (`InferredBackgroundEraser`, implemented
-in `candidate`). Workspaces founded since V216 start with all four off; see `docs/gdpr/ai-controls-922.md`.
-**Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), a
-lawful basis per person (null follows the workspace's default), Mark as notified, and Send privacy notice from the
-drawer or the selection bar (`PersonPrivacyService`), sent by Uncava in the firm's name with its reply-to. The notice
-links to the public `/privacy/:token` page (`PrivacyPageService`, resolved through V218's resolver), where the person
-objects (do not contact plus suppression) or asks the admins for a copy or a deletion; a Not notified view (Filter → Show) lists
-anyone held over a month and never told. **Every outreach email** (#924, V220) ends with a privacy footer naming the
-firm, where the details came from and a link to stop emails, minted per email and also its one-click
-`List-Unsubscribe` target (Gmail, Nylas; not Microsoft Graph); taking it sets do not contact, suppresses, and stops
-every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. See
-`docs/gdpr/privacy-notices-923.md`.
+**Background — local-national status, citizenship and gender (V56, V264) — is the team's record, never a guess
+(#1468)**, read and saved only on its own staff-only door (`GET`/`PUT …/candidates/{id}/background`, `WORK_EXECUTE`,
+`PersonBackgroundService`, optimistic on the person's `version`) and never on `CandidateResponse`, the profile save,
+a grid column or a tile a client sees; the Candidates drawer, staff-only, reads it on `PersonRecordResponse`. The
+Diversity chapter counts it through `PersonBackgroundService.confirmedOf` only, aggregate-only: localisation KPIs and
+the feasibility checker from local-national status (Not confirmed counted on neither side), the nationality mix as
+citizenship by country, gender by level divided by the executives who have one on file. A client seat reads it
+beside every name and level, so one rule, `SmallGroups.tooSmallToShow` (any cell of 1 or 2, Not confirmed a cell
+too), holds for the report and the dashboard alike: a level, the executives at no level or a citizenship that fails
+it folds into "Other / fewer than 3" with the others that fail, and a fold that still fails is held back — a bare
+headcount, counted in no total (`DemographicGroups`). Every total adds up shown cells only, so no subtraction gives a
+held-back group back. A talent hub's GCC and female shares count only levels shown alone, need every level's cell
+inside the hub to pass, and are null otherwise; what the shown hubs leave must pass per level too, or the smallest
+shown hub is held back with it. Pay by local-national status is two server-side medians, sent only once both sides
+hold five disclosures and to staff only: a client reads every disclosure by name, and a median of an odd count is one
+of those packages. A named disclosure carries no background. **The AI on an executive** is ungrounded
+Gemini calls at temperature 0 (no web search — grounding was too slow): the background (`CandidateAiEnricher`) and
+the assessment draft (above). **No AI infers a nationality, an origin or a gender (#1468, counsel C1/C2):** the
+nationality classifier is gone, the background call proposes neither, and V263 (repeated at the head of V264) cleared
+every value the AI had left.
+**What the AI may do is the workspace's choice (#922, V216):** Settings → Data & retention's AI on people holds two
+switches, `WORKSPACE_MANAGE` and audited (`WORKSPACE_UPDATED`, `section=aiControls`) — Draft assessments with AI and
+AI-enrich on capture. Off, Assess with AI is `AI_ASSESSMENT_DISABLED` and the worker below runs nothing. Workspaces
+founded since V279 start with both on; see `docs/gdpr/ai-controls-922.md`.
 `CandidateAiEnrichWorker` runs the background alone, unprompted and audited like a press, once a capture's research
 lands or Find executives files someone — asking nothing when nothing is missing, and nothing at all while the
 workspace's AI-enrich on capture is off (`CANDIDATE_AI_ENRICH_ON_CAPTURE` stays the platform's kill-switch above it)
 — and the drawer runs each on its own, synchronously:
 **Suggest with AI** in the Background section's header (`POST …/candidates/{id}/background/ai`, offered while
-gender, years or seniority is empty, or nationality is with no reading yet) and **Assess with AI**. Each press is
+years or seniority is empty) and **Assess with AI**. Each press is
 its own `LlmBudget` meter and one `AI_ENRICH` fair-use unit, recorded only once its answer is on file; a model that
 answers nothing usable — an empty draft included — is `AI_UNAVAILABLE`, charging nothing, Assess with AI with every
-score and section already a consultant's is `CANDIDATE_ASSESSMENT_NOTHING_OPEN` before anything is spent, and a
+score and section already a consultant's is `CANDIDATE_ASSESSMENT_NOTHING_OPEN` before anything is spent — and, once
+the AI has read the executive, `CANDIDATE_ASSESSMENT_NOTHING_NEW` until a note this position reads, a document or a
+call's transcript is filed after `ai_drafted_at` (`CandidateMaterialService.lastFiledAt`; the scorecard's `aiDrafting`,
+`open` / `nothing_left` / `nothing_new`, is the same reading, so the button is disabled with the reason rather than
+pressed for nothing; an edited note counts, a criterion added to the brief alone does not) — and a
 prompt the injection guard stops is `VALIDATION_FAILED` naming the words on file (`AiRefusals`), never "try again".
 The old panel-level assessment and its header button are gone (V79's `ai_assessment` and V80's
 `ai_enrich_failed_at` frozen, unmapped). The background call (`CandidateAiEnricher`) always proposes its
-most probable value — never "unknown" — for whichever of gender, years of experience and seniority
-level are still empty — a value already on the row always stands, and each filled one is flagged in
-`ai_inferred_fields` (V78, an "AI" badge) until a researcher changes it. **Nationality is the deliberate exception: it may be "Unknown"**,
-because a wrong one costs more than a blank. It is `CandidateNationalityClassifier`'s, asked only while
-the field is empty, against an evidence rubric (`candidate-nationality-system.st`: residence, a GCC
-employer and a regional business school are not evidence; a GCC nationality needs positive evidence;
-name alone is low confidence; conflicting signals are Unknown), with the career sent oldest first. Its
-reading — category, confidence, evidence for and against, rule — is kept whole (V83
-`ai_nationality_reading`); only a `high` one fills the field and flags it, a `medium` or `low` one is
-a suggestion the drawer's Background section offers to accept in one click, and Unknown leaves the
-field null and the drawer says the AI could not tell. `NationalityEval` (`@Tag("eval")`, excluded from
-`./mvnw test`) scores both prompts against a golden set that never enters the repository — real
-profiles, exported by `ops/eval/export-golden.sh` — and appends counts to `docs/eval/nationality-eval.md`. **Every
+most probable value — never "unknown" — for whichever of years of experience and seniority level are still
+empty — a value already on the row always stands, and each filled one is flagged in `ai_inferred_fields` (V78, an
+"AI" badge) until a researcher changes it. Nationality and gender are only ever a person's entry. **Every
 AI run on an executive reads the person's notes and documents too** (`CandidateMaterialService` →
 `CandidateMaterialReader`): every note that position reads, newest first, and the text of the latest file of each
 document (a PDF, DOCX, DOC or TXT; an image or a scan without a text layer is left out), each held to a length,
@@ -507,19 +669,67 @@ indirect evidence, and a transcript the prompt guard stops is dropped and the as
 fields or custom fields**: the profile is the `CandidateDossier` allowlist, and `core/text`'s `ContactRedaction` —
 the one copy of the email and phone patterns, which `PositionDocumentRedactor` uses too — takes every address
 and number out of the About, the notes, the transcripts and
-the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person and the nationality reading reasons about their origin, so both are
-staff-only — `GET …/candidates/{id}/assessment` and `…/nationality-reading`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
-client seat reads; a filled seniority, like gender, is a mapping fact and is. **Nationality is counted
-in eleven groups** — the Gulf six by name, and everyone else as Western expat (all of Europe, the east
-included), South Asian, Asian (East and South-East), Arab expat, non-GCC, or Other expat (any country
-no other group claims): the drawer offers exactly those eleven and stores the label, while a spreadsheet's "Egyptian" is folded into its group by `report` at read
-time and never rewritten. **A notice period is one of five** — None, 1, 2, 3 or 6 months — on both halves
+the documents first, sparing dates, ranges and money; a figure a note or a CV states is sent as written. The assessment ranks a person, so it is
+staff-only — `GET …/candidates/{id}/assessment`, `WORK_EXECUTE` — and never on `CandidateResponse`, which a
+client seat reads; a filled seniority is a mapping fact and is.
+**Telling a candidate (#923, V218):** the firm's privacy details (Settings → Data & retention → Candidate privacy), its
+default lawful basis (always the basis: the per-person picker went in the 2026-12 simplification), Mark as notified, and Send privacy notice from the
+drawer or the selection bar (`PersonPrivacyService`), sent by Uncava in the firm's name with its reply-to. The notice
+links to the public `/privacy/:token` page (`PrivacyPageService`, resolved through V218's resolver), where the person
+objects (do not contact plus suppression) or asks the admins for a copy or a deletion; a Not notified view (Filter → Show) lists
+anyone held over a month and never told. **Every outreach email** (#924, V220) ends with a privacy footer naming the
+firm, where the details came from and a link to stop emails, minted per email and also its one-click
+`List-Unsubscribe` target (Gmail, Nylas; not Microsoft Graph); taking it sets do not contact, suppresses, and stops
+every live run (`OutreachOptOutStop`), and the first such email marks a person never told as notified. Every privacy
+email carries the same stop link and header (`CandidateStopLinks`); every stop door withdraws a standing yes, and an
+expired link still takes a stop or a request. Every privacy
+email and the `/privacy/:token` page say how AI is used and that a person decides (#1481, `AiDisclosure.SENTENCE`,
+draft wording for counsel). See `docs/gdpr/privacy-notices-923.md`.
+**Standard privacy notice (V285):** where the deployment offers it (`PRIVACY_STANDARD_NOTICE_ENABLED`, off until counsel
+signs off its text), every notice and footer of a firm with no link of its own links Uncava's standard one,
+`/privacy-notice/:key`, written in the firm's name from its Candidate privacy and retention settings
+(`HostedPrivacyNoticeService`, `hostedNoticeCopy.ts`, edition `StandardNoticeEdition`, held to its words by
+`hostedNoticeEdition.test.ts`), so notices go from the first day. See `docs/gdpr/hosted-privacy-notice.md`.
+**Privacy requests (V283):** every copy or deletion asked on the privacy page, and any request an admin logs by hand
+(`PrivacyRequestService`, `/workspace/privacy-requests`, `PRIVACY_REQUEST_MANAGE`), is a row due a month after it arrived,
+listed on Settings → Data & retention → Privacy requests; an export answers a copy, an erasure everything of the
+person's, Mark answered the rest, and admins are reminded a week before (`PrivacyRequestDueScanner`). See
+`docs/gdpr/privacy-requests.md`.
+**Asking for consent (#1267, V223, V246; epic #1467 phase 4, V267–V270; 2026-12 simplification, V280):** with
+Candidate privacy's **Track consent** on (`track_consent`; off until the firm's details are saved, and the firm's own
+choice everywhere since V286, which removed the jurisdiction and its UAE lock) each person carries one answer per position: **Yes · all roles** (`KEEP_ON_FILE`
+given, the firm's 12/24/36 months from the latest yes, 24 by default; a fresh yes restarts it and never shortens an end
+date), **Yes · this role only** (`MANDATE` given for that position, while it is open and 12 months after it closes,
+now also covering showing them to its client; old `SHARE_WITH_CLIENT` rows still honoured), **Declined** (their
+objection through `PersonContactStop`: no contact anywhere, the suppression list, V280's `OBJECTED` hide reason on
+every client read, never ending until an admin lifts it) and **No consent yet** (after a yes, `CLEARED`: recorded by
+mistake). A colleague records it in one popup (`PUT /candidates/{personId}/consent`, `ConsentChoiceService`), proved by
+a person note written in the app's note composer with pictures and up to 10 files (`PersonNoteService.fileConsentProof`),
+tagged Consent and locked while the answer stands (`CONSENT_PROOF_LOCKED`); the files are private `consent_evidence`
+documents drawn through an authorised fetch. The consent row decides; the note only proves it. Ask by email sends one
+request with equal answers, none pre-selected, confirmed on the privacy page (opening a link records nothing) and
+lapsing after 30 days; one reminder goes 30 days before an all-roles yes ends (Yes, keep me · Let it end, in Uncava's
+words since V286 retired the firm's own), and silence turns it grey, deleting nothing.
+The drawer header's chip, the Pipeline card's mark beside the client-visible eye, the executive drawer's consent
+button and Details rail row and the Outreach pane's chip draw it (`GET /projects/{projectId}/consents`,
+`WORK_EXECUTE`); the Candidates Consent column and filter read it, and Add to position and a CV upload warn
+(warn-only). The retention review lists people from the latest clock that holds them (no consent 6 months from last
+touch, an unanswered ask 3 months, all roles its end date, a closed position plus 12 months), never erasing on a clock.
+Staff-only throughout. See `docs/gdpr/consent-requests-1267.md`, "2026-12 simplification".
+**Nationality is citizenship**, an ISO 3166-1
+alpha-2 code picked from the served country catalog (V264 retired the eleven origin groups); a spreadsheet's
+"Egyptian" is read as `EG` (`Nationalities`, `data/nationality-demonyms.json`) and an unreadable cell is left out
+and listed. **A notice period is one of five** — None, 1, 2, 3 or 6 months — on both halves
 of a mandate: the brief keeps the months as its own `noticeValue`/`noticeUnit` pair and an executive keeps
 the option's label, neither column narrowed to them, so a brief already stating ninety days and a row
 imported as "negotiable" stay offered as recorded rather than being cleared. An import that cannot fold a
 cell onto one of the five (`RowValues.noticePeriod`) writes nothing rather than rounding it, and the new
 executive's currency arrives from the brief (`GET …/position/compensation`, which unlike the brief's own
-read drafts nothing). The two **cross-mandate benchmarks** the chapters
+read drafts nothing). Under the package the Compensation section records **what a move would take** (V249,
+`MoveExpectations`, `docs/candidate-crm.md`): an expected base and total package in the package's one currency, the
+executive's expectations in their words, when they are available from and their mobility with a note — the person's,
+saved with the section, nested under the package on `CandidateResponse` for staff and never on a client seat's read,
+and the facts the planned confidential report reads first. The two **cross-mandate benchmarks** the chapters
 name but cannot yet derive say so on the page rather than leaving a hole: marked not built, with no
 fabricated progress count. The mockup's relevance mix is not drawn at all — nothing records how a
 company was reached (V30 dropped `app_lm_strategy_sector.kind`), and an illustrative bar on a
@@ -537,7 +747,10 @@ and quality is what is on file (a contact, a verified one, a base salary). A fif
 (the `reports` page's `chRank`), is staff-only too — `GET /projects/{id}/report/ranking`, `WORK_EXECUTE`, read
 through `CandidateScorecardService.rankingInputsOf`: every executive with a score against a current competency, draft
 or reviewed, at the brief's own weighting (the drawer's totals, an unscored competency earning nothing), the rest counted
-as not assessed, capped by `lightmove.report.max-ranked`. Beside it the position keeps **one shared scenario** (V204,
+as not assessed, capped by `lightmove.report.max-ranked`. An AI draft nobody has confirmed is no score here (#1469): it
+is sent unscored and counted in `unconfirmedCount`, the row's flag reading "2 unscored (1 AI draft)", so the drawer's
+total and the ranking's differ until a person confirms it, and an executive whose only scores are AI drafts is not
+assessed. Beside it the position keeps **one shared scenario** (V204,
 `RankingService`, `PUT …/report/ranking/scenario`): a technical share and competency weights the team tries out, with
 a rationale, version-locked (`RANKING_SCENARIO_STALE`), refused once the brief's competencies move under it
 (`RANKING_BRIEF_CHANGED`), and cleared by saving the brief's own weighting. It never writes the brief, and v1 draws no
@@ -559,10 +772,15 @@ generic fallback) lives in the database, matched against the mandate's role titl
 Role Brief's **Role title is a combobox**: free text — a mandate is titled "Group CFO – Energy Division" as
 often as it is titled "Chief Financial Officer" — that type-aheads the seventeen titles, and picking
 one takes that title and redrafts the brief from its template (`GET /position-templates` +
-`POST .../position/template`). Templates are edited in Settings (V57/V58; **Settings → Templates** for a
-firm's admin, **Settings → Template library** for a super admin): a LightMove **super admin** — a *platform* role granted only by
+`POST .../position/template`). Templates are edited in two places (V57/V58; **Settings → Templates** for a
+firm's admin, **Platform → Templates** for a super admin): a LightMove **super admin** — a *platform* role granted only by
 `ops/cloudsql/grant-platform-role.sh`, reading no tenant's data — edits the shared library, and a
-workspace admin customises, hides, adds, exports and imports the firm's own. A firm's copy **shadows**
+workspace admin customises, hides, adds, exports and imports the firm's own. Where a deployment sets
+`lightmove.platform.require-two-factor` (#1313, off by default), that role also needs two-factor: without a factor every
+`/api/v1/platform/**` route answers `PLATFORM_TWO_FACTOR_REQUIRED` and the library draws **Set up two-factor to use the
+platform console**; a credit grant or an invoiced subscription also needs a code entered in the last ten minutes
+(`PLATFORM_STEP_UP_REQUIRED`), which the SPA asks for in **Confirm it's you** from any screen and then sends the request
+again (`apiClient`'s `onStepUpRequired`, `PlatformStepUp`). A firm's copy **shadows**
 the library template of the same `code`, so a library edit reaches every firm that never customised
 it; neither ever touches a brief already drafted. The file format is JSON with a published schema, so
 a template can be written outside the app, AI included, and previewed before anything is written.
@@ -626,6 +844,236 @@ because no crawler runs the bundle (README, "Link previews"). Publishing stamps 
 called the brief ready and **freezes nothing** (V38 retired the lock deliberately). Don't build ahead of
 the mockups: if a screen isn't being built this session, its tables and entities don't exist yet.
 
+The shared template library a super admin edits is the first section of the **platform console** (#1312, `features/platform`): `/platform/*` in the same SPA, origin and session,
+with its own shell (`PlatformLayout`: the "Uncava platform" header with no workspace menu, credit chip or bell, a rail
+from `platformSections`, **Back to workspace**), reached from a **Platform** item in the avatar menu that only a
+holder of a platform action sees. The whole tree is one lazy chunk (`PlatformRoutes`), mounted behind
+`RequirePlatformStaff`, so nobody else downloads it, and a chunk that will not load (a tab left open across a deploy) draws
+`PlatformUnavailable` in its place rather than blanking the app; the guards are presentation and `@platformAuthorizer` is the
+boundary. `/settings/template-library` and a template's address under it redirect to `/platform/templates`.
+Behind it, every AI system prompt is served through the **prompt registry** (#1316, `core/llm`: `PromptCalls`,
+`PromptSource`, `AiModelCatalog`, `ChatModelProvider`; V235): immutable versions with their model and generation
+settings, a `production` label, a cross-instance reload (`core/reload`) and a daily count of the calls each version
+answered. Behind `lightmove.ai.prompt-registry.enabled`, off by default: off, the bundled `prompts/*.st` serve as
+before; `docs/llm-guardrails.md` has the call path. The console as a whole, its rollout and how to run it are
+`docs/platform-console.md`.
+**Per-version monitoring** (#1323, V243) reads those counts back, and nothing else: no prompt or answer is stored
+anywhere. Beside calls, tokens and finish reasons, a version's row counts guard refusals, schema re-asks and answers
+that would not bind (`PromptCallTrace` rides the advisor context, since the guard answers before the counter and a
+bind fails after it). **Accept rate**: a feature that asks a person to keep or change an AI answer takes the version
+with it (`StructuredPrompt.askAttributed`) and says what happened through `PromptOutcomes`, counted after the
+decision commits. Two screens do: an outreach opener sent as written or rewritten (the draft's version rides the
+enrolment request, and is counted only if that version has served), and a candidate's AI-inferred background value
+changed or confirmed on the profile screen (`app_lm_person.ai_inferred_by`; a spreadsheet re-import overwriting one
+decides nothing and is not counted). Position extraction does not yet: its suggestions are merged
+in the browser. `GET …/prompts/{id}/usage?days=` (`PROMPT_MANAGE`, 30 days unless asked, 90 at most) answers each
+version by model; each list row carries `health`, the live version's first days live beside the one it replaced
+over as many days before (30 at most, `daysLive` saying when it has been live longer), with `MORE_FAILURES`
+(failure rate up five points or more, 50 calls a side) and `FEWER_ACCEPTED` (accept rate down ten points or
+more, 20 decisions a side) from `PromptHealthRules`. A
+failure there is a call cut off, stopped by the safety filter, or unbindable (one per call: a cut-off answer that
+also would not bind is counted once); a guard refusal is the input's, not
+the prompt's, and is shown but not held against a version.
+Its API (#1317, `promptregistry`, under `/api/v1/platform/prompts` and `/ai-models`): `PROMPT_MANAGE` reads the list
+(`PlatformPrompt` names the nineteen), a prompt's versions and a version's text, saves a new version (text, model from
+`AiModelCatalog`, settings inside that model's bounds, a change note; `PromptContract` keeps a prompt's `{variables}`)
+and runs **Try it** (`PromptTrial`, one bean beside each structured caller, a fictional input through the feature's own
+call path on the tried version's model and settings; `LlmBudget.PROMPT_TRIAL`). A save naming no model is on the
+configured model, an explicit choice (the editor's Default model): the editor opens on the edited version's model, so
+"defaults to the previous version's" is the SPA's, and the API never guesses. Settings with no model whose bounds are
+known are refused rather than checked against another model's. Try it's fictional inputs live in code, one per
+`PromptTrial`, not stored with the prompt, and a trial is never counted in `app_lm_platform_prompt_call_daily`.
+`PROMPT_PROMOTE` with a fresh two-factor code moves `production` (`PUT …/production`, a written reason required
+unless the eval gate below passed), which is also how a rollback is made, and reloads every instance; a version whose model
+`AiModelCatalog.unusableBecause` refuses today (retired since it was saved, say) is `PROMPT_MODEL_UNAVAILABLE`, so a
+rollback cannot quietly hand a prompt to the configured model. Saving never changes what serves. Every act is audited
+(`PROMPT_VERSION_SAVED`, `PROMPT_TRIED`, `PROMPT_PUT_LIVE`, `PROMPT_ROLLED_BACK`) with the prompt id, version, model
+and note, never the text. The assistant has no Try it. A prompt the build no longer ships (`candidate-nationality`,
+#1468; `recruiter-shortlist`, the AI shortlist verdict removed in #1470) keeps its append-only versions and counts,
+but with no `PlatformPrompt` it is left off the list and its pages answer 404. A list row flags
+`shippedChanged` (a release shipped a newer text than the live edit) and `modelUnavailable` (the live version's model
+is retired, no longer listed or unable to answer the prompt, `AiModelCatalog.unusableBecause`, so the configured
+model answers it).
+Its screens (#1318, `features/platform/prompts`, behind `PROMPT_MANAGE` in `platformSections`): `/platform/prompts`
+lists what serves for each prompt (search; All / Edited / Needs attention, the last being a shipped prompt that changed
+under a live edit, a model within 60 days of retirement, or a live model the configured one is standing in for), and `/platform/prompts/:promptId` is one prompt: its version
+history, an **Editor** (text, model from the catalogue with unusable ones disabled and their reason, the three settings
+with the model's range, the read-only message the feature sends, a required change note, **Save as new version**),
+**Compare versions** (`lineDiff`, plus model and settings) and **Try it**. **Put version N live** and **Roll back to
+version N** show only to a holder of `PROMPT_PROMOTE` and open `PutLiveDialog`, which draws the eval gate below and
+asks a reason unless it passed; the code before it is the app's own step-up dialog.
+What a version is scored on are the **eval datasets** (#1319, `prompteval`, V238, under `/api/v1/platform/evals`,
+`EVAL_RUN`): a dataset per prompt, its cases synthetic only (`source` has the one value), each `DEV` or `HOLDOUT`,
+added and retired but never edited, so a run can name what it scored. The committed synthetic sets under
+`resources/eval/` are recorded at boot (`EvalDatasetSeed`, a case once by its key); more arrive by a JSONL import that
+previews, names every row at fault by its line, and commits all or nothing. A prompt can take cases and be run only
+if it has an `EvalSubject` (`core/llm`, beside its caller like its `PromptTrial`), which checks a case's shape and
+asks the model with it through the feature's own code; seniority has one. The scoring the offline
+`@Tag("eval")` suites use is the same main code (`LooseTextMatch`). `docs/eval/README.md` has the
+splits, case authoring, runs and why real data stays offline.
+The **assessment draft** has its subject, checks and pack (#1326, `enrichment/candidate`): a case is a fictional
+profile with dated notes, call transcripts, documents and a brief, and `CandidateScorecardEvalSubject` hands it to
+`CandidateScorecardDrafter` after `CandidateMaterialReader.written` / `withCalls` have written the material out, the
+same code that writes a real person's (contacts removed, the team marked, long material cut). A subject lists its
+`EvalCheck`s, each a deterministic verdict on the model's own answer; the assessment draft has eight
+(`AssessmentDraftChecks`: ids, score range, source named, evidence found in the input, no contact, nothing from a
+colleague or an unidentified speaker, score inside the labelled band, self-report capped at 7), and is answered three
+times a case. Pack v1 (30 cases, 12 held out) is seeded; `isGateReady` is false unless a subject opts in, and the
+assessment draft does not until a consultant has reviewed the pack,
+so no run on it will let a version go live unexplained. `docs/eval/assessment-draft-eval.md` has the case shape, the
+labels and the first real-model runs.
+An **eval run** (#1320, V239, `/api/v1/platform/evals/runs`, `EVAL_RUN`) has a candidate version and a baseline (the
+one serving, unless another is named) answer the same split of a dataset's cases, each on its own model and settings,
+through `PromptTrialRunner`'s per-thread version swap, so every call is the feature's own and none is counted in
+`app_lm_platform_prompt_call_daily`. A case is answered once, three times when either version's temperature is above
+0, and never fewer times than its subject asks (`EvalRunPlanner`). `POST …/runs/estimate` says what a start would
+take; a start planning more calls than `lightmove.platform.eval.max-calls-per-run` (200) is `EVAL_RUN_TOO_LARGE`, one
+with no case in the split `EVAL_NO_CASES`, and it spends one of the starter's `LlmBudget.EVAL_RUN`. **One run goes at
+a time, platform-wide**: a partial unique index refuses a second (`EVAL_RUN_IN_PROGRESS`), never queues it. The start
+stores a `QUEUED` row and returns; `EvalRunWorker` claims it in one statement on a thread of its own (after the
+commit, and from a timer for a run no start handed over), makes the calls one after another, and stores each answer
+with every check's verdict as it lands. Before each ask (an answer takes up to three) it raises the run's heartbeat
+and reads the stop flag and the calls made, so a cancel (`POST …/runs/{id}/cancel`) and the call cap (a repair's
+second ask counts) both stop it; a run whose worker went quiet for `stale-after` is claimed again and goes on from
+the answers stored, and one claimed three times is given up on (`STOPPED_UNEXPECTEDLY`, audited like any ending).
+Every worker write, the spend and the answer included, names its claim token and a `RUNNING` row, so a worker whose
+run was taken over counts and stores nothing. A call the model never answered is
+asked three times and then fails the run (`MODEL_UNAVAILABLE`) rather than being scored: two versions failing alike in
+an outage would read as no worse. `EvalRunScorer` gives each check the share of answers that pass per version (the
+mean over the repeats), the change in points, how far scores moved between repeats, and the cases the two did
+differently on (`GET …/runs/{id}/cases`, regressions first, each scored thing side by side through the subject's
+`readingsOf`). The verdict is `PASS` when no check fell by more than the subject's `tolerancePoints` (3 for the
+assessment draft, 0 otherwise). **The gate:** `promptregistry` declares `PromotionGate` and `prompteval` answers it
+(`PromotionGateAdapter`), so the registry never learns that runs exist. A version's gate is its latest finished run
+on `HOLDOUT` against the version serving **now**, started while its subject was `isGateReady`: `PASSED`, `FAILED` or
+`NONE`. `isGateReady` is the prompt's, not a dataset's: a run on any dataset of that prompt counts. `PromptPromotionService.putLive` reads it under the prompt's lock; only `PASSED` lets a version go live with
+no reason, and a rollback always asks for one (`VALIDATION_FAILED` on `reason`). Each `PromptVersionSummary` carries
+its `gate` (run number, date, check counts, the checks that failed), so the dialog needs no eval route. Audited:
+`EVAL_RUN_STARTED`, `EVAL_RUN_FINISHED`, `EVAL_RUN_CANCELLED`, `EVAL_GATE_OVERRIDDEN` (a put live over a failed
+run), and `PROMPT_PUT_LIVE` names the gate's state and run.
+The **judge** (#1322, V240) scores what no check can: free text, and the assessment draft's evidence. A dataset may
+carry a **rubric** (`app_lm_eval_rubric`: versioned, append-only, criteria of a key, a name and what the better answer
+does), which ships with its pack (`eval/*-rubric.json`; `EvalDatasetSeed` records a changed file as the next version).
+A run on such a dataset has `EvalJudge` compare each pair of answers (the candidate's and the baseline's to the same
+case and repeat) once, on every criterion, **in an order drawn at random and stored** (`app_lm_eval_judgement`,
+`candidate_shown_as`), and answer A, B or a tie with one sentence of reason. Pairwise, never a score. The judge is a
+registry prompt like any other, `eval-judge` (`PlatformPrompt.EVAL_JUDGE`, answered at temperature 0 by
+`lightmove.platform.eval.judge-model` where its version names no model; `EvalJudgeTrial` is its Try it), asked through
+`PromptTrialRunner` under a named version, so a run knows which judge made its picks and the calls are not counted as
+a workspace's. **A run keeps the judge it was first worked with** (`judge_version`, set on the first claim and never
+again), so one picked up after a restart is not judged by two; a start is refused while the judge has no version
+serving. **Its calls are the run's**: planned (`cases × repeats` more), made, capped and paid for with the answers. A judge that answers nothing
+three times over fails the run; a pick it leaves unreadable, or a call the injection guard refuses, is stored with no
+winner and counts for neither side. `JudgedScorer` counts each criterion in pairs (candidate won, baseline won, tie)
+and its net in points; past **10 points** against the candidate a criterion is worse. **A rubric gates only once
+calibrated** (`JudgeCalibrationService`): a person labels **20 pairs** by hand (`…/rubric/pairs`, drawn once per
+rubric version from two versions' answers to the same **dev** case in a finished run, so holdout cases stay unseen;
+which answer is A is random and neither the versions nor the judge's picks are served), then `…/rubric/check` has
+`JudgeCalibrationWorker` make the judge's own picks on the same pairs, under a run's own claim rules (the spend and the
+picks name the claim token, the pulse is raised before each ask, and a check claimed three times is given up on and
+audited). While the two agree on **80%** of the picks,
+taken over every criterion together, the rubric is `COUNTS`; otherwise its criteria are judged and shown and change
+no result (`SHOWN_ONLY`, `UNLABELLED`, `UNCHECKED`, `CHECKING`, and `STALE` once the judge's live version or a label
+changes, until it is checked again on the same labels). Whether it counted is read as a run finishes and stored in
+its summary: labelling later changes no run. It is read **for the judge version that made the run's picks**
+(`standingFor`), never the one serving by then: a judge put live and checked while a run went does not make an
+unchecked judge's picks count. A prompt with no checks (`outreach-opener`, whose subject drafts through
+`OutreachOpenerDrafter` and whose cases carry no label) is scored by the judge alone, so its run finishes with **no
+verdict** while its rubric does not count, which the gate reports as `NO_RESULT` and treats as no run. Audited:
+`EVAL_PAIR_LABELLED`, `EVAL_JUDGE_CHECK_STARTED`, `EVAL_JUDGE_CHECK_FINISHED`.
+Its screens (#1321, `features/platform/evals`, behind `EVAL_RUN` in `platformSections`): `/platform/evals` has two
+tabs. **Datasets** lists each with its prompt, cases and split, and opens `/platform/evals/datasets/:id`: the cases,
+**Retire** on each (no confirmation is drawn; the row stays, marked Retired) and **Import cases** (the file is read
+first, every row at fault is named by its line, and Add N cases sends the same file again). **Runs**
+(`/platform/evals?tab=runs`) lists what each run found, cost and who started it, and **Start a run** offers only the
+prompts whose cases can be run, the newest version against the live one, and the server's estimate before anything
+starts. `/platform/evals/runs/:id` polls while a run goes (calls made of calls planned, a guess at the time left,
+**Cancel run**), then draws the comparison: one sentence on what the run means for putting the candidate live, the
+checks with both pass rates and the change, and **Cases that changed**, regressions first, each opening to both
+versions' scores and evidence (or, for a prompt that scores nothing, the checks that moved). **Put the candidate
+live…** shows to a holder of `PROMPT_PROMOTE` and `PROMPT_MANAGE` and opens the prompt's page with the dialog already open
+(`?version=N&putLive=1`). `PutLiveDialog` draws the gate from the version's own `gate` block: **No worse** with its
+run and no reason field, **Regressed** naming the checks that fell with the reason field, or no finished holdout run
+with a link to Runs and the reason field; a rollback draws no gate and always asks why. The judge's screens (#1322):
+the Datasets list has a **Rubric** column, and a dataset opens on **Cases · Rubric** (`?view=rubric`). Rubric says
+whether the judged criteria count and why, lists the criteria with the judge's agreement on each and the picks where
+it and the person differ, and offers **Label pairs**, **Review labels** and **Check the judge** as the state allows
+(it polls while a check goes). `/platform/evals/datasets/:id/calibration` is Label pairs: one pair at a time, the
+case's input on request, Answer A and Answer B, and **A better · Tie · B better** on each criterion, saved pair by
+pair. A run's page draws **Judged criteria** under Checks (the pairs each side won, the net, **Counts** or **Shown
+only**), the judge's picks, reasons and the order it saw each pair in on every changed case, both answers as written
+for a prompt answered in words, and **No result** for a run nothing counted on. Start a run's estimate names the
+judge's calls; Put live names what the judge found, sends a no-result run to its rubric, and warns when the prompt
+being put live is the judge.
+These screens lean on `PROMPT_MANAGE` reads: Start a run lists a prompt's versions from `GET /platform/prompts/{id}` and
+the comparison names models from `/ai-models` (a refused read leaves the model's id), so `EVAL_RUN` is granted with
+`PROMPT_MANAGE`, as the seed does. Not drawn, so not built: a
+case's own page, creating a dataset, writing a case by hand, editing a rubric.
+
+**Application variables** (#1314, V241, `/api/v1/platform/settings`, `PLATFORM_SETTINGS_MANAGE`) let a super admin
+change an allowlisted `lightmove.*` value without a release. **The allowlist is code** (`ApplicationVariable` in
+`core/config`: key, label, whole-number bounds, unit, and where its yml default is read), and it is the whole
+guarantee of what can change at runtime: no secret, key, `auth.*`, `crypto.*`, sign-in limit or security switch may
+be on it, and a key off it is a 404 on every route. First on it are five of Find executives' limits
+(`enrichment.sourcing.max-companies-per-run`, `index-people-per-company`, `title-checks-per-company`, `parallelism`,
+`run-deadline`), which that feature reads through `SourcingLimits`. **A run keeps the limits it started with**: the
+worker takes one `SourcingRunLimits` when the run starts, and the run row records the `run-deadline` it was requested
+under (V242), so a change reaches the runs requested after it; a run is read as lost past its own deadline and a
+minute's grace (`lostAfterSeconds` on the run, which the SPA prefers to the config's), never past one lowered while
+it was live. How many live profiles a run buys per company is the consultant's choice on the screen
+(`SearchCriteria.perCompany`), not a setting (#1447). **The read seam is
+`ApplicationVariables.intValue`**: the stored override, else the yml value. Overrides are cached per instance and
+dropped through `core/reload` (scope `settings`: a bump in the writing transaction, the `NOTIFY`, and the 30-second
+re-read; the cache itself is `ReloadableSnapshot`, shared with the prompt registry), so a change is live everywhere
+within seconds. It is never why a feature fails: an unreadable table, a
+value out of bounds or a row for a key no longer listed all serve the yml value, and the read runs in its own
+transaction so a failed one cannot abort the caller's. The bounds hold an override only; a
+deployment's yml value serves as written. A change and a reset (`PUT …/{key}`, `POST …/{key}/reset`) each take a
+note, ask a fresh two-factor code, write `app_lm_platform_setting_change` in the same transaction and are audited
+(`PLATFORM_SETTING_CHANGED`, `PLATFORM_SETTING_RESET`, with the key and both values). A change to the default itself
+removes the override, as a reset does. History records what served, so clearing a stored value that could not serve
+(out of bounds after a release narrowed them, or not a number) writes no history line; its audit event carries the
+stored text as `discarded`. The console's writes and history are `platformsettings`' own (`PlatformSettingRepository`);
+`core/config` holds only the read. Moving another key onto the list is one enum entry and its readers.
+Its screen is **Platform → Variables** (#1315, `features/platform/variables`, `/platform/variables`): each variable
+with the value serving now, its default and who last changed it; an inline edit showing the variable's own range
+and asking a change note (`VariableEditForm`), Reset to default (`ResetVariableDialog`) and History
+(`VariableHistoryDrawer`). A change and a reset go through the Confirm it's you dialog where two-factor is required.
+
+**Sub-processor notices** (#1491, decision F7, `subprocessor`, V248; `docs/gdpr/subprocessors.md`). A super admin
+publishes a new sub-processor from **Platform → Sub-processors** (`features/platform/subprocessors`,
+`/platform/subprocessors`) at least 30 days ahead, behind a fresh code. Publishing only commits the notice;
+`SubprocessorNoticeMailer`'s scheduled pass (`lightmove.platform.subprocessor-notice-announce`, a minute) then emails
+each active `WORKSPACE_MANAGE` holder of every workspace not deleted, once each (a claim per admin in
+`app_lm_subprocessor_notice_email` before the send), stamps the notice `announced_at` once every workspace passed (one
+that failed is walked again), and retries a refused one hourly with backoff until the change takes effect. Never on
+the request thread: the async pool's overflow runs on its submitter, so a listener there would walk every workspace
+inside the publish request. An admin objects in **Settings → Data & retention → Sub-processor changes** (`SubprocessorChangesCard`,
+drawn whether or not the deployment offers the people controls), which the email's link opens at
+`/settings/data?object={id}` through `useAddressedPanel`; one objection per workspace, changeable until the date, then
+`SUBPROCESSOR_NOTICE_CLOSED`. The console lists each notice with counts and reads one notice's objections workspace by
+workspace — its one tenant read (`docs/platform-console.md`).
+
+**Migrations** (`migration`, V266; `docs/migration-console.md`, `docs/data-migration.md` Phase 2). A super admin starts
+a firm's migration from **Platform → Migrations** (`features/platform/migrations`, `/platform/migrations`): the firm's
+workspace, the source system and a label. It makes the migration's own service account and founds a sandbox beside
+the firm's workspace that nobody is a member of (`SandboxWorkspaces`). The firm's export is uploaded in 8 MiB parts
+behind a fresh code, checked where it is stored (`MigrationCheckWorker`, `StoredBundleChannel`, `BundleValidator`)
+and staged under the firm's workspace (`app_lm_migration_staged_record`). The page shows what the bundle holds and
+its problems by place, never a value. Mapping, the dry run, the firm's review and go-live follow in Phase 2's later
+parts.
+
+
+**Back navigation** is one rule across the SPA. Opening something — a drawer, a side panel, a record, another view — is a
+step in history (`useAddressedPanel`, `lib/useAddressedPanel.ts`), so Back closes it and lands on the list as it was left;
+adjusting — Previous and Next, a filter, a search, a page turned, a tab inside a panel — is written in place, so Back
+never walks through everyone looked at. Closing a panel opened as a step pops that step while the rest of the address is
+unchanged, and clears it in place otherwise, so it never undoes a filter changed under it. A list keeps its search
+(`?q=`, `useAddressedQuery`) and page (`?page=`, and `?pageSize=` off the default, `useAddressedGridPaging`) in the
+address, and `useScrollMemory` puts `<main>` and each
+`DataGrid` back where they stood on Back or Forward — the app scrolls inside them, never the window, so the browser's own
+restoration never applies. A remembered preference (a stage's view) is written only by a deliberate choice, never by a
+visit.
 
 ## Layout
 
@@ -1075,7 +1523,9 @@ about no position mentions nobody. Anyone on the team completes a task; changing
 its creator's, its holder's, `TEAM_MANAGE`'s or `WORKSPACE_MANAGE`'s (`TASK_NOT_YOURS`). A seat that goes
 (`ProjectSeatVacated`, from the team screen or a member's removal) hands its open tasks to the position's first
 lead in the same transaction, and so does a role change or removal (`MemberAccessNarrowed`) for a task held on a
-position its holder worked only as an admin. The due scan claims inside a `TransactionTemplate`: a scheduled call
+position its holder worked only as an admin. An executive unmapped from the position (`CandidateUnmapped`,
+`UnmappedCandidateTasks`) has their open tasks there cancelled in the removing transaction, and a done or cancelled
+task refuses a change or reassignment (`TASK_CLOSED`) unless the same PATCH reopens it. The due scan claims inside a `TransactionTemplate`: a scheduled call
 is a self-invocation, and without a transaction the after-commit listeners never hear it. Presets are the workspace's catalog (`app_lm_workspace_task_preset`, V98's
 seeded-on-first-read, retired-not-deleted idiom); free text is a title only. Rules file tasks from outreach — a
 reply, a bounce, a booked call — once per event (`rule_key`, unique), each switchable per workspace.
@@ -1083,7 +1533,7 @@ reply, a bounce, a booked call — once per event (`rule_key`, unique), each swi
 due) into `app_lm_notification` rows after commit, each recipient re-checked first; rows of one `group_key` fold
 while unread; a row names a note and never quotes it; `core/stream`'s per-user channel (`lm_user_stream`,
 `/me/notifications/stream`) nudges the open tabs. Email goes only for an assignment or a mention still unread
-after `lightmove.notifications.email-delay`, and a weekday digest at 08:00 in the person's profile time zone, each
+after `lightmove.notifications.email-delay`, and a working-day digest at 08:00 in the person's profile time zone (their own working week), each
 claimed once. All of it is staff-only and rides no `CandidateResponse`, report, public API or MCP read.
 
 **A position is archived, never deleted** (V137): its lead alone — `PROJECT_ARCHIVE`, the one project action a
@@ -1169,21 +1619,32 @@ time away never shows) until the `MEMBER_REMOVED` line that ended it; a failed s
 nowhere. Uncava staff's rows read as "Uncava", never a name
 or an address. Its index `(workspace_id, id DESC)` is `harden.sql`'s in production (V165 skips it there).
 
-`publicapi` is **the public API** (epic #690, `docs/public-api.md`): read-only JSON for an ATS, a BI tool or a
+`publicapi` is **the public API** (epic #690, `docs/public-api.md`): JSON for an ATS, a BI tool or a
 script, under `/api/v1/public/**` and nowhere else, documented as OpenAPI 3.1 at `/api/v1/public/openapi.json`
 with Swagger UI at `/api/v1/public/docs`. Its credential is an **API key** (V114 `app_lm_api_key`), made in
 **Settings → API keys**: personal (`uncava_pat_`, any staff member's own) or workspace (`uncava_svc_`,
 `WORKSPACE_MANAGE` only), with scopes and an expiry, stored as a SHA-256 hash and shown once. Keys ride their own
 security chain (an opaque-token resource server, `ApiKeyIntrospector`) and open no other route, as a session's
 token opens none of these. Every call re-reads the key and its owner: a personal key reads only positions its
-owner holds `WORK_VIEW` on (`PublicApiAuthorizer`, `@RequirePublicScope`, `@RequirePublicProjectRead`) and dies
+owner holds `WORK_VIEW` on (`ReadCapabilities` behind `CapabilityGate`, as every write is) and dies
 with their staff access; a workspace key reads its whole workspace. Each route reads through the service the
 screens use and narrows to public DTOs: `contacts` and `compensation` only with their own scopes, a model's
 unconfirmed guess sent as null, and no note, AI assessment, `added_by` or custom field ever. Every read is
 audited (`PUBLIC_API_READ`), budgets are per key and per IP, spent before the database
 (`lightmove.public-api.*`, per instance), and `PUBLIC_API_ENABLED=false` answers 404 for all of it. The
 contract is held by `docs/public-api/openapi.json`, which `PublicApiContractTest` regenerates and diffs, so a
-change to what integrations see is reviewed in its PR. `pairing` is the one place a stage's companies are
+change to what integrations see is reviewed in its PR. **Writes** (V250, `docs/architecture/api-mcp-write-access-plan.md`)
+are `@Capability` methods in `publicapi/capability`, each calling the service the screens call, shared by the public
+routes (`PublicWritesController`) and the MCP write tools (`McpWriteTools`) alike, and each behind `CapabilityGate`
+(`core/capability`): the deployment's switch for that door, the key's write scope (`candidates:write`,
+`companies:write`, a write bringing its read; a workspace key writes as its own service account, V251, and
+`Uncava-On-Behalf-Of` narrows it to a member), the workspace admin's own switch for keys and for
+AI apps (`PUT /workspace/external-writes`, both off by default), then the owner's live `ProjectAction`. Each call is a
+`CAPABILITY_CALL` audit line; an executive answers an `ETag` of its version, a removal needs `If-Match`, and an add
+(`POST …/candidates`, `uncava_add_candidate`) runs once per `Idempotency-Key` (V253, `PublicIdempotency`). The
+assistant is a third door onto the same capabilities: its model proposes (`ChangeProposalTools`, V252) and the
+person confirms each change, which then runs as them.
+`docs/public-api/capabilities.json` is the catalog's reviewed snapshot. `pairing` is the one place a stage's companies are
 paired with their executives — the talent map, the export and the public universe read all go through
 `StagePairingService`.
 

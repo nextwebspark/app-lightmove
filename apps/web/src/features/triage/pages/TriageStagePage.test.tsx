@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui/Toast";
 import { AuthProvider } from "../../auth/AuthProvider";
@@ -43,6 +43,7 @@ vi.mock("../../candidates/api/candidatesApi", async (importOriginal) => ({
   // Keys are real; only the calls are mocked.
   ...(await importOriginal<typeof candidatesApi>()),
   getCandidates: vi.fn(),
+  getCandidate: vi.fn(),
   createCandidate: vi.fn(),
   updateCandidate: vi.fn(),
   deleteCandidate: vi.fn(),
@@ -173,6 +174,7 @@ const lead = {
   locale: "en",
   platformActions: [],
   pendingInvitations: [],
+  startPage: null,
   termsUpdateRequired: false,
   termsVersion: "2026-07-01",
   workspaces: [],
@@ -243,8 +245,6 @@ const yasmin: Candidate = {
   linkedinUrl: null,
   locationCountry: null,
   locationCity: null,
-  nationality: null,
-  gender: null,
   yearsExperience: null,
   aiInferredFields: [],
   summary: null,
@@ -253,6 +253,7 @@ const yasmin: Candidate = {
   compensation: {
     currency: null, baseSalary: null, bonus: null, allowances: null,
     longTermIncentive: null, noticePeriod: null, allowanceLines: [], longTermIncentiveTypes: [],
+    expectations: null,
   },
   career: [],
   education: [],
@@ -420,9 +421,23 @@ const BRIEF_PACKAGE = {
   benefits: [],
 } as Compensation;
 
+/** The address the page is on, and the browser's Back, for the tests of what opening and closing leave in history. */
+function AddressProbe() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <output aria-label="Address">{useLocation().search}</output>
+      <button type="button" onClick={() => navigate(-1)}>
+        Browser back
+      </button>
+    </>
+  );
+}
+
 /** The page reads the project from ProjectLayout's outlet — a bare shell stands in for the layout. */
-const stageTree = (slug: string, proj: Project, search = "") => (
+const stageTree = (slug: string, proj: Project, search = "", withAddress = false) => (
   <MemoryRouter initialEntries={[`/projects/${proj.id}/companies/${slug}${search}`]}>
+    {withAddress && <AddressProbe />}
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <AuthProvider>
         <ToastProvider>
@@ -574,6 +589,12 @@ describe("TriageStagePage", () => {
     render(stageTree("universe", project, "?add=executive"));
 
     expect(await screen.findByRole("dialog", { name: /Add executive/i })).toBeInTheDocument();
+  });
+
+  it("opens the import a link from outside Uncava asked for", async () => {
+    render(stageTree("universe", project, "?import=1"));
+
+    expect(await screen.findByRole("dialog", { name: /Import companies and people/i })).toBeInTheDocument();
   });
 
   describe("Find executives", () => {
@@ -1647,6 +1668,315 @@ describe("TriageStagePage", () => {
     );
   });
 
+  it("reopens the executive a link or a refresh names, from the URL alone", async () => {
+    vi.mocked(candidatesApi.getCandidate).mockResolvedValue(yasmin);
+    render(stageTree("universe", project, `?candidate=${yasmin.id}`));
+
+    const drawer = await screen.findByRole("dialog", { name: /Yasmin El-Sayed/i });
+    expect(within(drawer).getByRole("heading", { name: "Yasmin El-Sayed" })).toBeInTheDocument();
+    expect(candidatesApi.getCandidate).toHaveBeenCalledWith("p1", yasmin.id, expect.anything());
+  });
+
+  it("says so and stays on the grid when the executive a link names is gone", async () => {
+    vi.mocked(candidatesApi.getCandidate).mockRejectedValue(new Error("gone"));
+    render(stageTree("universe", project, "?candidate=missing"));
+
+    expect((await screen.findAllByText("ACWA Power")).length).toBeGreaterThan(0);
+    await waitFor(() => expect(candidatesApi.getCandidate).toHaveBeenCalled());
+    expect(screen.queryByRole("dialog", { name: /Yasmin El-Sayed/i })).not.toBeInTheDocument();
+  });
+
+  it("steps along the grid's executives with Previous and Next, and with J and K", async () => {
+    const omar: Candidate = { ...yasmin, id: "c2", fullName: "Omar Saleh" };
+    vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
+      peopleOf(scope.unmapped ? [] : [yasmin, omar]),
+    );
+    vi.mocked(candidatesApi.getCandidate).mockImplementation(async (_project, id) => (id === omar.id ? omar : yasmin));
+    renderStage();
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: (name) => /Yasmin El-Sayed/i.test(name) && !name.includes(":") && !name.startsWith("Remove"),
+      }),
+    );
+    let drawer = await screen.findByRole("dialog", { name: /Yasmin El-Sayed/i });
+    expect(within(drawer).getByRole("button", { name: "Previous executive" })).toBeDisabled();
+
+    await userEvent.click(within(drawer).getByRole("button", { name: "Next executive" }));
+    drawer = await screen.findByRole("dialog", { name: /Omar Saleh/i });
+    expect(within(drawer).getByRole("heading", { name: "Omar Saleh" })).toBeInTheDocument();
+    expect(within(drawer).getByRole("button", { name: "Next executive" })).toBeDisabled();
+
+    await userEvent.keyboard("k");
+    expect(await screen.findByRole("dialog", { name: /Yasmin El-Sayed/i })).toBeInTheDocument();
+    await userEvent.keyboard("j");
+    expect(await screen.findByRole("dialog", { name: /Omar Saleh/i })).toBeInTheDocument();
+  });
+
+  it("holds J and K while a window is open over the record, as Escape would close that window first", async () => {
+    const omar: Candidate = { ...yasmin, id: "c2", fullName: "Omar Saleh" };
+    vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
+      peopleOf(scope.unmapped ? [] : [yasmin, omar]),
+    );
+    vi.mocked(candidatesApi.getCandidate).mockImplementation(async (_project, id) => (id === omar.id ? omar : yasmin));
+    render(stageTree("universe", project, `?candidate=${yasmin.id}`));
+
+    const drawer = await screen.findByRole("dialog", { name: /Yasmin El-Sayed/i });
+    await within(drawer).findByRole("button", { name: "Next executive" });
+    await userEvent.click(within(drawer).getByRole("button", { name: /^Status: / }));
+    await screen.findByRole("listbox");
+
+    fireEvent.keyDown(document.body, { key: "j" });
+    expect(screen.getByRole("dialog", { name: /Yasmin El-Sayed/i })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /Omar Saleh/i })).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
+    fireEvent.keyDown(document.body, { key: "j" });
+    expect(await screen.findByRole("dialog", { name: /Omar Saleh/i })).toBeInTheDocument();
+  });
+
+  it("holds Previous and Next while an edit is open, which a step would drop", async () => {
+    const omar: Candidate = { ...yasmin, id: "c2", fullName: "Omar Saleh" };
+    vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
+      peopleOf(scope.unmapped ? [] : [yasmin, omar]),
+    );
+    vi.mocked(candidatesApi.getCandidate).mockResolvedValue(yasmin);
+    renderStage();
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: (name) => /Yasmin El-Sayed/i.test(name) && !name.includes(":") && !name.startsWith("Remove"),
+      }),
+    );
+    const drawer = await screen.findByRole("dialog", { name: /Yasmin El-Sayed/i });
+    await userEvent.click(within(drawer).getByRole("button", { name: /Edit details/i }));
+
+    expect(within(drawer).getByRole("button", { name: "Next executive" })).toBeDisabled();
+  });
+
+  describe("the Executives view", () => {
+    const omar: Candidate = { ...yasmin, id: "c2", fullName: "Omar Saleh", title: "CFO" };
+    beforeEach(() => {
+      vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
+        peopleOf(scope.unmapped ? [] : [yasmin, omar]),
+      );
+      vi.mocked(candidatesApi.getCandidate).mockImplementation(async (_project, id) => (id === omar.id ? omar : yasmin));
+    });
+
+    const openFullPageFromPeek = async () => {
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: (name) => /Yasmin El-Sayed/i.test(name) && !name.includes(":") && !name.startsWith("Remove"),
+        }),
+      );
+      const drawer = await screen.findByRole("dialog", { name: /Yasmin El-Sayed/i });
+      await userEvent.click(within(drawer).getByRole("button", { name: "Open full page" }));
+      return screen.findByRole("navigation", { name: "In universe executives" });
+    };
+
+    it("opens from the peek as the grid's executives beside the record, and Back to Table returns to the peek on whoever is open", async () => {
+      renderStage();
+      const list = await openFullPageFromPeek();
+
+      expect(within(list).getByRole("button", { name: /Yasmin El-Sayed/ })).toHaveAttribute("aria-current", "true");
+      expect(within(list).getByText("CFO · ACWA Power")).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: /Yasmin El-Sayed/i })).not.toBeInTheDocument();
+      const record = screen.getByRole("region", { name: "Executive record" });
+      expect(within(record).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+
+      await userEvent.click(within(list).getByRole("button", { name: /Omar Saleh/ }));
+      expect(await within(record).findByRole("heading", { name: "Omar Saleh" })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Back to Table" }));
+      expect(await screen.findByRole("dialog", { name: /Omar Saleh/i })).toBeInTheDocument();
+      expect(screen.queryByRole("navigation", { name: "In universe executives" })).not.toBeInTheDocument();
+    });
+
+    it("leaves for the peek on Esc, on the one it was opened for", async () => {
+      renderStage();
+      await openFullPageFromPeek();
+
+      await userEvent.keyboard("{Escape}");
+      expect(await screen.findByRole("dialog", { name: /Yasmin El-Sayed/i })).toBeInTheDocument();
+      expect(screen.queryByRole("navigation", { name: "In universe executives" })).not.toBeInTheDocument();
+    });
+
+    it("opens the Executives view on the page's first executive when chosen from the view switch", async () => {
+      renderStage();
+
+      await userEvent.click(await screen.findByRole("radio", { name: "Executives" }));
+      const record = await screen.findByRole("region", { name: "Executive record" });
+      expect(await within(record).findByRole("heading", { name: "Yasmin El-Sayed" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Back to/ })).not.toBeInTheDocument();
+
+      await userEvent.keyboard("{Escape}");
+      expect(screen.getByRole("navigation", { name: "In universe executives" })).toBeInTheDocument();
+    });
+
+    it("opens the company from a record the view switch opened, with no way back to a view it never left", async () => {
+      renderStage();
+
+      await userEvent.click(await screen.findByRole("radio", { name: "Executives" }));
+      const record = await screen.findByRole("region", { name: "Executive record" });
+      await within(record).findByRole("heading", { name: "Yasmin El-Sayed" });
+      await userEvent.click(within(record).getByRole("button", { name: "ACWA Power" }));
+
+      expect(await screen.findByRole("dialog", { name: /ACWA Power/i })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Executive record" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Back to/ })).not.toBeInTheDocument();
+    });
+
+    it("opens the old full-page link as the Executives view, stepping with J and K", async () => {
+      render(stageTree("universe", project, `?candidate=${omar.id}&record=page`));
+
+      const record = await screen.findByRole("region", { name: "Executive record" });
+      expect(await within(record).findByRole("heading", { name: "Omar Saleh" })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Executives" })).toBeChecked();
+      await userEvent.keyboard("k");
+      expect(await within(record).findByRole("heading", { name: "Yasmin El-Sayed" })).toBeInTheDocument();
+    });
+
+    it("closes the narrow screen's list overlay with Esc", async () => {
+      render(stageTree("universe", project, `?view=executives&candidate=${yasmin.id}`));
+
+      const listButton = await screen.findByRole("button", { name: "List" });
+      await userEvent.click(listButton);
+      expect(listButton).toHaveAttribute("aria-expanded", "true");
+
+      await userEvent.keyboard("{Escape}");
+      expect(listButton).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getByRole("navigation", { name: "In universe executives" })).toBeInTheDocument();
+    });
+
+    it("keeps Back to Table for someone who has left the grid, here by a status change", async () => {
+      vi.mocked(candidatesApi.changeCandidateStatus).mockImplementation(async () => {
+        vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
+          peopleOf(scope.unmapped ? [] : [omar]),
+        );
+        return { ...yasmin, status: "interested" };
+      });
+      renderStage();
+
+      const list = await openFullPageFromPeek();
+      await within(list).findByRole("button", { name: /Yasmin El-Sayed/ });
+      await pickStatus(/^Status: /, "Interested", screen.getByRole("complementary", { name: "Details" }));
+
+      await waitFor(() => expect(within(list).queryByRole("button", { name: /Yasmin El-Sayed/ })).not.toBeInTheDocument());
+      const record = screen.getByRole("region", { name: "Executive record" });
+      expect(screen.getByRole("button", { name: "Back to Table" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Next executive" })).not.toBeInTheDocument();
+      expect(within(record).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    });
+
+    it("names the status beside each row's dot for a screen reader", async () => {
+      render(stageTree("universe", project, `?view=executives&candidate=${yasmin.id}`));
+
+      const list = await screen.findByRole("navigation", { name: "In universe executives" });
+      const row = await within(list).findByRole("button", { name: /Omar Saleh/ });
+      expect(row).toHaveAccessibleName(expect.stringMatching(/Omar Saleh.*CFO · ACWA Power.+/));
+    });
+
+    it("lays the record beside its Details rail, with the status on top, the actions at its foot and where it sits in the list", async () => {
+      vi.mocked(mailboxApi.getMailbox).mockResolvedValue(CONNECTED_MAILBOX);
+      render(stageTree("universe", project, `?view=executives&candidate=${yasmin.id}`));
+
+      const record = await screen.findByRole("region", { name: "Executive record" });
+      const recordBar = screen.getByRole("group", { name: "Record steps" });
+      expect(await within(recordBar).findByText("1 of 2")).toBeInTheDocument();
+      await userEvent.keyboard("j");
+      expect(await within(recordBar).findByText("2 of 2")).toBeInTheDocument();
+      await userEvent.keyboard("k");
+      expect(await within(recordBar).findByText("1 of 2")).toBeInTheDocument();
+
+      const details = within(record).getByRole("complementary", { name: "Details" });
+      for (const block of ["Status", "Next action", "Contact", "Process", "Record"]) {
+        expect(within(details).getByRole("region", { name: block })).toBeInTheDocument();
+      }
+      expect(within(details).getByRole("switch", { name: "Client visible" })).toBeInTheDocument();
+
+      const actions = within(details).getByRole("group", { name: "Actions" });
+      // Yasmin has no address on record, so Write email is held and says why.
+      expect(within(actions).getByRole("button", { name: "Write email" })).toBeDisabled();
+      expect(within(actions).getByRole("button", { name: "Write email" }).parentElement).toHaveAttribute(
+        "title",
+        "No email address yet",
+      );
+      expect(within(actions).getByRole("button", { name: "Add note" })).toBeEnabled();
+      expect(within(actions).getByRole("button", { name: "Log" })).toBeInTheDocument();
+      expect(within(details).getAllByRole("button", { name: "More actions" })).toHaveLength(1);
+
+      await userEvent.click(within(actions).getByRole("button", { name: "Log" }));
+      expect(await screen.findByRole("menuitem", { name: "Log call" })).toBeInTheDocument();
+    });
+
+    it("gives a client seat the rail's contacts and record, and none of the writes or other positions", async () => {
+      const authApi = await import("../../auth/api/authApi");
+      vi.mocked(authApi.me).mockResolvedValue(representative);
+      render(stageTree("universe", project, `?view=executives&candidate=${yasmin.id}`));
+
+      const record = await screen.findByRole("region", { name: "Executive record" });
+      const details = await within(record).findByRole("complementary", { name: "Details" });
+      expect(within(details).getByRole("region", { name: "Contact" })).toBeInTheDocument();
+      expect(within(details).getByRole("region", { name: "Record" })).toBeInTheDocument();
+      expect(within(details).queryByRole("region", { name: "Next action" })).not.toBeInTheDocument();
+      expect(within(details).queryByRole("region", { name: "Process" })).not.toBeInTheDocument();
+      expect(within(record).queryByRole("group", { name: "Actions" })).not.toBeInTheDocument();
+      expect(within(record).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
+    });
+
+    it("hides the list until it is asked back", async () => {
+      render(stageTree("universe", project, `?candidate=${yasmin.id}&record=page`));
+
+      await screen.findByRole("navigation", { name: "In universe executives" });
+      const recordBar = screen.getByRole("group", { name: "Record steps" });
+      await userEvent.click(await within(recordBar).findByRole("button", { name: "Hide list" }));
+      expect(screen.getByRole("navigation", { name: "In universe executives" })).not.toHaveClass("lg:flex");
+      expect(localStorage.getItem("uncava.recordListHidden")).toBe("1");
+
+      await userEvent.click(screen.getByRole("button", { name: "List" }));
+      expect(screen.getByRole("navigation", { name: "In universe executives" })).toHaveClass("lg:flex");
+      expect(localStorage.getItem("uncava.recordListHidden")).toBe("0");
+    });
+
+    it("says so when the stage has no executives yet", async () => {
+      vi.mocked(candidatesApi.getCandidates).mockImplementation(async () => peopleOf([]));
+      render(stageTree("universe", project, "?view=executives"));
+
+      expect(await screen.findByText("No executives on In universe yet.")).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: "Executive record" })).not.toBeInTheDocument();
+    });
+
+    it("never lets the page's own panes reach past it, so the page itself does not scroll", async () => {
+      render(stageTree("universe", project, `?view=executives&candidate=${yasmin.id}`));
+
+      const list = await screen.findByRole("navigation", { name: "In universe executives" });
+      // Each row's status label is positioned out of sight: the list scroller must be what holds it, and the page
+      // must clip whatever else is positioned, or the shell's own scroller grows past the screen.
+      expect(within(list).getByRole("list")).toHaveClass("relative", "overflow-y-auto");
+      expect(list.parentElement).toHaveClass("overflow-hidden");
+    });
+
+    it("narrows the list from the toolbar's search", async () => {
+      vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
+        peopleOf(
+          scope.unmapped
+            ? []
+            : [yasmin, omar].filter((person) => person.fullName.toLowerCase().includes(scope.search ?? "")),
+        ),
+      );
+      render(stageTree("universe", project, `?candidate=${yasmin.id}&view=executives`));
+
+      const list = await screen.findByRole("navigation", { name: "In universe executives" });
+      await within(list).findByRole("button", { name: /Omar Saleh/ });
+      await userEvent.type(screen.getByRole("searchbox", { name: /^Search companies/ }), "omar");
+      await waitFor(() =>
+        expect(within(list).queryByRole("button", { name: /Yasmin El-Sayed/ })).not.toBeInTheDocument(),
+      );
+      expect(within(list).getByRole("button", { name: /Omar Saleh/ })).toBeInTheDocument();
+    });
+  });
+
   it("opens an existing executive as a profile, and edits behind a second step", async () => {
     vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
       peopleOf(scope.unmapped ? [] : [yasmin]),
@@ -1862,6 +2192,87 @@ describe("TriageStagePage", () => {
     // The header's meta line: sector, city and country, as the mockup's panel carries them.
     expect(within(panel).getByText(/oil & energy · Riyadh · Saudi Arabia/)).toBeInTheDocument();
     expect(within(panel).queryByLabelText(/Company name/i)).not.toBeInTheDocument();
+  });
+
+  describe("Back", () => {
+    const omar: Candidate = { ...yasmin, id: "c2", fullName: "Omar Saleh" };
+    const address = () => screen.getByRole("status", { name: "Address" });
+
+    it("closes a company's panel opened as a step, landing on the grid", async () => {
+      render(stageTree("universe", project, "", true));
+
+      await userEvent.click(await screen.findByRole("button", { name: /Open ACWA Power/i }));
+      expect(await screen.findByRole("dialog", { name: /ACWA Power/i })).toBeInTheDocument();
+      expect(address()).toHaveTextContent(/^\?company=u1$/);
+
+      await userEvent.click(screen.getByRole("button", { name: "Browser back" }));
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: /ACWA Power/i })).not.toBeInTheDocument());
+      expect(address()).toBeEmptyDOMElement();
+    });
+
+    it("reopens the company panel a link names, and drops one the stage does not list", async () => {
+      const { unmount } = render(stageTree("universe", project, "?company=u1", true));
+      expect(await screen.findByRole("dialog", { name: /ACWA Power/i })).toBeInTheDocument();
+      unmount();
+
+      render(stageTree("universe", project, "?company=gone", true));
+      expect((await screen.findAllByText("ACWA Power")).length).toBeGreaterThan(0);
+      await waitFor(() => expect(address()).toBeEmptyDOMElement());
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("steps along the executives in place, so one Back from the drawer lands on the grid", async () => {
+      vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
+        peopleOf(scope.unmapped ? [] : [yasmin, omar]),
+      );
+      vi.mocked(candidatesApi.getCandidate).mockImplementation(async (_project, id) => (id === omar.id ? omar : yasmin));
+      render(stageTree("universe", project, "", true));
+
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: (name) => /Yasmin El-Sayed/i.test(name) && !name.includes(":") && !name.startsWith("Remove"),
+        }),
+      );
+      const drawer = await screen.findByRole("dialog", { name: /Yasmin El-Sayed/i });
+      expect(address()).toHaveTextContent(/^\?candidate=c1$/);
+      await userEvent.click(within(drawer).getByRole("button", { name: "Next executive" }));
+      expect(await screen.findByRole("dialog", { name: /Omar Saleh/i })).toBeInTheDocument();
+      expect(address()).toHaveTextContent(/^\?candidate=c2$/);
+
+      await userEvent.click(screen.getByRole("button", { name: "Browser back" }));
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: /Omar Saleh/i })).not.toBeInTheDocument());
+      expect(address()).toBeEmptyDOMElement();
+    });
+
+    it("returns from a view switch to the view left, past the Executives view's own first pick", async () => {
+      vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
+        peopleOf(scope.unmapped ? [] : [yasmin, omar]),
+      );
+      vi.mocked(candidatesApi.getCandidate).mockImplementation(async (_project, id) => (id === omar.id ? omar : yasmin));
+      render(stageTree("universe", project, "", true));
+
+      await userEvent.click(await screen.findByRole("radio", { name: "Executives" }));
+      const record = await screen.findByRole("region", { name: "Executive record" });
+      expect(await within(record).findByRole("heading", { name: "Yasmin El-Sayed" })).toBeInTheDocument();
+      expect(address()).toHaveTextContent("candidate=c1");
+
+      await userEvent.click(screen.getByRole("button", { name: "Browser back" }));
+      expect(await screen.findByRole("table", { name: /In universe companies/i })).toBeInTheDocument();
+      expect(address()).toHaveTextContent(/^\?view=table$/);
+    });
+
+    it("keeps the page a return names, and the toolbar's search, which starts again from the first page", async () => {
+      vi.mocked(triageApi.getTriageCompanies).mockResolvedValue(pageOf({ totalCount: 60 }));
+      render(stageTree("universe", project, "?page=2", true));
+
+      expect((await screen.findAllByText("ACWA Power")).length).toBeGreaterThan(0);
+      expect(vi.mocked(triageApi.getTriageCompanies).mock.calls.at(-1)?.[2]).toBe(1);
+      expect(address()).toHaveTextContent(/^\?page=2$/);
+
+      await userEvent.type(screen.getByRole("searchbox", { name: /^Search companies/ }), "risk");
+      await waitFor(() => expect(address()).toHaveTextContent(/^\?q=risk$/));
+      await waitFor(() => expect(vi.mocked(triageApi.getTriageCompanies).mock.calls.at(-1)?.[2]).toBe(0));
+    });
   });
 
   it("maps an executive from the company panel itself, whichever view opened it", async () => {
@@ -2121,15 +2532,15 @@ describe("TriageStagePage", () => {
   describe("map view", () => {
     const mapEnabled = { enabled: true, publicToken: "pk.test" };
 
-    it("offers Table | Map on the universe only, and only when a Mapbox account is configured", async () => {
+    it("offers the Map and the Pipeline on the universe only, where another stage reads Table | Executives", async () => {
       vi.mocked(talentMapApi.getTalentMapConfig).mockResolvedValue(mapEnabled);
-      const { unmount } = renderStage();
-      expect(await screen.findByRole("radiogroup", { name: "View" })).toBeInTheDocument();
-      unmount();
-
       renderStage("shortlisted");
       await screen.findByText("ACWA Power");
-      expect(screen.queryByRole("radiogroup", { name: "View" })).not.toBeInTheDocument();
+      const views = screen.getByRole("radiogroup", { name: "View" });
+      expect(within(views).getByRole("radio", { name: "Table" })).toBeInTheDocument();
+      expect(within(views).getByRole("radio", { name: "Executives" })).toBeInTheDocument();
+      expect(within(views).queryByRole("radio", { name: "Map" })).not.toBeInTheDocument();
+      expect(within(views).queryByRole("radio", { name: "Pipeline" })).not.toBeInTheDocument();
     });
 
     it("draws the view switch first in the toolbar, before the search", async () => {

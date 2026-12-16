@@ -1,10 +1,13 @@
 package app.lightmove.api.workspace.service;
 
+import app.lightmove.api.core.config.LegalSettings;
+import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.constant.PrivacyPolicy;
 import app.lightmove.api.core.security.dto.AuthResponse;
 import app.lightmove.api.core.security.dto.DateTimeChoiceResponse;
+import app.lightmove.api.core.security.dto.DpaUpdateResponse;
 import app.lightmove.api.core.security.dto.PendingInvitationSummary;
 import app.lightmove.api.core.security.dto.UserDateTimeResponse;
 import app.lightmove.api.core.security.dto.UserResponse;
@@ -13,9 +16,12 @@ import app.lightmove.api.core.security.membership.WorkspaceMember;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.rbac.PlatformAccess;
 import app.lightmove.api.core.security.rbac.Role;
+import app.lightmove.api.core.security.rbac.WorkspaceAccess;
+import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import app.lightmove.api.core.security.rbac.WorkspaceRole;
 import app.lightmove.api.core.security.repository.UserRepository;
 import app.lightmove.api.core.security.service.AuthResponseAssembler;
+import app.lightmove.api.core.security.service.StartPageLookup;
 import app.lightmove.api.core.security.service.WorkspaceSelection;
 import app.lightmove.api.core.security.token.TokenPair;
 import app.lightmove.api.core.tenant.ResolvedRow;
@@ -49,6 +55,9 @@ public class SessionResponseAssembler implements AuthResponseAssembler {
     private final PlatformAccess platform;
     private final DateTimePreferenceService dateTimePreferences;
     private final TenantResolvers resolvers;
+    private final StartPageLookup startPages;
+    private final WorkspaceAccess workspaceAccess;
+    private final LightMoveProperties properties;
 
     @Override
     public AuthResponse assemble(TokenPair tokens, User user, WorkspaceMember membership) {
@@ -60,6 +69,15 @@ public class SessionResponseAssembler implements AuthResponseAssembler {
 
     @Override
     public UserResponse user(User user, WorkspaceMember membership) {
+        return user(user, membership, true);
+    }
+
+    @Override
+    public UserResponse extensionUser(User user, WorkspaceMember membership) {
+        return user(user, membership, false);
+    }
+
+    private UserResponse user(User user, WorkspaceMember membership, boolean withStartPage) {
         List<WorkspaceMember> memberships = selection.all(user.getId());
         Map<UUID, Workspace> byId = workspacesOf(memberships);
         Workspace current = membership == null || !membership.isActive() ? null : byId.get(membership.getWorkspaceId());
@@ -83,6 +101,7 @@ public class SessionResponseAssembler implements AuthResponseAssembler {
                         current == null ? null : DateTimeChoiceResponse.of(dateTimePreferences.forWorkspace(current))),
                 user.getLocale(),
                 currentSummary(membership, byId),
+                current == null || !withStartPage ? null : startPages.startPageOf(membership),
                 memberships.stream()
                         .filter(member -> byId.containsKey(member.getWorkspaceId()))
                         .map(member -> toSummary(byId.get(member.getWorkspaceId()), member))
@@ -90,7 +109,18 @@ public class SessionResponseAssembler implements AuthResponseAssembler {
                 pendingInvitations(user, memberships),
                 platform.actionsOf(user.getId()),
                 user.owesTermsAcceptance(PrivacyPolicy.CURRENT_VERSION),
-                PrivacyPolicy.CURRENT_VERSION);
+                PrivacyPolicy.CURRENT_VERSION,
+                dpaUpdateFor(user.getId(), current));
+    }
+
+    /** Asked of whoever may accept it for the firm; a member or a client representative keeps working unasked. */
+    private DpaUpdateResponse dpaUpdateFor(UUID userId, Workspace current) {
+        LegalSettings legal = properties.legal();
+        if (current == null || !current.owesDpaAcceptance(legal.dpaVersion())
+                || !workspaceAccess.holdsAction(userId, current.getId(), WorkspaceAction.WORKSPACE_MANAGE)) {
+            return null;
+        }
+        return new DpaUpdateResponse(legal.dpaVersion(), legal.dpaUrl());
     }
 
     @Override

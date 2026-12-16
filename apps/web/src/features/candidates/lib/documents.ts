@@ -3,7 +3,8 @@ import type { PersonDocument, PersonDocumentCategory } from "../api/types";
 export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
 
 /** The picker's filter only; the server reads the bytes and decides. */
-export const DOCUMENT_ACCEPT = ".pdf,.doc,.docx,.odt,.rtf,.txt,.png,.jpg,.jpeg";
+export const CV_ACCEPT = ".pdf,.doc,.docx,.odt,.rtf,.txt";
+export const DOCUMENT_ACCEPT = `${CV_ACCEPT},.png,.jpg,.jpeg`;
 
 export const DOCUMENT_CATEGORIES: {
   value: PersonDocumentCategory;
@@ -15,11 +16,25 @@ export const DOCUMENT_CATEGORIES: {
   { value: "reference", label: "Reference", className: "bg-u-direct-tint text-u-direct" },
   { value: "certificate", label: "Certificate", className: "bg-u-chart-5/15 text-u-chart-5" },
   { value: "assessment", label: "Assessment", className: "bg-u-inferred-tint text-u-inferred" },
+  { value: "confidential_report", label: "Confidential report", className: "bg-u-inferred-tint text-u-inferred" },
   { value: "other", label: "Other", className: "bg-u-raised text-u-text2" },
+  { value: "consent_evidence", label: "Consent evidence", className: "bg-u-direct-tint text-u-direct" },
 ];
 
+/** What a researcher may file a document as: only Uncava makes a confidential report, and a file moved in stays. */
+export const FILEABLE_CATEGORIES = DOCUMENT_CATEGORIES.filter((category) => category.value !== "confidential_report");
+
+const OTHER = DOCUMENT_CATEGORIES[DOCUMENT_CATEGORIES.length - 1];
+
 export function categoryOf(value: PersonDocumentCategory) {
-  return DOCUMENT_CATEGORIES.find((category) => category.value === value) ?? DOCUMENT_CATEGORIES[5];
+  return DOCUMENT_CATEGORIES.find((category) => category.value === value) ?? OTHER;
+}
+
+/** A new version of a report keeps its category, so its held picker still names it. */
+export function categoryChoicesFor(current: PersonDocumentCategory) {
+  return FILEABLE_CATEGORIES.some((category) => category.value === current)
+    ? FILEABLE_CATEGORIES
+    : [...FILEABLE_CATEGORIES, categoryOf(current)];
 }
 
 /** `PersonDocumentCategory.guessFrom`, so the tray proposes what the server would have chosen. */
@@ -36,6 +51,12 @@ export function guessCategory(fileName: string): PersonDocumentCategory {
 export function extensionOf(fileName: string): string {
   const dot = fileName.lastIndexOf(".");
   return dot < 0 ? "" : fileName.slice(dot + 1).toLowerCase();
+}
+
+/** The name Download as PDF saves under, as the server's Content-Disposition names it: `CV.docx` → `CV.pdf`. */
+export function pdfFileNameOf(fileName: string): string {
+  const dot = fileName.lastIndexOf(".");
+  return `${dot > 0 ? fileName.slice(0, dot) : fileName}.pdf`;
 }
 
 export function formatBytes(bytes: number): string {

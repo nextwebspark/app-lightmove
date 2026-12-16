@@ -1,7 +1,9 @@
 package app.lightmove.api.core.tenant;
 
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -129,6 +131,18 @@ public class TenantResolvers {
         return copies;
     }
 
+    /** Per sub-processor notice, the admins emailed, those still owed one and the objections: counts, never who. */
+    public Map<UUID, SubprocessorNoticeReplies> subprocessorNoticeReplies() {
+        Map<UUID, SubprocessorNoticeReplies> replies = new HashMap<>();
+        jdbc.query("SELECT notice_id, emailed, owed, objections FROM app_lm_count_subprocessor_notice_replies()",
+                (RowCallbackHandler) row -> {
+                    UUID noticeId = row.getObject("notice_id", UUID.class);
+                    replies.put(noticeId, new SubprocessorNoticeReplies(row.getLong("emailed"), row.getLong("owed"),
+                            row.getLong("objections")));
+                });
+        return replies;
+    }
+
     /** A run's or a consultant's own email due at {@code at}, or a claim still held: the dispatcher's work (V191). */
     public List<UUID> workspacesWithSendsDue(Instant at) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_sends_due(?)", Timestamp.from(at));
@@ -145,16 +159,44 @@ public class TenantResolvers {
         return workspaces("SELECT * FROM app_lm_workspaces_with_consents_due(?)", Timestamp.from(at));
     }
 
+    /** An open privacy request due between the two dates and not yet reminded of (V283). */
+    public List<UUID> workspacesWithPrivacyRequestsDue(LocalDate from, LocalDate until) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_privacy_requests_due(?, ?)", Date.valueOf(from),
+                Date.valueOf(until));
+    }
+
     /** A spreadsheet import's enrichment row waiting its turn, or claimed before {@code staleBefore} (V225). */
     public List<UUID> workspacesWithImportEnrichmentDue(Instant staleBefore) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_import_enrichment_due(?)",
                 Timestamp.from(staleBefore));
     }
 
+    /** A confidential report's draft waiting its turn, or claimed and not beaten on since {@code staleBefore} (V273). */
+    public List<UUID> workspacesWithConfidentialReportsDue(Instant staleBefore) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_confidential_reports_due(?)",
+                Timestamp.from(staleBefore));
+    }
+
+    /** A report template's file waiting to be read, or one whose reader stopped beating (V276): its worker's walk. */
+    public List<UUID> workspacesWithReportTemplatesDue(Instant staleBefore) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_report_templates_due(?)",
+                Timestamp.from(staleBefore));
+    }
+
+    /** A confidential report's draft in review or failed, unchanged since {@code cutoff} (V278): the expiry's walk. */
+    public List<UUID> workspacesWithConfidentialReportDraftsExpired(Instant cutoff) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_confidential_report_drafts_expired(?)",
+                Timestamp.from(cutoff));
+    }
+
     /** A finished import-enrichment row past its keep-for (V225): the retention purge's walk. */
     public List<UUID> workspacesWithImportEnrichmentExpired(Instant finishedBefore) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_import_enrichment_expired(?)",
                 Timestamp.from(finishedBefore));
+    }
+
+    public List<UUID> workspacesWithWebhookDeliveriesDue(Instant at) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_webhook_deliveries_due(?)", Timestamp.from(at));
     }
 
     public List<UUID> workspacesWithNotificationEmailsDue(Instant at) {
@@ -172,6 +214,16 @@ public class TenantResolvers {
     /** An unsettled hold past its time, or a grant past its expiry still holding credits. */
     public List<UUID> workspacesWithLapsedCredits(Instant at, int limit) {
         return workspaces("SELECT * FROM app_lm_workspaces_with_lapsed_credits(?, ?)", Timestamp.from(at), limit);
+    }
+
+    /** The workspaces holding an objection to this sub-processor notice: the console reads each in its own scope. */
+    public List<UUID> workspacesWithSubprocessorObjections(UUID noticeId) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_subprocessor_objections(?)", noticeId);
+    }
+
+    /** A sub-processor notice email not yet sent and due again at {@code at}, for a notice not yet in effect (V248). */
+    public List<UUID> workspacesWithSubprocessorEmailsOwed(Instant at) {
+        return workspaces("SELECT * FROM app_lm_workspaces_with_subprocessor_emails_owed(?)", Timestamp.from(at));
     }
 
     private List<UUID> workspaces(String sql, Object... args) {

@@ -35,12 +35,21 @@ import {
   type BonusBasis,
 } from "../lib/compensation";
 import {
+  AVAILABLE_FROM_LENGTH,
   CONTACTS_PER_CHANNEL,
   EMPTY_CONTACT_LINE,
+  EXPECTATION_NOTE_LENGTH,
   type CandidateForm,
   type ContactEntryForm,
 } from "../lib/candidateForm";
-import { CANDIDATE_GENDERS, CANDIDATE_NATIONALITIES, CANDIDATE_SENIORITIES } from "../lib/candidateVocabulary";
+import { useCountries } from "../../../lib/countries";
+import {
+  CANDIDATE_GENDERS,
+  CANDIDATE_MOBILITIES,
+  CANDIDATE_SENIORITIES,
+  LOCAL_NATIONAL_UNSET,
+  LOCAL_NATIONALS,
+} from "../lib/candidateVocabulary";
 import { AiInferredBadge } from "./AiInferredBadge";
 import { StatusPicker } from "./StatusPicker";
 
@@ -562,6 +571,86 @@ export function CompensationFields<TTransformed extends FieldValues>({
 }
 
 /**
+ * What a move would take, under the current package (`PositionExecutiveProfile.dc.html`): the expected figures in the
+ * package's one currency, never converted, then when they could start and how far they would move. Saved with the
+ * section; a blank mobility is Not established, never Not open to relocating.
+ */
+export function MoveExpectationsFields({
+  register,
+  errors,
+  watch,
+  setValue,
+}: FieldGroupProps & {
+  watch: UseFormWatch<CandidateForm>;
+  setValue: UseFormSetValue<CandidateForm>;
+}) {
+  const currency = watch("currency");
+  return (
+    <div className="mt-[18px] grid gap-4 border-t border-u-border pt-4 sm:grid-cols-2">
+      <AmountField
+        name="expectedBaseSalary"
+        label="Expected base"
+        placeholder="0"
+        currency={currency}
+        register={register}
+        setValue={setValue}
+        error={errors.expectedBaseSalary?.message}
+      />
+      <AmountField
+        name="expectedTotalPackage"
+        label="Expected total package"
+        placeholder="0"
+        currency={currency}
+        register={register}
+        setValue={setValue}
+        error={errors.expectedTotalPackage?.message}
+      />
+      <div className="sm:col-span-2">
+        <CompensationField label="Expectations, in their words" error={errors.expectedPackageNote?.message}>
+          <Input
+            {...register("expectedPackageNote")}
+            maxLength={EXPECTATION_NOTE_LENGTH}
+            placeholder="e.g. wants the LTIP to carry over"
+            invalid={Boolean(errors.expectedPackageNote)}
+            className="border-u-border py-[9px]"
+          />
+        </CompensationField>
+      </div>
+      <CompensationField label="Available from" error={errors.availableFrom?.message}>
+        <Input
+          {...register("availableFrom")}
+          maxLength={AVAILABLE_FROM_LENGTH}
+          placeholder="e.g. Jan 2027, or Immediately"
+          invalid={Boolean(errors.availableFrom)}
+          className="border-u-border py-[9px]"
+        />
+      </CompensationField>
+      <CompensationField label="Mobility" error={errors.mobility?.message}>
+        <Select {...register("mobility")} invalid={Boolean(errors.mobility)} className="border-u-border py-[9px]">
+          <option value="">Not established</option>
+          {CANDIDATE_MOBILITIES.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </CompensationField>
+      <div className="sm:col-span-2">
+        <CompensationField label="Where, or what would make a move work" error={errors.mobilityNote?.message}>
+          <Input
+            {...register("mobilityNote")}
+            maxLength={EXPECTATION_NOTE_LENGTH}
+            placeholder="e.g. GCC only; family stays in Abu Dhabi"
+            invalid={Boolean(errors.mobilityNote)}
+            className="border-u-border py-[9px]"
+          />
+        </CompensationField>
+      </div>
+    </div>
+  );
+}
+
+/**
  * The editor's own label: the mockup sets these at 9.5px, a step under the shared `Field`, and stacks
  * each toggle 8px under its input rather than a field's width of space.
  */
@@ -636,7 +725,7 @@ function AmountField({
   setValue,
   error,
 }: {
-  name: "baseSalary" | "bonus" | "longTermIncentive";
+  name: "baseSalary" | "bonus" | "longTermIncentive" | "expectedBaseSalary" | "expectedTotalPackage";
   label: string;
   placeholder: string;
   currency: string;
@@ -684,55 +773,62 @@ function backgroundBadge(aiInferred: ReadonlySet<CandidateBackgroundField> | und
   return aiInferred?.has(field) ? <AiInferredBadge /> : undefined;
 }
 
+/** Said wherever background is read or edited: none of it reaches a client contact's view of a profile. */
+export function BackgroundStaffNote({ className }: { className?: string }) {
+  return (
+    <p className={cn("flex items-center gap-1.5 font-sans text-meta text-u-text3", className)}>
+      <Icon d={ICONS.lock} size={12} className="flex-none" />
+      Background stays with your team — client contacts never see it on a profile.
+    </p>
+  );
+}
+
 /**
- * A nationality outside the eleven groups — typed before the picker existed, or stated by an import —
- * stays offered, for the reason a stored currency does: see {@link CompensationFields}.
+ * Local-national status, citizenship and gender are the team's record and saved through their own door (#1468); the
+ * years and languages beside them are the profile's. The nationality list is the served country catalog, by code.
  */
 export function BackgroundFields({
   register,
   errors,
-  storedNationality,
   aiInferred,
 }: FieldGroupProps & {
-  storedNationality?: string | null;
-  /** Which of the three fields below hold a value AI proposed, not yet reviewed. */
+  /** Which of the fields below hold a value AI proposed, not yet reviewed. */
   aiInferred?: ReadonlySet<CandidateBackgroundField>;
 }) {
-  const offGroup =
-    storedNationality && !CANDIDATE_NATIONALITIES.includes(storedNationality) ? storedNationality : null;
+  const { countries } = useCountries();
   return (
     <>
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Field
-          label="Nationality"
-          hint="Not the same fact as country — visa status and local credibility follow it."
-          error={errors.nationality?.message}
-          action={backgroundBadge(aiInferred, "nationality")}
+          label="Local national"
+          hint="Counted in the Diversity report. Recorded by your team, never guessed."
+          error={errors.localNational?.message}
         >
-          <Select {...register("nationality")}>
-            <option value="">Not recorded</option>
-            {CANDIDATE_NATIONALITIES.map((group) => (
-              <option key={group} value={group}>
-                {group}
+          <Select {...register("localNational")}>
+            <option value="">{LOCAL_NATIONAL_UNSET}</option>
+            {LOCAL_NATIONALS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
               </option>
             ))}
-            {offGroup && <option value={offGroup}>{offGroup} (as recorded)</option>}
           </Select>
         </Field>
-        <Field
-          label="Years of experience"
-          error={errors.yearsExperience?.message}
-          action={backgroundBadge(aiInferred, "yearsExperience")}
-        >
-          <Input {...register("yearsExperience")} inputMode="numeric" placeholder="18" />
+        <Field label="Nationality" hint="Citizenship, not where they live." error={errors.nationality?.message}>
+          <Select {...register("nationality")}>
+            <option value="">Not recorded</option>
+            {countries.map((country) => (
+              <option key={country.code} value={country.code}>
+                {country.name}
+              </option>
+            ))}
+          </Select>
         </Field>
       </div>
       <div className="grid gap-x-4 sm:grid-cols-2">
         <Field
           label="Gender"
-          hint="A researcher's own entry, or an AI suggestion — flagged AI until you save this section."
+          hint="Recorded by your team only. Shown to clients only as report totals."
           error={errors.gender?.message}
-          action={backgroundBadge(aiInferred, "gender")}
         >
           <Select {...register("gender")}>
             <option value="">Not recorded</option>
@@ -742,6 +838,13 @@ export function BackgroundFields({
               </option>
             ))}
           </Select>
+        </Field>
+        <Field
+          label="Years of experience"
+          error={errors.yearsExperience?.message}
+          action={backgroundBadge(aiInferred, "yearsExperience")}
+        >
+          <Input {...register("yearsExperience")} inputMode="numeric" placeholder="18" />
         </Field>
       </div>
       <Field label="Languages" hint="Comma separated." error={errors.languages?.message}>

@@ -1,28 +1,30 @@
-import type { ReactNode } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Suspense, type ReactNode } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { ProjectLayout } from "../components/layout/ProjectLayout";
 import { SettingsLanding, SettingsLayout } from "../components/layout/SettingsLayout";
 import { WorkspaceLayout } from "../components/layout/WorkspaceLayout";
 import { Logo, Spinner } from "../components/ui";
 import { useAuth } from "../features/auth/AuthProvider";
-import type { PlatformAction } from "../features/auth/api/types";
 import { homeFor } from "../features/auth/homeFor";
+import { OpenAtStartPage } from "../features/startpage/components/OpenAtStartPage";
 import { landingAfterSignIn, safeReturnTo } from "../features/auth/returnTo";
 import { hasPendingSignupRestart } from "../features/auth/signupRestart";
 import { AcceptInvitePage } from "../features/auth/pages/AcceptInvitePage";
 import { ForgotPasswordPage } from "../features/auth/pages/ForgotPasswordPage";
 import { LoginPage } from "../features/auth/pages/LoginPage";
 import { OAuthCallbackPage } from "../features/auth/pages/OAuthCallbackPage";
-import { PROVIDER_TERMS_PATH } from "../features/auth/authPaths";
+import { PROVIDER_TERMS_PATH, SSO_SIGN_IN_PATH } from "../features/auth/authPaths";
 import { ProviderTermsPage } from "../features/auth/pages/ProviderTermsPage";
 import { ResetPasswordPage } from "../features/auth/pages/ResetPasswordPage";
 import { TWO_FACTOR_SIGN_IN_PATH, TwoFactorChallengePage } from "../features/auth/pages/TwoFactorChallengePage";
 import { SignupPage } from "../features/auth/pages/SignupPage";
+import { SsoSignInPage } from "../features/auth/pages/SsoSignInPage";
 import { SignupVerifyStepPage } from "../features/auth/pages/SignupVerifyStepPage";
 import { VerifyEmailPage } from "../features/auth/pages/VerifyEmailPage";
 import { WorkspaceStepPage } from "../features/auth/pages/WorkspaceStepPage";
 import { isPureClient } from "../features/auth/roles";
 import { CandidatesPage } from "../features/candidates/pages/CandidatesPage";
+import { WorkspaceDashboardsPage } from "../features/dashboards/pages/WorkspaceDashboardsPage";
 import { MyTasksPage } from "../features/tasks/pages/MyTasksPage";
 import { ClientsPage } from "../features/clients/pages/ClientsPage";
 import { MCP_GUIDE_PATH } from "../features/docs/lib/paths";
@@ -33,6 +35,7 @@ import { OAuthConsentPage } from "../features/oauth/pages/OAuthConsentPage";
 import { MAILBOX_CALLBACK_PATH } from "../features/outreach/lib/mailboxPopup";
 import BookingPage from "../features/outreach/pages/BookingPage";
 import PrivacyLinkPage from "../features/privacy/pages/PrivacyLinkPage";
+import HostedPrivacyNoticePage from "../features/privacy/pages/HostedPrivacyNoticePage";
 import { MailboxCallbackPage } from "../features/outreach/pages/MailboxCallbackPage";
 import { OutreachPage } from "../features/outreach/pages/OutreachPage";
 import { SequenceEditorPage } from "../features/outreach/pages/SequenceEditorPage";
@@ -40,6 +43,7 @@ import { SequencesPage } from "../features/outreach/pages/SequencesPage";
 import PipelineRedirect from "../features/pipeline/pages/PipelineRedirect";
 import { PositionPage } from "../features/position/pages/PositionPage";
 import { ProjectsPage } from "../features/projects/pages/ProjectsPage";
+import { HomePage } from "../features/home/pages/HomePage";
 import { ReportsPage } from "../features/reports/pages/ReportsPage";
 import { TeamAccessPage } from "../features/projects/pages/TeamAccessPage";
 import { SettingsBillingPage } from "../features/billing/pages/SettingsBillingPage";
@@ -51,6 +55,10 @@ import { SettingsNotificationsPage } from "../features/settings/pages/SettingsNo
 import { SettingsTaskPresetsPage } from "../features/settings/pages/SettingsTaskPresetsPage";
 import { PipelineStagesPage } from "../features/settings/pages/PipelineStagesPage";
 import { SettingsIntegrationsPage } from "../features/settings/pages/SettingsIntegrationsPage";
+import { ReportTemplateReviewPage } from "../features/confidentialreports/pages/ReportTemplateReviewPage";
+import { ReportTemplatesPage } from "../features/confidentialreports/pages/ReportTemplatesPage";
+import { StandardBrandingPage } from "../features/confidentialreports/pages/StandardBrandingPage";
+import { SettingsWebhooksPage } from "../features/webhooks/pages/SettingsWebhooksPage";
 import { SettingsDataRetentionPage } from "../features/settings/pages/SettingsDataRetentionPage";
 import { SettingsMeetingsPage } from "../features/settings/pages/SettingsMeetingsPage";
 import { SettingsGeneralPage } from "../features/settings/pages/SettingsGeneralPage";
@@ -62,8 +70,11 @@ import { SettingsWorkspacesPage } from "../features/settings/pages/SettingsWorks
 import { TriageStagePage } from "../features/triage/pages/TriageStagePage";
 import { StrategyPage } from "../features/strategy/pages/StrategyPage";
 import { TemplateEditorPage } from "../features/templates/pages/TemplateEditorPage";
+import { TEMPLATE_LIBRARY_PATH } from "../features/templates/lib/labels";
 import { TemplateListPage } from "../features/templates/pages/TemplateListPage";
 import { TeamPage } from "../features/workspace/pages/TeamPage";
+import { LazyPlatformRoutes } from "../features/platform/LazyPlatformRoutes";
+import { isPlatformStaff } from "../features/platform/platformSections";
 import { NotFoundPage } from "./NotFoundPage";
 import { PublicNotFoundPage } from "./PublicNotFoundPage";
 
@@ -75,6 +86,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<AnonymousOnly><LoginPage /></AnonymousOnly>} />
+      <Route path={SSO_SIGN_IN_PATH} element={<AnonymousOnly><SsoSignInPage /></AnonymousOnly>} />
       <Route path={TWO_FACTOR_SIGN_IN_PATH} element={<AnonymousOnly><TwoFactorChallengePage /></AnonymousOnly>} />
       <Route path="/signup" element={<AnonymousOnly><SignupPage /></AnonymousOnly>} />
       {/* A first provider sign-in's terms step: no account yet, only the cookie the callback set. */}
@@ -92,6 +104,8 @@ export function AppRoutes() {
       {/* Public and unguarded: an executive opens their consultant's booking link from an email. */}
       <Route path="/book/:slug" element={<BookingPage />} />
       <Route path="/privacy/:token" element={<PrivacyLinkPage />} />
+      {/* Public: a firm's standard privacy notice, linked from every email it sends. */}
+      <Route path="/privacy-notice/:key" element={<HostedPrivacyNoticePage />} />
       {/* Where an AI app's authorize request lands. Unguarded: it shows the authorization server's error to anyone,
           and sends a signed-out visitor to sign in with the request as the return-to. */}
       <Route path="/oauth/consent" element={<OAuthConsentPage />} />
@@ -131,12 +145,14 @@ export function AppRoutes() {
 
       {/* The app shell. Sidebar views are routes so every screen is deep-linkable. */}
       <Route element={<RequireWorkspace><WorkspaceLayout /></RequireWorkspace>}>
-        {/* The project list is everyone's, portal guests included: the server scopes theirs to the
-            mandates they are seated on. The registry and the roster are staff surfaces. */}
-        <Route path="/" element={<ProjectsPage view="my" />} />
-        <Route path="/all" element={<ProjectsPage view="all" />} />
+        {/* Home and the Positions list are everyone's, portal guests included: the server answers each
+            person only the positions they may see. The registry and the roster are staff surfaces. */}
+        <Route path="/" element={<OpenAtStartPage><HomePage /></OpenAtStartPage>} />
+        <Route path="/positions" element={<ProjectsPage />} />
+        <Route path="/all" element={<PositionsRedirect />} />
         <Route element={<RequireStaff><Outlet /></RequireStaff>}>
           <Route path="/candidates" element={<CandidatesPage />} />
+          <Route path="/dashboards" element={<WorkspaceDashboardsPage />} />
           <Route path="/tasks" element={<MyTasksPage />} />
           <Route path="/clients" element={<ClientsPage />} />
           <Route path="/team" element={<TeamPage />} />
@@ -205,17 +221,35 @@ export function AppRoutes() {
           <Route path="/settings/candidate-tags" element={<SettingsCandidateTagsPage />} />
           <Route path="/settings/task-presets" element={<SettingsTaskPresetsPage />} />
           <Route path="/settings/integrations" element={<SettingsIntegrationsPage />} />
+          <Route path="/settings/webhooks" element={<SettingsWebhooksPage />} />
           <Route path="/settings/data" element={<SettingsDataRetentionPage />} />
+          <Route path="/settings/report-templates" element={<ReportTemplatesPage />} />
+          <Route path="/settings/report-templates/standard" element={<StandardBrandingPage />} />
+          <Route path="/settings/report-templates/:templateId" element={<ReportTemplateReviewPage />} />
           <Route path="/settings/templates" element={<TemplateListPage scope="workspace" />} />
           <Route path="/settings/templates/new" element={<TemplateEditorPage scope="workspace" />} />
           <Route path="/settings/templates/:code" element={<TemplateEditorPage scope="workspace" />} />
         </Route>
-        <Route element={<RequirePlatformAction action="TEMPLATE_LIBRARY_MANAGE"><Outlet /></RequirePlatformAction>}>
-          <Route path="/settings/template-library" element={<TemplateListPage scope="library" />} />
-          <Route path="/settings/template-library/new" element={<TemplateEditorPage scope="library" />} />
-          <Route path="/settings/template-library/:code" element={<TemplateEditorPage scope="library" />} />
-        </Route>
       </Route>
+
+      {/* The template library moved to the platform console; its old addresses are in bookmarks. */}
+      <Route path="/settings/template-library" element={<Navigate to={TEMPLATE_LIBRARY_PATH} replace />} />
+      <Route path="/settings/template-library/:code" element={<TemplateLibraryRedirect />} />
+
+      {/* The platform console: Uncava staff's, above every workspace. Its own shell, and its own chunk, which
+          only a holder of a platform action ever requests. */}
+      <Route
+        path="/platform/*"
+        element={
+          <RequireWorkspace>
+            <RequirePlatformStaff>
+              <Suspense fallback={<Booting />}>
+                <LazyPlatformRoutes />
+              </Suspense>
+            </RequirePlatformStaff>
+          </RequireWorkspace>
+        }
+      />
 
       {/* Anything else. Rendered rather than redirected, for the reason NotFoundPage carries. */}
       <Route path="*" element={<UnknownAddress />} />
@@ -251,6 +285,12 @@ function AnonymousOnly({ children }: { children: ReactNode }) {
 
 export { homeFor };
 
+/** All positions became Positions: an old link or bookmark lands on the list, its stage and search kept. */
+function PositionsRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/positions${search}`} replace />;
+}
+
 function UnknownAddress() {
   const { user, loading } = useAuth();
 
@@ -262,7 +302,6 @@ function UnknownAddress() {
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
-  const location = useLocation();
 
   if (loading) return <Booting />;
 
@@ -270,10 +309,17 @@ function RequireAuth({ children }: { children: ReactNode }) {
   if (!user) {
     // Remember where they were headed, so signing in returns them to it rather than dumping them on
     // the home page.
-    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+    return <ToLogin />;
   }
 
   return <>{children}</>;
+}
+
+/** The login page, carrying the page left behind unless the person ended the session themselves. */
+function ToLogin() {
+  const { endedOnPurpose } = useAuth();
+  const location = useLocation();
+  return <Navigate to="/login" replace state={endedOnPurpose ? undefined : { from: location.pathname + location.search }} />;
 }
 
 /** Signup past the gate. An unverified user is sent back to the step they skipped. */
@@ -295,13 +341,12 @@ function RequireVerified({ children }: { children: ReactNode }) {
  */
 function RequireWorkspace({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
-  const location = useLocation();
 
   if (loading) return <Booting />;
   // Carries the destination the way RequireAuth does. /extension/connect is the reason: pairing is a
   // one-gesture flow, and dropping it here dead-ends the consultant on the projects list with the
   // extension still unpaired.
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (!user) return <ToLogin />;
   if (!user.workspace) return <Navigate to={homeFor(user)} replace />;
 
   return <>{children}</>;
@@ -332,13 +377,17 @@ function RequireAdmin({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** The Platform settings, for LightMove staff. UX only — every platform endpoint re-reads the grant. */
-function RequirePlatformAction({ action, children }: { action: PlatformAction; children: ReactNode }) {
-  const { user, loading } = useAuth();
+/** Sends everyone but Uncava staff home before the console's chunk is asked for. Mounted inside `RequireWorkspace`. */
+function RequirePlatformStaff({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
 
-  if (loading) return <Booting />;
-  if (!user) return <Navigate to="/login" replace />;
-  if (!user.platformActions.includes(action)) return <Navigate to="/" replace />;
+  if (!isPlatformStaff(user)) return <Navigate to="/" replace />;
 
   return <>{children}</>;
+}
+
+/** `/settings/template-library/new` or `/:code`, as bookmarked before the library moved. */
+function TemplateLibraryRedirect() {
+  const { code = "" } = useParams();
+  return <Navigate to={`${TEMPLATE_LIBRARY_PATH}/${encodeURIComponent(code)}`} replace />;
 }

@@ -147,7 +147,7 @@ public class McpServerConfig {
                                 builder.resource(identity.resourceUrl())
                                         .resourceName("Uncava")
                                         .authorizationServer(identity.issuer())
-                                        .scopes(scopes -> scopes.addAll(ApiKeyScope.dataScopes().stream()
+                                        .scopes(scopes -> scopes.addAll(ApiKeyScope.oauthScopes().stream()
                                                 .map(ApiKeyScope::value).toList()))
                                         .claims(claims -> claims.remove("tls_client_certificate_bound_access_tokens")))))
                 .addFilterBefore(new McpRequestLimitFilter(properties.mcp().maxRequestBytes(), problems),

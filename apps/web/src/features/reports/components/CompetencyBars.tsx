@@ -60,8 +60,8 @@ function BarRow({ criterion, a, b }: { criterion: RankingCriterion; a: number | 
         />
       </div>
       <div className="flex flex-col gap-1 border-l border-u-border-strong pl-3.5 font-u-num text-note">
-        <span className="text-u-inferred">{a === null ? "—" : `${a.toFixed(1)} / 10`}</span>
-        <span className="text-u-signal">{b === null ? "—" : `${b.toFixed(1)} / 10`}</span>
+        <span className="text-u-inferred">{a === null ? "—" : `${Math.round(a)} / 10`}</span>
+        <span className="text-u-signal">{b === null ? "—" : `${Math.round(b)} / 10`}</span>
       </div>
     </div>
   );

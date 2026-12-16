@@ -50,6 +50,7 @@ export function ContactPanel({
   candidate,
   canWrite,
   lookupOffered,
+  lookupOffReason = null,
   onSaved,
   editing = false,
   onDone,
@@ -60,6 +61,8 @@ export function ContactPanel({
   canWrite: boolean;
   /** False where no provider is configured, which is when the buttons do not exist at all. */
   lookupOffered: boolean;
+  /** Set while the workspace's lookup is off (#1480): the buttons stay, disabled, with it. */
+  lookupOffReason?: string | null;
   onSaved: (saved: Candidate) => void;
   /** True while the section's pencil is open. */
   editing?: boolean;
@@ -85,6 +88,7 @@ export function ContactPanel({
       candidate={candidate}
       canWrite={canWrite}
       lookupOffered={lookupOffered}
+      lookupOffReason={lookupOffReason}
       onSaved={onSaved}
     />
   );
@@ -95,12 +99,14 @@ function ContactReadView({
   candidate,
   canWrite,
   lookupOffered,
+  lookupOffReason,
   onSaved,
 }: {
   projectId: string;
   candidate: Candidate;
   canWrite: boolean;
   lookupOffered: boolean;
+  lookupOffReason: string | null;
   onSaved: (saved: Candidate) => void;
 }) {
   const toast = useToast();
@@ -110,7 +116,7 @@ function ContactReadView({
 
   const email = useContactLookup("email", projectId, candidate.id, onSaved, toast);
   const phone = useContactLookup("phone", projectId, candidate.id, onSaved, toast);
-  const prices = shownPricesOf(useBillingRead(mayLookUp).data);
+  const prices = shownPricesOf(useBillingRead(mayLookUp && !lookupOffReason).data);
   const makingPrimary = useMutation({
     mutationFn: ({ channel, value }: { channel: "email" | "phone"; value: string }) =>
       candidatesApi.replaceContacts(projectId, candidate.id, contactsWithPrimary(contacts, channel, value)),
@@ -136,6 +142,7 @@ function ContactReadView({
             price={prices?.email}
             held={contacts.emails.length > 0}
             hasProfile={hasProfile}
+            offReason={lookupOffReason}
             pending={email.isPending}
             disabled={phone.isPending}
             onFind={email.find}
@@ -150,6 +157,7 @@ function ContactReadView({
             price={prices?.phone}
             held={contacts.phones.length > 0}
             hasProfile={hasProfile}
+            offReason={lookupOffReason}
             pending={phone.isPending}
             disabled={email.isPending}
             onFind={phone.find}
@@ -177,6 +185,8 @@ export function ContactChannels({
   onMakePrimary,
   reach,
   lastCall,
+  onAddMissing,
+  dense = false,
 }: {
   contacts: CandidateContacts;
   emailAction?: ReactNode;
@@ -186,6 +196,10 @@ export function ContactChannels({
   onMakePrimary?: (channel: "email" | "phone", value: string) => void;
   reach?: PhoneReach;
   lastCall?: LastCall | null;
+  /** Offers "Add email" / "Add phone" in place of an empty channel's dash. */
+  onAddMissing?: () => void;
+  /** One line per channel, the icon inline and the label left to it, for a narrow rail. */
+  dense?: boolean;
 }) {
   const starOf = (channel: "email" | "phone", count: number, value: string, index: number) =>
     count > 1 ? (
@@ -197,15 +211,20 @@ export function ContactChannels({
     ) : null;
 
   return (
-    <div className="divide-y divide-u-border">
+    <div className={dense ? "flex flex-col gap-2" : "divide-y divide-u-border"}>
       <ContactChannel
+        dense={dense}
         icon={<Icon d={ICONS.mail} size={14} />}
         label="Email"
         action={emailAction}
         error={emailError}
       >
         {contacts.emails.length === 0 ? (
-          <EmptyLine asked={Boolean(contacts.emailsLookedUpAt)} label="No email on record" />
+          <EmptyLine
+            asked={Boolean(contacts.emailsLookedUpAt)}
+            label="No email on record"
+            onAdd={onAddMissing && { label: "Add email", onClick: onAddMissing }}
+          />
         ) : (
           contacts.emails.map((entry, index) => (
             <EmailLine
@@ -218,6 +237,7 @@ export function ContactChannels({
       </ContactChannel>
 
       <ContactChannel
+        dense={dense}
         icon={<Icon d={ICONS.phone} size={14} />}
         label="Phone"
         action={phoneAction}
@@ -231,7 +251,11 @@ export function ContactChannels({
         }
       >
         {contacts.phones.length === 0 ? (
-          <EmptyLine asked={Boolean(contacts.phonesLookedUpAt)} label="No phone on record" />
+          <EmptyLine
+            asked={Boolean(contacts.phonesLookedUpAt)}
+            label="No phone on record"
+            onAdd={onAddMissing && { label: "Add phone", onClick: onAddMissing }}
+          />
         ) : (
           contacts.phones.map((entry, index) => (
             <PhoneLine
@@ -314,14 +338,35 @@ function ContactChannel({
   error,
   children,
   footnote,
+  dense = false,
 }: {
   icon: ReactNode;
   label: string;
+  dense?: boolean;
   action?: ReactNode;
   error?: string | null;
   children: ReactNode;
   footnote?: ReactNode;
 }) {
+  if (dense) {
+    return (
+      <div role="group" aria-label={label} className="flex min-w-0 gap-2.5">
+        <span title={label} className="mt-[3px] flex-none text-u-text3">
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <ul className="space-y-1">{children}</ul>
+          {footnote}
+          {error && (
+            <div className="mt-2">
+              <FormError message={error} />
+            </div>
+          )}
+        </div>
+        {action}
+      </div>
+    );
+  }
   return (
     <div className="flex gap-3 py-3 first:pt-1 last:pb-1">
       <span className="mt-0.5 flex size-7 flex-none items-center justify-center rounded-full bg-u-raised text-u-text2">
@@ -431,7 +476,29 @@ function ContactPills({ entry }: { entry: CandidateEmail | CandidatePhone }) {
 }
 
 /** An em dash for a channel nobody has asked about; the miss, once a lookup ran and found nothing. */
-function EmptyLine({ asked, label }: { asked: boolean; label: string }) {
+function EmptyLine({
+  asked,
+  label,
+  onAdd,
+}: {
+  asked: boolean;
+  label: string;
+  onAdd?: { label: string; onClick: () => void };
+}) {
+  if (onAdd) {
+    return (
+      <li>
+        <button
+          type="button"
+          onClick={onAdd.onClick}
+          className="flex items-center gap-1 text-note font-medium text-u-accent hover:underline"
+        >
+          <Icon d={ICONS.plus} size={12} />
+          {onAdd.label}
+        </button>
+      </li>
+    );
+  }
   return <li className="font-mono text-[13px] text-u-text3">{asked ? label : "—"}</li>;
 }
 
@@ -446,6 +513,7 @@ function FindButton({
   price,
   held,
   hasProfile,
+  offReason,
   pending,
   disabled,
   onFind,
@@ -454,18 +522,26 @@ function FindButton({
   price: number | undefined;
   held: boolean;
   hasProfile: boolean;
+  offReason: string | null;
   pending: boolean;
   disabled: boolean;
   onFind: () => void;
 }) {
   const label = held ? "Find more" : `Find ${channel}`;
+  const note =
+    offReason ??
+    (!hasProfile
+      ? "Add their LinkedIn profile URL so Uncava can find contacts"
+      : price !== undefined
+        ? creditsLabel(price)
+        : null);
   return (
     <div className="flex flex-col items-end gap-1">
       <Button
         type="button"
         variant="secondary"
         loading={pending}
-        disabled={disabled || !hasProfile}
+        disabled={disabled || !hasProfile || offReason !== null}
         onClick={onFind}
         title={held ? "Your entry is kept" : undefined}
         className={cn("gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-[12px]")}
@@ -473,11 +549,7 @@ function FindButton({
         {!pending && <Icon d={ICONS.search} size={13} />}
         {pending ? "Finding…" : label}
       </Button>
-      {hasProfile ? (
-        price !== undefined && <span className="text-end font-mono text-[10px] text-u-text3">{creditsLabel(price)}</span>
-      ) : (
-        <span className="text-end font-mono text-[10px] text-u-text3">Add their LinkedIn profile URL so Uncava can find contacts</span>
-      )}
+      {note && <span className="text-end font-mono text-[10px] text-u-text3">{note}</span>}
     </div>
   );
 }

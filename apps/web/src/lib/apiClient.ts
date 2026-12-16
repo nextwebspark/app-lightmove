@@ -54,6 +54,30 @@ export function onRequestRefused(listener: RefusalListener): () => void {
   return () => refusalListeners.delete(listener);
 }
 
+/**
+ * Asks the person for a fresh two-factor code and resolves once the server has taken it; rejects when they dismiss it.
+ * A request refused with `PLATFORM_STEP_UP_REQUIRED` waits on this and is then sent once more, so no caller handles it.
+ */
+type StepUpPrompt = () => Promise<void>;
+let stepUpPrompt: StepUpPrompt | null = null;
+
+export function onStepUpRequired(prompt: StepUpPrompt): () => void {
+  stepUpPrompt = prompt;
+  return () => {
+    if (stepUpPrompt === prompt) stepUpPrompt = null;
+  };
+}
+
+async function stepUpConfirmed(): Promise<boolean> {
+  if (!stepUpPrompt) return false;
+  try {
+    await stepUpPrompt();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Thrown for any non-2xx. Carries the server's own ProblemDetail so a form can render field errors. */
 export class ApiRequestError extends Error {
   // Declared, not a constructor parameter property: `erasableSyntaxOnly` requires that stripping the
@@ -73,6 +97,16 @@ export class ApiRequestError extends Error {
   get fieldErrors(): Record<string, string> {
     return this.problem.fieldErrors ?? {};
   }
+}
+
+/**
+ * A refusal (a 400, a 403, a 404, a 409 over a stale version) is answered the same again; only a failure of the trip —
+ * the network, a 5xx, a timeout, a rate limit — is worth asking again unchanged.
+ */
+export function isFailedTrip(error: unknown): boolean {
+  if (!(error instanceof ApiRequestError)) return true;
+  const status = error.problem.status;
+  return status >= 500 || status === 408 || status === 429;
 }
 
 /**
@@ -239,7 +273,8 @@ interface RequestOptions {
   /**
    * Serialised as JSON, unless it is a `FormData` or `URLSearchParams` — a file upload or a form is sent
    * as-is, and the browser writes its `Content-Type` itself. Setting that header by hand omits the boundary the
-   * body was built with, and the server then reads the whole part as one unparseable blob.
+   * body was built with, and the server then reads the whole part as one unparseable blob. A `Blob` (a slice of a
+   * file, as a migration's upload sends) goes as its raw bytes.
    */
   body?: unknown;
   /** Set for endpoints that must not attempt a refresh — login and signup have no session yet. */
@@ -257,10 +292,14 @@ async function sendWithAuth(path: string, options: RequestOptions): Promise<Resp
   const { method = "GET", body, anonymous = false, withCsrf = false, signal } = options;
 
   const dispatch = (token: string | null, csrf: string | null): Promise<Response> => {
-    const isRaw = body instanceof FormData || body instanceof URLSearchParams;
+    const isBytes = body instanceof Blob;
+    const isRaw = body instanceof FormData || body instanceof URLSearchParams || isBytes;
     const headers: Record<string, string> = {};
     if (body !== undefined && !isRaw) {
       headers["Content-Type"] = "application/json";
+    }
+    if (isBytes) {
+      headers["Content-Type"] = "application/octet-stream";
     }
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
@@ -275,7 +314,7 @@ async function sendWithAuth(path: string, options: RequestOptions): Promise<Resp
       // Always: the refresh cookie must ride along on the auth routes, and sending it elsewhere is
       // harmless because the cookie is path-scoped and the browser will not attach it anyway.
       credentials: "include",
-      body: body === undefined ? undefined : isRaw ? body : JSON.stringify(body),
+      body: body === undefined ? undefined : isRaw ? (body as BodyInit) : JSON.stringify(body),
       signal,
     });
   };
@@ -283,22 +322,31 @@ async function sendWithAuth(path: string, options: RequestOptions): Promise<Resp
   const send = (token: string | null): Promise<Response> =>
     withCsrf ? sendWithCsrf((csrf) => dispatch(token, csrf)) : dispatch(token, null);
 
-  let response = await send(anonymous ? null : accessToken);
-
   // One retry, and only for an expired token. A 401 on an anonymous request means bad credentials,
   // not a stale session, and refreshing would be nonsense.
-  if (response.status === 401 && !anonymous) {
+  const sendRefreshingOnce = async (): Promise<Response> => {
+    const first = await send(anonymous ? null : accessToken);
+    if (first.status !== 401 || anonymous) return first;
     try {
-      const fresh = await refreshAccessToken();
-      response = await send(fresh);
+      return await send(await refreshAccessToken());
     } catch {
-      // The refresh failed: the session is genuinely over. Fall through and report the original 401
-      // rather than the refresh's error, because the caller asked about *their* request.
+      // The refresh failed: the session is genuinely over. Report the original 401 rather than the
+      // refresh's error, because the caller asked about *their* request.
+      return first;
     }
-  }
+  };
+
+  let response = await sendRefreshingOnce();
 
   if (!response.ok) {
-    const refused = new ApiRequestError(await problemFrom(response));
+    let problem = await problemFrom(response);
+    if (problem.code === "PLATFORM_STEP_UP_REQUIRED" && !anonymous && (await stepUpConfirmed())) {
+      // The dialog may have stayed open long enough for the access token to expire.
+      response = await sendRefreshingOnce();
+      if (response.ok) return response;
+      problem = await problemFrom(response);
+    }
+    const refused = new ApiRequestError(problem);
     refusalListeners.forEach((listener) => {
       // A listener's own failure must never replace the refusal its caller is about to be told.
       try {

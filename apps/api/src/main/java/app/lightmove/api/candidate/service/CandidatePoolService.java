@@ -12,7 +12,9 @@ import app.lightmove.api.candidate.dto.PersonRecordResponse;
 import app.lightmove.api.candidate.dto.PersonTimelineEntryResponse;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidateTag;
+import app.lightmove.api.candidate.model.ConsentStanding;
 import app.lightmove.api.candidate.model.Person;
+import app.lightmove.api.candidate.model.PersonConsent;
 import app.lightmove.api.candidate.model.PersonEmployer;
 import app.lightmove.api.candidate.model.PoolCriteria;
 import app.lightmove.api.candidate.model.PoolPersonExport;
@@ -24,6 +26,7 @@ import app.lightmove.api.candidate.repository.PersonPoolQuery;
 import app.lightmove.api.candidate.repository.PersonRepository;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
+import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.model.User;
@@ -34,11 +37,14 @@ import app.lightmove.api.project.model.Project;
 import app.lightmove.api.project.service.ProjectAccess;
 import app.lightmove.api.project.service.ProjectLookup;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -74,9 +80,16 @@ public class CandidatePoolService {
     private final PersonEmployerResolver employerResolver;
     private final CandidateService mandates;
     private final ProjectAccess projectAccess;
+    private final PositionRedaction positionRedaction;
     private final PersonTimelineService timeline;
     private final PersonActivityRecorder activity;
     private final AuditService audit;
+    private final PersonContactStop contactStop;
+    private final SuppressionGate suppressionGate;
+    private final LightMoveProperties properties;
+    private final Clock clock;
+    private final PersonConsentStore consentStore;
+    private final CandidatePrivacySettingsService privacySettings;
 
     @Transactional(readOnly = true)
     public CandidatePoolResponse list(UUID userId, UUID workspaceId, PoolCriteria criteria, Integer page,
@@ -94,11 +107,12 @@ public class CandidatePoolService {
             case CONSENT_ASKED -> counts.consentAsked();
             case CONSENT_ENDING -> counts.consentEnding();
             case CONSENT_REFUSED -> counts.consentRefused();
+            case NOTICE_OUTDATED -> counts.noticeOutdated();
         };
-        return new CandidatePoolResponse(rowsOf(workspaceId, ids), total,
+        return new CandidatePoolResponse(rowsOf(userId, workspaceId, ids), total,
                 new CandidatePoolViewCountsResponse(counts.all(), counts.mine(), counts.active(), counts.unplaced(),
                         counts.notNotified(), counts.consentAsked(), counts.consentEnding(),
-                        counts.consentRefused()),
+                        counts.consentRefused(), counts.noticeOutdated()),
                 counts.pool(), pool.countries(workspaceId));
     }
 
@@ -166,12 +180,27 @@ public class CandidatePoolService {
         return new BulkPeopleChangeResponse(changed);
     }
 
+    /**
+     * With data protection on, marking records the person's objection (B16) and its fixed reason, ignoring the one
+     * sent; clearing it is refused while the suppression list holds them as objecting. Off, it is the team's flag.
+     */
     @Transactional
     public PersonRecordResponse markDoNotContact(UUID userId, UUID workspaceId, UUID personId, boolean doNotContact,
                                                  String reason, HttpServletRequest httpRequest) {
         Person person = people.requireInWorkspace(personId, workspaceId);
+        if (properties.dataProtection().enabled()) {
+            if (doNotContact) {
+                contactStop.recordedByTeam(person, userId, httpRequest);
+                return records.toRecord(userId, person);
+            }
+            // Outreach reads do not contact, never the list, so clearing it here would reopen contact.
+            if (person.isDoNotContact() && suppressionGate.holdsObjectionOf(workspaceId, person)) {
+                throw ApiException.of(ErrorCode.PERSON_OBJECTION_HELD);
+            }
+        }
         String why = reason == null || reason.isBlank() ? null : reason.strip();
-        boolean changed = doNotContact ? person.markDoNotContact(why, userId) : person.clearDoNotContact();
+        boolean changed = doNotContact ? person.markDoNotContact(why, userId, clock.instant())
+                : person.clearDoNotContact();
         if (changed) {
             activity.record(person, null, userId, doNotContact ? PersonActivityKind.DO_NOT_CONTACT_SET
                     : PersonActivityKind.DO_NOT_CONTACT_CLEARED, PersonActivityDetails.none());
@@ -274,14 +303,22 @@ public class CandidatePoolService {
         return found;
     }
 
-    private List<CandidatePoolRowResponse> rowsOf(UUID workspaceId, List<UUID> ids) {
+    private List<CandidatePoolRowResponse> rowsOf(UUID userId, UUID workspaceId, List<UUID> ids) {
         Map<UUID, Person> persons = personsOf(workspaceId, ids);
         Map<UUID, List<Candidate>> mapped = mappingsOf(workspaceId, persons.values());
         Map<UUID, Project> mandates = projectsOf(mapped);
-        Map<UUID, PersonTimelineEntryResponse> latest = timeline.latestOf(workspaceId, persons.values());
+        Set<UUID> named = positionRedaction.nameableBy(userId, workspaceId, mandates.keySet());
+        // A row's last activity may be another position's line: named only for those who may see that position.
+        Map<UUID, PersonTimelineEntryResponse> latest = positionRedaction.latestFor(userId, workspaceId,
+                timeline.latestOf(workspaceId, persons.values()));
         Map<UUID, PersonEmployer> employers = persons.values().stream().collect(Collectors.toMap(Person::getId,
                 person -> PersonEmployerResolver.employerOf(person, mapped.getOrDefault(person.getId(), List.of()))));
         Map<UUID, String> logos = employerResolver.logosOf(workspaceId, employers);
+        // Only a workspace that asks for consent draws the colour (#1475): elsewhere it would say No consent of everyone.
+        boolean drawsTone = properties.dataProtection().enabled()
+                && privacySettings.settingsOf(workspaceId).trackConsent();
+        Map<UUID, List<PersonConsent>> consents = drawsTone ? consentStore.consentsOfEach(persons.keySet()) : Map.of();
+        Instant now = clock.instant();
         return ids.stream().map(persons::get).filter(Objects::nonNull).map(person -> {
             List<Candidate> rows = mapped.getOrDefault(person.getId(), List.of());
             return new CandidatePoolRowResponse(person.getId(), person.getFullName(), person.getTitle(),
@@ -291,8 +328,10 @@ public class CandidatePoolService {
                     person.getSeniorityLevel() == null ? null : person.getSeniorityLevel().value(),
                     person.getSource().value(), person.getCreatedAt(), person.getProfile().career().size(),
                     holds(person, ContactChannel.EMAIL), holds(person, ContactChannel.PHONE),
-                    chipsOf(rows, mandates), List.copyOf(person.getTagIds()), person.getOwnerUserId(),
-                    latest.get(person.getId()));
+                    chipsOf(rows, mandates, named), List.copyOf(person.getTagIds()), person.getOwnerUserId(),
+                    latest.get(person.getId()), !drawsTone ? null
+                            : ConsentStanding.toneOf(person.getDoNotContactSource() != null,
+                                    consents.getOrDefault(person.getId(), List.of()), now).value());
         }).toList();
     }
 
@@ -300,15 +339,19 @@ public class CandidatePoolService {
         return person.getContacts().stream().anyMatch(contact -> contact.getChannel() == channel);
     }
 
-    /** Newest first. A chip is what the row draws, so who filed it and whether the caller may work it are left out. */
-    private static List<PersonPositionResponse> chipsOf(List<Candidate> rows, Map<UUID, Project> mandates) {
+    /**
+     * Newest first. A chip is what the row draws, so who filed it and whether the caller may work it are left out, and
+     * a position the caller is not on is drawn without its title.
+     */
+    private static List<PersonPositionResponse> chipsOf(List<Candidate> rows, Map<UUID, Project> mandates,
+                                                        Set<UUID> named) {
         return rows.stream()
                 .sorted(Comparator.comparing(Candidate::getCreatedAt).reversed())
                 .map(row -> {
                     Project mandate = mandates.get(row.getProjectId());
                     return new PersonPositionResponse(row.getId(), row.getProjectId(),
-                            mandate == null ? null : mandate.getPositionTitle(), row.getStatus().getStatusKey(),
-                            row.getAddedBy(), null, row.getCreatedAt(), row.getSource().value(), false,
+                            mandate == null || !named.contains(row.getProjectId()) ? null : mandate.getPositionTitle(),
+                            row.getStatus().getStatusKey(), row.getAddedBy(), null, row.getCreatedAt(), row.getSource().value(), false,
                             row.getStatus().getLabel(), row.getStatus().getColour().value(),
                             CandidateResponseMapper.stageOf(row.getStatus()), row.getStatusChangedAt(),
                             mandate != null && mandate.isArchived(), null);

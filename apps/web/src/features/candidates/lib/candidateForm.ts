@@ -11,6 +11,7 @@ import {
   bonusPercentOf,
   incentiveTypesFor,
 } from "./compensation";
+import { CANDIDATE_MOBILITIES } from "./candidateVocabulary";
 import type {
   Candidate,
   CandidateContacts,
@@ -20,6 +21,7 @@ import type {
   CandidateStatus,
   ContactEntryInput,
   LongTermIncentiveType,
+  PersonBackground,
   SaveCandidatePayload,
 } from "../api/types";
 import { NOTE_MAX_STORED } from "../../tasks/lib/mentions";
@@ -32,6 +34,10 @@ export const CONTACTS_PER_CHANNEL = 10;
 /** The server's `CandidateProfile.MOST_CAREER_POSTS` and `MOST_LANGUAGES`: what one profile save accepts. */
 export const CAREER_POSTS_PER_PROFILE = 25;
 export const LANGUAGES_PER_PROFILE = 20;
+
+/** The server's `MoveExpectations.LONGEST_NOTE` and `LONGEST_AVAILABLE_FROM`. */
+export const EXPECTATION_NOTE_LENGTH = 200;
+export const AVAILABLE_FROM_LENGTH = 60;
 
 /** What one email or phone line holds while it is being edited. `source` rides along, read-only. */
 export const contactEntrySchema = z.object({
@@ -146,8 +152,11 @@ export const candidateSchema = z.object({
   linkedinUrl: optionalWebAddress("LinkedIn URL"),
   locationCountry: z.string().trim().max(100),
   locationCity: z.string().trim().max(100),
-  nationality: z.string().trim().max(100),
-  // "" is "not recorded", which the report counts apart from "other" — see CandidateGender.
+  // The three background choices are the team's record, saved through their own door (#1468), never the profile save.
+  // "" is "Not confirmed" / "Not recorded", which the report counts apart from any value — see LocalNational.
+  localNational: z.enum(["", "uae_national", "ksa_national", "other_gcc_national", "not_local_national"]),
+  // Citizenship, as its country's ISO code.
+  nationality: z.string().regex(/^([A-Z]{2})?$/, "Choose a country from the list"),
   gender: z.enum(["", "female", "male", "other"]),
   yearsExperience: optionalWholeNumber("Years of experience", 70),
   summary: z.string().trim().max(4000),
@@ -170,6 +179,12 @@ export const candidateSchema = z.object({
   longTermIncentive: money("Long-term incentive"),
   longTermIncentiveTypes: z.array(z.enum(["options", "rsus", "cash", "none"])),
   noticePeriod: z.string().trim().max(100),
+  expectedBaseSalary: money("Expected base"),
+  expectedTotalPackage: money("Expected total package"),
+  expectedPackageNote: textUpTo(EXPECTATION_NOTE_LENGTH),
+  availableFrom: textUpTo(AVAILABLE_FROM_LENGTH),
+  mobility: z.enum(["", ...CANDIDATE_MOBILITIES.map((option) => option.value)]),
+  mobilityNote: textUpTo(EXPECTATION_NOTE_LENGTH),
   career: z
     .array(
       z.object({
@@ -188,6 +203,10 @@ function money(label: string) {
     .string()
     .transform((value) => value.replace(/[,\s]/g, ""))
     .pipe(optionalWholeNumber(label, Number.MAX_SAFE_INTEGER));
+}
+
+function textUpTo(longest: number) {
+  return z.string().trim().max(longest, `Keep it to ${longest} characters`);
 }
 
 /** The bonus, which alone may carry a "%": a share of base is shown as "45%". */
@@ -242,6 +261,7 @@ export const EMPTY_FORM: CandidateForm = {
   linkedinUrl: "",
   locationCountry: "",
   locationCity: "",
+  localNational: "",
   nationality: "",
   gender: "",
   yearsExperience: "",
@@ -257,6 +277,12 @@ export const EMPTY_FORM: CandidateForm = {
   longTermIncentive: "",
   longTermIncentiveTypes: [],
   noticePeriod: "",
+  expectedBaseSalary: "",
+  expectedTotalPackage: "",
+  expectedPackageNote: "",
+  availableFrom: "",
+  mobility: "",
+  mobilityNote: "",
   career: [],
 };
 
@@ -288,8 +314,14 @@ export const SECTION_FIELDS = {
     "longTermIncentive",
     "longTermIncentiveTypes",
     "noticePeriod",
+    "expectedBaseSalary",
+    "expectedTotalPackage",
+    "expectedPackageNote",
+    "availableFrom",
+    "mobility",
+    "mobilityNote",
   ],
-  background: ["nationality", "gender", "yearsExperience", "languages"],
+  background: ["localNational", "nationality", "gender", "yearsExperience", "languages"],
   note: ["note"],
 } as const satisfies Record<string, readonly (keyof CandidateForm)[]>;
 
@@ -321,8 +353,11 @@ export function sectionResolver<S extends ProfileFormSection>(
   >;
 }
 
-/** The stored profile, back in the shapes the inputs hold: strings, and a comma-joined language list. */
-export function formOf(candidate: Candidate): CandidateForm {
+/**
+ * The stored profile, back in the shapes the inputs hold: strings, and a comma-joined language list. Background is
+ * not on the profile a client reads, so it comes from its own read where the caller has one.
+ */
+export function formOf(candidate: Candidate, background?: PersonBackground | null): CandidateForm {
   return {
     fullName: candidate.fullName,
     title: candidate.title ?? "",
@@ -334,8 +369,9 @@ export function formOf(candidate: Candidate): CandidateForm {
     linkedinUrl: candidate.linkedinUrl ?? "",
     locationCountry: candidate.locationCountry ?? "",
     locationCity: candidate.locationCity ?? "",
-    nationality: candidate.nationality ?? "",
-    gender: candidate.gender ?? "",
+    localNational: background?.localNational ?? "",
+    nationality: background?.nationality ?? "",
+    gender: background?.gender ?? "",
     yearsExperience: candidate.yearsExperience?.toString() ?? "",
     summary: candidate.summary ?? "",
     note: "",
@@ -345,6 +381,12 @@ export function formOf(candidate: Candidate): CandidateForm {
     longTermIncentive: amountOf(candidate.compensation.longTermIncentive),
     longTermIncentiveTypes: [...candidate.compensation.longTermIncentiveTypes],
     noticePeriod: candidate.compensation.noticePeriod ?? "",
+    expectedBaseSalary: amountOf(candidate.compensation.expectations?.expectedBaseSalary ?? null),
+    expectedTotalPackage: amountOf(candidate.compensation.expectations?.expectedTotalPackage ?? null),
+    expectedPackageNote: candidate.compensation.expectations?.expectedPackageNote ?? "",
+    availableFrom: candidate.compensation.expectations?.availableFrom ?? "",
+    mobility: candidate.compensation.expectations?.mobility ?? "",
+    mobilityNote: candidate.compensation.expectations?.mobilityNote ?? "",
     career: heldCareerOf(candidate).map((entry) => ({
       company: entry.company ?? "",
       title: entry.title ?? "",
@@ -401,8 +443,6 @@ export function replayOf(candidate: Candidate): SaveCandidatePayload {
     linkedinUrl: candidate.linkedinUrl ?? undefined,
     locationCountry: candidate.locationCountry ?? undefined,
     locationCity: candidate.locationCity ?? undefined,
-    nationality: candidate.nationality ?? undefined,
-    gender: candidate.gender ?? undefined,
     yearsExperience: candidate.yearsExperience ?? undefined,
     summary: candidate.summary ?? undefined,
     compensation: { ...candidate.compensation },
@@ -469,13 +509,19 @@ const PATCHES: {
           parsed.longTermIncentive ?? null,
           parsed.longTermIncentiveTypes as LongTermIncentiveType[],
         ),
+        expectations: {
+          expectedBaseSalary: parsed.expectedBaseSalary ?? null,
+          expectedTotalPackage: parsed.expectedTotalPackage ?? null,
+          expectedPackageNote: parsed.expectedPackageNote || null,
+          mobility: parsed.mobility || null,
+          mobilityNote: parsed.mobilityNote || null,
+          availableFrom: parsed.availableFrom || null,
+        },
       },
     };
   },
   background: (parsed) => ({
     confirmBackground: true,
-    nationality: parsed.nationality || undefined,
-    gender: parsed.gender || undefined,
     yearsExperience: parsed.yearsExperience,
     languages: parsed.languages
       .split(",")
@@ -484,6 +530,21 @@ const PATCHES: {
   }),
   note: (parsed) => ({ note: parsed.note || undefined }),
 };
+
+type BackgroundChoices = Pick<ParsedCandidateForm, "localNational" | "nationality" | "gender">;
+
+/** The form's three background choices as their own door takes them; each blank is "not recorded". */
+export function backgroundChoicesOf(parsed: BackgroundChoices): Omit<PersonBackground, "version"> {
+  return {
+    localNational: parsed.localNational || null,
+    nationality: parsed.nationality || null,
+    gender: parsed.gender || null,
+  };
+}
+
+export function hasBackgroundChoice(parsed: BackgroundChoices): boolean {
+  return Boolean(parsed.localNational || parsed.nationality || parsed.gender);
+}
 
 export function patchOf<S extends ProfileFormSection>(
   section: S,

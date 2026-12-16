@@ -99,15 +99,24 @@ step api/14-strategy-company-search.sh
 step api/15-extension-capture.sh
 step api/20-workspace-switching.sh
 step api/21-outreach-conversations.sh
+# The platform console with two-factor and the prompt registry on, as application-e2e.yml sets them. Leaves
+# its cast in platform.env for spa/platform.mjs.
+step api/22-platform-console.sh
+# Confidential reports: Standard's branding, then one report drafted from the record (AI is off on a new workspace),
+# created into Documents and created again. Needs no model and no PDF converter.
+step api/23-confidential-report.sh
 
 step_node spa/run.mjs
 step_node spa/roles.mjs
+step_node spa/platform.mjs
 step_node spa/strategy.mjs
 # The mandate's screens, each over a cast of its own. None presses an AI button or attaches a document.
 step_node spa/position.mjs
 step_node spa/companies.mjs
 step_node spa/import-export.mjs
 step_node spa/reports.mjs
+# A restricted person leaves the client's view. Skips itself while data protection is off, as it is on this profile.
+step_node spa/client-hiding.mjs
 # Stubs /api/v1 itself and needs only Vite: every screen at phone, tablet and desktop width.
 step_node spa/responsive.mjs
 # The same stubs: dialogs and drawers keep Tab inside and hand focus back on close.

@@ -163,9 +163,17 @@ A project's **content** reads (its strategy, position brief, and future tables) 
 project action `WORK_VIEW` (held by every seated role including CLIENT; workspace-admin bypasses),
 **not** workspace `PROJECT_BROWSE` — a mandate's scope and brief are team-only. `WORK_EXECUTE` is the
 write half, held by the staff roles and never CLIENT, so read and write access can be granted apart.
-The project *list* rides any active membership (`@workspaceAuthorizer.member`; the service scopes a
-pure client to the mandates they're seated on), and shared reference data
-(`CompanyReferenceController`) rides `PROJECT_BROWSE`: existence isn't secret, content is.
+The project *list* rides any active membership (`@workspaceAuthorizer.member`), and **positions are seen
+by the people on them**: the service answers every position to a holder of workspace `PROJECT_BROWSE_ALL`
+(V232, ADMIN alone) and only the mandates the caller holds a seat on to anyone else, a pure client included
+(`ProjectService.visibilityOf`). The same rule narrows the Clients page's mandate counts and drawer, and a
+person's positions in the candidate pool are listed without the title of one the caller cannot work — the row's
+chips and last activity, the drawer's Positions and notes, the person's history and the activity feed alike
+(`PositionRedaction`), documents too; filtering the feed by such a position answers 404. One thing still shows through,
+on purpose: the Clients page's Retained or Prospect reads every mandate a record has, so a member can tell a record has
+work they are not on — that it exists, never what it is. Shared
+reference data (`CompanyReferenceController`, currencies, templates) still rides `PROJECT_BROWSE`, which
+MEMBER keeps: that is the market and the firm's vocabulary, not anyone's search.
 
 **The workspace's people are staff-only, and a note is never content a client reads.** A person's notes
 and history (V96) are what the firm thinks of an executive across every mandate — another client's
@@ -181,8 +189,9 @@ on a mandate: filing someone onto a position, or writing a note about one, also 
 
 **A platform role sits above every tenant and inside none.** The role-template library (V42) is the
 first thing no workspace owns that someone still has to edit, so V57 added a third scope, `PLATFORM`,
-with one role (`SUPER_ADMIN`) granting one action (`TEMPLATE_LIBRARY_MANAGE`). Four things about it are
-deliberate:
+with one role (`SUPER_ADMIN`). It now grants nine actions (`PlatformAction`): the template library, credit
+grants, invoiced subscriptions, workspace restore and purge, and the platform console's prompts, put live, evals,
+variables and sub-processor notices (`docs/platform-console.md`). Four things about it are deliberate:
 
 - **It opens nothing inside a workspace.** `@platformAuthorizer` gates `/api/v1/platform/**` only and
   never calls `requireWorkspaceId()`; `ProjectAccess`'s workspace-admin bypass does not know it exists.
@@ -195,7 +204,23 @@ deliberate:
 - **Never in the JWT.** `PlatformAccess` re-reads the grant on every check, so a revocation lands on the
   next request and a grant needs no new token; `/me` carries `platformActions` for the SPA to show the
   Platform tab, and nothing trusts it for a decision.
-- **A miss is a 404**, not a 403 — the platform surface is not advertised to anyone who cannot use it.
+- **A miss is a 404**, not a 403 — the platform surface is not advertised to anyone who cannot use it. That holds
+  for a bad request and a wrong method too: `PlatformRouteGate` answers the 404 to anyone holding no platform action
+  from the security filter chain, because a route's own guard runs after its handler is found and its body bound,
+  and a 405 or a 400 admits the route exists. `PlatformAuthorizationIntegrationTest` calls every platform route,
+  with every method, as an admin, a member and a client.
+- **Where the deployment says so, the role is not enough** (#1313, `lightmove.platform.require-two-factor`, off
+  until every super admin there has enrolled). `PlatformTwoFactor` then asks two more things, after the action and
+  never before it, so the 404 above still answers everyone else: an enabled factor on every platform route
+  (`PLATFORM_TWO_FACTOR_REQUIRED`, 403), and on a high-impact one (`@RequireRecentTwoFactor`: a credit grant, an
+  invoiced subscription, a prompt put live or rolled back, a variable changed or reset, a sub-processor change
+  published) a code entered within `step-up-window` (`PLATFORM_STEP_UP_REQUIRED`, 403), given at
+  `POST /api/v1/platform/step-up`. When the code was entered is a row (`app_lm_platform_step_up`, V234), never a
+  claim: a token cannot say it, and a second instance must agree. It is the person's, not the session's — the
+  access token names no session and the refresh cookie never reaches `/api/v1/platform` — and a code older than
+  the factor it was entered for does not count, so turning two-factor off and on carries no window across. A new
+  platform route takes `@RequirePlatformPermission` or `@RequireRecentTwoFactor`, one or the other: a route with
+  neither skips the factor, and `PlatformTwoFactorIntegrationTest` names it.
 
 A workspace's own template edits are a separate, ordinary workspace action (`POSITION_TEMPLATE_MANAGE`,
 ADMIN), and they write the firm's own rows only: a firm's copy shadows the library template of the same
@@ -229,7 +254,7 @@ holds too: a session's access token is not a key and opens no public route. That
 point — an integration's key sits in a BI tool's config or a script's environment, far from the browser memory
 the session token lives in, and a leaked key must not be a way into the app's own writes.
 
-**Read-only, and never more than its owner could open today.** No public route writes. A personal key's reach is
+**Never more than its owner could do today.** A personal key's reach is
 its scopes ∩ its owner's live permissions: the introspector refuses a key whose owner is no longer staff with
 `API_KEY_MANAGE`, and `PublicApiAuthorizer` asks `ProjectAccess` for `WORK_VIEW` on every position read — both
 re-read the database every call, as the guard beans do, so a removed seat or membership lands on the next
@@ -241,8 +266,30 @@ keys in the same transaction, so a later rejoin does not revive them.
 key holding `candidates.contacts:read` or `candidates.compensation:read`; without them they are null, never
 omitted, so a client cannot mistake one for the other. A seniority, nationality, gender or years of experience a
 model proposed and no researcher confirmed is sent as null: outside the product there is no badge to mark it.
-Notes, the AI assessment, the nationality reading, `added_by` and custom fields never leave. Every read is an
+Notes, the AI assessment, `added_by` and custom fields never leave. Every read is an
 audit line (`PUBLIC_API_READ`) naming the key — data leaving through a key is an export.
+
+**Every public read and write is a capability** (reads since increment 9: `ReadCapabilities`, the same gate, the
+surface's own audit line for a read's success). **A write needs three parties to agree** (V250, `docs/architecture/api-mcp-write-access-plan.md`).
+Every write the public API or MCP offers is a `@Capability` method (`publicapi/capability`) calling the service the
+screens call, and `CapabilityGate` (`core/capability`) stands in front of each one: the deployment's switch for that
+door (`PUBLIC_API_WRITES_ENABLED`, `MCP_WRITES_ENABLED`; off, a 404 and no tool listed), the key's write scope, the
+workspace admin's switch for that door (`app_lm_workspace.public_api_writes_allowed` / `mcp_writes_allowed`, both off
+by default, and apart, since an AI app is a different risk from a script), then the owner's live `ProjectAction` — the
+action the SPA's route asks, re-read every call. The order is deliberate: a caller the switch or scope refuses learns
+nothing about the position, and a removal's `If-Match` is read only past the gate. A write brings its read, so a key
+never changes what it cannot read back. A **workspace key writes as its own service account** (V251): an `app_lm_user` row of
+kind `SERVICE`, named after the key, with no password, an address under `.invalid` and no membership — so every
+`created_by` and activity line has someone to name, and nothing signs in as it or reaches a roster, a seat count or a
+picker (a password reset skips it). It works every position of its workspace and runs none of them: the gate grants it
+`WORK_VIEW`/`WORK_EXECUTE` alone. `Uncava-On-Behalf-Of` narrows it to an active staff member's own reach and puts the
+change in their name; it never widens, and a personal key may not send it. An **OAuth grant holds no write** still (the consent screen offers reads only, so the step-up filter never sends a client to ask for a
+scope no consent grants — the tool guard answers in a result instead). The **assistant is a third door** onto the same capabilities (`CallerVia.ASSISTANT`, V252): its model only
+*proposes* (`ChangeProposalTools` stores a `ProposedChange` on the turn, its target found in the authorised mandate),
+and the turn's own person confirms, once, each change then running as them through the gate — so the model never
+holds a change it can make by itself, and the workspace's switches for keys and AI apps do not apply. MCP offers **no removal**: a destructive tool
+waits for a confirmation the user gives the server, never one the model can give itself. `CapabilityCatalog` refuses
+the start on a capability the gate could not check, and `docs/public-api/capabilities.json` is its reviewed snapshot.
 
 **A key is stored as its hash and shown once.** `uncava_pat_` / `uncava_svc_` plus random bytes and a check
 suffix; only SHA-256 is persisted, and the SPA holds the secret in component state while its dialog is open —
@@ -558,3 +605,8 @@ ownership, so it can carry what the login response must not. Note the lockout co
 five failures lock for 15 minutes, and after the lock lapses the counter is still five, so the next
 wrong password re-locks immediately. Only a successful login or a password reset clears it — deliberate,
 since a decaying counter gives an attacker a free retry budget every window.
+
+**SSO answers one sentence for every address until it ships.** `POST /auth/sso/discover` reads no account, domain or
+workspace and is always `SSO_NOT_CONFIGURED`: an answer that varied by address would tell anyone which firms are
+customers. The real per-workspace SSO (verified domains, OIDC/SAML) replaces the body of that endpoint and keeps the
+screen; whatever it answers for a domain nobody verified must stay this same sentence.

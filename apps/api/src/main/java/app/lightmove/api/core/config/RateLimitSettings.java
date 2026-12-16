@@ -11,6 +11,8 @@ public record RateLimitSettings(
         @DefaultValue("3") int passwordResetRequestsPerHour,
         @DefaultValue("10") int passwordChangeAttemptsPerHour,
 
+        @DefaultValue("10") int ssoLookupsPerMinute,
+
         /** Codes after a correct password; the lockout counter is the real brake, this spares the database. */
         @DefaultValue("10") int mfaVerifyAttemptsPerMinute,
 
@@ -77,5 +79,9 @@ public record RateLimitSettings(
          * the provider's own servers, so one IP speaks for many people and its budget is wide.
          */
         @DefaultValue("10") int privacyOptOutsPerHour,
-        @DefaultValue("1000") int privacyOptOutsPerHourPerIp
+        @DefaultValue("1000") int privacyOptOutsPerHourPerIp,
+
+        /** Download as PDF: each one runs LibreOffice on the converter, and a whole firm downloads from one office IP. */
+        @DefaultValue("60") int documentPdfConversionsPerHour,
+        @DefaultValue("600") int documentPdfConversionsPerHourPerIp
 ) {}

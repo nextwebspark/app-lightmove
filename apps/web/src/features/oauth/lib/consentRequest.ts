@@ -30,8 +30,8 @@ export const CONSENT_SCOPES: readonly { scope: ApiKeyScope; label: string; note:
   },
   {
     scope: "candidates.demographics:read",
-    label: "Gender and nationality",
-    note: "Their gender and nationality, where your team recorded them.",
+    label: "Gender, nationality and local-national status",
+    note: "Gender, nationality and local-national status your team recorded.",
     personalData: true,
   },
 ];

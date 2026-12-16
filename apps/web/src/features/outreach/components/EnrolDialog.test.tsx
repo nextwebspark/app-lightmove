@@ -136,7 +136,7 @@ describe("EnrolDialog", () => {
     vi.mocked(sequenceApi.getSequences).mockResolvedValue([SEQUENCE]);
     vi.mocked(signaturesApi.listSignatures).mockResolvedValue({ signatures: [], sources: SIGNATURE_SOURCES, limit: 10 });
     vi.mocked(sequenceApi.draftOpeners).mockImplementation(async (_projectId, candidateIds) =>
-      candidateIds.map((candidateId) => ({ candidateId, opener: `Drafted for ${candidateId}.` })),
+      candidateIds.map((candidateId) => ({ candidateId, opener: `Drafted for ${candidateId}.`, promptVersion: 7 })),
     );
     vi.mocked(sequenceApi.startSequence).mockResolvedValue({
       enrolled: 2,
@@ -276,6 +276,18 @@ describe("EnrolDialog", () => {
         "sig-formal",
       ),
     );
+  });
+
+  it("refreshes every outreach read of the position once started, so nobody is offered Add to sequence again", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    vi.mocked(sequenceApi.getEnrollmentCandidates).mockResolvedValue([person("a", "Priya Raman")]);
+    renderDialog(client);
+    await userEvent.click(await screen.findByRole("button", { name: "Review 1 email" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Start sequence" }));
+
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["outreach", "p1"] }));
   });
 
   it("starts the run unsigned once Include signature is unticked", async () => {
@@ -449,8 +461,8 @@ describe("EnrolDialog", () => {
 
     await waitFor(() =>
       expect(sequenceApi.startSequence).toHaveBeenCalledWith("p1", "s1", [
-        { candidateId: "a", toAddress: "a@target.example", opener: "Your move into treasury stood out.", openerEdited: true },
-        { candidateId: "b", toAddress: "b@target.example", opener: "Drafted for b.", openerEdited: false },
+        { candidateId: "a", toAddress: "a@target.example", opener: "Your move into treasury stood out.", openerEdited: true, openerPromptVersion: 7 },
+        { candidateId: "b", toAddress: "b@target.example", opener: "Drafted for b.", openerEdited: false, openerPromptVersion: 7 },
       ], { startMode: "NOW", startAt: null }, null),
     );
     expect(sequenceApi.draftOpeners).toHaveBeenCalledTimes(1);

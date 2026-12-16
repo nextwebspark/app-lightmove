@@ -69,8 +69,32 @@ export type AssistantTurn = {
   proposal: AssistantProposal | null;
   questions?: AssistantQuestion[];
   proposalAccepted: ProposalOutcome | null;
+  /** Changes the answer proposed; nothing is changed until the consultant confirms them. */
+  proposedChanges?: ProposedChange[];
+  /** What became of the confirmed changes; null until confirmed. */
+  changesApplied?: ChangesOutcome | null;
+  /** Links under the answer to the screen for what the assistant may not do; built by the server, never the model. */
+  handoffs?: AssistantHandoff[];
   createdAt: string;
 };
+
+export type ProposedChange = {
+  /** The capability that runs it once confirmed, such as `candidates.change_status`. */
+  capability: string;
+  targetId: string;
+  targetName: string;
+  /** The status key or the stage the change moves to. */
+  value: string;
+  summary: string;
+};
+
+export type ConfirmedChange = { index: number; reasonId?: string; note?: string };
+
+export type AppliedChange = { index: number; applied: boolean; refusedCode: string | null };
+
+export type ChangesOutcome = { results: AppliedChange[]; complete: boolean };
+
+export type AssistantHandoff = { action: string; label: string; url: string };
 
 export type AssistantThreadSummary = {
   id: string;

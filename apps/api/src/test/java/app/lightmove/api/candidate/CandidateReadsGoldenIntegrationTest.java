@@ -72,7 +72,7 @@ class CandidateReadsGoldenIntegrationTest extends FlowTestSupport {
                 {"triageCompanyId":"%s","fullName":"Yasmin El-Sayed","title":"CFO","seniority":"C-Suite",
                  "status":"interested","locationCity":"%s","locationCountry":"Saudi Arabia",
                  "linkedinUrl":"https://www.linkedin.com/in/golden-yasmin","email":"yasmin@golden.example",
-                 "phone":"+966 50 111 2222","nationality":"saudi arabian","gender":"female","yearsExperience":18,
+                 "phone":"+966 50 111 2222","yearsExperience":18,
                  "note":"Board-ready.","customFields":{"%s":"Arab"},
                  "compensation":{"currency":"USD","baseSalary":300000,"allowances":20000,"bonus":50000}}"""
                 .formatted(almarai, CITY, ethnicity));
@@ -80,15 +80,21 @@ class CandidateReadsGoldenIntegrationTest extends FlowTestSupport {
         alias(yasmin.get("personId").asText(), "person:yasmin");
         JsonNode omar = candidate(admin, cfo, """
                 {"triageCompanyId":"%s","fullName":"Omar Haddad","title":"Finance Director","seniority":"N-1",
-                 "locationCity":"Dubai","locationCountry":"UAE","nationality":"Egypt","gender":"male",
+                 "locationCity":"Dubai","locationCountry":"UAE",
                  "compensation":{"currency":"AED","baseSalary":400000}}""".formatted(panda));
         alias(omar.get("id").asText(), "candidate:omar@cfo");
         alias(omar.get("personId").asText(), "person:omar");
         JsonNode lina = candidate(admin, cfo, """
-                {"fullName":"Lina Said","employerName":"Somewhere Untriaged","nationality":"Emirati",
+                {"fullName":"Lina Said","employerName":"Somewhere Untriaged",
                  "locationCountry":"Oman","status":"contacted"}""");
         alias(lina.get("id").asText(), "candidate:lina@cfo");
         alias(lina.get("personId").asText(), "person:lina");
+
+        background(admin, cfo, yasmin.get("id").asText(),
+                "\"localNational\":\"ksa_national\",\"nationality\":\"SA\",\"gender\":\"female\"");
+        background(admin, cfo, omar.get("id").asText(),
+                "\"localNational\":\"not_local_national\",\"nationality\":\"EG\",\"gender\":\"male\"");
+        background(admin, cfo, lina.get("id").asText(), "\"localNational\":\"uae_national\",\"nationality\":\"AE\"");
 
         // The same person on a second mandate, with that mandate's own decision about her.
         JsonNode yasminOnTreasury = candidate(admin, treasury, """
@@ -214,6 +220,19 @@ class CandidateReadsGoldenIntegrationTest extends FlowTestSupport {
                                 .formatted(name, industry, CITY, stageField)))
                 .andExpect(status().isCreated())
                 .andReturn()).get("id").asText();
+    }
+
+    /** Background has its own door (#1468): read the person's version, then save over it. */
+    private void background(String token, String projectId, String candidateId, String fields) throws Exception {
+        String url = "/api/v1/projects/" + projectId + "/candidates/" + candidateId + "/background";
+        long version = body(mvc.perform(get(url).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn()).get("version").asLong();
+        mvc.perform(put(url)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{" + fields + ",\"version\":" + version + "}"))
+                .andExpect(status().isOk());
     }
 
     private JsonNode candidate(String token, String projectId, String body) throws Exception {

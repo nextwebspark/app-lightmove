@@ -9,10 +9,12 @@ import app.lightmove.api.candidate.model.AttachableDocument;
 import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.CandidateContact;
 import app.lightmove.api.candidate.model.CandidateDossier;
+import app.lightmove.api.candidate.model.CandidateStatusChanged;
 import app.lightmove.api.candidate.model.CandidateStatusDefinition;
 import app.lightmove.api.candidate.model.OutreachRecipient;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonEmailKey;
+import app.lightmove.api.candidate.model.PersonPlacement;
 import app.lightmove.api.candidate.model.RecipientEmail;
 import app.lightmove.api.candidate.repository.CandidateRepository;
 import app.lightmove.api.candidate.repository.PersonRepository;
@@ -30,6 +32,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.NamedInterface;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -52,6 +55,7 @@ public class CandidateOutreachService {
     private final StatusAutomationService automations;
     private final PersonDocumentService documents;
     private final CandidateResponseMapper responses;
+    private final ApplicationEventPublisher events;
 
     /** The named executives plus everyone mapped at the named companies, each once, in that order. */
     @Transactional(readOnly = true)
@@ -100,6 +104,14 @@ public class CandidateOutreachService {
                 .filter(person -> person.getWorkspaceId().equals(workspaceId))
                 .forEach(person -> names.put(person.getId(), person.getFullName()));
         return names;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PersonPlacement> placementsOf(Collection<UUID> projectIds, Collection<UUID> personIds) {
+        if (projectIds.isEmpty() || personIds.isEmpty()) {
+            return List.of();
+        }
+        return candidates.findPlacements(projectIds, personIds);
     }
 
     /** One executive as they stand now — what a send re-checks. Empty once they are off the position. */
@@ -196,6 +208,10 @@ public class CandidateOutreachService {
             // The rule moved them, not the actor: the line names the rule, and the actor is whose act set it off.
             activity.record(candidate, actor, PersonActivityKind.STATUS_CHANGED,
                     PersonActivityDetails.statusChange(was, target.get()).and("automation", trigger));
+            // An automation's move: a webhook names no actor, since the rule moved them, not whoever set it off.
+            events.publishEvent(new CandidateStatusChanged(workspaceId, candidate.getProjectId(), candidate.getId(),
+                    candidate.getPerson().getId(), was.getStatusKey(), target.get().getStatusKey(),
+                    target.get().getLabel(), target.get().isOutOfProcess(), null));
         }
     }
 

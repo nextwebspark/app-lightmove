@@ -2,7 +2,9 @@ package app.lightmove.api.outreach;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.lightmove.api.FixtureJdbc;
@@ -112,6 +114,24 @@ class OutreachConversationIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("Home's queue gathers what waits on the caller across their positions, each row naming its position")
+    void homeQueueGathersEveryPosition() throws Exception {
+        String priya = executive("Priya Raman", "priya@" + domain);
+        task(priya, "Call Priya about the board", consultantId, monday.plus(Duration.ofDays(1)));
+
+        JsonNode home = body(as(consultant, get("/api/v1/me/outreach/needs")).andExpect(status().isOk()).andReturn());
+        assertThat(home.get("rows")).hasSize(1);
+        assertThat(home.get("truncated").asBoolean()).isFalse();
+        assertThat(home.at("/rows/0/projectId").asText()).isEqualTo(projectId);
+        assertThat(home.at("/rows/0/positionTitle").asText()).isEqualTo("Group CFO");
+        assertThat(home.at("/rows/0/row/candidateId").asText()).isEqualTo(priya);
+        // The consultant leads the position by their own seat, so Team reads its whole queue.
+        JsonNode team = body(as(consultant, get("/api/v1/me/outreach/needs").param("who", "team"))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(team.at("/rows/0/row/candidateId").asText()).isEqualTo(priya);
+    }
+
+    @Test
     @DisplayName("a run a failed send stopped needs attention, acting on any open task, until an email goes again")
     void aFailedSendNeedsAttention() throws Exception {
         String priya = executive("Priya Raman", "priya@" + domain);
@@ -153,6 +173,25 @@ class OutreachConversationIntegrationTest extends FlowTestSupport {
         assertThat(conversations("who", "team").at("/counts/needs").asInt()).isEqualTo(2);
         as(consultant, get(outreach("/conversations?who=everyone"))).andExpect(status().isBadRequest());
         as(consultant, get(outreach("/conversations?view=inbox"))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Home's Team reads only the positions the caller's own seat leads: never a researcher's, an admin's included")
+    void homeTeamIsTheLeadsAlone() throws Exception {
+        inviteAndAccept(consultant, "Omar Khalil", "omar@" + domain, "MEMBER");
+        inviteAndAccept(consultant, "Sara Al-Mansour", "sara@" + domain, "ADMIN");
+        for (String email : List.of("omar@" + domain, "sara@" + domain)) {
+            as(consultant, put("/api/v1/projects/" + projectId + "/members/" + memberIdOf(consultant, email))
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"RESEARCHER\"}"))
+                    .andExpect(status().isOk());
+        }
+        String priya = executive("Priya Raman", "priya@" + domain);
+        task(priya, "Call Priya", consultantId, monday);
+
+        assertThat(homeQueue(consultant, "team").at("/rows/0/row/candidateId").asText()).isEqualTo(priya);
+        assertThat(homeQueue(login("omar@" + domain), "team").get("rows")).isEmpty();
+        assertThat(homeQueue(login("sara@" + domain), "team").get("rows")).isEmpty();
+        assertThat(homeQueue(login("omar@" + domain), "mine").get("rows")).isEmpty();
     }
 
     @Test
@@ -208,6 +247,62 @@ class OutreachConversationIntegrationTest extends FlowTestSupport {
                         {"kind":"general","body":"Open to a move.","allPositions":true}"""))
                 .andExpect(status().isCreated());
         assertThat(candidateIdsOf(conversations("view", "all"))).containsExactly(priya, rajesh);
+    }
+
+    @Test
+    @DisplayName("an executive I emailed stays in my Mine after a teammate writes the latest line")
+    void mineKeepsEveryoneISent() throws Exception {
+        inviteAndAccept(consultant, "Sara Al-Mansour", "sara@" + domain, "ADMIN");
+        String saraId = userIdOf(login("sara@" + domain));
+        String hana = executive("Hana Aziz", "hana@" + domain);
+        sendNow(hana, "hana@" + domain, "First note");
+        sendNow(hana, "hana@" + domain, "Second note");
+        jdbc.update("update app_lm_outreach_message set sender_user_id = ?::uuid where id = (select id from "
+                + "app_lm_outreach_message where candidate_id = ?::uuid order by occurred_at desc limit 1)",
+                saraId, hana);
+
+        assertThat(candidateIdsOf(conversations("view", "sent", "who", "mine"))).containsExactly(hana);
+        assertThat(candidateIdsOf(conversations("view", "all", "who", "mine"))).containsExactly(hana);
+    }
+
+    @Test
+    @DisplayName("a reply to a one-off email is the conversation's Replied date, though no run carries it")
+    void aReplyToAOneOffEmailIsItsRepliedDate() throws Exception {
+        String hana = executive("Hana Aziz", "hana@" + domain);
+        sendNow(hana, "hana@" + domain, "A short note");
+        String thread = jdbc.queryForObject("select thread_id from app_lm_outreach_message where candidate_id = ?::uuid",
+                String.class, hana);
+        gateway.deliverNext(List.of(new InboundMessage("grant-1", thread, "hana@" + domain)));
+        mvc.perform(post("/api/v1/outreach/webhooks/mailbox")
+                        .header("X-Nylas-Signature", RecordingMailboxGateway.VALID_SIGNATURE)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk());
+
+        JsonNode pane = body(as(consultant, get(outreach("/conversations/" + hana))).andExpect(status().isOk())
+                .andReturn());
+        assertThat(pane.at("/keyDates/repliedAt").isNull()).isFalse();
+        assertThat(jdbc.queryForList("select distinct sender_user_id::text from app_lm_outreach_message "
+                + "where candidate_id = ?::uuid", String.class, hana)).containsExactly(consultantId);
+        assertThat(candidateIdsOf(conversations("view", "all", "who", "mine"))).containsExactly(hana);
+    }
+
+    @Test
+    @DisplayName("a stage change is a row's latest activity, as it is the conversation's")
+    void aStageChangeIsLatestActivity() throws Exception {
+        String priya = executive("Priya Raman", "priya@" + domain);
+        start(createSequence("First approach"), List.of(person(priya, "priya@" + domain, null)));
+        Instant enrolledAt = Instant.parse(rowOf(conversations("view", "all"), priya).get("lastActivityAt").asText());
+
+        as(consultant, patch("/api/v1/projects/" + projectId + "/candidates/" + priya)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"status":"interested"}"""))
+                .andExpect(status().isOk());
+
+        Instant movedAt = Instant.parse(rowOf(conversations("view", "all"), priya).get("lastActivityAt").asText());
+        assertThat(movedAt).isAfter(enrolledAt);
+        JsonNode pane = body(as(consultant, get(outreach("/conversations/" + priya))).andExpect(status().isOk())
+                .andReturn());
+        assertThat(Instant.parse(pane.get("keyDates").get("lastActivityAt").asText())).isEqualTo(movedAt);
     }
 
     @Test
@@ -349,6 +444,10 @@ class OutreachConversationIntegrationTest extends FlowTestSupport {
     }
 
     /** {@code params} are name, value pairs, sent as request parameters so the test spells them as typed. */
+    private JsonNode homeQueue(String token, String who) throws Exception {
+        return body(as(token, get("/api/v1/me/outreach/needs").param("who", who)).andExpect(status().isOk()).andReturn());
+    }
+
     private JsonNode conversations(String... params) throws Exception {
         MockHttpServletRequestBuilder request = get(outreach("/conversations"));
         for (int i = 0; i < params.length; i += 2) {
@@ -376,6 +475,16 @@ class OutreachConversationIntegrationTest extends FlowTestSupport {
             }
         }
         throw new AssertionError("No conversation row for " + candidateId);
+    }
+
+    private void sendNow(String candidateId, String toAddress, String subject) throws Exception {
+        as(consultant, post(outreach("/conversations/" + candidateId + "/messages"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"toAddress":"%s","subject":"%s","replyInThread":false,"body":"Hello"}"""
+                        .formatted(toAddress, subject)))
+                .andExpect(status().isCreated());
+        dispatcher.dispatchAt(Instant.now().plusSeconds(5));
     }
 
     private void reply(String candidateId, String fromAddress) throws Exception {

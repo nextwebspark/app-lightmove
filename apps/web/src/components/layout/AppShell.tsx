@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { cn } from "../../lib/cn";
+import { useScrollMemory } from "../../lib/useScrollMemory";
 import { useAssistant } from "../../features/assistant/AssistantProvider";
 import { AssistantDock } from "../../features/assistant/components/AssistantDock";
 import { HelpProvider } from "../../features/help/HelpProvider";
@@ -18,6 +19,7 @@ export function AppShell({
   navGroups,
   navBackLink,
   breadcrumb,
+  workspaceChrome = true,
   topbarActions,
   notice,
   contentClassName,
@@ -31,6 +33,8 @@ export function AppShell({
   navGroups: SidebarGroup[];
   navBackLink?: SidebarItem;
   breadcrumb?: ReactNode;
+  /** Off in the platform console, which belongs to no workspace: no credit chip, no bell. */
+  workspaceChrome?: boolean;
   topbarActions?: ReactNode;
   /**
    * A line about the whole screen — an archived position's — between the topbar and the page. Outside `main`,
@@ -51,6 +55,8 @@ export function AppShell({
 }) {
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  useScrollMemory(mainRef, "main");
   const { isOpenFor } = useAssistant();
 
   useEffect(() => setMoreOpen(false), [pathname]);
@@ -59,7 +65,7 @@ export function AppShell({
     <HelpProvider>
       {/* Clear of the notch and the status bar: the home-screen app is drawn edge to edge (viewport-fit=cover). */}
       <div className="flex h-dvh flex-col overflow-hidden pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]">
-        <Topbar breadcrumb={breadcrumb} actions={topbarActions} />
+        <Topbar breadcrumb={breadcrumb} actions={topbarActions} workspaceChrome={workspaceChrome} />
 
         <TimeZoneMoveNotice />
 
@@ -73,7 +79,12 @@ export function AppShell({
             assistantOpen={!!assistantProjectId && isOpenFor(assistantProjectId)}
           />
 
-          <main className="min-w-0 flex-1 overflow-y-auto rounded-[10px] border border-u-border-strong bg-u-surface">
+          {/* `relative` is load-bearing: without it an `sr-only` (absolute) child escapes main's scroll and
+            stretches the document, so the whole window scrolled past the shell. */}
+          <main
+            ref={mainRef}
+            className="relative min-w-0 flex-1 overflow-y-auto rounded-[10px] border border-u-border-strong bg-u-surface"
+          >
             <div className={cn(contentClassName)}>{children}</div>
           </main>
 

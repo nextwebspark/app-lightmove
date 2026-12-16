@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
 import * as projectsApi from "../../projects/api/projectsApi";
 import * as tasksApi from "../api/tasksApi";
 import type { MyTasksResponse, MyTasksView, TaskResponse } from "../api/types";
+import { HOME_TASKS_KEY } from "../../home/api/homeApi";
 import { MyTasksCard } from "./MyTasksCard";
 
 const viewer = { id: "u1", fullName: "Yara Haddad", avatarUrl: null, workspace: { roles: ["ADMIN"], mode: "COMPANY" } };
@@ -69,12 +70,18 @@ const BY_VIEW: Record<MyTasksView, TaskResponse[]> = {
   ],
 };
 
-function renderCard() {
+function Address() {
+  const { search } = useLocation();
+  return <output aria-label="Address">{search}</output>;
+}
+
+function renderCard(path = "/tasks") {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ToastProvider>
           <MyTasksCard />
+          <Address />
         </ToastProvider>
       </QueryClientProvider>
     </MemoryRouter>,
@@ -114,6 +121,19 @@ describe("MyTasksCard", () => {
 
     expect(within(list).getAllByRole("listitem")).toHaveLength(6);
     expect(screen.getByRole("button", { name: "Show fewer" })).toBeInTheDocument();
+  });
+
+  it("keeps a picked tab in the address and opens on it again, never writing the tab it chose itself", async () => {
+    const { unmount } = renderCard();
+    await screen.findByRole("list", { name: "Today tasks" });
+    expect(screen.getByLabelText("Address")).toBeEmptyDOMElement();
+    await userEvent.click(tab(/^Overdue/));
+    expect(screen.getByLabelText("Address")).toHaveTextContent("?tasks=overdue");
+    unmount();
+
+    renderCard("/tasks?tasks=upcoming");
+
+    await waitFor(() => expect(tab(/^Upcoming/)).toHaveAttribute("aria-selected", "true"));
   });
 
   it("opens on Overdue, then Upcoming, when nothing is due today", async () => {
@@ -292,6 +312,29 @@ describe("MyTasksCard", () => {
     vi.unstubAllGlobals();
   });
 
+  // Home's answers once sat under My tasks' key prefix, and a tick here wrote into them as pages: it failed with
+  // "Something went wrong" whenever Home had been opened first.
+  it("ticks a task though Home's task reads are already cached", async () => {
+    vi.mocked(tasksApi.updateTask).mockResolvedValue({ ...BY_VIEW.today[0], status: "done" });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(HOME_TASKS_KEY("today"), { tasks: BY_VIEW.today, counts: COUNTS, hasMore: false });
+    render(
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <ToastProvider>
+            <MyTasksCard />
+          </ToastProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("list", { name: "Today tasks" });
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Complete Reply to Rania Khoury" }));
+
+    expect(await screen.findByRole("checkbox", { name: "Reopen Reply to Rania Khoury" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("counts a tick against the tab it was made on, though the reader has moved on", async () => {
     let answer!: (task: TaskResponse) => void;
     vi.mocked(tasksApi.updateTask).mockImplementation(
@@ -310,6 +353,22 @@ describe("MyTasksCard", () => {
 
     await waitFor(() => expect(tab(/^Today/)).toHaveAccessibleName("Today · 5"));
     expect(tab(/^Overdue/)).toHaveAccessibleName("Overdue · 1");
+  });
+
+  it("counts a task off its tab when the tick finds someone already cancelled it", async () => {
+    vi.mocked(tasksApi.updateTask).mockImplementation(async (taskId) => ({
+      ...BY_VIEW.today.find((task) => task.id === taskId)!,
+      status: "cancelled",
+    }));
+    renderCard();
+    await screen.findByRole("list", { name: "Today tasks" });
+
+    await userEvent.click(screen.getByRole("checkbox", { name: "Complete Reply to Rania Khoury" }));
+
+    await waitFor(() => expect(tasksApi.updateTask).toHaveBeenCalledWith("reply", { status: "done" }));
+    await waitFor(() => expect(tab(/^Today/)).toHaveAccessibleName("Today · 5"));
+    expect(await screen.findByText("Someone already deleted this task")).toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: "Reply to Rania Khoury" })).not.toBeInTheDocument();
   });
 
   it("strikes a completed task where it is and offers the next one", async () => {

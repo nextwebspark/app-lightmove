@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.model;
 
+import app.lightmove.api.core.migration.service.ImportContext;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -63,7 +64,7 @@ public class PersonDocumentVersion {
         this.sha256 = file.sha256();
         this.storageKey = file.storageKey();
         this.uploadedBy = uploader;
-        this.uploadedAt = Instant.now();
+        this.uploadedAt = ImportContext.writeTime();
     }
 
     public boolean isUploadedBy(UUID userId) {

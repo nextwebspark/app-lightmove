@@ -12,6 +12,14 @@
       "baseSalary" : 300000,
       "bonus" : 50000,
       "currency" : "USD",
+      "expectations" : {
+        "availableFrom" : null,
+        "expectedBaseSalary" : null,
+        "expectedPackageNote" : null,
+        "expectedTotalPackage" : null,
+        "mobility" : null,
+        "mobilityNote" : null
+      },
       "longTermIncentive" : null,
       "longTermIncentiveTypes" : [ ],
       "noticePeriod" : null
@@ -50,14 +58,12 @@
     "education" : [ ],
     "enrichedAt" : null,
     "fullName" : "Yasmin El-Sayed",
-    "gender" : "female",
     "id" : "<candidate:yasmin@cfo>",
     "languages" : [ ],
     "linkedinUrl" : "https://www.linkedin.com/in/golden-yasmin",
     "linkedinUrlLocked" : false,
     "locationCity" : "Goldenvale",
     "locationCountry" : "Saudi Arabia",
-    "nationality" : "saudi arabian",
     "personId" : "<person:yasmin>",
     "pipelineStage" : {
       "colour" : "signal",
@@ -92,6 +98,14 @@
       "baseSalary" : null,
       "bonus" : null,
       "currency" : null,
+      "expectations" : {
+        "availableFrom" : null,
+        "expectedBaseSalary" : null,
+        "expectedPackageNote" : null,
+        "expectedTotalPackage" : null,
+        "mobility" : null,
+        "mobilityNote" : null
+      },
       "longTermIncentive" : null,
       "longTermIncentiveTypes" : [ ],
       "noticePeriod" : null
@@ -107,14 +121,12 @@
     "education" : [ ],
     "enrichedAt" : null,
     "fullName" : "Lina Said",
-    "gender" : null,
     "id" : "<candidate:lina@cfo>",
     "languages" : [ ],
     "linkedinUrl" : null,
     "linkedinUrlLocked" : false,
     "locationCity" : null,
     "locationCountry" : "Oman",
-    "nationality" : "Emirati",
     "personId" : "<person:lina>",
     "pipelineStage" : {
       "colour" : "violet",

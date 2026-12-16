@@ -37,10 +37,17 @@ public record LightMoveProperties(
         AvatarSettings avatars,
         RetentionSettings retention,
         DataProtectionSettings dataProtection,
-        LegalSettings legal
+        LegalSettings legal,
+        PlatformSettings platform,
+        AiSettings ai,
+        PdfConverterSettings pdfConverter,
+        MigrationSettings migration
 ) {
 
     public LightMoveProperties {
         legal = legal == null ? LegalSettings.none() : legal;
+        platform = platform == null ? PlatformSettings.defaults() : platform;
+        ai = ai == null ? AiSettings.defaults() : ai;
+        migration = migration == null ? MigrationSettings.defaults() : migration;
     }
 }

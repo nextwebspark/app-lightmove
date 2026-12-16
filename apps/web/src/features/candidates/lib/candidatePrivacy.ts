@@ -1,3 +1,4 @@
+import { AI_DISCLOSURE } from "../../privacy/lib/aiDisclosure";
 import type {
   CandidateSource,
   LawfulBasis,
@@ -63,7 +64,7 @@ export function sourcePhraseOf(source: CandidateSource | null | undefined): stri
 }
 
 /**
- * The notice email's two paragraphs exactly as `EmailTemplates.buildPrivacyNoticeEmail` writes them, so the preview
+ * The notice email's three paragraphs exactly as `EmailTemplates.buildPrivacyNoticeEmail` writes them, so the preview
  * never promises what the email does not say. A bulk send has no one person's source or basis, so each is named in
  * brackets rather than guessed.
  */
@@ -71,12 +72,13 @@ export function noticePreviewParagraphs(
   firm: string,
   source: CandidateSource | null | undefined,
   basis: LawfulBasis | null | undefined,
-): [string, string] {
+): [string, string, string] {
   const from = sourcePhraseOf(source);
   const why = basis ? NOTICE_BASES[basis] : "[their lawful basis]";
   return [
     `${firm} holds some of your professional details, such as your name, career history and work contact details, which came from ${from}. We hold them to consider you for senior roles, on the basis of ${why}.`,
     "You can object, ask for a copy of what we hold, or ask us to delete it at any time.",
+    AI_DISCLOSURE,
   ];
 }
 

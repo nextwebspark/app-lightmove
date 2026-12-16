@@ -288,7 +288,7 @@ saved search ─► ContactOut People Search ─┐  side by side; each through 
 | P1 | the search engine: the new word prompt; Business Search's role-group search with free name-narrowed title checks; ContactOut bought in tiers (the dataset leaves Find executives); the location rule; the fixes above; `SourcingEval` replaying the proof of concept | better people under today's flow |
 | P2 | the panel end to end: the migration, the criteria, counts, suggestions and add, scoring, fair use, audit and stream; `features/sourcing` (button, panel, drawer button); the strip, the old flow and their dead code removed; help article, glossary, CLAUDE.md | the new panel |
 
-**`SourcingEval`** (`@Tag("eval")`, as `NationalityEval`) replays executives researchers filed by hand:
+**`SourcingEval`** (`@Tag("eval")`, as `AssistantEval`) replays executives researchers filed by hand:
 
 - The golden set is exported into the gitignored `eval-data/`, never the repository.
 - It reports recall at 5 and at 10, precision at 5, credits per company, companies with nobody found, and the share

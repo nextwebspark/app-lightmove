@@ -22,6 +22,8 @@ public record ApiKeyPrincipal(
         ApiKeyKind kind,
         UUID workspaceId,
         @Nullable UUID ownerUserId,
+        /** A workspace key's own account, which every change it makes is attributed to; none for a personal key. */
+        @Nullable UUID serviceUserId,
         List<ApiKeyScope> scopes,
         Instant expiresAt
 ) implements OAuth2AuthenticatedPrincipal, TenantPrincipal {
@@ -35,7 +37,7 @@ public record ApiKeyPrincipal(
             return Optional.empty();
         }
         return Optional.of(new ApiKeyPrincipal(key.getId(), key.getName(), key.getKind(), key.getWorkspaceId(),
-                key.getOwnerUserId(), scopes, key.getExpiresAt()));
+                key.getOwnerUserId(), key.getServiceUserId(), scopes, key.getExpiresAt()));
     }
 
     public boolean holds(ApiKeyScope scope) {

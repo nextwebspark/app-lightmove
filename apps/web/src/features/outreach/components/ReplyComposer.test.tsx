@@ -224,6 +224,7 @@ describe("ReplyComposer", () => {
             uploadedByName: "Yara",
             uploadedAt: "2026-10-01T09:00:00Z",
             previewable: true,
+            pdfConvertible: false,
             removable: true,
           },
         ],

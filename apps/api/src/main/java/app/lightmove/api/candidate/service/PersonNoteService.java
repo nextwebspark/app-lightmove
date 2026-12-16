@@ -1,5 +1,8 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.core.constant.ApiValueEnum;
+import app.lightmove.api.project.service.ProjectAccess;
+import app.lightmove.api.candidate.constant.ConsentChoiceStanding;
 import app.lightmove.api.candidate.constant.NoteOutcome;
 import app.lightmove.api.candidate.constant.PersonActivityKind;
 import app.lightmove.api.candidate.constant.PersonNoteKind;
@@ -18,16 +21,16 @@ import app.lightmove.api.candidate.repository.PersonRepository;
 import app.lightmove.api.common.constant.NoteFormat;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
-import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
+import app.lightmove.api.core.migration.service.ImportContext;
+import app.lightmove.api.core.migration.service.ImportedAuthors;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.WorkspaceAccess;
 import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import app.lightmove.api.core.security.repository.UserRepository;
 import app.lightmove.api.project.model.Project;
-import app.lightmove.api.project.service.ProjectAccess;
 import app.lightmove.api.project.service.ProjectLookup;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -52,7 +55,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Anyone who reaches a note may pin it; only its author, or a holder of {@code WORKSPACE_MANAGE}, may change,
  * remove or restore it. Every write is a timeline line naming the note, never quoting it. A removed note is kept
  * out of every read until it is restored or {@link PersonNotePurge} deletes it, after which nothing of it is left.
- * A note about a position may mention its team ({@link NoteMentions}); one about no position mentions nobody.
+ * A note about a position may mention its team ({@link NoteMentions}); one about no position mentions nobody. A note
+ * that proves a consent answer still standing (V280) stays as written: neither changed nor removed.
  */
 @Service
 @RequiredArgsConstructor
@@ -70,8 +74,11 @@ public class PersonNoteService {
     private final ProjectAccess projectAccess;
     private final PersonActivityRecorder activity;
     private final NoteMentions mentions;
+    private final ImportedAuthors importedAuthors;
     private final AuditService audit;
     private final LoggedNoteRules loggedNotes;
+    private final PositionRedaction positionRedaction;
+    private final PersonConsentStore consentProofs;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -80,7 +87,12 @@ public class PersonNoteService {
         List<PersonNote> found = notes.findReadablePinnedFirst(workspaceId, personId, viewpoint);
         boolean mayEditAny = mayEditAny(userId, workspaceId);
         Map<UUID, User> authors = usersOf(found);
-        return found.stream().map(note -> toDto(note, authors, mayEditAny || note.isWrittenBy(userId))).toList();
+        Map<UUID, ConsentChoiceStanding> proofs = consentProofs.answersProvedBy(
+                found.stream().map(PersonNote::getId).toList());
+        List<PersonNoteResponse> listed = found.stream()
+                .map(note -> toDto(note, authors, mayEditAny || note.isWrittenBy(userId), proofs.get(note.getId())))
+                .toList();
+        return viewpoint.isWorkspace() ? positionRedaction.notesFor(userId, workspaceId, listed) : listed;
     }
 
     /**
@@ -110,7 +122,7 @@ public class PersonNoteService {
                 .target(PERSON_TARGET, personId).from(httpRequest)
                 .detail("noteId", note.getId().toString())
                 .record();
-        return toDto(note, usersOf(List.of(note)), true);
+        return toDto(note, usersOf(List.of(note)), true, null);
     }
 
     @Transactional
@@ -118,6 +130,7 @@ public class PersonNoteService {
                                      UUID noteId, WritePersonNoteRequest request, HttpServletRequest httpRequest) {
         people.requireInWorkspace(personId, workspaceId);
         PersonNote note = requireEditable(userId, workspaceId, personId, viewpoint, noteId);
+        refuseLockedProof(note);
         PersonNoteKind kind = kindOf(request, note.getKind());
         loggedNotes.refuseLoggedEmail(kind, note.getKind());
         NoteOccurrence current = new NoteOccurrence(note.getOccurredAt(), note.getTitle(), note.getMeetingId(),
@@ -133,7 +146,7 @@ public class PersonNoteService {
                 .target(PERSON_TARGET, personId).from(httpRequest)
                 .detail("noteId", noteId.toString())
                 .record();
-        return toDto(note, usersOf(List.of(note)), true);
+        return toDto(note, usersOf(List.of(note)), true, null);
     }
 
     @Transactional
@@ -141,6 +154,7 @@ public class PersonNoteService {
                        HttpServletRequest httpRequest) {
         Person person = people.requireInWorkspace(personId, workspaceId);
         PersonNote note = requireEditable(userId, workspaceId, personId, viewpoint, noteId);
+        refuseLockedProof(note);
         activity.record(person, note.getProjectId(), userId, PersonActivityKind.NOTE_REMOVED,
                 PersonActivityDetails.of("noteId", note.getId()).and("kind", note.getKind())
                         .and("outcome", note.getOutcome()));
@@ -193,11 +207,11 @@ public class PersonNoteService {
                 .target(PERSON_TARGET, personId).from(httpRequest)
                 .detail("noteId", noteId.toString())
                 .record();
-        return toDto(note, usersOf(List.of(note)), true);
+        return toDto(note, usersOf(List.of(note)), true, proofOf(note));
     }
 
     private PersonNoteResponse asItStands(UUID userId, UUID workspaceId, PersonNote note) {
-        return toDto(note, usersOf(List.of(note)), mayEdit(userId, workspaceId, note));
+        return toDto(note, usersOf(List.of(note)), mayEdit(userId, workspaceId, note), proofOf(note));
     }
 
     /** Pinning orders the list; it is nobody's edit, so it leaves no timeline line, only an audit event. */
@@ -212,7 +226,7 @@ public class PersonNoteService {
                 .detail("noteId", noteId.toString())
                 .detail("pinned", Boolean.toString(pinned))
                 .record();
-        return toDto(note, usersOf(List.of(note)), mayEdit(userId, workspaceId, note));
+        return asItStands(userId, workspaceId, note);
     }
 
     /** When each of these people's newest note this position reads happened, for the Outreach queue's last activity. */
@@ -243,6 +257,30 @@ public class PersonNoteService {
     }
 
     /**
+     * A migrated note (docs/data-migration.md, M5), only inside an {@link ImportContext}: dated by the source, in its
+     * author's name, whom a migration maps to a member or a former colleague of this workspace ({@link ImportedAuthors}),
+     * so no seat is asked of them. A logged call or meeting took place at the source's time; a plain note is dated by
+     * its writing alone (V185). Mentions are kept, and the import's quiet keeps anyone's bell from ringing for them.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public UUID fileImported(UUID workspaceId, UUID personId, UUID aboutProjectId, PersonNoteKind kind, String body,
+                             NoteFormat format, UUID authorId) {
+        if (!ImportContext.isImporting()) {
+            throw new IllegalStateException("An imported note is filed only inside an import");
+        }
+        importedAuthors.requireAuthorIn(workspaceId, authorId);
+        Person person = people.requireInWorkspace(personId, workspaceId);
+        if (aboutProjectId != null && !candidates.existsByProjectIdAndPersonId(aboutProjectId, personId)) {
+            throw ApiException.of(ErrorCode.NOT_FOUND);
+        }
+        NoteOccurrence occurrence = kind == PersonNoteKind.GENERAL ? NoteOccurrence.NONE
+                : new NoteOccurrence(ImportContext.writeTime(), null, null, null);
+        PersonNote note = save(person, aboutProjectId, kind, null, body, format, authorId, occurrence);
+        mentions.keep(note, authorId);
+        return note.getId();
+    }
+
+    /**
      * A call the Notetaker recorded, filed as one Meeting note in its scheduler's name: about the position while the
      * person is still mapped there, about the person once they are not.
      */
@@ -255,16 +293,46 @@ public class PersonNoteService {
                 authorId, NoteOccurrence.NONE).getId();
     }
 
+    /**
+     * The note proving a consent answer a colleague recorded (V280), in their name and as of the answer — a plain note
+     * has no time of its own (V185), so it is dated by its writing. The answer's timeline line names it, so it adds no
+     * line of its own. Flushed, since the consent row about to name it is written over JDBC.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    UUID fileConsentProof(Person person, UUID aboutProjectId, PersonNoteKind kind, String markdown,
+                          Instant occurredAt, UUID authorId) {
+        PersonNote written = PersonNote.written(person, aboutProjectId, positionTitleOf(aboutProjectId), kind, null,
+                markdown, NoteFormat.MARKDOWN, authorId);
+        written.placeAt(kind == PersonNoteKind.GENERAL ? NoteOccurrence.NONE
+                : new NoteOccurrence(occurredAt, null, null, null));
+        PersonNote note = notes.saveAndFlush(written);
+        mentions.keep(note, authorId);
+        return note.getId();
+    }
+
     private PersonNote save(Person person, UUID projectId, PersonNoteKind kind, NoteOutcome outcome, String body,
                             NoteFormat format, UUID author, NoteOccurrence occurrence) {
-        String title = projectId == null ? null
-                : projects.findById(projectId).map(Project::getPositionTitle).orElse(null);
-        PersonNote written = PersonNote.written(person, projectId, title, kind, outcome, body, format, author);
+        PersonNote written = PersonNote.written(person, projectId, positionTitleOf(projectId), kind, outcome, body,
+                format, author);
         written.placeAt(occurrence);
         PersonNote note = notes.save(written);
         activity.record(person, projectId, author, PersonActivityKind.NOTE_ADDED,
                 PersonActivityDetails.of("noteId", note.getId()).and("kind", kind).and("outcome", outcome));
         return note;
+    }
+
+    private String positionTitleOf(UUID projectId) {
+        return projectId == null ? null : projects.findById(projectId).map(Project::getPositionTitle).orElse(null);
+    }
+
+    private void refuseLockedProof(PersonNote note) {
+        if (proofOf(note) != null) {
+            throw ApiException.of(ErrorCode.CONSENT_PROOF_LOCKED);
+        }
+    }
+
+    private ConsentChoiceStanding proofOf(PersonNote note) {
+        return consentProofs.answersProvedBy(List.of(note.getId())).get(note.getId());
     }
 
     private PersonNote requireEditable(UUID userId, UUID workspaceId, UUID personId, NoteViewpoint viewpoint,
@@ -314,15 +382,19 @@ public class PersonNoteService {
         return users.findAllById(ids).stream().collect(Collectors.toMap(User::getId, Function.identity()));
     }
 
-    private static PersonNoteResponse toDto(PersonNote note, Map<UUID, User> users, boolean editable) {
+    /** A note proving a standing consent answer is nobody's to edit, whoever wrote it. */
+    private static PersonNoteResponse toDto(PersonNote note, Map<UUID, User> users, boolean editable,
+                                            ConsentChoiceStanding proves) {
+        boolean lockedAsConsentProof = proves != null;
         User author = users.get(note.getAuthorUserId());
         User editor = note.getEditedBy() == null ? null : users.get(note.getEditedBy());
         return new PersonNoteResponse(note.getId(), note.getKind().value(), note.getBody(),
                 note.getBodyFormat().value(), note.isPinned(),
                 note.getProjectId(), note.getProjectTitle(), note.getAuthorUserId(),
                 author == null ? null : author.getFullName(), author == null ? null : author.getAvatarUrl(),
-                note.getCreatedAt(), note.getEditedAt(), editor == null ? null : editor.getFullName(), editable,
-                note.happenedAt(), note.getTitle(), note.getMeetingId(), note.getRecordingId(),
-                note.getOutcome() == null ? null : note.getOutcome().value());
+                note.getCreatedAt(), note.getEditedAt(), editor == null ? null : editor.getFullName(),
+                editable && !lockedAsConsentProof, note.happenedAt(), note.getTitle(), note.getMeetingId(),
+                note.getRecordingId(), note.getOutcome() == null ? null : note.getOutcome().value(),
+                lockedAsConsentProof, proves == null ? null : proves.value());
     }
 }

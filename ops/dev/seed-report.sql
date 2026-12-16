@@ -1,8 +1,8 @@
 -- A mandate's worth of demo data for the Reports tab, for the LOCAL database only: `npm run dev:db:seed-report`.
 --
 -- A fresh local mandate is a day old and holds a handful of captures, so the report's four chapters
--- draw almost nothing. This files 42 companies and 116 fictional executives — levels, countries, the
--- nationality groups, gender, statuses, disclosed packages — spread over eight weeks, and moves
+-- draw almost nothing. This files 42 companies and 116 fictional executives — levels, countries,
+-- local-national status, citizenship, gender, statuses, disclosed packages — spread over eight weeks, and moves
 -- the mandate's kickoff back so the progress chapter has a curve to draw.
 --
 -- Re-runnable: every row it writes has an id derived from the project's, so a second run replaces the
@@ -175,16 +175,21 @@ employer AS (
 -- order: five independent shuffles with no random().
 described AS (
     SELECT s.*, e.name AS employer, e.country AS employer_country,
-           CASE WHEN (s.n * 37) % 116 < 28  THEN 'Saudi'
-                WHEN (s.n * 37) % 116 < 42  THEN 'Emirati'
-                WHEN (s.n * 37) % 116 < 46  THEN 'Kuwaiti'
-                WHEN (s.n * 37) % 116 < 48  THEN 'Qatari'
-                WHEN (s.n * 37) % 116 < 50  THEN 'Omani'
-                WHEN (s.n * 37) % 116 < 51  THEN 'Bahraini'
-                WHEN (s.n * 37) % 116 < 81  THEN 'Arab expat, non-GCC'
-                WHEN (s.n * 37) % 116 < 100 THEN 'South Asian'
-                WHEN (s.n * 37) % 116 < 114 THEN 'Western expat'
+           -- Citizenship as an ISO code (V264); two of the 116 have none recorded.
+           CASE WHEN (s.n * 37) % 116 < 28  THEN 'SA'
+                WHEN (s.n * 37) % 116 < 42  THEN 'AE'
+                WHEN (s.n * 37) % 116 < 46  THEN 'KW'
+                WHEN (s.n * 37) % 116 < 48  THEN 'QA'
+                WHEN (s.n * 37) % 116 < 50  THEN 'OM'
+                WHEN (s.n * 37) % 116 < 51  THEN 'BH'
+                WHEN (s.n * 37) % 116 < 81  THEN (ARRAY['EG','JO','LB'])[1 + s.n % 3]
+                WHEN (s.n * 37) % 116 < 100 THEN (ARRAY['IN','PK'])[1 + s.n % 2]
+                WHEN (s.n * 37) % 116 < 114 THEN (ARRAY['GB','US','FR'])[1 + s.n % 3]
            END AS nationality,
+           CASE WHEN (s.n * 37) % 116 < 51  THEN 'arab'
+                WHEN (s.n * 37) % 116 < 81  THEN 'arab'
+                WHEN (s.n * 37) % 116 < 100 THEN 'south_asian'
+                ELSE 'western' END AS name_pool,
            row_number() OVER (PARTITION BY s.lvl ORDER BY (s.n * 53) % 116) AS rank_in_level,
            count(*) OVER (PARTITION BY s.lvl) AS level_size,
            CASE WHEN s.lvl IN ('C_SUITE', 'N_MINUS_1')
@@ -199,8 +204,12 @@ gendered AS (
                 WHEN d.lvl = 'N_MINUS_1' AND d.rank_in_level = d.level_size THEN 'OTHER'
                 WHEN d.lvl IN ('C_SUITE', 'N_MINUS_2') AND d.rank_in_level = d.level_size THEN NULL
                 ELSE 'MALE' END AS gender,
-           CASE d.nationality WHEN 'South Asian' THEN 'south_asian' WHEN 'Western expat' THEN 'western'
-                              ELSE 'arab' END AS name_pool
+           -- Every nineteenth seat is not confirmed, so the chapter has an uncounted figure to state.
+           CASE WHEN d.nationality IS NULL OR d.n % 19 = 0 THEN NULL
+                WHEN d.nationality = 'AE' THEN 'UAE_NATIONAL'
+                WHEN d.nationality = 'SA' THEN 'KSA_NATIONAL'
+                WHEN d.nationality IN ('QA','KW','OM','BH') THEN 'OTHER_GCC_NATIONAL'
+                ELSE 'NOT_LOCAL_NATIONAL' END AS local_national
     FROM described d
 ),
 named AS (
@@ -238,7 +247,7 @@ FROM named p;
 -- The executive is a workspace person the mandate maps (V91); both rows take the executive's id.
 INSERT INTO app_lm_person
     (id, workspace_id, full_name, title, seniority_level,
-     location_country, location_city, nationality, gender, years_experience,
+     location_country, location_city, local_national, nationality, gender, years_experience,
      compensation_currency, base_salary, allowances, bonus, long_term_incentive,
      source, created_by, created_at, updated_at)
 SELECT x.id, :'workspace_id', x.full_name,
@@ -254,7 +263,7 @@ SELECT x.id, :'workspace_id', x.full_name,
                       WHEN 'Saudi Arabia' THEN (ARRAY['Riyadh','Jeddah'])[1 + x.n % 2]
                       WHEN 'Kuwait' THEN 'Kuwait City' WHEN 'Egypt' THEN 'Cairo'
                       WHEN 'Qatar' THEN 'Doha' ELSE 'Manama' END,
-       x.nationality, x.gender,
+       x.local_national, x.nationality, x.gender,
        (CASE x.lvl WHEN 'BOARD' THEN 28 WHEN 'C_SUITE' THEN 20 WHEN 'N_MINUS_1' THEN 15 ELSE 10 END) + x.n % 6,
        CASE WHEN pk.rank IS NULL THEN NULL WHEN pk.in_brief_currency THEN :'brief_currency'
             WHEN :'brief_currency' = 'AED' THEN 'SAR' ELSE 'AED' END,
@@ -347,17 +356,21 @@ ON CONFLICT DO NOTHING;
 UPDATE app_lm_person c
 SET seniority_level = COALESCE(c.seniority_level,
         (ARRAY['C_SUITE','N_MINUS_1','N_MINUS_2'])[1 + mod(abs(hashtext(c.id::text)::bigint), 3)]),
-    nationality = COALESCE(NULLIF(btrim(c.nationality), ''),
-        (ARRAY['Western expat','South Asian','Asian','Arab expat, non-GCC','Other expat','Saudi','Emirati','Qatari',
-               'Kuwaiti','Omani','Bahraini'])
-            [1 + mod(abs(hashtext(c.id::text || ':nationality')::bigint), 11)]),
+    nationality = COALESCE(c.nationality, pick.code),
+    local_national = COALESCE(c.local_national,
+        CASE COALESCE(c.nationality, pick.code) WHEN 'AE' THEN 'UAE_NATIONAL' WHEN 'SA' THEN 'KSA_NATIONAL'
+             WHEN 'QA' THEN 'OTHER_GCC_NATIONAL' WHEN 'KW' THEN 'OTHER_GCC_NATIONAL'
+             WHEN 'OM' THEN 'OTHER_GCC_NATIONAL' WHEN 'BH' THEN 'OTHER_GCC_NATIONAL'
+             ELSE 'NOT_LOCAL_NATIONAL' END),
     gender = COALESCE(c.gender,
         CASE WHEN mod(abs(hashtext(c.id::text || ':gender')::bigint), 3) = 0 THEN 'FEMALE' ELSE 'MALE' END)
-FROM app_lm_project_candidate m
+FROM app_lm_project_candidate m,
+     LATERAL (SELECT (ARRAY['GB','IN','PH','EG','ZA','SA','AE','QA','KW','OM','BH'])
+                         [1 + mod(abs(hashtext(m.person_id::text || ':nationality')::bigint), 11)] AS code) pick
 WHERE m.person_id = c.id
   AND m.project_id = :'project_id'
   AND m.id NOT IN (SELECT id FROM seed_executive)
-  AND (c.seniority_level IS NULL OR NULLIF(btrim(c.nationality), '') IS NULL OR c.gender IS NULL);
+  AND (c.seniority_level IS NULL OR c.nationality IS NULL OR c.local_national IS NULL OR c.gender IS NULL);
 
 COMMIT;
 
@@ -368,4 +381,4 @@ SELECT (SELECT count(*) FROM app_lm_project_triage_company WHERE project_id = :'
        (SELECT count(*) FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id
         WHERE c.project_id = :'project_id' AND p.base_salary IS NOT NULL) AS packages,
        (SELECT count(DISTINCT p.nationality) FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id
-        WHERE c.project_id = :'project_id') AS nationality_groups;
+        WHERE c.project_id = :'project_id') AS citizenships;

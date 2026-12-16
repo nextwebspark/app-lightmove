@@ -29,12 +29,19 @@ PG_PORT="${PG_PORT:-55433}"
 DEV_SUPPRESSION_KEYSET='{"primaryKeyId":31013455,"key":[{"keyData":{"typeUrl":"type.googleapis.com/google.crypto.tink.HmacPrfKey","value":"EgIIAxogNW7n0Y4IR7YVIIa+pBH3RFlacGOjmxrNWT/yv57Gs9E=","keyMaterialType":"SYMMETRIC"},"status":"ENABLED","keyId":31013455,"outputPrefixType":"RAW"}]}'
 DEV_CREDENTIAL_KEYSET='{"primaryKeyId":653769729,"key":[{"keyData":{"typeUrl":"type.googleapis.com/google.crypto.tink.AesGcmKey","value":"GiDdcDK+eD7jyE+NjJ55C7Ta4t9IgqMRKbdXgoG/+4KVfw==","keyMaterialType":"SYMMETRIC"},"status":"ENABLED","keyId":653769729,"outputPrefixType":"TINK"}]}'
 
-# The GDPR switches start off, as in production (deploy.yml). Turn them on with
+# The GDPR switches start off (deploy.yml). Turn them on with
 #   DATA_PROTECTION_ENABLED=true SUPPRESSION_LIST_ENABLED=true npm run dev
+# and add PRIVACY_STANDARD_NOTICE_ENABLED=true for Uncava's standard privacy notice (V285).
 # SUPPRESSION_LIST_ENABLED mounts the dev keyset here, as it mounts the secret in a deployment.
 SUPPRESSION_LIST_ENABLED="${SUPPRESSION_LIST_ENABLED:-false}"
 if [ "$SUPPRESSION_LIST_ENABLED" = "true" ]; then
   SUPPRESSION_KEYSET="${SUPPRESSION_KEYSET:-$DEV_SUPPRESSION_KEYSET}"
+fi
+
+# The converter ops/dev/pdf-converter.sh runs: plain http on loopback, so no audience and no ID token.
+# PDF_CONVERTER=off leaves the URL blank, and no document is offered as a PDF.
+if [ "${PDF_CONVERTER:-on}" != "off" ]; then
+  PDF_CONVERTER_URL="${PDF_CONVERTER_URL:-http://127.0.0.1:${PDF_CONVERTER_PORT:-55434}}"
 fi
 
 cd "$REPO_DIR/apps/api"
@@ -49,5 +56,8 @@ exec env \
   MCP_ENABLED="${MCP_ENABLED:-true}" \
   MFA_ENABLED="${MFA_ENABLED:-true}" \
   DATA_PROTECTION_ENABLED="${DATA_PROTECTION_ENABLED:-false}" \
+  PRIVACY_STANDARD_NOTICE_ENABLED="${PRIVACY_STANDARD_NOTICE_ENABLED:-false}" \
   RETENTION_ENABLED="${RETENTION_ENABLED:-false}" \
+  PDF_CONVERTER_URL="${PDF_CONVERTER_URL:-}" \
+  PDF_CONVERTER_AUDIENCE= \
   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local

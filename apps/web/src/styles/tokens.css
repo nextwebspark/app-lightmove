@@ -131,6 +131,16 @@
   --color-u-grid-axis: rgba(3, 7, 18, 0.14);
   --color-u-grid-line: rgba(3, 7, 18, 0.07);
 
+  /* A printed page drawn on screen (ConfidentialReportStandard.dc.html): white paper and dark ink in both themes,
+     so no dark-mode value overrides these. */
+  --color-u-paper: #ffffff;
+  --color-u-paper-ink: #1a1d21;
+  --color-u-paper-ink-2: #3a4048;
+  --color-u-paper-muted: #6b7380;
+  --color-u-paper-faint: #9aa1aa;
+  --color-u-paper-rule: #e3e6ea;
+  --color-u-paper-track: #e9ecef;
+
   /* Uncava keeps a real monospace for numerals, which `--font-mono` above no longer is. */
   --font-u-num: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
 

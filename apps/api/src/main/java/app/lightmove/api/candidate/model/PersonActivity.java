@@ -1,6 +1,7 @@
 package app.lightmove.api.candidate.model;
 
 import app.lightmove.api.candidate.constant.PersonActivityKind;
+import app.lightmove.api.core.migration.service.ImportContext;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -72,7 +73,7 @@ public class PersonActivity {
         this.projectTitle = projectTitle;
         this.actorUserId = actorUserId;
         this.kind = kind;
-        this.occurredAt = Instant.now();
+        this.occurredAt = ImportContext.writeTime();
         this.details = Map.copyOf(details);
     }
 }

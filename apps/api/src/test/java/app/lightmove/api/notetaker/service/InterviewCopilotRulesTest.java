@@ -3,6 +3,7 @@ package app.lightmove.api.notetaker.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.lightmove.api.candidate.model.CallHeldFields;
+import app.lightmove.api.candidate.model.MoveExpectations;
 import app.lightmove.api.common.constant.CompetencyPanel;
 import app.lightmove.api.notetaker.constant.CoachState;
 import app.lightmove.api.notetaker.constant.CoverageState;
@@ -75,10 +76,10 @@ class InterviewCopilotRulesTest {
     void gapsAreOnlyWhatIsEmpty() {
         UUID tag = UUID.randomUUID();
         assertThat(InterviewPlanService.missingOf(new CallHeldFields(null, null, null, null, null, null, null, null,
-                null, tag, false))).containsExactly(RecordGap.NOTICE, RecordGap.PACKAGE, RecordGap.LOCATION,
-                RecordGap.RELOCATION, RecordGap.MOTIVATION, RecordGap.EXPECTED_PACKAGE);
+                null, tag, false, MoveExpectations.unknown()))).containsExactly(RecordGap.NOTICE, RecordGap.PACKAGE,
+                RecordGap.LOCATION, RecordGap.RELOCATION, RecordGap.MOTIVATION, RecordGap.EXPECTED_PACKAGE);
         assertThat(InterviewPlanService.missingOf(new CallHeldFields("3 months", "AED", 1L, null, null, null, null,
-                "United Arab Emirates", "Wants a group remit.", tag, true))).isEmpty();
+                "United Arab Emirates", "Wants a group remit.", tag, true, MoveExpectations.unknown()))).isEmpty();
     }
 
     @Test

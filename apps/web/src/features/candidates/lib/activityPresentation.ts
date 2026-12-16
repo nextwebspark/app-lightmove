@@ -8,7 +8,6 @@ import type {
   PersonTimelineEntry,
 } from "../api/types";
 import {
-  consentAnswerPhrase,
   consentPurposePhrase,
   DOCUMENT_NOUNS,
   DOORS,
@@ -18,6 +17,7 @@ import {
 } from "./candidateActivity";
 import { formatFull, formatInstantTime, formatWeekdayDate, formatWeekdayDateTime } from "../../../lib/datetime";
 import type { PipelineCatalog } from "../../workspace/api/types";
+import { answerMarkOf, consentAnswerPhraseOf } from "./consentChoice";
 import { noteKindOf } from "./noteKinds";
 import { noteOutcomeOf } from "./noteOutcomes";
 import { isOutOfProcess } from "./pipelineStatus";
@@ -90,9 +90,10 @@ const FAMILY_OF: Record<PersonActivityKind, ActivityFamily> = {
   PRIVACY_NOTICE_SENT: "profile",
   PRIVACY_NOTICE_MARKED: "profile",
   PRIVACY_NOTICE_FAILED: "profile",
-  PRIVACY_OBJECTED: "profile",
+  PRIVACY_OBJECTED: "contact",
   PRIVACY_REQUEST_RECEIVED: "profile",
-  PRIVACY_OPTED_OUT: "profile",
+  PRIVACY_OPTED_OUT: "contact",
+  OBJECTION_RECORDED: "contact",
   CONSENT_REQUESTED: "profile",
   CONSENT_REQUEST_FAILED: "profile",
   CONSENT_ANSWERED: "profile",
@@ -214,14 +215,17 @@ export function iconOf(entry: PersonTimelineEntry): string | null {
       return ICONS.info;
     case "PRIVACY_OBJECTED":
     case "PRIVACY_OPTED_OUT":
+    case "OBJECTION_RECORDED":
       return ICONS.ban;
     case "CONSENT_REQUESTED":
       return ICONS.shield;
     case "CONSENT_REQUEST_FAILED":
     case "CONSENT_EXPIRED":
       return ICONS.info;
-    case "CONSENT_ANSWERED":
-      return entry.details.status === "given" ? ICONS.check : ICONS.ban;
+    case "CONSENT_ANSWERED": {
+      const mark = answerMarkOf(entry.details);
+      return mark === "declined" ? ICONS.ban : mark === "none" ? ICONS.info : ICONS.check;
+    }
     case "DOCUMENT_ADDED":
     case "DOCUMENT_VERSION_ADDED":
       return ICONS.file;
@@ -391,6 +395,8 @@ export function verbOf(entry: PersonTimelineEntry): string {
       return "objected from their privacy page";
     case "PRIVACY_OPTED_OUT":
       return "stopped emails from an outreach email";
+    case "OBJECTION_RECORDED":
+      return "recorded an objection: do not contact";
     case "PRIVACY_REQUEST_RECEIVED":
       return details.kind === "deletion" ? "asked for their data to be deleted" : "asked for a copy of their data";
     case "CONSENT_REQUESTED":
@@ -398,7 +404,7 @@ export function verbOf(entry: PersonTimelineEntry): string {
     case "CONSENT_REQUEST_FAILED":
       return "sent a consent request that could not be delivered";
     case "CONSENT_ANSWERED":
-      return consentAnswerPhrase(details.status, details.purpose, details.via === "by_hand");
+      return consentAnswerPhraseOf(entry);
     case "CONSENT_EXPIRED":
       return `${consentPurposePhrase(details.purpose)}: no answer, or the consent ended`;
     case "OUTREACH_ENROLLED":
@@ -612,6 +618,7 @@ const FIELD_LABELS: Record<string, string> = {
   title: "Title",
   seniority: "Seniority",
   location: "Location",
+  localNational: "Local national",
   nationality: "Nationality",
   gender: "Gender",
   yearsExperience: "Years of experience",
@@ -623,6 +630,12 @@ const FIELD_LABELS: Record<string, string> = {
   allowances: "Allowances",
   longTermIncentive: "Long-term incentive",
   noticePeriod: "Notice period",
+  expectedBaseSalary: "Expected base",
+  expectedTotalPackage: "Expected total package",
+  expectedPackageNote: "Expectations",
+  availableFrom: "Available from",
+  mobility: "Mobility",
+  mobilityNote: "Mobility note",
   languages: "Languages",
   career: "Career history",
   motivation: "Motivation",

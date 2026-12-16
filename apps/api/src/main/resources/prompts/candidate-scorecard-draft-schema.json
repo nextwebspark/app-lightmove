@@ -21,6 +21,15 @@
               "integer",
               "null"
             ]
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "insufficientEvidence": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -63,6 +72,99 @@
             "string",
             "null"
           ]
+        }
+      }
+    },
+    "reportSources": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "careerSummary": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "insufficientEvidence": {
+              "type": "boolean"
+            }
+          }
+        },
+        "coreValue": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "insufficientEvidence": {
+              "type": "boolean"
+            }
+          }
+        },
+        "concerns": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "insufficientEvidence": {
+              "type": "boolean"
+            }
+          }
+        },
+        "workingStyle": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "insufficientEvidence": {
+              "type": "boolean"
+            }
+          }
+        },
+        "motivation": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "insufficientEvidence": {
+              "type": "boolean"
+            }
+          }
         }
       }
     }

@@ -41,11 +41,13 @@ class PrivacyEmailRefusals {
     }
 
     Optional<Person> withdraw(UUID workspaceId, UUID linkId, UUID personId, Instant sentAt,
-                              Instant previouslyNotifiedAt, PrivacyNoticeChannel previousChannel) {
+                              Instant previouslyNotifiedAt, PrivacyNoticeChannel previousChannel,
+                              String previousNoticeVersion) {
         jdbc.update("UPDATE app_lm_person_privacy_link SET failed_at = :now WHERE id = :id",
                 new MapSqlParameterSource("id", linkId).addValue("now", Timestamp.from(clock.instant())));
         Optional<Person> person = people.findByIdAndWorkspaceId(personId, workspaceId);
-        person.ifPresent(found -> found.withdrawRefusedNotice(sentAt, previouslyNotifiedAt, previousChannel));
+        person.ifPresent(found -> found.withdrawRefusedNotice(sentAt, previouslyNotifiedAt, previousChannel,
+                previousNoticeVersion));
         return person;
     }
 }

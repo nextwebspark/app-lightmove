@@ -1,18 +1,29 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Icon, ICONS } from "../../../../components/layout/Icon";
-import { LinesSkeleton, TextArea } from "../../../../components/ui";
+import { Button, LinesSkeleton, TextArea } from "../../../../components/ui";
 import { SegmentedControl } from "../../../../components/ui/SegmentedControl";
 import { cn } from "../../../../lib/cn";
 import { messageFor } from "../../../../lib/errorCodes";
+import { formatShortDate } from "../../../../lib/datetime";
 import { formatInstantDate } from "../../../../lib/format";
+import { ConfidentialReportCard } from "../../../confidentialreports/components/ConfidentialReportCard";
 import { useAiControls } from "../../../workspace/lib/useAiControls";
 import { useWorkspaceVocabulary } from "../../../workspace/lib/vocabulary";
 import { AiActionButton } from "../AiActionButton";
-import { AiInferredBadge } from "../AiInferredBadge";
-import type { ScorecardCriterion, ScorecardPanel } from "../../api/scorecardTypes";
+import type { CandidateCompensation } from "../../api/types";
+import type { AssessmentAiDecision, CandidateScorecard, ScorecardCriterion } from "../../api/scorecardTypes";
 import { criterionKey, type LivePanel } from "../../lib/scorecardScoring";
-import type { ReportSection, ScorecardEditor } from "../../lib/useScorecardEditor";
+import {
+  isReportDraftKey,
+  reportDraftKey,
+  type ReportSection,
+  type ScorecardEditor,
+} from "../../lib/useScorecardEditor";
+import { AssessmentReviewDialog } from "./AssessmentReviewDialog";
+import { PANEL_LOOK, reportSectionsOf } from "./assessmentVocabulary";
+import { ScoreStepper } from "./ScoreStepper";
+import { SourceList } from "./SourceList";
 
 type AssessmentView = "scores" | "report";
 
@@ -21,25 +32,41 @@ const VIEWS = [
   { value: "report", label: "Assessment report" },
 ] as const;
 
-const PANEL_LOOK: Record<ScorecardPanel, { label: string; dot: string; text: string; tint: string }> = {
-  technical: { label: "Technical", dot: "bg-u-inferred", text: "text-u-inferred", tint: "bg-u-inferred-tint" },
-  behavioural: { label: "Behavioural", dot: "bg-u-signal", text: "text-u-signal", tint: "bg-u-signal-tint" },
-};
-
 const MAX_EVIDENCE = 2000;
 const MAX_SECTION = 4000;
 /** Where a first press of + lands: the middle of the scale, one step either way from a view. */
 const FIRST_SCORE = 5;
-const AI_DRAFT_TITLE = "AI-drafted — change it and it is yours";
+/** Where it lands on a competency the AI found no evidence for: there is no view to step from. */
+const FIRST_SCORE_WITHOUT_EVIDENCE = 1;
 const AI_LINE_ID = "assessment-ai-line";
+const AI_LOG_ID = "assessment-ai-log";
+
+export interface AssessmentReportContext {
+  candidateId: string;
+  candidateName: string;
+  positionTitle: string;
+  compensation: CandidateCompensation | null;
+  onOpenDocuments?: () => void;
+}
 
 /**
  * The drawer's Assessment tab (`Position.dc.html`, Assessment): the consultant's own scores against the brief's
- * competencies, totalled out of 100 as they move, and a written report in five sections. Saved from the footer
- * — Save draft, or Mark reviewed & submit. Assess with AI drafts whatever nobody has written, never a consultant's
- * own value. Staff-only: it ranks a person.
+ * competencies, totalled out of 100 as they move, a written report in five sections, and the confidential report card
+ * under the scores. Saved from the footer — Save draft, or Submit assessment. Assess with AI drafts whatever
+ * nobody has written, never a consultant's own value, and every AI draft is a person's to keep, change or clear in
+ * the review dialog before it can be submitted (#1469); the AI decisions log under both views says who decided what.
+ * Staff-only: it ranks a person.
  */
-export function AssessmentTab({ projectId, editor }: { projectId: string; editor: ScorecardEditor }) {
+export function AssessmentTab({
+  projectId,
+  editor,
+  report,
+}: {
+  projectId: string;
+  editor: ScorecardEditor;
+  /** Absent draws no confidential report card. */
+  report?: AssessmentReportContext;
+}) {
   const [view, setView] = useState<AssessmentView>("scores");
   const { saved, tally } = editor;
   const isDraftingOff = useAiControls()?.draftAssessments === false;
@@ -91,6 +118,8 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
           <BannerButton onClick={editor.discard}>Discard</BannerButton>
         </Banner>
       )}
+      {editor.pendingDrafts.length > 0 && <ReviewBanner editor={editor} />}
+      {editor.reviewOpen && <AssessmentReviewDialog editor={editor} candidateName={report?.candidateName} />}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <span id={AI_LINE_ID} className="text-meta text-u-text3">
@@ -102,7 +131,7 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
           <AiActionButton
             label="Assess with AI"
             isBusy={editor.isAssessing}
-            disabled={editor.isDirty || editor.isSaving || !editor.hasOpen}
+            disabled={editor.isDirty || editor.isSaving || editor.aiDrafting !== "open"}
             describedBy={AI_LINE_ID}
             onClick={editor.assessWithAi}
           />
@@ -113,7 +142,7 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
         <div className="min-w-24 flex-1">
           <div className="type-micro-label font-mono text-u-text3">Overall score</div>
           <div className="mt-0.5 flex items-baseline gap-1.5">
-            <span className="type-figure text-u-text">{formatPoints(tally.overall)}</span>
+            <span className="type-figure text-u-text">{tally.overall}</span>
             <span className="text-note text-u-text3">/ 100</span>
           </div>
         </div>
@@ -126,7 +155,7 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
               </div>
               <div className="mt-0.5 flex items-baseline gap-1">
                 <span className={cn("text-lead font-semibold", PANEL_LOOK[panel.panel].text)}>
-                  {formatPoints(panel.points)}
+                  {panel.points}
                 </span>
                 <span className="font-mono text-meta text-u-text3">/{panel.share}</span>
               </div>
@@ -134,6 +163,8 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
           ))}
         <StatusChip status={status} scorecard={scorecard} isDirty={editor.isDirty} />
       </div>
+
+      {report && <ConfidentialReportCard projectId={projectId} scorecard={scorecard} {...report} />}
 
       <SegmentedControl label="Assessment view" options={VIEWS} value={view} onChange={setView} className="mt-3" />
 
@@ -162,7 +193,7 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
             .map((panel) => (
               <PanelSection key={panel.panel} panel={panel} editor={editor} />
             ))}
-          {scorecard.retired.length > 0 && <RetiredScores criteria={scorecard.retired} />}
+          {scorecard.retired.length > 0 && <RetiredScores criteria={scorecard.retired} editor={editor} />}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
             <span className="text-note text-u-text2">Ready to capture your written assessment?</span>
             <button
@@ -178,6 +209,8 @@ export function AssessmentTab({ projectId, editor }: { projectId: string; editor
       ) : (
         <ReportSections editor={editor} />
       )}
+      <AiDecisionsLog editor={editor} scorecard={scorecard} />
+      <p className="pt-1 text-meta text-u-text3">Your team sees this assessment; client contacts never do.</p>
     </div>
   );
 }
@@ -196,10 +229,10 @@ function PanelSection({ panel, editor }: { panel: LivePanel; editor: ScorecardEd
         </span>
         <span className="flex items-baseline gap-1">
           <span className={cn("text-body font-semibold", look.text)}>
-            {panel.average === null ? "—" : panel.average.toFixed(1)}
+            {panel.average ?? "—"}
           </span>
           <span className="font-mono text-meta text-u-text3">
-            /10 avg · {formatPoints(panel.points)}/{panel.share} pts
+            /10 avg · {panel.points}/{panel.share} pts
           </span>
         </span>
       </div>
@@ -231,6 +264,9 @@ function CriterionRow({
   const look = PANEL_LOOK[criterion.panel];
   const bodyId = `criterion-${key.replace(/[^a-z0-9]+/g, "-")}`;
   const evidence = editor.evidenceOf(key);
+  const lacksEvidence = editor.lacksEvidence(key);
+  const state = criterionStateOf(editor, criterion.key, key, score);
+  const tag = tagOf(state);
 
   return (
     <div className="overflow-hidden rounded-u-control border border-u-border bg-u-surface">
@@ -248,28 +284,31 @@ function CriterionRow({
             className={cn("flex-none text-u-text3 transition-transform", open && "rotate-90")}
           />
           <span className="truncate text-note font-semibold text-u-text">{criterion.name}</span>
-          {editor.isAiDrafted(key) && <AiInferredBadge label="AI-drafted" title={AI_DRAFT_TITLE} />}
           {evidence.trim() && (
             <Icon d={ICONS.fileText} size={11} className="flex-none text-u-text3" aria-label="Has evidence" />
           )}
+          {tag && <RowTag tag={tag} />}
         </button>
         <span className="flex w-14 flex-none flex-col items-center">
-          <span className={cn("font-mono text-meta font-medium", look.text)}>{Math.round(criterion.weightInPanel)}%</span>
+          <span className={cn("font-mono text-meta font-medium", look.text)}>{criterion.weightInPanel}%</span>
           <span className="text-eyebrow text-u-text3">in group</span>
         </span>
         <ScoreStepper
           name={criterion.name}
           score={score}
+          firstScore={lacksEvidence ? FIRST_SCORE_WITHOUT_EVIDENCE : FIRST_SCORE}
           isLocked={editor.isAssessing}
+          isAiDraft={state.kind === "draft"}
           onChange={(next) => editor.setScore(key, next)}
         />
         <span className="flex w-14 flex-none flex-col items-end">
           <span className={cn("font-mono text-note font-semibold", score === null ? "text-u-text3" : look.text)}>
-            {score === null ? "—" : formatPoints(criterion.points)}
+            {score === null ? "—" : criterion.points}
           </span>
-          <span className="font-mono text-eyebrow text-u-text3">/{formatPoints(criterion.maxPoints)}</span>
+          <span className="font-mono text-eyebrow text-u-text3">/{criterion.maxPoints}</span>
         </span>
       </div>
+      {lacksEvidence && <InsufficientEvidence verb="score" />}
       {open && (
         <div id={bodyId} className="flex flex-col gap-2 border-t border-u-border bg-u-sunken px-3 py-3">
           {criterion.description && (
@@ -278,6 +317,8 @@ function CriterionRow({
               {criterion.description}
             </p>
           )}
+          <SourceList sources={editor.sourcesOf(key)} />
+          {state.kind === "decided" && <DecidedLine decision={state.decision} />}
           <label className="flex flex-col gap-1">
             <span className="type-micro-label font-mono text-u-text3">Evidence / rationale</span>
             <TextArea
@@ -309,58 +350,119 @@ function CriterionRow({
   );
 }
 
-/** −, the score, +. Unscored reads "—"; the first + lands mid-scale, and Clear score takes it back to unscored. */
-function ScoreStepper({
-  name,
-  score,
-  isLocked,
-  onChange,
-}: {
-  name: string;
-  score: number | null;
-  isLocked: boolean;
-  onChange: (score: number | null) => void;
-}) {
-  const step = "grid h-7 w-7 place-items-center text-u-text3 hover:text-u-text disabled:opacity-35 disabled:hover:text-u-text3";
+/** The review's way in: how many AI drafts wait for a person, of what kind, and the button that opens them. */
+function ReviewBanner({ editor }: { editor: ScorecardEditor }) {
+  const pending = editor.pendingDrafts.length;
+  const sections = editor.pendingDrafts.filter(isReportDraftKey).length;
+  const scores = pending - sections;
+  const parts = [
+    scores > 0 && `${scores} ${scores === 1 ? "score" : "scores"}`,
+    sections > 0 && `${sections} report ${sections === 1 ? "section" : "sections"}`,
+  ].filter(Boolean);
   return (
-    <span className="flex w-28 flex-none justify-center">
-      <span
-        role="group"
-        aria-label={`Score for ${name}`}
-        className="flex h-7 items-center rounded-u-control border border-u-border bg-u-sunken"
-      >
-        <button
-          type="button"
-          aria-label={`Lower ${name}`}
-          disabled={isLocked || score === null || score <= 0}
-          onClick={() => score !== null && onChange(score - 1)}
-          className={step}
-        >
-          <Icon d="M5 12h14" size={12} />
-        </button>
-        <output
-          aria-live="polite"
-          aria-label={`${name} score`}
-          className="w-9 border-x border-u-border text-center font-mono text-note font-semibold text-u-text"
-        >
-          {score ?? "—"}
-        </output>
-        <button
-          type="button"
-          aria-label={`Raise ${name}`}
-          disabled={isLocked || (score !== null && score >= 10)}
-          onClick={() => onChange(score === null ? FIRST_SCORE : score + 1)}
-          className={step}
-        >
-          <Icon d={ICONS.plus} size={12} />
-        </button>
+    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-u-control bg-u-inferred-tint px-3 py-2.5">
+      <Icon d={ICONS.sparkle} size={14} className="flex-none text-u-inferred" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-note font-semibold text-u-text">
+          {pending} AI {pending === 1 ? "draft needs" : "drafts need"} your decision
+        </span>
+        <span className="block text-meta text-u-text2">
+          {parts.join(" · ")} · none counts until you keep, change or clear it
+        </span>
       </span>
+      <Button size="xs" disabled={editor.isBusy} onClick={editor.openReview}>
+        Review drafts
+      </Button>
+    </div>
+  );
+}
+
+function InsufficientEvidence({ verb }: { verb: "score" | "draft" }) {
+  return (
+    <p className="ps-8 pe-3 pb-2.5 text-meta text-u-text3">
+      Insufficient evidence — add a note or log a call to {verb} this. Uncava does not score behaviour from a career
+      history.
+    </p>
+  );
+}
+
+function DecidedLine({ decision }: { decision: AssessmentAiDecision }) {
+  return (
+    <p className="text-meta text-u-text3">
+      {DECIDED_AS[decision.outcome]} by {decision.decidedByName ?? "Someone"} · {formatInstantDate(decision.decidedAt)}
+    </p>
+  );
+}
+
+/** Where one AI-draftable score or section stands: still the AI's, changed here and unsaved, or decided. */
+type DraftState =
+  | { kind: "draft" }
+  | { kind: "changedHere"; cleared: boolean }
+  | { kind: "scoredHere" }
+  | { kind: "decided"; decision: AssessmentAiDecision }
+  | { kind: "none" };
+
+type RowTagLook = { text: string; tone: "ai" | "quiet" };
+
+const DECIDED_AS: Record<AssessmentAiDecision["outcome"], string> = {
+  kept: "Kept",
+  changed: "Edited",
+  cleared: "Cleared",
+  scored: "Scored",
+};
+
+function criterionStateOf(editor: ScorecardEditor, draftKey: string, key: string, score: number | null): DraftState {
+  if (editor.isAiDrafted(key)) return { kind: "draft" };
+  if (editor.isAiDraftChanged(key)) {
+    return { kind: "changedHere", cleared: score === null && !editor.evidenceOf(key).trim() };
+  }
+  if (editor.isScoredHere(key)) return { kind: "scoredHere" };
+  return decidedStateOf(editor, draftKey);
+}
+
+function sectionStateOf(editor: ScorecardEditor, section: ReportSection): DraftState {
+  if (editor.isReportAiDrafted(section)) return { kind: "draft" };
+  if (editor.isReportAiDraftChanged(section)) {
+    return { kind: "changedHere", cleared: !editor.reportOf(section).trim() };
+  }
+  return decidedStateOf(editor, reportDraftKey(section));
+}
+
+function decidedStateOf(editor: ScorecardEditor, draftKey: string): DraftState {
+  const decision = editor.decisionOf(draftKey);
+  return decision ? { kind: "decided", decision } : { kind: "none" };
+}
+
+/** The tag beside a name: an AI draft waiting for the review, or a change here the next save decides. */
+function tagOf(state: DraftState): RowTagLook | null {
+  switch (state.kind) {
+    case "draft":
+      return { text: "AI draft", tone: "ai" };
+    case "changedHere":
+      return { text: `${state.cleared ? "Cleared" : "Edited"} · not saved`, tone: "quiet" };
+    case "scoredHere":
+      return { text: "Scored · not saved", tone: "quiet" };
+    default:
+      return null;
+  }
+}
+
+function RowTag({ tag }: { tag: RowTagLook }) {
+  return (
+    <span
+      className={cn(
+        "flex-none rounded-sm px-1.5 py-px text-eyebrow font-medium whitespace-nowrap",
+        tag.tone === "ai" ? "bg-u-inferred-tint text-u-inferred" : "bg-u-raised text-u-text3",
+      )}
+    >
+      {tag.text}
     </span>
   );
 }
 
-function RetiredScores({ criteria }: { criteria: readonly ScorecardCriterion[] }) {
-  const [open, setOpen] = useState(false);
+/** Scores against criteria the brief has since dropped. One still holding an AI draft is kept in the review. */
+function RetiredScores({ criteria, editor }: { criteria: readonly ScorecardCriterion[]; editor: ScorecardEditor }) {
+  const [open, setOpen] = useState(() => criteria.some((criterion) => criterion.aiDrafted));
   return (
     <section aria-label="No longer in the brief" className="border-b border-u-border py-3">
       <button
@@ -377,16 +479,21 @@ function RetiredScores({ criteria }: { criteria: readonly ScorecardCriterion[] }
       {open && (
         <ul className="mt-2 flex flex-col gap-1.5">
           {criteria.map((criterion) => (
-            <li
-              key={criterionKey(criterion.panel, criterion.name)}
-              className="flex items-start gap-2 rounded-u-control bg-u-sunken px-3 py-2 text-note"
-            >
-              <span className={cn("mt-1.5 size-1.5 flex-none rounded-full", PANEL_LOOK[criterion.panel].dot)} />
-              <span className="min-w-0 flex-1">
-                <span className="text-u-text2">{criterion.name}</span>
-                {criterion.evidence && <span className="mt-0.5 block text-meta text-u-text3">{criterion.evidence}</span>}
-              </span>
-              <span className="flex-none font-mono text-u-text3">{criterion.score ?? "—"}/10</span>
+            <li key={criterionKey(criterion.panel, criterion.name)} className="rounded-u-control bg-u-sunken text-note">
+              <div className="flex items-start gap-2 px-3 py-2">
+                <span className={cn("mt-1.5 size-1.5 flex-none rounded-full", PANEL_LOOK[criterion.panel].dot)} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="text-u-text2">{criterion.name}</span>
+                    {criterion.aiDrafted && <RowTag tag={{ text: "AI draft", tone: "ai" }} />}
+                  </span>
+                  {criterion.evidence && (
+                    <span className="mt-0.5 block text-meta text-u-text3">{criterion.evidence}</span>
+                  )}
+                </span>
+                <span className="flex-none font-mono text-u-text3">{criterion.score ?? "—"}/10</span>
+              </div>
+              <RetiredDecision criterion={criterion} editor={editor} />
             </li>
           ))}
         </ul>
@@ -395,31 +502,18 @@ function RetiredScores({ criteria }: { criteria: readonly ScorecardCriterion[] }
   );
 }
 
+function RetiredDecision({ criterion, editor }: { criterion: ScorecardCriterion; editor: ScorecardEditor }) {
+  const decision = criterion.aiDrafted ? undefined : editor.decisionOf(criterion.key);
+  if (!decision) return null;
+  return (
+    <div className="ps-6 pe-3 pb-2">
+      <DecidedLine decision={decision} />
+    </div>
+  );
+}
+
 function ReportSections({ editor }: { editor: ScorecardEditor }) {
-  const vocabulary = useWorkspaceVocabulary();
-  const sections: readonly { id: ReportSection; title: string; placeholder: string }[] = [
-    {
-      id: "careerSummary",
-      title: "Career summary",
-      placeholder: "The arc of their career, as it bears on this role.",
-    },
-    {
-      id: "coreValue",
-      title: `Core value to the ${vocabulary.unitLower}`,
-      placeholder: "What they would bring that the brief asks for.",
-    },
-    {
-      id: "concerns",
-      title: "Concerns / areas to probe",
-      placeholder: "Gaps, risks and what to ask at interview.",
-    },
-    {
-      id: "workingStyle",
-      title: "Personality & working style",
-      placeholder: "How they lead and work with others — what you observed, not inferred.",
-    },
-    { id: "motivation", title: "Motivation for the role", placeholder: "Why this move, and why now." },
-  ];
+  const sections = reportSectionsOf(useWorkspaceVocabulary());
   const [open, setOpen] = useState<ReportSection | null>(() =>
     sections.find((section) => !editor.reportOf(section.id).trim())?.id ?? null,
   );
@@ -430,6 +524,8 @@ function ReportSections({ editor }: { editor: ScorecardEditor }) {
         const text = editor.reportOf(section.id);
         const isOpen = open === section.id;
         const bodyId = `report-${section.id}`;
+        const state = sectionStateOf(editor, section.id);
+        const tag = tagOf(state);
         return (
           <div key={section.id} className="overflow-hidden rounded-u-control border border-u-border bg-u-surface">
             <button
@@ -447,23 +543,29 @@ function ReportSections({ editor }: { editor: ScorecardEditor }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1 text-note font-semibold text-u-text">
                   {section.title}
-                  {editor.isReportAiDrafted(section.id) && <AiInferredBadge label="AI-drafted" title={AI_DRAFT_TITLE} />}
                 </span>
                 {!isOpen && text.trim() && (
                   <span className="mt-0.5 block truncate text-meta text-u-text3">{text.trim()}</span>
                 )}
               </span>
-              <span
-                className={cn(
-                  "flex-none rounded-sm px-1.5 py-px font-mono text-eyebrow",
-                  text.trim() ? "bg-u-raised text-u-text2" : "bg-u-signal-tint text-u-signal",
-                )}
-              >
-                {text.trim() ? "Draft" : "Needs input"}
-              </span>
+              {tag ? (
+                <RowTag tag={tag} />
+              ) : (
+                <span
+                  className={cn(
+                    "flex-none rounded-sm px-1.5 py-px font-mono text-eyebrow",
+                    text.trim() ? "bg-u-raised text-u-text2" : "bg-u-signal-tint text-u-signal",
+                  )}
+                >
+                  {text.trim() ? "Draft" : "Needs input"}
+                </span>
+              )}
             </button>
+            {editor.reportLacksEvidence(section.id) && <InsufficientEvidence verb="draft" />}
             {isOpen && (
-              <div id={bodyId} className="px-3 pb-3">
+              <div id={bodyId} className="flex flex-col gap-2 px-3 pb-3">
+                <SourceList sources={editor.reportSourcesOf(section.id)} />
+                {state.kind === "decided" && <DecidedLine decision={state.decision} />}
                 <TextArea
                   aria-label={section.title}
                   rows={5}
@@ -480,11 +582,100 @@ function ReportSections({ editor }: { editor: ScorecardEditor }) {
         );
       })}
       <p className="pt-2 text-meta text-u-text3">
-        Missing evidence is an open question, not an automatic negative assessment. Your team sees this
-        assessment; client contacts never do.
+        Missing evidence is an open question, not an automatic negative assessment.
       </p>
     </div>
   );
+}
+
+const OUTCOME_LOOK: Record<Exclude<AssessmentAiDecision["outcome"], "scored">, { label: string; ink: string }> = {
+  kept: { label: "Kept", ink: "text-u-direct" },
+  changed: { label: "Changed", ink: "text-u-accent" },
+  cleared: { label: "Cleared", ink: "text-u-text3" },
+};
+
+const SECTION_CHANGE: Record<Exclude<AssessmentAiDecision["outcome"], "scored">, string> = {
+  kept: "AI draft → as drafted",
+  changed: "AI draft → rewritten",
+  cleared: "AI draft → removed",
+};
+
+/**
+ * What the AI drafted against what the team decided, newest first (V265). Staff-only, like the whole tab. A criterion
+ * a person scored where the AI found too little evidence is no AI draft, so it is badged on its row and not logged.
+ */
+function AiDecisionsLog({ editor, scorecard }: { editor: ScorecardEditor; scorecard: CandidateScorecard }) {
+  const titles = reportSectionsOf(useWorkspaceVocabulary());
+  const [open, setOpen] = useState(true);
+  const lines = editor.decisions.filter(
+    (decision): decision is AssessmentAiDecision & { outcome: keyof typeof OUTCOME_LOOK } =>
+      decision.outcome !== "scored",
+  );
+  const stillDrafted = new Set([
+    ...[...scorecard.panels.flatMap((panel) => panel.criteria), ...scorecard.retired]
+      .filter((criterion) => criterion.aiDrafted)
+      .map((criterion) => criterion.key),
+    ...scorecard.reportAiDrafted.map(reportDraftKey),
+  ]);
+  const decided = new Set(lines.map((line) => line.key).filter((key) => !stillDrafted.has(key)));
+  const drafted = new Set([...stillDrafted, ...decided]).size;
+  if (drafted === 0 && !scorecard.aiDraftedAt) return null;
+
+  return (
+    <section aria-label="AI decisions" className="mt-3 flex flex-col gap-2 border-t border-u-border py-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={AI_LOG_ID}
+        onClick={() => setOpen((shown) => !shown)}
+        className="flex items-center gap-1.5 self-start text-start"
+      >
+        <Icon
+          d={ICONS.chevronRight}
+          size={12}
+          className={cn("flex-none text-u-text3 transition-transform", open && "rotate-90")}
+        />
+        <span className="text-note font-semibold text-u-text">AI decisions</span>
+        <span className="text-meta text-u-text3">
+          {decided.size} of {drafted} AI drafts decided
+        </span>
+      </button>
+      {open && (
+        <div id={AI_LOG_ID} role="list" className="flex flex-col ps-5">
+          {lines.map((line) => (
+            <div
+              key={`${line.key}-${line.decidedAt}`}
+              role="listitem"
+              className="border-b border-u-border py-1.5 text-meta text-u-text2"
+            >
+              <span className="font-semibold text-u-text">
+                {line.criterion ?? titles.find((section) => section.id === line.section)?.title ?? line.key}
+              </span>
+              {" · "}
+              {line.section ? SECTION_CHANGE[line.outcome] : criterionChangeOf(line)}
+              {" · "}
+              <span className={cn("font-semibold", OUTCOME_LOOK[line.outcome].ink)}>
+                {OUTCOME_LOOK[line.outcome].label}
+              </span>
+              {" · "}
+              <span className="text-u-text3">
+                {line.decidedByName ?? "Someone"} · {formatShortDate(line.decidedAt)}
+              </span>
+            </div>
+          ))}
+          {lines.length === 0 && (
+            <span className="py-1.5 text-meta text-u-text3">No AI draft kept, changed or cleared yet.</span>
+          )}
+        </div>
+      )}
+      <span className="ps-5 text-eyebrow text-u-text3">Only your team sees this log.</span>
+    </section>
+  );
+}
+
+function criterionChangeOf(line: AssessmentAiDecision): string {
+  const ai = line.aiScore ?? "—";
+  return line.outcome === "cleared" ? `AI ${ai} → cleared` : `AI ${ai} → ${line.finalScore ?? "—"}`;
 }
 
 function StatusChip({
@@ -543,14 +734,15 @@ function BannerButton({ onClick, children }: { onClick: () => void; children: Re
 
 /** Says what the button will do — or, while it cannot, why — so the reason is read, not only hovered. */
 function aiLineOf(editor: ScorecardEditor, aiDraftedAt: string | null): string {
-  if (editor.isAssessing) return "The AI is reading the profile, notes and documents…";
+  if (editor.isAssessing) return "The AI is reading the profile, notes, calls and documents…";
   if (editor.isDirty) return "Save or discard your changes before the AI drafts";
-  if (!editor.hasOpen) return "Every score and section is your team's — nothing is left for the AI to draft";
+  if (editor.aiDrafting === "nothing_left") {
+    return "Every score and section is your team's — nothing is left for the AI to draft";
+  }
+  if (editor.aiDrafting === "nothing_new") {
+    return `Nothing new since the AI drafted ${formatInstantDate(aiDraftedAt)} — add a note, log a call or upload a document, and it can draft again`;
+  }
   return aiDraftedAt
-    ? `AI drafted ${formatInstantDate(aiDraftedAt)} · it never changes a score or section you wrote`
-    : "The AI scores each open competency from the profile, your notes and the documents on file";
-}
-
-function formatPoints(points: number): string {
-  return Number.isInteger(points) ? String(points) : points.toFixed(1);
+    ? `AI drafted ${formatInstantDate(aiDraftedAt)} · it never changes a score or section you wrote. You review each one.`
+    : "The AI drafts technical scores from the profile, CV, notes and calls, and behavioural scores from notes and calls alone. You review each one.";
 }

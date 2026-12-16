@@ -38,6 +38,7 @@ export function PositionsSection({
   empty,
   onStatusChanged,
   onSetNextAction,
+  consentOf,
 }: {
   title: string;
   /** Who the cards are about, for the dialog that asks why they left. */
@@ -47,6 +48,8 @@ export function PositionsSection({
   empty?: ReactNode;
   onStatusChanged?: () => void;
   onSetNextAction?: SetNextActionOn;
+  /** Their consent answer on each position, beside its status; absent where consent is not tracked. */
+  consentOf?: (position: PersonPosition) => ReactNode;
 }) {
   return (
     <section aria-label={title} className="py-4">
@@ -62,6 +65,7 @@ export function PositionsSection({
               personName={personName}
               onStatusChanged={onStatusChanged}
               onSetNextAction={onSetNextAction}
+              consent={consentOf?.(position)}
             />
           ))}
         </ul>
@@ -75,11 +79,13 @@ function PositionCard({
   personName,
   onStatusChanged,
   onSetNextAction,
+  consent,
 }: {
   position: PersonPosition;
   personName: string;
   onStatusChanged?: () => void;
   onSetNextAction?: SetNextActionOn;
+  consent?: ReactNode;
 }) {
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -129,6 +135,7 @@ function PositionCard({
         />
       </div>
       {position.positionArchived && <ArchivedPill />}
+      {consent}
       {position.workable ? (
         <StatusPicker
           aria-label={`Status on ${position.positionTitle ?? "this position"}`}

@@ -60,6 +60,7 @@ const PERSON_KINDS: ReadonlySet<NotificationKind> = new Set([
 ]);
 
 export function notificationHref(notification: NotificationResponse): string {
+  if (notification.kind === "privacy_request_due") return "/settings/data?list=requests";
   // A privacy request (#923) or an opt-out is about the person, never a position.
   if (PERSON_KINDS.has(notification.kind) && notification.personId) {
     return `/candidates?person=${encodeURIComponent(notification.personId)}`;

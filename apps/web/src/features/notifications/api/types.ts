@@ -14,6 +14,7 @@ export type NotificationKind =
   | "copy_requested"
   | "deletion_requested"
   | "person_objected"
+  | "privacy_request_due"
   | "candidate_opted_out"
   | "consent_answered";
 

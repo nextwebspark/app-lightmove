@@ -15,6 +15,7 @@ public final class ImportTally {
     private static final int MAX_REPORTED_ERRORS = 100;
 
     private final List<ImportRowErrorDto> rowErrors = new ArrayList<>();
+    private final List<ImportRowErrorDto> rowWarnings = new ArrayList<>();
     private final Set<String> customColumnsCreated = new LinkedHashSet<>();
 
     private int rowsRead;
@@ -61,6 +62,13 @@ public final class ImportTally {
         }
     }
 
+    /** The row was filed; one of its cells was not. */
+    public void rowWarned(int rowNumber, String message) {
+        if (rowWarnings.size() < MAX_REPORTED_ERRORS) {
+            rowWarnings.add(new ImportRowErrorDto(rowNumber, message));
+        }
+    }
+
     public int rowsRead() {
         return rowsRead;
     }
@@ -95,5 +103,9 @@ public final class ImportTally {
 
     public List<ImportRowErrorDto> rowErrors() {
         return List.copyOf(rowErrors);
+    }
+
+    public List<ImportRowErrorDto> rowWarnings() {
+        return List.copyOf(rowWarnings);
     }
 }

@@ -25,6 +25,7 @@ const documentOf = (overrides: Partial<PersonDocument> & { fileName?: string; up
       uploadedByName: "Yara Haddad",
       uploadedAt: overrides.uploadedAt ?? "2026-09-12T09:40:00Z",
       previewable: true,
+      pdfConvertible: false,
       removable: true,
     },
   ],

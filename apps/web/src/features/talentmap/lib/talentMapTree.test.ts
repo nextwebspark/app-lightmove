@@ -39,8 +39,6 @@ const person = (overrides: Partial<Candidate>): Candidate => ({
   linkedinUrl: null,
   locationCountry: null,
   locationCity: null,
-  nationality: null,
-  gender: null,
   yearsExperience: null,
   aiInferredFields: [],
   summary: null,
@@ -49,6 +47,7 @@ const person = (overrides: Partial<Candidate>): Candidate => ({
   compensation: {
     currency: null, baseSalary: null, bonus: null, allowances: null,
     longTermIncentive: null, noticePeriod: null, allowanceLines: [], longTermIncentiveTypes: [],
+    expectations: null,
   },
   career: [],
   education: [],

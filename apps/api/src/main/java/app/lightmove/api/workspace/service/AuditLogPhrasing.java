@@ -2,6 +2,7 @@ package app.lightmove.api.workspace.service;
 
 import app.lightmove.api.core.audit.constant.AuditEventType;
 import app.lightmove.api.core.audit.constant.AuthEventType;
+import app.lightmove.api.core.audit.constant.PersonErasureReason;
 import app.lightmove.api.core.audit.constant.PlatformEventType;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.constant.SecurityEventType;
@@ -9,6 +10,9 @@ import app.lightmove.api.core.audit.constant.WorkspaceEventType;
 import app.lightmove.api.workspace.constant.InvitationWithdrawal;
 import app.lightmove.api.workspace.constant.MemberRemovalReason;
 import app.lightmove.api.workspace.model.AuditLine;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
@@ -24,6 +28,7 @@ import org.springframework.stereotype.Component;
 public class AuditLogPhrasing {
 
     static final String UNKNOWN_ACTIVITY = "Other activity";
+    private static final DateTimeFormatter REQUEST_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
 
     private static final Set<String> KNOWN_CODES = Stream.of(
                     AuthEventType.values(), WorkspaceEventType.values(), ProjectEventType.values(),
@@ -132,9 +137,11 @@ public class AuditLogPhrasing {
                 + stageSuffix(line.text("stage")));
         on(ProjectEventType.CANDIDATES_EXPORTED, line -> "Exported " + count(line.text("people"), "candidate",
                 "candidates") + (line.is("selected", "true") ? " (a selection)" : ""));
-        on(ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED, line -> "Started an export of everything held on a candidate");
+        on(ProjectEventType.PERSON_SUBJECT_ACCESS_EXPORTED, line -> "Started an export of everything held on a candidate"
+                + dataRequestOf(line));
         on(ProjectEventType.PERSON_DOCUMENT_DOWNLOADED, line -> line.is("preview", "true")
-                ? "Previewed a candidate's document" : "Downloaded a candidate's document");
+                ? "Previewed a candidate's document"
+                : "Downloaded a candidate's document" + (line.is("format", "pdf") ? " as a PDF" : ""));
         on(ProjectEventType.OUTREACH_ATTACHMENT_DOWNLOADED, line -> "Downloaded an email attachment");
         on(ProjectEventType.NOTETAKER_RECORDING_DOWNLOADED, line -> "Downloaded a call recording");
         on(WorkspaceEventType.AUDIT_LOG_EXPORTED, line -> "Exported the audit log ("
@@ -155,8 +162,13 @@ public class AuditLogPhrasing {
             case "availability" -> "Changed working hours or the daily email limit";
             case "pipeline" -> "Changed the pipeline stages";
             case "retention" -> "Changed how long candidates are kept";
+            case "contactLookup" -> "on".equals(line.text("to")) ? "Turned contact lookup on" : "Turned contact lookup off";
             default -> "Updated the workspace's details";
         });
+        on(WorkspaceEventType.SUBPROCESSOR_OBJECTION_RECORDED, line -> line.is("action", "changed")
+                ? "Changed the workspace's objection to a sub-processor change"
+                : "Objected to a sub-processor change");
+        on(WorkspaceEventType.WORKSPACE_DPA_ACCEPTED, line -> "Accepted the Data Processing Agreement");
         on(WorkspaceEventType.WORKSPACE_DELETED, line -> "Deleted the workspace");
         on(WorkspaceEventType.WORKSPACE_RESTORED, line -> "Restored the workspace");
         on(WorkspaceEventType.WORKSPACE_PURGED, line -> "Permanently deleted everything the workspace held");
@@ -168,14 +180,30 @@ public class AuditLogPhrasing {
         on(WorkspaceEventType.POSITION_TEMPLATE_HIDDEN, line -> "Hid a role template");
         on(WorkspaceEventType.POSITION_TEMPLATE_SHOWN, line -> "Showed a role template again");
         on(WorkspaceEventType.POSITION_TEMPLATES_IMPORTED, line -> "Imported role templates");
+        on(WorkspaceEventType.REPORT_BRANDING_UPDATED, line -> switch (String.valueOf(line.text("kind"))) {
+            case "logoSet" -> "Uploaded a print logo for confidential reports";
+            case "logoRemoved" -> "Removed the print logo of confidential reports";
+            default -> "Changed the branding of confidential reports";
+        });
+        on(WorkspaceEventType.REPORT_TEMPLATE_CHANGED, line -> switch (String.valueOf(line.text("kind"))) {
+            case "uploaded" -> "Uploaded a confidential report template";
+            case "replaced" -> "Replaced a confidential report template's file";
+            case "published" -> "Published a confidential report template";
+            case "deleted" -> "Deleted a confidential report template";
+            default -> "Changed a confidential report template";
+        });
+        on(WorkspaceEventType.REPORT_TEMPLATE_DEFAULT_SET, line -> "Chose the template new confidential reports start in");
         on(ProjectEventType.CANDIDATE_TAG_CREATED, line -> "Added a candidate tag");
         on(ProjectEventType.CANDIDATE_TAG_UPDATED, line -> "Changed a candidate tag");
         on(ProjectEventType.PERSON_SUPPRESSION_ADDED, line -> "Added someone to the suppression list");
         on(ProjectEventType.PERSON_SUPPRESSION_REMOVED, line -> "Removed someone from the suppression list");
         on(ProjectEventType.PERSON_PROCESSING_RESTRICTED, line -> "Restricted processing of a candidate");
         on(ProjectEventType.PERSON_PROCESSING_RESTRICTION_LIFTED, line -> "Lifted a candidate's processing restriction");
-        on(ProjectEventType.PERSON_ERASED, line -> line.is("reason", "retention")
-                ? "Permanently deleted a candidate past the retention period" : "Permanently deleted a candidate");
+        on(ProjectEventType.PERSON_ERASED, line -> switch (PersonErasureReason.fromValueOrNull(line.text("reason"))) {
+            case RETENTION -> "Permanently deleted a candidate past the retention period";
+            case NEVER_CONTACTED -> "Automatically deleted a candidate never contacted within the retention period";
+            case null -> "Permanently deleted a candidate" + dataRequestOf(line);
+        });
         on(ProjectEventType.PERSON_RETENTION_KEPT, line -> "Kept a candidate due for deletion");
         on(ProjectEventType.PERSON_LAWFUL_BASIS_CHANGED, line -> "Recorded a candidate's lawful basis");
         on(ProjectEventType.PERSON_PRIVACY_NOTICE_SENT, line -> "Sent a candidate a privacy notice");
@@ -183,6 +211,8 @@ public class AuditLogPhrasing {
         on(ProjectEventType.PERSON_PRIVACY_NOTICE_FAILED, line -> "A candidate's privacy notice could not be sent");
         on(ProjectEventType.PERSON_OBJECTED, line -> "A candidate objected from their privacy page");
         on(ProjectEventType.PERSON_OPTED_OUT, line -> "A candidate stopped emails from an outreach email");
+        on(ProjectEventType.PERSON_OBJECTION_RECORDED,
+                line -> "Recorded a candidate's objection: do not contact and the suppression list");
         on(ProjectEventType.PERSON_CONSENT_REQUESTED, line -> "Asked a candidate for consent");
         on(ProjectEventType.PERSON_CONSENT_REQUEST_FAILED, line -> "A candidate's consent request could not be sent");
         on(ProjectEventType.PERSON_CONSENT_ANSWERED, line -> "A candidate answered a consent request");
@@ -190,6 +220,8 @@ public class AuditLogPhrasing {
         on(ProjectEventType.CONSENT_REGISTER_EXPORTED, line -> "Downloaded the consent register");
         on(ProjectEventType.PERSON_PRIVACY_REQUESTED, line -> line.is("kind", "deletion")
                 ? "A candidate asked for their data to be deleted" : "A candidate asked for a copy of their data");
+        on(ProjectEventType.PERSON_PRIVACY_REQUEST_LOGGED, line -> "Logged a candidate's privacy request");
+        on(ProjectEventType.PERSON_PRIVACY_REQUEST_ANSWERED, line -> "Marked a candidate's privacy request answered");
         on(ProjectEventType.CANDIDATE_PIPELINE_REORDERED, line -> "Reordered the pipeline");
         on(ProjectEventType.TASK_PRESET_CREATED, line -> "Added a task preset");
         on(ProjectEventType.TASK_PRESET_UPDATED, line -> "Changed a task preset");
@@ -281,6 +313,10 @@ public class AuditLogPhrasing {
     private void elsewhere() {
         on(ProjectEventType.TRIAGE_BULK_ADDED, line -> "Added companies in bulk");
         on(ProjectEventType.CANDIDATE_AI_ENRICH_REQUESTED, line -> "Asked AI to suggest a candidate's background");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_REQUESTED, line -> "Started a confidential report's draft");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_CREATED, line -> "Created a confidential report");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_PREVIEWED, line -> "Previewed a confidential report's draft as a PDF");
+        on(ProjectEventType.CONFIDENTIAL_REPORT_DISCARDED, line -> "Discarded a confidential report's draft");
         on(ProjectEventType.CANDIDATE_CONTACT_LOOKED_UP, line -> "Looked up a candidate's contact details");
         on(ProjectEventType.EXECUTIVE_SOURCING_REQUESTED, line -> "Ran Find executives");
         on(ProjectEventType.EXECUTIVE_SOURCING_COMPLETED, line -> "Find executives finished");
@@ -294,6 +330,8 @@ public class AuditLogPhrasing {
         on(AuthEventType.AVATAR_REMOVED, line -> "Removed their profile photo");
         on(PlatformEventType.PLATFORM_ROLE_GRANTED, line -> "Gave Uncava platform access");
         on(PlatformEventType.PLATFORM_ROLE_REVOKED, line -> "Removed Uncava platform access");
+        on(PlatformEventType.PLATFORM_STEP_UP_PASSED, line -> "Confirmed a platform change with a two-factor code");
+        on(PlatformEventType.PLATFORM_STEP_UP_FAILED, line -> "Entered a wrong two-factor code for a platform change");
     }
 
     private void on(AuditEventType type, Function<AuditLine, String> phrase) {
@@ -360,6 +398,26 @@ public class AuditLogPhrasing {
     private static String billedStaff(AuditLine line) {
         return "Billed staff changed from " + orQuestion(line.text("previousSeats")) + " to "
                 + orQuestion(line.text("seats"));
+    }
+
+    /** The request an export or an erasure answered, as the admin logged it: " (request DSR-14, received 2 Dec 2026)". */
+    private static String dataRequestOf(AuditLine line) {
+        String reference = line.text("requestReference");
+        String receivedOn = line.text("requestReceivedOn");
+        if (reference == null && receivedOn == null) {
+            return "";
+        }
+        String received = receivedOn == null ? "" : "received " + dayOf(receivedOn);
+        return reference == null ? " (request " + received + ")"
+                : " (request " + reference + (received.isEmpty() ? "" : ", " + received) + ")";
+    }
+
+    private static String dayOf(String isoDate) {
+        try {
+            return REQUEST_DAY.format(LocalDate.parse(isoDate));
+        } catch (DateTimeParseException unreadable) {
+            return isoDate;
+        }
     }
 
     private static String stageSuffix(String stage) {

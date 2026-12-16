@@ -23,6 +23,14 @@ export interface CandidatePrivacySettings {
   renewalDaysBefore: number;
   /** Consent mode is on, the firm's details are set, and at least one purpose is offered (#1267). */
   readyForConsent: boolean;
+  /** The version recorded for the firm's own link (#1474, named by the day it was saved); null under the standard notice. */
+  noticeVersion: string | null;
+  /** The firm tracks consent (V280); `privacyMode` follows it. */
+  trackConsent: boolean;
+  /** No own link: every notice links Uncava's standard one, in the firm's name (V285). */
+  usesStandardNotice: boolean;
+  /** Where the standard notice is, whether or not the firm uses it. */
+  standardNoticeUrl: string | null;
 }
 
 /** Notices alone, or notices and consent requests per purpose (#1267). */
@@ -34,13 +42,14 @@ export interface CandidatePrivacySettingsChange {
   controllerName: string;
   privacyContactEmail: string;
   noticeUrl: string;
-  defaultLawfulBasis: LawfulBasis;
   privacyMode: CandidatePrivacyMode;
   keepOnFile: boolean;
   keepOnFileMonths: KeepOnFileMonths;
   shareWithClient: boolean;
   marketing: boolean;
   renewalDaysBefore: number;
+  /** The switch that replaced the mode (V280), winning over `privacyMode` when both are sent; left out keeps it. */
+  trackConsent?: boolean;
 }
 
 export function getCandidatePrivacy(signal?: AbortSignal): Promise<CandidatePrivacySettings> {

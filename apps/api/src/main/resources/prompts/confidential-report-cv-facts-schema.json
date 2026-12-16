@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "currentRole": {
+      "type": ["object", "null"],
+      "properties": {
+        "title": { "type": ["string", "null"] },
+        "company": { "type": ["string", "null"] },
+        "snippet": { "type": ["string", "null"] }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "language": { "type": ["string", "null"] },
+          "level": { "type": ["string", "null"] },
+          "snippet": { "type": ["string", "null"] }
+        },
+        "required": ["language"]
+      }
+    },
+    "employers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": ["string", "null"] },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": { "type": ["string", "null"] },
+                "dates": { "type": ["string", "null"] },
+                "remit": { "type": ["string", "null"] },
+                "achievements": { "type": "array", "items": { "type": "string" } },
+                "snippet": { "type": ["string", "null"] }
+              },
+              "required": ["title"]
+            }
+          }
+        },
+        "required": ["name"]
+      }
+    },
+    "education": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "school": { "type": ["string", "null"] },
+          "qualification": { "type": ["string", "null"] },
+          "dates": { "type": ["string", "null"] },
+          "snippet": { "type": ["string", "null"] }
+        },
+        "required": ["school"]
+      }
+    },
+    "training": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": ["string", "null"] },
+          "detail": { "type": ["string", "null"] },
+          "dates": { "type": ["string", "null"] },
+          "snippet": { "type": ["string", "null"] }
+        },
+        "required": ["name"]
+      }
+    }
+  }
+}

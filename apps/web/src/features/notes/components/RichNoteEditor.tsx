@@ -10,9 +10,10 @@ import { cn } from "../../../lib/cn";
 import { isPressOnEmptySpace } from "../../../lib/focusFieldWithin";
 import { MentionChip } from "../../tasks/components/NoteBody";
 import { mentionKey, type Mention } from "../../tasks/lib/mentions";
+import { evidenceCountOf, evidenceDocumentIdsIn, evidencePictureSrcOf, holdsEvidence } from "../lib/noteEvidence";
 import { isSafeHref, mentionOf, noteDocOf, noteExtensions, serializeNoteDoc, TEAM_MENTION_ID } from "../lib/noteMarkdown";
 import { NOTE_PROSE } from "../lib/noteProse";
-import type { NoteEditorProps } from "./NoteEditor";
+import type { NoteEditorProps, NoteEvidenceFile } from "./NoteEditor";
 import { MentionPickerList, mentionOptionsFor, type MentionPickerOption } from "./MentionPickerList";
 import { NoteToolbar } from "./NoteToolbar";
 
@@ -50,16 +51,28 @@ export default function RichNoteEditor({
   startsExpanded = false,
   editorRef,
   pictures,
+  evidence,
   extraExtensions,
 }: NoteEditorProps) {
   const [picker, setPicker] = useState<Picker | null>(null);
-  const [uploadingPictures, setUploadingPictures] = useState(0);
+  const [uploadingCount, setUploadingCount] = useState(0);
   const pictureInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const uploadingRef = useRef(0);
   const editorInstance = useRef<Editor | null>(null);
   const picturesRef = useRef(pictures);
-  // The schema is fixed when the editor is built: a stored picture must be read with the node that keeps it.
-  const schema = useMemo(() => ({ pictures: pictures !== undefined }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const evidenceRef = useRef(evidence);
+  const evidencePreviews = useRef(new Map<string, Blob>());
+  const reportedEvidence = useRef("");
+  // The schema is fixed when the editor is built: a stored picture must be read with the node that keeps it. A note
+  // already holding evidence keeps it through an edit, even where nothing new may be attached.
+  const schema = useMemo(
+    () => ({
+      pictures: pictures !== undefined,
+      evidence: pictures === undefined && (evidence !== undefined || (format === "markdown" && holdsEvidence(value))),
+    }),
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const [expanded, setExpanded] = useState(startsExpanded);
   const [linkOpen, setLinkOpen] = useState(false);
   const pickerRef = useRef<Picker | null>(null);
@@ -73,6 +86,7 @@ export default function RichNoteEditor({
   useEffect(() => {
     teammatesRef.current = teammates;
     picturesRef.current = pictures;
+    evidenceRef.current = evidence;
     onChangeRef.current = onChange;
     onSubmitRef.current = onSubmit;
     canSubmitRef.current = canSubmit;
@@ -106,7 +120,7 @@ export default function RichNoteEditor({
             }),
           },
         },
-        schema,
+        { ...schema, evidencePreviews: evidencePreviews.current },
       ),
       ...(extraExtensions ?? []),
       Placeholder.configure({ placeholder: placeholder ?? "" }),
@@ -140,8 +154,8 @@ export default function RichNoteEditor({
     editorProps: {
       // Word, Outlook and web pages put words beside a picture on the clipboard: the picture goes up, and the words
       // are still pasted (an <img> among them that is not ours is dropped by the picture node).
-      handlePaste: (_view, event) => takePictures(event.clipboardData?.files) && !hasWords(event.clipboardData),
-      handleDrop: (_view, event) => takePictures((event as DragEvent).dataTransfer?.files),
+      handlePaste: (_view, event) => takeFiles(event.clipboardData?.files) && !hasWords(event.clipboardData),
+      handleDrop: (_view, event) => takeFiles((event as DragEvent).dataTransfer?.files),
       attributes: {
         role: "textbox",
         "aria-multiline": "true",
@@ -153,6 +167,7 @@ export default function RichNoteEditor({
       const body = serializeNoteDoc(changed.getJSON(), schema);
       lastEmitted.current = body;
       onChangeRef.current(body);
+      reportEvidence(changed);
     },
     onFocus: () => {
       wasFocused.current = true;
@@ -204,12 +219,71 @@ export default function RichNoteEditor({
     equalityFn: (a, b) => (a ?? []).map(mentionKey).join() === (b ?? []).map(mentionKey).join(),
   });
 
-  /** Pasted or dropped files that are pictures go up and in; anything else is left to the editor. */
-  function takePictures(files: FileList | null | undefined): boolean {
-    const chosen = Array.from(files ?? []).filter((file) => PICTURE_TYPES.includes(file.type));
+  /**
+   * Pasted or dropped files that are pictures go up and in; anything else is left to the editor. Where the note is
+   * evidence, any other file goes up too, as an attachment.
+   */
+  function takeFiles(files: FileList | null | undefined): boolean {
+    const all = Array.from(files ?? []);
+    if (evidenceRef.current && all.length > 0) {
+      void insertEvidence(all, "either");
+      return true;
+    }
+    const chosen = all.filter((file) => PICTURE_TYPES.includes(file.type));
     if (!picturesRef.current || chosen.length === 0) return false;
     void insertPictures(chosen);
     return true;
+  }
+
+  function startUpload() {
+    uploadingRef.current += 1;
+    setUploadingCount(uploadingRef.current);
+  }
+
+  function endUpload() {
+    uploadingRef.current -= 1;
+    setUploadingCount(uploadingRef.current);
+  }
+
+  /**
+   * Each file is filed once, as it arrives: the note keeps its address, so saving again never files it a second time.
+   * A picture goes in at the caret; any other file joins the row of files under the words.
+   */
+  async function insertEvidence(files: File[], as: "picture" | "file" | "either") {
+    const offered = evidenceRef.current;
+    const target = editorInstance.current;
+    if (!offered || !target) return;
+    for (const file of files) {
+      if (evidenceCountOf(target.state.doc) + uploadingRef.current >= offered.max) {
+        offered.onLimit();
+        return;
+      }
+      startUpload();
+      try {
+        const filed = await offered.upload(file);
+        const asPicture = as === "picture" || (as === "either" && PICTURE_TYPES.includes(file.type));
+        if (asPicture) {
+          const src = evidencePictureSrcOf(filed.src);
+          evidencePreviews.current.set(src, file);
+          target.chain().focus().insertContent({ type: "evidencePicture", attrs: { src, alt: filed.name } }).run();
+        } else {
+          appendEvidenceFile(target, filed);
+        }
+      } catch (error) {
+        offered.onError(error);
+      } finally {
+        endUpload();
+      }
+    }
+  }
+
+  function reportEvidence(changed: Editor) {
+    const report = evidenceRef.current?.onDocumentsChange;
+    if (!report) return;
+    const documentIds = evidenceDocumentIdsIn(changed.state.doc);
+    if (documentIds.join() === reportedEvidence.current) return;
+    reportedEvidence.current = documentIds.join();
+    report(documentIds);
   }
 
   // Read through a ref: the paste and drop handlers were built with the editor, before it existed.
@@ -222,16 +296,14 @@ export default function RichNoteEditor({
         offered.onLimit();
         return;
       }
-      uploadingRef.current += 1;
-      setUploadingPictures(uploadingRef.current);
+      startUpload();
       try {
         const { src } = await offered.upload(file);
         target.chain().focus().insertContent({ type: "image", attrs: { src, alt: "" } }).run();
       } catch (error) {
         offered.onError(error);
       } finally {
-        uploadingRef.current -= 1;
-        setUploadingPictures(uploadingRef.current);
+        endUpload();
       }
     }
   }
@@ -322,9 +394,10 @@ export default function RichNoteEditor({
           onLink={() => setLinkOpen((open) => !open)}
           expanded={expanded}
           onExpand={toggleExpanded}
-          onPicture={pictures ? () => pictureInput.current?.click() : undefined}
+          onPicture={pictures || evidence ? () => pictureInput.current?.click() : undefined}
+          onAttachFile={evidence ? () => fileInput.current?.click() : undefined}
         />
-        {pictures && (
+        {(pictures || evidence) && (
           <input
             ref={pictureInput}
             type="file"
@@ -335,13 +408,30 @@ export default function RichNoteEditor({
             onChange={(event) => {
               const files = Array.from(event.target.files ?? []);
               event.target.value = "";
-              void insertPictures(files);
+              void (evidence ? insertEvidence(files, "picture") : insertPictures(files));
             }}
           />
         )}
-        {uploadingPictures > 0 && (
+        {evidence && (
+          <input
+            ref={fileInput}
+            type="file"
+            accept={evidence.accept}
+            multiple
+            hidden
+            aria-label="File to attach"
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              event.target.value = "";
+              void insertEvidence(files, "file");
+            }}
+          />
+        )}
+        {uploadingCount > 0 && (
           <p aria-live="polite" className="mt-1 text-meta text-u-text3">
-            Uploading {uploadingPictures === 1 ? "picture" : `${uploadingPictures} pictures`}…
+            {evidence
+              ? `Uploading ${uploadingCount === 1 ? "file" : `${uploadingCount} files`}…`
+              : `Uploading ${uploadingCount === 1 ? "picture" : `${uploadingCount} pictures`}…`}
           </p>
         )}
         {linkOpen && editor && <LinkRow editor={editor} onClose={() => setLinkOpen(false)} />}
@@ -457,6 +547,25 @@ const PICTURE_TYPES = ["image/png", "image/jpeg"];
 
 function hasWords(clipboard: DataTransfer | null): boolean {
   return !!clipboard && (clipboard.types.includes("text/html") || clipboard.types.includes("text/plain"));
+}
+
+/** A file goes under the words: into the row of files ending the note, or a new row there, the caret left alone. */
+function appendEvidenceFile(editor: Editor, filed: NoteEvidenceFile) {
+  const file = { type: "evidenceFile", attrs: { href: filed.src, name: filed.name } };
+  const { doc } = editor.state;
+  const last = doc.lastChild;
+  let filesOnly = last?.type.name === "paragraph" && last.childCount > 0;
+  last?.forEach((child) => {
+    if (child.type.name !== "evidenceFile") filesOnly = false;
+  });
+  if (filesOnly) {
+    editor.chain().insertContentAt(doc.content.size - 1, file, { updateSelection: false }).run();
+  } else {
+    editor
+      .chain()
+      .insertContentAt(doc.content.size, { type: "paragraph", content: [file] }, { updateSelection: false })
+      .run();
+  }
 }
 
 function picturesIn(editor: Editor): number {

@@ -65,9 +65,9 @@ class RbacCatalogTest {
     @Transactional(readOnly = true)
     void roleGrantsMatchTheSeededMap() {
         grantsAre(RoleScope.WORKSPACE, "ADMIN", "WORKSPACE_MANAGE", "MEMBER_MANAGE", "MEMBER_INVITE",
-                "PROJECT_CREATE", "PROJECT_BROWSE", "CLIENT_RECORD_MANAGE", "POSITION_TEMPLATE_MANAGE",
-                "CANDIDATE_POOL_MANAGE", "API_KEY_MANAGE", "BILLING_MANAGE", "PERSON_ERASE",
-                "PERSON_SUBJECT_ACCESS");
+                "PROJECT_CREATE", "PROJECT_BROWSE", "PROJECT_BROWSE_ALL", "CLIENT_RECORD_MANAGE",
+                "POSITION_TEMPLATE_MANAGE", "CANDIDATE_POOL_MANAGE", "API_KEY_MANAGE", "BILLING_MANAGE", "PERSON_ERASE",
+                "PERSON_SUBJECT_ACCESS", "PRIVACY_REQUEST_MANAGE", "REPORT_TEMPLATE_MANAGE");
         grantsAre(RoleScope.WORKSPACE, "MEMBER", "PROJECT_CREATE", "PROJECT_BROWSE", "CLIENT_RECORD_MANAGE",
                 "CANDIDATE_POOL_MANAGE", "API_KEY_MANAGE");
         grantsAre(RoleScope.WORKSPACE, "CLIENT");
@@ -76,7 +76,8 @@ class RbacCatalogTest {
         grantsAre(RoleScope.PROJECT, "RESEARCHER", "WORK_VIEW", "WORK_EXECUTE");
         grantsAre(RoleScope.PROJECT, "CLIENT", "WORK_VIEW");
         grantsAre(RoleScope.PLATFORM, "SUPER_ADMIN", "TEMPLATE_LIBRARY_MANAGE", "CREDIT_GRANT",
-                "SUBSCRIPTION_MANAGE", "WORKSPACE_LIFECYCLE_MANAGE");
+                "SUBSCRIPTION_MANAGE", "WORKSPACE_LIFECYCLE_MANAGE", "PROMPT_MANAGE", "PROMPT_PROMOTE",
+                "EVAL_RUN", "PLATFORM_SETTINGS_MANAGE", "SUBPROCESSOR_NOTICE_MANAGE", "MIGRATION_MANAGE");
     }
 
     private void grantsAre(RoleScope scope, String roleName, String... expectedActions) {

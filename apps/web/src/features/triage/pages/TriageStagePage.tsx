@@ -11,23 +11,29 @@ import { PaginationBar } from "../../../components/ui/PaginationBar";
 import { useToast } from "../../../components/ui/Toast";
 import { cn } from "../../../lib/cn";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
-import { DEFAULT_PAGE_SIZE } from "../../../lib/paging";
 import { useProjectRowsChanged } from "../../../lib/projectRows";
+import { useAddressedPanel } from "../../../lib/useAddressedPanel";
+import { useAddressedQuery } from "../../../lib/useAddressedSearch";
 import { useColumnVisibility } from "../../../lib/useColumnVisibility";
+import { useAddressedGridPaging } from "../../../lib/useGridPaging";
 import { EMPTY_GRID_LAYOUT, layoutColumnsOf, useGridLayout } from "../../../lib/useGridLayout";
 import { FULLSCREEN_PANEL, useFullscreen } from "../../../lib/useFullscreen";
 import { sortableFieldsOf, useGridSort, type GridSort } from "../../../lib/useGridSort";
 import { useAuth } from "../../auth/AuthProvider";
 import * as candidatesApi from "../../candidates/api/candidatesApi";
 import * as shareConsentApi from "../../candidates/api/shareConsentApi";
-import { useConsentMode } from "../../candidates/lib/useConsentMode";
-import { useWorkspaceVocabulary } from "../../workspace/lib/vocabulary";
+import { OPEN_RECORD_COMPANIONS } from "../../candidates/lib/drawerTabs";
+import { useConsentTracking } from "../../candidates/lib/useConsentTracking";
 import { useExecutivesAtCompany } from "../../candidates/lib/useExecutivesAtCompany";
 import type { Candidate, CandidatesPage } from "../../candidates/api/types";
+import { CandidateDrawer } from "../../candidates/components/CandidateDrawer";
+import type { RecordStepper } from "../../candidates/components/RecordCornerControls";
 import {
-  CandidateDrawer,
-  type CandidateCompanyContext,
-} from "../../candidates/components/CandidateDrawer";
+  CandidateRecordPage,
+  RecordListPager,
+  RecordPageEmpty,
+  type RecordPageWaiting,
+} from "../components/CandidateRecordPage";
 import { RemoveCandidateDialog } from "../../candidates/components/RemoveCandidateDialog";
 import { useChangeCandidateStatus } from "../../candidates/lib/useChangeCandidateStatus";
 import * as customColumnsApi from "../../customcolumns/api/customColumnsApi";
@@ -39,6 +45,7 @@ import { refreshOutreachActivity } from "../../outreach/lib/outreachRefresh";
 import { useMailbox } from "../../outreach/lib/useMailbox";
 import { canExecuteProjectWork } from "../../projects/lib/access";
 import { isArchived } from "../../projects/lib/filtering";
+import { ClientVisibleSwitch } from "../../pipeline/components/ClientVisibleSwitch";
 import { PipelineView } from "../../pipeline/components/PipelineView";
 import * as talentMapApi from "../../talentmap/api/talentMapApi";
 import type * as talentMapTypes from "../../talentmap/api/types";
@@ -71,8 +78,11 @@ import {
 } from "../lib/triageCompanyColumns";
 import { awaitingResearch, type TriageCompanyRow } from "../lib/triageRows";
 import { OFFERED_TRIAGE_STAGES, offeredStageBySlug } from "../lib/triageStages";
-import { resolveCompaniesView, useCompaniesViews } from "../lib/useCompaniesViews";
+import { COMPANIES_VIEW_LABELS, resolveCompaniesView, useCompaniesViews } from "../lib/useCompaniesViews";
 import { useLineSelection } from "../lib/useLineSelection";
+import { useExecutivesVisit } from "../lib/useExecutivesVisit";
+import { useOpenRecord } from "../lib/useOpenRecord";
+import { executivesOf } from "../lib/triageVocabulary";
 import { useProjectStream, type ProjectStreamKind } from "../../../lib/useProjectStream";
 
 /**
@@ -138,11 +148,10 @@ function TriageStage() {
   const stage = offeredStageBySlug(stageSlug!)!;
   const canWrite = canExecuteProjectWork(project, user?.id, user?.workspace?.roles);
 
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const paging = useAddressedGridPaging();
+  const { page, size: pageSize } = paging;
   /** The toolbar's search, the same in every view: the server matches it, so the three views agree. */
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const { query: search, setQuery: setSearch, addressedQuery: debouncedSearch } = useAddressedQuery();
   /** The Company column's own header filter: the company's name alone. */
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -175,16 +184,27 @@ function TriageStage() {
       next.delete(id);
       return next;
     });
-  const [openCompany, setOpenCompany] = useState<OpenCompany | null>(null);
+  const companyPanel = useAddressedPanel("company");
+  /** "Add company", which has no company to address. */
+  const [addingCompany, setAddingCompany] = useState(false);
+  const [heldCompany, setHeldCompany] = useState<OpenCompany | null>(null);
+  const [companyAfterRecord, setCompanyAfterRecord] = useState<TriageCompany | null>(null);
+  const openCompany = (company: TriageCompany, tab?: CompanyDrawerTab) => {
+    setHeldCompany({ company, tab });
+    companyPanel.open(company.id);
+  };
+  const closeCompany = () => {
+    setAddingCompany(false);
+    companyPanel.close();
+  };
   const [pendingRemoval, setPendingRemoval] = useState<TriageCompany | null>(null);
   const [pendingDecline, setPendingDecline] = useState<PendingDecline | null>(null);
-  const [profile, setProfile] = useState<OpenProfile | null>(null);
-  const profileCompany = profile?.company ?? null;
   const [pendingCandidateRemoval, setPendingCandidateRemoval] = useState<Candidate | null>(null);
   const [importing, setImporting] = useState(false);
   const lineSelection = useLineSelection(TICKED_LINES_CAP);
   /** The companies Find executives opened on; null while its panel is closed. */
   const [findingAt, setFindingAt] = useState<{ scope: readonly string[]; search: boolean } | null>(null);
+  const [recordBarSlot, setRecordBarSlot] = useState<HTMLDivElement | null>(null);
   const [enrolment, setEnrolment] = useState<Enrolment | null>(null);
   const [pipelineSelection, setPipelineSelection] = useState<ReadonlySet<string>>(() => new Set());
   const [managingColumns, setManagingColumns] = useState(false);
@@ -199,7 +219,7 @@ function TriageStage() {
     // Who may write is read off the signed-in user, so the request waits for them rather than being dropped.
     if (!user) return;
     if (canWrite) {
-      if (addRequest === "company") setOpenCompany({ company: null });
+      if (addRequest === "company") setAddingCompany(true);
       else setProfile({ candidate: null, company: null });
     }
     setSearchParams(
@@ -211,13 +231,29 @@ function TriageStage() {
       { replace: true },
     );
   }, [addRequest, user, canWrite, setSearchParams]);
+  // A link from the public API, MCP or the assistant lands as `?import=1`: the Data menu's Import, pressed for them.
+  const importRequest = searchParams.get("import");
+  useEffect(() => {
+    if (importRequest !== "1" || !user) return;
+    if (canWrite && stage.status === "inUniverse") setImporting(true);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("import");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [importRequest, user, canWrite, stage.status, setSearchParams]);
   const [sort, setSort] = useGridSort<TriageSortField>("companies", project.id, TRIAGE_SORT_FIELDS, DEFAULT_SORT);
   const [isFullscreen, toggleFullscreen] = useFullscreen();
   const [mapPreferences, setMapPreferences] = useTalentMapPreferences(project.id);
   const { views, mapConfig } = useCompaniesViews(stage.status, canWrite);
-  const requestedView = searchParams.get("view");
+  // `?record=page` is the full page's old link, now the Executives view.
+  const requestedView = searchParams.get("record") === "page" ? "executives" : searchParams.get("view");
   const view = resolveCompaniesView(views, requestedView, mapPreferences.view);
   const isBoard = view === "pipeline";
+  const isRecordView = view === "executives";
   /** Declined is a list of what was ruled out, whose one act is Back to universe. */
   const declinedStage = stage.status === "declined";
   // A tick made on one reading of the stage must not ride silently into another.
@@ -227,22 +263,40 @@ function TriageStage() {
     lineSelection.clear();
     setPipelineSelection(new Set());
   }
+  const location = useLocation();
   // Only the switch remembers a view: a link that names one, a notification's opening the pipeline, is a visit.
   const handleViewChange = (next: CompaniesView) => {
     setMapPreferences({ view: next });
-    setSearchParams(
-      (current) => {
-        const params = new URLSearchParams(current);
-        params.set("view", next);
-        params.delete("candidate");
-        params.delete("note");
-        params.delete("section");
-        params.delete("tab");
-        return params;
-      },
-      { replace: true },
-    );
+    // The entry left is named for its view first: unnamed, Back would land on it reading the view just remembered.
+    if (!searchParams.has("view")) {
+      setSearchParams(
+        (current) => {
+          const params = new URLSearchParams(current);
+          params.set("view", view);
+          params.delete("record");
+          return params;
+        },
+        { replace: true, state: location.state },
+      );
+    }
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      params.set("view", next);
+      for (const key of ["candidate", "record", ...OPEN_RECORD_COMPANIONS, "company"]) params.delete(key);
+      return params;
+    });
   };
+
+  const { profile, setProfile, stepProfile, focusTab } = useOpenRecord(project.id, !isBoard);
+  const openCandidateId = profile?.candidate?.id ?? null;
+  const {
+    entry: executivesEntry,
+    enter: enterExecutives,
+    leave: leaveExecutives,
+  } = useExecutivesVisit(isRecordView, openCandidateId);
+  const [markedCandidateId, setMarkedCandidateId] = useState<string | null>(null);
+  if (openCandidateId && openCandidateId !== markedCandidateId) setMarkedCandidateId(openCandidateId);
+  const profileCompany = profile?.company ?? null;
 
   /**
    * The mandate's currency, offered to a new executive's package so a consultant stops picking it on
@@ -311,13 +365,6 @@ function TriageStage() {
     setSort(DEFAULT_SORT);
   }, [customColumnsQuery.isSuccess, sortableFields, sort.field, setSort]);
 
-  // A keystroke should narrow the list, not fire a request per character.
-  useEffect(() => {
-    // Trimmed once here, so a trailing space neither refetches the same page under a new key nor reads as a search.
-    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [search]);
-
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query), 300);
     return () => clearTimeout(timer);
@@ -332,7 +379,7 @@ function TriageStage() {
   // now matches two companies shows an empty grid over a non-empty result.
   useEffect(
     () => {
-      setPage(0);
+      paging.reset();
       // A tick made on one reading of the stage must not ride silently into another.
       lineSelection.clear();
       setPipelineSelection(new Set());
@@ -433,7 +480,7 @@ function TriageStage() {
    */
   const findExecutivesUnavailable = (): string | undefined => {
     if (sourcing.button.kind !== "idle") return undefined;
-    if (view === "map") return "Tick companies on the Table to find executives there";
+    if (view === "map" || isRecordView) return "Tick companies on the Table to find executives there";
     if (tickedCompanies.length === 0) return `Tick up to ${companiesOf(findExecutivesCap)} to find executives there`;
     if (tickedCompanies.length > findExecutivesCap) {
       return `Find executives works on ${companiesOf(findExecutivesCap)} at most — ${tickedCompanies.length} are ticked`;
@@ -475,7 +522,7 @@ function TriageStage() {
     queryKey: triageApi.STAGE_LINES_KEY(project.id, linesScope),
     queryFn: ({ signal }) => triageApi.getStageLines(project.id, linesScope, signal),
     // The grid's reads are the grid's: the map reads the whole stage in one request of its own.
-    enabled: view === "table",
+    enabled: view === "table" || isRecordView,
     // Paging without blanking the grid, which would make every page turn look like a reload.
     placeholderData: keepPreviousData,
     refetchInterval: researchPoll,
@@ -487,6 +534,20 @@ function TriageStage() {
   visiblePeople.current = (lines.data?.lines ?? [])
     .map((line) => line.candidate)
     .filter((candidate): candidate is Candidate => candidate !== null);
+  const stepper = stepperAlong(
+    view === "table" || isRecordView,
+    visiblePeople.current,
+    profile?.candidate ?? null,
+    stepProfile,
+    isRecordView ? "page" : "peek",
+    isRecordView
+      ? executivesEntry
+        ? { onToggle: leaveExecutives, label: `Back to ${COMPANIES_VIEW_LABELS[executivesEntry.from].label}` }
+        : undefined
+      : openCandidateId
+        ? { onToggle: () => enterExecutives("table", openCandidateId) }
+        : undefined,
+  );
   const profileCompanyId = profile?.candidate?.triageCompanyId ?? null;
   const profileCompanyRow = profileCompanyId
     ? (lines.data?.lines.find((line) => line.company?.id === profileCompanyId)?.company ?? null)
@@ -548,6 +609,32 @@ function TriageStage() {
     );
   }, [polledLocations, queryClient, project.id, stage.status, debouncedSearch]);
 
+  /**
+   * The company panel's company: as it was opened and saved since, else found among the rows on screen for a link, a
+   * refresh or Forward. One on neither closes the panel, once the rows it could have been among have arrived.
+   */
+  const addressedCompanyId = companyPanel.value;
+  const addressedHeld = addressedCompanyId !== null && heldCompany?.company.id === addressedCompanyId ? heldCompany : null;
+  const shownCompany =
+    addressedCompanyId === null
+      ? null
+      : (addressedHeld?.company ??
+        lines.data?.lines.find((line) => line.company?.id === addressedCompanyId)?.company ??
+        talentMap.data?.companies.find((company) => company.id === addressedCompanyId) ??
+        null);
+  const drawnCompany = addingCompany ? null : shownCompany;
+  const companyRowsRead = view === "map" ? talentMap : view === "table" || isRecordView ? lines : null;
+  const addressedCompanyGone =
+    addressedCompanyId !== null &&
+    shownCompany === null &&
+    (companyRowsRead === null ||
+      companyRowsRead.isError ||
+      (companyRowsRead.isSuccess && !companyRowsRead.isPlaceholderData));
+  useEffect(() => {
+    if (addressedCompanyGone) companyPanel.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addressedCompanyGone]);
+
   const rows = useMemo(() => {
     const addedBy = lines.data?.addedBy ?? {};
     return (lines.data?.lines ?? []).flatMap((line): TriageCompanyRow[] => {
@@ -556,6 +643,52 @@ function TriageStage() {
       return line.candidate ? [{ company: null, candidate: line.candidate, candidateAddedBy }] : [];
     });
   }, [lines.data]);
+  const recordEntries = useMemo(
+    () => rows.flatMap((row) => (row.candidate ? [{ candidate: row.candidate, companyLogo: row.company?.logoUrl ?? null }] : [])),
+    [rows],
+  );
+  // The Executives view always shows someone: the first of the page, until a link or a click names another, and the
+  // first of the next page once its list turns. In place, never a step: Back leaves the view rather than this pick.
+  const firstOnPage = lines.isPlaceholderData ? undefined : recordEntries[0]?.candidate;
+  const namedExecutive = searchParams.get("candidate");
+  // One panel at a time: one write cannot close the executive's and open the company's, so the company waits for it.
+  useEffect(() => {
+    if (!companyAfterRecord || namedExecutive) return;
+    setCompanyAfterRecord(null);
+    openCompany(companyAfterRecord);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyAfterRecord, namedExecutive]);
+  const [recordListTurnedTo, setRecordListTurnedTo] = useState<number | null>(null);
+  const recordListTurned = recordListTurnedTo === page;
+  const searchNarrowed = Boolean(
+    debouncedSearch || debouncedQuery || debouncedExecutiveQuery || executiveStatuses.length > 0,
+  );
+  // Someone about to open, named or first on the page, is not an empty stage.
+  const recordPageWaiting: RecordPageWaiting = lines.isError
+    ? "error"
+    : lines.isFetching || namedExecutive || firstOnPage
+      ? "loading"
+      : searchNarrowed
+        ? "filtered"
+        : lastPage > 0
+          ? "pageEmpty"
+          : "empty";
+  const recordListPager = lastPage > 0 && (
+    <RecordListPager
+      page={page}
+      lastPage={lastPage}
+      onPage={(next) => {
+        setRecordListTurnedTo(next);
+        paging.setPage(next);
+      }}
+    />
+  );
+  useEffect(() => {
+    if (!isRecordView || !firstOnPage || (namedExecutive && !recordListTurned)) return;
+    if (recordListTurned) setRecordListTurnedTo(null);
+    stepProfile(firstOnPage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isRecordView, namedExecutive, firstOnPage?.id, recordListTurned]);
 
   /**
    * A company's move carries the people still where it stood, and someone moved on their own stays put (#903). The
@@ -684,9 +817,7 @@ function TriageStage() {
     onSettled: (_data, _error, { company }) => clearBusy(company.id),
   });
 
-  const consentMode = useConsentMode();
-  const asksToShare = consentMode.on && !!consentMode.firm?.shareWithClient;
-  const vocabulary = useWorkspaceVocabulary();
+  const consentTracking = useConsentTracking();
   const consentRegister = useMutation({
     mutationFn: () => shareConsentApi.saveConsentRegister(project.id),
     onSuccess: () =>
@@ -711,6 +842,8 @@ function TriageStage() {
       refreshEverything();
       setPendingCandidateRemoval(null);
       setProfile(null);
+      // Their cached read would otherwise come back on Back, showing someone the server no longer holds.
+      queryClient.removeQueries({ queryKey: candidatesApi.CANDIDATE_KEY(project.id, candidate.id), exact: true });
       toast(
         withCompany
           ? `${candidate.fullName} and ${candidate.companyName} removed from this mandate`
@@ -865,14 +998,16 @@ function TriageStage() {
           hint: debouncedSearch.trim() ? "This stage, as searched" : "Every row of this stage",
           onSelect: () => exportCsv.mutate(),
         },
-        ...(canWrite && asksToShare
+        ...(canWrite && consentTracking.on
           ? [
               {
                 key: "consentRegister",
                 label: "Consent register",
                 icon: ICONS.shield,
                 disabled: consentRegister.isPending,
-                hint: `Who agreed to be shared with the ${vocabulary.unitLower} · CSV`,
+                hint: isBoard
+                  ? "Every answer and its proof for this position · CSV"
+                  : "Each person's consent answer and its proof · CSV",
                 onSelect: () => consentRegister.mutate(),
               },
             ]
@@ -885,8 +1020,8 @@ function TriageStage() {
   // A page that outlives its rows — the last company on page 3 was moved away — would otherwise sit
   // on an empty grid with no way back but the pager.
   useEffect(() => {
-    if (page > lastPage) setPage(lastPage);
-  }, [page, lastPage]);
+    if (totalCount !== undefined && !lines.isPlaceholderData) paging.clampTo(totalCount);
+  }, [totalCount, lines.isPlaceholderData, paging]);
 
   const columnFilters: Record<string, DataGridColumnFilter> = {
     name: {
@@ -915,6 +1050,39 @@ function TriageStage() {
       : {}),
   };
 
+  /** What the record shows and does in either frame; each frame says only where the company opens. */
+  const recordProps = {
+    projectId: project.id,
+    candidate: profile?.candidate ?? null,
+    company: profile?.company ?? null,
+    customColumns: candidateColumns,
+    canWrite,
+    defaultCurrency: briefCompensation.data?.currency,
+    focusTab,
+    stepper,
+    onClose: () => setProfile(null),
+    // The panel stays open on what the server answered: a corrected figure shows corrected
+    // before the grid has refetched, and an add moves straight on to the profile it made.
+    onSaved: (saved: Candidate) => {
+      setProfile({ candidate: saved, company: null });
+      refreshEverything();
+    },
+    onDelete: canWrite && !declinedStage ? setPendingCandidateRemoval : undefined,
+    // The add form's other conclusion: the research happened and nobody fit, so the panel closes
+    // on the flag rather than on a saved profile.
+    onMarkNoExecutiveFound:
+      canWrite && profileCompany
+        ? () => {
+            markBusy(profileCompany.triageCompanyId);
+            markNoExecutiveFound.mutate({
+              id: profileCompany.triageCompanyId,
+              companyName: profileCompany.companyName,
+            });
+            setProfile(null);
+          }
+        : undefined,
+  };
+
   return (
     /* No negative margins and no viewport arithmetic: the shell gives this tab the whole main area
        and a definite height (FULL_BLEED_TABS in ProjectLayout), so the height is inherited rather
@@ -925,7 +1093,7 @@ function TriageStage() {
         onSearch={setSearch}
         searchPlaceholder={!canWrite ? "Search companies and executives…" : "Search companies, executives, notes…"}
         filter={
-          view === "table" ? (
+          view === "table" || isRecordView ? (
             <GridFilterButton
               filters={columnFilters}
               resultLabel={totalCount === undefined ? undefined : `${totalCount} ${totalCount === 1 ? "result" : "results"}`}
@@ -936,7 +1104,7 @@ function TriageStage() {
         view={view}
         onViewChange={handleViewChange}
         addToSequence={
-          addToSequenceOffered
+          addToSequenceOffered && !isRecordView
             ? {
                 onPress: enrolTicked,
                 unavailable: toolbarEnrolUnavailable(),
@@ -945,15 +1113,15 @@ function TriageStage() {
             : undefined
         }
         create={
-          canWrite && !isBoard && !declinedStage
+          canWrite && !isBoard && !isRecordView && !declinedStage
             ? {
                 onAddExecutive: () => setProfile({ candidate: null, company: null }),
-                onAddCompany: () => setOpenCompany({ company: null }),
+                onAddCompany: () => setAddingCompany(true),
               }
             : undefined
         }
         findExecutives={
-          findExecutivesOffered && !isBoard
+          findExecutivesOffered && !isBoard && !isRecordView
             ? {
                 onPress: handleFindExecutives,
                 state: sourcing.button,
@@ -963,11 +1131,16 @@ function TriageStage() {
               }
             : undefined
         }
-        advanced={isBoard ? undefined : advancedSections()}
+        advanced={isBoard || isRecordView ? undefined : advancedSections()}
         advancedDot={
           view === "table" && hiddenColumnCount > 0
             ? `${hiddenColumnCount} column${hiddenColumnCount === 1 ? "" : "s"} hidden`
             : undefined
+        }
+        trailing={
+          isRecordView ? (
+            <div ref={setRecordBarSlot} role="group" aria-label="Record steps" className="flex items-center gap-0.5" />
+          ) : undefined
         }
       />
 
@@ -1002,13 +1175,47 @@ function TriageStage() {
         }}
       />
 
-      {view === "pipeline" ? (
+      {isRecordView && !profile?.candidate ? (
+        <RecordPageEmpty waiting={recordPageWaiting} stageLabel={stage.label} footer={recordListPager} />
+      ) : isRecordView && profile?.candidate ? (
+        <CandidateRecordPage
+          projectId={project.id}
+          stageLabel={stage.label}
+          entries={recordEntries}
+          openId={profile.candidate.id}
+          onOpen={stepProfile}
+          onLeave={executivesEntry ? leaveExecutives : undefined}
+          footer={recordListPager}
+        >
+          {(listButton) => (
+            <CandidateDrawer
+              {...recordProps}
+              open
+              frame="page"
+              stepper={stepper && { ...stepper, lead: listButton, bar: { slot: recordBarSlot } }}
+              onOpenCompany={profileCompanyRow ? () => openCompany(profileCompanyRow) : undefined}
+              clientVisibility={(candidate, onSaved) => (
+                <ClientVisibleSwitch
+                  projectId={project.id}
+                  candidateId={candidate.id}
+                  personId={candidate.personId}
+                  fullName={candidate.fullName}
+                  clientVisible={candidate.clientVisible ?? false}
+                  consentDisplay="row"
+                  onChanged={(clientVisible) => onSaved({ ...candidate, clientVisible })}
+                />
+              )}
+            />
+          )}
+        </CandidateRecordPage>
+      ) : view === "pipeline" ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <PipelineView
             project={project}
             search={debouncedSearch}
             selectedIds={pipelineSelection}
             onToggleSelected={togglePipelineSelected}
+            onExpand={(candidateId) => enterExecutives("pipeline", candidateId)}
           />
         </div>
       ) : view === "map" ? (
@@ -1022,7 +1229,7 @@ function TriageStage() {
           error={talentMap.isError}
           preferences={mapPreferences}
           onPreferences={setMapPreferences}
-          onOpenCompany={(company) => setOpenCompany({ company })}
+          onOpenCompany={(company) => openCompany(company)}
           onOpenCandidate={(candidate) => setProfile({ candidate, company: null })}
           onAddExecutive={(company) =>
             setProfile({
@@ -1038,6 +1245,7 @@ function TriageStage() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-2">
         <TriageCompanyTable
           rows={rows}
+          openCandidateId={markedCandidateId}
           projectId={project.id}
           label={`${stage.label} companies`}
           sort={sort}
@@ -1049,11 +1257,7 @@ function TriageStage() {
           onLayoutChange={setLayout}
           loading={lines.isFetching}
           error={lines.isError}
-          emptyMessage={
-            debouncedSearch || debouncedQuery || debouncedExecutiveQuery || executiveStatuses.length > 0
-              ? "No companies match that search."
-              : stage.emptyMessage
-          }
+          emptyMessage={searchNarrowed ? "No companies match that search." : stage.emptyMessage}
           columnFilters={columnFilters}
           onEditColumn={
             declinedStage
@@ -1079,7 +1283,7 @@ function TriageStage() {
               company: { triageCompanyId: company.id, companyName: company.companyName },
             })
           }
-          onOpenCompanyNotes={(company) => setOpenCompany({ company, tab: "notes" })}
+          onOpenCompanyNotes={(company) => openCompany(company, "notes")}
           onChangeCandidateStatus={(candidate, status) => {
             markBusy(candidate.id);
             changeCandidateStatus.mutate(
@@ -1093,7 +1297,7 @@ function TriageStage() {
             markBusy(candidate.id);
             moveCandidate.mutate({ candidate, status });
           }}
-          onOpenCompany={(company) => setOpenCompany({ company })}
+          onOpenCompany={(company) => openCompany(company)}
           onFindExecutives={
             findExecutivesOffered ? (company) => setFindingAt({ scope: [company.id], search: true }) : undefined
           }
@@ -1117,8 +1321,8 @@ function TriageStage() {
           page={page}
           size={pageSize}
           totalCount={totalCount}
-          onPage={setPage}
-          onSize={setPageSize}
+          onPage={paging.setPage}
+          onSize={paging.setSize}
           trailing={<FullscreenButton active={isFullscreen} onToggle={toggleFullscreen} />}
         />
       </div>
@@ -1134,33 +1338,31 @@ function TriageStage() {
       )}
 
       <CompanyDrawer
-        open={openCompany !== null}
+        open={addingCompany || shownCompany !== null}
         projectId={project.id}
-        company={openCompany?.company ?? null}
-        initialTab={openCompany?.tab ?? "overview"}
+        company={drawnCompany}
+        initialTab={addressedHeld?.tab ?? "overview"}
         landingStatus={stage.status}
         customColumns={companyColumns}
         canWrite={canWrite}
-        onClose={() => setOpenCompany(null)}
+        onClose={closeCompany}
         onSaved={(saved) => {
-          if (saved) {
-            setOpenCompany((held) =>
-              held?.company?.id === saved.id ? { ...held, company: withSavedFacts(held.company, saved) } : held,
-            );
+          if (saved && drawnCompany?.id === saved.id) {
+            setHeldCompany({ company: withSavedFacts(drawnCompany, saved), tab: addressedHeld?.tab });
           }
           refreshEverything();
         }}
         onMove={(company, status) => {
-          setOpenCompany(null);
+          closeCompany();
           void requestMove(company, status);
         }}
         onDelete={(company) => {
-          setOpenCompany(null);
+          closeCompany();
           setPendingRemoval(company);
         }}
         // One panel at a time: the company's closes as the new executive's opens on it.
         onAddExecutive={(company) => {
-          setOpenCompany(null);
+          closeCompany();
           setProfile({
             candidate: null,
             company: { triageCompanyId: company.id, companyName: company.companyName },
@@ -1170,11 +1372,11 @@ function TriageStage() {
           markBusy(company.id);
           markNoExecutiveFound.mutate(company);
         }}
-        markingNoExecutiveFound={!!openCompany?.company && busyIds.has(openCompany.company.id)}
+        markingNoExecutiveFound={!!drawnCompany && busyIds.has(drawnCompany.id)}
         onFindExecutives={
           findExecutivesOffered
             ? (company) => {
-                setOpenCompany(null);
+                closeCompany();
                 setFindingAt({ scope: [company.id], search: false });
               }
             : undefined
@@ -1182,40 +1384,13 @@ function TriageStage() {
       />
 
       <CandidateDrawer
-        open={profile !== null}
-        projectId={project.id}
-        candidate={profile?.candidate ?? null}
-        company={profile?.company ?? null}
-        customColumns={candidateColumns}
-        canWrite={canWrite}
-        defaultCurrency={briefCompensation.data?.currency}
-        onClose={() => setProfile(null)}
-        // The panel stays open on what the server answered: a corrected figure shows corrected
-        // before the grid has refetched, and an add moves straight on to the profile it made.
-        onSaved={(saved) => {
-          setProfile({ candidate: saved, company: null });
-          refreshEverything();
-        }}
-        onDelete={canWrite && !declinedStage ? setPendingCandidateRemoval : undefined}
+        {...recordProps}
+        open={profile !== null && !(isRecordView && profile.candidate)}
         onOpenCompany={
           profileCompanyRow
             ? () => {
                 setProfile(null);
-                setOpenCompany({ company: profileCompanyRow });
-              }
-            : undefined
-        }
-        // The add form's other conclusion: the research happened and nobody fit, so the panel closes
-        // on the flag rather than on a saved profile.
-        onMarkNoExecutiveFound={
-          canWrite && profileCompany
-            ? () => {
-                markBusy(profileCompany.triageCompanyId);
-                markNoExecutiveFound.mutate({
-                  id: profileCompany.triageCompanyId,
-                  companyName: profileCompany.companyName,
-                });
-                setProfile(null);
+                setCompanyAfterRecord(profileCompanyRow);
               }
             : undefined
         }
@@ -1258,8 +1433,28 @@ function TriageStage() {
   );
 }
 
-function executivesOf(count: number): string {
-  return count === 1 ? "1 executive" : `${count} executives`;
+/** Previous and Next along the grid's people in the grid's order, and the peek's way into the Executives view. */
+function stepperAlong(
+  offered: boolean,
+  people: readonly Candidate[],
+  open: Candidate | null,
+  onStep: (candidate: Candidate) => void,
+  frame: RecordStepper["frame"],
+  toggle: { onToggle: () => void; label?: string } | undefined,
+): RecordStepper | undefined {
+  if (!offered || !open) return undefined;
+  const at = people.findIndex((candidate) => candidate.id === open.id);
+  // Someone the grid no longer shows — moved stage, another page — keeps the frame switch, with nowhere to step.
+  const previous = at < 0 ? undefined : people[at - 1];
+  const next = at < 0 ? undefined : people[at + 1];
+  return {
+    frame,
+    onToggleFrame: toggle?.onToggle,
+    toggleLabel: toggle?.label,
+    onPrevious: previous ? () => onStep(previous) : undefined,
+    onNext: next ? () => onStep(next) : undefined,
+    position: at < 0 ? undefined : { index: at, total: people.length },
+  };
 }
 
 /** Who Add to sequence was asked for: the ticked companies' executives, or the ticked executives. */
@@ -1284,20 +1479,6 @@ interface CompanyMove {
 }
 
 /**
- * What the profile drawer is open on: an existing executive, or a blank one at a known company. Both
- * null is the toolbar's "Add executive", which maps someone with no company at all.
- */
-interface OpenProfile {
-  candidate: Candidate | null;
-  company: CandidateCompanyContext | null;
-}
-
-/**
- * What the company panel is open on. A wrapper rather than a bare `TriageCompany | null`, because
- * "closed" and "open on a new company" are both null on their own and the panel has to tell them
- * apart — one shows nothing, the other shows the Add form.
- */
-/**
  * The panel's company after its own save. Kept rather than reread from the grid, it went on showing the facts it
  * opened with, and the next edit, a full replace, wrote them back. A write's answer carries none of the staff reads'
  * fields, so those stay as the panel had them.
@@ -1313,8 +1494,9 @@ function withSavedFacts(held: TriageCompany, saved: TriageCompany): TriageCompan
   };
 }
 
+/** The company the panel was opened on, as saved since. */
 interface OpenCompany {
-  company: TriageCompany | null;
+  company: TriageCompany;
   /** The panel's tab to open on; its Overview when not said. */
   tab?: CompanyDrawerTab;
 }

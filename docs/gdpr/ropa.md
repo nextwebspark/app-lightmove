@@ -41,11 +41,11 @@ version, the time and who (`dpa_version`, `dpa_accepted_at`, `dpa_accepted_by`, 
 | P1. Candidate database and mapping | executives the firm maps | `app_lm_person` (name, title, seniority, LinkedIn URL and slug, location, summary, career and education profile), contacts, photo, tags, positions mapped (`app_lm_project_candidate`), custom columns |
 | P2. Compensation | executives | base, bonus, allowances, long-term incentive, notice period, breakdown |
 | P3. Team notes, documents, tasks | executives; anyone named in them | notes, CVs and references (GCS), tasks, the timeline |
-| P4. AI readings and assessments | executives | AI-proposed gender, nationality, years of experience, seniority (flagged in `ai_inferred_fields`), the nationality reading, assessment drafts and scorecards ([dpia.md](dpia.md) §4) |
+| P4. AI readings and assessments | executives | AI-proposed years of experience and seniority (flagged in `ai_inferred_fields`), assessment drafts and scorecards; never an inferred gender or nationality (#1468) ([dpia.md](dpia.md) §4) |
 | P5. Outreach | executives | sequences, emails both ways, attachments, meetings booked |
 | P6. Notetaker | executives and consultants on the call | recordings' transcripts, call notes, suggested changes, live copilot lines |
 | P7. Client access | client representatives | name, email, the mandates they read |
-| P8. Reports and exports | executives | the position report (including diversity counts), CSV and workspace exports |
+| P8. Reports and exports | executives | the position report (including diversity counts), CSV and workspace exports; the confidential report the firm sends its client, with the person's photo on the cover where the record holds one, filed in Documents |
 | P9. Public API and MCP | executives | read-only, by scope, to recipients the firm chooses |
 
 **Sub-processors:** [subprocessors.md](subprocessors.md). **Transfers:** to the US for all of the above ([tia.md](tia.md)).
@@ -68,5 +68,6 @@ version, the time and who (`dpa_version`, `dpa_accepted_at`, `dpa_accepted_by`, 
 
 **Measures not yet in place** (also in [dpia.md](dpia.md) §5): automated backups and point-in-time recovery are off;
 humans can be granted direct access to every tenant (`ops/cloudsql/grant-db-user.sh`, gap G1); no Data Access audit
-logs on Cloud SQL, GCS or Secret Manager; no alert on any audit event; Vertex AI at `global` ([residency-adr.md](residency-adr.md) §1); the
-`DATA_PROTECTION_ENABLED`, `SUPPRESSION_LIST_ENABLED` and `RETENTION_ENABLED` controls are off in production.
+logs on Cloud SQL, GCS or Secret Manager; no alert on any audit event; Vertex AI at `global` ([residency-adr.md](residency-adr.md) §1); `RETENTION_ENABLED` is off in
+production, so nothing is purged on schedule yet (#1486). `DATA_PROTECTION_ENABLED` and `SUPPRESSION_LIST_ENABLED` are on
+(confirmed 2026-12-11).

@@ -4,7 +4,7 @@ import { Popover } from "../../../../components/ui/Popover";
 import { cn } from "../../../../lib/cn";
 import type { PersonDocument, PersonDocumentVersion } from "../../api/types";
 import { shortWhen } from "../../lib/candidateActivity";
-import { DOCUMENT_CATEGORIES, formatBytes } from "../../lib/documents";
+import { FILEABLE_CATEGORIES, formatBytes } from "../../lib/documents";
 import type { PersonDocuments } from "../../lib/usePersonDocuments";
 import { CategoryPill, FileTypeBadge, VersionPill } from "./DocumentParts";
 import { formatFull, formatInstantDateTime } from "../../../../lib/datetime";
@@ -16,8 +16,9 @@ const MENU_ITEM =
 
 /**
  * One document as `Candidates.dc.html` draws it: its latest file, Preview for a PDF or image, Download,
- * Upload new version, a menu to rename, recategorise, mark the primary CV or delete, and its versions
- * on request. Deleting asks first, because the timeline keeps no copy of the name.
+ * Upload new version, a menu to download a Word file as a PDF (first, as `Position.dc.html` orders it),
+ * rename, recategorise, mark the primary CV or delete, and its versions on request. Deleting asks first,
+ * because the timeline keeps no copy of the name.
  */
 export function DocumentCard({
   document,
@@ -136,6 +137,20 @@ export function DocumentCard({
           >
             {(close) => (
               <div role="menu" aria-label={`${document.title} actions`}>
+                {latest.pdfConvertible && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={MENU_ITEM}
+                    onClick={() => {
+                      close();
+                      void documents.downloadPdf(document, latest);
+                    }}
+                  >
+                    <Icon d={ICONS.download} size={13} className="text-u-text3" />
+                    Download as PDF
+                  </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"
@@ -163,30 +178,37 @@ export function DocumentCard({
                     Make primary CV
                   </button>
                 )}
-                <p className="type-micro-label px-2 pb-1 pt-2 text-u-text3">Category</p>
-                <div role="group" aria-label="Category" className="flex flex-wrap gap-1 px-2 pb-2">
-                  {DOCUMENT_CATEGORIES.map((category) => (
-                    <button
-                      key={category.value}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={category.value === document.category}
-                      onClick={() => {
-                        close();
-                        if (category.value !== document.category) {
-                          documents.updating.mutate({ documentId: document.id, patch: { category: category.value } });
-                        }
-                      }}
-                      className={cn(
-                        "rounded-[4px] border px-1.5 py-px font-mono text-[9.5px] font-bold uppercase tracking-[0.05em]",
-                        category.className,
-                        category.value === document.category ? "border-current" : "border-transparent",
-                      )}
-                    >
-                      {category.label}
-                    </button>
-                  ))}
-                </div>
+                {document.category !== "confidential_report" && (
+                  <>
+                    <p className="type-micro-label px-2 pb-1 pt-2 text-u-text3">Category</p>
+                    <div role="group" aria-label="Category" className="flex flex-wrap gap-1 px-2 pb-2">
+                      {FILEABLE_CATEGORIES.map((category) => (
+                        <button
+                          key={category.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={category.value === document.category}
+                          onClick={() => {
+                            close();
+                            if (category.value !== document.category) {
+                              documents.updating.mutate({
+                                documentId: document.id,
+                                patch: { category: category.value },
+                              });
+                            }
+                          }}
+                          className={cn(
+                            "rounded-[4px] border px-1.5 py-px font-mono text-[9.5px] font-bold uppercase tracking-[0.05em]",
+                            category.className,
+                            category.value === document.category ? "border-current" : "border-transparent",
+                          )}
+                        >
+                          {category.label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
                 <div className="my-0.5 border-t border-u-border" />
                 <button
                   type="button"

@@ -7,8 +7,6 @@ profile.
 Answer every field listed under "Background fields still to propose" with your single most probable
 value — never null, never "unknown". A researcher reviews every proposal, so a best estimate is always
 more useful than no answer. Answer null for every field that is not listed.
-  - gender: "female" or "male", the more probable from the first name and any pronouns in the
-    profile. Answer "other" only when the profile itself says so.
   - yearsExperience: total years of professional experience as a whole number, reasoned against
     today's date from the earliest dated role; without one, from the year they graduated; without
     either, estimated from the seniority of their titles.

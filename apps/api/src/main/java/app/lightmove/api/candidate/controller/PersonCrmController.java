@@ -1,11 +1,14 @@
 package app.lightmove.api.candidate.controller;
 
+import app.lightmove.api.candidate.dto.PersonBackgroundResponse;
 import app.lightmove.api.candidate.dto.PersonNoteResponse;
 import app.lightmove.api.candidate.dto.PersonPositionResponse;
 import app.lightmove.api.candidate.dto.PersonTimelineResponse;
 import app.lightmove.api.candidate.dto.PinPersonNoteRequest;
+import app.lightmove.api.candidate.dto.UpdatePersonBackgroundRequest;
 import app.lightmove.api.candidate.dto.WritePersonNoteRequest;
 import app.lightmove.api.candidate.model.NoteViewpoint;
+import app.lightmove.api.candidate.service.PersonBackgroundService;
 import app.lightmove.api.candidate.service.PersonNoteService;
 import app.lightmove.api.candidate.service.PersonRecordService;
 import app.lightmove.api.candidate.service.PersonTimelineService;
@@ -32,9 +35,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The shared person behind one of a mandate's rows — where else they are mapped, the notes on them, and
- * their history — reached from the position's own drawer. WORK_EXECUTE throughout, so a researcher seated
- * on the mandate needs no workspace action and a client seat reaches none of it (decision D1).
+ * The shared person behind one of a mandate's rows — where else they are mapped, the notes on them, their history
+ * and their background — reached from the position's own drawer. WORK_EXECUTE throughout, so a researcher seated on
+ * the mandate needs no workspace action and a client seat reaches none of it (decision D1).
  */
 @RestController
 @RequestMapping("/api/v1/projects/{projectId}/candidates/{candidateId}")
@@ -44,6 +47,24 @@ public class PersonCrmController {
     private final PersonRecordService records;
     private final PersonNoteService notes;
     private final PersonTimelineService timeline;
+    private final PersonBackgroundService backgrounds;
+
+    @GetMapping("/background")
+    @RequireProjectPermission(ProjectAction.WORK_EXECUTE)
+    public PersonBackgroundResponse background(@AuthenticationPrincipal AuthPrincipal principal,
+                                               @PathVariable UUID projectId, @PathVariable UUID candidateId) {
+        return backgrounds.backgroundOf(principal.requireWorkspaceId(), projectId, candidateId);
+    }
+
+    @PutMapping("/background")
+    @RequireProjectPermission(ProjectAction.WORK_EXECUTE)
+    public PersonBackgroundResponse recordBackground(@AuthenticationPrincipal AuthPrincipal principal,
+                                                     @PathVariable UUID projectId, @PathVariable UUID candidateId,
+                                                     @Valid @RequestBody UpdatePersonBackgroundRequest request,
+                                                     HttpServletRequest httpRequest) {
+        return backgrounds.record(principal.userId(), principal.requireWorkspaceId(), projectId, candidateId, request,
+                httpRequest);
+    }
 
     @GetMapping("/positions")
     @RequireProjectPermission(ProjectAction.WORK_EXECUTE)

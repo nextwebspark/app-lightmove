@@ -6,7 +6,9 @@ import org.springframework.modulith.NamedInterface;
 
 /**
  * One assessed executive of a position as the Ranking chapter reads them: who they are, and their assessment tallied
- * against the brief as it stands — the same numbers the drawer's Assessment tab shows.
+ * against the brief as it stands — the drawer's numbers, less any AI draft nobody has confirmed.
+ *
+ * @param unconfirmedCount current competencies holding an AI draft nobody has confirmed, tallied as unscored
  */
 @NamedInterface(name = "api", propagate = false)
 public record ScorecardStanding(
@@ -15,5 +17,6 @@ public record ScorecardStanding(
         Instant updatedAt,
         Instant reviewedAt,
         String reviewedByName,
-        ScorecardTally tally
+        ScorecardTally tally,
+        int unconfirmedCount
 ) {}

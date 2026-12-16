@@ -20,6 +20,8 @@ import app.lightmove.api.candidate.dto.UpdateCandidateContactsRequest;
 import app.lightmove.api.candidate.dto.UpdateCandidateStatusRequest;
 import app.lightmove.api.candidate.dto.UpdateCandidateTriageStatusRequest;
 import app.lightmove.api.candidate.model.Candidate;
+import app.lightmove.api.candidate.model.CandidateAdded;
+import app.lightmove.api.candidate.model.CandidateStatusChanged;
 import app.lightmove.api.candidate.model.CandidateAiEnrichRequested;
 import app.lightmove.api.candidate.model.CandidateAttribution;
 import app.lightmove.api.candidate.model.CandidateCapturedEvent;
@@ -36,7 +38,6 @@ import app.lightmove.api.candidate.model.ExitReason;
 import app.lightmove.api.candidate.model.FoundEmails;
 import app.lightmove.api.candidate.model.FoundPhones;
 import app.lightmove.api.candidate.model.InferredBackground;
-import app.lightmove.api.candidate.model.NationalityReading;
 import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonPhoto;
 import app.lightmove.api.candidate.model.PipelineCatalog;
@@ -57,6 +58,8 @@ import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
+import app.lightmove.api.core.llm.model.PromptVersionRef;
+import app.lightmove.api.core.llm.service.PromptOutcomes;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
 import app.lightmove.api.core.security.repository.UserRepository;
@@ -74,8 +77,6 @@ import app.lightmove.api.triagecompany.dto.TriageCompanyResponse;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.FiledCompany;
 import app.lightmove.api.triagecompany.service.TriageCompanyService;
-import app.lightmove.api.workspace.model.WorkspaceAiControls;
-import app.lightmove.api.workspace.service.WorkspaceAiControlsReader;
 import app.lightmove.api.workspace.service.WorkspaceSettingsService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
@@ -91,6 +92,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -139,10 +141,11 @@ public class CandidateService {
     private final CandidateSearchService searches;
     private final CandidateRemoval removal;
     private final SuppressionGate suppression;
-    private final WorkspaceAiControlsReader aiControls;
     private final WorkspaceSettingsService workspaceSettings;
     private final LookedUpResearch lookedUp;
     private final CorrectedProfileResearch correctedProfiles;
+    private final PersonVendorRecordStore vendorRecords;
+    private final PromptOutcomes promptOutcomes;
 
     public CandidateService(CandidateRepository candidates, PersonRepository people, PersonMatcher matcher,
                             PersonActivityRecorder activity, PersonNoteService personNotes,
@@ -155,8 +158,9 @@ public class CandidateService {
                             PersonEmployerResolver employerResolver,
                             UserRepository users, CandidateSearchService searches,
                             CandidateRemoval removal, SuppressionGate suppression,
-                            WorkspaceAiControlsReader aiControls, WorkspaceSettingsService workspaceSettings,
+                            WorkspaceSettingsService workspaceSettings,
                             LookedUpResearch lookedUp, CorrectedProfileResearch correctedProfiles,
+                            PersonVendorRecordStore vendorRecords, PromptOutcomes promptOutcomes,
                             LightMoveProperties properties) {
         this.candidates = candidates;
         this.people = people;
@@ -180,10 +184,11 @@ public class CandidateService {
         this.searches = searches;
         this.removal = removal;
         this.suppression = suppression;
-        this.aiControls = aiControls;
         this.workspaceSettings = workspaceSettings;
         this.lookedUp = lookedUp;
         this.correctedProfiles = correctedProfiles;
+        this.vendorRecords = vendorRecords;
+        this.promptOutcomes = promptOutcomes;
     }
 
     /**
@@ -230,7 +235,7 @@ public class CandidateService {
                 triageStatus, searched), pageRequest);
 
         return new CandidatesResponse(
-                responses.toDtos(found.getContent()),
+                responses.toDtos(found.getContent(), audience),
                 found.getTotalElements(), page, size);
     }
 
@@ -287,10 +292,10 @@ public class CandidateService {
     public CandidateResponse get(UUID workspaceId, UUID projectId, UUID candidateId, ProjectAudience audience) {
         projects.requireInWorkspace(projectId, workspaceId);
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
-        if (!candidate.isClientVisible() && audience.clientVisibleOnly()) {
+        if (!candidate.isShownToClient() && audience.clientVisibleOnly()) {
             throw ApiException.of(ErrorCode.NOT_FOUND);
         }
-        return responses.toDto(candidate);
+        return responses.toDto(candidate, audience);
     }
 
     /**
@@ -321,10 +326,10 @@ public class CandidateService {
         projects.requireInWorkspace(projectId, workspaceId);
         PageRequest wholePosition = PageRequest.of(0, cap, FIRST_MAPPED_FIRST);
         Page<Candidate> found = audience.clientVisibleOnly()
-                ? candidates.findByProjectIdAndClientVisibleTrue(projectId, wholePosition)
+                ? candidates.findByProjectIdAndShownToClientTrue(projectId, wholePosition)
                 : candidates.findByProjectId(projectId, wholePosition);
         return new CandidatesResponse(
-                responses.toDtos(found.getContent()),
+                responses.toDtos(found.getContent(), audience),
                 found.getTotalElements(), 0, cap);
     }
 
@@ -532,7 +537,13 @@ public class CandidateService {
         boolean wasResearched = person.isResearched();
         String previousUrl = person.getLinkedinUrl();
         ContactChannelSizes contactsBefore = requests.channelSizesOf(person);
+        BackgroundDecisions backgroundDecisions = BackgroundDecisions.before(person);
         person.describe(details, door);
+        // Only the screen is a person deciding: a re-imported sheet overwriting an AI value reviewed nothing, and
+        // counted it would read as the answer being rejected.
+        if (door == ContactSource.MANUAL) {
+            backgroundDecisions.after(person, confirmBackground, promptOutcomes::record);
+        }
         correctedProfiles.researchIfCorrected(candidate, wasResearched, previousUrl, door);
         if (claim == ProfileClaim.SHARED) {
             person.yieldProfileKey();
@@ -659,6 +670,10 @@ public class CandidateService {
         CandidateStatusDefinition from = candidate.getStatus();
         if (candidate.moveTo(to)) {
             candidate.giveExitReasonIfAny(reason, note, userId);
+            events.publishEvent(new CandidateStatusChanged(candidate.getPerson().getWorkspaceId(),
+                    candidate.getProjectId(), candidate.getId(), candidate.getPerson().getId(),
+                    from == null ? null : from.getStatusKey(), to.getStatusKey(), to.getLabel(), to.isOutOfProcess(),
+                    userId));
             activity.record(candidate, userId, PersonActivityKind.STATUS_CHANGED,
                     PersonActivityDetails.statusChange(from, to)
                             .and("reason", reason == null ? null : reason.getLabel()));
@@ -694,6 +709,7 @@ public class CandidateService {
             // Two mandates capturing one new person before either's research lands each queue a call;
             // the second finds the person researched, but its own mandate still wants the employer
             // filed; the background run that follows asks nothing once the first has filled it.
+            vendorRecords.keepFor(person, enriched);
             if (fresh) {
                 person.enrich(enriched);
                 keepPhoto(person.getId(), enriched);
@@ -772,6 +788,7 @@ public class CandidateService {
                 request.exitNote(), details);
         Candidate candidate = filed.candidate();
         Person person = candidate.getPerson();
+        vendorRecords.keepFor(person, research);
         if (!person.isResearched()) {
             person.enrich(research);
             keepPhoto(person.getId(), research);
@@ -829,6 +846,31 @@ public class CandidateService {
         return candidates.findTriageCompanyIdsByProjectId(projectId);
     }
 
+    /**
+     * Custom-column values only, the named ones set or cleared and every other kept: what the grid's cell edit does,
+     * without re-sending a whole profile whose contacts a partial body would wipe.
+     */
+    @Transactional
+    public void editCustomFields(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId,
+                                 Map<String, String> customFields, HttpServletRequest httpRequest) {
+        projects.requireInWorkspace(projectId, workspaceId);
+        Candidate candidate = candidates.requireInProject(candidateId, projectId);
+        candidate.describeCustomFields(customColumns.applyTo(projectId, CustomColumnTarget.CANDIDATE,
+                candidate.getCustomFields(), customFields));
+        stream.publish(projectId, ProjectStreamKind.CANDIDATE_EDITED);
+        audit.projectEvent(ProjectEventType.CANDIDATE_UPDATED, userId, workspaceId, projectId, httpRequest)
+                .detail("candidateId", candidateId.toString())
+                .detail("customFieldsOnly", "true")
+                .record();
+    }
+
+    /** The row's version, which the public API answers as the executive's ETag. */
+    @Transactional(readOnly = true)
+    public long versionOf(UUID workspaceId, UUID projectId, UUID candidateId) {
+        projects.requireInWorkspace(projectId, workspaceId);
+        return candidates.requireInProject(candidateId, projectId).getVersion();
+    }
+
     /** Confirms the candidate is one of this workspace's before an AI enrichment is paid for. */
     @Transactional(readOnly = true)
     public void requireCandidate(UUID workspaceId, UUID projectId, UUID candidateId) {
@@ -864,42 +906,16 @@ public class CandidateService {
         });
     }
 
-    /** The nationality classifier's last reading, staff-only — never carried on {@link CandidateResponse}. */
-    @Transactional(readOnly = true)
-    public Optional<NationalityReading> nationalityReadingOf(UUID workspaceId, UUID projectId, UUID candidateId) {
-        projects.requireInWorkspace(projectId, workspaceId);
-        return Optional.ofNullable(candidates.requireInProject(candidateId, projectId).getPerson()
-                .getAiNationalityReading());
-    }
-
-    /** Whether the classifier has answered for this executive, so an automatic run never asks it twice. */
-    @Transactional(readOnly = true)
-    public boolean hasNationalityReading(UUID projectId, UUID candidateId) {
-        return candidates.findByIdAndProjectId(candidateId, projectId)
-                .map(candidate -> candidate.getPerson().getAiNationalityReading() != null)
-                .orElse(false);
-    }
-
     /**
-     * The AI's background proposals: whichever of gender, years and seniority are still empty, and the nationality
-     * reading. Both are the person's. {@code REQUIRES_NEW} for {@link #applyResearch}'s reason; a racing drawer edit
-     * wins by {@code @Version}, and the caller asks again over the fresh row. The workspace's switches are read
-     * again here, before the person is loaded: one turned off while the model was answering drops its half (#922).
+     * The AI's background proposals: whichever of years and seniority are still empty, the person's.
+     * {@code REQUIRES_NEW} for {@link #applyResearch}'s reason; a racing drawer edit wins by {@code @Version}, and the
+     * caller asks again over the fresh row.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public CandidateResponse applyAiBackground(UUID workspaceId, UUID projectId, UUID candidateId, UUID requestedBy,
-                                               InferredBackground background, NationalityReading reading) {
-        WorkspaceAiControls controls = aiControls.aiControlsHeldForWrite(workspaceId);
-        InferredBackground allowedBackground = background == null || controls.inferGender()
-                ? background : background.withoutGender();
-        NationalityReading allowedReading = controls.inferNationality() ? reading : null;
+    public CandidateResponse applyAiBackground(UUID projectId, UUID candidateId, UUID requestedBy,
+                                               InferredBackground background, PromptVersionRef answeredBy) {
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
-        Person person = candidate.getPerson();
-        boolean filled = allowedBackground != null && person.proposeBackground(allowedBackground);
-        if (allowedReading != null) {
-            person.recordNationalityReading(allowedReading);
-        }
-        if (filled || allowedReading != null) {
+        if (candidate.getPerson().proposeBackground(background, answeredBy)) {
             activity.record(candidate, requestedBy, PersonActivityKind.AI_ASSESSED,
                     PersonActivityDetails.of("scope", AiRunScope.BACKGROUND));
             stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
@@ -1114,6 +1130,7 @@ public class CandidateService {
                 return;
             }
             person.replaceResearch(enriched);
+            vendorRecords.keepFor(person, enriched);
             photos.findByPersonId(person.getId()).ifPresent(photos::delete);
             photos.flush();
             keepPhoto(person.getId(), enriched);
@@ -1122,6 +1139,7 @@ public class CandidateService {
             stream.publish(projectId, ProjectStreamKind.CANDIDATE_ENRICHED);
         });
     }
+
 
     private void keepPhoto(UUID personId, EnrichedProfile enriched) {
         if (enriched.photo() == null || photos.existsByPersonId(personId)) {
@@ -1137,7 +1155,7 @@ public class CandidateService {
         // Existence, not content: a grid of avatars asks this per row, and loading each whole row —
         // profile jsonb included — to throw it away is a scan the scoping does not need.
         UUID personId = (audience.clientVisibleOnly()
-                        ? candidates.findClientVisiblePersonIdByIdAndProjectId(candidateId, projectId)
+                        ? candidates.findShownToClientPersonIdByIdAndProjectId(candidateId, projectId)
                         : candidates.findPersonIdByIdAndProjectId(candidateId, projectId))
                 .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
         return photos.findByPersonId(personId)
@@ -1154,8 +1172,22 @@ public class CandidateService {
     @Transactional
     public void remove(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId, boolean withCompany,
                        boolean withFiledCompany, HttpServletRequest httpRequest) {
+        remove(userId, workspaceId, projectId, candidateId, withCompany, withFiledCompany, null, httpRequest);
+    }
+
+    /**
+     * {@link #remove} only while the row is still at {@code expectedVersion}, the version its caller read: a removal
+     * named from a stale view is refused rather than taking someone whose place has moved since. A change committed
+     * between this read and the delete fails the delete's own version check.
+     */
+    @Transactional
+    public void remove(UUID userId, UUID workspaceId, UUID projectId, UUID candidateId, boolean withCompany,
+                       boolean withFiledCompany, @Nullable Long expectedVersion, HttpServletRequest httpRequest) {
         projects.requireInWorkspace(projectId, workspaceId);
         Candidate candidate = candidates.requireInProject(candidateId, projectId);
+        if (expectedVersion != null && candidate.getVersion() != expectedVersion) {
+            throw ApiException.of(ErrorCode.PRECONDITION_FAILED);
+        }
         UUID companyId = candidate.getTriageCompanyId();
         boolean asksForCompany = companyId != null
                 && (withCompany || withFiledCompany && candidate.isCompanyFiledForThem());
@@ -1286,6 +1318,9 @@ public class CandidateService {
         Candidate candidate = candidates.save(Candidate.mapped(projectId, userId, triageCompanyId,
                 triageStatusOfCompany(projectId, triageCompanyId), person, source, status, details));
         candidate.giveExitReasonIfAny(reason, exitNote, userId);
+        // Every door that maps someone files here (the Add form, a capture, research, an import), so a webhook hears
+        // each one once.
+        events.publishEvent(new CandidateAdded(workspaceId, projectId, candidate.getId(), person.getId(), userId));
         activity.record(candidate, userId,
                 known.isPresent() ? PersonActivityKind.MAPPED : PersonActivityKind.ADDED_TO_POOL,
                 PersonActivityDetails.of("door", source).and("reason", reason == null ? null : reason.getLabel()));
@@ -1371,6 +1406,7 @@ public class CandidateService {
                 continue;
             }
             Candidate candidate = candidates.save(Candidate.mappedFromPool(projectId, userId, person, startingStatus));
+            events.publishEvent(new CandidateAdded(workspaceId, projectId, candidate.getId(), person.getId(), userId));
             activity.record(candidate, userId, PersonActivityKind.MAPPED,
                     PersonActivityDetails.of("door", CandidateSource.MANUAL));
             employerResolver.knownEmployerOf(workspaceId, person, rows).ifPresentOrElse(

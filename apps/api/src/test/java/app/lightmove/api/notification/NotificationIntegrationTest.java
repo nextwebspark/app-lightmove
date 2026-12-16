@@ -203,7 +203,10 @@ class NotificationIntegrationTest extends PipelineFlowSupport {
 
         assertThat(email.subjectsFor(researcherAddress)).filteredOn(subject -> subject.contains("mentioned you"))
                 .hasSize(1);
-        assertThat(email.sent()).filteredOn(sent -> sent.subject().contains("mentioned you"))
+        // Scoped to this test's recipient: emailEveryUnread sends every workspace's due rows, so another test's
+        // unread mention can be emailed (to its own address) during this one.
+        assertThat(email.sent()).filteredOn(sent -> sent.to().equalsIgnoreCase(researcherAddress))
+                .filteredOn(sent -> sent.subject().contains("mentioned you"))
                 .allSatisfy(sent -> assertThat(sent.textBody()).contains("note=" + noteId));
     }
 
@@ -279,19 +282,98 @@ class NotificationIntegrationTest extends PipelineFlowSupport {
     @DisplayName("a weekday morning's digest goes once, in the person's own zone")
     void theDigestGoesOncePerMorning() throws Exception {
         assign(researcherId, "Call to qualify interest", Instant.now().minus(1, ChronoUnit.HOURS));
-        ZoneId dubai = ZoneId.of("Asia/Dubai");
-        Instant morning = LocalDate.now(dubai).plusDays(1).with(TemporalAdjusters.next(DayOfWeek.TUESDAY))
-                .atTime(LocalTime.of(8, 5)).atZone(dubai).toInstant();
+        Instant morning = dubaiMorningOn(DayOfWeek.TUESDAY, LocalTime.of(8, 5));
 
         emails.digestAt(morning);
         emails.digestAt(morning.plus(10, ChronoUnit.MINUTES));
 
-        List<EmailMessage> digests = email.sent().stream()
-                .filter(message -> message.to().equalsIgnoreCase(researcherAddress))
-                .filter(message -> message.subject().startsWith("Your Uncava day"))
-                .toList();
+        List<EmailMessage> digests = digestsTo(researcherAddress);
         assertThat(digests).hasSize(1);
         assertThat(digests.getFirst().textBody()).contains("Call to qualify interest");
+    }
+
+    @Test
+    @DisplayName("the digest names a mention only while its note is there, and opens it on the note")
+    void theDigestNamesOnlyLiveMentions() throws Exception {
+        String omar = add(projectId, """
+                {"fullName":"Omar Said","status":"contacted"}""").get("id").asText();
+        String kept = body(write(admin, "POST", candidatesUrl(projectId) + "/" + layla + "/notes", """
+                {"kind":"call","body":"@[sara](user:%s) please call her back"}""".formatted(researcherId)))
+                .get("id").asText();
+        String goneNotes = candidatesUrl(projectId) + "/" + omar + "/notes";
+        String gone = body(write(admin, "POST", goneNotes, """
+                {"kind":"call","body":"@[sara](user:%s) and him too"}""".formatted(researcherId)))
+                .get("id").asText();
+        mvc.perform(delete(goneNotes + "/" + gone).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isNoContent());
+        Instant morning = dubaiMorningOn(DayOfWeek.WEDNESDAY, LocalTime.of(8, 5));
+
+        emails.digestAt(morning);
+
+        EmailMessage digest = digestsTo(researcherAddress).stream().findFirst().orElseThrow();
+        assertThat(digest.textBody())
+                .contains("MENTIONS · 1")
+                .contains("On Layla Haddad")
+                .contains("note=" + kept)
+                .doesNotContain("Omar Said")
+                .doesNotContain(gone);
+    }
+
+    @Test
+    @DisplayName("the digest leaves out a mention on a position the person no longer works")
+    void theDigestDropsMentionsOffTheirPositions() throws Exception {
+        write(admin, "POST", candidatesUrl(projectId) + "/" + layla + "/notes", """
+                {"kind":"call","body":"@[sara](user:%s) please call her back"}""".formatted(researcherId));
+        mvc.perform(delete("/api/v1/projects/" + projectId + "/members/" + memberIdOf(admin, researcherAddress))
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk());
+        Instant morning = dubaiMorningOn(DayOfWeek.WEDNESDAY, LocalTime.of(8, 5));
+
+        emails.digestAt(morning);
+
+        assertThat(email.sent()).filteredOn(message -> message.to().equalsIgnoreCase(researcherAddress))
+                .noneMatch(message -> message.subject().startsWith("Your Uncava day"));
+    }
+
+    @Test
+    @DisplayName("the digest's subject names its workspace, since a person in two gets one from each")
+    void theDigestNamesItsWorkspace() throws Exception {
+        assign(researcherId, "Call to qualify interest", Instant.now().minus(1, ChronoUnit.HOURS));
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.TUESDAY, LocalTime.of(8, 5)));
+
+        assertThat(digestsTo(researcherAddress)).singleElement()
+                .satisfies(digest -> assertThat(digest.subject()).endsWith(" · Bell Firm"));
+    }
+
+    @Test
+    @DisplayName("a morning pass that was missed is made up by a later one, but not after the morning")
+    void aMissedMorningIsMadeUp() throws Exception {
+        assign(researcherId, "Call to qualify interest", Instant.now().minus(1, ChronoUnit.HOURS));
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.TUESDAY, LocalTime.of(10, 0)));
+        assertThat(digestsTo(researcherAddress)).isEmpty();
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.WEDNESDAY, LocalTime.of(9, 30)));
+        emails.digestAt(dubaiMorningOn(DayOfWeek.WEDNESDAY, LocalTime.of(9, 45)));
+        assertThat(digestsTo(researcherAddress)).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("the digest keeps the person's own working week: Sunday to Thursday sends on Sunday, not Friday")
+    void theDigestKeepsTheirWorkingWeek() throws Exception {
+        assertThat(write(researcher, "PUT", "/api/v1/me/availability", """
+                {"weeklyHours":[{"day":"SUNDAY","start":"09:00","end":"17:00"},
+                  {"day":"MONDAY","start":"09:00","end":"17:00"},{"day":"TUESDAY","start":"09:00","end":"17:00"},
+                  {"day":"WEDNESDAY","start":"09:00","end":"17:00"},{"day":"THURSDAY","start":"09:00","end":"17:00"}],
+                 "dailyEmailCap":null}""").getResponse().getStatus()).isEqualTo(200);
+        assign(researcherId, "Call to qualify interest", Instant.now().minus(1, ChronoUnit.HOURS));
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.FRIDAY, LocalTime.of(8, 5)));
+        assertThat(digestsTo(researcherAddress)).isEmpty();
+
+        emails.digestAt(dubaiMorningOn(DayOfWeek.SUNDAY, LocalTime.of(8, 5)));
+        assertThat(digestsTo(researcherAddress)).hasSize(1);
     }
 
     @Test
@@ -346,6 +428,19 @@ class NotificationIntegrationTest extends PipelineFlowSupport {
         MvcResult stream = openStream("/api/v1/me/notifications/stream", researcher);
         assign(researcherId, "Share profile with hiring manager", Instant.now().plus(1, ChronoUnit.DAYS));
         awaitContent(stream, "\"kind\":\"notifications\"");
+    }
+
+    private static Instant dubaiMorningOn(DayOfWeek day, LocalTime time) {
+        ZoneId dubai = ZoneId.of("Asia/Dubai");
+        return LocalDate.now(dubai).plusDays(1).with(TemporalAdjusters.next(day)).atTime(time).atZone(dubai)
+                .toInstant();
+    }
+
+    private List<EmailMessage> digestsTo(String address) {
+        return email.sent().stream()
+                .filter(message -> message.to().equalsIgnoreCase(address))
+                .filter(message -> message.subject().startsWith("Your Uncava day"))
+                .toList();
     }
 
     private String assign(String assigneeId, String title, Instant dueAt) throws Exception {

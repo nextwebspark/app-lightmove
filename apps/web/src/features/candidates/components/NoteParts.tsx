@@ -12,6 +12,8 @@ import { happenedAtOf, isContactNote, NOTE_KINDS, noteKindLabel } from "../lib/n
 import { outcomeLabel, outcomeQuestionOf, outcomesOf } from "../lib/noteOutcomes";
 import { NoteEditor } from "../../notes/components/NoteEditor";
 import { NoteKindMark } from "./NoteKindMark";
+import { ConsentChip } from "./consent/ConsentChip";
+import { CONSENT_PROOF_TAGS } from "../lib/consentChoice";
 import { ClampedNoteText } from "../../notes/components/ClampedNoteText";
 import { NoteReaderModal } from "../../notes/components/NoteReaderModal";
 import { NOTE_MAX_STORED, NOTE_TOO_LONG } from "../../tasks/lib/mentions";
@@ -255,6 +257,7 @@ export function NoteCard({
     setEditing(true);
   };
   const authorName = note.authorName ?? "Someone";
+  const editable = note.editable && !note.lockedAsConsentProof;
   const saveRevision = () => {
     if (!actions || !canSave) return;
     const change: NoteRevision = {};
@@ -271,8 +274,8 @@ export function NoteCard({
   const noteActions: NoteAction[] = actions
     ? [
         { label: note.pinned ? "Unpin" : "Pin", icon: ICONS.pin, active: note.pinned, run: actions.onPin },
-        ...(note.editable && !editing ? [{ label: "Edit", icon: ICONS.pencil, run: startEditing }] : []),
-        ...(note.editable ? [{ label: "Delete", icon: ICONS.trash, danger: true, run: () => setConfirmingRemove(true) }] : []),
+        ...(editable && !editing ? [{ label: "Edit", icon: ICONS.pencil, run: startEditing }] : []),
+        ...(editable ? [{ label: "Delete", icon: ICONS.trash, danger: true, run: () => setConfirmingRemove(true) }] : []),
       ]
     : [];
   const scopeText =
@@ -284,6 +287,13 @@ export function NoteCard({
         <span title={formatFull(note.editedAt) ?? undefined}>Edited by {note.editedByName ?? "someone"}</span>
       )}
     </>
+  );
+  const consentTag = note.consentProof && (
+    <ConsentChip
+      kind={CONSENT_PROOF_TAGS[note.consentProof].kind}
+      label={CONSENT_PROOF_TAGS[note.consentProof].label}
+      size="sm"
+    />
   );
   const pinnedMark = note.pinned && (
     <span className="flex items-center gap-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-u-accent">
@@ -313,6 +323,9 @@ export function NoteCard({
       className={cn(
         "relative rounded-[8px] border px-3 py-2.5 outline-none",
         note.pinned ? "border-u-accent/60 bg-u-raised" : "border-u-border",
+        // A consent answer's proof reads as one whatever kind it was logged as: the answer's colour down its edge.
+        note.consentProof && "border-s-[3px]",
+        note.consentProof && (note.consentProof === "declined" ? "border-s-u-offlimits" : "border-s-u-direct"),
       )}
     >
       {flashAt !== null && (
@@ -331,12 +344,14 @@ export function NoteCard({
                 <span className="font-semibold text-u-text">{outcomeOnly.lead.heading}</span>
                 <span className="text-u-text2"> · {outcomeLabel(outcomeOnly.outcome)}</span>
               </span>
+              {consentTag}
               {pinnedMark}
               <span className="flex flex-none items-center gap-1.5">
                 <Avatar id={note.authorUserId} name={authorName} src={note.authorAvatarUrl} size="xs" title={authorName} />
                 <span className="sr-only">{authorName}</span>
                 {when}
               </span>
+              {note.lockedAsConsentProof && <ConsentProofLock />}
               {actions && <NoteActionMenu items={noteActions} busy={actions.busy} />}
             </div>
             {footerMeta && <div className={cn("mt-1", NOTE_META)}>{footerMeta}</div>}
@@ -349,6 +364,7 @@ export function NoteCard({
             <div className="flex items-baseline gap-2">
               <span className="min-w-0 flex-1 text-body font-semibold text-u-text">{lead.heading}</span>
               {outcomePill}
+              {consentTag}
               {pinnedMark}
               <span className="ms-auto flex flex-none items-center gap-1.5 self-center">
                 <Avatar id={note.authorUserId} name={authorName} src={note.authorAvatarUrl} size="xs" title={authorName} />
@@ -372,6 +388,7 @@ export function NoteCard({
             </span>
           )}
           {outcomePill}
+          {consentTag}
           {pinnedMark}
           {when}
         </div>
@@ -434,19 +451,21 @@ export function NoteCard({
       {!outcomeOnly && (
         <div className={cn("mt-1.5", NOTE_META)}>
           {footerMeta}
-          {noteActions.length > 0 && actions && (
+          {((noteActions.length > 0 && actions) || note.lockedAsConsentProof) && (
             <span className="-my-1 ms-auto flex items-center gap-0.5">
-              {noteActions.map((action) => (
-                <NoteActionButton
-                  key={action.label}
-                  label={action.label}
-                  icon={action.icon}
-                  active={action.active}
-                  danger={action.danger}
-                  onClick={action.run}
-                  disabled={actions.busy}
-                />
-              ))}
+              {actions &&
+                noteActions.map((action) => (
+                  <NoteActionButton
+                    key={action.label}
+                    label={action.label}
+                    icon={action.icon}
+                    active={action.active}
+                    danger={action.danger}
+                    onClick={action.run}
+                    disabled={actions.busy}
+                  />
+                ))}
+              {note.lockedAsConsentProof && <ConsentProofLock />}
             </span>
           )}
         </div>
@@ -467,7 +486,7 @@ export function NoteCard({
         body={note.body}
         format={note.format}
         onEdit={
-          actions && note.editable
+          actions && editable
             ? () => {
                 setReading(false);
                 startEditing();
@@ -557,6 +576,22 @@ function NoteActionButton({
     >
       <Icon d={icon} size={14} />
     </button>
+  );
+}
+
+const CONSENT_PROOF_LOCKED = "Proof of consent, kept while the answer stands";
+
+/** In place of Edit and Delete on a note proving a consent answer: the server refuses both while the answer stands. */
+function ConsentProofLock() {
+  return (
+    <span
+      role="img"
+      aria-label={CONSENT_PROOF_LOCKED}
+      title={CONSENT_PROOF_LOCKED}
+      className="grid size-9 place-items-center text-u-text3 lg:size-7"
+    >
+      <Icon d={ICONS.lock} size={14} />
+    </span>
   );
 }
 

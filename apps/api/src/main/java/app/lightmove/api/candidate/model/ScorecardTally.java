@@ -10,7 +10,7 @@ import org.springframework.modulith.NamedInterface;
  */
 @NamedInterface(name = "api", propagate = false)
 public record ScorecardTally(
-        double overall,
+        int overall,
         int scoredCount,
         int criteriaCount,
         List<ScorecardPanelTally> panels,

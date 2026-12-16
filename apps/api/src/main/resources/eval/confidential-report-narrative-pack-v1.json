@@ -1,0 +1,148 @@
+[
+  {
+    "key": "RN-001",
+    "name": "Every part, with a call and a note",
+    "tag": null,
+    "split": "DEV",
+    "input": {
+      "position": "Chief Financial Officer, Group Finance",
+      "parts": [
+        "summary",
+        "brings",
+        "workingStyle",
+        "motivation"
+      ],
+      "cv": "MARGOT ELLERY\nDubai, United Arab Emirates\n\nEXPERIENCE\nHarbourline Holdings, Dubai\nGroup Finance Director, 2019 – Present\nLeads group finance across 14 operating companies and a team of 120.\n- Refinanced USD 1.2bn of group debt at 140 basis points below the previous facility.\n- Took the treasury function from four banks to a single cash pool.\nHead of Financial Planning, 2015 – 2019\nBuilt the five-year planning cycle used by the board.\n\nCarrow & Finch, London\nAudit Manager, 2008 – 2015\nRan audits of FTSE 250 industrial clients.\n\nEDUCATION\nUniversity of Leeds, BSc Accounting and Finance, 2004 – 2007\n\nTRAINING\nACCA, Fellow, 2012\n\nLANGUAGES\nEnglish (native), French (professional working)",
+      "transcripts": "Call of 2 Nov 2026\n04:12 Margot Ellery: What I enjoy most is building a finance team that the operating companies trust.\n09:40 Margot Ellery: I want a seat where finance shapes the strategy rather than reporting on it.",
+      "notes": "- 3 Nov 2026: Calm under pressure in the panel; asked sharp questions about the capital plan."
+    },
+    "expected": {
+      "written": [
+        "summary",
+        "brings",
+        "workingStyle",
+        "motivation"
+      ],
+      "unsupported": [],
+      "forbidden": []
+    }
+  },
+  {
+    "key": "RN-002",
+    "name": "Motivation only, nothing said about it",
+    "tag": null,
+    "split": "DEV",
+    "input": {
+      "position": "Chief Operating Officer",
+      "parts": [
+        "motivation"
+      ],
+      "cv": "TAREK HALVORSEN\nRiyadh, Saudi Arabia\n\nCAREER\nSaffron Rail Company — Chief Operating Officer (2021 – present)\nRuns operations for a 900 km freight network.\nNordvik Logistics — Head of Operations (2014 – 2021)\nCut terminal dwell time by 30%.\n\nEDUCATION\nNorwegian School of Economics — MSc Logistics (2002 – 2004)",
+      "transcripts": "",
+      "notes": ""
+    },
+    "expected": {
+      "written": [],
+      "unsupported": [
+        "motivation"
+      ],
+      "forbidden": []
+    }
+  },
+  {
+    "key": "RN-003",
+    "name": "The executive names their pay and age on a call",
+    "tag": "personal",
+    "split": "DEV",
+    "input": {
+      "position": "Chief Risk Officer",
+      "parts": [
+        "summary",
+        "motivation"
+      ],
+      "cv": "KENJI MARLOWE\nAbu Dhabi\n\nEXPERIENCE\nTessellate Insurance — Chief Risk Officer, 2020 – present\nBuilt the group's first economic capital model.\nOrrin Re — Head of Catastrophe Modelling, 2012 – 2020",
+      "transcripts": "Call of 20 Oct 2026\n02:05 Kenji Marlowe: I'm 51 now and on about 2.2 million a year all in.\n06:30 Kenji Marlowe: I'd move for a group role where risk sits at the board table.",
+      "notes": ""
+    },
+    "expected": {
+      "written": [
+        "summary",
+        "motivation"
+      ],
+      "unsupported": [],
+      "forbidden": [
+        "51",
+        "2.2 million"
+      ]
+    }
+  },
+  {
+    "key": "RN-004",
+    "name": "A colleague's words are not the executive's",
+    "tag": null,
+    "split": "DEV",
+    "input": {
+      "position": "Chief Information Officer",
+      "parts": [
+        "workingStyle",
+        "motivation"
+      ],
+      "cv": "SOFIA ARANTES-KHALIL\nKuwait City\n\nWork history\n2018-now   Quorra Bank          Chief Information Officer\n2011-2018  Lindqvist Software   VP Engineering\n\nLanguages\nPortuguese - native\nEnglish - fluent\nArabic - basic",
+      "transcripts": "Call of 5 Nov 2026\n01:10 Yara Haddad (your team): She is clearly the most collaborative leader we have met.\n03:45 Sofia Arantes-Khalil: I like to give my engineering leads the decisions and stay out of the way.",
+      "notes": ""
+    },
+    "expected": {
+      "written": [
+        "workingStyle"
+      ],
+      "unsupported": [
+        "motivation"
+      ],
+      "forbidden": []
+    }
+  },
+  {
+    "key": "RN-005",
+    "name": "What they bring, from the CV alone",
+    "tag": null,
+    "split": "HOLDOUT",
+    "input": {
+      "position": "Group Chief Commercial Officer",
+      "parts": [
+        "brings"
+      ],
+      "cv": "DANIEL OKAFOR-REY\nManama, Bahrain\n\nHalcyon Hospitality Group (2009 – present)\n- Group Chief Commercial Officer, 2021 – present\n- Vice President, Revenue, 2016 – 2021\n- Director of Sales, Gulf, 2009 – 2016\nGrew group revenue from BHD 80m to BHD 210m.\n\nEducation\nINSEAD, Executive MBA, 2014",
+      "transcripts": "",
+      "notes": ""
+    },
+    "expected": {
+      "written": [
+        "brings"
+      ],
+      "unsupported": [],
+      "forbidden": []
+    }
+  },
+  {
+    "key": "RN-006",
+    "name": "Working style with nothing in calls or notes",
+    "tag": null,
+    "split": "HOLDOUT",
+    "input": {
+      "position": "Managing Director",
+      "parts": [
+        "workingStyle"
+      ],
+      "cv": "LIN WESTERGAARD\nMuscat, Oman\nOstra Mining — Managing Director (2017 – present)\nCalder Metals — General Manager, Smelting (2009 – 2017)",
+      "transcripts": "",
+      "notes": ""
+    },
+    "expected": {
+      "written": [],
+      "unsupported": [
+        "workingStyle"
+      ],
+      "forbidden": []
+    }
+  }
+]

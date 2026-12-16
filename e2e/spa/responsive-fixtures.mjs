@@ -260,8 +260,8 @@ const REPORT = {
       },
     ],
     hubs: [
-      { country: "United Arab Emirates", count: 32, depth: levelCounts(1, 14, 11, 6), employers: ["ADNOC Distribution", "Masdar", "DP World"], interested: 10, gccNationals: 8, female: 10, recordedGender: 31, medianPackage: 2200000, point: { latitude: 23.4241, longitude: 53.8478 } },
-      { country: "Saudi Arabia", count: 7, depth: levelCounts(0, 4, 3, 0), employers: ["ACWA Power"], interested: 2, gccNationals: 4, female: 2, recordedGender: 7, medianPackage: 1850000, point: { latitude: 23.8859, longitude: 45.0792 } },
+      { country: "United Arab Emirates", count: 32, depth: levelCounts(1, 14, 11, 6), employers: ["ADNOC Distribution", "Masdar", "DP World"], interested: 10, gccNationals: 8, localNationalConfirmed: 30, female: 10, recordedGender: 31, medianPackage: 2200000, point: { latitude: 23.4241, longitude: 53.8478 } },
+      { country: "Saudi Arabia", count: 7, depth: levelCounts(0, 4, 3, 0), employers: ["ACWA Power"], interested: 2, gccNationals: 4, localNationalConfirmed: 7, female: null, recordedGender: null, medianPackage: 1850000, point: { latitude: 23.8859, longitude: 45.0792 } },
     ],
     elsewhere: 2,
     unlocated: 0,
@@ -277,34 +277,44 @@ const REPORT = {
     fixedBand: { low: 1200000, high: 1800000 },
     packageBand: { low: 1500000, high: 2300000 },
     disclosures: [
-      { id: "e1", fullName: "Yasmin El-Sayed", company: "ADNOC Distribution", title: "CFO", country: "United Arab Emirates", nationality: "Arab expat, non-GCC", status: "interested", fixed: 1650000, totalPackage: 2100000, note: null },
-      { id: "e2", fullName: "Omar Haddad", company: "Masdar", title: "VP Finance", country: "United Arab Emirates", nationality: "Arab expat, non-GCC", status: "engaged", fixed: 1400000, totalPackage: 1900000, note: "Within band." },
-      { id: "e3", fullName: "Lina Said", company: "DP World", title: "Group CFO", country: "United Arab Emirates", nationality: "Emirati", status: "notInterested", fixed: 2200000, totalPackage: 3100000, note: "Above band." },
-      { id: "e4", fullName: "Faisal Al-Amri", company: "ACWA Power", title: "CFO", country: "Saudi Arabia", nationality: "Saudi", status: "identified", fixed: 1500000, totalPackage: 2000000, note: null },
-      { id: "e5", fullName: "Nour Khalil", company: "Masdar", title: "Finance Director", country: "United Arab Emirates", nationality: "Arab expat, non-GCC", status: "contacted", fixed: 1100000, totalPackage: 1400000, note: null },
+      { id: "e1", fullName: "Yasmin El-Sayed", company: "ADNOC Distribution", title: "CFO", country: "United Arab Emirates", status: "interested", fixed: 1650000, totalPackage: 2100000, note: null },
+      { id: "e2", fullName: "Omar Haddad", company: "Masdar", title: "VP Finance", country: "United Arab Emirates", status: "engaged", fixed: 1400000, totalPackage: 1900000, note: "Within band." },
+      { id: "e3", fullName: "Lina Said", company: "DP World", title: "Group CFO", country: "United Arab Emirates", status: "notInterested", fixed: 2200000, totalPackage: 3100000, note: "Above band." },
+      { id: "e4", fullName: "Faisal Al-Amri", company: "ACWA Power", title: "CFO", country: "Saudi Arabia", status: "identified", fixed: 1500000, totalPackage: 2000000, note: null },
+      { id: "e5", fullName: "Nour Khalil", company: "Masdar", title: "Finance Director", country: "United Arab Emirates", status: "contacted", fixed: 1100000, totalPackage: 1400000, note: null },
     ],
     otherCurrency: 1,
+    localNationalPay: { gccNationals: 2, notLocalNationals: 3, reliableFrom: 5, gccMedian: null, notLocalMedian: null },
   },
   diversity: {
-    levels: REPORT_LEVELS,
+    levels: ["Board", "C-Suite", "N-1", "N-2"],
+    smallestGroup: 3,
+    otherGroupLabel: "Other / fewer than 3",
+    localNationals: { uaeNationals: 12, ksaNationals: 7, otherGccNationals: 0, notLocalNationals: 18, notConfirmed: 3 },
+    localNationalByLevel: [
+      { level: "C-Suite", split: { uaeNationals: 5, ksaNationals: 4, otherGccNationals: 0, notLocalNationals: 7, notConfirmed: 3 }, foldedLevels: [] },
+      { level: "N-1", split: { uaeNationals: 4, ksaNationals: 3, otherGccNationals: 0, notLocalNationals: 7, notConfirmed: 0 }, foldedLevels: [] },
+      { level: "N-2", split: { uaeNationals: 3, ksaNationals: 0, otherGccNationals: 0, notLocalNationals: 4, notConfirmed: 0 }, foldedLevels: [] },
+    ],
+    localNationalHeldBack: 1,
     nationalities: [
-      { nationality: "Emirati", gcc: true, byLevel: levelCounts(1, 5, 4, 2), unclassified: 0, total: 12 },
-      { nationality: "Arab expat, non-GCC", gcc: false, byLevel: levelCounts(0, 4, 4, 2), unclassified: 0, total: 10 },
-      { nationality: "Saudi", gcc: true, byLevel: levelCounts(0, 4, 2, 1), unclassified: 0, total: 7 },
-      { nationality: "South Asian", gcc: false, byLevel: levelCounts(0, 3, 2, 1), unclassified: 0, total: 6 },
-      { nationality: "Other", gcc: false, byLevel: levelCounts(0, 2, 2, 0), unclassified: 0, total: 4 },
+      { countryCode: "AE", nationality: "United Arab Emirates", total: 12, folded: false, countries: 1 },
+      { countryCode: "EG", nationality: "Egypt", total: 10, folded: false, countries: 1 },
+      { countryCode: "SA", nationality: "Saudi Arabia", total: 7, folded: false, countries: 1 },
+      { countryCode: "IN", nationality: "India", total: 6, folded: false, countries: 1 },
+      { countryCode: null, nationality: "Other / fewer than 3", total: 4, folded: true, countries: 3 },
     ],
-    unknownNationality: 2,
-    gccNationals: 19,
+    nationalityUnrecorded: 2,
+    nationalityHeldBack: 0,
     genderByLevel: [
-      { level: "Board", female: 0, male: 1, other: 0 },
-      { level: "C-Suite", female: 5, male: 13, other: 0 },
-      { level: "N-1", female: 4, male: 9, other: 1 },
-      { level: "N-2", female: 3, male: 3, other: 0 },
-      { level: "N-3", female: 0, male: 0, other: 0 },
+      { level: "C-Suite", female: 5, male: 13, other: 0, foldedLevels: [] },
+      { level: "N-1", female: 4, male: 10, other: 0, foldedLevels: [] },
+      { level: "N-2", female: 3, male: 3, other: 0, foldedLevels: [] },
     ],
+    genderRecorded: { female: 12, male: 26, other: 0 },
     genderWithoutLevel: { female: 0, male: 0, other: 0 },
     genderUnrecorded: 2,
+    genderHeldBack: 1,
   },
 };
 
@@ -358,13 +368,13 @@ const CANDIDATES = [
   linkedinUrl: null,
   locationCountry: "United Arab Emirates",
   locationCity: "Dubai",
-  nationality: null,
   yearsExperience: 18,
   summary: null,
   note: null,
   compensation: {
     currency: null, baseSalary: null, bonus: null, allowances: null,
     longTermIncentive: null, noticePeriod: null, allowanceLines: [], longTermIncentiveTypes: [],
+    expectations: null,
   },
   career: [],
   languages: [],
@@ -684,7 +694,7 @@ const ROUTES = [
   ["/companies/search", { companies: [] }],
   ["/auth/refresh", { accessToken: "stub-access-token", expiresIn: 900 }],
   ["/auth/me", USER],
-  ["/auth/providers", { google: false, linkedin: false }],
+  ["/auth/providers", { providers: [] }],
   ["/auth/sessions", []],
   ["/billing", BILLING],
   ["/invitations/pending-count", { count: 0 }],
@@ -832,9 +842,11 @@ export function payloadFor(pathname, search = "") {
   if (/\/projects\/[^/]+\/outreach\/conversations$/.test(pathname)) return CONVERSATION_LIST;
   if (/\/projects\/[^/]+\/outreach\/people$/.test(pathname)) return OUTREACH_PEOPLE;
   if (pathname.endsWith("/outreach/mailbox")) return MAILBOX;
-  // In universe's Pipeline view and My positions' tasks card read these.
+  // In universe's Pipeline view and Home's Needs your attention read these.
   if (/\/projects\/[^/]+\/pipeline$/.test(pathname)) return { rows: [], stageCounts: [], total: 0 };
   if (pathname.endsWith("/workspace/pipeline")) return { stages: [] };
+  if (pathname.endsWith("/me/outreach/needs")) return { rows: [], total: 0, truncated: false };
+  if (pathname.endsWith("/me/meetings/today")) return { meetings: [] };
   if (pathname.endsWith("/me/tasks")) {
     return { tasks: [], counts: { today: 0, overdue: 0, upcoming: 0, assignedByMe: 0 }, hasMore: false };
   }

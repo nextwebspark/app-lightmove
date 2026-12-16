@@ -21,7 +21,8 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * #928's data processing agreement, in a deployment that names one: both doors that found a workspace ask for the
- * tick, record who accepted which version, and editing the organisation step never asks again.
+ * tick, record who accepted which version, and editing the organisation step never asks again. #1332: a workspace
+ * that has not accepted the current version asks its admins, and only them.
  */
 @IntegrationTest
 @TestPropertySource(properties = {
@@ -96,6 +97,76 @@ class DpaAcceptanceIntegrationTest extends FlowTestSupport {
 
         MvcResult founded = found("/api/v1/workspaces", staff, "Second Firm", true);
         assertThat(founded.getResponse().getStatus()).as(founded.getResponse().getContentAsString()).isEqualTo(201);
+    }
+
+    @Test
+    @DisplayName("a workspace founded before the agreement asks its admin, never its member, until the admin accepts")
+    void anOlderWorkspaceAsksItsAdmin() throws Exception {
+        String address = "layla@" + domain;
+        String token = verifiedUser("Layla Nasser", address);
+        String workspaceId = body(found("/api/v1/onboarding/workspace", token, "Older Firm", true))
+                .at("/workspace/id").asText();
+        fixtures.update("""
+                UPDATE app_lm_workspace SET dpa_version = NULL, dpa_accepted_at = NULL, dpa_accepted_by = NULL
+                WHERE id = ?::uuid""", workspaceId);
+        String admin = login(address);
+        String memberAddress = "karim@" + domain;
+        inviteAndAccept(admin, "Karim Aziz", memberAddress, "MEMBER");
+        String member = login(memberAddress);
+
+        JsonNode asked = me(admin).get("dpaUpdate");
+        assertThat(asked.get("version").asText()).isEqualTo("2026-11-01");
+        assertThat(asked.get("url").asText()).isEqualTo("https://uncava.com/dpa");
+        assertThat(me(member).get("dpaUpdate").isNull()).isTrue();
+
+        assertThat(accept(member, "2026-11-01").getResponse().getStatus()).isEqualTo(403);
+        MvcResult outdated = accept(admin, "2026-10-01");
+        assertThat(outdated.getResponse().getStatus()).isEqualTo(409);
+        assertThat(codeOf(outdated)).isEqualTo("DPA_VERSION_OUTDATED");
+
+        MvcResult accepted = accept(admin, "2026-11-01");
+        assertThat(accepted.getResponse().getStatus()).as(accepted.getResponse().getContentAsString()).isEqualTo(200);
+        assertThat(body(accepted).get("dpaUpdate").isNull()).isTrue();
+        Map<String, Object> row = fixtures.queryForMap("""
+                SELECT w.dpa_version, w.dpa_accepted_at, u.email AS accepted_by FROM app_lm_workspace w
+                JOIN app_lm_user u ON u.id = w.dpa_accepted_by WHERE w.id = ?::uuid
+                """, workspaceId);
+        assertThat(row.get("dpa_version")).isEqualTo("2026-11-01");
+        assertThat(row.get("dpa_accepted_at")).isNotNull();
+        assertThat(row.get("accepted_by")).isEqualTo(address);
+
+        accept(admin, "2026-11-01");
+        assertThat(fixtures.queryForObject("""
+                SELECT count(*) FROM app_lm_audit_event
+                WHERE event_type = 'WORKSPACE_DPA_ACCEPTED' AND workspace_id = ?::uuid
+                  AND metadata ->> 'dpaVersion' = '2026-11-01'""", Integer.class, workspaceId)).isOne();
+    }
+
+    @Test
+    @DisplayName("a workspace on an older version is asked again; one founded under the current one never is")
+    void anOlderVersionIsAskedAgain() throws Exception {
+        String address = "rami@" + domain;
+        String token = verifiedUser("Rami Haddad", address);
+        String workspaceId = body(found("/api/v1/onboarding/workspace", token, "Current Firm", true))
+                .at("/workspace/id").asText();
+        String admin = login(address);
+        assertThat(me(admin).get("dpaUpdate").isNull()).isTrue();
+
+        fixtures.update("UPDATE app_lm_workspace SET dpa_version = '2025-01-01' WHERE id = ?::uuid", workspaceId);
+        assertThat(me(admin).get("dpaUpdate").get("version").asText()).isEqualTo("2026-11-01");
+    }
+
+    private JsonNode me(String token) throws Exception {
+        return body(mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andReturn());
+    }
+
+    private MvcResult accept(String token, String version) throws Exception {
+        return mvc.perform(post("/api/v1/workspace/dpa-acceptance")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("version", version))))
+                .andReturn();
     }
 
     private MvcResult found(String path, String token, String name, boolean dpaAccepted) throws Exception {

@@ -327,7 +327,7 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("do not contact is kept with who set it and why, and cleared with nothing left behind")
+    @DisplayName("do not contact is the person's objection, kept with who set it, and cleared once they are unsuppressed")
     void doNotContactIsRecorded() throws Exception {
         firm("Pool DNC Firm");
         String cfo = mandate("Chief Financial Officer");
@@ -341,10 +341,14 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
                                 {"doNotContact":true,"reason":"Asked us not to approach them."}"""))
                 .andExpect(status().isOk())
                 .andReturn());
-        assertThat(marked.get("doNotContact").get("reason").asText()).isEqualTo("Asked us not to approach them.");
+        assertThat(marked.get("doNotContact").get("reason").asText())
+                .as("with data protection on, the team records the person's objection (#1489)")
+                .isEqualTo("Objected when contacted, recorded by the team");
         assertThat(marked.get("doNotContact").get("setByName").asText()).isEqualTo("Alok Kumar");
         assertThat(rowNamed(pool(Map.of()), "Lina Said").get("doNotContact").asBoolean()).isTrue();
 
+        db.update("delete from app_lm_workspace_suppression where workspace_id ="
+                + " (select workspace_id from app_lm_person where id = ?::uuid)", person);
         JsonNode cleared = body(mvc.perform(put("/api/v1/candidates/" + person + "/do-not-contact")
                         .header("Authorization", "Bearer " + admin)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -354,7 +358,7 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
                 .andReturn());
         assertThat(cleared.get("doNotContact").isNull()).isTrue();
         assertThat(kindsOf(timeline(person, "contacts")))
-                .containsExactly("DO_NOT_CONTACT_CLEARED", "DO_NOT_CONTACT_SET");
+                .containsExactly("DO_NOT_CONTACT_CLEARED", "OBJECTION_RECORDED");
         assertThat(db.queryForObject("select do_not_contact_reason from app_lm_person where id = ?::uuid",
                 String.class, person)).isNull();
     }
@@ -414,8 +418,46 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isOk())
                 .andReturn());
         assertThat(record.get("positions")).hasSize(2);
-        assertThat(record.get("positions").get(0).get("positionTitle").asText()).isEqualTo("Head of Credit Risk");
+        // A position the caller is not on is listed, but not named.
+        assertThat(record.get("positions").get(0).get("positionTitle").isNull()).isTrue();
         assertThat(record.get("positions").get(0).get("workable").asBoolean()).isFalse();
+        assertThat(record.get("positions").get(1).get("positionTitle").isNull()).isFalse();
+
+        // Nor is it named anywhere else the pool reads: the row's last activity, the person's history, the feed.
+        JsonNode saraPool = body(mvc.perform(get("/api/v1/candidates").header("Authorization", "Bearer " + sara))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(rowNamed(saraPool, "Fatima Al Mazrouei").at("/lastActivity/projectTitle").isNull()).isTrue();
+        JsonNode saraHistory = body(mvc.perform(get("/api/v1/candidates/" + fatima + "/timeline")
+                        .header("Authorization", "Bearer " + sara))
+                .andExpect(status().isOk())
+                .andReturn()).get("entries");
+        saraHistory.forEach(line -> assertThat(line.path("projectTitle").asText("")).isNotEqualTo("Head of Credit Risk"));
+        mvc.perform(get("/api/v1/candidates/activity").param("position", credit).header("Authorization", "Bearer " + sara))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/candidates/activity").param("position", credit).header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk());
+
+        // A note about that position is listed to her, but without its name; the admin reads it named.
+        mvc.perform(post("/api/v1/candidates/" + fatima + "/notes")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"body":"Strong credit background","projectId":"%s"}""".formatted(credit)))
+                .andExpect(status().isCreated());
+        JsonNode saraNotes = body(mvc.perform(get("/api/v1/candidates/" + fatima + "/notes")
+                        .header("Authorization", "Bearer " + sara))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(saraNotes).anySatisfy(note -> {
+            assertThat(note.get("body").asText()).contains("Strong credit background");
+            assertThat(note.get("projectTitle").isNull()).isTrue();
+        });
+        JsonNode adminNotes = body(mvc.perform(get("/api/v1/candidates/" + fatima + "/notes")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(adminNotes).anySatisfy(note -> assertThat(note.get("projectTitle").asText()).isEqualTo("Head of Credit Risk"));
         assertThat(record.get("positions").get(1).get("workable").asBoolean()).isTrue();
     }
 
@@ -553,6 +595,55 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
                         .content("{}"))
                 .andExpect(status().isNotFound());
         assertThat(pool(Map.of(), outsider).get("poolSize").asLong()).isZero();
+    }
+
+    @Test
+    @DisplayName("the person record carries what research vendors kept, and research is asked for again only where it can be")
+    void researchKeptIsReadAndAskedForAgain() throws Exception {
+        firm("Pool Research Firm");
+        String cfo = mandate("Chief Financial Officer");
+        String researched = add(cfo, """
+                {"fullName":"Fatima Al Mazrouei","linkedinUrl":"https://www.linkedin.com/in/fatima-sample"}""")
+                .get("personId").asText();
+        String unlinked = add(cfo, """
+                {"fullName":"Rajesh Menon"}""").get("personId").asText();
+        db.update("""
+                insert into app_lm_person_vendor_record (person_id, workspace_id, provider, record, details, vendor_seen_at)
+                select id, workspace_id, 'brightdata', '{"followers":1200}'::jsonb,
+                       '{"followers":1200,"honorsAndAwards":[{"title":"CFO of the Year"}]}'::jsonb,
+                       '2026-11-01T00:00:00Z'::timestamptz
+                from app_lm_person where id = ?::uuid""", researched);
+
+        JsonNode record = body(mvc.perform(get("/api/v1/candidates/" + researched)
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(record.get("research").get("followers").asLong()).isEqualTo(1200);
+        assertThat(record.get("research").get("honorsAndAwards").get(0).get("title").asText())
+                .isEqualTo("CFO of the Year");
+        assertThat(record.get("researchSeenAt").asText()).startsWith("2026-11-01");
+        assertThat(body(mvc.perform(get("/api/v1/candidates/" + unlinked).header("Authorization", "Bearer " + admin))
+                .andReturn()).get("research").isNull()).isTrue();
+
+        assertThat(body(mvc.perform(post("/api/v1/candidates/bulk/research")
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"personIds":["%s","%s"]}""".formatted(researched, unlinked)))
+                .andExpect(status().isAccepted())
+                .andReturn()).get("changed").asInt()).isEqualTo(1);
+        assertThat(body(mvc.perform(post("/api/v1/candidates/" + researched + "/research")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isConflict())
+                .andReturn()).get("code").asString()).isEqualTo("PERSON_RESEARCH_REFRESHING");
+        assertThat(body(mvc.perform(post("/api/v1/candidates/" + unlinked + "/research")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isUnprocessableContent())
+                .andReturn()).get("code").asString()).isEqualTo("PERSON_RESEARCH_NEEDS_PROFILE");
+
+        String client = clientOn(cfo);
+        mvc.perform(post("/api/v1/candidates/" + researched + "/research").header("Authorization", "Bearer " + client))
+                .andExpect(status().isForbidden());
     }
 
     // ── fixture ──────────────────────────────────────────────────────────────

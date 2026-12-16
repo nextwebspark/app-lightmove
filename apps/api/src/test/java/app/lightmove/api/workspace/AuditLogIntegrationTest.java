@@ -226,6 +226,30 @@ class AuditLogIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("Data requests shows a person's asks beside the firm's answers, with the request each answered")
+    void dataRequestsIsTheRecordOfRequests() throws Exception {
+        String person = UUID.randomUUID().toString();
+        seed("PERSON_PRIVACY_REQUESTED", "person", person, "{\"kind\":\"deletion\"}");
+        seed("PERSON_SUBJECT_ACCESS_EXPORTED", "person", person, "{\"requestReference\":\"SAR-7\"}");
+        seed("PERSON_ERASED", "person", person,
+                "{\"requestReference\":\"DSR-14\",\"requestReceivedOn\":\"2026-12-01\"}");
+        seed("CANDIDATES_EXPORTED", null, null, "{\"people\":\"3\"}");
+
+        JsonNode requests = page(admin, "?group=dataRequests").get("entries");
+        assertThat(typesOf(requests)).containsExactlyInAnyOrder("PERSON_PRIVACY_REQUESTED",
+                "PERSON_SUBJECT_ACCESS_EXPORTED", "PERSON_ERASED");
+        assertThat(requests).allSatisfy(entry -> assertThat(entry.get("group").asText()).isEqualTo("dataRequests"));
+        assertThat(first(requests, "PERSON_ERASED").get("summary").asText())
+                .isEqualTo("Permanently deleted a candidate (request DSR-14, received 1 Dec 2026)");
+        assertThat(typesOf(page(admin, "?group=exportsAndDownloads").get("entries")))
+                .contains("CANDIDATES_EXPORTED").doesNotContain("PERSON_SUBJECT_ACCESS_EXPORTED");
+
+        assertThat(export(admin, "?group=dataRequests").getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .contains("A candidate asked for their data to be deleted,Data requests")
+                .contains("(request SAR-7),Data requests");
+    }
+
+    @Test
     @DisplayName("the export is a CSV of the same view, recorded once, and refused whole past its ceiling")
     void exportIsAuditedAndCapped() throws Exception {
         MvcResult file = export(admin, "?group=membersAndAccess");

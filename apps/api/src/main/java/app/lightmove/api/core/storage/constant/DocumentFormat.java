@@ -46,6 +46,11 @@ public enum DocumentFormat {
                 .findFirst();
     }
 
+    /** The format a stored file was accepted as, which its row records as the content type. */
+    public static Optional<DocumentFormat> ofContentType(String contentType) {
+        return Arrays.stream(values()).filter(format -> format.contentType.equals(contentType)).findFirst();
+    }
+
     public static String extensionOf(String fileName) {
         int dot = fileName == null ? -1 : fileName.lastIndexOf('.');
         return dot < 0 ? "" : fileName.substring(dot + 1).toLowerCase(Locale.ROOT);

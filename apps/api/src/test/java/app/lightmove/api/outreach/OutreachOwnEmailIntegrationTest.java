@@ -317,7 +317,8 @@ class OutreachOwnEmailIntegrationTest extends FlowTestSupport {
         assertThat(after.at("/contact/doNotContact").asBoolean()).isTrue();
         JsonNode connection = mailbox();
         assertThat(connection.get("sentToday").asLong()).isEqualTo(1);
-        assertThat(connection.get("scheduledEmails").asLong()).isEqualTo(1);
+        assertThat(connection.get("scheduledEmails").asLong())
+                .as("the objection fails the waiting email at once, as the stop link does (#1489)").isZero();
     }
 
     @Test
@@ -426,7 +427,7 @@ class OutreachOwnEmailIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("marked do not contact while it waited, the email fails unsent and the queue asks for attention")
+    @DisplayName("marked do not contact while it waited, the email fails unsent and asks no attention it could never clear")
     void doNotContactAtSendFailsIt() throws Exception {
         String id = send("""
                 {"toAddress":"%s","subject":"Hi","replyInThread":false,"body":"Hello"}""".formatted(priyaAddress))
@@ -439,7 +440,8 @@ class OutreachOwnEmailIntegrationTest extends FlowTestSupport {
         assertThat(line(id)).containsEntry("status", "FAILED").containsEntry("fail_reason", "DO_NOT_CONTACT");
         JsonNode queue = body(as(consultant, get(outreach("/conversations")).param("view", "needs"))
                 .andExpect(status().isOk()).andReturn());
-        assertThat(queue.at("/rows/0/group").asText()).isEqualTo("ATTENTION");
+        assertThat(queue.at("/rows")).isEmpty();
+        assertThat(queue.at("/counts/needs").asInt()).isZero();
     }
 
     @Test
@@ -572,6 +574,30 @@ class OutreachOwnEmailIntegrationTest extends FlowTestSupport {
         assertThat(line.get("sent_at")).isNotNull();
         assertThat(line.get("thread_id")).isNotNull();
         assertThat(candidateStatus()).isEqualTo("contacted");
+    }
+
+    @Test
+    @DisplayName("an own email that went but could not be recorded still records that its footer told the person")
+    void anOwnSendThatCannotBeRecordedStillTells() throws Exception {
+        as(consultant, put("/api/v1/workspace/candidate-privacy").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"controllerName":"Meridian Search Partners FZ-LLC","privacyContactEmail":"privacy@%s",
+                         "noticeUrl":"https://meridian.example/privacy","defaultLawfulBasis":"legitimate_interest"}
+                        """.formatted(domain)))
+                .andExpect(status().isOk());
+        String id = send("""
+                {"toAddress":"%s","subject":"Hi","replyInThread":false,"body":"Hello"}"""
+                .formatted(priyaAddress)).get("id").asText();
+
+        Instant now = Instant.now().plusSeconds(5);
+        SendRecordFailure.during(jdbc, () -> dispatcher.dispatchAt(now));
+
+        assertThat(gateway.sent()).hasSize(1);
+        assertThat(line(id)).containsEntry("status", "SENT");
+        assertThat(jdbc.queryForObject("select p.privacy_notice_channel from app_lm_person p join "
+                + "app_lm_project_candidate c on c.person_id = p.id where c.id = ?::uuid", String.class, priya))
+                .isEqualTo("OUTREACH_EMAIL");
+        assertThat(activityKinds()).contains("PRIVACY_NOTICE_SENT").doesNotContain("EMAIL_SENT");
     }
 
     @Test

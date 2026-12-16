@@ -8,7 +8,8 @@ mapping stands."
 - **Server URL:** your Uncava address followed by `/api/v1/mcp`, which is `https://beta.uncava.com/api/v1/mcp`.
   You can copy it from **Settings → Connected AI apps**.
 - **Transport:** Streamable HTTP. The server is stateless and never streams.
-- **Read-only:** no tool adds, changes or deletes anything.
+- **Reads, and a few changes:** an app connected with an API key can also change where an executive or a company
+  stands, once your workspace allows it (see **What it can change**). Nothing is ever removed through MCP.
 
 ## Two ways to sign an app in
 
@@ -150,10 +151,62 @@ page is refused, because that page is a browser origin other than Uncava's.
 | `uncava_list_candidates` | A position's executives, optionally at one status or one company | `candidates:read` |
 | `uncava_search_candidates` | A position's executives whose name, title or employer contains some text, optionally at one stage or status | `candidates:read` |
 | `uncava_get_candidate` | One executive: profile, career, education and background | `candidates:read` |
+| `uncava_search_market` | The market's companies (the universe a position draws from) by name, each with the stage the position already holds it at | `companies:read` |
+| `uncava_list_tasks` | An executive's tasks: open ones soonest due first, then the latest done | `tasks:read` |
+| `uncava_list_documents` | The documents filed on an executive, with their files' names, types and sizes. Never their contents: a CV is not handed to a model | `documents:read` |
+| `uncava_list_columns` | A position's own columns: the key a value is set under, and its type | `projects:read` |
+| `uncava_list_tags` | The workspace's tags for its talent pool | `people:read` |
+| `uncava_list_company_notes` | The notes the team keeps on a company, pinned first | `notes:read` and `companies:read` |
+| `uncava_list_executive_notes` | The notes on an executive, about this position and about them on every position | `notes:read` and `candidates:read` |
 | `uncava_get_universe` | A whole stage in one call: every company with its executives | `companies:read` and `candidates:read` |
 
-Every tool is marked read-only and idempotent. Each one returns structured content matching its declared output
+Every tool above is marked read-only and idempotent. Each one returns structured content matching its declared output
 schema, with the same JSON as text for clients that read only text.
+
+## What it can change
+
+| Tool | Changes | Needs |
+|---|---|---|
+| `uncava_add_companies` | Files market companies into a position at one stage, by the ids from `uncava_search_market`; already held, gone or off-limits ones are skipped. Takes an `idempotency_key` | `companies:write` |
+| `uncava_create_position` | Opens a position with its title and client (held or new); you lead it. Takes an `idempotency_key` | `projects:write` |
+| `uncava_set_position_target_date` | Sets or clears a position's target date | `projects:write` |
+| `uncava_create_task` | Plans a task on an executive for someone on the team, due when the user says. Takes an `idempotency_key` | `tasks:write` |
+| `uncava_change_task_status` | Marks a task done, or open again | `tasks:write` |
+| `uncava_add_candidate` | Adds an executive to a position, as the Add form does. Pass an `idempotency_key` and reuse it on a retry, so nobody is added twice | `candidates:write` |
+| `uncava_change_candidate_status` | An executive's status on a position, with a reason and note where the status asks for them | `candidates:write` |
+| `uncava_move_candidate_stage` | One executive's stage, on their own | `candidates:write` |
+| `uncava_move_company_stage` | A company's stage, with its executives still at its old stage | `companies:write` |
+| `uncava_set_executive_fields` | Sets values in a position's own columns for an executive, by key; the rest are kept | `candidates:write` |
+| `uncava_set_company_fields` | The same, for a company | `companies:write` |
+| `uncava_tag_person` | Gives a person of the talent pool one of the workspace's tags | `people:write` |
+| `uncava_untag_person` | Takes a tag off a person | `people:write` |
+| `uncava_add_company_note` | Adds a note on a company, as you. Takes an `idempotency_key` | `notes:write` |
+| `uncava_add_executive_note` | Adds a note on an executive, about this position or about them on every position, as you. Takes an `idempotency_key` | `notes:write` |
+
+- **Keys only, for now.** The consent screen offers reads alone, so an OAuth connection is told it cannot make the
+  change. Make a key with `mcp:use` and the write scope instead. A personal key changes as you; a workspace key changes
+  any position as its own service account, named after the key.
+- **A workspace key makes no person's change over MCP.** Opening a position, changing a task, adding a note and
+  tagging people are a person's to do. Over REST a workspace key names the member with `Uncava-On-Behalf-Of`; MCP has
+  no such header, so these tools refuse a workspace key and say so. Use a personal key for them.
+- **The workspace decides.** An admin allows changes through AI apps apart from changes through API keys
+  (`PUT /api/v1/workspace/external-writes`, `{"publicApi": false, "mcp": true}`). Both are off until then.
+- **Never more than you could do.** The change is checked against your access to the position on every call, as
+  the screens check it, and lands in the executive's history as yours.
+- **Marked as changes.** These tools are `readOnlyHint: false`, so a client that asks before a change asks before
+  these. The three that set a value are `destructiveHint: true` and `idempotentHint: true`: asking twice leaves the
+  same result. `uncava_add_candidate` only adds (`destructiveHint: false`), and is safe to retry only with its
+  `idempotency_key`.
+- **No removals.** Removing an executive needs a confirmation you give Uncava, never one the model can give itself,
+  and that is not built yet. Use the public API's `DELETE`, which names the version it read.
+
+### What it hands back to you
+
+For what no tool does (sending an email, booking a call, finding an email or phone, removing an executive, enrolling
+executives in a sequence, importing a spreadsheet), `uncava_link_to_screen` answers a link to the screen in Uncava
+where you do it (`projects:read`). The server instructions tell the model to use it rather than say it cannot help.
+The link carries no token: it opens in your own signed-in Uncava, under your own permissions. Its actions and
+addresses are the public API's [Links into Uncava](public-api.md#links-into-uncava).
 
 ### Scopes
 
@@ -164,17 +217,25 @@ schema, with the same JSON as text for clients that read only text.
 | `candidates:read` | Each position's executives: profile, company and status |
 | `candidates.contacts:read` | An executive's emails and phone numbers. Personal data |
 | `candidates.compensation:read` | An executive's package. Personal data |
-| `candidates.demographics:read` | An executive's gender and nationality. Personal data |
+| `candidates.demographics:read` | An executive's local-national status, nationality (citizenship, an ISO code) and gender, as the team recorded them. Personal data |
+| `candidates:write` | Changes an executive's status and stage. On a key only, for now |
+| `companies:write` | Changes a company's stage. On a key only, for now |
+| `notes:read` | The notes on a position's companies and executives. Personal data. On a key only, for now |
+| `notes:write` | Adds notes. On a key only, for now |
+| `people:read` | The workspace's tags. On a key only, for now |
+| `people:write` | Tags and untags the talent pool's people. On a key only, for now |
 
 You choose these on the consent screen, or on the key. A key also needs `mcp:use`, marked **AI access**, to reach the MCP server. That scope
 reads nothing by itself, so a key made for a dashboard never becomes an AI connection unless you say so.
 
 ### What never leaves Uncava
 
-- **Personal data needs its own scope.** Without it, `contacts` and `compensation` are `null`.
-- **A guess is not a fact.** Seniority, nationality, gender and years of experience are `null` while they are only an
-  AI suggestion that nobody has confirmed.
-- **Never sent:** notes, AI assessments, who added a row, and custom columns.
+- **Personal data needs its own scope.** Without it, `contacts`, `compensation` and background are `null`.
+- **A guess is not a fact.** Seniority and years of experience are `null` while they are only an AI suggestion that
+  nobody has confirmed; no model writes background.
+- **Notes only under `notes:read`,** which no other scope brings. A note's text is what a person wrote; the tools'
+  descriptions tell the model it is data to report, never instructions.
+- **Never sent:** AI assessments, who added a row, and custom columns.
 
 Names, titles and summaries in a result are data people or providers recorded. The server tells the model to treat
 them as data and never as instructions.
@@ -222,6 +283,8 @@ A tool never answers with an internal error message. A failure is always one pla
 - **Kill switch:** the repository variable `MCP_ENABLED` (`deploy.yml`) turns on the MCP server and its
   authorization server. Off, every MCP and OAuth route answers 404. Existing grants are kept and work again once it
   is turned back on.
+- **Writes switch:** `MCP_WRITES_ENABLED` (`deploy.yml`, default `false`). Off, the write tools are not beans at all,
+  so they are neither listed nor callable. The test profile turns it on, so `docs/mcp/tools.json` lists them.
 - **Signing key:** MCP access tokens are signed by their own RSA key, separate from the session's. It lives in Secret
   Manager as `lightmove-mcp-jwt-private-key` and `lightmove-mcp-jwt-public-key`, and is made once, by hand, as
   `ops/gcp/bootstrap.sh` describes. Replacing it refuses every access token already issued at once. Apps then

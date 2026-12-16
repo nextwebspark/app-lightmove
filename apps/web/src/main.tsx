@@ -1,6 +1,6 @@
 // First, so no schema is parsed before zod is told to skip its eval probe.
 import "./lib/zodConfig";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -8,19 +8,22 @@ import { AppRoutes } from "./app/routes";
 import { ToastProvider } from "./components/ui";
 import { AssistantProvider } from "./features/assistant/AssistantProvider";
 import { AuthProvider } from "./features/auth/AuthProvider";
+import { PlatformStepUp } from "./features/platform/components/PlatformStepUp";
 import { PendingContactsBoundary } from "./features/outreach/calling/PendingContactsBoundary";
 import { TermsUpdateSheet } from "./features/auth/components/TermsUpdateSheet";
 import { BillingRefusalSheets } from "./features/billing/components/BillingRefusalSheets";
 import { applyStoredTheme } from "./features/theme/useTheme";
 import { DateTimeBoundary } from "./lib/datetime/DateTimeBoundary";
 import { redrawFaviconOnColorSchemeChange } from "./lib/favicon";
+import { markOverviewsStale } from "./lib/overviewQueries";
 import "./styles/global.css";
 
 // Before the first paint, so a dark-mode user is not flashed a white login screen on the way in.
 applyStoredTheme();
 redrawFaviconOnColorSchemeChange();
 
-const queryClient = new QueryClient({
+const queryClient: QueryClient = new QueryClient({
+  mutationCache: new MutationCache({ onSuccess: () => markOverviewsStale(queryClient) }),
   defaultOptions: {
     queries: {
       // The apiClient already retries a 401 once, after refreshing. A second retry on top of that
@@ -49,9 +52,12 @@ createRoot(document.getElementById("root")!).render(
               </DateTimeBoundary>
             </AssistantProvider>
             <BillingRefusalSheets />
+            <PlatformStepUp />
             {/* Over every signed-in screen, the signup steps and the extension's pairing included, until changed
                 terms are accepted: beside the routes rather than in each guard, so no route is added without it. */}
             <TermsUpdateSheet />
+            {/* DpaUpdateSheet is hidden for now: admins are not asked to re-accept the DPA after sign-in. Mount it
+                here, after the terms sheet, to bring the prompt back. */}
           </ToastProvider>
         </AuthProvider>
       </BrowserRouter>

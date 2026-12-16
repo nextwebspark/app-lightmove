@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLE_REPORT } from "../../../test/sampleReport";
-import {
-  ALL_COUNTRIES,
-  ALL_NATIONALITIES,
-  compensationStats,
-  median,
-  nationalityGap,
-  percentileOf,
-} from "./compensationStats";
+import { ALL_COUNTRIES, compensationStats, localNationalGap, median, percentileOf } from "./compensationStats";
 
 /**
  * "Our ceiling sits at the Nth percentile" is the chapter's claim, so the rank, the count above the
@@ -16,7 +9,7 @@ import {
  */
 describe("compensationStats", () => {
   const remuneration = SAMPLE_REPORT.remuneration;
-  const everyone = { country: ALL_COUNTRIES, nationality: ALL_NATIONALITIES };
+  const everyone = { country: ALL_COUNTRIES };
 
   it("ranks the package ceiling against every disclosure", () => {
     const stats = compensationStats(remuneration, { measure: "package", ...everyone });
@@ -38,7 +31,7 @@ describe("compensationStats", () => {
   });
 
   it("withholds the percentile below five disclosures rather than claim one", () => {
-    const stats = compensationStats(remuneration, { measure: "package", country: "Kuwait", nationality: ALL_NATIONALITIES });
+    const stats = compensationStats(remuneration, { measure: "package", country: "Kuwait" });
 
     expect(stats.disclosures).toHaveLength(1);
     expect(stats.isReliable).toBe(false);
@@ -83,22 +76,30 @@ describe("compensationStats", () => {
   });
 });
 
-describe("nationalityGap", () => {
-  it("compares the largest group against the rest on total package", () => {
-    const gap = nationalityGap(SAMPLE_REPORT.remuneration);
+describe("localNationalGap", () => {
+  it("compares GCC nationals with those confirmed as no local national, on the server's medians", () => {
+    const gap = localNationalGap(SAMPLE_REPORT.remuneration);
 
-    expect(gap?.largestNationality).toBe("Saudi");
-    expect(gap?.largestCount).toBe(9);
-    expect(gap?.restCount).toBe(7);
-    expect(gap?.largestMedian).toBe(980_000);
-    expect(gap?.restMedian).toBe(1_190_000);
-    expect(gap?.higherSide).toBe("rest");
-    expect(gap?.gapPct).toBe(21);
-    expect(gap?.isReliable).toBe(true);
+    expect(gap?.gccCount).toBe(10);
+    expect(gap?.notLocalCount).toBe(6);
+    expect(gap?.gccMedian).toBe(950_000);
+    expect(gap?.notLocalMedian).toBe(1_200_000);
+    expect(gap?.higherSide).toBe("notLocal");
+    expect(gap?.gapPct).toBe(26);
   });
 
-  it("is nothing when nobody disclosed with a nationality on file", () => {
-    expect(nationalityGap({ ...SAMPLE_REPORT.remuneration, disclosures: [] })).toBeNull();
+  it("is nothing while the server holds the medians back for too few disclosures", () => {
+    const remuneration = SAMPLE_REPORT.remuneration;
+    expect(
+      localNationalGap({
+        ...remuneration,
+        localNationalPay: { ...remuneration.localNationalPay!, notLocalNationals: 2, gccMedian: null, notLocalMedian: null },
+      }),
+    ).toBeNull();
+  });
+
+  it("is nothing for a client seat, which the server sends no comparison", () => {
+    expect(localNationalGap({ ...SAMPLE_REPORT.remuneration, localNationalPay: null })).toBeNull();
   });
 });
 

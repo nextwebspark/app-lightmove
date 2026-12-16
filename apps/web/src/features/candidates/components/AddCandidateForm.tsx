@@ -16,7 +16,9 @@ import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
 import * as candidatesApi from "../api/candidatesApi";
 import type { Candidate, SaveCandidatePayload } from "../api/types";
 import {
+  backgroundChoicesOf,
   candidateSchema,
+  hasBackgroundChoice,
   refineCompensation,
   EMPTY_FORM,
   payloadOf,
@@ -27,6 +29,7 @@ import { startingStatusKey } from "../lib/pipelineStatus";
 import { useExitReasonPrompt } from "../lib/useExitReasonPrompt";
 import {
   BackgroundFields,
+  BackgroundStaffNote,
   CareerFields,
   CompensationFields,
   ContactEntriesFields,
@@ -116,7 +119,27 @@ export function AddCandidateForm({
   const [isAskingWhy, setIsAskingWhy] = useState(false);
 
   const save = useMutation({
-    mutationFn: (payload: SaveCandidatePayload) => candidatesApi.createCandidate(projectId, payload),
+    mutationFn: async (payload: SaveCandidatePayload) => {
+      const saved = await candidatesApi.createCandidate(projectId, payload);
+      // Background has its own staff-only door (#1468), so it follows the add. Over someone the workspace already
+      // knew it only fills what nobody recorded, as the add itself does with the rest of the profile.
+      const choices = form.getValues();
+      if (hasBackgroundChoice(choices)) {
+        try {
+          const held = await candidatesApi.getBackground(projectId, saved.id);
+          const chosen = backgroundChoicesOf(choices);
+          await candidatesApi.saveBackground(projectId, saved.id, {
+            localNational: held.localNational ?? chosen.localNational,
+            nationality: held.nationality ?? chosen.nationality,
+            gender: held.gender ?? chosen.gender,
+            version: held.version,
+          });
+        } catch {
+          toast.error(`${saved.fullName} was added, but their background was not saved. Set it on their profile.`);
+        }
+      }
+      return saved;
+    },
     onSuccess: (saved, payload) => {
       setPausedAdd(null);
       if (payload.existingPersonId) {
@@ -229,6 +252,7 @@ export function AddCandidateForm({
           </Section>
 
           <Section title="Background">
+            <BackgroundStaffNote className="-mt-1 mb-3" />
             <BackgroundFields register={register} errors={formState.errors} />
             <SummaryFields register={register} errors={formState.errors} />
           </Section>

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import app.lightmove.api.FixtureJdbc;
 import app.lightmove.api.FlowTestSupport;
 import app.lightmove.api.IntegrationTest;
+import app.lightmove.api.core.email.constant.EmailSenderIdentity;
 import app.lightmove.api.core.email.model.EmailMessage;
 import app.lightmove.api.notification.service.NotificationEmails;
 import java.time.Duration;
@@ -58,6 +59,8 @@ class PersonPrivacyNoticeIntegrationTest extends FlowTestSupport {
     @Test
     @DisplayName("the firm's details are an admin's, audited by field name, and a notice waits until they are set")
     void settingsGateTheNotice() throws Exception {
+        db.update("update app_lm_workspace_candidate_privacy set privacy_contact_email = null where workspace_id = ?::uuid",
+                workspace);
         assertThat(codeOf(send(person).andExpect(status().isConflict()).andReturn()))
                 .isEqualTo("CANDIDATE_PRIVACY_NOT_SET_UP");
         assertThat(body(call(put("/api/v1/workspace/candidate-privacy"), """
@@ -90,6 +93,7 @@ class PersonPrivacyNoticeIntegrationTest extends FlowTestSupport {
         assertThat(notice.to()).isEqualTo("noor@example.com");
         assertThat(notice.senderName()).isEqualTo("Meridian Search Partners FZ-LLC");
         assertThat(notice.replyTo()).isEqualTo("privacy@meridian.example");
+        assertThat(notice.senderIdentity()).isEqualTo(EmailSenderIdentity.PRIVACY);
         assertThat(notice.textBody()).contains("https://meridian.example/privacy").doesNotContain("Uncava ·")
                 .contains("which came from our own research");
         String token = tokenOf(notice);
@@ -110,6 +114,23 @@ class PersonPrivacyNoticeIntegrationTest extends FlowTestSupport {
 
         assertThat(codeOf(mvc.perform(get("/api/v1/privacy/links/not-a-real-token"))
                 .andExpect(status().isNotFound()).andReturn())).isEqualTo("NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("a record holding only what they expect of a move tells them their pay is among what the firm holds")
+    void expectationsAreListedAsPay() throws Exception {
+        call(put("/api/v1/workspace/candidate-privacy"), SETTINGS).andExpect(status().isOk());
+        String expecting = body(call(post("/api/v1/projects/" + position + "/candidates"), """
+                {"fullName":"Rami Khoury","linkedinUrl":"https://www.linkedin.com/in/rami-khoury/",
+                 "emails":[{"value":"rami@example.com"}],
+                 "compensation":{"expectations":{"mobility":"region","availableFrom":"Jan 2027"}}}""")
+                .andExpect(status().isCreated()).andReturn()).get("personId").asText();
+
+        send(expecting).andExpect(status().isOk());
+
+        JsonNode page = body(mvc.perform(get("/api/v1/privacy/links/" + tokenOf(noticeTo("rami@example.com"))))
+                .andExpect(status().isOk()).andReturn());
+        assertThat(page.get("categories").toString()).contains("compensation").doesNotContain("Jan 2027");
     }
 
     @Test
@@ -196,11 +217,14 @@ class PersonPrivacyNoticeIntegrationTest extends FlowTestSupport {
     }
 
     @Test
-    @DisplayName("an expired link names the firm and nothing else, and refuses every request")
+    @DisplayName("an expired link shows only the firm, yet still takes a stop and a request")
     void expiredLink() throws Exception {
         call(put("/api/v1/workspace/candidate-privacy"), SETTINGS).andExpect(status().isOk());
         send(person).andExpect(status().isOk());
-        String token = tokenOf(noticeTo("noor@example.com"));
+        EmailMessage notice = noticeTo("noor@example.com");
+        String token = tokenOf(notice);
+        assertThat(notice.oneClickUnsubscribeUrl()).contains("/api/v1/privacy/links/").endsWith("/opt-out");
+        assertThat(notice.textBody()).contains("Stop emails from us: ");
         db.update("update app_lm_person_privacy_link set expires_at = now() - interval '1 minute'"
                 + " where person_id = ?::uuid", java.util.UUID.fromString(person));
 
@@ -208,8 +232,16 @@ class PersonPrivacyNoticeIntegrationTest extends FlowTestSupport {
         assertThat(page.get("expired").asBoolean()).isTrue();
         assertThat(page.get("privacyContactEmail").asText()).isEqualTo("privacy@meridian.example");
         assertThat(page.get("categories")).isEmpty();
-        assertThat(codeOf(mvc.perform(post("/api/v1/privacy/links/" + token + "/objection"))
-                .andExpect(status().isGone()).andReturn())).isEqualTo("PRIVACY_LINK_EXPIRED");
+
+        mvc.perform(post("/api/v1/privacy/links/" + token + "/objection")).andExpect(status().isNoContent());
+        assertThat(db.queryForObject("select do_not_contact_source from app_lm_person where id = ?::uuid",
+                String.class, person)).isEqualTo("OBJECTED_ON_PRIVACY_PAGE");
+        mvc.perform(post("/api/v1/privacy/links/" + token + "/requests")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"kind":"copy"}"""))
+                .andExpect(status().isNoContent());
+        assertThat(body(mvc.perform(get("/api/v1/privacy/links/" + token)).andExpect(status().isOk()).andReturn())
+                .get("categories")).isEmpty();
     }
 
     @Test

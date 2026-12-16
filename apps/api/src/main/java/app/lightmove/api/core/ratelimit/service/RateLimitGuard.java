@@ -52,6 +52,10 @@ public class RateLimitGuard {
         checkRateLimit("password-reset", email, request, config.passwordResetRequestsPerHour(), Duration.ofHours(1));
     }
 
+    public void checkSsoLookup(String email, HttpServletRequest request) {
+        checkRateLimit("sso-lookup", email, request, config.ssoLookupsPerMinute(), Duration.ofMinutes(1));
+    }
+
     /**
      * Keyed on the challenge rather than an address: the request carries no email. The lockout counter is the real
      * brake on guessing a code; this spares the database a flood of them.
@@ -64,6 +68,11 @@ public class RateLimitGuard {
     /** Each change asks for the current password, which does not feed the lockout counter: this is its brake. */
     public void checkMfaChange(String email, HttpServletRequest request) {
         checkRateLimit("mfa-change", email, request, config.mfaChangeAttemptsPerHour(), Duration.ofHours(1));
+    }
+
+    /** The brake on guessing a six-digit code from a stolen session; sized as a two-factor change, counted apart. */
+    public void checkPlatformStepUp(String email, HttpServletRequest request) {
+        checkRateLimit("platform-step-up", email, request, config.mfaChangeAttemptsPerHour(), Duration.ofHours(1));
     }
 
     /** The only brake on guessing the current password, which deliberately does not feed the lockout counter. */
@@ -103,6 +112,27 @@ public class RateLimitGuard {
                 Duration.ofMinutes(1));
     }
 
+    /**
+     * The firm's standard privacy notice (V285), by address alone: the key is printed in every email the firm sends, so
+     * a budget on it would let a handful of addresses hold a firm's notice of record shut for everyone it tells.
+     */
+    public void checkStandardNoticeOpen(HttpServletRequest request) {
+        if (!config.enabled()) {
+            return;
+        }
+        if (limiter.tryAcquire("standard-notice-open:ip:%s".formatted(clientIp(request)),
+                config.privacyPageOpensPerMinute(), Duration.ofMinutes(1))) {
+            return;
+        }
+        audit.event(SecurityEventType.RATE_LIMIT_EXCEEDED)
+                .failed()
+                .from(request)
+                .detail("action", "standard-notice-open")
+                .detail("exhausted", "ip")
+                .record();
+        throw ApiException.of(ErrorCode.RATE_LIMITED);
+    }
+
     /** An objection or request from a privacy page, keyed like opening it. */
     public void checkPrivacyPageRequest(String tokenHash, HttpServletRequest request) {
         checkRateLimit("privacy-page-request", tokenHash, request, config.privacyPageRequestsPerHour(),
@@ -124,6 +154,12 @@ public class RateLimitGuard {
     public void checkAvatarChange(UUID userId, HttpServletRequest request) {
         checkRateLimit("avatar-change", userId.toString(), request, config.avatarChangesPerHour(),
                 config.avatarChangesPerHourPerIp(), Duration.ofHours(1));
+    }
+
+    /** A document converted for Download as PDF: LibreOffice runs for each one, so a brake per person and office IP. */
+    public void checkDocumentPdfConversion(UUID userId, HttpServletRequest request) {
+        checkRateLimit("document-pdf", userId.toString(), request, config.documentPdfConversionsPerHour(),
+                config.documentPdfConversionsPerHourPerIp(), Duration.ofHours(1));
     }
 
     /** A Custom signature's picture: each is decoded and stored, so a brake per person and per office IP. */

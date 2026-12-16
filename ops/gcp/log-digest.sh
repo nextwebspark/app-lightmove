@@ -6,22 +6,26 @@
 #   DIGEST_TO="a@x.com,b@x.com" ./ops/gcp/log-digest.sh            # build, create or update, idempotent
 #   DIGEST_TO="a@x.com" ./ops/gcp/log-digest.sh --dry-run          # print what it would do and stop
 #
+#   GCP_PROJECT=uncava-prod GCP_REGION=europe-west4 AR_PROJECT=uncava-ops SCHEDULER_SA=uncava-scheduler \
+#     DIGEST_SA=uncava-digest DIGEST_BUILD=local ./ops/gcp/log-digest.sh   # the EU stack, after schedule-warm-hours.sh
+#
 # Its own service account, read-only on logs and on the one secret it needs. A job outside the service
 # still reports when the service itself is down.
 set -euo pipefail
 
 PROJECT="${GCP_PROJECT:-hak-talent-mapping}"
 REGION="${GCP_REGION:-us-central1}"
+AR_PROJECT="${AR_PROJECT:-$PROJECT}"
 AR_REPO="${AR_REPO:-lightmove}"
 JOB="lightmove-log-digest"
 SCHEDULE="${DIGEST_SCHEDULE:-0 8 * * *}"
 TIME_ZONE="Asia/Dubai"
 DIGEST_TO="${DIGEST_TO:-nextwebspark@gmail.com,ambrish.java@gmail.com}"
 EMAIL_FROM="${EMAIL_FROM:-Uncava <noreply@uncava.com>}"
-DIGEST_SA="lightmove-digest"
+DIGEST_SA="${DIGEST_SA:-lightmove-digest}"
 DIGEST_SA_EMAIL="${DIGEST_SA}@${PROJECT}.iam.gserviceaccount.com"
-SCHEDULER_SA_EMAIL="lightmove-scheduler@${PROJECT}.iam.gserviceaccount.com"
-IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/${AR_REPO}/${JOB}:latest"
+SCHEDULER_SA_EMAIL="${SCHEDULER_SA:-lightmove-scheduler}@${PROJECT}.iam.gserviceaccount.com"
+IMAGE="${REGION}-docker.pkg.dev/${AR_PROJECT}/${AR_REPO}/${JOB}:latest"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
 say() { printf '\n\033[1m▸ %s\033[0m\n' "$1"; }
@@ -40,7 +44,7 @@ if [[ "${1:-}" == "--dry-run" ]]; then
 fi
 
 say "Service account"
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com cloudscheduler.googleapis.com --project="$PROJECT"
+gcloud services enable run.googleapis.com cloudscheduler.googleapis.com --project="$PROJECT"
 if ! gcloud iam service-accounts describe "$DIGEST_SA_EMAIL" --project="$PROJECT" &>/dev/null; then
     gcloud iam service-accounts create "$DIGEST_SA" --display-name="LightMove log digest" --project="$PROJECT"
 fi
@@ -51,7 +55,15 @@ gcloud secrets add-iam-policy-binding lightmove-resend-api-key --project="$PROJE
 echo "  ✓ roles/logging.viewer, and the Resend secret only"
 
 say "Image"
-gcloud builds submit "$HERE/log-digest" --tag "$IMAGE" --project="$PROJECT"
+# DIGEST_BUILD=local builds on this machine instead, for a registry project without Cloud Build.
+if [[ "${DIGEST_BUILD:-cloud}" == local ]]; then
+    gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin "https://${REGION}-docker.pkg.dev" >/dev/null
+    docker build --platform linux/amd64 -t "$IMAGE" "$HERE/log-digest"
+    docker push "$IMAGE"
+else
+    gcloud services enable cloudbuild.googleapis.com --project="$AR_PROJECT"
+    gcloud builds submit "$HERE/log-digest" --tag "$IMAGE" --project="$AR_PROJECT"
+fi
 
 say "Job"
 JOB_ARGS=(--image="$IMAGE" --region="$REGION" --project="$PROJECT" --service-account="$DIGEST_SA_EMAIL"

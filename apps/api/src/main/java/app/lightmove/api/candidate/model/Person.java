@@ -6,12 +6,15 @@ import app.lightmove.api.candidate.constant.CandidateSource;
 import app.lightmove.api.candidate.constant.ContactChannel;
 import app.lightmove.api.candidate.constant.ContactKind;
 import app.lightmove.api.candidate.constant.ContactSource;
-import app.lightmove.api.candidate.constant.DoNotContactReasons;
+import app.lightmove.api.candidate.constant.ContactStopKind;
 import app.lightmove.api.candidate.constant.EnrichmentVendor;
 import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.candidate.constant.LawfulBasis;
+import app.lightmove.api.candidate.constant.LocalNational;
+import app.lightmove.api.candidate.constant.Mobility;
 import app.lightmove.api.candidate.constant.PrivacyNoticeChannel;
 import app.lightmove.api.common.constant.Seniority;
+import app.lightmove.api.core.llm.model.PromptVersionRef;
 import app.lightmove.api.core.persistence.model.BaseEntity;
 import app.lightmove.api.core.text.service.LinkedInUrls;
 import jakarta.persistence.CollectionTable;
@@ -88,6 +91,15 @@ public class Person extends BaseEntity {
     @Column(name = "location_city")
     private String locationCity;
 
+    /**
+     * Background is the team's alone (#1468): read and written through {@code PersonBackgroundService}, never a
+     * profile save.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "local_national", length = 24)
+    private LocalNational localNational;
+
+    /** Citizenship, as its country's ISO 3166-1 alpha-2 code (V264). */
     @Column(name = "nationality")
     private String nationality;
 
@@ -103,10 +115,10 @@ public class Person extends BaseEntity {
     @Column(name = "ai_inferred_fields", nullable = false)
     private Set<String> aiInferredFields = new HashSet<>();
 
-    /** The nationality classifier's last reading (V83) — staff-only, never on {@code CandidateResponse}. */
+    /** Which prompt version proposed each flagged value (V243); a key missing here was proposed before the count. */
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "ai_nationality_reading")
-    private NationalityReading aiNationalityReading;
+    @Column(name = "ai_inferred_by")
+    private Map<String, PromptVersionRef> aiInferredBy;
 
     @Column(name = "summary")
     private String summary;
@@ -132,6 +144,26 @@ public class Person extends BaseEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "compensation_breakdown", nullable = false)
     private CompensationBreakdown compensationBreakdown = CompensationBreakdown.empty();
+
+    /** What a move would take (V249), in {@link #compensationCurrency}; read together as {@link #expectations()}. */
+    @Column(name = "expected_base_salary")
+    private Long expectedBaseSalary;
+
+    @Column(name = "expected_total_package")
+    private Long expectedTotalPackage;
+
+    @Column(name = "expected_package_note")
+    private String expectedPackageNote;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mobility", length = 16)
+    private Mobility mobility;
+
+    @Column(name = "mobility_note")
+    private String mobilityNote;
+
+    @Column(name = "available_from")
+    private String availableFrom;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "profile", nullable = false)
@@ -191,6 +223,11 @@ public class Person extends BaseEntity {
     @Column(name = "do_not_contact_set_at")
     private Instant doNotContactSetAt;
 
+    /** The door the person's own objection came through (V245); null while do not contact is the team's own flag. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "do_not_contact_source")
+    private ContactStopKind doNotContactSource;
+
     /** Restriction of processing (V198, GDPR Art. 18): on file and readable, used by nothing until it is lifted. */
     @Column(name = "processing_restricted", nullable = false)
     private boolean processingRestricted;
@@ -222,6 +259,13 @@ public class Person extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "privacy_notice_channel")
     private PrivacyNoticeChannel privacyNoticeChannel;
+
+    /**
+     * The version of the firm's notice in force at that telling (V268, #1474), or the standard notice's edition (V285);
+     * null where the firm had its own link and no published version.
+     */
+    @Column(name = "privacy_notice_version")
+    private String privacyNoticeVersion;
 
     /**
      * The workspace's tags this person holds (V98), by id, so a rename reaches everyone at once. Who
@@ -266,6 +310,7 @@ public class Person extends BaseEntity {
         describeBackground(details);
         this.summary = details.summary();
         describeCompensation(details.compensation());
+        describeExpectations(details.expectations());
         // Not a plain replace: the drawer resubmits only the components it renders (career,
         // languages), and a wholesale overwrite here silently wiped enrichment's fields on the first
         // edit after a capture was enriched.
@@ -290,12 +335,13 @@ public class Person extends BaseEntity {
         }
         locationCountry = locationCountry == null ? details.locationCountry() : locationCountry;
         locationCity = locationCity == null ? details.locationCity() : locationCity;
-        nationality = nationality == null ? details.nationality() : nationality;
-        gender = gender == null ? details.gender() : gender;
         yearsExperience = yearsExperience == null ? details.yearsExperience() : yearsExperience;
         summary = summary == null ? details.summary() : summary;
         if (compensation().isUnknown()) {
             describeCompensation(details.compensation());
+        }
+        if (expectations().isUnknown()) {
+            describeExpectations(details.expectations());
         }
         CandidateProfile supplied = details.profile();
         profile = new CandidateProfile(
@@ -361,17 +407,31 @@ public class Person extends BaseEntity {
         this.compensationBreakdown = compensation.breakdown();
     }
 
+    private void describeExpectations(MoveExpectations expectations) {
+        this.expectedBaseSalary = expectations.expectedBaseSalary();
+        this.expectedTotalPackage = expectations.expectedTotalPackage();
+        this.expectedPackageNote = expectations.expectedPackageNote();
+        this.mobility = expectations.mobility();
+        this.mobilityNote = expectations.mobilityNote();
+        this.availableFrom = expectations.availableFrom();
+    }
+
     /**
      * A researcher changing one of the background fields is what confirms it; resubmitting the
      * same value leaves its AI flag standing, since nothing was actually reviewed.
      */
     private void describeBackground(CandidateDetails details) {
-        confirmIfChanged(BackgroundField.NATIONALITY, nationality, details.nationality());
-        confirmIfChanged(BackgroundField.GENDER, gender, details.gender());
         confirmIfChanged(BackgroundField.YEARS_EXPERIENCE, yearsExperience, details.yearsExperience());
-        this.nationality = details.nationality();
-        this.gender = details.gender();
         this.yearsExperience = details.yearsExperience();
+    }
+
+    /** The team's record of local-national status, citizenship and gender; null in each is "not recorded". */
+    public void recordBackground(LocalNational localNational, String nationality, Gender gender) {
+        confirmRetiredIfChanged(RetiredInference.NATIONALITY, this.nationality, nationality);
+        confirmRetiredIfChanged(RetiredInference.GENDER, this.gender, gender);
+        this.localNational = localNational;
+        this.nationality = nationality;
+        this.gender = gender;
     }
 
     /**
@@ -401,6 +461,7 @@ public class Person extends BaseEntity {
     /** A researcher saved the Background section: every AI-proposed value in it is now theirs. */
     public void confirmBackground() {
         aiInferredFields = new HashSet<>();
+        aiInferredBy = null;
     }
 
     private void confirmIfChanged(BackgroundField field, Object before, Object after) {
@@ -408,7 +469,45 @@ public class Person extends BaseEntity {
             Set<String> remaining = new HashSet<>(aiInferredFields);
             remaining.remove(field.key());
             aiInferredFields = remaining;
+            inferredBy(field, null);
         }
+    }
+
+    /** A flag V263's deploy window could have left behind: a researcher's change makes the value theirs. */
+    private void confirmRetiredIfChanged(String retiredKey, Object before, Object after) {
+        if (!Objects.equals(before, after) && aiInferredFields.contains(retiredKey)) {
+            Set<String> remaining = new HashSet<>(aiInferredFields);
+            remaining.remove(retiredKey);
+            aiInferredFields = remaining;
+            if (aiInferredBy != null && aiInferredBy.containsKey(retiredKey)) {
+                Map<String, PromptVersionRef> sources = new LinkedHashMap<>(aiInferredBy);
+                sources.remove(retiredKey);
+                aiInferredBy = sources.isEmpty() ? null : sources;
+            }
+        }
+    }
+
+    /** The prompt versions behind the values still flagged as the model's, by {@link BackgroundField} key. */
+    public Map<String, PromptVersionRef> inferredBy() {
+        if (aiInferredBy == null) {
+            return Map.of();
+        }
+        // A source whose flag has gone has nothing left to decide on.
+        Map<String, PromptVersionRef> flagged = new LinkedHashMap<>(aiInferredBy);
+        flagged.keySet().retainAll(aiInferredFields);
+        return Map.copyOf(flagged);
+    }
+
+    /** A new map each time, as the flags are: Hibernate tells a JSON column changed by comparing the value. */
+    private void inferredBy(BackgroundField field, PromptVersionRef answeredBy) {
+        Map<String, PromptVersionRef> sources = aiInferredBy == null ? new LinkedHashMap<>()
+                : new LinkedHashMap<>(aiInferredBy);
+        if (answeredBy == null) {
+            sources.remove(field.key());
+        } else {
+            sources.put(field.key(), answeredBy);
+        }
+        aiInferredBy = sources.isEmpty() ? null : sources;
     }
 
     /**
@@ -545,6 +644,31 @@ public class Person extends BaseEntity {
                 enriched.skills(), Instant.now().toString(), ResearchedEmployerMark.of(enriched));
     }
 
+    /**
+     * Research asked for again: what only research writes (education and skills, which a drawer save carries across
+     * untouched, the employer mark, the vendor) is replaced by today's answer; what a researcher may type (title,
+     * summary, location, career, languages) is filled only where it is still blank, so an edit is never overwritten.
+     */
+    public void refreshResearch(EnrichedProfile enriched) {
+        title = blankToResearched(title, enriched.title());
+        summary = blankToResearched(summary, enriched.about());
+        locationCity = blankToResearched(locationCity, enriched.locationCity());
+        locationCountry = blankToResearched(locationCountry, enriched.locationCountry());
+        this.enrichedBy = enriched.vendor();
+        ResearchedEmployerMark employer = ResearchedEmployerMark.of(enriched);
+        this.profile = new CandidateProfile(
+                profile.career().isEmpty() ? enriched.career() : profile.career(),
+                profile.languages().isEmpty() ? enriched.languages() : profile.languages(),
+                enriched.education().isEmpty() ? profile.education() : enriched.education(),
+                enriched.skills().isEmpty() ? profile.skills() : enriched.skills(),
+                Instant.now().toString(),
+                employer != null ? employer : profile.employer());
+    }
+
+    private static String blankToResearched(String typed, String researched) {
+        return typed == null || typed.isBlank() ? researched : typed;
+    }
+
     public boolean isResearched() {
         return profile.enrichedAt() != null;
     }
@@ -552,12 +676,6 @@ public class Person extends BaseEntity {
     /** The background fields nobody has filled in — what an inference may still propose. */
     public Set<BackgroundField> missingBackground() {
         Set<BackgroundField> missing = EnumSet.noneOf(BackgroundField.class);
-        if (nationality == null) {
-            missing.add(BackgroundField.NATIONALITY);
-        }
-        if (gender == null) {
-            missing.add(BackgroundField.GENDER);
-        }
         if (yearsExperience == null) {
             missing.add(BackgroundField.YEARS_EXPERIENCE);
         }
@@ -572,38 +690,21 @@ public class Person extends BaseEntity {
      * in {@link #aiInferredFields}. A value already there — typed, imported, captured or researched —
      * always stands. Answers whether anything was filled.
      */
-    public boolean proposeBackground(InferredBackground proposed) {
+    public boolean proposeBackground(InferredBackground proposed, PromptVersionRef answeredBy) {
         Set<String> inferred = new HashSet<>(aiInferredFields);
-        if (gender == null && proposed.gender() != null) {
-            gender = proposed.gender();
-            inferred.add(BackgroundField.GENDER.key());
-        }
         if (yearsExperience == null && proposed.yearsExperience() != null) {
             yearsExperience = proposed.yearsExperience();
             inferred.add(BackgroundField.YEARS_EXPERIENCE.key());
+            inferredBy(BackgroundField.YEARS_EXPERIENCE, answeredBy);
         }
         if (seniorityLevel == null && proposed.seniority() != null) {
             seniorityLevel = proposed.seniority();
             inferred.add(BackgroundField.SENIORITY.key());
+            inferredBy(BackgroundField.SENIORITY, answeredBy);
         }
         boolean filled = !inferred.equals(aiInferredFields);
         aiInferredFields = inferred;
         return filled;
-    }
-
-    /**
-     * Keeps the classifier's reading, replacing the last, and fills an empty nationality only from a
-     * {@link NationalityReading#isDecisive decisive} one — a medium or low reading stays a suggestion the
-     * researcher accepts, and Unknown leaves the field null. A value already there always stands.
-     */
-    public void recordNationalityReading(NationalityReading reading) {
-        this.aiNationalityReading = reading;
-        if (nationality == null && reading.isDecisive()) {
-            nationality = reading.category();
-            Set<String> inferred = new HashSet<>(aiInferredFields);
-            inferred.add(BackgroundField.NATIONALITY.key());
-            aiInferredFields = inferred;
-        }
     }
 
     /**
@@ -724,25 +825,29 @@ public class Person extends BaseEntity {
         return true;
     }
 
-    public boolean markDoNotContact(String reason, UUID setBy) {
+    public boolean markDoNotContact(String reason, UUID setBy, Instant now) {
         if (doNotContact) {
             return false;
         }
-        this.doNotContact = true;
-        this.doNotContactReason = reason;
-        this.doNotContactSetBy = setBy;
-        this.doNotContactSetAt = Instant.now();
+        setDoNotContact(reason, null, setBy, now);
         return true;
     }
 
     /**
-     * When the person's own stop link set do not contact, else null: cleared and set again by hand, or set first for
-     * another reason, it is not their opt-out the drawer should tell.
+     * Do not contact as the person's own objection (B16): replaces the team's own flag, so the consent register and
+     * the drawer read the objection; an objection already standing is kept as first recorded.
      */
+    public boolean markObjection(ContactStopKind source, UUID setBy, Instant now) {
+        if (doNotContact && doNotContactSource != null) {
+            return false;
+        }
+        setDoNotContact(source.doNotContactReason(), source, setBy, now);
+        return true;
+    }
+
+    /** When the person's own stop link set do not contact, else null. */
     public Instant optedOutByEmailAt() {
-        boolean byTheirLink = doNotContact && doNotContactSetBy == null
-                && DoNotContactReasons.OPTED_OUT_BY_EMAIL.equals(doNotContactReason);
-        return byTheirLink ? doNotContactSetAt : null;
+        return doNotContact && doNotContactSource == ContactStopKind.OPTED_OUT_BY_EMAIL ? doNotContactSetAt : null;
     }
 
     public boolean clearDoNotContact() {
@@ -751,9 +856,18 @@ public class Person extends BaseEntity {
         }
         this.doNotContact = false;
         this.doNotContactReason = null;
+        this.doNotContactSource = null;
         this.doNotContactSetBy = null;
         this.doNotContactSetAt = null;
         return true;
+    }
+
+    private void setDoNotContact(String reason, ContactStopKind source, UUID setBy, Instant setAt) {
+        this.doNotContact = true;
+        this.doNotContactReason = reason;
+        this.doNotContactSource = source;
+        this.doNotContactSetBy = setBy;
+        this.doNotContactSetAt = setAt;
     }
 
     public boolean restrictProcessing(String reason, UUID restrictedBy) {
@@ -790,12 +904,13 @@ public class Person extends BaseEntity {
     }
 
     /** The latest telling wins; an earlier one marked by hand after a later email never winds the date back. */
-    public void recordNotified(Instant at, PrivacyNoticeChannel channel) {
+    public void recordNotified(Instant at, PrivacyNoticeChannel channel, String noticeVersion) {
         if (privacyNotifiedAt != null && privacyNotifiedAt.isAfter(at)) {
             return;
         }
         this.privacyNotifiedAt = at;
         this.privacyNoticeChannel = channel;
+        this.privacyNoticeVersion = noticeVersion;
     }
 
     /**
@@ -803,12 +918,13 @@ public class Person extends BaseEntity {
      * email is still the latest telling — a colleague who marked them told since keeps their mark.
      */
     public boolean withdrawRefusedNotice(Instant sentAt, Instant previouslyNotifiedAt,
-                                         PrivacyNoticeChannel previousChannel) {
+                                         PrivacyNoticeChannel previousChannel, String previousNoticeVersion) {
         if (privacyNoticeChannel != PrivacyNoticeChannel.PRIVACY_EMAIL || !sentAt.equals(privacyNotifiedAt)) {
             return false;
         }
         this.privacyNotifiedAt = previouslyNotifiedAt;
         this.privacyNoticeChannel = previousChannel;
+        this.privacyNoticeVersion = previousNoticeVersion;
         return true;
     }
 
@@ -823,5 +939,10 @@ public class Person extends BaseEntity {
     public CandidateCompensation compensation() {
         return new CandidateCompensation(compensationCurrency, baseSalary, bonus, allowances,
                 longTermIncentive, noticePeriod, compensationBreakdown);
+    }
+
+    public MoveExpectations expectations() {
+        return new MoveExpectations(expectedBaseSalary, expectedTotalPackage, expectedPackageNote, mobility,
+                mobilityNote, availableFrom);
     }
 }

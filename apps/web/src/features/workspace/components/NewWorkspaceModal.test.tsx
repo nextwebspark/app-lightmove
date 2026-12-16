@@ -17,7 +17,6 @@ vi.mock("../../auth/api/authApi", async (importOriginal) => ({
 vi.mock("../api/workspaceApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/workspaceApi")>()),
   createWorkspace: vi.fn(),
-  invite: vi.fn(),
 }));
 
 const switchWorkspace = vi.fn();
@@ -37,43 +36,48 @@ const meridian: CompanySuggestion = {
   numEmployees: 30,
 };
 
-function Pathname() {
-  return <span data-testid="pathname">{useLocation().pathname}</span>;
+function Location() {
+  const { pathname, search } = useLocation();
+  return <span data-testid="location">{pathname + search}</span>;
 }
 
-/** Details, then switch, then invites — in that order, because invitations address the session's workspace. */
+/** Founded, switched into and opened; a refusal at either step keeps the dialog open. */
 describe("NewWorkspaceModal", () => {
   const onClose = vi.fn();
 
   const renderModal = () =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter initialEntries={["/settings/workspaces"]}>
+        <MemoryRouter initialEntries={["/settings/workspaces?create=1"]}>
           <NewWorkspaceModal onClose={onClose} />
           <Routes>
-            <Route path="*" element={<Pathname />} />
+            <Route path="*" element={<Location />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
     );
+
+  const fillAndContinue = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("radio", { name: /Search firm/ }));
+    await user.type(screen.getByPlaceholderText("e.g. Meridian Search Partners"), "Merid");
+    await user.click(await screen.findByRole("button", { name: "Use this: Meridian Search Partners" }));
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(authApi.searchOnboardingCompanies).mockResolvedValue([meridian]);
     const created = aWorkspace({ id: "w2", name: "Meridian Search Partners" });
     vi.mocked(workspaceApi.createWorkspace).mockResolvedValue(aUser({ workspace: created }));
-    vi.mocked(workspaceApi.invite).mockResolvedValue({ sent: 1, notDelivered: [] });
     switchWorkspace.mockResolvedValue(aUser({ workspace: created }));
   });
 
-  it("creates the workspace, switches into it, then invites the team from there", async () => {
+  // The switch remounts every screen: the dialog once kept ?create=1 and came back blank, ready to found a second one.
+  it("creates the workspace, switches into it and opens it", async () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("radio", { name: /Search firm/ }));
-    await user.type(screen.getByPlaceholderText("e.g. Meridian Search Partners"), "Merid");
-    await user.click(await screen.findByRole("button", { name: "Use this: Meridian Search Partners" }));
-    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await fillAndContinue(user);
 
     await waitFor(() =>
       expect(workspaceApi.createWorkspace).toHaveBeenCalledWith(
@@ -84,33 +88,23 @@ describe("NewWorkspaceModal", () => {
         }),
       ),
     );
-    // Switched before the invite stage is shown, so the invitations land on the new roster.
-    await waitFor(() => expect(switchWorkspace).toHaveBeenCalledWith("w2"));
-    expect(await screen.findByText("Invite your team")).toBeInTheDocument();
-
-    await user.type(screen.getAllByLabelText("Colleague's email")[0], "sara@meridian.example");
-    await user.click(screen.getByRole("button", { name: "Send 1 invite & finish" }));
-
-    await waitFor(() =>
-      expect(workspaceApi.invite).toHaveBeenCalledWith([{ email: "sara@meridian.example", role: "MEMBER" }]),
-    );
-    expect(onClose).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByTestId("pathname").textContent).toBe("/"));
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/"));
+    expect(switchWorkspace).toHaveBeenCalledWith("w2");
   });
 
-  it("skipping the invites still opens the new workspace", async () => {
+  it("a refused create keeps the dialog open and switches nowhere", async () => {
+    const { ApiRequestError } = await import("../../../lib/apiClient");
+    vi.mocked(workspaceApi.createWorkspace).mockRejectedValueOnce(
+      new ApiRequestError({ code: "INTERNAL_ERROR", detail: "boom", status: 500, correlationId: "c1" }),
+    );
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("radio", { name: /Search firm/ }));
-    await user.type(screen.getByPlaceholderText("e.g. Meridian Search Partners"), "Merid");
-    await user.click(await screen.findByRole("button", { name: "Use this: Meridian Search Partners" }));
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-    await user.click(await screen.findByRole("button", { name: /skip for now/i }));
+    await fillAndContinue(user);
 
-    expect(workspaceApi.invite).not.toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByTestId("pathname").textContent).toBe("/"));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(switchWorkspace).not.toHaveBeenCalled();
+    expect(screen.getByTestId("location").textContent).toBe("/settings/workspaces?create=1");
   });
 
   it("a failed switch is retried without founding the workspace twice", async () => {
@@ -121,18 +115,15 @@ describe("NewWorkspaceModal", () => {
     const user = userEvent.setup();
     renderModal();
 
-    await user.click(screen.getByRole("radio", { name: /Search firm/ }));
-    await user.type(screen.getByPlaceholderText("e.g. Meridian Search Partners"), "Merid");
-    await user.click(await screen.findByRole("button", { name: "Use this: Meridian Search Partners" }));
-    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await fillAndContinue(user);
 
-    // The workspace exists now, so the user is re-read to list it, and the stage stays open.
+    // The workspace exists now, so the user is re-read to list it, and the dialog stays open.
     await waitFor(() => expect(reload).toHaveBeenCalledOnce());
-    expect(screen.queryByText("Invite your team")).not.toBeInTheDocument();
+    expect(screen.getByTestId("location").textContent).toBe("/settings/workspaces?create=1");
 
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
-    expect(await screen.findByText("Invite your team")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/"));
     expect(workspaceApi.createWorkspace).toHaveBeenCalledOnce();
     expect(switchWorkspace).toHaveBeenCalledTimes(2);
   });

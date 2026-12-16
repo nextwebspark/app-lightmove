@@ -5,10 +5,11 @@ import type {
   CandidatesPage,
   CandidateStatus,
   ExitReasonChoice,
-  NationalityReading,
+  PersonBackground,
   ProfileLookupResult,
   SaveCandidatePayload,
   SaveContactsPayload,
+  UpdatePersonBackgroundPayload,
 } from "./types";
 import type { TriageCompanyStatus } from "../../triage/api/types";
 
@@ -108,6 +109,28 @@ export function getCandidate(
   signal?: AbortSignal,
 ): Promise<Candidate> {
   return request<Candidate>(`/projects/${projectId}/candidates/${candidateId}`, { signal });
+}
+
+/**
+ * The team's background record, staff-only (#1468). Under the list's prefix so a profile save, which moves the
+ * person's version on, refreshes it too.
+ */
+export const BACKGROUND_KEY = (projectId: string, candidateId: string) =>
+  [...CANDIDATES_KEY_PREFIX(projectId), "background", candidateId] as const;
+
+export function getBackground(projectId: string, candidateId: string, signal?: AbortSignal): Promise<PersonBackground> {
+  return request<PersonBackground>(`/projects/${projectId}/candidates/${candidateId}/background`, { signal });
+}
+
+export function saveBackground(
+  projectId: string,
+  candidateId: string,
+  background: UpdatePersonBackgroundPayload,
+): Promise<PersonBackground> {
+  return request<PersonBackground>(`/projects/${projectId}/candidates/${candidateId}/background`, {
+    method: "PUT",
+    body: background,
+  });
 }
 
 export function createCandidate(
@@ -221,23 +244,6 @@ export function deleteCandidate(
 ): Promise<void> {
   const query = options?.withCompany ? "?withCompany=true" : "";
   return request<void>(`/projects/${projectId}/candidates/${candidateId}${query}`, { method: "DELETE" });
-}
-
-/** Under the list's prefix, so the stream's refresh after an enrichment re-reads it too. */
-export const NATIONALITY_READING_KEY = (projectId: string, candidateId: string) =>
-  [...CANDIDATES_KEY_PREFIX(projectId), "nationality-reading", candidateId] as const;
-
-/** Null until the classifier has answered (the server answers 204). Staff-only. */
-export async function getNationalityReading(
-  projectId: string,
-  candidateId: string,
-  signal?: AbortSignal,
-): Promise<NationalityReading | null> {
-  const reading = await request<NationalityReading | undefined>(
-    `/projects/${projectId}/candidates/${candidateId}/nationality-reading`,
-    { signal },
-  );
-  return reading ?? null;
 }
 
 /** Suggest with AI: proposes whatever background is still missing, and answers the executive as it now stands. */

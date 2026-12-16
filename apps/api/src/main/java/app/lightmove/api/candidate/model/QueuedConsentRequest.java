@@ -11,8 +11,8 @@ import java.util.UUID;
  * was told before, and each consent row as it stood.
  */
 public record QueuedConsentRequest(UUID linkId, UUID personId, Instant sentAt, Instant previouslyNotifiedAt,
-                                   PrivacyNoticeChannel previousChannel, List<ConsentPriorState> priorStates,
-                                   EmailMessage email) {
+                                   PrivacyNoticeChannel previousChannel, String previousNoticeVersion,
+                                   List<ConsentPriorState> priorStates, EmailMessage email) {
 
     /** The email carries the page's raw token. */
     @Override

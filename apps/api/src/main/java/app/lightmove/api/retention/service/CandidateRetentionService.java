@@ -1,6 +1,8 @@
 package app.lightmove.api.retention.service;
 
 import app.lightmove.api.candidate.constant.PersonActivityKind;
+import app.lightmove.api.candidate.model.ConsentClocks;
+import app.lightmove.api.candidate.service.CandidatePrivacySettingsService;
 import app.lightmove.api.candidate.service.PersonErasureService;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.constant.WorkspaceEventType;
@@ -10,10 +12,17 @@ import app.lightmove.api.core.config.RetentionSettings;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.retention.dto.CandidateRetentionResponse;
+import app.lightmove.api.retention.dto.NeverContactedDueResponse;
+import app.lightmove.api.retention.dto.NeverContactedEraseResponse;
 import app.lightmove.api.retention.dto.RetentionDuePersonResponse;
 import app.lightmove.api.retention.dto.RetentionDueResponse;
 import app.lightmove.api.retention.dto.RetentionEraseResponse;
 import app.lightmove.api.retention.dto.RetentionKeepResponse;
+import app.lightmove.api.retention.model.CandidateRetentionChoice;
+import app.lightmove.api.retention.model.NeverContactedDue;
+import app.lightmove.api.retention.model.NeverContactedErased;
+import app.lightmove.api.workspace.model.Workspace;
+import app.lightmove.api.workspace.repository.WorkspaceRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -39,19 +48,22 @@ public class CandidateRetentionService {
 
     private static final String KEPT_KIND = "RETENTION_KEPT";
     /** Asking for consent is not a touch: a request nobody answers must not keep someone past their period. */
-    private static final List<String> CONSENT_KINDS = Arrays.stream(PersonActivityKind.values())
-            .map(Enum::name).filter(kind -> kind.startsWith("CONSENT_")).toList();
+    private static final List<String> CONSENT_KINDS = PersonActivityKind.consentKinds();
     public static final int MAX_PAGE = 500;
 
     /**
      * Over {@code p}, the person, bound to {@code :workspaceId}, {@code :cutoff}, {@code :now} and
-     * {@code :consentKinds}. Each touch is its own range test
-     * rather than one {@code greatest(…)}, so the latest line is an index probe and only the due are read further.
+     * {@code :consentKinds}. A migrated person's period runs from their import, not their source's creation date (F5).
+     * Each touch is its own range test rather than one {@code greatest(…)}, so the latest line is an index probe and
+     * only the due are read further.
      */
     private static final String DUE_WHERE = """
             WHERE p.workspace_id = :workspaceId
               AND NOT p.processing_restricted
               AND p.created_at < :cutoff
+              AND NOT EXISTS (
+                  SELECT 1 FROM app_lm_migration_record r
+                  WHERE r.person_id = p.id AND r.target_entity = 'PERSON' AND r.imported_at >= :cutoff)
               AND (p.retention_kept_at IS NULL OR p.retention_kept_at < :cutoff)
               AND NOT EXISTS (
                   SELECT 1 FROM app_lm_person_activity a WHERE a.person_id = p.id AND a.occurred_at >= :cutoff
@@ -59,6 +71,13 @@ public class CandidateRetentionService {
               AND NOT EXISTS (
                   SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.purpose = 'KEEP_ON_FILE'
                      AND k.status = 'GIVEN' AND k.valid_until > :now)
+              AND (NOT :consentClocks OR NOT EXISTS (
+                  SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.purpose = 'MANDATE'
+                     AND k.status = 'GIVEN' AND (k.valid_until IS NULL OR k.valid_until > :now)))
+              AND (NOT :consentClocks OR NOT EXISTS (
+                  SELECT 1 FROM app_lm_person_consent k WHERE k.person_id = p.id AND k.requested_at > :askedCutoff
+                     AND k.status IN ('REQUESTED', 'EXPIRED')
+                     AND (k.answered_at IS NULL OR k.answered_at < k.requested_at)))
               AND NOT EXISTS (
                   SELECT 1 FROM app_lm_project_candidate c JOIN app_lm_project pr ON pr.id = c.project_id
                   WHERE c.person_id = p.id AND pr.archived_at IS NULL)
@@ -69,14 +88,24 @@ public class CandidateRetentionService {
     private final AuditService audit;
     private final Clock clock;
     private final RetentionSettings settings;
+    private final Optional<NeverContactedErasure> neverContacted;
+    private final CandidatePrivacySettingsService privacy;
+    private final WorkspaceRepository workspaces;
+    private final boolean dataProtection;
 
     public CandidateRetentionService(NamedParameterJdbcTemplate jdbc, PersonErasureService erasure,
-                                     AuditService audit, Clock clock, LightMoveProperties properties) {
+                                     AuditService audit, Clock clock, LightMoveProperties properties,
+                                     Optional<NeverContactedErasure> neverContacted,
+                                     CandidatePrivacySettingsService privacy, WorkspaceRepository workspaces) {
         this.jdbc = jdbc;
         this.erasure = erasure;
         this.audit = audit;
         this.clock = clock;
         this.settings = properties.retention();
+        this.neverContacted = neverContacted;
+        this.privacy = privacy;
+        this.workspaces = workspaces;
+        this.dataProtection = properties.dataProtection().enabled();
     }
 
     @Transactional(readOnly = true)
@@ -85,7 +114,75 @@ public class CandidateRetentionService {
         // Not Optional.map: a chosen "never" is a null period, which map would read as no choice at all.
         Integer months = chosen.isPresent() ? chosen.get().months() : settings.candidateMonths();
         return new CandidateRetentionResponse(months, chosen.isPresent(), settings.candidateMonths(),
-                RetentionSettings.CANDIDATE_MONTHS);
+                RetentionSettings.CANDIDATE_MONTHS, neverContacted.map(NeverContactedErasure::months).orElse(null),
+                requireWorkspace(workspaceId).isNeverContactedAutoErase(), consentClocksRun(workspaceId));
+    }
+
+    /** The period alone, with when the workspace chose it: one read, for the standard privacy notice. */
+    @Transactional(readOnly = true)
+    public CandidateRetentionChoice choiceOf(UUID workspaceId) {
+        return jdbc.query("""
+                SELECT candidate_retention_months, updated_at FROM app_lm_workspace_retention
+                WHERE workspace_id = :workspaceId
+                """, new MapSqlParameterSource("workspaceId", workspaceId),
+                (row, index) -> new CandidateRetentionChoice(row.getObject("candidate_retention_months", Integer.class),
+                        row.getTimestamp("updated_at").toInstant()))
+                .stream().findFirst()
+                .orElseGet(() -> new CandidateRetentionChoice(settings.candidateMonths(), null));
+    }
+
+    /** Off is always allowed; so is on, which only lets the daily pass do what Delete does. A no-op records nothing. */
+    @Transactional
+    public CandidateRetentionResponse changeNeverContactedAutoErase(UUID actorId, UUID workspaceId, boolean autoErase,
+                                                                    HttpServletRequest httpRequest) {
+        Workspace workspace = workspaces.lockById(workspaceId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.WORKSPACE_NOT_FOUND));
+        if (workspace.isNeverContactedAutoErase() != autoErase) {
+            workspace.changeNeverContactedAutoErase(autoErase);
+            audit.event(WorkspaceEventType.WORKSPACE_UPDATED)
+                    .actor(actorId).workspace(workspaceId).from(httpRequest)
+                    .detail("section", "retention")
+                    .detail("dailyDeletion", autoErase ? "on" : "off")
+                    .record();
+        }
+        return period(workspaceId);
+    }
+
+    public NeverContactedDueResponse neverContactedDue(UUID workspaceId) {
+        NeverContactedDue due = neverContacted.map(rule -> rule.dueIn(workspaceId))
+                .orElse(new NeverContactedDue(null, null, 0));
+        return new NeverContactedDueResponse(due.months(), due.cutoff(), due.total());
+    }
+
+    /** One batch of an admin's Delete of the never-contacted; each person is erased under the admin's name. */
+    public NeverContactedEraseResponse eraseNeverContacted(UUID actorId, UUID workspaceId, int limit,
+                                                           HttpServletRequest httpRequest) {
+        if (neverContacted.isEmpty()) {
+            return new NeverContactedEraseResponse(0, 0, 0);
+        }
+        NeverContactedErasure rule = neverContacted.get();
+        NeverContactedErased erased = rule.eraseNow(actorId, workspaceId, limit, httpRequest);
+        return new NeverContactedEraseResponse(erased.erased(), erased.sendInFlight(), rule.dueIn(workspaceId).total());
+    }
+
+    private Workspace requireWorkspace(UUID workspaceId) {
+        return workspaces.findById(workspaceId).orElseThrow(() -> ApiException.of(ErrorCode.WORKSPACE_NOT_FOUND));
+    }
+
+    /**
+     * In consent mode, with data protection on, each standing keeps its own clock (#1475, E1) and the workspace's period
+     * stops applying: no consent is listed six months after the last activity, unless a consent or a recent ask holds
+     * them longer. Nobody is deleted on a clock; it only lists them here.
+     */
+    private boolean consentClocksRun(UUID workspaceId) {
+        return dataProtection && privacy.settingsOf(workspaceId).trackConsent();
+    }
+
+    /** The months of untouched time that lists a person; null is never. */
+    private Integer reviewMonthsOf(UUID workspaceId) {
+        // Boxed on purpose: a ternary of an int and an Integer unboxes the Integer, and a chosen "never" is null.
+        return consentClocksRun(workspaceId) ? Integer.valueOf(ConsentClocks.NO_CONSENT_MONTHS)
+                : period(workspaceId).months();
     }
 
     /** Recorded only where something changed, as every workspace setting is. */
@@ -114,7 +211,7 @@ public class CandidateRetentionService {
 
     @Transactional(readOnly = true)
     public RetentionDueResponse due(UUID workspaceId, int limit, int offset) {
-        Integer months = period(workspaceId).months();
+        Integer months = reviewMonthsOf(workspaceId);
         if (months == null) {
             return new RetentionDueResponse(null, null, 0, List.of());
         }
@@ -156,7 +253,7 @@ public class CandidateRetentionService {
      */
     public RetentionEraseResponse erase(UUID actorId, UUID workspaceId, List<UUID> personIds,
                                         HttpServletRequest httpRequest) {
-        Integer months = period(workspaceId).months();
+        Integer months = reviewMonthsOf(workspaceId);
         if (months == null) {
             return new RetentionEraseResponse(0, personIds.size(), 0);
         }
@@ -221,7 +318,10 @@ public class CandidateRetentionService {
 
     private MapSqlParameterSource dueParameters(UUID workspaceId, Instant cutoff) {
         return new MapSqlParameterSource("workspaceId", workspaceId).addValue("cutoff", Timestamp.from(cutoff))
+                .addValue("consentClocks", consentClocksRun(workspaceId))
                 .addValue("now", Timestamp.from(clock.instant()))
+                .addValue("askedCutoff", Timestamp.from(clock.instant().atZone(ZoneOffset.UTC)
+                        .minusMonths(ConsentClocks.ASKED_MONTHS).toInstant()))
                 .addValue("consentKinds", CONSENT_KINDS);
     }
 

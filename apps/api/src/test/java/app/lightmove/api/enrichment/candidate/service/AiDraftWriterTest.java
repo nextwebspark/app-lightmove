@@ -29,7 +29,7 @@ class AiDraftWriterTest {
     private static final UUID PROJECT = UUID.randomUUID();
     private static final UUID CANDIDATE = UUID.randomUUID();
     private static final UUID CONSULTANT = UUID.randomUUID();
-    private static final AiScorecardDraft DRAFT = new AiScorecardDraft(List.of(), ScorecardReport.empty());
+    private static final AiScorecardDraft DRAFT = new AiScorecardDraft(List.of(), ScorecardReport.empty(), null);
 
     private final CandidateScorecardService scorecards = mock(CandidateScorecardService.class);
     private final AiDraftWriter writer = new AiDraftWriter(mock(CandidateService.class), scorecards);

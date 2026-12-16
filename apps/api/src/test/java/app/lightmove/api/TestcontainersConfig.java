@@ -31,7 +31,14 @@ interface TestcontainersConfig {
     String APP_ROLE = "lm_app";
     String APP_PASSWORD = "lm_app";
 
-    PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
+    // A trap this suite fell into: it reached 33 cached contexts, one past Spring's cache of 32, and evicting the first one
+    // stopped this container under every other context still cached, whose pools then failed every test after it
+    // with "connection refused". It lives for the JVM, as the class doc says; Ryuk removes it when the JVM exits.
+    PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine")) {
+                @Override
+                public void stop() {
+                }
+            }
             .withInitScript("testcontainers/app-role.sql")
             // Every cached context keeps its pool open. Run as the superuser, the suite quietly spilled into the
             // slots Postgres reserves for superusers; as lm_app it stopped at the default hundred.

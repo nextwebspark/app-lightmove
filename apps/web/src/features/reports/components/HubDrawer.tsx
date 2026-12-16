@@ -38,7 +38,7 @@ export function HubDrawer({
             <DrawerKpis columns={2}>
               <DrawerKpi value={hub.count} label="Execs" />
               <DrawerKpi value={`${share}%`} label="Share" />
-              <DrawerKpi value={hub.recordedGender > 0 ? `${percent(hub.female, hub.recordedGender)}%` : "—"} label="Female · recorded" />
+              <DrawerKpi value={shareOf(hub.female, hub.recordedGender)} label="Female · recorded" />
               <DrawerKpi value={`${percent(hub.interested, hub.count)}%`} label="Interested" />
             </DrawerKpis>
           </DrawerSection>
@@ -53,9 +53,13 @@ export function HubDrawer({
                 />
               )}
               <DrawerMeter
-                label="GCC nationals"
-                pct={percent(hub.gccNationals, hub.count)}
-                valueLabel={`${percent(hub.gccNationals, hub.count)}%`}
+                label={
+                  hub.localNationalConfirmed === null
+                    ? "GCC nationals · held back so no one is identifiable"
+                    : `GCC nationals · ${hub.localNationalConfirmed} confirmed`
+                }
+                pct={percent(hub.gccNationals ?? 0, hub.localNationalConfirmed ?? 0)}
+                valueLabel={shareOf(hub.gccNationals, hub.localNationalConfirmed)}
                 fillClass="bg-u-border-strong"
               />
             </div>
@@ -77,4 +81,9 @@ export function HubDrawer({
       )}
     </ReportDrawer>
   );
+}
+
+/** A dash where nobody is counted, or where the server held the share back so no one is identifiable. */
+function shareOf(count: number | null, of: number | null): string {
+  return count === null || of === null || of === 0 ? "—" : `${percent(count, of)}%`;
 }

@@ -9,7 +9,9 @@ import {
   EXPIRY_CHOICES,
   expiryDateAfter,
   KIND_LABEL,
+  isWrite,
   MCP_SCOPE,
+  readOf,
   readsSomething,
 } from "../lib/apiKeys";
 
@@ -40,9 +42,17 @@ export function CreateApiKeyModal({
   const [expiresInDays, setExpiresInDays] = useState(90);
   const blocked = !name.trim() || !readsSomething(scopes);
   const opensMcp = scopes.includes(MCP_SCOPE);
+  const changesData = scopes.some(isWrite);
+  const workspaceKey = canMakeWorkspaceKeys && kind === "SERVICE";
 
+  // A write brings its read, and the server grants that read whatever the form says, so the form never shows less
+  // than the key gets: ticking a write ticks its read, and unticking the read unticks the write.
   const handleToggleScope = (scope: ApiKeyScope) =>
-    setScopes((current) => (current.includes(scope) ? current.filter((held) => held !== scope) : [...current, scope]));
+    setScopes((current) => {
+      if (current.includes(scope)) return current.filter((held) => held !== scope && readOf(held) !== scope);
+      const implied = readOf(scope);
+      return implied && !current.includes(implied) ? [...current, scope, implied] : [...current, scope];
+    });
 
   const handleSubmit = () => {
     if (blocked) return;
@@ -95,7 +105,7 @@ export function CreateApiKeyModal({
         )}
 
         <div className="mb-4">
-          <span className="type-micro-label mb-1.5 block font-mono text-u-text3">What it can read</span>
+          <span className="type-micro-label mb-1.5 block font-mono text-u-text3">What it can do</span>
           <div className="divide-y divide-u-border rounded-lg border border-u-border bg-u-raised">
             {API_KEY_SCOPES.map((choice) => (
               <ScopeCheckRow
@@ -122,13 +132,7 @@ export function CreateApiKeyModal({
         </Field>
 
         <p className="rounded-lg border border-u-border bg-u-raised px-3 py-2.5 font-mono text-[11.5px]/[1.55] text-u-text3">
-          {canMakeWorkspaceKeys && kind === "SERVICE"
-            ? `Read-only. This key reads every position in ${workspaceName}, including the ones you are not on.`
-            : "Read-only. This key never reaches more than you can open in Uncava today; lose access to a position and so does the key."}
-          {opensMcp &&
-            (canMakeWorkspaceKeys && kind === "SERVICE"
-              ? " An AI agent holding it reads the same."
-              : " An AI agent holding it reads the same, so keep it out of shared prompts and repositories.")}
+          {reachLineOf({ workspaceKey, workspaceName, changesData, opensMcp })}
         </p>
         {error != null && (
           <div className="mt-3">
@@ -145,12 +149,14 @@ function ScopeCheckRow({
   scope,
   note,
   personalData,
+  writes,
   checked,
   onToggle,
 }: {
   scope: ApiKeyScope;
   note: string;
   personalData: boolean;
+  writes: boolean;
   checked: boolean;
   onToggle: () => void;
 }) {
@@ -173,6 +179,11 @@ function ScopeCheckRow({
               Personal data
             </span>
           )}
+          {writes && (
+            <span className="type-tag rounded-full bg-u-accent-tint px-[7px] py-px font-mono text-u-accent">
+              Changes data
+            </span>
+          )}
           {scope === MCP_SCOPE && (
             <span className="rounded-full bg-u-accent-tint px-[7px] py-px font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-u-accent">
               AI access
@@ -182,5 +193,35 @@ function ScopeCheckRow({
         <span className="mt-0.5 block font-mono text-[11px]/[1.5] text-u-text3">{note}</span>
       </span>
     </button>
+  );
+}
+
+/** Settings.dc.html's reach line: what the key reaches, whom it changes data as, and what an AI agent holding it can do. */
+export function reachLineOf({
+  workspaceKey,
+  workspaceName,
+  changesData,
+  opensMcp,
+}: {
+  workspaceKey: boolean;
+  workspaceName: string;
+  changesData: boolean;
+  opensMcp: boolean;
+}): string {
+  const readOnly = changesData ? "" : "Read-only. ";
+  if (workspaceKey) {
+    return (
+      `${readOnly}This key reaches every position in ${workspaceName}, including the ones you are not on.` +
+      (changesData
+        ? " Its changes are made as its own account, named after the key, and only where an admin allows changes" +
+          " through keys; opening a position or changing a task needs it to name the member it acts for."
+        : "") +
+      (opensMcp ? " An AI agent holding it can do the same." : "")
+    );
+  }
+  return (
+    `${readOnly}This key never reaches more than you can do in Uncava today; lose access to a position and so does the key.` +
+    (changesData ? " It changes data as you, and only where an admin allows changes through keys." : "") +
+    (opensMcp ? " An AI agent holding it can do the same, so keep it out of shared prompts and repositories." : "")
   );
 }

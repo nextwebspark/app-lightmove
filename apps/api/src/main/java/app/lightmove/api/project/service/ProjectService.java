@@ -29,8 +29,10 @@ import app.lightmove.api.project.model.CandidateCountScope;
 import app.lightmove.api.project.model.Client;
 import app.lightmove.api.project.model.ClientRepresentative;
 import app.lightmove.api.project.model.PendingRepresentativeAttachment;
+import app.lightmove.api.project.model.PositionVisibility;
 import app.lightmove.api.project.model.Project;
 import app.lightmove.api.project.model.ProjectArchived;
+import app.lightmove.api.project.model.ProjectRestored;
 import app.lightmove.api.project.model.ProjectCreated;
 import app.lightmove.api.project.model.ProjectMember;
 import app.lightmove.api.project.model.ProjectTimeline;
@@ -41,6 +43,7 @@ import app.lightmove.api.project.repository.ProjectMemberRepository;
 import app.lightmove.api.project.repository.ProjectRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -89,7 +92,10 @@ public class ProjectService {
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    /** A pure client is never shown an archived position, whatever the scope asked. */
+    /**
+     * The positions the caller may see: every one for a holder of {@code PROJECT_BROWSE_ALL}, otherwise only those
+     * they hold a seat on. A pure client is never shown an archived position, whatever the scope asked.
+     */
     @Transactional(readOnly = true)
     public List<ProjectResponse> list(UUID userId, UUID workspaceId, ProjectListScope scope) {
         WorkspaceMember member = access.requireActiveMember(userId, workspaceId);
@@ -100,14 +106,10 @@ public class ProjectService {
         if (all.isEmpty()) {
             return List.of();
         }
-        // Staff browse every mandate; a pure client sees only the ones they are attached to (seated on).
-        if (pureClient) {
-            Set<UUID> seated = seats.findByMemberId(member.getId()).stream()
-                    .map(ProjectMember::getProjectId).collect(Collectors.toSet());
-            all = all.stream().filter(project -> seated.contains(project.getId())).toList();
-            if (all.isEmpty()) {
-                return List.of();
-            }
+        PositionVisibility visibility = visibilityOf(member, pureClient, userId, workspaceId);
+        all = all.stream().filter(project -> visibility.admits(project.getId())).toList();
+        if (all.isEmpty()) {
+            return List.of();
         }
         Set<UUID> readAsClient = projectAccess.projectsReadAsClient(userId, workspaceId,
                 all.stream().map(Project::getId).toList());
@@ -115,6 +117,21 @@ public class ProjectService {
         return all.stream()
                 .map(project -> toResponse(project, assembly, !readAsClient.contains(project.getId())))
                 .toList();
+    }
+
+    /** Every position for a holder of {@code PROJECT_BROWSE_ALL}; otherwise the ones the caller holds a seat on. */
+    @Transactional(readOnly = true)
+    public PositionVisibility visibilityOf(UUID userId, UUID workspaceId) {
+        WorkspaceMember member = access.requireActiveMember(userId, workspaceId);
+        return visibilityOf(member, access.isPureClient(member.getId()), userId, workspaceId);
+    }
+
+    private PositionVisibility visibilityOf(WorkspaceMember member, boolean pureClient, UUID userId, UUID workspaceId) {
+        if (!pureClient && access.holdsAction(userId, workspaceId, WorkspaceAction.PROJECT_BROWSE_ALL)) {
+            return PositionVisibility.everyPosition();
+        }
+        return PositionVisibility.seatedOn(seats.findByMemberId(member.getId()).stream()
+                .map(ProjectMember::getProjectId).collect(Collectors.toSet()));
     }
 
     /** The client drawer's mandates, fully assembled. The registry is staff's, so every count is whole. */
@@ -178,7 +195,7 @@ public class ProjectService {
         seats.save(ProjectMember.of(project.getId(), creator.getId(),
                 rbac.projectRoles(EnumSet.of(ProjectRole.LEAD)), userId));
         events.publishEvent(new ProjectCreated(workspaceId, project.getId(), project.getPositionTitle(),
-                client.getHqCountry()));
+                client.getHqCountry(), userId));
 
         log.info("User {} created project {} in workspace {}", userId, project.getId(), workspaceId);
         if (request.newClient() != null) {
@@ -228,8 +245,9 @@ public class ProjectService {
         if (!ConfirmationName.matches(project.getPositionTitle(), confirmName)) {
             throw ApiException.of(ErrorCode.ARCHIVE_NAME_MISMATCH);
         }
-        if (project.archive(userId, clock.instant())) {
-            events.publishEvent(new ProjectArchived(workspaceId, projectId, userId));
+        Instant archivedAt = clock.instant();
+        if (project.archive(userId, archivedAt)) {
+            events.publishEvent(new ProjectArchived(workspaceId, projectId, userId, archivedAt));
             log.info("User {} archived project {} in workspace {}", userId, projectId, workspaceId);
             audit.projectEvent(ProjectEventType.PROJECT_ARCHIVED, userId, workspaceId, projectId, httpRequest)
                     .detail("position", project.getPositionTitle())
@@ -247,6 +265,7 @@ public class ProjectService {
             requireLiveClient(project.getClientId(), workspaceId);
         }
         if (project.restore()) {
+            events.publishEvent(new ProjectRestored(workspaceId, projectId, userId));
             log.info("User {} restored project {} in workspace {}", userId, projectId, workspaceId);
             audit.projectEvent(ProjectEventType.PROJECT_RESTORED, userId, workspaceId, projectId, httpRequest)
                     .detail("position", project.getPositionTitle())

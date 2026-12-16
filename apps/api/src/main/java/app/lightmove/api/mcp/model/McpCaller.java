@@ -20,7 +20,9 @@ public record McpCaller(
         /** The OAuth client's id, or nothing for a key. */
         @Nullable String clientId,
         /** The grant behind an OAuth token, or the key itself. */
-        UUID credentialId
+        UUID credentialId,
+        /** A workspace key's own account, which a change it makes is attributed to; none for anyone else. */
+        @Nullable UUID serviceUserId
 ) implements TenantPrincipal {
 
     /** The key a tool reads the caller from in the MCP transport context. */

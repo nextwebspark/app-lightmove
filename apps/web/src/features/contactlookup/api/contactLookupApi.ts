@@ -8,10 +8,13 @@ import type { Candidate } from "../../candidates/api/types";
  * one can be refused for want of credits while the other still answers.
  */
 
-/** Whether this deployment looks contacts up at all. A deployment fact, so it is read once. */
+/** Whether this deployment looks contacts up at all, and whether this workspace may (#1480). */
 export const CONTACT_LOOKUP_CONFIG_KEY = ["contactLookup", "config"] as const;
 
 export interface ContactLookupConfig {
+  /** The deployment can look contacts up; without it the buttons do not exist. */
+  offered: boolean;
+  /** This workspace may, so Find runs. */
   enabled: boolean;
 }
 
@@ -27,6 +30,11 @@ export interface ContactLookupResult {
 
 export function getContactLookupConfig(signal?: AbortSignal): Promise<ContactLookupConfig> {
   return request<ContactLookupConfig>("/contact-lookup/config", { signal });
+}
+
+/** Settings → Data & retention → Contact lookup, an admin's. */
+export function updateContactLookup(enabled: boolean): Promise<ContactLookupConfig> {
+  return request<ContactLookupConfig>("/workspace/contact-lookup", { method: "PUT", body: { enabled } });
 }
 
 export function findEmail(projectId: string, candidateId: string): Promise<ContactLookupResult> {

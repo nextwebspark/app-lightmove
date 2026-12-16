@@ -107,8 +107,8 @@ Every incident, notified or not, is recorded (Art. 33(5)). Keep it in [location,
 
 ## 8. Rehearsal
 
-Run a tabletop once a year, and once before `DATA_PROTECTION_ENABLED` goes on in production: an S2 account takeover
-and an S1 cross-tenant exposure. Record the date and the gaps found here.
+Run a tabletop once a year: an S2 account takeover and an S1 cross-tenant exposure. `DATA_PROTECTION_ENABLED` is on
+in production (confirmed 2026-12-11) and the table below records none, so the first is due now. Record the date and the gaps found here.
 
 | Date | Scenario | Gaps found | By |
 |---|---|---|---|

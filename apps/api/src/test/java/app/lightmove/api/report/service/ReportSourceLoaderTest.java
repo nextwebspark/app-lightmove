@@ -14,6 +14,7 @@ import app.lightmove.api.candidate.dto.CandidatesResponse;
 import app.lightmove.api.candidate.model.PipelineProgressAnchors;
 import app.lightmove.api.candidate.service.CandidatePipelineCatalog;
 import app.lightmove.api.candidate.service.CandidateService;
+import app.lightmove.api.candidate.service.PersonBackgroundService;
 import app.lightmove.api.core.config.ReportSettings;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
 import app.lightmove.api.position.service.PositionService;
@@ -42,6 +43,7 @@ class ReportSourceLoaderTest {
     private final TriageCompanyReadService triage = mock(TriageCompanyReadService.class);
     private final ProjectLookup projects = mock(ProjectLookup.class);
     private final CandidateService candidates = mock(CandidateService.class);
+    private final PersonBackgroundService backgrounds = mock(PersonBackgroundService.class);
     private final PositionService positions = mock(PositionService.class);
     private final CandidatePipelineCatalog pipeline = mock(CandidatePipelineCatalog.class);
 
@@ -106,7 +108,7 @@ class ReportSourceLoaderTest {
     }
 
     private ReportSourceLoader loaderCappedAt(int maxCompanies) {
-        return new ReportSourceLoader(projects, triage, candidates, pipeline, positions,
+        return new ReportSourceLoader(projects, triage, candidates, backgrounds, pipeline, positions,
                 capped(new ReportSettings(maxCompanies, 5000, 6, 8, 9, 3, 12, 250)));
     }
 

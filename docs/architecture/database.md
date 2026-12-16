@@ -119,14 +119,15 @@ NULL is "nobody recorded it" and is deliberately not a fourth value, because "no
 "recorded as other" are different facts and the report counts them apart.
 V78 adds `app_lm_project_candidate.ai_inferred_fields` jsonb — the keys (`nationality`, `gender`,
 `yearsExperience`, and since #563 `seniority`) holding a model's proposal that no researcher has
-changed since.
+changed since. Since V263 only `yearsExperience` and `seniority` (#1468).
 V79 adds `app_lm_project_candidate.ai_assessment` jsonb — the AI enrichment's summary, per-panel
 score with positives and negatives, and source links; the model's own reading, replaced whole per run.
 V80 adds `ai_enrich_failed_at` — the last AI enrichment run that produced nothing. Both are frozen since V136,
 unmapped and unwritten, left for a later cleanup to drop. Saving the drawer's Background section (`confirmBackground`)
 confirms its AI values and clears `ai_inferred_fields`.
 V83 adds `app_lm_project_candidate.ai_nationality_reading` jsonb — the nationality classifier's last
-reading (category or Unknown, confidence, evidence, rule), replaced whole per run and staff-only.
+reading (category or Unknown, confidence, evidence, rule), replaced whole per run and staff-only. Cleared by V263
+and no longer written (#1468).
 `app_lm_vendor_person` and `app_lm_vendor_people_search` (V87) are the people cache, V64's shape and
 tenant rule for people: every record a billed search or lookup returned, keyed on the profile slug,
 and which slugs each normalised search returned. `PeopleCache` answers a repeated search from them with
@@ -148,7 +149,9 @@ adds `AI_SOURCED` to both source CHECKs (the contact ledger's only because `Cont
 exhaustive; nothing writes it).
 V88 holds a mandate to one run in progress (a partial unique index behind the service's own check), and
 the next request fails a run still marked in progress past `run-deadline`, since its worker died with
-the instance.
+the instance. V242 adds `run_deadline_seconds`: the deadline in force when the run was requested, which is the
+one it is judged lost against now that `run-deadline` is an application variable (null on older runs, judged
+against the current value).
 V93 is Strategy's People mode: `app_lm_strategy.people_filter` and `app_lm_strategy_search.kind` +
 `people_filter` (a people search leaves the company `filter` empty rather than null), a nullable
 `app_lm_vendor_people_search.company_slug` (a people-first page is asked of no company), an index over
@@ -319,6 +322,10 @@ REVIEWED` with `reviewed_at` set exactly when reviewed (CHECK), the scores a jso
 score, evidence}` snapshots and the report a jsonb object — and widens the activity kinds with `ASSESSMENT_REVIEWED`.
 V136 gives it `ai_drafted` (jsonb array: the criterion match keys and `report:<section>` still holding the AI's
 untouched draft) and `ai_drafted_at`, and freezes V79's `ai_assessment` and V80's `ai_enrich_failed_at`.
+No migration carries #1469: each score gains `sources` (the drafted-from `{kind, refId, at}`, named at read time, so
+no colleague's name is stored; a `label` an early row carries is ignored) and `insufficientEvidence`, and the report an
+`evidence` list of `{section, sources, insufficientEvidence}`, all additive in the same jsonb, so a row written before
+reads back with none and false.
 V137 adds `app_lm_project.archived_at` / `archived_by` (both or neither, by CHECK), seeds `PROJECT_ARCHIVE` to LEAD
 alone, and adds `POSITION_ARCHIVED` to the enrollment's `stop_reason` CHECK. V138 gives `app_lm_client` the same pair.
 V139 makes the org chart's `(position_id, node_id)` uniqueness a constraint checked at commit (`DEFERRABLE INITIALLY
@@ -473,7 +480,8 @@ person and its workspace (V193's policy already fences a row with a workspace), 
 by partial unique index on the content's SHA-256.
 V216 adds #922's four AI switches to `app_lm_workspace` (`ai_infer_gender`, `ai_infer_nationality`,
 `ai_draft_assessments`, `ai_enrich_automatically`): every workspace that existed is backfilled `true`, then the default
-becomes `false`, so a workspace founded since starts with all four off (`docs/gdpr/ai-controls-922.md`).
+becomes `false`, so a workspace founded since starts with all four off (`docs/gdpr/ai-controls-922.md`). V263 turned
+the two inference switches off everywhere; nothing reads them since #1468.
 V217 adds `candidates.demographics:read` to the scopes CHECKs of `app_lm_api_key` and `app_lm_oauth_client`: gender and
 nationality leave over the public API and MCP only under it.
 V218 adds #923's candidate privacy notices: `app_lm_workspace_candidate_privacy` (one row per workspace: the firm's
@@ -515,6 +523,193 @@ someone left from is their status's stage. The seed now labels `outOfScope` **No
 Shortlist (`withdrewShortlist`) and Offer (`withdrewOffer`). An existing workspace gained those two only where it still
 runs V163's shape (its own `withdrew` a way out under the `INTERESTED` stage), on a live stage, under a key it does not
 hold; nothing existing was renamed.
+V233 adds `app_lm_home_layout` (docs/custom-dashboards.md, Home): a member's own Home per workspace, unique on (`workspace_id`, `user_id`), both cascading — `tiles` jsonb, an array of `{kind, layout: {x, y, w, h}}` with kind `NEEDS` (always one), `TODAY`, `POSITIONS` or `CHART` (which carries `{queryId, chart, options, title}` like a workspace dashboard widget, at most 12), `needs` jsonb (each Needs you `ConversationGroup` → shown), and `landing` (`HOME` | `POSITIONS`; V237 copied it to `app_lm_start_page`, and it is no longer read). No row means the default. The choice only, never a figure. Forced RLS on its `workspace_id`. Staff-only.
+
+V232 seeds the workspace action `PROJECT_BROWSE_ALL`, granted to ADMIN alone: seeing every position of the workspace. Anyone without it is answered only the positions they hold a seat on (`ProjectService.visibilityOf`); `PROJECT_BROWSE` stays with ADMIN and MEMBER for the reference data a member works with. No table changes.
+
+V234 adds `app_lm_platform_step_up` (#1313): when a platform admin last entered a two-factor code for a high-impact
+action, one row per user, overwritten by each right code (`PlatformStepUpStore`). Account data like the factor's own
+tables: no `workspace_id` and no reference into a tenant table, so `TenantTableGuard` never reaches it; it goes with
+the account (`ON DELETE CASCADE`). Read only while `lightmove.platform.require-two-factor` is on.
+
+V235 adds the prompt registry (#1316), four platform tables with no `workspace_id` and no reference into a tenant
+table. `app_lm_platform_prompt_version`: one immutable row per text of a prompt (`prompt_id`, `version` 1, 2, 3 …),
+`origin` `BUNDLED` (recorded at boot from `prompts/*.st`, with the file's `bundled_sha256`, unique per prompt) or
+`EDITED` (saved in the console, #1317), with `provider` + `model_id` (both null: the deployment's configured model)
+and `settings` jsonb (`temperature`, `thinkingBudget`, `maxOutputTokens`; a key left out is the calling feature's
+default). `app_lm_platform_prompt_label`: which version serves, one `production` row per prompt, and
+`app_lm_platform_prompt_label_move`, every move of it with its reason. Versions and moves are append-only: a trigger
+refuses UPDATE and DELETE (letting through only an erased account's author column going null), and `harden.sql`
+step 2d takes the privilege from `lm_app`, so **re-run `harden.sql` after V235 deploys**; like the audit trail, a
+later migration cannot alter those two. `app_lm_platform_prompt_call_daily`: calls, tokens in and out and a count
+per finish reason for each prompt version, provider, model and UTC day, raised by an upsert from the call path
+(`PromptCallCounter`); counts only, never a prompt or an answer. `app_lm_platform_config_version`: one counter per
+scope (`prompts` today), raised in the transaction that changes platform configuration and watched by every
+instance (`PlatformConfigReload`).
+
+V236 seeds the platform actions `PROMPT_MANAGE` (read the prompts, save a version, try it) and `PROMPT_PROMOTE` (move
+the production label), both granted to `SUPER_ADMIN` (#1317). No table changes.
+
+V237 adds `app_lm_start_page` (docs/architecture/features.md, Start page): where a member's Uncava opens in one workspace, unique on (`workspace_id`, `user_id`), both cascading, no row for Home. `kind` `POSITIONS` | `CANDIDATES` | `TASKS` | `DASHBOARD` | `POSITION`; `dashboard_id` (cascade) for a dashboard, `project_id` (cascade) and `section` (`BRIEF` | `STRATEGY` | `UNIVERSE` | `OUTREACH` | `DASHBOARD`) for a position, a CHECK holding each shape. The target is checked against the member's access on every read, so a page lost since does not open. Copies every V233 `landing = 'POSITIONS'` here and leaves `app_lm_home_layout.landing` in place, unread, so the revision still serving during a deploy keeps working; a later migration drops it once this release is live everywhere (expand, then contract). Forced RLS on its `workspace_id`. Every member, a pure client included.
+
+V238 adds the eval datasets (#1319, docs/eval/README.md), two platform tables with no `workspace_id` and no reference
+into a tenant table, and seeds the platform action `EVAL_RUN`, granted to `SUPER_ADMIN`. `app_lm_eval_dataset`: one
+set of cases for one `prompt_id`, unique on (`prompt_id`, `name`); `created_by` null for one shipped with a release.
+`app_lm_eval_case`: `case_key` unique per dataset for ever, `name`, `tag`, `split` `DEV` | `HOLDOUT`, `source` with
+the single value `SYNTHETIC` (a CHECK: there is nothing to store a real person's data under), `input` jsonb in the
+prompt's own prepared shape and `expected` jsonb (null for a prompt only a judge scores). A case is added and
+retired, never rewritten: a trigger lets an UPDATE set `retired_at` and `retired_by` together, once, and after that
+change `created_by` or `retired_by` only to null (an erased account), and refuses DELETE. Not in `harden.sql`: retiring needs UPDATE, and later eval tables
+reference these, which a table owned by `postgres` would refuse.
+
+V239 adds eval runs (#1320), two more platform tables. `app_lm_eval_run`: `number` (an identity, the `R-0042` a
+person reads), the prompt, dataset and split, `case_ids` (the cases in use when it started, so one imported or
+retired since is neither added nor dropped), both versions **by number with no foreign key** (`harden.sql` gives the
+version table to `postgres`, which a key from a table `lm_app` owns could not reference), the model that answered
+for each, `repeats`, `status` `QUEUED` | `RUNNING` | `FINISHED` | `CANCELLED` | `FAILED`, `verdict` `PASS` | `FAIL`
+(only when finished), `failure` (only when failed), `gate_ready` (whether the subject's cases counted at put live
+when it started), calls planned and made, `call_cap`, tokens, `summary` jsonb, `stop_requested_at`, and the worker's
+`claim_token`, `claims` and `heartbeat_at`. `app_lm_eval_run_one_at_a_time` is a unique index on a constant where
+status is `QUEUED` or `RUNNING`: one run platform-wide. `app_lm_eval_result`: one row per run, case, side
+(`CANDIDATE` | `BASELINE`) and repeat, unique on the four, with the bound `answer` jsonb (null when unreadable), the
+raw answer, finish, tokens and each check's verdict by id. A fictional case's answer only. Append-only by trigger.
+Not in `harden.sql`, for V238's reason.
+
+V240 adds the eval judge (#1322), six more platform tables, and three columns on `app_lm_eval_run`: `rubric_id` (the
+rubric its pairs are judged by, fixed at the start; null for a dataset with none), `judge_version` and `judge_model`.
+`app_lm_eval_rubric`: one per dataset and `version`, `criteria` jsonb (`[{key, name, better}]`), append-only by
+trigger, so a changed rubric is a new version. `app_lm_eval_judgement`: the judge's pick on one criterion of one pair
+of a run's answers, unique on run, case, repeat and `criterion_key`, with `candidate_shown_as` (`A` | `B`, the order
+drawn for that pair), `winner` `CANDIDATE` | `BASELINE` | `TIE` (null: no pick that could be read) and its `reason`;
+append-only by trigger. `app_lm_eval_calibration_pair`: the pairs a person labels for one rubric version, by
+`position`, each naming a case and two `app_lm_eval_result` rows as `a_result_id` and `b_result_id`.
+`app_lm_eval_calibration_label`: the person's `pick` (`A` | `B` | `TIE`) per pair and criterion, with who and when; the
+one table here that is updated, since a label may be changed. `app_lm_eval_calibration_check`: one check of the judge
+against a rubric's labels, with the `judge_version` that made the picks, `status` `QUEUED` | `RUNNING` | `FINISHED` |
+`FAILED`, `agreed` of `picks` once finished, its spend and the worker's claim; a partial unique index allows one going
+per rubric. `app_lm_eval_calibration_pick`: the judge's pick per check, pair and criterion, in the pair's own A and B,
+with `a_shown_first` and its reason. No workspace, no reference into a tenant table, and not in `harden.sql`, for
+V238's reason.
+
+V241 adds application variables (#1314), two platform tables, and seeds the `PLATFORM_SETTINGS_MANAGE` action for
+`SUPER_ADMIN`. `app_lm_platform_setting`: one row per overridden variable (`key`, the yml path without `lightmove.`;
+`value` as text; `updated_by`, `updated_at`). No row means the yml value serves; which keys may have a row, their
+bounds and labels are code (`ApplicationVariable`), never data. `app_lm_platform_setting_change`: every change and
+reset, with `old_value` and `new_value` as they served (a reset's new value is the default of that day), the `note`
+and who and when; append-only by trigger, an UPDATE of `changed_by` alone let through for account erasure, and
+`harden.sql` step 2e takes UPDATE and DELETE from the runtime role besides. No workspace and no reference into a
+tenant table. A change bumps the `settings` scope of `app_lm_platform_config_version` (V235).
+
+V243 is per-version monitoring (#1323). `app_lm_platform_prompt_call_daily` gains three counters:
+`guard_refusals` (the injection guard answered in the model's place, so no call is counted beside it),
+`schema_reasks` (an answer failed its schema and was asked again; the re-ask is also a call) and `schema_failures`
+(the model answered in full and the answer still would not bind; one cut off or stopped by the safety filter is
+counted under its finish reason only). `app_lm_platform_prompt_outcome_daily`
+(`prompt_id`, `version`, `day`, `accepted`, `changed`) counts what a person did with an answer a screen asked
+them to keep or change, on the UTC day of the decision; a row is written only for a version that has served (a `production` move names it). Both are
+platform tables holding keys and counts: no content, no person, no workspace. `app_lm_person` gains
+`ai_inferred_by` jsonb: for each key still in `ai_inferred_fields`, the `{promptId, version}` that proposed it,
+so the decision on it is counted against that version; null, or a key missing, is a value proposed before the
+column. Staff-only like the flags, and it names a prompt version, never a reading.
+
+V247 (#1490) records which version of Uncava's own notice to executives a person was last sent:
+`app_lm_person.uncava_notice_version` and `uncava_notice_sent_at`, both or neither, written once an email carrying
+the link was delivered. `app_lm_person_never_contacted_idx` (`workspace_id, created_at, id`, partial: never told, not
+restricted, not do not contact) serves `NeverContactedErasure`'s oldest-first read.
+
+V246 hides from a client seat whoever said no to being shared, withdrew it, or is restricted (#1488):
+`app_lm_project_candidate.client_hidden_reason` (`PROCESSING_RESTRICTED` · `SHARE_DECLINED` · `SHARE_WITHDRAWN`),
+written only by triggers through `app_lm_client_hidden_reason(person, project)`, and the generated
+`shown_to_client = client_visible AND client_hidden_reason IS NULL` every client read filters on. A share's status
+decides; a re-asked or lapsed request after a no keeps the last answer (`app_lm_person_consent_event`). Backfilled for
+restricted people and every share consent. Staff-only. Adding a `STORED` generated column rewrites the whole of
+`app_lm_project_candidate` under `ACCESS EXCLUSIVE`, so the table is locked while the migration runs at deploy. Each
+trigger update, and the backfill, fires V36's `app_lm_project_candidate_touch`, so a restriction or a share answer
+also moves `updated_at` on every position row it changes.
+
+V245 adds `OBJECTION_RECORDED` to `app_lm_person_activity_kind_chk` (#1489): a colleague recorded that the person
+objected when contacted, the same stop as the privacy page's objection and an email's stop link (`PersonContactStop`),
+with an actor. It also adds `app_lm_person.do_not_contact_source` (`ContactStopKind`: `OBJECTED_ON_PRIVACY_PAGE`,
+`OPTED_OUT_BY_EMAIL`, `RECORDED_BY_TEAM`; null for the team's own flag, and only while `do_not_contact`), written by
+`PersonContactStop` and read by the consent register, the drawer's opt-out banner and `Person.markObjection`, never the
+reason, which is on-screen copy and, with data protection off, a consultant's free text. The backfill reads the first two
+off the reasons the person's own doors wrote with no setter, so a colleague who typed the same words keeps a plain flag.
+No new table, so no policy: the person's row-level security already covers the column.
+
+V244 is `app_lm_position_suggested_field` (#1452): for each field a document reading filled on a brief, the
+`prompt_id` and `version` that suggested it, keyed by (`position_id`, `field_key`), until the brief is published and
+each is counted once into `app_lm_platform_prompt_outcome_daily`, then deleted. `field_key` is a scalar's brief key
+or a list's name; for a list, `document_items` is how many rows the reading left. A child of `app_lm_position`
+with V190's policy. Keys and counts only, never a value.
+
+V248 is sub-processor change notices (#1491, decision F7; `docs/gdpr/subprocessors.md`). `app_lm_subprocessor_notice`
+is a platform table, no workspace: `provider` (≤ 120), `receives` and `purpose` (≤ 200), `region` (≤ 80),
+`effective_on` (a date; a CHECK holds it at least 30 days after `published_at`'s UTC day), `list_url` (≤ 500, https
+by CHECK), `published_by_user_id` (set null with the account), `published_at`, and `announced_at` (stamped by the
+mailer's scheduled pass once every live workspace's admins hold a claim; publishing sends nothing); never edited
+otherwise. Two tenant tables
+under forced RLS beside it: `app_lm_subprocessor_notice_email`, one row per (`notice_id`, `workspace_id`, `user_id`)
+inserted before the email goes, with `attempts`, `next_attempt_at` (null once sent or given up) and `sent_at`; and
+`app_lm_subprocessor_objection`, one per (`workspace_id`, `notice_id`) — `reason` (≤ 2000, never blank),
+`objected_by_user_id`, `objected_at`, rewritten when an admin changes it. Three `SECURITY DEFINER` functions:
+`app_lm_workspaces_with_subprocessor_objections(notice)` and `app_lm_workspaces_with_subprocessor_emails_owed(at)`
+answer workspace ids (the console's read and the retry pass's walk), `app_lm_count_subprocessor_notice_replies()`
+counts per notice (emailed, owed, objections). Seeds the `SUBPROCESSOR_NOTICE_MANAGE` platform action for
+`SUPER_ADMIN`.
+
+V249 adds what an executive expects of a move to `app_lm_person` (`MoveExpectations`, docs/candidate-crm.md):
+`expected_base_salary` and `expected_total_package` (bigint, in the record's `compensation_currency`, never converted;
+null is not established, never nought), `expected_package_note` (≤ 200), `mobility` (`NONE` · `COUNTRY` · `REGION` ·
+`INTERNATIONAL`; null is not established) with `mobility_note` (≤ 200), and `available_from` (free text, ≤ 60). The
+lengths are CHECKs matching `MoveExpectationsDto`. Written whole by the Compensation section's save, they ride
+`CandidateResponse` nested under the package (`compensation.expectations`) on staff reads only — a client seat's read
+carries null — and leave in the subject access export's `person` section with the rest of the row.
+No new table, so no policy: the person's row-level security already covers the columns.
+
+V263 removes the AI's demographic inference (#1468, counsel C1/C2; `docs/gdpr/ai-controls-922.md`). It sets
+`ai_infer_gender` and `ai_infer_nationality` false on every workspace first, so the revision still serving stops
+asking and a write in flight waits on the row; then, on `app_lm_person` and V91's frozen copy on
+`app_lm_project_candidate`, it nulls each gender and nationality still flagged in `ai_inferred_fields`, takes both
+keys out of `ai_inferred_fields` (left `[]`, as the app stores it) and `ai_inferred_by` (null once empty), nulls
+every `ai_nationality_reading`, and bumps the person's `version`; a value a person recorded stays. It raises a notice
+with the counts. Data only: the two switch columns and both reading columns stay, unmapped, until a contract
+migration drops them once no revision reads them.
+
+V264 records background by hand (#1468). It first repeats V263's two clears, for a flag a revision still serving
+through V263's deploy could have written. It adds `app_lm_person.local_national` (`UAE_NATIONAL` · `KSA_NATIONAL` ·
+`OTHER_GCC_NATIONAL` · `NOT_LOCAL_NATIONAL`; null is not confirmed) and makes `nationality` citizenship, an ISO 3166-1
+alpha-2 code, on the person and on V91's frozen mapping copy: a held value naming a country (its English name, an
+alias, a capitalised code or a demonym, from a VALUES table frozen from the JDK names, `country-aliases.json` and
+`nationality-demonyms.json`) becomes its code, a Gulf one also setting `local_national` (the product owner's
+decision of 2026-11-28: a person's own recorded statement converted, not an inference, flagged for counsel under
+C1/C2, a dual national corrected by hand — `docs/gdpr/ai-controls-922.md`); an origin label ("Western
+expat", "South Asian", "Subcontinent", "Asian", "Arab expat, non-GCC", "Other expat") and anything unrecognised is
+cleared. It bumps the person's `version` on a changed row, raises a notice per table (GCC, other country, origin label,
+unrecognised), then adds `app_lm_person_local_national_chk` and `nationality ~ '^[A-Z]{2}$'` on both tables. Written
+only through `PersonBackgroundService`; read by the staff drawers, the reports (aggregate), the public API and MCP
+under `candidates.demographics:read`, and the subject access export (`SELECT *`).
+
+V265 makes every AI score a person's to confirm (#1469, counsel C5; `docs/gdpr/ai-controls-922.md`). It adds
+`app_lm_candidate_scorecard.ai_draft_origins` (jsonb object, `{}` by default): for each key still in `ai_drafted`, the
+prompt id and version that drafted it and when, so the person's decision is counted against that version; a key drafted
+before V265 has none and falls back to `ai_drafted_at`. It adds `app_lm_candidate_scorecard.ai_declined` (jsonb array,
+`[]` by default): the keys whose AI draft a person cleared, which no later Assess with AI writes again. It creates `app_lm_candidate_assessment_ai_decision`, one row per
+decision on an AI draft, written in the transaction that adopted it: `workspace_id`, `scorecard_id` (cascade with the
+scorecard, so with the mapping and the person), `candidate_id` (cascade), `draft_key` (`ai_drafted`'s key —
+`PANEL:name` or `report:<section>`), `prompt_id`/`prompt_version`, `ai_score` (0–10), `ai_text`, `ai_sources` (jsonb
+array, the `EvidenceSource`s the draft cited), `drafted_at`, `outcome` (`KEPT` · `CHANGED` · `CLEARED` · `SCORED`, the
+last a criterion the AI found too little evidence for that a person scored — no AI draft, never counted as one),
+`final_score`, `final_text`, `decided_by` (set null with the account; named at read time, never stored) and
+`decided_at`. Indexed on `(scorecard_id, decided_at DESC)` and `candidate_id`. Forced RLS on its `workspace_id` in the
+same file. Staff-only (`GET …/assessment/ai-decisions`); a client seat reads only the report's `aiAssisted`, whether any
+row other than `SCORED` exists on the position. In the subject access export (`assessmentAiDecisions`) and the
+retention schedule.
+
+V231 adds `app_lm_dashboard` (docs/custom-dashboards.md): a member's custom dashboard on a position (`project_id`, composite key to the project's workspace) or across the workspace (null) — `owner_user_id` (cascade with the account), `name` (≤ 80, never blank), `shared`, and `widgets` jsonb, an array of `{queryId, chart, options, title, layout: {x, y, w, h}}` (twelve-column grid; rows saved before it carry `size` instead, flowed into place by the SPA) naming charts of the server's query library. The choice only, never a figure: every chart is answered live. Forced RLS on its `workspace_id`. Staff-only.
+
+V230 cancels the open tasks an executive's removal orphaned before #1402 (`candidate_id` null and an `UNMAPPED` activity line for the person on the position at or after the task's creation; a rule task filed for someone never mapped has no such line and stays open), releasing a rule task's key as `Task.releaseRuleKey` does. Data only.
+
+V229 keeps what research vendors said: `app_lm_person_vendor_record` (person, workspace, `provider` of `brightdata` · `brightdata-business` · `contactout` · `harvestapi`, `record` jsonb as sent, `details` jsonb the typed reading — `ResearchedProfileDetails`, `vendor_seen_at` the vendor's own read time, `fetched_at`; key `(person_id, provider)`, the latest answer replacing the one before). Written by every research door (capture, Add form lookup, import, Find executives Add, Strategy People Add, a corrected address, Refresh research) through `PersonVendorRecordStore.keepFor` (providers listed once, `VendorProfileRecord.PROVIDERS`; no SQL check); read laid together, ContactOut first, as `PersonRecordResponse.research`. Kept with the person, cascaded by erasure, exported as `research`; unlike the people cache it is the workspace's own copy and never ages out. Forced RLS on its `workspace_id`. Staff-only, never on `CandidateResponse`.
 V228 records why a mandate's candidate left: `app_lm_project_candidate.exit_reason_id` (one of the workspace's
 reasons, no `ON DELETE`: a held reason is retired, never deleted), `exit_note` (≤ 500, never blank),
 `exit_reason_set_at`, `exit_reason_set_by`, a check keeping the last three empty without a reason. Held only while the
@@ -687,3 +882,213 @@ V57 adds the `PLATFORM` role scope and `app_lm_user_platform_role` — written b
 mandate, read back only by its own download endpoint. Everything else (roles, hardening, grants) →
 `db-ops` skill.
 
+V250 opens the first writes through the public API and MCP (`docs/architecture/api-mcp-write-access-plan.md`). The
+key's scope CHECK widens to `candidates:write` and `companies:write`, held only by a `PERSONAL` key (a `SERVICE` key
+reads until it acts as a service account of its own); `app_lm_oauth_client` keeps V217's read-only list. Two booleans
+on `app_lm_workspace`, `public_api_writes_allowed` and `mcp_writes_allowed`, both `false` for every workspace, existing
+and new: the admin's switch for each door (`ExternalWriteSettingsService`), read by `CapabilityGate` on every write.
+
+V251 gives a workspace key a service account (`docs/architecture/api-mcp-write-access-plan.md` §5.6).
+`app_lm_user.kind` is `PERSON` or `SERVICE`; a `SERVICE` row has no password and an address under
+`service.uncava.invalid` (both by CHECK), is `ACTIVE`, and holds no membership, so it is in no roster, seat count or
+picker. `app_lm_api_key.service_user_id` names it, set exactly when the key is `SERVICE` (CHECK) and unique; every
+workspace key made before V251 was given one in the migration. The scope CHECK drops V250's personal-only rule for the
+write scopes.
+
+V252 adds `proposed_changes` and `changes_applied` (jsonb) to `app_lm_assistant_turn`: the changes the assistant
+proposed, each a capability, a target and a value, and what became of each once its person confirmed them
+(`docs/assistant-tools.md`, Proposing changes). Under the turn's existing policy.
+
+V253 is `app_lm_idempotency_record`, the public API's `Idempotency-Key` and the MCP create tools' `idempotency_key`
+(`PublicIdempotency`).
+- **Key:** one row per (`credential_id`, `idempotency_key`), keyed on that pair.
+- **Columns:** the `workspace_id`; a SHA-256 `fingerprint` of the route and the body; `status` (`IN_PROGRESS`, then
+  `DONE` with `response_status` and `response_body`, by CHECK); `expires_at`, 24 hours on.
+- **Lifecycle:** a failed first request deletes its row, so the retry runs.
+- **Security:** forced RLS as every tenant table has. The hourly sweep calls the `SECURITY DEFINER`
+  `app_lm_purge_expired_idempotency_records(at)`, which deletes rows past `expires_at` across every workspace and
+  nothing else.
+
+V254 widens the key scope CHECK to `tasks:read` and `tasks:write` (keys only; OAuth clients keep V217's list).
+
+V255 widens the key scope CHECK to `documents:read` and `documents:write` (keys only).
+
+V256 widens the key scope CHECK to `projects:write` (keys only).
+
+V257 adds `app_lm_assistant_turn.handoffs` (jsonb): the links under an answer to the screen where the person does
+what the assistant may not, each `{action, label, url}` built by `HandoffLinks`, never by the model. Under the turn's
+policy.
+
+V258 widens the key scope CHECK to `notes:read` and `notes:write` (keys only).
+
+V259 widens the key scope CHECK to `people:read` and `people:write` (keys only).
+
+V260 adds webhooks (`docs/webhooks.md`): `app_lm_webhook_endpoint` (an admin's HTTPS address, its events and its
+signing secret encrypted under `SecretCipher`) and `app_lm_webhook_delivery` (one event for one endpoint: payload,
+attempts, next attempt, outcome; kept 30 days). Both are under forced RLS. Two `SECURITY DEFINER` functions look across
+workspaces: `app_lm_workspaces_with_webhook_deliveries_due(at)` for the dispatcher, and
+`app_lm_purge_old_webhook_deliveries(before)` for the hourly sweep.
+
+V262 lays the foundation for migrating a firm from another platform (`docs/data-migration.md` Phase 1).
+`app_lm_migration_record` maps each migrated record's `(source_system, source_entity, source_id)` to the row it
+became, with the source's created and updated dates, `imported_at` (the first load, never moved: retention counts from
+it) and `last_loaded_at`; `person_id` cascades it away with the person, and a `PERSON` record must name itself there. `app_lm_former_colleague` ties a `FORMER_COLLEAGUE` user (the new third `kind`) to its workspace and source
+user. The user CHECK holds it to an address under `former.uncava.invalid` and no password, as V251 does for `SERVICE`,
+so a placeholder blocks nobody's real address. Both tables are under forced RLS. No existing CHECK is relaxed.
+
+V266 is the migration console's first part (`docs/migration-console.md`, `docs/data-migration.md` Phase 2: M3, M8).
+`app_lm_migration` is console data with no `workspace_id`, like V248's notice: the firm's workspace
+(`firm_workspace_id`), its sandbox (`sandbox_workspace_id`), the migration's own `SERVICE` account (one per migration),
+the source system and label, and the uploaded bundle's state (`NONE`, `UPLOADING`, `QUEUED`, `CHECKING`, `PASSED`,
+`PROBLEMS`, `FAILED`), name, size, SHA-256 and the check's `report` (counts and problems by place and code, never a
+value), with the check's claim (`check_attempts`, `check_claimed_at`). `ref_number` gives the console's `M-0012`.
+`app_lm_migration_part` records each arrived part of an upload by number, size and `storage_key`, a key of its own per
+PUT under the firm's documents (`ws/{firm}/migrations/{id}/bundle/{uploadId}/`), recorded under the migration's row
+lock so the bytes a check reads never change. The `ON DELETE CASCADE`s on `firm_workspace_id` and `sandbox_for` never
+fire, since workspaces are tombstoned: `SandboxWorkspacePurge` deletes a firm's sandboxes when its purge begins. `app_lm_migration_staged_record` is the staging
+table (M3): every record of a checked bundle as JSON, under the firm's `workspace_id` with forced RLS, unique by
+`(migration_id, entity, source_id)`, `PENDING` until a load gives it `LOADED`, `DEFERRED` or `REJECTED` with a
+reason. `app_lm_workspace.sandbox_for` names the firm a migration's sandbox stands in for. It seeds the
+`MIGRATION_MANAGE` platform action to `SUPER_ADMIN`.
+
+V267 adds `app_lm_workspace_candidate_privacy.jurisdiction` (#1479, epic #1467 phase 4; `UAE`, `UAE_DIFC`, `UAE_ADGM`,
+`EU`, `UK`, `KSA`, `QATAR`, `OTHER`, null until chosen). Which of them hold a workspace in consent mode is
+`lightmove.data-protection.consent-mode-jurisdictions`, never the column (B13: the UAE's three until counsel answers).
+It sets `UAE` on every workspace whose company country is the United Arab Emirates (any case), and nothing else: the
+mode follows the deployment's list when the settings are read, and the firm's basis and choices stay its own. A
+workspace founded since is seeded the same way (`CandidatePrivacySeeding`, on `WorkspaceFounded`).
+
+V268 is the consent record (#1474). `app_lm_person_consent` takes the purpose `MANDATE` (consent for one position),
+and its position check covers it with the share (`app_lm_person_consent_position_chk`). Both the consent and its event
+gain `answered_channel`/`channel` (`PRIVACY_PAGE`, `EMAIL`, `PHONE`, `MEETING`, `MESSAGE`, `IN_WRITING`),
+`evidence_document_id` (on the consent a foreign key to the person's document, `ON DELETE SET NULL`; on the event none,
+since V223's trigger forbids updating it), `evidence_text` (≤ 4,000) and `notice_version`. Person documents gain the
+category `CONSENT_EVIDENCE`. `app_lm_workspace_privacy_notice_version` holds each version of the firm's notice published
+(unique per workspace, forced RLS), and `app_lm_person.privacy_notice_version` the version a person was last told
+under.
+
+V269 dates every consent for a position (#1475) that was given before its position was archived and never dated:
+`valid_until = archived_at + 12 months`, as `PositionCloseConsents` does on every archive since.
+V270 is a firm's own wording for a privacy email (#1477): `app_lm_workspace_privacy_email_template` (workspace, `kind`
+`CONSENT_RENEWAL`, subject ≤ 200, body ≤ 4,000, who last edited it), unique per workspace and kind, under forced RLS.
+No row is Uncava's default wording; the frame around the words is never stored.
+
+V271 is the admin's contact lookup switch (#1480): `app_lm_workspace.contact_lookup_enabled`, `NOT NULL DEFAULT true`
+for every workspace. A jurisdiction on `lightmove.data-protection.contact-lookup-blocked-jurisdictions` reads as off
+whatever it says, applied when it is read, so the column never records the deployment's rule.
+
+V272 is `app_lm_report_settings` (docs/confidential-reports.md): how a workspace brands the built-in Standard
+confidential report template. One row per workspace (`workspace_id` unique, cascade), written on the first save and
+absent before it, which reads as the defaults: `accent_colour` (`#RRGGBB`, upper case, CHECK; default `#1F2A37`),
+`show_credit_line` (default true), and a print logo as `print_logo_storage_key` (under `ws/{workspace}/report-settings/`),
+`print_logo_content_type` (PNG or JPEG), `print_logo_file_name`, `print_logo_width_px` and `print_logo_height_px`, all
+present or all null (CHECK). No account column: who changed it is `REPORT_BRANDING_UPDATED` in the audit trail. Forced
+RLS on its `workspace_id`. Seeds `REPORT_TEMPLATE_MANAGE` to the workspace ADMIN role.
+
+V273 is `app_lm_confidential_report` (docs/confidential-reports.md): the latest confidential report on one person for
+one position (unique `project_id, person_id`; `workspace_id`, `project_id`, `person_id`, `candidate_id` cascade). `template`
+(`STANDARD`), `cv_version_id` (the CV the draft read, `SET NULL`), `status` (`QUEUED` · `RUNNING` · `REVIEW` · `CREATED` ·
+`FAILED`) with `failure` (`CV_UNREADABLE` · `AI_UNAVAILABLE` · `PROCESSING_RESTRICTED` · `STOPPED_UNEXPECTEDLY`, only when
+failed; CHECK), `draft` jsonb (`ReportDraft`, null only while queued, running or failed; CHECK), `person_document_id` (the
+document it was created as, `SET NULL`), `requested_by` (`SET NULL`), `ai_allowed` (whether AI was on at start, where
+the budget was spent; the worker asks the model only where it was and still is), `ai_read_cv` and `ai_wrote_evaluation`
+(set wherever the model was asked for either read, drafted or failed, never cleared, for the subject access export),
+and the worker's claim columns (EvalRunWorker's idiom): `claim_token` on every write, `heartbeat_at` beaten before each
+model call, `claims` (a stale claim taken again, three at most). Indexed on `person_id`, `candidate_id` and, where set,
+`cv_version_id`, `person_document_id` and `requested_by`, so a delete of any of their rows never scans the table, and
+on `(workspace_id, created_at)` where queued or running for the claim. Forced RLS on its `workspace_id`;
+`app_lm_workspaces_with_confidential_reports_due(stale_before)` is the worker's walk (`SECURITY DEFINER`, ids out).
+`app_lm_person_document.category` gains `CONFIDENTIAL_REPORT`.
+
+V274 adds the documents a confidential report's PDF carries after its last page (docs/confidential-reports.md,
+"Attachments"): `app_lm_report_settings.default_attachments` (jsonb array of `PersonDocumentCategory` names, default
+`["CV"]`, CHECK: an array within CV · COVER_LETTER · REFERENCE · CERTIFICATE · ASSESSMENT · OTHER), the categories a new
+draft ticks; and `app_lm_confidential_report.attachments` (jsonb array, default `[]`, CHECK), the versions pinned at
+Create as `{documentId, versionId, fileName}`, kept through a new draft until the next Create. No foreign key: a
+version deleted since is read as gone, and its file name still names it. The draft's own choice is
+`draft.attachments`, document ids in order.
+
+V275 lets a created confidential report hold no draft (`app_lm_confidential_report_draft_chk` now allows `CREATED`
+with a null `draft`), adds `draft_changed_at` (backfilled from `updated_at`, then set by every write the application
+makes, never by a foreign key a deletion clears) and indexes `(workspace_id, draft_changed_at)` where `REVIEW` or
+`FAILED`: a draft unchanged for 30 days expires (`ConfidentialReportDraftExpiry`), going with its row where none was
+ever created, alone where one was.
+
+V276 is the uploaded report templates (docs/confidential-reports.md, "Uploaded templates"):
+`app_lm_report_template` (workspace, name ≤ 120, `status` DRAFT · READY, `language`, `default_attachments` jsonb as
+V274's, `current_version_id` (SET NULL), `created_by` (SET NULL)) and `app_lm_report_template_version` (workspace,
+template (cascade), `version_no` unique per template, file name, size, sha256, `original_storage_key` (the cleaned
+upload), `tagged_storage_key`, `tagged_by_hand`, `read_status` QUEUED · READING · READ · FAILED with `read_failure`,
+`hint`, `outline` jsonb (paragraph order), `mapping` jsonb (`TemplateMapping`), `font_warnings`, `requested_by`, and the
+worker's claim columns; READ requires a tagged copy and a mapping, CHECK). Forced RLS on both; their files under
+`ws/{workspace}/report-templates/`. `app_lm_report_settings.default_template_id` (SET NULL) is the template new reports
+start in. `app_lm_workspaces_with_report_templates_due(stale_before)` is the reading worker's walk.
+
+V277 lets a confidential report be written in an uploaded template (docs/confidential-reports.md, "Reports in an
+uploaded template"): `app_lm_confidential_report.template` allows `UPLOADED`, `template_version_id` pins the version
+it started in (SET NULL, so a deleted template leaves the draft and Create refuses), indexed where set, and
+`ai_wrote_template_parts` (default false) is the subject access export's third AI use.
+
+V278 tidies the confidential report tables before they reach main: their unique constraints take the `_uk` suffix
+(`app_lm_confidential_report_person_uk`, which `GlobalExceptionHandler` answers as in progress,
+`app_lm_report_settings_workspace_uk`, `app_lm_report_template_version_no_uk`); a report pins a template version only
+when it is written in an uploaded template (`app_lm_confidential_report_template_version_chk`); and
+`app_lm_workspaces_with_confidential_report_drafts_expired(cutoff)` (`SECURITY DEFINER`, ids out) is the draft expiry's
+walk, any draft in review or failed and unchanged since the cutoff, wider than its delete and revert.
+
+V279 turns V216's defaults back to `true` for `ai_draft_assessments` and `ai_enrich_automatically`: a workspace founded
+from here on starts with both on; existing workspaces keep what they have.
+
+V280 is consent as four answers a colleague records (all roles, this role, declined, none), proved by a note: both
+consent status checks allow `CLEARED` (a yes recorded by mistake, taken back; it hides nobody and unlocks its proof);
+`app_lm_person_consent` gains `evidence_note_id` (FK to the person's note, SET NULL) and `evidence_document_ids`
+(`uuid[]`, at most 10, the person's consent evidence files), and its event the same two with no foreign key (V223's
+trigger forbids the update a SET NULL would be), the ids GIN-indexed for the document delete's check. A note or file
+named by an event of a consent not cleared is locked (`CONSENT_PROOF_LOCKED`, `CONSENT_EVIDENCE_IN_USE`).
+`app_lm_workspace_candidate_privacy.track_consent` (default false, backfilled from `privacy_mode = 'CONSENT'`)
+replaces the mode, which is still written beside it until the next release drops it; `consent_renewal_days` is
+backfilled to a fixed 30, `keep_on_file_months` left as the admin chose. V246's client view widens:
+`client_hidden_reason` allows `OBJECTED`, an objection to contact hides the person from every client, and
+`app_lm_client_hidden_reason` reads the latest answer across the position's share and its consent for that position
+(the row's own status when answered, else its latest answering event); the person trigger also fires on
+`do_not_contact`/`do_not_contact_source`, the consent trigger on `MANDATE` rows and `answered_at`, and the backfill
+moves everyone the wider rule reaches.
+
+V281 turns contact lookup back on (`contact_lookup_enabled = true`) for every workspace an admin had switched off,
+with the deployment's blocked-jurisdiction list emptied the same day (2026-12-07); the column default stays true.
+
+V282 is the admin's switch for the never-contacted rule (#1490): `app_lm_workspace.never_contacted_auto_erase`, `NOT NULL
+DEFAULT false` for every workspace, existing and new. Off, `NeverContactedErasure`'s daily pass skips the workspace and
+only an admin's Delete erases anyone on that rule.
+
+V283 is the privacy requests list (`docs/gdpr/privacy-requests.md`): `app_lm_privacy_request`, one row per request a
+person made about their data — `requested_right` (COPY, DELETION, CORRECTION, OTHER), `source` (PRIVACY_PAGE, LOGGED),
+`received_on` and `due_on` (a month later), the firm's `reference` (≤ 40), who logged it, and `answered_at` /
+`answered_by` / `answered_how` (EXPORTED, ERASED, MARKED), set together. `person_id` is `ON DELETE SET NULL`: an erasure
+answers the person's open rows first, and the answered row stays as proof. A partial unique index keeps one open row
+per person and kind. Forced row-level security; `app_lm_workspaces_with_privacy_requests_due(date, date)` names the
+workspaces the reminder scan walks (open, not yet reminded, due between the dates). Seeds the `PRIVACY_REQUEST_MANAGE`
+action for ADMIN. Backfills the page's copy and deletion requests of the last 92 days from the timeline, open and
+counted as reminded. Adds `PRIVACY_REQUEST_DUE` to the notification kinds.
+
+V284 fills each workspace's candidate privacy with its firm (`docs/gdpr/privacy-notices-923.md`): a blank
+`controller_name` takes the workspace's name, a blank `privacy_contact_email` the address of its earliest-joined active
+admin; a workspace with no row gains one. A saved value is never overwritten, `notice_url` is never guessed, and a
+deleted workspace is skipped. A workspace founded since is filled at founding (`CandidatePrivacySeeding`).
+
+V285 gives every workspace a random `privacy_notice_key` (32 hex, unique, filled by the column default for every
+existing row) naming its page of Uncava's standard privacy notice, `/privacy-notice/:key`
+(`docs/gdpr/hosted-privacy-notice.md`). Not the slug or the id, so the public page reveals nothing about which firms use
+Uncava; not a credential, since the page is public. `app_lm_workspace` carries no row-level security, so the public
+endpoint finds the workspace by it and then opens `WorkspaceScope` for the rest.
+
+V286 simplifies candidate privacy to a name, a contact, a notice and one consent switch. A workspace its jurisdiction
+held in consent mode (`UAE`, `UAE_DIFC`, `UAE_ADGM`) gets `track_consent` on in its own row, so nothing changes for it
+until it turns the switch off. Before every `default_lawful_basis` becomes `LEGITIMATE_INTEREST` (the only basis the
+card saves), each person with no basis of their own in a firm whose default was another is given that default as
+their own, so nobody's basis changes after they were told it. A firm's own link that no version names gets one, named
+for the day V286 ran. `jurisdiction` and `app_lm_workspace_privacy_email_template` are no longer read (the renewal
+email is always Uncava's wording); both are dropped in a later release, once no running revision reads them, and
+`default_lawful_basis` can go with them. A changed own notice link now writes its own
+`app_lm_workspace_privacy_notice_version` row, named by the day (`2026-12-13`, then `-2`), and so does the next save
+of a link no version names.

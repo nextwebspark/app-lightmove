@@ -1,10 +1,12 @@
 package app.lightmove.api.report.service;
 
+import static app.lightmove.api.report.service.ReportFixtures.sources;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.lightmove.api.common.constant.BaseSalaryMode;
 import app.lightmove.api.common.constant.BonusBasis;
 import app.lightmove.api.common.constant.IncentiveType;
+import app.lightmove.api.core.security.rbac.ProjectAudience;
 import app.lightmove.api.position.dto.CompensationDto;
 import app.lightmove.api.report.dto.CompensationBandDto;
 import java.math.BigDecimal;
@@ -14,6 +16,17 @@ import org.junit.jupiter.api.Test;
 
 /** The brief's band as the report states it: annual, and widened by the bonus and incentive it quotes. */
 class RemunerationReporterTest {
+
+    @Test
+    @DisplayName("pay by local-national status is staff-only: a client seat reads every disclosure by name")
+    void localNationalPayIsStaffOnly() {
+        RemunerationReporter reporter = new RemunerationReporter();
+
+        assertThat(reporter.report(sources(List.of(), List.of()), ProjectAudience.STAFF).localNationalPay())
+                .isNotNull();
+        assertThat(reporter.report(sources(List.of(), List.of()), ProjectAudience.CLIENT).localNationalPay())
+                .isNull();
+    }
 
     @Test
     @DisplayName("a monthly band is annualised, and a percentage bonus plus the incentive widen it into a package")

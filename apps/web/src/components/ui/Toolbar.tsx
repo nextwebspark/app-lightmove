@@ -53,11 +53,7 @@ export function ToolbarDivider({ className }: { className?: string }) {
   return <span aria-hidden="true" className={cn("h-5 w-px flex-none bg-u-border", className)} />;
 }
 
-/**
- * Conversations | Sequences, the longest pair, gets 240px when the row has it and gives way to 180px before the
- * search does; below `sm` the switch takes a line of its own.
- */
-const VIEW_SWITCH_WIDTH = "min-w-[180px] flex-[0_1_240px] max-sm:w-full max-sm:flex-none";
+const VIEW_SWITCH_WIDTH = "w-[320px] flex-none max-sm:w-full";
 
 /**
  * Where the rule between a page's views and its search is drawn: from `sm`, from `lg` beside a search shown only

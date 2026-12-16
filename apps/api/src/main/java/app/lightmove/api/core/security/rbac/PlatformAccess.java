@@ -26,6 +26,17 @@ public class PlatformAccess {
         }
     }
 
+    /** The same 404 for someone holding no platform action at all. */
+    public void requireAnyAction(UUID userId) {
+        if (!holdsAnyAction(userId)) {
+            throw new ApiException(ErrorCode.NOT_FOUND, "Requires a platform action");
+        }
+    }
+
+    public boolean holdsAnyAction(UUID userId) {
+        return !roles.findPlatformActionNames(userId).isEmpty();
+    }
+
     /**
      * Skips a name this build does not know rather than failing on it: a migration seeding a new platform
      * action lands while older instances are still serving, and this runs on every login, refresh and /me.

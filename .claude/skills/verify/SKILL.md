@@ -10,6 +10,8 @@ description: Build, run and drive LightMove locally to verify a change end-to-en
 - `npm run dev` — Docker Postgres on :55433, API on :8080, Vite on :5173 (proxies `/api` to :8080).
   The database is local and private, so a `V*` migration in the tree applies only to you. Boot takes
   ~20s. `/actuator/health` is NOT exposed; probe any API route for a non-refused connection instead.
+  The PDF converter (Download as PDF) runs beside them on :55434 (`ops/dev/pdf-converter.sh`, `/health`);
+  `PDF_CONVERTER=off` skips it, and the endpoint then answers `DOCUMENT_PDF_UNAVAILABLE`.
 - `npm run dev:db:reset` first when you want a virgin schema (re-runs V1 onwards).
 - Halves separately: `npm run dev:db && npm run dev:api`, and `npm run dev:web`.
 - **`npm run dev:cloud` is the shared Cloud SQL database.** Only use it when the shared data is the

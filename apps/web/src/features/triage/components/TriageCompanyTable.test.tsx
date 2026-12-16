@@ -17,8 +17,6 @@ const layla: Candidate = {
   linkedinUrl: null,
   locationCountry: null,
   locationCity: null,
-  nationality: null,
-  gender: null,
   yearsExperience: null,
   aiInferredFields: [],
   summary: null,
@@ -27,6 +25,7 @@ const layla: Candidate = {
   compensation: {
     currency: null, baseSalary: null, bonus: null, allowances: null,
     longTermIncentive: null, noticePeriod: null, allowanceLines: [], longTermIncentiveTypes: [],
+    expectations: null,
   },
   career: [],
   education: [],

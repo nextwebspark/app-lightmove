@@ -3,38 +3,69 @@ package app.lightmove.api.candidate.model;
 import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.ConsentPurpose;
 import app.lightmove.api.candidate.constant.LawfulBasis;
+import app.lightmove.api.candidate.constant.StandardNoticeEdition;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * The firm as controller of its candidates (#923): named in every privacy notice, its contact taking the replies, its
- * own notice linked. Nothing set is every field null and legitimate interest as the default basis. In consent mode
- * (#1267) it also says which purposes it asks about, how long a keep-on-file consent lasts, and how many days before
- * its end to ask again (0 never).
+ * The firm as controller of its candidates (#923): who it is, its notice and version (#1474), and whether it tracks
+ * consent (V280). Its notice is its own link, or else Uncava's standard notice written in its name (V285).
  */
 public record CandidatePrivacySettings(
         String controllerName,
         String privacyContactEmail,
-        String noticeUrl,
+        /** The firm's own link; null while it uses the standard notice. */
+        String ownNoticeUrl,
+        String standardNoticeUrl,
         LawfulBasis defaultLawfulBasis,
-        CandidatePrivacyMode mode,
+        boolean trackConsent,
         boolean keepOnFile,
         int keepOnFileMonths,
         boolean shareWithClient,
         boolean marketing,
-        int renewalDaysBefore
+        int renewalDaysBefore,
+        /** The version recorded for the firm's own link (V286), null under the standard notice. */
+        String publishedNoticeVersion,
+        /** When the firm last saved these; null before it has. */
+        Instant changedAt
 ) {
 
-    public static final CandidatePrivacySettings NOT_SET_UP = new CandidatePrivacySettings(null, null, null,
-            LawfulBasis.LEGITIMATE_INTEREST, CandidatePrivacyMode.NOTICES, true, 24, true, false, 30);
+    /** No row yet: nothing set but the standard notice. */
+    public static CandidatePrivacySettings notSetUp(String standardNoticeUrl) {
+        return new CandidatePrivacySettings(null, null, null, standardNoticeUrl, LawfulBasis.LEGITIMATE_INTEREST, false,
+                true, 24, true, false, 30, null, null);
+    }
 
-    /** A notice names the firm, says where to write and links its own notice; without all three none is sent. */
+    /** The link every notice, footer and page sends people to. */
+    public String noticeUrl() {
+        return ownNoticeUrl != null ? ownNoticeUrl : standardNoticeUrl;
+    }
+
+    public boolean usesStandardNotice() {
+        return ownNoticeUrl == null && standardNoticeUrl != null;
+    }
+
+    /** The version a telling or an answer records: a published one, or the standard notice's edition. */
+    public String noticeVersion() {
+        if (publishedNoticeVersion != null) {
+            return publishedNoticeVersion;
+        }
+        return usesStandardNotice() ? StandardNoticeEdition.CURRENT : null;
+    }
+
+    /** The mode every gate not yet moved to {@link #trackConsent} reads, kept in step with it. */
+    public CandidatePrivacyMode mode() {
+        return trackConsent ? CandidatePrivacyMode.CONSENT : CandidatePrivacyMode.NOTICES;
+    }
+
+    /** A notice names the firm, says where to write and links a notice; without all three none is sent. */
     public boolean isReadyForNotices() {
-        return controllerName != null && privacyContactEmail != null && noticeUrl != null;
+        return controllerName != null && privacyContactEmail != null && noticeUrl() != null;
     }
 
     public boolean isReadyForConsent() {
-        return isReadyForNotices() && mode == CandidatePrivacyMode.CONSENT && !offeredPurposes().isEmpty();
+        return isReadyForNotices() && trackConsent && !offeredPurposes().isEmpty();
     }
 
     public Set<ConsentPurpose> offeredPurposes() {

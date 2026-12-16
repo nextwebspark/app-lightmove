@@ -10,7 +10,8 @@ import java.util.UUID;
  * refused send puts back.
  */
 public record QueuedPrivacyNotice(UUID linkId, UUID personId, Instant sentAt, Instant previouslyNotifiedAt,
-                                  PrivacyNoticeChannel previousChannel, EmailMessage email) {
+                                  PrivacyNoticeChannel previousChannel, String previousNoticeVersion,
+                                  EmailMessage email) {
 
     /** The email carries the page's raw token. */
     @Override

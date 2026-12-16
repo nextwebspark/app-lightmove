@@ -11,6 +11,9 @@ with no guard on what that text could say, no bound on how long the call could t
 a reply that came back wrong. And the call had no bound of any kind: a hung Vertex held a request
 thread, and the user's browser, for as long as it liked.
 
+The shortlist verdict was removed in #1470; the prose path is now held by the test-only
+`prompts/prose-fixture.st` (`TestProsePrompt`).
+
 Left alone, the next feature to call the model would have inherited all of it and probably copied
 whatever the previous one happened to do. So the policy belongs in `core/llm`, applied per prompt from
 a spec, rather than assembled by hand at each call site.
@@ -50,7 +53,7 @@ So a structured call names `responseMimeType("application/json")` in its own
 - **At the call site, not in `LlmCallPolicy`.** A policy method would have shared a line without
   enforcing it: a caller can forget to call it exactly as easily as it can forget the option.
 - **Not the global `spring.ai.google.genai.chat.response-mime-type`.** That one is real and it does
-  merge (below), but it would put the shortlist prompt, which asks for prose, into JSON mode.
+  merge (below), but it would put a prompt that asks for prose into JSON mode.
 - **`responseSchema` is deliberately unset.** Gemini's is a restricted OpenAPI subset that rejects
   the `$schema` and union types our answer schemas use, and the validating advisor already holds the
   full schema.
@@ -75,7 +78,8 @@ Spring AI has two that look alike:
 
 So model, temperature, `max-output-tokens` and the billing label live in `application.yml`, and
 `ChatClientConfig` sets no options at all — it contributes the logging advisor and nothing else.
-`ColumnMappingProposer` names only its three deltas and inherits the rest.
+A call names only what its prompt fixes (a structured prompt: temperature 0, no thinking, JSON) and inherits
+the rest; `VertexGeminiChatModelProvider` sets a field only when the call names it, for that reason.
 
 One trap if a default is ever put back on the bean: it must be typed `GoogleGenAiChatOptions`.
 `combineWith` reads the provider half of a builder only when the builder handed to it is one of its
@@ -96,8 +100,8 @@ default cannot serve both a prose reply and a typed record.
 
 So the safety net is in the spec instead. `PromptGuardSpec` refuses, at construction, any blocked
 answer that does not carry `BlockedAnswer.MARKER`, and requires a structured prompt to name its own.
-Without that marker a canned refusal reads as the model's own verdict — which on the shortlist prompt
-would be an assessment of a candidate that nobody made. `LlmCallPolicy.requireModelAnswer` owns that
+Without that marker a canned refusal reads as the model's own answer — which on a prompt weighing a
+person would be an assessment nobody made. `LlmCallPolicy.requireModelAnswer` owns that
 translation so no caller has to remember it, and refuses an empty reply for the same reason
 (`content()` is nullable).
 
@@ -111,7 +115,7 @@ more, but no trust decision may rest on it.
 ### Bounding the call
 
 - **Timeout** through the provider's own `HttpOptions.timeout` (`lightmove.llm.request-timeout-ms`,
-  default 40s). **Chat only.** Embeddings never touch this `Client`:
+  default 90s). **Chat only.** Embeddings never touch this `Client`:
   `GoogleGenAiEmbeddingConnectionAutoConfiguration` builds its own connection details from
   `spring.ai.google.genai.embedding.*`, with no timeout and no seam this bean reaches. So
   `POST /api/v1/llm/embed` is budgeted but still unbounded, and bounding it is separate work. Neither Spring AI's connection properties nor `GoogleGenAiChatOptions` expose one, so
@@ -133,15 +137,92 @@ more, but no trust decision may rest on it.
   what the model actually throws, and deciding what is safe to retry when everything arrives as the
   same exception type. That is its own change, not a property file.
 
+### Where a call's prompt, model and settings come from (#1316)
+
+No caller reads a prompt file or names a vendor class. Each asks `PromptCalls.prepare(spec)` **per call** and
+gets the system text, the provider's options and the wiring that counts the call:
+
+- **`PromptSource.current(promptId, kind)`** answers the version serving now (`RegistryPromptSource`, its one
+  implementation). With `lightmove.ai.prompt-registry.enabled` off it is the bundled `prompts/*.st`
+  (`BundledPrompts`), today's path. On, **only a production version a person chose overrides the build's file**
+  (an `EDITED` one, or a `BUNDLED` one put live in the console, #1317, which serves until a release's sync moves
+  production again): while production is a `BUNDLED` version a release's sync moved to, each instance serves its
+  own bundled text and looks up that text's
+  version by its SHA-256. The `production` label is one row for every revision running, so during a rollout or
+  a traffic split it cannot say which shipped text an instance should answer with; the build can. Held in
+  memory per instance. It is never the reason a call fails: a registry that cannot be read serves the bundled
+  file and logs it, and a text the sync has not recorded yet is served with no version (and so not counted).
+- **The boot sync** (`PromptRegistrySync`) records each bundled text as a `BUNDLED` version once, under an
+  advisory lock. Production follows the build's own text unless an `EDITED` version is live, which stays live.
+  For shipped texts that label is the record the console reads, not what serves, so two revisions moving it
+  between them change no answer. A sync that recorded or moved anything bumps the reload, for an instance that
+  served before it.
+- **The model and settings are the version's.** `provider` + `model_id` null means the configured model
+  (`LLM_CHAT_MODEL`, or `ASSISTANT_MODEL` for the assistant). A setting left unset is the calling feature's own
+  default, declared in its `PromptCallSpec`, so a version that sets nothing behaves as the code always has.
+  A version naming a model past its retirement date, one `AiModelCatalog` no longer lists, or one that lacks
+  what the prompt's kind needs (`PromptKind.needs()`: tool calling for the assistant) is answered by the
+  configured model and logged once. The same rule (`AiModelCatalog.unusableBecause`) refuses saving such a
+  version and putting one live, so this fallback is only for a model that retires while its version serves.
+- **`ChatModelProvider`** is the one seam to a vendor: `VertexGeminiChatModelProvider` owns the JSON mime type,
+  the thinking setting and the labels (`prompt`, and `prompt_version` when the registry served the text). A
+  second provider is a second implementation and catalogue entries.
+- **Gemini 3 and later reason by level, not budget.** Google deprecates `thinking_budget` on Gemini 3 (an
+  intermittent `400 INVALID_ARGUMENT`) and refuses it on Gemini 4. A budget set by a feature or a version is sent
+  to a catalogued model as the nearest `thinking_level` it offers (`AiModel.thinkingLevels`): 0 is its least
+  (MINIMAL, or LOW where MINIMAL is refused), up to 1,024 LOW, up to 8,192 MEDIUM, above that HIGH. None of them can
+  switch thinking off. A version's budget tops out at 8,192, so only a feature's own (`ASSISTANT_THINKING_BUDGET`)
+  reaches HIGH until the console sets a level. An id the catalogue does not list is read the same way, as offering
+  LOW to HIGH, so `LLM_CHAT_MODEL` pointed at a new Gemini never sends the budget Gemini 4 refuses; only a
+  `gemini-1.`/`gemini-2.` id still gets the budget.
+- **The reload** is `PlatformConfigReload`: the transaction that moves `production` bumps the `prompts` counter
+  and notifies on `lm_platform_config` through `core/stream`'s listener; every instance drops its cache. Each
+  also re-reads the counters every `lightmove.platform.config-reload-check` (30 s), for a notification it
+  missed. The channel is generic (`core/reload`), so its key is the platform's, not the registry's.
+- **Every call is counted** against the version and model that answered, in
+  `app_lm_platform_prompt_call_daily` (`PromptCallCounter`, innermost advisor: a schema repair's second ask and
+  each round of the assistant's tool loop are each a call). The write is off the calling thread and a failed
+  one is logged, never thrown. A console Try it is not counted: `PromptCalls` attaches the trial's recorder in
+  the counter's place, so a version never live shows no calls and the live one's rates hold no experiments. That table is the record; the label and the log line are secondary.
+- **So is each way a call ends without a usable answer** (#1323), in the same row: a guard refusal (counted by
+  an advisor outside the guard, which answers without calling the rest of the chain; no call is counted, since
+  the model was never asked), a schema re-ask (a structured prompt's second answer), and an answer that still
+  would not bind (`StructuredPrompt` sees the bind fail after the model answered; an outage is none of these).
+  A failure is a call, never two: an answer cut off at the token limit or stopped by the safety filter is
+  already counted under its finish reason, so that it then would not bind adds no `schema_failures`
+  (`PromptCallTrace.wasCutShort`).
+- **The version on an outreach opener's enrolment is the client's word** (#1323): the draft's version rides the
+  browser, so a staff member could send another. It is counted only against a version of `outreach-opener` that
+  has served (a `production` move names it), which bounds it to platform metrics on versions that were live; a
+  signed draft token was judged more than that is worth.
+  A position extraction's `reading` (#1452) is the client's word too, and only its version is bounded that way:
+  which fields it names and the rows' sources are the client's as well, and publish can be repeated, so a member
+  with `WORK_EXECUTE` can add kept decisions against a served version without limit. It reaches platform metrics
+  only, never a workspace's data.
+  A bundled prompt has no version, so with the registry off none of it is counted.
+
+The answer schema (`-schema.json`), the answer format and the user message stay in code: code parses the
+answer against the first two, and the third decides which data reaches the model.
+
+**Try it** (#1317) runs one version without serving it: `PromptTrialRunner` binds the version to the calling
+thread, `PromptCalls.prepare` answers that prompt with it for the length of the run, and the model's answer and
+the bound record are kept. A `PromptTrial` sits beside its caller and hands it a fictional input written in
+code, so the user message, the guard, the schema check and the repair are production's own. It reads no table.
+
+Rollout: ship off; turn `AI_PROMPT_REGISTRY_ENABLED` on per environment, check the per-version counts, then
+default it on (#1324).
+
 ### What every call logs
 
 `SimpleLoggerAdvisor`'s formatters live in `ChatCallLog`, because the defaults dump prompt
 and response in full and both are client and candidate PII. What is logged is metadata:
 
 ```
-chat request  prompt=recruiter-shortlist model=gemini-2.5-flash temperature=0.8
+chat request  prompt=import-column-mapping promptVersion=3 model=gemini-3.5-flash temperature=0.4
 chat response id=… model=… inputTokens=1200 outputTokens=340 totalTokens=1540 finish=STOP
 ```
+
+`promptVersion` appears only when the registry served the text.
 
 `finish` is the field separating a good answer from a silently truncated one: a `MAX_TOKENS` or
 `SAFETY` stop returns a partial body over an otherwise successful call. A zero input count means the
@@ -178,7 +259,15 @@ deterministic matcher.
   this bean does not honour (`api-key`, `credentials-uri`, `vertex-ai`) is refused rather than ignored.
 - `ChatClientLoggingTest` — the log line carries prompt id, token counts and finish reason, and carries
   **no** prompt or response content.
-- `CandidateShortlistServiceTest` — both fields reach the prompt. The blocked and empty cases are
-  pinned on `LlmCallPolicy.requireModelAnswer`, which owns that translation for every caller.
+- The blocked and empty prose cases are pinned on `LlmCallPolicy.requireModelAnswer`, which owns that
+  translation for every caller; `TestProsePrompt` is the prose call the registry and logging tests make.
+- `PromptRegistryIntegrationTest` (registry on) — every prompt served equals its shipped file; a changed
+  shipped prompt moves production and an edited live one stays; another revision's shipped text is never
+  served here; a sync that changed something bumps the reload; two boots record one version; a version put
+  live serves, model included, after the backstop check alone, and after the notification alone; calls are
+  counted per version; a failed count does not fail the call; versions and moves cannot be rewritten.
+- `RegistryPromptSourceTest`, `PromptCatalogsTest` — off and unreadable serve the bundled file; two revisions
+  on one registry each serve their own text; a read a reload overtook is not kept; a retired, unlisted or
+  unable model falls back; every catalogue entry is fully described; the Vertex adapter's options.
 - The whole suite must stay green **with no GCP credentials**, which is the real check on the
   conditional wiring: `cd apps/api && ./mvnw test`.

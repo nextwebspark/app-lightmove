@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../../components/ui";
-import { messageFor } from "../../../lib/errorCodes";
+import { codeOf, messageFor } from "../../../lib/errorCodes";
 import { TASKS_KEY_PREFIX } from "../../tasks/api/tasksApi";
 import type { NoteCardActions, NoteCardNote, NoteRevision } from "../components/NoteParts";
 
@@ -28,7 +28,11 @@ export function useNoteCardActions<N extends NoteCardNote>(
     refresh();
     void queryClient.invalidateQueries({ queryKey: TASKS_KEY_PREFIX });
   };
-  const fail = (error: unknown) => toast.error(messageFor(error));
+  const fail = (error: unknown) => {
+    toast.error(messageFor(error));
+    // It became a consent answer's proof since it was read: read again, the card draws the lock.
+    if (codeOf(error) === "CONSENT_PROOF_LOCKED") refresh();
+  };
   const pinning = useMutation({
     mutationFn: () => routes.pin(note.id, !note.pinned),
     onSuccess: refresh,

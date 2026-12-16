@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.lightmove.api.ApolloUniverse;
@@ -159,6 +160,43 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("background lands through its own door: citizenship as a code, an unreadable cell left out and said so")
+    void importsBackgroundThroughItsDoor() throws Exception {
+        String admin = adminOf("Import Background Firm");
+        String projectId = project(admin);
+
+        JsonNode summary = importFile(admin, projectId, """
+                Full Name,Local national,Nationality,Gender
+                Layla Haddad,Not a local national,Lebanese,F
+                Hind Al Suwaidi,UAE national,United Arab Emirates,female
+                Omar Farouk,Maybe,Martian,Unsure
+                """);
+
+        assertThat(summary.get("candidatesCreated").asInt()).isEqualTo(3);
+        assertThat(summary.get("rowErrors")).isEmpty();
+        assertThat(summary.get("rowWarnings")).as("Local national, Nationality and Gender alike").hasSize(3);
+        assertThat(summary.get("rowWarnings").findValuesAsString("rowNumber")).containsOnly("3");
+        assertThat(candidates(admin, projectId).get("candidates").get(0).has("nationality")).isFalse();
+        assertThat(db.queryForList("""
+                select full_name, local_national, nationality, gender from app_lm_person
+                where workspace_id = (select workspace_id from app_lm_project where id = ?::uuid) order by full_name""",
+                projectId))
+                .extracting(row -> row.get("full_name") + ":" + row.get("local_national") + ":" + row.get("nationality")
+                        + ":" + row.get("gender"))
+                .containsExactly("Hind Al Suwaidi:UAE_NATIONAL:AE:FEMALE", "Layla Haddad:NOT_LOCAL_NATIONAL:LB:FEMALE",
+                        "Omar Farouk:null:null:null");
+
+        importFile(admin, projectId, """
+                Full Name,Gender
+                Layla Haddad,
+                """);
+        assertThat(db.queryForObject("""
+                select nationality from app_lm_person where full_name = 'Layla Haddad'
+                and workspace_id = (select workspace_id from app_lm_project where id = ?::uuid)""",
+                String.class, projectId)).as("a later file without the column clears nothing").isEqualTo("LB");
+    }
+
+    @Test
     @DisplayName("a combined file maps each person to the company on their own row")
     void importsCompaniesAndPeopleTogether() throws Exception {
         String admin = adminOf("Import Both Firm");
@@ -228,6 +266,79 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
         assertThat(layla.get("triageCompanyId").asText()).isEqualTo(companyId);
         assertThat(layla.get("companyName").asText()).isEqualTo("ACWA Power");
         assertThat(layla.get("title").asText()).isEqualTo("Group CFO");
+    }
+
+    @Test
+    @DisplayName("a re-import keeps what a colleague recorded the person expects of a move")
+    void aReImportKeepsWhatTheyExpect() throws Exception {
+        String admin = adminOf("Import Keeps Expectations Firm");
+        String projectId = project(admin);
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title
+                ACWA Power,Layla Haddad,CFO
+                """);
+        String candidateId = candidates(admin, projectId).get("candidates").get(0).get("id").asText();
+        mvc.perform(put("/api/v1/projects/" + projectId + "/candidates/" + candidateId)
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Layla Haddad","title":"CFO",
+                                 "compensation":{"currency":"AED",
+                                                 "expectations":{"expectedTotalPackage":4000000,
+                                                                 "mobility":"region","availableFrom":"Jan 2027"}}}"""))
+                .andExpect(status().isOk());
+
+        JsonNode second = importFile(admin, projectId, """
+                Company,Full Name,Job Title
+                ACWA Power,Layla Haddad,Group CFO
+                """);
+
+        assertThat(second.get("candidatesUpdated").asInt()).isEqualTo(1);
+        JsonNode layla = candidates(admin, projectId).get("candidates").get(0);
+        assertThat(layla.get("title").asText()).isEqualTo("Group CFO");
+        assertThat(layla.at("/compensation/expectations/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
+        assertThat(layla.at("/compensation/expectations/mobility").asText()).isEqualTo("region");
+        assertThat(layla.at("/compensation/expectations/availableFrom").asText()).isEqualTo("Jan 2027");
+    }
+
+    @Test
+    @DisplayName("a re-import in another currency leaves the package as held while an expected package is on file")
+    void aReImportNeverRelabelsAnExpectedPackage() throws Exception {
+        String admin = adminOf("Import Expected Currency Firm");
+        String projectId = project(admin);
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title
+                ACWA Power,Layla Haddad,CFO
+                """);
+        String candidateId = candidates(admin, projectId).get("candidates").get(0).get("id").asText();
+        mvc.perform(put("/api/v1/projects/" + projectId + "/candidates/" + candidateId)
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Layla Haddad","title":"CFO",
+                                 "compensation":{"currency":"AED","baseSalary":1500000,
+                                                 "expectations":{"expectedTotalPackage":4000000}}}"""))
+                .andExpect(status().isOk());
+
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title,Currency,Base salary,Notice period
+                ACWA Power,Layla Haddad,CFO,USD,500000,3 months
+                """);
+
+        JsonNode inDollars = candidates(admin, projectId).at("/candidates/0/compensation");
+        assertThat(inDollars.get("currency").asText()).isEqualTo("AED");
+        assertThat(inDollars.get("baseSalary").asLong()).isEqualTo(1_500_000L);
+        assertThat(inDollars.get("noticePeriod").asText()).isEqualTo("3 months");
+        assertThat(inDollars.at("/expectations/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
+
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title,Currency,Base salary
+                ACWA Power,Layla Haddad,CFO,AED,1600000
+                """);
+
+        JsonNode inDirhams = candidates(admin, projectId).at("/candidates/0/compensation");
+        assertThat(inDirhams.get("baseSalary").asLong()).isEqualTo(1_600_000L);
+        assertThat(inDirhams.at("/expectations/expectedTotalPackage").asLong()).isEqualTo(4_000_000L);
     }
 
     @Test
@@ -627,6 +738,42 @@ class SpreadsheetImportIntegrationTest extends FlowTestSupport {
         assertThat(candidates(admin, projectId).get("totalCount").asInt()).isEqualTo(1);
         assertThat(person.get("title").asText()).isEqualTo("Group CFO");
         assertThat(person.get("linkedinUrl").asText()).isEqualTo("https://www.linkedin.com/in/jon-smith-acwa/");
+    }
+
+    @Test
+    @DisplayName("a re-import overwriting an AI-proposed value is no one rejecting the answer, so nothing is counted")
+    void aReImportOverAnAiValueDecidesNothing() throws Exception {
+        String admin = adminOf("Import Over AI Value Firm");
+        String projectId = project(admin);
+        importFile(admin, projectId, """
+                Company,Full Name,Job Title,Seniority
+                ACWA Power,Layla Haddad,CFO,N-1
+                """);
+        int version = db.queryForObject("SELECT version FROM app_lm_platform_prompt_label "
+                + "WHERE prompt_id = 'candidate-ai-enrich' AND label = 'production'", Integer.class);
+        String candidateId = candidates(admin, projectId).get("candidates").get(0).get("id").asText();
+        db.update("""
+                UPDATE app_lm_person SET ai_inferred_fields = '["seniority"]', ai_inferred_by = jsonb_build_object(
+                    'seniority', jsonb_build_object('promptId', 'candidate-ai-enrich', 'version', ?))
+                WHERE id = (SELECT person_id FROM app_lm_project_candidate WHERE id = ?::uuid)
+                """, version, candidateId);
+        long decidedBefore = decisionsOn("candidate-ai-enrich", version);
+
+        JsonNode second = importFile(admin, projectId, """
+                Company,Full Name,Job Title,Seniority
+                ACWA Power,Layla Haddad,CFO,C-Suite
+                """);
+
+        assertThat(second.get("candidatesUpdated").asInt()).isEqualTo(1);
+        assertThat(candidates(admin, projectId).get("candidates").get(0).get("seniority").asText())
+                .isEqualTo("C-Suite");
+        assertThat(decisionsOn("candidate-ai-enrich", version)).isEqualTo(decidedBefore);
+    }
+
+    private long decisionsOn(String promptId, int version) {
+        return db.queryForObject("SELECT coalesce(sum(accepted + changed), 0) "
+                + "FROM app_lm_platform_prompt_outcome_daily WHERE prompt_id = ? AND version = ?",
+                Long.class, promptId, version);
     }
 
     @Test

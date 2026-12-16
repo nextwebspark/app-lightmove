@@ -16,6 +16,7 @@ import app.lightmove.api.IntegrationTest;
 import app.lightmove.api.RecordingMailboxGateway;
 import app.lightmove.api.RecordingMailboxGateway.SentRecord;
 import app.lightmove.api.TestWorkspaceScopes;
+import app.lightmove.api.candidate.constant.StandardNoticeEdition;
 import app.lightmove.api.core.resilience.constant.VendorFailureKind;
 import app.lightmove.api.core.resilience.model.VendorCall;
 import app.lightmove.api.core.resilience.model.VendorException;
@@ -186,16 +187,45 @@ class OutreachDispatchIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an email that went but could not be recorded still records that its footer told the person")
+    void aSendThatCannotBeRecordedStillTells() throws Exception {
+        savePrivacySettings();
+        String priya = executive("Priya Raman", "priya@" + domain);
+        start(createSequence("Recording fails"), priya, "priya@" + domain, null);
+
+        SendRecordFailure.during(jdbc, () -> dispatcher.dispatchAt(monday));
+
+        assertThat(sentTo("priya@" + domain)).hasSize(1);
+        assertThat(jdbc.queryForObject("select thread_id from app_lm_outreach_enrollment where candidate_id = ?::uuid",
+                String.class, priya)).isNotNull();
+        assertThat(personColumn(priya, "privacy_notice_channel")).isEqualTo("OUTREACH_EMAIL");
+        assertThat(personColumn(priya, "privacy_notified_at")).isNotNull();
+        assertThat(activityKinds(priya)).contains("PRIVACY_NOTICE_SENT").doesNotContain("EMAIL_SENT");
+    }
+
+    @Test
     @DisplayName("every email ends with the privacy footer and one-click unsubscribe headers; the ledger keeps the body")
     void everyEmailCarriesThePrivacyFooter() throws Exception {
         String rajesh = executive("Rajesh Iyer", "rajesh@" + domain);
-        start(createSequence("Before the firm is set up"), rajesh, "rajesh@" + domain, null);
+        start(createSequence("Under the standard notice"), rajesh, "rajesh@" + domain, null);
         dispatcher.dispatchAt(monday);
-        SentRecord unconfigured = sentTo("rajesh@" + domain).getFirst();
-        assertThat(unconfigured.email().htmlBody())
-                .contains("We hold your professional details, which came from our own research.")
+        SentRecord standard = sentTo("rajesh@" + domain).getFirst();
+        assertThat(standard.email().htmlBody())
+                .contains("Meridian Search holds your professional details, which came from our own research.")
+                .containsPattern("href=\"[^\"]+/privacy-notice/[0-9a-f]{32}\"")
                 .contains("Stop emails from us");
-        assertThat(personColumn(rajesh, "privacy_notified_at")).isNull();
+        assertThat(personColumn(rajesh, "privacy_notice_channel"))
+                .as("the standard notice is the firm's notice, so the first email tells them").isEqualTo("OUTREACH_EMAIL");
+        assertThat(personColumn(rajesh, "privacy_notice_version")).isEqualTo(StandardNoticeEdition.CURRENT);
+
+        jdbc.update("update app_lm_workspace_candidate_privacy set privacy_contact_email = null where workspace_id = "
+                + "(select p.workspace_id from app_lm_person p join app_lm_project_candidate c on c.person_id = p.id "
+                + "where c.id = ?::uuid)", java.util.UUID.fromString(rajesh));
+        String omar = executive("Omar Farouk", "omar@" + domain);
+        start(createSequence("Without a privacy contact"), omar, "omar@" + domain, null);
+        dispatcher.dispatchAt(monday);
+        assertThat(sentTo("omar@" + domain).getFirst().email().htmlBody()).contains("Stop emails from us");
+        assertThat(personColumn(omar, "privacy_notified_at")).isNull();
 
         savePrivacySettings();
         String priya = executive("Priya Raman", "priya@" + domain);
@@ -286,10 +316,41 @@ class OutreachDispatchIntegrationTest extends FlowTestSupport {
         String personId = body(as(consultant, get("/api/v1/projects/" + projectId + "/candidates/" + priya))
                 .andReturn()).get("personId").asText();
 
+        as(consultant, put("/api/v1/candidates/" + personId + "/do-not-contact").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"doNotContact\":false}")).andExpect(status().isConflict());
+        jdbc.update("delete from app_lm_workspace_suppression where workspace_id = (select workspace_id from"
+                + " app_lm_person where id = ?::uuid)", personId);
+
         markDoNotContact(personId, "{\"doNotContact\":false}");
         JsonNode remarked = markDoNotContact(personId, "{\"doNotContact\":true,\"reason\":\"Placed elsewhere\"}");
 
         assertThat(remarked.get("privacy").get("optedOutAt").isNull()).isTrue();
+        assertThat(personColumn(priya, "do_not_contact_reason"))
+                .isEqualTo("Objected when contacted, recorded by the team");
+    }
+
+    @Test
+    @DisplayName("the team marking do not contact stops the run and the waiting emails at once, as the stop link does")
+    void staffObjectionStopsTheRunAtOnce() throws Exception {
+        savePrivacySettings();
+        String priya = executive("Priya Raman", "priya@" + domain);
+        start(createSequence("Approach"), priya, "priya@" + domain, null);
+        dispatcher.dispatchAt(monday);
+        as(consultant, post(outreach("/conversations/" + priya + "/messages")).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"toAddress":"priya@%s","subject":"Later","replyInThread":false,"body":"Hello",
+                         "sendAt":"%s"}""".formatted(domain, monday.plus(Duration.ofDays(10)))))
+                .andExpect(status().isCreated());
+
+        markDoNotContact(priya);
+
+        assertThat(enrollmentOf(priya)).containsEntry("status", "STOPPED")
+                .containsEntry("stop_reason", "DO_NOT_CONTACT");
+        assertThat(jdbc.queryForObject("select fail_reason from app_lm_outreach_message where candidate_id = ?::uuid "
+                + "and enrollment_id is null", String.class, priya)).isEqualTo("DO_NOT_CONTACT");
+        assertThat(activityKinds(priya)).containsOnlyOnce("OBJECTION_RECORDED");
+        dispatcher.dispatchAt(monday.plus(Duration.ofDays(11)));
+        assertThat(sentTo("priya@" + domain)).hasSize(1);
     }
 
     @Test
@@ -784,6 +845,37 @@ class OutreachDispatchIntegrationTest extends FlowTestSupport {
         gateway.writeInto(thread, "Priya@" + domain);
         inbox.pollListeningThreads(monday.plus(Duration.ofHours(2)));
         assertThat(enrollmentOf(priya).get("status")).isEqualTo("REPLIED");
+    }
+
+    @Test
+    @DisplayName("the poll still listens to a run waiting out a follow-up longer than the listening window")
+    void thePollHearsARunMidALongGap() throws Exception {
+        String priya = executive("Priya Raman", "priya@" + domain);
+        start(createSequence("First approach"), priya, "priya@" + domain, null);
+        dispatcher.dispatchAt(monday);
+        String thread = (String) enrollmentOf(priya).get("thread_id");
+
+        gateway.writeInto(thread, "Priya@" + domain);
+        inbox.pollListeningThreads(monday.plus(Duration.ofDays(32)));
+
+        assertThat(enrollmentOf(priya).get("status")).isEqualTo("REPLIED");
+    }
+
+    @Test
+    @DisplayName("a claim made late in a long pass is stamped when it was made, so no other instance fails it")
+    void aLateClaimIsStampedWhenMade() throws Exception {
+        String priya = executive("Priya Raman", "priya@" + domain);
+        start(createSequence("First approach"), priya, "priya@" + domain, null);
+        dispatcher.dispatchAt(monday);
+        Instant thursday = monday.plus(Duration.ofDays(3));
+        java.util.UUID firm = TestWorkspaceScopes.workspaceOfProject(jdbc, java.util.UUID.fromString(projectId));
+
+        List<java.util.UUID> claimed = WorkspaceScope.call(firm,
+                () -> sends.claimDue(thursday, thursday.plus(Duration.ofMinutes(20))));
+        assertThat(claimed).hasSize(1);
+        WorkspaceScope.run(firm, () -> sends.stopUncertainClaims(thursday.plus(Duration.ofMinutes(25))));
+
+        assertThat(enrollmentOf(priya)).containsEntry("status", "ACTIVE");
     }
 
     @Test

@@ -46,6 +46,15 @@ class CallChangeSuggester {
             .map(Currency::getCurrencyCode)
             .collect(Collectors.toUnmodifiableSet());
 
+    /** What is sent beside the instructions: the same text for every call, filled from the record and the transcript. */
+    static final String USER_MESSAGE = """
+            WHAT THE RECORD HOLDS NOW
+            {held}
+
+            THE TRANSCRIPT (time into the call, speaker, words)
+            {transcript}
+            """;
+
     private final StructuredPrompt prompt;
 
     CallChangeSuggester(StructuredPromptFactory prompts) {
@@ -58,13 +67,7 @@ class CallChangeSuggester {
      * caller to answer as unavailable.
      */
     List<CallSuggestion> suggest(List<TranscriptLine> transcript, Instant callStart, CallHeldFields held) {
-        CallChangesAnswer answer = prompt.ask(CallChangesAnswer.class, user -> user.text("""
-                WHAT THE RECORD HOLDS NOW
-                {held}
-
-                THE TRANSCRIPT (time into the call, speaker, words)
-                {transcript}
-                """)
+        CallChangesAnswer answer = prompt.ask(CallChangesAnswer.class, user -> user.text(USER_MESSAGE)
                 .param("held", heldText(held))
                 .param("transcript", MeetingSummariser.transcriptText(transcript, callStart)));
         if (answer == null) {
@@ -130,7 +133,7 @@ class CallChangeSuggester {
         if (base == null && bonus == null && allowances == null) {
             return Optional.empty();
         }
-        if (held.compensation().wouldRelabel(currency, base != null, bonus != null, allowances != null)) {
+        if (held.wouldRelabel(currency, base != null, bonus != null, allowances != null)) {
             // Taking it would relabel a figure held in another currency; the consultant edits that by hand.
             return Optional.empty();
         }

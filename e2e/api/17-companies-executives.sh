@@ -171,21 +171,30 @@ person() { # person NAME [EXTRA_JQ] -> a SaveCandidateRequest body
     locationCity:\"Doha\", locationCountry:\"Qatar\"} | ${2:-.}"
 }
 
-post_json "$PEOPLE" "$(person "Layla Haddad $RUN_TAG" ".triageCompanyId = \"$ALPHA_ID\" | .gender = \"other\" | .nationality = \"Egyptian\"")" \
-  -H "$LEAD_AUTH"
+# Background is the team's record on its own staff-only door (#1468): saved over the version the read answers.
+background() { # background CANDIDATE_ID JQ [AUTH] -> PUT /background
+  get "$PEOPLE/$1/background" -H "${3:-$LEAD_AUTH}"
+  local version; version=$(json '.version // 0')
+  put_json "$PEOPLE/$1/background" "$(jq -nc --argjson v "$version" "{version:\$v} | $2")" -H "${3:-$LEAD_AUTH}"
+}
+
+post_json "$PEOPLE" "$(person "Layla Haddad $RUN_TAG" ".triageCompanyId = \"$ALPHA_ID\"")" -H "$LEAD_AUTH"
 check_status N17.4.1 "the lead maps an executive at a company" 201
 LAYLA=$(json '.id')
 check N17.4.2 "she carries the company's name as a snapshot" "$ALPHA_ID|$ALPHA" "$(json '.triageCompanyId')|$(json '.companyName')"
 check N17.4.3 "a status nobody set starts as identified" "identified" "$(json '.status')"
 check N17.4.4 "a typed profile is manual" "manual" "$(json '.source')"
 check N17.4.5 "seniority speaks the candidate wire token" "C-Suite" "$(json '.seniority')"
-check N17.4.6 "gender recorded as other reads back as other" "other" "$(json '.gender')"
-check N17.4.7 "nationality is stored as typed, never folded into its group on write" "Egyptian" "$(json '.nationality')"
+check N17.4.5a "the row a client seat reads carries no background" "false" "$(json 'has("gender") or has("nationality")')"
+background "$LAYLA" '.gender = "other" | .nationality = "EG" | .localNational = "not_local_national"'
+check N17.4.6 "gender recorded as other reads back as other" "200 other" "$LAST_STATUS $(json '.gender')"
+check N17.4.7 "nationality is citizenship, stored as its ISO code" "EG|not_local_national" \
+  "$(json '.nationality')|$(json '.localNational')"
 
 post_json "$PEOPLE" "$(person "Omar Nasser $RUN_TAG")" -H "$LEAD_AUTH"
 check_status N17.4.8 "an executive with nobody's view of their gender" 201
 OMAR=$(json '.id')
-check N17.4.9 "reads back with none" "null" "$(json '.gender')"
+check N17.4.9 "reads back with none" "false" "$(json 'has("gender")')"
 check N17.4.10 "…and the rows keep not-recorded apart from other" "OTHER|" \
   "$(sql "SELECT coalesce(p.gender, '') FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.id = '$LAYLA'")|$(sql "SELECT coalesce(p.gender, '') FROM app_lm_project_candidate c JOIN app_lm_person p ON p.id = c.person_id WHERE c.id = '$OMAR'")"
 check N17.4.11 "an unmapped executive has no company row" "" "$(json '.triageCompanyId // empty')"
@@ -194,8 +203,14 @@ post_json "$PEOPLE" "$(person "Omar Nasser $RUN_TAG")" -H "$LEAD_AUTH"
 check_code N17.4.12 "the same name unmapped twice" 409 CANDIDATE_ALREADY_MAPPED
 post_json "$PEOPLE" "$(person "Omar Nasser $RUN_TAG" ".triageCompanyId = \"$BETA_ID\"")" -H "$LEAD_AUTH"
 check_status N17.4.13 "the same name at a company is a different scope" 201
-post_json "$PEOPLE" "$(person "Nadia Q $RUN_TAG" '.gender = "unknown"')" -H "$LEAD_AUTH"
+background "$OMAR" '.gender = "unknown"'
 check_code N17.4.14 "an unknown gender" 400 VALIDATION_FAILED
+background "$OMAR" '.nationality = "Egyptian"'
+check_code N17.4.14a "a nationality that is not an ISO code" 400 VALIDATION_FAILED
+post_json "$PEOPLE" "$(person "Nadia Q $RUN_TAG" '.gender = "female"')" -H "$LEAD_AUTH"
+check_status N17.4.14b "a profile save naming background is refused" 400
+get "$PEOPLE/$LAYLA/background" -H "$CLIENT_AUTH"
+check_status N17.4.14c "a client seat reads no background" 403
 post_json "$PEOPLE" "$(person "Nadia Q $RUN_TAG" '.seniority = "C_SUITE"')" -H "$LEAD_AUTH"
 check_code N17.4.15 "the enum name is not the candidate wire token" 400 VALIDATION_FAILED
 post_json "$PEOPLE" "$(person "Nadia Q $RUN_TAG" ".triageCompanyId = \"$(new_uuid)\"")" -H "$LEAD_AUTH"
@@ -210,14 +225,16 @@ check N17.4.19 "…and the unmapped ones apart" "1" "$(json "[.candidates[] | se
 
 # A notice period is one of five on the drawer, but the column is not narrowed to them: an import's
 # "negotiable" must stay offered as recorded rather than being cleared, so the server stores free text.
-put_json "$PEOPLE/$LAYLA" "$(person "Layla Haddad $RUN_TAG" ".triageCompanyId = \"$ALPHA_ID\" | .gender = \"female\" |
-  .nationality = \"Qatari\" | .compensation = {currency:\"QAR\", baseSalary:1500000, noticePeriod:\"negotiable\"}")" \
+put_json "$PEOPLE/$LAYLA" "$(person "Layla Haddad $RUN_TAG" ".triageCompanyId = \"$ALPHA_ID\" |
+  .compensation = {currency:\"QAR\", baseSalary:1500000, noticePeriod:\"negotiable\"}")" \
   -H "$LEAD_AUTH"
 check_status N17.4.20 "the drawer replaces a profile" 200
-check N17.4.21 "gender and nationality are rewritten" "female|Qatari" "$(json '.gender')|$(json '.nationality')"
 check N17.4.22 "a notice period outside the five options is kept as recorded" "negotiable" "$(json '.compensation.noticePeriod')"
+background "$LAYLA" '.gender = "female" | .nationality = "QA" | .localNational = "other_gcc_national"'
+check N17.4.21 "gender and nationality are rewritten on their own door" "female|QA" "$(json '.gender')|$(json '.nationality')"
 put_json "$PEOPLE/$LAYLA" "$(person "Layla Haddad $RUN_TAG" ".triageCompanyId = \"$ALPHA_ID\"")" -H "$LEAD_AUTH"
-check N17.4.23 "a PUT is the whole form: an omitted gender is a cleared one" "null" "$(json '.gender')"
+get "$PEOPLE/$LAYLA/background" -H "$LEAD_AUTH"
+check N17.4.23 "a profile PUT is the whole profile, and never clears background" "female" "$(json '.gender')"
 
 patch_json "$PEOPLE/$LAYLA" '{"status":"contacted"}' -H "$LEAD_AUTH"
 check_status N17.4.24 "the status pill moves on its own" 200

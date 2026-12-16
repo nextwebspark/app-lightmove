@@ -14,8 +14,8 @@ import org.springframework.modulith.NamedInterface;
 public record ScorecardPanelTally(
         CompetencyPanel panel,
         int share,
-        double points,
-        Double average,
+        int points,
+        Integer average,
         int scoredCount,
         List<ScoredCriterion> criteria
 ) {}

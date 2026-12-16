@@ -34,6 +34,8 @@ interface ChannelFind {
   pending: boolean;
   disabled: boolean;
   needsProfile: boolean;
+  /** The workspace's lookup is off (#1480): the button stays, disabled, with why. */
+  turnedOff: boolean;
   reason?: string;
   onFind: () => void;
 }
@@ -51,12 +53,15 @@ export function ContactDetailsDialog({
   projectId,
   candidate,
   lookupOffered,
+  lookupOffReason = null,
   onSaved,
   onClose,
 }: {
   projectId: string;
   candidate: Candidate;
   lookupOffered: boolean;
+  /** Set while the workspace's lookup is off, which draws the Find buttons disabled with it. */
+  lookupOffReason?: string | null;
   onSaved: (saved: Candidate) => void;
   onClose: () => void;
 }) {
@@ -72,7 +77,7 @@ export function ContactDetailsDialog({
   };
   const email = useContactLookup("email", projectId, candidate.id, found, toast);
   const phone = useContactLookup("phone", projectId, candidate.id, found, toast);
-  const prices = shownPricesOf(useBillingRead(lookupOffered).data);
+  const prices = shownPricesOf(useBillingRead(lookupOffered && !lookupOffReason).data);
   const contacts = candidate.contacts;
   const editing = form.formState.isDirty;
   const finding = email.isPending || phone.isPending;
@@ -101,9 +106,12 @@ export function ContactDetailsDialog({
       label: held ? "Find more" : `Find ${channel}`,
       price: prices?.[channel],
       pending: lookup.isPending,
-      disabled: !hasProfile || editing || (finding && !lookup.isPending),
+      disabled: lookupOffReason !== null || !hasProfile || editing || (finding && !lookup.isPending),
       needsProfile: !hasProfile,
-      reason: !hasProfile
+      turnedOff: lookupOffReason !== null,
+      reason: lookupOffReason
+        ? lookupOffReason
+        : !hasProfile
         ? "Add their LinkedIn profile URL so Uncava can find contacts"
         : editing
           ? "Save or cancel your changes first"
@@ -360,7 +368,9 @@ function EmptyChannel({
     ? "A lookup found none. Type one in if you have it."
     : !find
       ? "Type one in to keep it on their record."
-      : find.needsProfile
+      : find.turnedOff
+        ? "Type one in."
+        : find.needsProfile
         ? "Type one in. Uncava can find one once their LinkedIn profile URL is added."
         : "Type one in, or find it with Uncava.";
   return (

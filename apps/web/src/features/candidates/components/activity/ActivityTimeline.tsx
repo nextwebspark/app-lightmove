@@ -139,7 +139,16 @@ export function ActivityTimeline({
       return next;
     });
   const taskStates = taskStatesOf(entries);
-  const itemProps = { executive, now, onOpen: setOpened, notes: notesById, taskStates, showsPosition: !onPosition, catalog };
+  const itemProps = {
+    executive,
+    now,
+    onOpen: setOpened,
+    notes: notesById,
+    taskStates,
+    showsPosition: !onPosition,
+    catalog,
+    proofScope: scope,
+  };
 
   return (
     <div data-activity-root className="flex flex-col">

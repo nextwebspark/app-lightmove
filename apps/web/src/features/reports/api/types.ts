@@ -76,11 +76,16 @@ export interface TalentHub {
   depth: LevelCount[];
   employers: string[];
   interested: number;
-  /** Counts, not shares, and each against its own denominator — divide by what the server states. */
-  gccNationals: number;
-  female: number;
+  /**
+   * Counts, not shares, and each against its own denominator — divide by what the server states. Each pair is null
+   * where the server held the share back so no one is identifiable, and counts only levels the chapter shows alone.
+   */
+  gccNationals: number | null;
+  /** The denominator for `gccNationals`: how many here have local-national status confirmed. */
+  localNationalConfirmed: number | null;
+  female: number | null;
   /** The denominator for `female`: how many of this hub's executives have a gender on file at all. */
-  recordedGender: number;
+  recordedGender: number | null;
   /** The middle disclosed package here, in the report's currency, or null where nobody disclosed one. */
   medianPackage: number | null;
   /** Null until the geocoder has placed the country. */
@@ -119,7 +124,6 @@ export interface Disclosure {
   company: string | null;
   title: string | null;
   country: string | null;
-  nationality: string | null;
   status: CandidateStatus;
   statusLabel?: string;
   pipelineStage?: CandidatePipelineStage;
@@ -136,25 +140,60 @@ export interface ReportRemuneration {
   disclosures: Disclosure[];
   /** Packages on file in another currency — counted, never converted. */
   otherCurrency: number;
+  /** Pay by local-national status, aggregated by the server: a disclosure names its executive, so carries none. */
+  /** Staff only: null for a client seat, which reads every disclosure by name. */
+  localNationalPay: LocalNationalPay | null;
 }
 
+/**
+ * Disclosed total packages of GCC nationals against executives confirmed as no local national. Each median is null
+ * until both sides hold `reliableFrom` disclosures.
+ */
+export interface LocalNationalPay {
+  gccNationals: number;
+  notLocalNationals: number;
+  reliableFrom: number;
+  gccMedian: number | null;
+  notLocalMedian: number | null;
+}
+
+/** Executives by local-national status as the team confirmed it; `notConfirmed` is counted on neither side. */
+export interface LocalNationalSplit {
+  uaeNationals: number;
+  ksaNationals: number;
+  otherGccNationals: number;
+  notLocalNationals: number;
+  notConfirmed: number;
+}
+
+export interface LocalNationalLevel {
+  /** A level, or the folded row's label. */
+  level: string;
+  split: LocalNationalSplit;
+  /** The levels a folded row holds; empty for a level of its own. */
+  foldedLevels: SeniorityLevel[];
+}
+
+/** One citizenship's headcount; the folded row (`countryCode` null) stands for `countries` countries too small to name. */
 export interface NationalityRow {
+  countryCode: string | null;
   nationality: string;
-  gcc: boolean;
-  byLevel: LevelCount[];
-  unclassified: number;
   total: number;
+  folded: boolean;
+  countries: number;
 }
 
 /**
  * One level's gender split, counted only from rows carrying one. The three add to the level's
- * *recorded* population, never to the level itself — everyone else is in `genderUnrecorded`.
+ * *recorded* population, never to the level itself — everyone else is in `genderUnrecorded`. The folded row's
+ * `level` is the chapter's `otherGroupLabel`, and `foldedLevels` names what it holds.
  */
 export interface GenderLevelRow {
-  level: SeniorityLevel;
+  level: string;
   female: number;
   male: number;
   other: number;
+  foldedLevels: SeniorityLevel[];
 }
 
 /** A gender split counted only from rows carrying one. */
@@ -164,16 +203,33 @@ export interface GenderSplit {
   other: number;
 }
 
+/**
+ * Chapter four, counted only from what the team recorded or confirmed (#1468) and only in aggregate: any group smaller
+ * than `smallestGroup` is folded into `otherGroupLabel` by the server.
+ */
 export interface ReportDiversity {
+  /** Every level somebody is mapped at. */
   levels: SeniorityLevel[];
+  smallestGroup: number;
+  otherGroupLabel: string;
+  localNationals: LocalNationalSplit;
+  localNationalByLevel: LocalNationalLevel[];
+  /** Executives at levels too small to show even folded together: counted in no figure. */
+  localNationalHeldBack: number;
+  /** Citizenship by country, largest first, the folded row last. */
   nationalities: NationalityRow[];
-  unknownNationality: number;
-  gccNationals: number;
+  nationalityUnrecorded: number;
+  /** Citizenships too few to show even folded together. */
+  nationalityHeldBack: number;
   genderByLevel: GenderLevelRow[];
-  /** Recorded genders of executives with no seniority on file, which no level's split can hold. */
-  genderWithoutLevel: GenderSplit;
+  /** Every recorded gender the chapter shows, with or without a level — the overall share's own counts. */
+  genderRecorded: GenderSplit;
+  /** Recorded genders of executives with no seniority on file, which no level's split can hold; null if held back. */
+  genderWithoutLevel: GenderSplit | null;
   /** Executives with no gender on file. Never folded into `other`, which somebody did record. */
   genderUnrecorded: number;
+  /** Recorded in groups too small to show even folded together: counted in no figure. */
+  genderHeldBack: number;
 }
 
 export interface Report {
@@ -182,6 +238,11 @@ export interface Report {
   market: ReportMarket;
   remuneration: ReportRemuneration;
   diversity: ReportDiversity;
+  /**
+   * A person decided on an AI draft on an assessment of the position (#1469): the footer says AI-assisted. The one
+   * thing a client seat learns of any assessment.
+   */
+  aiAssisted: boolean;
 }
 
 /**
@@ -305,11 +366,13 @@ export interface RankedAssessment {
   updatedAt: string | null;
   reviewedAt: string | null;
   reviewedByName: string | null;
-  /** Out of 100 at the brief's weighting, rounded as the drawer's Assessment tab rounds it. */
+  /** Out of 100 at the brief's weighting, rounded as the drawer's Assessment tab rounds it, with no AI draft counted. */
   baselineOverall: number;
   scoredCount: number;
   criteriaCount: number;
   retiredCount: number;
+  /** Competencies holding an AI draft nobody has confirmed: sent unscored, so they never shape the order (#1469). */
+  unconfirmedCount: number;
   scores: RankedScore[];
 }
 

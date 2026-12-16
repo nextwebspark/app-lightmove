@@ -2,9 +2,12 @@ package app.lightmove.api.mcp.service;
 
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
+import app.lightmove.api.core.capability.CallerVia;
+import app.lightmove.api.core.capability.CapabilityCaller;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.tenant.WorkspaceScope;
+import app.lightmove.api.mcp.constant.McpCredentialKind;
 import app.lightmove.api.mcp.model.McpCallOrigin;
 import app.lightmove.api.mcp.model.McpCaller;
 import app.lightmove.api.mcp.model.McpToolRefusal;
@@ -82,6 +85,11 @@ public class McpToolCalls {
                 return new McpToolRefusal("No position " + projectId + " is readable through this connection. "
                         + "Find the positions it can read with uncava_search_positions.");
             }
+            if (refused.getCode() == ErrorCode.API_KEY_ON_BEHALF_OF_REQUIRED) {
+                // REST names a member in a header; MCP has no such header, so a workspace key cannot make this change.
+                return new McpToolRefusal("This change is a person's, and this connection is a workspace key, which "
+                        + "acts as its own account. Connect with a personal key to make it, or make it in Uncava.");
+            }
             // User-facing by design, as the REST problem body carries them: never the internal detail.
             if (refused.getFieldErrors() != null && !refused.getFieldErrors().isEmpty()) {
                 return new McpToolRefusal(String.join(" ", refused.getFieldErrors().values()));
@@ -91,6 +99,17 @@ public class McpToolCalls {
         }
         log.error("An MCP tool failed", failed);
         return new McpToolRefusal(COULD_NOT_ANSWER);
+    }
+
+    /** The caller as a capability sees it: the same workspace, user, credential and scopes, and where it came from. */
+    public static CapabilityCaller capabilityCallerOf(McpTransportContext context) {
+        McpCaller caller = callerOf(context);
+        McpCallOrigin origin = context.get(McpCallOrigin.CONTEXT_KEY) instanceof McpCallOrigin found ? found : null;
+        boolean service = caller.serviceUserId() != null;
+        return new CapabilityCaller(caller.workspaceId(), service ? caller.serviceUserId() : caller.userId(), service,
+                caller.credentialKind() == McpCredentialKind.OAUTH ? CallerVia.MCP_OAUTH : CallerVia.MCP_API_KEY,
+                caller.credentialId(), caller.clientId(), caller.scopes(), null,
+                origin == null ? null : origin.ipAddress(), origin == null ? null : origin.userAgent());
     }
 
     /** The caller the transport put in the context; a tool reached without one is a wiring fault, never a guest. */

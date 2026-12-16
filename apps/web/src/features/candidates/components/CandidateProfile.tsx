@@ -1,19 +1,19 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOutletContext } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, ICONS } from "../../../components/layout/Icon";
 import { Button, useToast } from "../../../components/ui";
 import { ActionMenu, MenuItem, MenuSeparator } from "../../../components/ui/ActionMenu";
+import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
 import { DrawerFooter } from "../../../components/ui/Drawer";
 import { CollapsibleSection } from "../../../components/ui/CollapsibleSection";
 import { DetailGrid, DetailPill, DetailTile } from "../../../components/ui/DetailList";
-import { PanelCloseButton } from "../../../components/ui/PanelCloseButton";
 import { tabPanelProps } from "../../../components/ui/tabPanelProps";
 import { cn } from "../../../lib/cn";
 import { messageFor } from "../../../lib/errorCodes";
 import { formatInstantDate } from "../../../lib/format";
 import { toBrowsableUrl } from "../../../lib/url";
-import * as contactLookupApi from "../../contactlookup/api/contactLookupApi";
+import { useContactLookupConfig } from "../../contactlookup/lib/useContactLookupConfig";
 import { ContactDetailsDialog } from "../../contactlookup/components/ContactDetailsDialog";
 import { ContactsReadDialog } from "../../contactlookup/components/ContactsReadDialog";
 import { ContactChannels } from "../../contactlookup/components/ContactPanel";
@@ -30,6 +30,7 @@ import type { CustomColumn, CustomFieldValues } from "../../customcolumns/api/ty
 import { CustomFieldsFieldset } from "../../customcolumns/components/CustomFieldsFieldset";
 import { CandidateOutreachButtons } from "../../outreach/components/CandidateOutreachButtons";
 import { EmailComposerDialog } from "../../outreach/components/EmailComposerDialog";
+import { EnrolDialog } from "../../outreach/components/EnrolDialog";
 import { useMailbox } from "../../outreach/lib/useMailbox";
 import { OutreachSection } from "../../outreach/components/OutreachSection";
 import { LogContactRow } from "../../outreach/components/LogContactRow";
@@ -37,6 +38,7 @@ import { CopilotTab } from "../../outreach/components/copilot/CopilotTab";
 import { MeetingsSection } from "../../outreach/components/MeetingsSection";
 import { DrawerOutreachTimeline } from "../../outreach/components/DrawerOutreachTimeline";
 import { NoteComposerModal } from "../../outreach/components/NoteComposerModal";
+import { PositionConsentButton } from "./consent/PositionConsentControls";
 import * as runApi from "../../outreach/api/runApi";
 import { liveCopilotOf, useNotetaker } from "../../outreach/lib/useNotetaker";
 import { NextActionModal, type NextActionTarget } from "../../tasks/components/NextActionModal";
@@ -49,21 +51,25 @@ import type { DocumentScope } from "../api/documentsApi";
 import type {
   Candidate,
   CandidatePhone,
+  PersonBackground,
   PersonDocument,
   PersonDocumentVersion,
   PersonNoteKind,
   SaveCandidatePayload,
 } from "../api/types";
-import { replayOf, type ProfileFormSection } from "../lib/candidateForm";
+import { backgroundChoicesOf, replayOf, type ProfileFormSection } from "../lib/candidateForm";
 import type { ActivityExecutive } from "../lib/activityPresentation";
-import { candidateGenderLabel } from "../lib/candidateVocabulary";
+import { candidateGenderLabel, LOCAL_NATIONAL_UNSET, localNationalLabel } from "../lib/candidateVocabulary";
+import { useCountries } from "../../../lib/countries";
 import { isOutOfProcess, statusStyle } from "../lib/pipelineStatus";
 import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
 import { ExitReasonPill } from "./ExitReasonPill";
 import { careerSummary } from "../lib/careerTimeline";
-import { compensationFoldSummary, documentsFoldSummary, scrollToFold } from "../lib/profileFolds";
+import { compensationFoldSummary, scrollToFold } from "../lib/profileFolds";
 import { useBackgroundSuggestion } from "../lib/useBackgroundSuggestion";
 import { useScorecardEditor, type ScorecardEditor } from "../lib/useScorecardEditor";
+import type { LiveTally } from "../lib/scorecardScoring";
+import { PANEL_LOOK } from "./assessment/assessmentVocabulary";
 import { useChangeCandidateStatus } from "../lib/useChangeCandidateStatus";
 import { usePersonDocuments } from "../lib/usePersonDocuments";
 import { isContactNote } from "../lib/noteKinds";
@@ -83,14 +89,17 @@ import { DocumentsPanel } from "./documents/DocumentsPanel";
 import { StatusPicker } from "./StatusPicker";
 import {
   BackgroundFields,
+  BackgroundStaffNote,
   CareerFields,
   CompensationFields,
   IdentityFields,
   LinkedInUrlField,
+  MoveExpectationsFields,
   SummaryFields,
 } from "./CandidateFieldGroups";
 import { CareerTimeline } from "./CareerTimeline";
-import { ClampedText, EducationList, FoldAllButton, PersonHeaderLayout, PillRow } from "./ProfileParts";
+import { ClampedText, EducationList, PersonHeaderLayout, PillRow } from "./ProfileParts";
+import { ResearchedProfileSections } from "./ResearchedProfileSections";
 import { CompensationSummary } from "./CompensationSummary";
 import { DocumentPreviewSheet, type PreviewTarget } from "./documents/DocumentPreviewSheet";
 import {
@@ -101,24 +110,22 @@ import {
 } from "./PersonSections";
 import { ActivityTimeline } from "./activity/ActivityTimeline";
 import { PersonTagsSection } from "./PersonTagsSection";
+import {
+  cornerButtonCount,
+  RecordCornerControls,
+  useRecordStepKeys,
+  type RecordStepper,
+} from "./RecordCornerControls";
+import { RecordActionRow } from "./RecordActionRow";
+import { RecordDetailsRail } from "./RecordDetailsRail";
+import { RecordPageLayout } from "./RecordPageLayout";
 import { ProfileSectionForm, SectionEditButton, SectionEditor } from "./ProfileSectionForm";
 import { AiActionButton } from "./AiActionButton";
 import { AiInferredBadge } from "./AiInferredBadge";
-import { NationalitySuggestion } from "./NationalitySuggestion";
 import { focusNoteComposer } from "../../notes/lib/focusNoteComposer";
 
 /** What a pencil opens: one of the form's sections, or the mandate's own columns. */
 type EditableSection = Exclude<ProfileFormSection, "note"> | "columns";
-
-const PROFILE_TAB_FOLDS: readonly ProfileSection[] = [
-  "summary",
-  "experience",
-  "education",
-  "background",
-  "compensation",
-  "documents",
-  "columns",
-];
 
 const TAB_ID_PREFIX = "executive-drawer";
 
@@ -140,6 +147,8 @@ export function CandidateProfile({
   focusNoteId = null,
   focusSection = null,
   focusTab = null,
+  stepper,
+  clientVisibility,
 }: {
   projectId: string;
   candidate: Candidate;
@@ -160,6 +169,10 @@ export function CandidateProfile({
   /** A part of the Outreach tab to open on — a bell row's reply, bounce or booked call: unfolded, scrolled to. */
   focusSection?: DrawerSection | null;
   focusTab?: DrawerTab | null;
+  /** Previous, Next and the frame switch, where the record was opened from a list. */
+  stepper?: RecordStepper;
+  /** The full page's Client visible switch, drawn by a host that may write the pipeline. */
+  clientVisibility?: (candidate: Candidate, onSaved: (saved: Candidate) => void) => ReactNode;
 }) {
   const sections = useProfileSections();
   const outlet = useOutletContext<ProjectOutletContext | undefined>();
@@ -170,15 +183,7 @@ export function CandidateProfile({
     queryFn: ({ signal }) => getConversation(projectId, candidate.id, signal),
     enabled: canWrite,
   });
-  /**
-   * Whether this deployment looks contacts up. A deployment fact, not a row one, so it is read once
-   * and kept — and a refused or failed read means no buttons rather than buttons that cannot work.
-   */
-  const lookupConfig = useQuery({
-    queryKey: contactLookupApi.CONTACT_LOOKUP_CONFIG_KEY,
-    queryFn: ({ signal }) => contactLookupApi.getContactLookupConfig(signal),
-    staleTime: Infinity,
-  });
+  const lookup = useContactLookupConfig();
   const body = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<EditableSection | null>(null);
   const offeredTabs = canWrite ? POSITION_STAFF_TABS : POSITION_CLIENT_TABS;
@@ -238,6 +243,7 @@ export function CandidateProfile({
     setOutreachNoteFocus(focus);
   }, []);
   const [log, setLog] = useState<{ kind: PersonNoteKind; meetingId: string | null } | null>(null);
+  const [enrolling, setEnrolling] = useState(false);
   const candidateOutreach = useQuery({
     queryKey: runApi.CANDIDATE_OUTREACH_KEY(projectId, candidate.id),
     queryFn: ({ signal }) => runApi.getCandidateOutreach(projectId, candidate.id, signal),
@@ -305,6 +311,38 @@ export function CandidateProfile({
   const replace = (patch: Partial<SaveCandidatePayload>) =>
     candidatesApi.updateCandidate(projectId, candidate.id, { ...replayOf(candidate), ...patch });
 
+  // The team's background record: staff-only, on its own route, never on the row a client seat reads (#1468).
+  const queryClient = useQueryClient();
+  const background = useQuery({
+    queryKey: candidatesApi.BACKGROUND_KEY(projectId, candidate.id),
+    queryFn: ({ signal }) => candidatesApi.getBackground(projectId, candidate.id, signal),
+    enabled: canWrite,
+  });
+  const { countries } = useCountries();
+  const nationalityName = (code: string | null) =>
+    code === null ? null : (countries.find((country) => country.code === code)?.name ?? code);
+  const backgroundKey = candidatesApi.BACKGROUND_KEY(projectId, candidate.id);
+  const saveBackground = async (parsed: Parameters<typeof backgroundChoicesOf>[0]) => {
+    const held = queryClient.getQueryData<PersonBackground>(backgroundKey) ?? background.data;
+    if (!held) return;
+    const chosen = backgroundChoicesOf(parsed);
+    if (
+      chosen.localNational === held.localNational &&
+      chosen.nationality === held.nationality &&
+      chosen.gender === held.gender
+    ) {
+      return;
+    }
+    const saved = await candidatesApi.saveBackground(projectId, candidate.id, { ...chosen, version: held.version });
+    // Held at once, not on the profile save's success: a retry after that save fails must compare against and send
+    // the version this write moved on to, or it answers PERSON_BACKGROUND_STALE every time.
+    queryClient.setQueryData(backgroundKey, saved);
+  };
+  const finishBackground = (saved: Candidate) => {
+    void queryClient.invalidateQueries({ queryKey: backgroundKey });
+    finish(saved);
+  };
+
   const finish = (saved: Candidate) => {
     setEditing(null);
     onSaved(saved);
@@ -337,18 +375,8 @@ export function CandidateProfile({
   const openPreview = (document: PersonDocument, version: PersonDocumentVersion) =>
     setPreview({ documentId: document.id, versionId: version.id });
   const closePreview = useCallback(() => setPreview(null), []);
-  const background = useBackgroundSuggestion(projectId, candidate, canWrite, onSaved);
+  const suggestion = useBackgroundSuggestion(projectId, candidate, canWrite, onSaved);
   const toast = useToast();
-  // Accepting is the researcher recording the value, so it lands unflagged and confirms nothing else.
-  const acceptNationality = useMutation({
-    mutationFn: (group: string) => replace({ nationality: group }),
-    onSuccess: (saved) => {
-      toast("Nationality saved");
-      onSaved(saved);
-    },
-    onError: (error) => toast.error(messageFor(error)),
-  });
-  const nationalityReading = canWrite && !candidate.nationality ? background.nationalityReading : null;
   const saveInternational = useMutation({
     mutationFn: (phone: CandidatePhone) => candidatesApi.savePhoneInternational(projectId, candidate.id, phone.number),
     onSuccess: (saved) => {
@@ -400,16 +428,22 @@ export function CandidateProfile({
       />
     ) : undefined;
 
-  // The Background form seeds its values once, so one opened while the AI writes would save over the answer.
-  const backgroundPencil = pencil("background", "background", background.isSuggesting);
+  const missingFacts: { label: string; section: EditableSection }[] = [];
+  if (canWrite && !candidate.summary) missingFacts.push({ label: "Summary", section: "summary" });
+  if (canWrite && candidate.career.length === 0) missingFacts.push({ label: "Experience", section: "experience" });
+  if (canWrite && candidate.languages.length === 0) missingFacts.push({ label: "Languages", section: "background" });
+
+  // The Background form seeds its values once, so one opened while the AI writes would save over the answer — and
+  // before the background read lands it would seed Not recorded over what is held.
+  const backgroundPencil = pencil("background", "background", suggestion.isSuggesting || !background.data);
   const backgroundActions =
-    background.isOffered && editing !== "background" ? (
+    suggestion.isOffered && editing !== "background" ? (
       <span className="flex items-center gap-2">
         <AiActionButton
           label="Suggest with AI"
-          isBusy={background.isSuggesting}
+          isBusy={suggestion.isSuggesting}
           disabled={editing !== null}
-          onClick={background.suggest}
+          onClick={suggestion.suggest}
         />
         {backgroundPencil}
       </span>
@@ -417,6 +451,7 @@ export function CandidateProfile({
       backgroundPencil
     );
 
+  const researchFold = (id: ProfileSection) => ({ id, open: sections.isOpen(id), onToggle: () => sections.toggle(id) });
   const foldProps = (id: ProfileSection & EditableSection) => ({
     id,
     open: editing === id || sections.isOpen(id),
@@ -433,531 +468,662 @@ export function CandidateProfile({
       <CandidateAvatar projectId={projectId} candidate={candidate} size={size} className={className} />
     ),
   };
+  useRecordStepKeys(
+    stepper,
+    editing !== null || contactWindow !== null || log !== null || preview !== null || nextAction !== null,
+  );
   const panelProps = (value: DrawerTab) => ({ ...tabPanelProps(TAB_ID_PREFIX, value), hidden: tab !== value });
+  // On the full page the rail and the copies it replaces are both mounted, one hidden by an `xl:` class: the `react`
+  // skill keeps width out of JavaScript. Costs accepted: a second NextActionBar (its prompt timer is idempotent), and
+  // local state such as an open tag picker resets when the window crosses 1280px.
+  const onPage = stepper?.frame === "page";
+  const takenByRail = onPage ? "xl:hidden" : undefined;
+  const stepHeld = editing !== null ? "Save or cancel your edit first" : undefined;
+  const nextActionBar = (className: string, emptyAsLink = false) => (
+    <NextActionBar
+      emptyAsLink={emptyAsLink}
+      projectId={projectId}
+      candidateId={candidate.id}
+      firstName={firstName}
+      justCompleted={nextActionDone}
+      onCompleted={() => setNextActionDone(true)}
+      onPromptSettled={settleNextActionPrompt}
+      onOpen={openNextAction}
+      onShowNote={showNote}
+      className={className}
+    />
+  );
 
-  return (
+  const statusControls = (pickerClassName: string, withConsent = false) => (
     <>
-      {changeStatus.dialog}
-      <div className="relative flex-none border-b border-u-border px-5 pt-4">
-        <PanelCloseButton onClose={onClose} />
-        <PersonHeaderLayout
-          avatar={
-            <CandidateAvatar
-              projectId={projectId}
-              candidate={candidate}
-              className="size-[44px] rounded-[10px] border border-u-border-strong text-sm"
-            />
+      {canWrite ? (
+        <StatusPicker
+          value={candidate.status}
+          currentLabel={candidate.statusLabel}
+          aria-label="Status"
+          size="sm"
+          disabled={changeStatus.isPending}
+          onChange={(status) =>
+            changeStatus.mutate({ candidateId: candidate.id, name: candidate.fullName, status, previous: candidate.status })
           }
-          fullName={candidate.fullName}
-          linkedinUrl={candidate.linkedinUrl}
-          nameAction={pencil("identity", "details")}
-          title={candidate.title}
-          processLine={
-            <>
-              {canWrite ? (
-                <StatusPicker
-                  value={candidate.status}
-                  currentLabel={candidate.statusLabel}
-                  aria-label="Status"
-                  size="sm"
-                  disabled={changeStatus.isPending}
-                  onChange={(status) =>
-                    changeStatus.mutate({ candidateId: candidate.id, name: candidate.fullName, status, previous: candidate.status })
-                  }
-                  className="min-w-[140px] max-w-[60%]"
-                />
-              ) : (
-                <DetailPill
-                  label={statusStyle(candidate.status, candidate).label}
-                  className={statusStyle(candidate.status, candidate).className}
-                />
-              )}
-              {canWrite && isOutOfProcess(candidate.status, catalog) ? (
-                <ExitReasonPill
-                  projectId={projectId}
-                  candidateId={candidate.id}
-                  name={candidate.fullName}
-                  statusKey={candidate.status}
-                  given={exitReasons.data?.find((given) => given.candidateId === candidate.id) ?? null}
-                  className="min-w-0"
-                />
-              ) : (
-                <StageLine candidate={candidate} />
-              )}
-            </>
-          }
-          contacts={candidate.contacts}
-          onEditContacts={canWrite ? () => setContactWindow("details") : undefined}
-          onShowContacts={() => setContactWindow("read")}
-          onWriteEmail={emailWritable ? () => setContactWindow("email") : undefined}
-          emailNote={doNotContact ? "Do not contact" : undefined}
-          phoneActions={
-            canWrite && primaryPhone ? (
-              <>
-                <PhoneNumberLink phone={primaryPhone} reach={phoneReach} className="transition hover:text-u-accent" />
-                <WhatsAppLink phone={primaryPhone} reach={phoneReach} size={12} />
-                {isReachable(phoneReach) && <CopyPhoneButton phone={primaryPhone} reach={phoneReach} size={11} />}
-              </>
-            ) : undefined
-          }
-          employer={{ name: candidate.companyName, logoUrl: candidate.companyLogoUrl, onOpen: onOpenCompany }}
-          location={[candidate.locationCity, candidate.locationCountry].filter(Boolean).join(" · ")}
-        >
-          {personRecord.data && <PersonTagsSection person={personRecord.data} className="mt-3" />}
-          {canWrite && <DoNotContactStrip personId={candidate.personId} />}
-          {canWrite && <ProcessingRestrictedStrip personId={candidate.personId} />}
-        </PersonHeaderLayout>
-        {contactWindow === "details" && (
-          <ContactDetailsDialog
+          className={pickerClassName}
+        />
+      ) : (
+        <DetailPill
+          label={statusStyle(candidate.status, candidate).label}
+          className={statusStyle(candidate.status, candidate).className}
+        />
+      )}
+      {canWrite && withConsent && (
+        <PositionConsentButton projectId={projectId} personId={candidate.personId} />
+      )}
+      {canWrite && isOutOfProcess(candidate.status, catalog) && (
+        <ExitReasonPill
+          projectId={projectId}
+          candidateId={candidate.id}
+          name={candidate.fullName}
+          statusKey={candidate.status}
+          given={exitReasons.data?.find((given) => given.candidateId === candidate.id) ?? null}
+          className="min-w-0"
+        />
+      )}
+    </>
+  );
+  const recordActions = (layout: "row" | "rail", className?: string) => (
+    <RecordActionRow
+      layout={layout}
+      className={className}
+      emailHeldBy={
+        doNotContact ? "Do not contact is set" : candidate.contacts.emails.length === 0 ? "No email address yet" : undefined
+      }
+      onWriteEmail={mailbox.data?.offered === true ? () => setContactWindow("email") : undefined}
+      onAddNote={startNote}
+      onLog={(kind) => setLog({ kind, meetingId: null })}
+      onBookCall={startCall}
+      onAddToSequence={mailbox.data?.offered === true ? () => setEnrolling(true) : undefined}
+      sequenceHeldBy={sequenceHeldBy}
+      onSetNextAction={() => openNextAction(null)}
+      onRemove={onRemove && (() => onRemove(candidate))}
+    />
+  );
+
+  const recordHeader = (
+    <div className="relative flex-none border-b border-u-border px-5 pt-4">
+      <RecordCornerControls stepper={stepper} held={stepHeld} onClose={onClose} />
+      <PersonHeaderLayout
+        cornerButtons={cornerButtonCount(stepper)}
+        contactsClassName={takenByRail}
+        avatar={
+          <CandidateAvatar
             projectId={projectId}
             candidate={candidate}
-            lookupOffered={lookupConfig.data?.enabled === true}
-            onSaved={onSaved}
-            onClose={() => setContactWindow(null)}
+            className={cn("rounded-[10px] border border-u-border-strong text-sm", onPage ? "size-14" : "size-[44px]")}
           />
-        )}
-        {contactWindow === "read" && (
-          <ContactsReadDialog
-            fullName={candidate.fullName}
-            contacts={candidate.contacts}
-            reach={canWrite ? phoneReach : undefined}
-            onClose={() => setContactWindow(null)}
-          />
-        )}
-        {contactWindow === "email" && (
-          <EmailComposerDialog
-            projectId={projectId}
-            candidateId={candidate.id}
-            fullName={candidate.fullName}
-            onClose={() => setContactWindow(null)}
-          />
-        )}
-        {drawerTabs.length > 1 ? (
-          <DrawerTabBar
-            idPrefix={TAB_ID_PREFIX}
-            tabs={drawerTabs}
-            value={tab}
-            onChange={chooseTab}
-            counts={{ notes: notes.data?.filter((note) => !isContactNote(note.kind)).length }}
-          />
-        ) : (
-          <div className="h-3.5" />
-        )}
-      </div>
+        }
+        fullName={candidate.fullName}
+        linkedinUrl={candidate.linkedinUrl}
+        nameAction={pencil("identity", "details")}
+        title={candidate.title}
+        processLine={statusControls("min-w-[140px] max-w-[60%]", true)}
+        processLineClassName={takenByRail}
+        contacts={candidate.contacts}
+        onEditContacts={canWrite ? () => setContactWindow("details") : undefined}
+        onShowContacts={() => setContactWindow("read")}
+        onWriteEmail={emailWritable ? () => setContactWindow("email") : undefined}
+        emailNote={doNotContact ? "Do not contact" : undefined}
+        phoneActions={
+          canWrite && primaryPhone ? (
+            <>
+              <PhoneNumberLink phone={primaryPhone} reach={phoneReach} className="transition hover:text-u-accent" />
+              <WhatsAppLink phone={primaryPhone} reach={phoneReach} size={12} />
+              {isReachable(phoneReach) && <CopyPhoneButton phone={primaryPhone} reach={phoneReach} size={11} />}
+            </>
+          ) : undefined
+        }
+        employer={{ name: candidate.companyName, logoUrl: candidate.companyLogoUrl, onOpen: onOpenCompany }}
+        location={[candidate.locationCity, candidate.locationCountry].filter(Boolean).join(" · ")}
+      >
+        {personRecord.data && <PersonTagsSection person={personRecord.data} className={cn("mt-3", takenByRail)} />}
+        {onPage && canWrite && recordActions("row", takenByRail)}
+        {canWrite && <DoNotContactStrip personId={candidate.personId} />}
+        {canWrite && <ProcessingRestrictedStrip personId={candidate.personId} />}
+      </PersonHeaderLayout>
+      {contactWindow === "details" && (
+        <ContactDetailsDialog
+          projectId={projectId}
+          candidate={candidate}
+          lookupOffered={lookup.offered}
+          lookupOffReason={lookup.offReason}
+          onSaved={onSaved}
+          onClose={() => setContactWindow(null)}
+        />
+      )}
+      {contactWindow === "read" && (
+        <ContactsReadDialog
+          fullName={candidate.fullName}
+          contacts={candidate.contacts}
+          reach={canWrite ? phoneReach : undefined}
+          onClose={() => setContactWindow(null)}
+        />
+      )}
+      {contactWindow === "email" && (
+        <EmailComposerDialog
+          projectId={projectId}
+          candidateId={candidate.id}
+          fullName={candidate.fullName}
+          onClose={() => setContactWindow(null)}
+        />
+      )}
+      {enrolling && (
+        <EnrolDialog
+          projectId={projectId}
+          scope={{ candidateIds: [candidate.id] }}
+          source={`From ${candidate.fullName}'s profile`}
+          onClose={() => setEnrolling(false)}
+        />
+      )}
+      {drawerTabs.length > 1 ? (
+        <DrawerTabBar
+          idPrefix={TAB_ID_PREFIX}
+          tabs={drawerTabs}
+          value={tab}
+          onChange={chooseTab}
+          counts={{
+            notes: notes.data?.filter((note) => !isContactNote(note.kind)).length,
+            documents: documents.documents.data?.length || undefined,
+          }}
+        />
+      ) : (
+        <div className="h-3.5" />
+      )}
+    </div>
+  );
 
-      <div ref={body} className="min-h-0 flex-1 overflow-y-auto px-5">
-        <div {...panelProps("profile")}>
-          {editing === "identity" ? (
-            <section className="border-b border-u-border py-4">
-              <SectionHeading>Details</SectionHeading>
-              <SectionEditor
-                section="identity"
-                candidate={candidate}
-                save={replace}
-                doneMessage="Details saved"
-                onDone={finish}
-                onCancel={() => setEditing(null)}
-              >
-                {(form) => (
-                  <>
-                    <IdentityFields
-                      register={form.register}
-                      errors={form.formState.errors}
-                      control={form.control}
-                      employerLocked={candidate.triageCompanyId !== null}
-                      aiInferred={new Set(candidate.aiInferredFields)}
-                    />
-                    <LinkedInUrlField
-                      register={form.register}
-                      error={form.formState.errors.linkedinUrl?.message}
-                    />
-                  </>
-                )}
-              </SectionEditor>
-            </section>
-          ) : (
-            <div className="-mb-1 flex justify-end gap-3 pt-2.5">
-              <FoldAllButton label="Expand all" onClick={() => sections.setAll(true, PROFILE_TAB_FOLDS)} />
-              <FoldAllButton label="Collapse all" onClick={() => sections.setAll(false, PROFILE_TAB_FOLDS)} />
-            </div>
-          )}
-
-          <CollapsibleSection
-            {...foldProps("summary")}
-            title="Summary"
-            summary={firstLine(candidate.summary)}
-            action={pencil("summary", "summary")}
-          >
-            {editing === "summary" ? (
-              <SectionEditor
-                section="summary"
-                candidate={candidate}
-                save={replace}
-                doneMessage="Summary saved"
-                onDone={finish}
-                onCancel={() => setEditing(null)}
-              >
-                {(form) => (
-                  <SummaryFields register={form.register} errors={form.formState.errors} />
-                )}
-              </SectionEditor>
-            ) : (
-              <ClampedText
-                text={candidate.summary ?? "No summary written yet."}
-                className="text-[13px]/[1.6] text-u-text2"
-              />
-            )}
-          </CollapsibleSection>
-
-          <CollapsibleSection
-            {...foldProps("experience")}
-            title="Experience"
-            count={candidate.career.length > 0 ? candidate.career.length : undefined}
-            summary={careerSummary(candidate.career)}
-            action={pencil("experience", "experience")}
-          >
-            {editing === "experience" ? (
-              <SectionEditor
-                section="experience"
-                candidate={candidate}
-                save={replace}
-                doneMessage="Experience saved"
-                onDone={finish}
-                onCancel={() => setEditing(null)}
-              >
-                {(form) => (
-                  <CareerFields
-                    control={form.control}
-                    register={form.register}
-                    errors={form.formState.errors}
-                  />
-                )}
-              </SectionEditor>
-            ) : (
-              <CareerTimeline career={candidate.career} />
-            )}
-          </CollapsibleSection>
-
-          {candidate.education.length > 0 && (
-            <CollapsibleSection
-              id="education"
-              open={sections.isOpen("education")}
-              onToggle={() => sections.toggle("education")}
-              title="Education"
-              count={candidate.education.length}
-              summary={candidate.education[0].school ?? candidate.education[0].degree}
+  const recordBody = (
+    <div
+      ref={body}
+      onDragEnter={(event) => {
+        if (canWrite && tab !== "documents" && event.dataTransfer.types.includes("Files")) chooseTab("documents");
+      }}
+      className="@container relative min-h-0 flex-1 overflow-y-auto px-5"
+    >
+      <div {...panelProps("profile")}>
+        {editing === "identity" ? (
+          <section className="border-b border-u-border py-4">
+            <SectionHeading>Details</SectionHeading>
+            <SectionEditor
+              section="identity"
+              candidate={candidate}
+              save={replace}
+              doneMessage="Details saved"
+              onDone={finish}
+              onCancel={() => setEditing(null)}
             >
-              <EducationList education={candidate.education} />
-            </CollapsibleSection>
-          )}
-
-          <CollapsibleSection
-            {...foldProps("background")}
-            title="Background"
-            summary={joinFacts([
-              candidate.nationality ??
-                (nationalityReading && nationalityReading.category !== "Unknown"
-                  ? `AI suggests ${nationalityReading.category}`
-                  : null),
-              candidate.yearsExperience ? `${candidate.yearsExperience} yrs` : null,
-              candidate.languages.length > 0 ? countOf(candidate.languages.length, "language") : null,
-            ])}
-            action={backgroundActions}
-          >
-            {editing === "background" ? (
-              <SectionEditor
-                section="background"
-                candidate={candidate}
-                save={replace}
-                doneMessage="Background saved"
-                onDone={finish}
-                onCancel={() => setEditing(null)}
-              >
-                {(form) => (
-                  <BackgroundFields
+              {(form) => (
+                <>
+                  <IdentityFields
                     register={form.register}
                     errors={form.formState.errors}
-                    storedNationality={candidate.nationality}
+                    control={form.control}
+                    employerLocked={candidate.triageCompanyId !== null}
                     aiInferred={new Set(candidate.aiInferredFields)}
                   />
-                )}
-              </SectionEditor>
-            ) : (
-              <>
-                <DetailGrid>
-                  <DetailTile
-                    label="Seniority"
-                    value={candidate.seniority}
-                    badge={candidate.aiInferredFields.includes("seniority") ? <AiInferredBadge /> : undefined}
+                  <LinkedInUrlField
+                    register={form.register}
+                    error={form.formState.errors.linkedinUrl?.message}
                   />
-                  <DetailTile
-                    label="Nationality"
-                    value={candidate.nationality}
-                    badge={candidate.aiInferredFields.includes("nationality") ? <AiInferredBadge /> : undefined}
-                  />
-                  <DetailTile
-                    label="Gender"
-                    value={candidateGenderLabel(candidate.gender)}
-                    badge={candidate.aiInferredFields.includes("gender") ? <AiInferredBadge /> : undefined}
-                  />
-                  <DetailTile
-                    label="Experience"
-                    value={candidate.yearsExperience ? `${candidate.yearsExperience} years` : null}
-                    badge={
-                      candidate.aiInferredFields.includes("yearsExperience") ? <AiInferredBadge /> : undefined
-                    }
-                  />
-                </DetailGrid>
-                {nationalityReading && (
-                  <NationalitySuggestion
-                    reading={nationalityReading}
-                    onAccept={(group) => acceptNationality.mutate(group)}
-                    isAccepting={acceptNationality.isPending}
-                    isLocked={background.isSuggesting}
-                  />
-                )}
-                <PillRow label="Languages" values={candidate.languages} empty="No languages recorded." />
-                {candidate.skills.length > 0 && <PillRow label="Skills" values={candidate.skills} />}
-              </>
-            )}
-          </CollapsibleSection>
+                </>
+              )}
+            </SectionEditor>
+          </section>
+        ) : (
+          missingFacts.length > 0 && (
+            <div role="group" aria-label="Add to the profile" className="flex flex-wrap gap-1.5 pt-3">
+              {missingFacts.map((fact) => (
+                <button
+                  key={fact.label}
+                  type="button"
+                  disabled={editing !== null}
+                  onClick={() => {
+                    startEditing(fact.section);
+                    scrollToFold(fact.section);
+                  }}
+                  className="flex items-center gap-1 rounded-full border border-dashed border-u-border-strong px-2.5 py-1 text-note text-u-text2 transition hover:border-u-text3 hover:text-u-text disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Icon d={ICONS.plus} size={12} />
+                  {fact.label}
+                </button>
+              ))}
+            </div>
+          )
+        )}
 
-          {canWrite && (
+        {/* Two columns only while the first has something in it: an empty profile left a blank half-screen. */}
+        <div className="grid @[62rem]:items-start @[62rem]:gap-x-8 @[62rem]:has-[>div:first-child:not(:empty)]:grid-cols-2">
+          <div className="min-w-0">
+            {(candidate.summary || editing === "summary") && (
+              <CollapsibleSection
+                {...foldProps("summary")}
+                title="Summary"
+                summary={firstLine(candidate.summary)}
+                action={pencil("summary", "summary")}
+              >
+                {editing === "summary" ? (
+                  <SectionEditor
+                    section="summary"
+                    candidate={candidate}
+                    save={replace}
+                    doneMessage="Summary saved"
+                    onDone={finish}
+                    onCancel={() => setEditing(null)}
+                  >
+                    {(form) => (
+                      <SummaryFields register={form.register} errors={form.formState.errors} />
+                    )}
+                  </SectionEditor>
+                ) : (
+                  <ClampedText
+                    text={candidate.summary ?? ""}
+                    className="max-w-[75ch] text-[13px]/[1.6] text-u-text2"
+                  />
+                )}
+              </CollapsibleSection>
+            )}
+
+            {(candidate.career.length > 0 || editing === "experience") && (
+              <CollapsibleSection
+                {...foldProps("experience")}
+                title="Experience"
+                count={candidate.career.length > 0 ? candidate.career.length : undefined}
+                summary={careerSummary(candidate.career)}
+                action={pencil("experience", "experience")}
+              >
+                {editing === "experience" ? (
+                  <SectionEditor
+                    section="experience"
+                    candidate={candidate}
+                    save={replace}
+                    doneMessage="Experience saved"
+                    onDone={finish}
+                    onCancel={() => setEditing(null)}
+                  >
+                    {(form) => (
+                      <CareerFields
+                        control={form.control}
+                        register={form.register}
+                        errors={form.formState.errors}
+                      />
+                    )}
+                  </SectionEditor>
+                ) : (
+                  <CareerTimeline career={candidate.career} />
+                )}
+              </CollapsibleSection>
+            )}
+
+            {candidate.education.length > 0 && (
+              <CollapsibleSection
+                id="education"
+                open={sections.isOpen("education")}
+                onToggle={() => sections.toggle("education")}
+                title="Education"
+                count={candidate.education.length}
+                summary={candidate.education[0].school ?? candidate.education[0].degree}
+              >
+                <EducationList education={candidate.education} />
+              </CollapsibleSection>
+            )}
+
+            <ResearchedProfileSections details={personRecord.data?.research} fold={researchFold} />
+          </div>
+          <div className="min-w-0">
             <CollapsibleSection
-              {...foldProps("compensation")}
-              title="Compensation"
-              summary={compensationFoldSummary(compensation)}
-              action={pencil("compensation", "compensation")}
+              {...foldProps("background")}
+              title="Background"
+              summary={joinFacts([
+                canWrite ? nationalityName(background.data?.nationality ?? null) : null,
+                candidate.yearsExperience ? `${candidate.yearsExperience} yrs` : null,
+                candidate.languages.length > 0 ? countOf(candidate.languages.length, "language") : null,
+              ])}
+              action={backgroundActions}
             >
-              {editing === "compensation" ? (
+              {editing === "background" ? (
                 <SectionEditor
-                  section="compensation"
+                  section="background"
                   candidate={candidate}
                   save={replace}
-                  doneMessage="Compensation updated"
-                  onDone={finish}
+                  seed={{
+                    localNational: background.data?.localNational ?? "",
+                    nationality: background.data?.nationality ?? "",
+                    gender: background.data?.gender ?? "",
+                  }}
+                  alsoSave={saveBackground}
+                  doneMessage="Background saved"
+                  onDone={finishBackground}
                   onCancel={() => setEditing(null)}
-                  footer="plain"
                 >
                   {(form) => (
-                    <CompensationFields
-                      register={form.register}
-                      errors={form.formState.errors}
-                      control={form.control}
-                      watch={form.watch}
-                      setValue={form.setValue}
-                      briefCurrency={briefCurrency}
-                      storedCurrency={compensation.currency}
-                      storedNoticePeriod={compensation.noticePeriod}
-                    />
+                    <>
+                      <BackgroundFields
+                        register={form.register}
+                        errors={form.formState.errors}
+                        aiInferred={new Set(candidate.aiInferredFields)}
+                      />
+                      <BackgroundStaffNote className="mb-2" />
+                    </>
                   )}
                 </SectionEditor>
               ) : (
-                <CompensationSummary compensation={compensation} />
-              )}
-            </CollapsibleSection>
-          )}
-
-          {canWrite && (
-            <CollapsibleSection
-              id="documents"
-              open={sections.isOpen("documents")}
-              onToggle={() => sections.toggle("documents")}
-              title="Documents"
-              count={documents.documents.data?.length || undefined}
-              summary={documentsFoldSummary(documents.documents.data)}
-            >
-              <DocumentsPanel
-                scope={documentScope}
-                documents={documents}
-                personName={firstName}
-                compact
-                onPreview={openPreview}
-              />
-            </CollapsibleSection>
-          )}
-
-          {visibleColumns.length > 0 && (
-            <CollapsibleSection
-              {...foldProps("columns")}
-              title="Your columns"
-              count={visibleColumns.length}
-              summary={joinFacts(
-                visibleColumns.map((column) => customValueOf(column, candidate.customFields)),
-              )}
-              action={pencil("columns", "your columns")}
-            >
-              {editing === "columns" ? (
-                <ColumnsEditor
-                  columns={visibleColumns}
-                  candidate={candidate}
-                  save={replace}
-                  onDone={finish}
-                  onCancel={() => setEditing(null)}
-                />
-              ) : (
-                <DetailGrid>
-                  {visibleColumns.map((column) => (
+                <>
+                  <DetailGrid wide>
                     <DetailTile
-                      key={column.id}
-                      label={column.label}
-                      value={customValueOf(column, candidate.customFields)}
+                      label="Seniority"
+                      value={candidate.seniority}
+                      badge={candidate.aiInferredFields.includes("seniority") ? <AiInferredBadge /> : undefined}
                     />
-                  ))}
-                </DetailGrid>
+                    {canWrite && !background.isError && (
+                      <>
+                        <DetailTile
+                          label="Local national"
+                          value={localNationalLabel(background.data?.localNational ?? null)}
+                          emptyLabel={LOCAL_NATIONAL_UNSET}
+                        />
+                        <DetailTile
+                          label="Nationality"
+                          value={nationalityName(background.data?.nationality ?? null)}
+                          emptyLabel="Not recorded"
+                        />
+                        <DetailTile
+                          label="Gender"
+                          value={candidateGenderLabel(background.data?.gender ?? null)}
+                          emptyLabel="Not recorded"
+                        />
+                      </>
+                    )}
+                    <DetailTile
+                      label="Experience"
+                      value={candidate.yearsExperience ? `${candidate.yearsExperience} years` : null}
+                      badge={
+                        candidate.aiInferredFields.includes("yearsExperience") ? <AiInferredBadge /> : undefined
+                      }
+                    />
+                  </DetailGrid>
+                  {canWrite && background.isError && (
+                    // A refused read is not an empty record: Not confirmed and Not recorded would state as fact
+                    // what nobody could read, beside a pencil that cannot open.
+                    <div
+                      role="alert"
+                      className="mt-3 flex flex-col items-start gap-2 rounded-xl border border-u-border bg-u-bg p-4 text-note text-u-text2"
+                    >
+                      <span>Couldn't load the background. {messageFor(background.error)}</span>
+                      <button
+                        type="button"
+                        onClick={() => void background.refetch()}
+                        className="font-medium text-u-accent hover:underline"
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {candidate.languages.length > 0 && <PillRow label="Languages" values={candidate.languages} />}
+                  {candidate.skills.length > 0 && <PillRow label="Skills" values={candidate.skills} />}
+                  {canWrite && <BackgroundStaffNote className="mt-3" />}
+                </>
               )}
             </CollapsibleSection>
-          )}
 
-          <p className="py-4 font-mono text-[11px] text-u-text3">
-            Added {formatInstantDate(candidate.addedAt)}
-            {candidate.enrichedAt && ` · Researched ${formatInstantDate(candidate.enrichedAt)}`}
-            {capturedFrom && (
-              <>
-                {" · "}
-                <a
-                  href={capturedFrom}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="hover:text-u-text hover:underline"
-                >
-                  Captured from {new URL(capturedFrom).hostname}
-                </a>
-              </>
+            {canWrite && (
+              <CollapsibleSection
+                {...foldProps("compensation")}
+                title="Compensation"
+                summary={compensationFoldSummary(compensation)}
+                action={pencil("compensation", "compensation")}
+              >
+                {editing === "compensation" ? (
+                  <SectionEditor
+                    section="compensation"
+                    candidate={candidate}
+                    save={replace}
+                    doneMessage="Compensation updated"
+                    onDone={finish}
+                    onCancel={() => setEditing(null)}
+                    footer="plain"
+                  >
+                    {(form) => (
+                      <>
+                        <CompensationFields
+                          register={form.register}
+                          errors={form.formState.errors}
+                          control={form.control}
+                          watch={form.watch}
+                          setValue={form.setValue}
+                          briefCurrency={briefCurrency}
+                          storedCurrency={compensation.currency}
+                          storedNoticePeriod={compensation.noticePeriod}
+                        />
+                        <MoveExpectationsFields
+                          register={form.register}
+                          errors={form.formState.errors}
+                          watch={form.watch}
+                          setValue={form.setValue}
+                        />
+                      </>
+                    )}
+                  </SectionEditor>
+                ) : (
+                  <CompensationSummary compensation={compensation} />
+                )}
+              </CollapsibleSection>
             )}
-          </p>
+
+            {visibleColumns.length > 0 && (
+              <CollapsibleSection
+                {...foldProps("columns")}
+                title="Your columns"
+                count={visibleColumns.length}
+                summary={joinFacts(
+                  visibleColumns.map((column) => customValueOf(column, candidate.customFields)),
+                )}
+                action={pencil("columns", "your columns")}
+              >
+                {editing === "columns" ? (
+                  <ColumnsEditor
+                    columns={visibleColumns}
+                    candidate={candidate}
+                    save={replace}
+                    onDone={finish}
+                    onCancel={() => setEditing(null)}
+                  />
+                ) : (
+                  <DetailGrid>
+                    {visibleColumns.map((column) => (
+                      <DetailTile
+                        key={column.id}
+                        label={column.label}
+                        value={customValueOf(column, candidate.customFields)}
+                      />
+                    ))}
+                  </DetailGrid>
+                )}
+              </CollapsibleSection>
+            )}
+          </div>
         </div>
 
-        <div {...panelProps("outreach")}>
-          {canWrite && (
+        <p className={cn("py-4 font-mono text-[11px] text-u-text3", takenByRail)}>
+          Added {formatInstantDate(candidate.addedAt)}
+          {candidate.enrichedAt && ` · Researched ${formatInstantDate(candidate.enrichedAt)}`}
+          {capturedFrom && (
             <>
-              <MeetingsSection
-                projectId={projectId}
-                candidateId={candidate.id}
-                personId={candidate.personId}
-                fullName={candidate.fullName}
-                candidateStatus={candidate.status}
-                emails={candidate.contacts.emails}
-                onShowCopilot={showCopilot}
-                onLogMeeting={(meeting) => setLog({ kind: "meeting", meetingId: meeting.id })}
-                actions={(bookCall) => (
-                  <>
-                    <CandidateOutreachButtons
-                      projectId={projectId}
-                      candidateId={candidate.id}
-                      fullName={candidate.fullName}
-                      sequenceHeldBy={sequenceHeldBy}
-                      between={
-                        bookCall && (
-                          <Button variant="secondary" size="xs" onClick={bookCall}>
-                            <Icon d={ICONS.calendar} size={13} />
-                            Book a meeting
-                          </Button>
-                        )
-                      }
-                      below={<LogContactRow onLog={(kind) => setLog({ kind, meetingId: null })} />}
-                    />
-                    <OutreachSection
-                      projectId={projectId}
-                      candidateId={candidate.id}
-                      firstName={firstName}
-                      candidateStatus={candidate.status}
-                      open={sections.isOpen("outreach")}
-                      onToggle={() => sections.toggle("outreach")}
-                      isSettingStatus={changeStatus.isPending}
-                      onSetStatus={(status) =>
-                        changeStatus.mutate({ candidateId: candidate.id, name: candidate.fullName, status, previous: candidate.status })
-                      }
-                    />
-                  </>
-                )}
-                renderPast={(past) => (
-                  <DrawerOutreachTimeline
+              {" · "}
+              <a
+                href={capturedFrom}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="hover:text-u-text hover:underline"
+              >
+                Captured from {new URL(capturedFrom).hostname}
+              </a>
+            </>
+          )}
+        </p>
+      </div>
+
+      <div {...panelProps("outreach")}>
+        {canWrite && (
+          <>
+            <MeetingsSection
+              projectId={projectId}
+              candidateId={candidate.id}
+              personId={candidate.personId}
+              fullName={candidate.fullName}
+              candidateStatus={candidate.status}
+              emails={candidate.contacts.emails}
+              onShowCopilot={showCopilot}
+              onLogMeeting={(meeting) => setLog({ kind: "meeting", meetingId: meeting.id })}
+              actions={(bookCall) => (
+                <>
+                  <CandidateOutreachButtons
+                    projectId={projectId}
+                    candidateId={candidate.id}
+                    fullName={candidate.fullName}
+                    sequenceHeldBy={sequenceHeldBy}
+                    between={
+                      bookCall && (
+                        <Button variant="secondary" size="xs" onClick={bookCall}>
+                          <Icon d={ICONS.calendar} size={13} />
+                          Book a meeting
+                        </Button>
+                      )
+                    }
+                    below={<LogContactRow onLog={(kind) => setLog({ kind, meetingId: null })} />}
+                  />
+                  <OutreachSection
                     projectId={projectId}
                     candidateId={candidate.id}
                     firstName={firstName}
-                    executive={executiveFace}
-                    past={past}
-                    focus={outreachNoteFocus}
+                    candidateStatus={candidate.status}
+                    open={sections.isOpen("outreach")}
+                    onToggle={() => sections.toggle("outreach")}
+                    isSettingStatus={changeStatus.isPending}
+                    onSetStatus={(status) =>
+                      changeStatus.mutate({ candidateId: candidate.id, name: candidate.fullName, status, previous: candidate.status })
+                    }
                   />
-                )}
-              />
-              <section aria-label="Contact" className="border-t border-u-border py-4">
-                <div className="mb-1 flex items-center gap-2">
-                  <h3 className="type-micro-label text-u-text3">Contact</h3>
-                  <button
-                    type="button"
-                    aria-label="Edit contact details"
-                    onClick={() => setContactWindow("details")}
-                    className="ms-auto grid size-7 place-items-center rounded-u-control border border-u-border-strong text-u-text2 hover:text-u-text"
-                  >
-                    <Icon d={ICONS.pencil} size={13} />
-                  </button>
-                </div>
-                <ContactChannels
-                  contacts={candidate.contacts}
-                  reach={phoneReach}
-                  lastCall={conversation.data?.keyDates.lastCall}
+                </>
+              )}
+              renderPast={(past) => (
+                <DrawerOutreachTimeline
+                  projectId={projectId}
+                  candidateId={candidate.id}
+                  firstName={firstName}
+                  executive={executiveFace}
+                  past={past}
+                  focus={outreachNoteFocus}
                 />
-              </section>
-              <NoteComposerModal
-                projectId={projectId}
-                candidateId={candidate.id}
-                fullName={candidate.fullName}
-                kind={log?.kind ?? null}
-                presetMeetingId={log?.meetingId ?? null}
-                onClose={() => setLog(null)}
-                onSaved={() => setLog(null)}
+              )}
+            />
+            <section aria-label="Contact" className={cn("border-t border-u-border py-4", takenByRail)}>
+              <div className="mb-1 flex items-center gap-2">
+                <h3 className="type-micro-label text-u-text3">Contact</h3>
+                <button
+                  type="button"
+                  aria-label="Edit contact details"
+                  onClick={() => setContactWindow("details")}
+                  className="ms-auto grid size-7 place-items-center rounded-u-control border border-u-border-strong text-u-text2 hover:text-u-text"
+                >
+                  <Icon d={ICONS.pencil} size={13} />
+                </button>
+              </div>
+              <ContactChannels
+                contacts={candidate.contacts}
+                reach={phoneReach}
+                lastCall={conversation.data?.keyDates.lastCall}
               />
-            </>
-          )}
-        </div>
-
-        {canWrite && copilotId && copilotOpenedFor === copilotId && (
-          <div {...panelProps("copilot")} className="h-full">
-            <CopilotTab
+            </section>
+            <NoteComposerModal
               projectId={projectId}
               candidateId={candidate.id}
-              recordingId={copilotId}
-              firstName={firstName}
-              onShow={() => showCopilot(copilotId)}
+              fullName={candidate.fullName}
+              kind={log?.kind ?? null}
+              presetMeetingId={log?.meetingId ?? null}
+              onClose={() => setLog(null)}
+              onSaved={() => setLog(null)}
             />
-          </div>
-        )}
-        {canWrite && (
-          <>
-            <div {...panelProps("notes")}>
-              <NotesSection
-                projectId={projectId}
-                candidateId={candidate.id}
-                focus={noteFocus}
-                onShowContactNote={showContactNote}
-                onSetNextAction={(note) => openNextAction(null, note)}
-              />
-            </div>
-            <div {...panelProps("assessment")}>
-              {assessmentOpened && <AssessmentTab projectId={projectId} editor={scorecard} />}
-            </div>
-            <div {...panelProps("activity")} className="pb-4">
-              <ActivityTimeline
-                scope={{ kind: "position", projectId, candidateId: candidate.id }}
-                executive={executiveFace}
-                documents={documents.documents.data}
-                destinations={{
-                  onShowNote: showNote,
-                  onOpenTab: openTab,
-                  onShowContacts: () => setContactWindow(canWrite ? "details" : "read"),
-                  onOpenMeetings: startCall,
-                  onOpenTask: (taskId) => openNextAction(taskId),
-                  onPreviewDocument: openPreview,
-                }}
-              />
-            </div>
           </>
         )}
       </div>
 
-      <DrawerFooter>
+      {canWrite && copilotId && copilotOpenedFor === copilotId && (
+        <div {...panelProps("copilot")} className="h-full">
+          <CopilotTab
+            projectId={projectId}
+            candidateId={candidate.id}
+            recordingId={copilotId}
+            firstName={firstName}
+            onShow={() => showCopilot(copilotId)}
+          />
+        </div>
+      )}
+      {canWrite && (
+        <>
+          <div {...panelProps("notes")}>
+            <NotesSection
+              projectId={projectId}
+              candidateId={candidate.id}
+              focus={noteFocus}
+              onShowContactNote={showContactNote}
+              onSetNextAction={(note) => openNextAction(null, note)}
+            />
+          </div>
+          <div {...panelProps("documents")} className="h-full py-4">
+            <DocumentsPanel
+              scope={documentScope}
+              documents={documents}
+              personName={firstName}
+              onPreview={openPreview}
+            />
+          </div>
+          <div {...panelProps("assessment")}>
+            {assessmentOpened && (
+              <AssessmentTab
+                projectId={projectId}
+                editor={scorecard}
+                report={{
+                  candidateId: candidate.id,
+                  candidateName: candidate.fullName,
+                  positionTitle: outlet?.project.positionTitle ?? "this position",
+                  compensation: candidate.compensation,
+                  onOpenDocuments: () => chooseTab("documents"),
+                }}
+              />
+            )}
+          </div>
+          <div {...panelProps("activity")} className="pb-4">
+            <ActivityTimeline
+              scope={{ kind: "position", projectId, candidateId: candidate.id }}
+              executive={executiveFace}
+              documents={documents.documents.data}
+              destinations={{
+                onShowNote: showNote,
+                onOpenTab: openTab,
+                onShowContacts: () => setContactWindow(canWrite ? "details" : "read"),
+                onOpenMeetings: startCall,
+                onOpenTask: (taskId) => openNextAction(taskId),
+                onPreviewDocument: openPreview,
+              }}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
+
+  // On the full page the rail holds the next action: the footer is the Assessment tab's buttons alone there, and a
+  // client's Close has nowhere to go back to.
+  const recordFooter =
+    onPage && !canWrite ? null : (
+      <DrawerFooter className={onPage && tab !== "assessment" ? "xl:hidden" : undefined}>
         {canWrite &&
           (tab === "assessment" ? (
             <NextActionSquare
@@ -967,34 +1133,59 @@ export function CandidateProfile({
               onCompleted={() => setNextActionDone(true)}
               onOpen={openNextAction}
               onShowNote={showNote}
+              className={takenByRail}
             />
           ) : (
-            <NextActionBar
-              projectId={projectId}
-              candidateId={candidate.id}
-              firstName={firstName}
-              justCompleted={nextActionDone}
-              onCompleted={() => setNextActionDone(true)}
-              onPromptSettled={settleNextActionPrompt}
-              onOpen={openNextAction}
-              onShowNote={showNote}
-              className="min-w-0 flex-1"
-            />
+            nextActionBar("min-w-0 flex-1")
           ))}
         {canWrite && tab === "assessment" && <ScorecardFooterActions scorecard={scorecard} />}
-        {canWrite ? (
+        {canWrite && !onPage && (
           <MoreActionsMenu
             onAddNote={startNote}
             onSetNextAction={() => openNextAction(null)}
             onBookCall={startCall}
             onRemove={onRemove && (() => onRemove(candidate))}
           />
-        ) : (
+        )}
+        {!canWrite && (
           <Button type="button" variant="secondary" className="ms-auto" onClick={onClose}>
             Close
           </Button>
         )}
       </DrawerFooter>
+    );
+
+  return (
+    <>
+      {changeStatus.dialog}
+      {onPage && stepper ? (
+        <RecordPageLayout
+          header={recordHeader}
+          body={recordBody}
+          footer={recordFooter}
+          rail={
+            <RecordDetailsRail
+              projectId={projectId}
+              candidate={candidate}
+              canWrite={canWrite}
+              person={personRecord.data}
+              status={statusControls("w-full")}
+              actions={canWrite ? recordActions("rail") : undefined}
+              nextAction={canWrite ? nextActionBar("w-full", true) : undefined}
+              clientVisibility={canWrite ? clientVisibility?.(candidate, onSaved) : undefined}
+              reach={canWrite ? phoneReach : undefined}
+              lastCall={conversation.data?.keyDates.lastCall}
+              onEditContacts={canWrite ? () => setContactWindow("details") : undefined}
+            />
+          }
+        />
+      ) : (
+        <>
+          {recordHeader}
+          {recordBody}
+          {recordFooter}
+        </>
+      )}
 
       {canWrite && (
         <NextActionModal
@@ -1017,35 +1208,92 @@ export function CandidateProfile({
   );
 }
 
-/** The Assessment tab's own foot: the scorecard saved as a draft, or reviewed and submitted. */
+/**
+ * The Assessment tab's own foot, one primary action at a time: Review the AI drafts while any wait (#1469), then Submit
+ * assessment, asked once over the totals; once submitted and unchanged, who reviewed it and when, and no button.
+ */
 function ScorecardFooterActions({ scorecard }: { scorecard: ScorecardEditor }) {
+  const [isConfirming, setConfirming] = useState(false);
+  const saved = scorecard.saved.data;
+  const pending = scorecard.pendingDrafts.length;
+  if (!saved) return null;
+  if (scorecard.isSubmitted) {
+    return (
+      <span className="ms-auto flex min-w-0 items-center gap-1.5 text-note text-u-text2">
+        <Icon d={ICONS.check} size={13} className="flex-none text-u-direct" />
+        <span className="truncate">
+          <span className="font-semibold text-u-direct">Reviewed</span> · {saved.reviewedByName ?? "Someone"} ·{" "}
+          {formatInstantDate(saved.reviewedAt)}
+        </span>
+      </span>
+    );
+  }
+  const primaryPlace = cn(!scorecard.isDirty && "ms-auto");
   return (
     <>
       {scorecard.isDirty && (
-        <Button type="button" variant="ghost" className="ms-auto" onClick={scorecard.discard}>
-          Discard
+        <>
+          <Button type="button" variant="ghost" className="ms-auto" disabled={scorecard.isBusy} onClick={scorecard.discard}>
+            Discard
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={scorecard.isBusy}
+            loading={scorecard.isSaving && !scorecard.savingReviewed}
+            onClick={() => scorecard.save(false)}
+          >
+            Save draft
+          </Button>
+        </>
+      )}
+      {pending > 0 ? (
+        <Button type="button" className={primaryPlace} disabled={scorecard.isBusy} onClick={scorecard.openReview}>
+          <Icon d={ICONS.sparkle} size={13} />
+          Review {pending} AI {pending === 1 ? "draft" : "drafts"}
+        </Button>
+      ) : (
+        <Button type="button" className={primaryPlace} disabled={scorecard.isBusy} onClick={() => setConfirming(true)}>
+          Submit assessment
         </Button>
       )}
-      <Button
-        type="button"
-        variant="secondary"
-        className={cn("whitespace-nowrap", !scorecard.isDirty && "ms-auto")}
-        disabled={!scorecard.isDirty || scorecard.isSaving || scorecard.isAssessing || !scorecard.saved.data}
-        loading={scorecard.isSaving && !scorecard.savingReviewed}
-        onClick={() => scorecard.save(false)}
+      <ConfirmDialog
+        open={isConfirming}
+        title="Submit assessment"
+        confirmLabel="Submit assessment"
+        tone="primary"
+        pending={scorecard.savingReviewed}
+        onConfirm={() => scorecard.save(true, () => setConfirming(false))}
+        onClose={() => setConfirming(false)}
       >
-        Save draft
-      </Button>
-      <Button
-        type="button"
-        className="whitespace-nowrap"
-        disabled={scorecard.isSaving || scorecard.isAssessing || !scorecard.saved.data}
-        loading={scorecard.savingReviewed}
-        onClick={() => scorecard.save(true)}
-      >
-        Mark reviewed & submit
-      </Button>
+        <SubmitSummary tally={scorecard.tally} />
+        <p>Your team sees it as reviewed. Any later change makes it a draft again, to submit once more.</p>
+      </ConfirmDialog>
     </>
+  );
+}
+
+function SubmitSummary({ tally }: { tally: LiveTally | null }) {
+  if (!tally) return null;
+  const unscored = tally.criteriaCount - tally.scoredCount;
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-u-control bg-u-raised px-3 py-2.5">
+      <span>
+        <span className="text-lead font-semibold text-u-text">{tally.overall}</span>
+        <span className="text-note text-u-text3"> / 100 overall</span>
+      </span>
+      {tally.panels
+        .filter((panel) => panel.criteria.length > 0)
+        .map((panel) => (
+          <span key={panel.panel} className={cn("text-note", PANEL_LOOK[panel.panel].text)}>
+            {PANEL_LOOK[panel.panel].label} {panel.points}/{panel.share}
+          </span>
+        ))}
+      <span className="w-full text-meta text-u-text3">
+        {tally.scoredCount} of {tally.criteriaCount} criteria scored
+        {unscored > 0 && ` — ${unscored === 1 ? "the unscored one earns" : "an unscored one earns"} nothing`}
+      </span>
+    </div>
   );
 }
 
@@ -1202,18 +1450,4 @@ function scrollToOutreachSection(section: OutreachPart): () => void {
   };
   timer = window.setTimeout(find, 0);
   return () => window.clearTimeout(timer);
-}
-
-/** In process: the stage they are at, and how long since their status last changed. */
-function StageLine({ candidate }: { candidate: Candidate }) {
-  if (!candidate.pipelineStage) return null;
-  const days = candidate.statusChangedAt
-    ? Math.max(0, Math.floor((Date.now() - new Date(candidate.statusChangedAt).getTime()) / 86_400_000))
-    : null;
-  return (
-    <span className="min-w-0 truncate font-mono text-meta text-u-text3">
-      {candidate.pipelineStage.label}
-      {days !== null && ` · ${days === 1 ? "1 day" : `${days} days`} at this status`}
-    </span>
-  );
 }

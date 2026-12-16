@@ -1,5 +1,8 @@
 package app.lightmove.api.workspace.service;
 
+import app.lightmove.api.core.security.membership.MemberStatus;
+import app.lightmove.api.core.security.membership.WorkspaceMember;
+import app.lightmove.api.core.security.membership.WorkspaceMemberRepository;
 import app.lightmove.api.billing.trial.service.WorkspaceTrials;
 import app.lightmove.api.core.audit.constant.WorkspaceEventType;
 import app.lightmove.api.core.audit.service.AuditService;
@@ -16,11 +19,10 @@ import app.lightmove.api.core.security.rbac.WorkspaceRole;
 import app.lightmove.api.core.security.repository.UserRepository;
 import app.lightmove.api.core.security.service.WorkspaceSelection;
 import app.lightmove.api.core.tenant.WorkspaceScope;
-import app.lightmove.api.core.security.membership.MemberStatus;
 import app.lightmove.api.workspace.model.CreateWorkspaceCommand;
 import app.lightmove.api.workspace.model.Workspace;
-import app.lightmove.api.core.security.membership.WorkspaceMember;
-import app.lightmove.api.core.security.membership.WorkspaceMemberRepository;
+import app.lightmove.api.workspace.model.WorkspaceFounded;
+import app.lightmove.api.workspace.model.WorkspaceRenamed;
 import app.lightmove.api.workspace.repository.WorkspaceRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -28,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,6 +56,7 @@ public class OnboardingService {
     private final WorkspaceTrials trials;
     private final Clock clock;
     private final LightMoveProperties properties;
+    private final ApplicationEventPublisher events;
 
     /** Signup's door, gated on verification alone — so shut to anyone already in a workspace. */
     @Transactional
@@ -99,6 +103,9 @@ public class OnboardingService {
         WorkspaceScope.runInJoinedTransaction(workspace.getId(), () -> {
             trials.start(workspace.getId(), userId);
             workspaces.flush();
+            // After the flush: a listener writes rows that reference the workspace, by JDBC, which sees only what
+            // Hibernate has already sent.
+            events.publishEvent(new WorkspaceFounded(workspace.getId(), userId, workspace.getName(), user.getEmail()));
         });
 
         log.info("Workspace {} ({}) created by user {} on domain {}", workspace.getId(), slug, userId, domain);
@@ -124,7 +131,9 @@ public class OnboardingService {
                 .orElseThrow(() -> ApiException.of(ErrorCode.WORKSPACE_NOT_FOUND));
 
         WorkspaceIdentity identity = companyResolver.resolve(command.name(), command.apolloAccountId());
+        String previousName = workspace.getName();
         workspace.describe(identity.name(), identity.company());
+        events.publishEvent(new WorkspaceRenamed(workspaceId, previousName, workspace.getName()));
         // Through the settings' switch, not describe: an admin can call this route at any time, and a mode
         // changed here must leave the same audit record as one changed in Settings.
         settings.changeMode(userId, workspaceId, command.mode(), request);

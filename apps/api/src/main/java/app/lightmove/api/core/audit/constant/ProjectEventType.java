@@ -53,6 +53,12 @@ public enum ProjectEventType implements AuditEventType {
     CANDIDATE_AI_ENRICH_REQUESTED,
     CANDIDATE_ASSESSMENT_SAVED,
     CANDIDATE_ASSESSMENT_REVIEWED,
+    /** Says whether a CV was chosen and whether the model may read it: a CV sent out is a CV out of the app. */
+    CONFIDENTIAL_REPORT_REQUESTED,
+    CONFIDENTIAL_REPORT_CREATED,
+    /** A draft drawn as a PDF and downloaded, unsaved: the person's data left the app though nothing was filed. */
+    CONFIDENTIAL_REPORT_PREVIEWED,
+    CONFIDENTIAL_REPORT_DISCARDED,
     RANKING_SCENARIO_SAVED,
     RANKING_SCENARIO_CLEARED,
     PERSON_NOTE_ADDED,
@@ -99,7 +105,12 @@ public enum ProjectEventType implements AuditEventType {
     /** From the person's own privacy page, with no signed-in actor: an objection, or a copy or deletion asked for. */
     PERSON_OBJECTED,
     PERSON_PRIVACY_REQUESTED,
+    /** An admin logged a privacy request that came by email, phone or letter, or marked one answered. By id. */
+    PERSON_PRIVACY_REQUEST_LOGGED,
+    PERSON_PRIVACY_REQUEST_ANSWERED,
     PERSON_OPTED_OUT,
+    /** A colleague recorded the person's objection (B16): do not contact and the suppression list, as the page does. */
+    PERSON_OBJECTION_RECORDED,
     /** Consent asked for (#1267), refused by the mail provider, answered on the page, or recorded by a colleague. By id. */
     PERSON_CONSENT_REQUESTED,
     PERSON_CONSENT_REQUEST_FAILED,
@@ -142,6 +153,16 @@ public enum ProjectEventType implements AuditEventType {
 
     /** One MCP tool call, from an AI client's token or an opted-in key: what it read, never its arguments. */
     MCP_TOOL_CALL,
+
+    /** One capability called through the public API or MCP, refused or not: who, through which credential, never the arguments. */
+    CAPABILITY_CALL,
+
+    /** An admin's webhook endpoints: added, changed, deleted, its secret rotated, or switched off after failing. */
+    WEBHOOK_ENDPOINT_CREATED,
+    WEBHOOK_ENDPOINT_UPDATED,
+    WEBHOOK_ENDPOINT_DELETED,
+    WEBHOOK_SECRET_ROTATED,
+    WEBHOOK_ENDPOINT_DISABLED,
 
     OUTREACH_SEQUENCE_CREATED,
     OUTREACH_SEQUENCE_UPDATED,
