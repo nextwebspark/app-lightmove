@@ -1,8 +1,8 @@
-package app.lightmove.api.common.constant;
+package app.lightmove.api.core.email.constant;
 
 /**
  * What a candidate is told about AI (#1481, C4, DIFC Regulation 10): every privacy email and the privacy page carry it,
- * word for word with the SPA's {@code aiDisclosure.ts}. It states only what {@link AiUse} and the C5 controls make
+ * word for word with the SPA's {@code aiDisclosure.ts}. It states only what {@code AiUse} and the C5 controls make
  * true: AI drafts, a person reviews, no AI verdict. Draft wording until counsel reviews it.
  */
 public final class AiDisclosure {

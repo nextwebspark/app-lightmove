@@ -180,7 +180,7 @@ refuses to render without one, and staff, sign-in and account mail never carry i
 ## How AI is used (#1481, C4)
 
 DIFC Regulation 10 asks that a notice say AI processes the person's data, and why. One sentence,
-`common/constant/AiDisclosure.SENTENCE`, says it in every privacy email (a paragraph of its own before the button in the
+`core/email/constant/AiDisclosure.SENTENCE`, says it in every privacy email (a paragraph of its own before the button in the
 notice, the consent request, the share request, the renewal and the confirmation) and under **How we use AI** on
 `/privacy/:token`; the SPA's previews read the same words from `privacy/lib/aiDisclosure.ts`, which
 `aiDisclosure.test.ts` holds to the server's. It claims only what the C5 controls make true:

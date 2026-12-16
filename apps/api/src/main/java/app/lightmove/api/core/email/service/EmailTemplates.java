@@ -3,8 +3,8 @@ package app.lightmove.api.core.email.service;
 import static app.lightmove.api.core.email.render.EmailPhrase.plain;
 import static app.lightmove.api.core.email.render.EmailPhrase.strong;
 
-import app.lightmove.api.common.constant.AiDisclosure;
 import app.lightmove.api.core.config.LightMoveProperties;
+import app.lightmove.api.core.email.constant.AiDisclosure;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;
 import app.lightmove.api.core.email.model.EmailMessage;
 import app.lightmove.api.core.email.model.UnsubscribeLink;
