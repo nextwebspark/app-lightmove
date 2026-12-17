@@ -20,6 +20,12 @@ if (!workspaceOrigin) {
   process.exit(1);
 }
 
+const releaseOrigin = new URL(workspaceOrigin);
+if (releaseOrigin.protocol !== "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(releaseOrigin.hostname)) {
+  console.error(`\n\x1b[31m  ✗ A release must point at a deployed https origin, not "${workspaceOrigin}".\x1b[0m\n`);
+  process.exit(1);
+}
+
 const run = (command, args, cwd) =>
   execFileSync(command, args, {
     stdio: "inherit",
@@ -53,13 +59,23 @@ for (const map of readdirSync(packageDir, { recursive: true }).filter((file) => 
   rmSync(resolve(packageDir, map), { force: true });
 }
 
-const zipPath = resolve(extensionDir, `release/lightmove-capture-${manifest.version}.zip`);
-run("zip", ["-qr", zipPath, ".", "-x", ".*"], packageDir);
+const EXPECTED_PERMISSIONS = ["offscreen", "scripting", "sidePanel", "storage"];
+const grantedPermissions = [...(manifest.permissions ?? [])].sort();
+if (JSON.stringify(grantedPermissions) !== JSON.stringify(EXPECTED_PERMISSIONS) || "key" in manifest) {
+  console.error(
+    `\n\x1b[31m  ✗ The manifest asks for [${grantedPermissions}], not [${EXPECTED_PERMISSIONS}]` +
+      " (or still carries a key). Update the store justifications before changing this list.\x1b[0m\n",
+  );
+  process.exit(1);
+}
+
+const zipPath = resolve(extensionDir, `release/uncava-capture-${manifest.version}.zip`);
+run("zip", ["-qr", zipPath, ".", "-x", ".*", "*/.*"], packageDir);
 
 console.log(
   `\n\x1b[32m  ✓ ${zipPath}\x1b[0m\n` +
     `    Built against ${workspaceOrigin}\n\n` +
-    "    Upload it at https://chrome.google.com/webstore/devconsole — then take the id the store\n" +
-    "    assigns and set it as the EXTENSION_ID repository variable, or the API will refuse the\n" +
-    "    extension's requests by CORS and the pairing page will not find it.\n",
+    "    Upload it at https://chrome.google.com/webstore/devconsole. The first upload assigns the\n" +
+    "    store id: set it as EXTENSION_ID and redeploy once the review approves (web-store.md §3, §8),\n" +
+    "    or the API refuses the extension by CORS and the pairing page cannot find it.\n",
 );

@@ -293,7 +293,7 @@ fake placeholder and warns; `build:release` refuses outright.
 
 **The extension id differs between development and the store.** The pinned manifest key fixes it for
 unpacked loading only; the Web Store assigns its own when the item is created. Two places take it as
-configuration from **one** variable, `EXTENSION_ID`, which defaults to the development id: the deploy
+configuration from **one** variable, `EXTENSION_ID` (`dev` names the development id; unset fails the deploy): the deploy
 puts it in the API's CORS allow-list and passes it as a `--build-arg` that `apps/web/vite.config.ts`
 freezes into the bundle for the pairing page. Get it wrong after publishing and the extension is
 refused with nothing useful in the response. Never re-hardcode it.

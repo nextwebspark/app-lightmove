@@ -103,13 +103,14 @@ reset dropping `app_lm_refresh_token`; re-pair once and it sticks.
 ## Publishing to the Chrome Web Store
 
 ```bash
-LM_WORKSPACE_ORIGIN=https://your-workspace-origin npm run build:release
+LM_WORKSPACE_ORIGIN=https://beta.uncava.com npm run build:release
 ```
 
-That produces `release/lightmove-capture-<version>.zip`, ready to upload. It refuses to run without an
-origin, strips `key` from the packaged manifest, drops the source maps, and zips the *contents* of
-`dist/` rather than the folder — three things that are easy to get wrong by hand and each of which
-fails quietly.
+That produces `release/uncava-capture-<version>.zip`, ready to upload. It refuses to run without a
+deployed https origin, strips `key` from the packaged manifest, drops the source maps, refuses a
+manifest whose permissions differ from the ones the store justifications cover, and zips the *contents*
+of `dist/` rather than the folder — things that are easy to get wrong by hand and each of which fails
+quietly.
 
 **The published extension has a different id from the one you develop with.** The pinned key in
 `manifest.config.ts` fixes the id for unpacked loading; the Web Store assigns its own when the item is
@@ -124,16 +125,17 @@ an env var for `ops/gcp/deploy.sh`. It reaches two places from there, and the de
 | API CORS allow-list | `WEB_CORS_ORIGINS` on the Cloud Run service | Every request from the extension is refused, with nothing in the response saying why |
 | The pairing page | `--build-arg EXTENSION_ID`, frozen into the bundle by `apps/web/vite.config.ts` | Pairing reports "extension not detected" forever |
 
-So the order is: upload once → note the assigned id → set it → redeploy before publishing. Until then
-it defaults to the development id, which is right for a locally-loaded extension and right for nothing
-else.
+So the order is: upload once → note the assigned id → set it → redeploy once the review approves, then
+publish (`web-store.md` §8). The deploy workflow refuses an empty `EXTENSION_ID`; `dev` names the
+development id, which is right for a locally-loaded extension and right for nothing else.
 
 ### The listing
 
 **[`web-store.md`](web-store.md)** is the submission runbook: account setup, the listing copy, the
 permission justifications and data-use answers to paste, the reviewer's test account, and the order that
 switches the id without cutting off installed copies. Change it with the manifest — a disclosure that
-no longer matches the package is a rejection.
+no longer matches the package is a rejection, and `src/manifest.test.ts` pins the permission set it
+justifies.
 
 ## Layout
 
@@ -223,8 +225,12 @@ on dashes, so "Amira Haddad - MBA" can lose its suffix) is still editable afterw
 
 `storage` — the paired session and the last-used mandate. Nothing else is stored.
 `scripting` — injects the page reader into the LinkedIn tab the panel is looking at.
-`tabs` — the side panel outlives the toolbar gesture and follows the active tab, so it needs to know
-*which* page a tab is on (its URL, never its content). It is also what drives `panelAvailability.ts`.
+`sidePanel` — the capture surface. `offscreen` — a hidden page that reads the browser's light/dark
+setting so the toolbar icon stays visible.
+No `tabs`: the panel needs to know *which* page a tab is on, and Chrome hands the worker a tab's URL for
+any host the manifest already holds — LinkedIn and the workspace. Every other tab's URL reads as
+undefined, which is exactly "not LinkedIn" for `panelAvailability.ts`, without the install-time
+"read your browsing history" warning `tabs` carries.
 
 **The panel is hidden and the toolbar icon greyed on every tab that is not LinkedIn** — Chrome's own
 documented recipe for a site-specific panel, per-tab `sidePanel.setOptions({ tabId, enabled })` driven
