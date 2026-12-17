@@ -44,6 +44,9 @@ public interface MappedExecutiveLookup {
     /** Everyone mapped at the company, on every stage and whoever reads it. */
     long executivesAt(UUID projectId, UUID triageCompanyId);
 
+    /** Who a move of the company from {@code stage} carries when it names nobody: everyone still listed there. */
+    List<UUID> executiveIdsAt(UUID projectId, UUID triageCompanyId, TriageCompanyStatus stage);
+
     /** How many such companies each stage lists, in one read; a stage with none is absent. */
     Map<TriageCompanyStatus, Long> companyCountsWithExecutivesMoved(UUID projectId, ProjectAudience audience);
 

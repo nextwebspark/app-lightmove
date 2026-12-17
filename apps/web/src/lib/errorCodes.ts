@@ -83,6 +83,7 @@ export type ApiErrorCode =
   | "CLIENT_ALREADY_EXISTS"
   | "PROJECT_LAST_LEAD"
   | "BULK_ADD_SCOPE_TOO_LARGE"
+  | "TRIAGE_BULK_SCOPE_TOO_LARGE"
   | "TRIAGE_COMPANY_ALREADY_HELD"
   | "TRIAGE_COMPANY_NOT_EDITABLE"
   | "TRIAGE_COMPANY_HAS_EXECUTIVES"
@@ -644,6 +645,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   NOT_A_MEMBER: "That workspace isn't available to you any more.",
   NOT_FOUND: "That item no longer exists. Reload to see the latest.",
   TRIAGE_COMPANY_ALREADY_HELD: "This position already has a company with that name.",
+  TRIAGE_BULK_SCOPE_TOO_LARGE: "More companies are ticked than one change can take. Untick some, then try again.",
   TRIAGE_COMPANY_HAS_EXECUTIVES:
     "Executives are mapped at this company, so nothing was removed. Check who is there, then try again.",
   IMPORT_FILE_UNREADABLE: "That file couldn't be read as a table. Check it has a header row, then try again.",
@@ -701,6 +703,7 @@ export const DETAIL_ALLOWED: ReadonlySet<ApiErrorCode> = new Set<ApiErrorCode>([
   "VALIDATION_FAILED",
   "CONFLICT",
   "BULK_ADD_SCOPE_TOO_LARGE",
+  "TRIAGE_BULK_SCOPE_TOO_LARGE",
   "FILE_TOO_LARGE",
   "REQUEST_TOO_LARGE",
   "IMPORT_TOO_MANY_ROWS",

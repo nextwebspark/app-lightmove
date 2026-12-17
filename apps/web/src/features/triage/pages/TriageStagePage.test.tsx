@@ -92,6 +92,9 @@ vi.mock("../api/triageApi", async (importOriginal) => ({
   getStageLines: vi.fn(),
   updateTriageCompany: vi.fn(),
   deleteTriageCompany: vi.fn(),
+  countExecutivesAcross: vi.fn(),
+  removeTriageCompanies: vi.fn(),
+  moveTriageCompanies: vi.fn(),
   captureCompany: vi.fn(),
   addMarketCompany: vi.fn(),
   editTriageCompany: vi.fn(),
@@ -606,7 +609,6 @@ describe("TriageStagePage", () => {
       await screen.findByText("ACWA Power");
       await waitFor(() => expect(sourcingApi.getSourcingConfig).toHaveBeenCalled());
       expect(screen.queryByRole("button", { name: /Find executives/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole("checkbox", { name: /Select ACWA Power/i })).not.toBeInTheDocument();
     });
 
     it("opens the panel on the ticked companies, drafts the search on its first open, and searches them at once", async () => {
@@ -855,7 +857,8 @@ describe("TriageStagePage", () => {
 
     await userEvent.click(within(grid).getByRole("button", { name: "Status column menu" }));
     expect(screen.queryByText("Filter by")).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    // The grid's own tick boxes aside: the menu offers none.
+    expect(screen.queryAllByRole("checkbox").filter((box) => !grid.contains(box))).toHaveLength(0);
   });
 
   it("forgets the previous mandate's Status options on a project switch, even without a stage change", async () => {
@@ -1321,6 +1324,7 @@ describe("TriageStagePage", () => {
       expect(screen.queryByRole("button", { name: /Shortlist: ACWA Power/i })).not.toBeInTheDocument(),
     );
     expect(screen.queryByRole("button", { name: /^Create/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Select ACWA Power" })).not.toBeInTheDocument();
   });
 
   it("exports the stage on screen, narrowed by whatever the search box holds", async () => {
@@ -1592,6 +1596,85 @@ describe("TriageStagePage", () => {
       expect(within(panel).getByRole("button", { name: "Back to universe" })).toBeInTheDocument();
       expect(within(panel).queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
       expect(within(panel).queryByRole("button", { name: /Add an executive/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("ticked companies", () => {
+    const tickedBar = () => screen.getByRole("region", { name: "1 company selected" });
+
+    it("offers Decline and Remove for the ticked companies to anyone who may work the position", async () => {
+      renderStage();
+
+      await userEvent.click(await screen.findByRole("checkbox", { name: "Select ACWA Power" }));
+
+      expect(within(tickedBar()).getByRole("button", { name: "Decline" })).toBeInTheDocument();
+      expect(within(tickedBar()).getByRole("button", { name: "Remove…" })).toBeInTheDocument();
+    });
+
+    it("removes them in one request, naming everyone who goes with them first", async () => {
+      vi.mocked(triageApi.countExecutivesAcross).mockResolvedValue(2);
+      vi.mocked(triageApi.removeTriageCompanies).mockResolvedValue({ removed: 1, executivesRemoved: 2, skipped: 0 });
+      renderStage();
+
+      await userEvent.click(await screen.findByRole("checkbox", { name: "Select ACWA Power" }));
+      await userEvent.click(within(tickedBar()).getByRole("button", { name: "Remove…" }));
+
+      const dialog = await screen.findByRole("dialog", { name: "Remove 1 company?" });
+      expect(await within(dialog).findByText(/Everyone mapped at them, 2 executives, is removed/)).toBeInTheDocument();
+      expect(triageApi.countExecutivesAcross).toHaveBeenCalledWith("p1", ["u1"]);
+      expect(triageApi.removeTriageCompanies).not.toHaveBeenCalled();
+
+      await userEvent.click(within(dialog).getByRole("button", { name: "Remove from mandate" }));
+      await waitFor(() => expect(triageApi.removeTriageCompanies).toHaveBeenCalledWith("p1", ["u1"], 2));
+      expect(await screen.findByText("1 company and 2 executives removed from this mandate")).toBeInTheDocument();
+      expect(screen.queryByRole("region", { name: /selected/ })).not.toBeInTheDocument();
+    });
+
+    it("declines them, and the Undo brings back exactly the people the move took", async () => {
+      vi.mocked(triageApi.countExecutivesAcross).mockResolvedValue(1);
+      vi.mocked(triageApi.moveTriageCompanies).mockResolvedValue({
+        moved: [{ triageCompanyId: "u1", from: "inUniverse", executiveIds: ["c1"] }],
+        skipped: 0,
+      });
+      renderStage();
+
+      await userEvent.click(await screen.findByRole("checkbox", { name: "Select ACWA Power" }));
+      await userEvent.click(within(tickedBar()).getByRole("button", { name: "Decline" }));
+      const dialog = await screen.findByRole("dialog", { name: "Decline 1 company?" });
+      expect(await within(dialog).findByText(/Everyone mapped at them, 1 executive, is declined/)).toBeInTheDocument();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Decline company" }));
+
+      await waitFor(() =>
+        expect(triageApi.moveTriageCompanies).toHaveBeenCalledWith("p1", "declined", [{ triageCompanyId: "u1" }]),
+      );
+      expect(await screen.findByText("1 company moved to declined")).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+      await waitFor(() =>
+        expect(triageApi.moveTriageCompanies).toHaveBeenLastCalledWith("p1", "inUniverse", [
+          { triageCompanyId: "u1", executiveIds: ["c1"] },
+        ]),
+      );
+    });
+
+    it("offers the Declined page nothing for them but Back to universe", async () => {
+      vi.mocked(triageApi.getTriageCompanies).mockResolvedValue(
+        pageOf({ companies: [{ ...acwa, status: "declined" as const }] }),
+      );
+      vi.mocked(triageApi.moveTriageCompanies).mockResolvedValue({
+        moved: [{ triageCompanyId: "u1", from: "declined", executiveIds: [] }],
+        skipped: 0,
+      });
+      renderStage("declined");
+
+      await userEvent.click(await screen.findByRole("checkbox", { name: "Select ACWA Power" }));
+      expect(within(tickedBar()).queryByRole("button", { name: "Remove…" })).not.toBeInTheDocument();
+      await userEvent.click(within(tickedBar()).getByRole("button", { name: "Back to universe" }));
+
+      await waitFor(() =>
+        expect(triageApi.moveTriageCompanies).toHaveBeenCalledWith("p1", "inUniverse", [{ triageCompanyId: "u1" }]),
+      );
+      expect(await screen.findByText("1 company moved to the universe")).toBeInTheDocument();
     });
   });
 
@@ -2697,7 +2780,8 @@ describe("TriageStagePage", () => {
       await userEvent.click(await screen.findByRole("checkbox", { name: "Select Yasmin El-Sayed at ACWA Power" }));
       expect(toolbarSequence).not.toHaveAttribute("aria-disabled");
       expect(toolbarSequence).toHaveTextContent("Add to sequence· 1");
-      expect(screen.queryByRole("region", { name: /selected/ })).not.toBeInTheDocument();
+      // The bar raised for the ticked line's company holds its stage changes; Add to sequence stays in the toolbar.
+      expect(screen.getByRole("region", { name: "1 company selected" })).toBeInTheDocument();
       await userEvent.click(toolbarSequence);
       expect(await screen.findByRole("dialog", { name: "Add to sequence" })).toBeInTheDocument();
     });

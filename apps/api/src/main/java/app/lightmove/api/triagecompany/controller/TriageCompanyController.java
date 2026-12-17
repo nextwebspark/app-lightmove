@@ -9,7 +9,13 @@ import app.lightmove.api.triagecompany.dto.AddTriageCompanyRequest;
 import app.lightmove.api.triagecompany.dto.CaptureCompanyRequest;
 import app.lightmove.api.triagecompany.dto.EditCustomFieldsRequest;
 import app.lightmove.api.triagecompany.dto.EditTriageCompanyRequest;
+import app.lightmove.api.triagecompany.dto.MoveTriageCompaniesRequest;
+import app.lightmove.api.triagecompany.dto.RemoveTriageCompaniesRequest;
+import app.lightmove.api.triagecompany.dto.TickedCompaniesRequest;
+import app.lightmove.api.triagecompany.dto.TickedExecutivesResponse;
 import app.lightmove.api.triagecompany.dto.TriageBulkAddResponse;
+import app.lightmove.api.triagecompany.dto.TriageBulkMoveResponse;
+import app.lightmove.api.triagecompany.dto.TriageBulkRemoveResponse;
 import app.lightmove.api.triagecompany.dto.TriageCompaniesResponse;
 import app.lightmove.api.triagecompany.dto.TriageCompanyListCriteria;
 import app.lightmove.api.triagecompany.dto.TriageCompanyResponse;
@@ -124,6 +130,34 @@ public class TriageCompanyController {
                                              HttpServletRequest httpRequest) {
         return triage.addSelected(principal.userId(),
                 principal.requireWorkspaceId(), projectId, request, httpRequest);
+    }
+
+    /** A read sent as a POST: two hundred ids do not fit in a query string every proxy will pass. */
+    @PostMapping("/bulk/executive-count")
+    @RequireProjectPermission(ProjectAction.WORK_EXECUTE)
+    public TickedExecutivesResponse countExecutivesAcross(@AuthenticationPrincipal AuthPrincipal principal,
+                                                          @PathVariable UUID projectId,
+                                                          @Valid @RequestBody TickedCompaniesRequest request) {
+        return triage.executivesAcross(principal.requireWorkspaceId(), projectId, request);
+    }
+
+    @PostMapping("/bulk/stage")
+    @RequireProjectPermission(ProjectAction.WORK_EXECUTE)
+    public TriageBulkMoveResponse moveSelected(@AuthenticationPrincipal AuthPrincipal principal,
+                                               @PathVariable UUID projectId,
+                                               @Valid @RequestBody MoveTriageCompaniesRequest request,
+                                               HttpServletRequest httpRequest) {
+        return triage.moveMany(principal.userId(), principal.requireWorkspaceId(), projectId, request, httpRequest);
+    }
+
+    @PostMapping("/bulk/remove")
+    @RequireProjectPermission(ProjectAction.WORK_EXECUTE)
+    public TriageBulkRemoveResponse removeSelected(@AuthenticationPrincipal AuthPrincipal principal,
+                                                   @PathVariable UUID projectId,
+                                                   @Valid @RequestBody RemoveTriageCompaniesRequest request,
+                                                   HttpServletRequest httpRequest) {
+        return triage.removeManyFromProject(principal.userId(), principal.requireWorkspaceId(), projectId, request,
+                httpRequest);
     }
 
     @PatchMapping("/{triageCompanyId}")

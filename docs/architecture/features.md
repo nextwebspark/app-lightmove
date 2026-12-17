@@ -55,7 +55,12 @@ Deleting one drops the project↔company row, its notes and everyone mapped at i
 pool) — after a warning that counts them, which the caller sends back as `expectedExecutives`; the server locks the
 company row (`FOR UPDATE`) and refuses when more are mapped than that (`TRIAGE_COMPANY_HAS_EXECUTIVES`), so nobody
 goes unannounced; removing a company's last executive offers to take the company too (`?withCompany=true`), and
-nobody is left behind with a name and no company. The Apollo universe is read-only to the app. On top of
+nobody is left behind with a name and no company. The stage pages tick too (#829), for anyone who may work the position: a
+bar over the ticked lines' companies offers Decline and Remove… on In universe and Back to universe on Declined, each
+one request (`POST /triage/bulk/stage`, `/bulk/remove`) under the bulk-add limit. Remove asks first with the
+count across them (`/bulk/executive-count`), sent back as `expectedExecutives` and checked as one sum after the rows
+are locked in id order, so two overlapping batches wait rather than deadlock; a move answers who each company carried,
+which its Undo sends back. A company gone meanwhile, or already at the stage, is skipped rather than failing the rest. The Apollo universe is read-only to the app. On top of
 that sits the **people half**: an executive mapped for a mandate, optionally against one of its triaged
 companies, added by hand from the Companies grid — where a row is a *person at a company*, so a company
 with three of them is three lines and one with none keeps its "Add executive" slot. The grid reads those lines whole —

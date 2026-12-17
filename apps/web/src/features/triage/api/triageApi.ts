@@ -4,7 +4,10 @@ import { CANDIDATES_KEY_PREFIX } from "../../candidates/api/candidatesApi";
 import type { GridSort } from "../../../lib/useGridSort";
 import type {
   BulkAddResult,
+  BulkMoveResult,
+  BulkRemoveResult,
   CaptureCompanyPayload,
+  CompanyStageMove,
   StageLinesPage,
   EditCompanyPayload,
   TriageCompaniesPage,
@@ -225,5 +228,40 @@ export function addSelectedCompanies(
   return request<BulkAddResult>(`/projects/${projectId}/triage/bulk`, {
     method: "POST",
     body: { apolloAccountIds, status },
+  });
+}
+
+/** Everyone mapped across the ticked companies, on every stage — what a bulk confirmation names. */
+export function countExecutivesAcross(projectId: string, triageCompanyIds: string[]): Promise<number> {
+  return request<{ executives: number }>(`/projects/${projectId}/triage/bulk/executive-count`, {
+    method: "POST",
+    body: { triageCompanyIds },
+  }).then((answer) => answer.executives);
+}
+
+/**
+ * Removes the ticked companies and everyone mapped at them, in one request. `expectedExecutives` is the total the
+ * confirmation named — the server refuses, removing nothing, if more are mapped across them.
+ */
+export function removeTriageCompanies(
+  projectId: string,
+  triageCompanyIds: string[],
+  expectedExecutives: number,
+): Promise<BulkRemoveResult> {
+  return request<BulkRemoveResult>(`/projects/${projectId}/triage/bulk/remove`, {
+    method: "POST",
+    body: { triageCompanyIds, expectedExecutives },
+  });
+}
+
+/** Moves the ticked companies to one stage, in one request; the answer names who each carried, for its Undo. */
+export function moveTriageCompanies(
+  projectId: string,
+  status: TriageCompanyStatus,
+  companies: CompanyStageMove[],
+): Promise<BulkMoveResult> {
+  return request<BulkMoveResult>(`/projects/${projectId}/triage/bulk/stage`, {
+    method: "POST",
+    body: { status, companies },
   });
 }

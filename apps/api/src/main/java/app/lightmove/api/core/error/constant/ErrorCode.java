@@ -220,6 +220,10 @@ public enum ErrorCode {
     BULK_ADD_SCOPE_TOO_LARGE(HttpStatus.CONFLICT,
             "This filter matches more companies than one bulk add may take"),
 
+    /** Nothing is written: the caller ticks fewer companies and tries again. */
+    TRIAGE_BULK_SCOPE_TOO_LARGE(HttpStatus.CONFLICT,
+            "More companies are ticked than one change may take"),
+
     /** Distinct from CONFLICT so the screen can name the company rather than offer a futile retry. */
     TRIAGE_COMPANY_ALREADY_HELD(HttpStatus.CONFLICT,
             "This mandate already holds a company with that name"),

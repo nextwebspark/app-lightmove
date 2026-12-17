@@ -1,5 +1,6 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.candidate.model.Candidate;
 import app.lightmove.api.candidate.model.PipelineCatalog;
 import app.lightmove.api.candidate.repository.CandidateRepository;
 import app.lightmove.api.candidate.repository.MovedCompanyCount;
@@ -69,6 +70,13 @@ class MappedExecutiveLookupAdapter implements MappedExecutiveLookup {
     @Override
     public long executivesAt(UUID projectId, UUID triageCompanyId) {
         return candidates.countByProjectIdAndTriageCompanyId(projectId, triageCompanyId);
+    }
+
+    @Override
+    public List<UUID> executiveIdsAt(UUID projectId, UUID triageCompanyId, TriageCompanyStatus stage) {
+        return candidates.findByProjectIdAndTriageCompanyIdAndTriageStatus(projectId, triageCompanyId, stage).stream()
+                .map(Candidate::getId)
+                .toList();
     }
 
     @Override
