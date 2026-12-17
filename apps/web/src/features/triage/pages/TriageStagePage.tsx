@@ -8,6 +8,7 @@ import { ColumnPickerList, hideableColumnsOf } from "../../../components/ui/Colu
 import { GridFilterButton } from "../../../components/ui/GridFilters";
 import type { DataGridColumnFilter } from "../../../lib/gridFilters";
 import { PaginationBar } from "../../../components/ui/PaginationBar";
+import { SelectionAction, SelectionActionBar } from "../../../components/ui/SelectionActionBar";
 import { useToast } from "../../../components/ui/Toast";
 import { cn } from "../../../lib/cn";
 import { codeOf, messageFor } from "../../../lib/errorCodes";
@@ -62,11 +63,13 @@ import { useSourcingRun } from "../../sourcing/lib/useSourcingRun";
 import * as triageApi from "../api/triageApi";
 import { executiveStatusOptions as statusFilterOptions, statusKeysOf } from "../lib/executiveStatusFilter";
 import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
-import type { TriageCompany, TriageCompanyStatus, TriageSortField } from "../api/types";
+import type { CompanyStageMove, CompanyStageMoved, TriageCompany, TriageCompanyStatus, TriageSortField } from "../api/types";
 import type { AdvancedMenuSection } from "../components/AdvancedMenu";
 import { CompanyDrawer, type CompanyDrawerTab } from "../components/CompanyDrawer";
 import { ImportSpreadsheetDialog } from "../components/ImportSpreadsheetDialog";
 import { ManageColumnsDialog } from "../components/ManageColumnsDialog";
+import { BulkDeclineCompaniesDialog } from "../components/BulkDeclineCompaniesDialog";
+import { BulkRemoveCompaniesDialog } from "../components/BulkRemoveCompaniesDialog";
 import { DeclineCompanyDialog } from "../components/DeclineCompanyDialog";
 import { RemoveCompanyDialog } from "../components/RemoveCompanyDialog";
 import { TriageCompanyTable } from "../components/TriageCompanyTable";
@@ -77,8 +80,9 @@ import {
   TRIAGE_SORT_FIELDS,
 } from "../lib/triageCompanyColumns";
 import { awaitingResearch, type TriageCompanyRow } from "../lib/triageRows";
-import { OFFERED_TRIAGE_STAGES, offeredStageBySlug } from "../lib/triageStages";
+import { DECLINE_OFFERED, OFFERED_TRIAGE_STAGES, offeredStageBySlug } from "../lib/triageStages";
 import { COMPANIES_VIEW_LABELS, resolveCompaniesView, useCompaniesViews } from "../lib/useCompaniesViews";
+import { useExecutivesAcross } from "../lib/useExecutivesAcross";
 import { useLineSelection } from "../lib/useLineSelection";
 import { useExecutivesVisit } from "../lib/useExecutivesVisit";
 import { useOpenRecord } from "../lib/useOpenRecord";
@@ -100,8 +104,7 @@ const EMPTY_CUSTOM_COLUMNS: CustomColumn[] = [];
 /** How hard the In-universe screen looks for research landing on a fresh plugin capture. */
 const RESEARCH_POLL_MS = 4_000;
 
-/** The server reads at most this many ticked companies' executives for one Add to sequence. */
-/** Lines one press of Add to sequence may tick. */
+/** Lines that may be ticked at once: for Add to sequence, and for a bulk change of their companies. */
 const TICKED_LINES_CAP = 200;
 
 /** How often the map asks again while the server is still placing rows it could not place yet. */
@@ -211,6 +214,7 @@ function TriageStage() {
   const [pendingRemoval, setPendingRemoval] = useState<TriageCompany | null>(null);
   const [pendingDecline, setPendingDecline] = useState<PendingDecline | null>(null);
   const [pendingCandidateRemoval, setPendingCandidateRemoval] = useState<Candidate | null>(null);
+  const [pendingTickedChange, setPendingTickedChange] = useState<"remove" | "decline" | null>(null);
   const [importing, setImporting] = useState(false);
   const lineSelection = useLineSelection(TICKED_LINES_CAP);
   /** The companies Find executives opened on; null while its panel is closed. */
@@ -482,8 +486,13 @@ function TriageStage() {
   const emailOffered = canWrite && mailbox.data?.offered === true && !isArchived(project);
   /** Ticked companies' or executives' people go to Add to sequence; never from Declined. */
   const addToSequenceOffered = emailOffered && stage.status !== "declined";
-  const selectionOffered = view === "table" && (findExecutivesOffered || addToSequenceOffered);
+  /** Remove, Decline and Back to universe for the ticked companies, for anyone who may work the position. */
+  const tickedChangesOffered = canWrite && !isArchived(project);
+  const selectionOffered = view === "table" && (tickedChangesOffered || findExecutivesOffered || addToSequenceOffered);
   const tickedCompanies = lineSelection.companyIds;
+  const { companiesAt } = lineSelection;
+  /** What the bar acts on: never a company shown here only for a person moved to this stage on their own. */
+  const tickedHere = useMemo(() => companiesAt(stage.status), [companiesAt, stage.status]);
 
   /**
    * Find executives takes the ticked companies, up to the run's cap, counted once each whatever lines name them.
@@ -840,6 +849,72 @@ function TriageStage() {
     onError: recountWhenRefused,
     onSettled: (_data, _error, { company }) => clearBusy(company.id),
   });
+
+  const executivesAcrossTicked = useExecutivesAcross(project.id, pendingTickedChange ? tickedHere : null);
+
+  const removeTicked = useMutation({
+    mutationFn: ({ ids, executives }: { ids: string[]; executives: number }) =>
+      triageApi.removeTriageCompanies(project.id, ids, executives),
+    onSuccess: (result) => {
+      refreshEverything();
+      setPendingTickedChange(null);
+      lineSelection.clear();
+      const companies = companiesOf(result.removed);
+      toast(
+        result.executivesRemoved > 0
+          ? companiesWording.text("triageStagePage.tickedCompaniesAndExecutivesRemovedToast", {
+            companies,
+            executives: executivesOf(result.executivesRemoved),
+          })
+          : companiesWording.text("triageStagePage.tickedCompaniesRemovedToast", { companies }),
+      );
+    },
+    onError: recountWhenRefused,
+    onSettled: (_data, _error, { ids }) => ids.forEach(clearBusy),
+  });
+
+  const moveTicked = useMutation({
+    mutationFn: ({ status, companies }: { status: TriageCompanyStatus; companies: CompanyStageMove[]; isUndo?: boolean }) =>
+      triageApi.moveTriageCompanies(project.id, status, companies),
+    onSuccess: (result, { status, isUndo }) => {
+      void rowsChanged(project.id);
+      // An Undo leaves alone whatever has been ticked, or opened, since the move it reverses.
+      if (!isUndo) {
+        setPendingTickedChange(null);
+        lineSelection.clear();
+      }
+      const message = companiesWording.text(
+        status === "declined"
+          ? "triageStagePage.tickedCompaniesMovedToDeclinedToast"
+          : "triageStagePage.tickedCompaniesMovedToUniverseToast",
+        { companies: companiesOf(result.moved.length) },
+      );
+      if (isUndo || result.moved.length === 0) {
+        toast(message);
+        return;
+      }
+      toast.success(message, { undo: () => undoTickedMove(result.moved) });
+    },
+    onError: (error) => toast.error(messageFor(error)),
+    onSettled: (_data, _error, { companies }) => companies.forEach((company) => clearBusy(company.triageCompanyId)),
+  });
+
+  /** Each company back where it stood, carrying exactly the people the move took. */
+  const undoTickedMove = (moved: readonly CompanyStageMoved[]) => {
+    for (const from of new Set(moved.map((company) => company.from))) {
+      const companies = moved
+        .filter((company) => company.from === from)
+        .map(({ triageCompanyId, executiveIds }) => ({ triageCompanyId, executiveIds }));
+      companies.forEach((company) => markBusy(company.triageCompanyId));
+      moveTicked.mutate({ status: from, companies, isUndo: true });
+    }
+  };
+
+  const moveTickedTo = (status: TriageCompanyStatus) => {
+    tickedHere.forEach(markBusy);
+    moveTicked.mutate({ status, companies: tickedHere.map((triageCompanyId) => ({ triageCompanyId })) });
+  };
+  const tickedChangePending = moveTicked.isPending || removeTicked.isPending;
 
   const consentTracking = useConsentTracking();
   const consentRegister = useMutation({
@@ -1359,6 +1434,42 @@ function TriageStage() {
           }
         />
 
+        {tickedChangesOffered && tickedHere.length > 0 && (
+          <SelectionActionBar
+            count={tickedHere.length}
+            noun="company"
+            plural="companies"
+            onClear={lineSelection.clear}
+          >
+            {stage.status !== "inUniverse" && (
+              <SelectionAction
+                icon={ICONS.globe}
+                label="Back to universe"
+                disabled={tickedChangePending}
+                onClick={() => moveTickedTo("inUniverse")}
+              />
+            )}
+            {DECLINE_OFFERED && stage.status !== "declined" && (
+              <SelectionAction
+                icon={ICONS.close}
+                label="Decline"
+                tone="danger"
+                disabled={tickedChangePending}
+                onClick={() => setPendingTickedChange("decline")}
+              />
+            )}
+            {stage.status === "inUniverse" && (
+              <SelectionAction
+                icon={ICONS.trash}
+                label="Remove…"
+                tone="danger"
+                disabled={tickedChangePending}
+                onClick={() => setPendingTickedChange("remove")}
+              />
+            )}
+          </SelectionActionBar>
+        )}
+
         {lines.data?.truncated && (
           <p role="status" className="flex-none font-mono text-[11.5px] text-u-text3">
             {companiesWording.text("triageStagePage.thisStageIsLargerThan")}
@@ -1467,6 +1578,30 @@ function TriageStage() {
           markBusy(company.id);
           remove.mutate({ company, executives: executivesAtRemoval ?? 0 });
         }}
+      />
+
+      <BulkRemoveCompaniesDialog
+        open={pendingTickedChange === "remove"}
+        companyCount={tickedHere.length}
+        executiveCount={executivesAcrossTicked.count}
+        countFailed={executivesAcrossTicked.failed}
+        removing={removeTicked.isPending}
+        onCancel={() => setPendingTickedChange(null)}
+        onConfirm={() => {
+          if (executivesAcrossTicked.count === undefined) return;
+          tickedHere.forEach(markBusy);
+          removeTicked.mutate({ ids: [...tickedHere], executives: executivesAcrossTicked.count });
+        }}
+      />
+
+      <BulkDeclineCompaniesDialog
+        open={pendingTickedChange === "decline"}
+        companyCount={tickedHere.length}
+        executiveCount={executivesAcrossTicked.count}
+        countFailed={executivesAcrossTicked.failed}
+        declining={moveTicked.isPending}
+        onCancel={() => setPendingTickedChange(null)}
+        onConfirm={() => moveTickedTo("declined")}
       />
 
       <RemoveCandidateDialog

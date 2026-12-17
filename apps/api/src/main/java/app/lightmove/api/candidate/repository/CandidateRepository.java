@@ -49,6 +49,10 @@ public interface CandidateRepository extends JpaRepository<Candidate, UUID>, Jpa
     /** Everyone mapped at these of the mandate's companies, unpaged: outreach's ticked companies. */
     List<Candidate> findByProjectIdAndTriageCompanyIdIn(UUID projectId, Collection<UUID> triageCompanyIds);
 
+    @Query("select c.triageCompanyId as triageCompanyId, count(c) as executives from Candidate c "
+            + "where c.projectId = :projectId and c.triageCompanyId in :triageCompanyIds group by c.triageCompanyId")
+    List<MappedExecutiveCount> countByTriageCompany(UUID projectId, Collection<UUID> triageCompanyIds);
+
     /** Everyone mapped at one company, on every stage: what removing it would take. */
     long countByProjectIdAndTriageCompanyId(UUID projectId, UUID triageCompanyId);
 
