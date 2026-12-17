@@ -1,8 +1,8 @@
 # UNCAVA Capture
 
 A Chrome extension that reads whatever the page you are looking at is about — a company or a person —
-and writes it into a mandate. A company lands in its triage as **in universe** or **shortlisted**; a
-person lands in its people, mapped to one of its triaged companies where the mandate already holds
+and writes it into a mandate. A company lands in its universe (shortlisting is decided on the Companies
+screen); a person lands in its people, mapped to one of its triaged companies where the mandate already holds
 their employer under that name.
 
 Its own workspace: it imports nothing from `apps/web` and shares no build with it. What it does share
@@ -124,25 +124,16 @@ an env var for `ops/gcp/deploy.sh`. It reaches two places from there, and the de
 | API CORS allow-list | `WEB_CORS_ORIGINS` on the Cloud Run service | Every request from the extension is refused, with nothing in the response saying why |
 | The pairing page | `--build-arg EXTENSION_ID`, frozen into the bundle by `apps/web/vite.config.ts` | Pairing reports "extension not detected" forever |
 
-So the order is: publish once → note the assigned id → set it → redeploy. Until then it defaults to the
-development id, which is right for a locally-loaded extension and right for nothing else.
+So the order is: upload once → note the assigned id → set it → redeploy before publishing. Until then
+it defaults to the development id, which is right for a locally-loaded extension and right for nothing
+else.
 
 ### The listing
 
-1. A developer account (one-off **$5**) at
-   [the Web Store dashboard](https://chrome.google.com/webstore/devconsole).
-2. Upload the zip, fill in a description, at least one 1280×800 screenshot, and a privacy policy URL.
-3. **Justify the permissions.** `storage`, `activeTab` and `scripting`, and it is worth saying plainly
-   that there is no `<all_urls>` content script — the extension reads a page only when the consultant
-   invokes it on that tab. Reviews go faster when the narrow scope is stated rather than inferred.
-4. Expect the **data-use disclosure** section, since the extension reads page content and handles
-   account data.
-5. **Consider Private or Unlisted visibility.** If this is for your own consultants rather than the
-   public, private distribution to a Google Workspace domain skips public review entirely, which is
-   almost certainly what you want first.
-
-One thing worth verifying rather than trusting: whether the store rejects a package that still contains
-`key` or merely ignores it. `build:release` strips it either way, because it does nothing there.
+**[`web-store.md`](web-store.md)** is the submission runbook: account setup, the listing copy, the
+permission justifications and data-use answers to paste, the reviewer's test account, and the order that
+switches the id without cutting off installed copies. Change it with the manifest — a disclosure that
+no longer matches the package is a rejection.
 
 ## Layout
 
