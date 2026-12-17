@@ -115,6 +115,29 @@ public class SuppressionGate {
         return keys;
     }
 
+    /** Which of these addresses the list holds, as they were given — one query for any number. */
+    @Transactional(readOnly = true)
+    public Set<String> suppressedEmailsOf(UUID workspaceId, Collection<String> emails) {
+        Map<SuppressionKey, Set<String>> spellingsByKey = new HashMap<>();
+        for (String email : emails) {
+            SuppressionKey key = SuppressionKey.ofEmailOrNull(email);
+            if (key != null) {
+                spellingsByKey.computeIfAbsent(key, held -> new HashSet<>()).add(email);
+            }
+        }
+        Set<String> suppressed = new HashSet<>();
+        entries.entriesFor(workspaceId, spellingsByKey.keySet()).keySet()
+                .forEach(key -> suppressed.addAll(spellingsByKey.get(key)));
+        return suppressed;
+    }
+
+    /** Whether the list holds the member profile this address names; false for one naming none. */
+    @Transactional(readOnly = true)
+    public boolean holdsProfile(UUID workspaceId, String linkedinUrl) {
+        SuppressionKey profile = SuppressionKey.ofProfileUrlOrNull(linkedinUrl);
+        return profile != null && !entries.entriesFor(workspaceId, List.of(profile)).isEmpty();
+    }
+
     /** Which of these profile slugs the list holds, in every spelling they were given — one query for a page. */
     @Transactional(readOnly = true)
     public Set<String> suppressedProfileSlugsOf(UUID workspaceId, Collection<String> slugs) {

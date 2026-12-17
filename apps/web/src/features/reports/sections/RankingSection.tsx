@@ -18,6 +18,7 @@ import { ShortlistComparison } from "../components/ShortlistComparison";
 import { leaderAt, leaderFlips, rankRows, SENSITIVITY_FROM, type RankedRow } from "../lib/ranking";
 import { insightOf, sensitivityOf, splitLabel } from "../lib/rankingWording";
 import { useRankingScenario } from "../lib/useRankingScenario";
+import { reportsWording } from "../wording";
 
 const MAX_COMPARED = 2;
 const TWO_COLUMNS = "grid items-start gap-x-4 @min-[900px]:grid-cols-[minmax(0,1fr)_296px]";
@@ -40,8 +41,7 @@ export function RankingSection({ project }: { project: Project }) {
     return (
       <ReportGap icon={ICONS.lock} title="Couldn't load the ranking">
         <div className="rounded-lg bg-u-sunken px-4 py-3.5 text-note text-u-text2">
-          You may no longer have access to this position, or the request failed. Reload the page, and ask the lead if it
-          keeps happening.
+          {reportsWording.text("rankingSection.youMayNoLongerHave")}
         </div>
       </ReportGap>
     );
@@ -143,8 +143,9 @@ function RankingBody({ project, ranking }: { project: Project; ranking: Ranking 
           {ranking.candidates.length === 0 ? (
             <ReportPanel>
               <p className="text-body text-u-text2">
-                {ranking.mappedCount} mapped · none assessed yet. Score candidates in their drawer's Assessment tab to
-                rank them here.
+                {reportsWording.text("rankingSection.mappedNoneAssessedYetScore", {
+                  mappedCount: ranking.mappedCount,
+                })}
               </p>
             </ReportPanel>
           ) : (
@@ -168,7 +169,9 @@ function RankingBody({ project, ranking }: { project: Project; ranking: Ranking 
           )}
           {ranking.truncated && (
             <p className="mt-3 text-meta text-u-text3">
-              Only the {ranking.candidates.length} best-scored at the baseline are listed.
+              {reportsWording.text("rankingSection.onlyTheBestScoredAt", {
+                candidatesCount: ranking.candidates.length,
+              })}
             </p>
           )}
 
@@ -184,7 +187,7 @@ function RankingBody({ project, ranking }: { project: Project; ranking: Ranking 
             />
           ) : (
             <ReportPanel dashed>
-              <p className="text-body text-u-text2">Tick two candidates in the ranking to compare them side by side.</p>
+              <p className="text-body text-u-text2">{reportsWording.text("rankingSection.tickTwoCandidatesInThe")}</p>
             </ReportPanel>
           )}
         </div>
@@ -201,8 +204,10 @@ function RankingBody({ project, ranking }: { project: Project; ranking: Ranking 
       </div>
 
       <div className="mt-5 flex flex-wrap justify-between gap-x-4 gap-y-2 text-meta text-u-text3">
-        <span>Decision support, not an automated hiring decision</span>
-        <span>{scenario.atBaseline ? "Showing the agreed baseline" : "Agreed baseline unchanged"}</span>
+        <span>{reportsWording.text("rankingSection.decisionSupportNotAnAutomated")}</span>
+        <span>{scenario.atBaseline
+          ? reportsWording.text("rankingSection.showingTheAgreedBaseline")
+          : reportsWording.text("rankingSection.agreedBaselineUnchanged")}</span>
       </div>
 
       <SaveScenarioDialog
@@ -240,7 +245,7 @@ function Shell({ children, ...section }: Omit<ComponentProps<typeof ReportSectio
     <div className="@container">
       <ReportSection
         question="Candidate ranking"
-        lede="Rank under current priorities. Compare the tradeoffs behind your shortlist."
+        lede={reportsWording.text("rankingSection.rankUnderCurrentPrioritiesCompare")}
         {...section}
       >
         {children}
@@ -261,8 +266,12 @@ function ScenarioStatus({ ranking, scenario }: { ranking: Ranking; scenario: Sce
         )}
         <span>
           {scenario.atBaseline
-            ? `${splitLabel(scenario.baseline.share)} · the brief's own weights`
-            : `Baseline ${splitLabel(scenario.baseline.share)} · assessment scores unchanged`}
+            ? reportsWording.text("rankingSection.theBriefsOwnWeights", {
+              splitLabel: splitLabel(scenario.baseline.share),
+            })
+            : reportsWording.text("rankingSection.baselineAssessmentScoresUnchanged", {
+              splitLabel: splitLabel(scenario.baseline.share),
+            })}
         </span>
         {saved && !scenario.isDirty && saved.updatedByName && <span>Saved by {saved.updatedByName}</span>}
         {saved?.rationale && !scenario.isDirty && <span className="italic">“{saved.rationale}”</span>}
@@ -276,12 +285,12 @@ function ScenarioStatus({ ranking, scenario }: { ranking: Ranking; scenario: Sce
       )}
       {scenario.offHundred.length > 0 && (
         <p role="alert" className="text-note text-u-offlimits">
-          Each group you change must total 100% before the scenario can be saved.
+          {reportsWording.text("rankingSection.eachGroupYouChangeMust")}
         </p>
       )}
       {scenario.isStale && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-u-signal-tint px-3.5 py-2.5 text-note">
-          <span className="flex-1">Someone saved this scenario after you opened it.</span>
+          <span className="flex-1">{reportsWording.text("rankingSection.someoneSavedThisScenarioAfter")}</span>
           <Button size="xs" variant="secondary" onClick={() => void scenario.reloadKeepingMine()}>
             Reload, keeping mine
           </Button>

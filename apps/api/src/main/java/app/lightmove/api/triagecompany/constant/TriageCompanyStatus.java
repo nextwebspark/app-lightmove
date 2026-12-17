@@ -24,6 +24,11 @@ public enum TriageCompanyStatus implements ApiValueEnum {
         return ApiValueEnum.fromValue(TriageCompanyStatus.class, value);
     }
 
+    /** A 400 for a token no stage spells, absent included. */
+    public static TriageCompanyStatus require(String token) {
+        return ApiValueEnum.require(TriageCompanyStatus.class, token, "status");
+    }
+
     public static TriageCompanyStatus parseOrInUniverse(String token) {
         return ApiValueEnum.parse(TriageCompanyStatus.class, token, IN_UNIVERSE, "status");
     }

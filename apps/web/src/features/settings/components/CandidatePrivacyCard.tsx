@@ -14,6 +14,7 @@ import type {
   KeepOnFileMonths,
 } from "../../candidates/api/candidatePrivacyApi";
 import { SettingsCard } from "./SettingsCard";
+import { settingsWording } from "../wording";
 
 type Errors = Partial<Record<"privacyContactEmail" | "noticeUrl", string>>;
 
@@ -39,10 +40,10 @@ function draftOf(saved: CandidatePrivacySettings): CandidatePrivacySettingsChang
 }
 
 function trackHintOf(ready: boolean, tracking: boolean): string {
-  if (!ready) return "Finish your firm's details above first.";
+  if (!ready) return settingsWording.text("candidatePrivacyCard.finishYourFirmsDetailsAbove");
   return tracking
-    ? "Turning it off hides every consent chip, mark and filter. Answers already recorded are kept."
-    : "Privacy notices still go with every first email.";
+    ? settingsWording.text("candidatePrivacyCard.turningItOffHidesEvery")
+    : settingsWording.text("candidatePrivacyCard.privacyNoticesStillGoWith");
 }
 
 function timingLineOf(months: KeepOnFileMonths): string {
@@ -55,10 +56,10 @@ function timingLineOf(months: KeepOnFileMonths): string {
 function errorsOf(draft: CandidatePrivacySettingsChange, linkRequired: boolean): Errors {
   const errors: Errors = {};
   if (draft.privacyContactEmail.trim() && !EMAIL.test(draft.privacyContactEmail.trim())) {
-    errors.privacyContactEmail = "Enter an email address";
+    errors.privacyContactEmail = settingsWording.text("candidatePrivacyCard.enterAnEmailAddress");
   }
   if ((linkRequired || draft.noticeUrl.trim()) && !HTTPS_LINK.test(draft.noticeUrl.trim())) {
-    errors.noticeUrl = "Enter a link starting with https://";
+    errors.noticeUrl = settingsWording.text("candidatePrivacyCard.enterALinkStartingWith");
   }
   return errors;
 }
@@ -83,7 +84,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
 
   const register = useMutation({
     mutationFn: () => shareConsentApi.saveConsentRegister(),
-    onSuccess: () => toast.success("Downloading the consent register as a CSV — recorded in the audit log"),
+    onSuccess: () => toast.success(settingsWording.text("candidatePrivacyCard.downloadingTheConsentRegisterAsToast")),
     onError: (error) => toast.error(messageFor(error)),
   });
   const save = useMutation({
@@ -99,7 +100,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
       queryClient.setQueryData(candidatePrivacyApi.CANDIDATE_PRIVACY_KEY, next);
       setDraft(draftOf(next));
       setUsesOwnNotice(!next.usesStandardNotice);
-      toast("Candidate privacy saved");
+      toast(settingsWording.text("candidatePrivacyCard.candidatePrivacySavedToast"));
     },
     onError: (error) => {
       const fields: Partial<Record<string, string>> = error instanceof ApiRequestError ? error.fieldErrors : {};
@@ -134,7 +135,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
   return (
     <SettingsCard
       title="Candidate privacy"
-      description="Who answers for the people you hold, and what they are told."
+      description={settingsWording.text("candidatePrivacyCard.whoAnswersForThePeople")}
       learnMoreHref={dataRetentionDocsUrl("candidate-privacy")}
       footerAction={
         <Button type="button" size="md" loading={save.isPending} disabled={unchanged} onClick={handleSave}>
@@ -146,8 +147,8 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
         <p className="mt-3.5 flex max-w-[680px] items-center gap-2 rounded-u-chip bg-u-signal-tint px-3 py-2 text-note font-medium text-u-signal">
           <Icon d={ICONS.info} size={15} className="flex-none" />
           {offersStandardNotice
-            ? "Add your firm's legal name and privacy contact to send privacy notices."
-            : "Add your firm's legal name, privacy contact and notice link to send privacy notices."}
+            ? settingsWording.text("candidatePrivacyCard.addYourFirmsLegalNameAndContact")
+            : settingsWording.text("candidatePrivacyCard.addYourFirmsLegalName")}
         </p>
       )}
       <div className="mt-3.5 grid max-w-[680px] gap-x-4 md:grid-cols-2">
@@ -175,7 +176,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
             <div className="grid gap-2">
               <NoticeOption
                 label="Uncava's standard notice"
-                description="Written for executive search, in your firm's name, from the details on this card."
+                description={settingsWording.text("candidatePrivacyCard.writtenForExecutiveSearchIn")}
                 checked={!usesOwnNotice}
                 onSelect={() => handleNoticeChoice(false)}
                 aside={
@@ -194,7 +195,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
               />
               <NoticeOption
                 label="Your own notice"
-                description="A link to the notice on your website."
+                description={settingsWording.text("candidatePrivacyCard.aLinkToTheNotice")}
                 checked={usesOwnNotice}
                 onSelect={() => handleNoticeChoice(true)}
               >
@@ -239,7 +240,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
           <div className="min-w-0">
             <div className="text-note font-medium text-u-text">Track consent</div>
             <p className="mt-0.5 text-note text-u-text3">
-              Record each person's answer: yes for all roles, yes for one role, no consent yet, or declined.
+              {settingsWording.text("candidatePrivacyCard.recordEachPersonsAnswerYes")}
             </p>
           </div>
           <Toggle
@@ -285,7 +286,7 @@ export function CandidatePrivacyCard({ saved }: { saved: CandidatePrivacySetting
               <span className="min-w-0 flex-1">
                 <span className="block text-note font-medium text-u-text">Consent register</span>
                 <span className="mt-0.5 block font-mono text-meta text-u-text3">
-                  Every answer, who recorded it, how and when, and what proves it, as a CSV.
+                  {settingsWording.text("candidatePrivacyCard.everyAnswerWhoRecordedIt")}
                 </span>
               </span>
               <Button

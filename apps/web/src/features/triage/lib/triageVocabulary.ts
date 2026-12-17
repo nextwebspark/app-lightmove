@@ -1,6 +1,7 @@
 import { ICONS } from "../../../components/layout/Icon";
 import type { TriageCompanySource, TriageCompanyStatus } from "../api/types";
 import { DECLINE_OFFERED, OFFERED_TRIAGE_STAGES } from "./triageStages";
+import { companiesWording } from "../wording";
 
 /**
  * How a company's provenance and its available moves read on screen, in one place — the grid draws
@@ -73,8 +74,8 @@ export function lineMoves(status: TriageCompanyStatus): TriageMove[] {
  */
 export function removeTooltip(name: string): string {
   return DECLINE_OFFERED
-    ? `Remove ${name} from this mandate — not remembered; use Decline to keep it ruled out`
-    : `Remove ${name} from this mandate`;
+    ? companiesWording.text("triageVocabulary.removeFromThisMandateNot", { name })
+    : companiesWording.text("triageVocabulary.removeFromThisMandate", { name });
 }
 
 export function executivesOf(count: number): string {

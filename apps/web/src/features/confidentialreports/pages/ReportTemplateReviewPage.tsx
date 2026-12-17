@@ -34,6 +34,7 @@ import {
   WORD_FILES,
 } from "../lib/reportTemplates";
 import { failureToShow, pollingWhile } from "../lib/polling";
+import { confidentialReportsWording } from "../wording";
 
 const LONGEST_HINT = 500;
 
@@ -91,7 +92,7 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
   const refuse = (error: unknown) => {
     const code = codeOf(error);
     if (code === "NOT_FOUND") {
-      toast.error("This template was deleted.");
+      toast.error(confidentialReportsWording.text("reportTemplateReviewPage.thisTemplateWasDeletedToast"));
       void queryClient.invalidateQueries({ queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY, exact: true });
       navigate(REPORT_TEMPLATES_PATH);
       return;
@@ -144,14 +145,18 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
     mutationFn: () => reportTemplatesApi.publishReportTemplate(template.id, versionNow()),
     onSuccess: (published: ReportTemplate) => {
       keep(published);
-      toast(`${published.name} is ready: researchers can pick it on the Assessment tab`);
+      toast(confidentialReportsWording.text("reportTemplateReviewPage.isReadyResearchersCanPickToast", {
+        name: published.name,
+      }));
     },
   });
   const makeDefault = useMutation({
     mutationFn: () => reportTemplatesApi.makeDefaultTemplate(template.id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reportTemplatesApi.REPORT_TEMPLATES_KEY });
-      toast(`${template.name} is now the default for new reports`);
+      toast(confidentialReportsWording.text("reportTemplateReviewPage.isNowTheDefaultForToast", {
+        name: template.name,
+      }));
     },
     onError: refuse,
   });
@@ -163,8 +168,8 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
       setHint("");
       toast(
         withHint.trim()
-          ? "Reading the template again with your hint. Parts you confirmed stay as they are."
-          : "Reading the template again. Parts you confirmed stay as they are.",
+          ? confidentialReportsWording.text("reportTemplateReviewPage.readingTheTemplateAgainWithToast")
+          : confidentialReportsWording.text("reportTemplateReviewPage.readingTheTemplateAgainPartsToast"),
       );
     },
   });
@@ -173,7 +178,7 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
     mutationFn: (file: File) => reportTemplatesApi.replaceTemplateFile(template.id, file),
     onSuccess: (next: ReportTemplate) => {
       keep(next);
-      toast("The new file is being read. What you confirmed carries over where the same part is found.");
+      toast(confidentialReportsWording.text("reportTemplateReviewPage.theNewFileIsBeingToast"));
     },
   });
   const previewFormat = settings.data?.pdfPreview === false ? "docx" : "pdf";
@@ -297,7 +302,7 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
         >
           <Spinner />
           <span className="text-body text-u-text">
-            Reading the template… Usually under a minute. What it finds appears here.
+            {confidentialReportsWording.text("reportTemplateReviewPage.readingTheTemplateUsuallyUnder")}
           </span>
         </div>
       )}
@@ -318,7 +323,7 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
           <TemplateWide template={template} onChange={(patchOf) => change.mutate(patchOf)} />
           {template.standardTags ? (
             <p className="mb-4 text-note text-u-text3">
-              This file carries Standard's own tags, so it is filled as Standard is: nothing here to confirm.
+              {confidentialReportsWording.text("reportTemplateReviewPage.thisFileCarriesStandardsOwn")}
             </p>
           ) : (
             <div className="flex flex-col gap-3">
@@ -444,8 +449,7 @@ function TemplateReview({ template, templateKey }: { template: ReportTemplate; t
             </Button>
           </div>
           <p className="mt-2 text-note text-u-text3">
-            Parts you confirmed stay as they are. Or fix it in Word: download the tagged template, change the tags, and
-            replace the file. A tagged file is used as it is, without reading it again.
+            {confidentialReportsWording.text("reportTemplateReviewPage.partsYouConfirmedStayAs")}
           </p>
         </section>
       )}
@@ -486,7 +490,7 @@ function TemplateWide({
   return (
     <div className="mb-4 flex flex-wrap gap-4 rounded-u-card border border-u-border bg-u-raised p-4">
       <div className="min-w-0 flex-[0_1_260px]">
-        <Field label="Report language" hint="Read from the body text. What the AI writes is in this language.">
+        <Field label="Report language" hint={confidentialReportsWording.text("reportTemplateReviewPage.readFromTheBodyText")}>
           <Select
             density="compact"
             value={template.language}
@@ -513,7 +517,7 @@ function TemplateWide({
           }
         />
         <span className="mt-1.5 block font-mono text-meta text-u-text3">
-          Added untouched at the end of the PDF; the researcher can change them on each report.
+          {confidentialReportsWording.text("reportTemplateReviewPage.addedUntouchedAtTheEnd")}
         </span>
       </div>
     </div>

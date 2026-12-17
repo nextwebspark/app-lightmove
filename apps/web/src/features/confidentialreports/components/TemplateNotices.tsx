@@ -8,6 +8,7 @@ import {
   undecidedLeftoversOf,
   type TemplateRefusal,
 } from "../lib/reportTemplates";
+import { confidentialReportsWording } from "../wording";
 
 const DOTS = {
   direct: "bg-u-direct",
@@ -43,7 +44,11 @@ export function TemplateSummaryLines({
   return (
     <ul className={cn("flex flex-wrap gap-x-4 gap-y-1.5", className)}>
       {!template.standardTags && (
-        <DotLine tone="direct">{countOfParts(template.filled)} filled from the CV, the record and the assessment</DotLine>
+        <DotLine tone="direct">
+          {confidentialReportsWording.text("templateNotices.filledFromTheCvThe", {
+            countOfParts: countOfParts(template.filled),
+          })}
+        </DotLine>
       )}
       {notUnderstood > 0 && (
         <DotLine tone="offlimits">
@@ -56,10 +61,14 @@ export function TemplateSummaryLines({
         </DotLine>
       )}
       {template.taggedByHand && !template.standardTags && (
-        <DotLine tone="neutral">Its own tags are used as they are</DotLine>
+        <DotLine tone="neutral">{confidentialReportsWording.text("templateNotices.itsOwnTagsAreUsed")}</DotLine>
       )}
       {showToConfirm && template.unconfirmed - lines > 0 && (
-        <DotLine tone="inferred">{countOfParts(template.unconfirmed - lines)} to confirm before publishing</DotLine>
+        <DotLine tone="inferred">
+          {confidentialReportsWording.text("templateNotices.toConfirmBeforePublishing", {
+            countOfParts: countOfParts(template.unconfirmed - lines),
+          })}
+        </DotLine>
       )}
     </ul>
   );

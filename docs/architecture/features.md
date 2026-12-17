@@ -55,7 +55,16 @@ Deleting one drops the project↔company row, its notes and everyone mapped at i
 pool) — after a warning that counts them, which the caller sends back as `expectedExecutives`; the server locks the
 company row (`FOR UPDATE`) and refuses when more are mapped than that (`TRIAGE_COMPANY_HAS_EXECUTIVES`), so nobody
 goes unannounced; removing a company's last executive offers to take the company too (`?withCompany=true`), and
-nobody is left behind with a name and no company. The Apollo universe is read-only to the app. On top of
+nobody is left behind with a name and no company. The stage pages tick too (#829), for anyone who may work the position: a
+bar over the ticked lines' companies — only those standing at the page's stage, never one drawn there for a person
+moved on their own — offers Decline and Remove… on In universe, Back to universe on Declined, and both on Shortlisted,
+each one request (`POST /triage/bulk/stage`, `/bulk/remove`, `TickedCompaniesService`) under the bulk-add limit.
+Remove and Decline ask first with the count across them (`/bulk/executive-count`); a count that fails blocks the
+confirm rather than reading as nobody. Remove sends it back as `expectedExecutives`, checked as one sum once the rows
+are locked in id order (one `FOR UPDATE` read), so two overlapping batches wait rather than deadlock. Decline carries
+everyone at each company, the number the dialog showed; any other move carries only those still at the stage it
+leaves. A move answers who each company carried, which its Undo sends back, leaving the selection alone. A company
+gone meanwhile, or already at the stage, is skipped rather than failing the rest. The Apollo universe is read-only to the app. On top of
 that sits the **people half**: an executive mapped for a mandate, optionally against one of its triaged
 companies, added by hand from the Companies grid — where a row is a *person at a company*, so a company
 with three of them is three lines and one with none keeps its "Add executive" slot. The grid reads those lines whole —
@@ -123,7 +132,9 @@ is on: off, their routes answer 404 and no screen offers them, while the doors' 
 their profile slug or email under `lightmove.crypto.suppression-keyset` (`SuppressionKey`, `KeyedHasher`), never the key
 itself: the add form, the plugin and a spreadsheet are refused `PERSON_SUPPRESSED` (an edit only for a key it adds; a
 known person by their own keys), while Find executives, People Search and Add to position leave them out, counted as
-`suppressed` (`SuppressionGate`; an admin's `/workspace/suppressions`, `SuppressionListService`, `WORKSPACE_MANAGE`). A
+`suppressed` (`SuppressionGate`; an admin's `/workspace/suppressions`, `SuppressionListService`, `WORKSPACE_MANAGE`; an
+`objected` entry marks whoever it matches do not contact, `SuppressionAdd`). Research naming a listed profile behind a
+member-id address takes the filing back (`SuppressedProfileResearch`), and Find email stores no listed address. A
 workspace holding entries the keyset cannot read is refused `SUPPRESSION_UNAVAILABLE` at every door, never let through. **An admin erases a person
 for good (#918, `PERSON_ERASE`)**: `POST /candidates/{personId}/erase` with the name typed back, after
 `…/erase-preview` counts what goes; one transaction deletes the person (every cascade from `app_lm_person`) and, through

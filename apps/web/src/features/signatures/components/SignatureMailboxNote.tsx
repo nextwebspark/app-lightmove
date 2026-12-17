@@ -7,6 +7,7 @@ import { useMailbox } from "../../outreach/lib/useMailbox";
 import { useMailboxConnect } from "../../outreach/lib/useMailboxConnect";
 import { cn } from "../../../lib/cn";
 import * as signaturesApi from "../api/signaturesApi";
+import { signaturesWording } from "../wording";
 
 /**
  * Where the signatures go: the mailbox Uncava sends from, or the way to connect one. A mailbox's own signature is
@@ -24,10 +25,7 @@ export function SignatureMailboxNote() {
   if (state.kind === "unavailable") {
     return (
       <Note>
-        <span className="text-u-text2">
-          Uncava adds your signature to the emails it sends for you. A mailbox doesn&rsquo;t add its own to email sent
-          through an app.
-        </span>
+        <span className="text-u-text2">{signaturesWording.text("signatureMailboxNote.uncavaAddsYourSignatureTo")}</span>
       </Note>
     );
   }
@@ -49,9 +47,11 @@ export function SignatureMailboxNote() {
           </Button>
         ))}
       >
-        <span className="block text-body font-medium text-u-text">Connect your mailbox to send with a signature</span>
+        <span className="block text-body font-medium text-u-text">
+          {signaturesWording.text("signatureMailboxNote.connectYourMailboxToSend")}
+        </span>
         <span className="mt-0.5 block font-mono text-meta text-u-text3">
-          Uncava sends from your own address and adds the signature itself.
+          {signaturesWording.text("signatureMailboxNote.uncavaSendsFromYourOwn")}
         </span>
       </Note>
     );
@@ -78,7 +78,9 @@ export function SignatureMailboxNote() {
       >
         <span className="block text-body font-medium text-u-text">Reconnect {connection.address} to send</span>
         <span className="mt-0.5 block font-mono text-meta text-u-text3">
-          {host} stopped letting Uncava send from it, so nothing goes until you reconnect.
+          {signaturesWording.text("signatureMailboxNote.stoppedLettingUncavaSendFrom", {
+            host,
+          })}
         </span>
       </Note>
     );
@@ -90,7 +92,9 @@ export function SignatureMailboxNote() {
         Sending from <span className="font-medium">{connection.address}</span>
       </span>
       <span className="mt-0.5 block font-mono text-meta text-u-text3">
-        Uncava adds the signature below. {host}&rsquo;s own signature isn&rsquo;t added to email sent through an app.
+        {signaturesWording.text("signatureMailboxNote.uncavaAddsTheSignatureBelow", {
+          host,
+        })}
       </span>
     </Note>
   );

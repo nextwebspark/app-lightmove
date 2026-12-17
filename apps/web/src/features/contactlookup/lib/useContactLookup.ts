@@ -6,6 +6,7 @@ import { BILLING_KEY } from "../../billing/api/billingApi";
 import { isBillingRefusal } from "../../billing/lib/billingView";
 import type { Candidate } from "../../candidates/api/types";
 import * as contactLookupApi from "../api/contactLookupApi";
+import { contactLookupWording } from "../wording";
 
 /**
  * One channel's lookup. A missing LinkedIn profile is the one refusal that belongs in the section —
@@ -30,7 +31,15 @@ export function useContactLookup(
       onSaved(result.candidate);
       if (result.creditsSpent > 0) void queryClient.invalidateQueries({ queryKey: BILLING_KEY });
       if (result.outcome === "none") {
-        toast(`No ${channel} on record for ${result.candidate.fullName}`);
+        toast(
+          channel === "email"
+            ? contactLookupWording.text("useContactLookup.noEmailOnRecordForToast", {
+              fullName: result.candidate.fullName,
+            })
+            : contactLookupWording.text("useContactLookup.noPhoneOnRecordForToast", {
+              fullName: result.candidate.fullName,
+            }),
+        );
       }
     },
     onError: (error) => {

@@ -34,6 +34,7 @@ import { staffRoleOf } from "../lib/projectTeamColumns";
 import { usePositionsOriginState } from "../lib/positionsOrigin";
 import { deadlineOf } from "../lib/timeline";
 import { ArchivePositionDialog, useRestorePosition } from "./PositionArchive";
+import { positionsWording } from "../wording";
 
 /**
  * The projects list's read-only summary of one position (Workspace.dc.html's "Position drawer"):
@@ -101,7 +102,7 @@ function ProjectDrawerPanel({ project, onClose }: { project: Project; onClose: (
         </SectionLabel>
         <div className="overflow-hidden rounded-[10px] border border-u-border">
           {staff.length === 0 ? (
-            <EmptyRow>No one staffed yet</EmptyRow>
+            <EmptyRow>{positionsWording.text("projectDrawer.noOneStaffedYet")}</EmptyRow>
           ) : (
             staff.map((member) => (
               <div
@@ -121,7 +122,9 @@ function ProjectDrawerPanel({ project, onClose }: { project: Project; onClose: (
         </SectionLabel>
         <div className="overflow-hidden rounded-[10px] border border-u-border">
           {project.representatives.length === 0 ? (
-            <EmptyRow>{`No ${vocabulary.contactsLower} on this position`}</EmptyRow>
+            <EmptyRow>{positionsWording.text("projectDrawer.noContactsOnThisPosition", {
+              contactsLower: vocabulary.contactsLower,
+            })}</EmptyRow>
           ) : (
             project.representatives.map((representative) => (
               <HiringManagerRow key={representative.representativeId} representative={representative} />
@@ -168,7 +171,9 @@ function ProjectDrawerPanel({ project, onClose }: { project: Project; onClose: (
           onClose={() => setConfirmingArchive(false)}
           onArchived={() => {
             setConfirmingArchive(false);
-            toast.success(`${project.positionTitle} archived`);
+            toast.success(positionsWording.text("projectDrawer.archivedToast", {
+              positionTitle: project.positionTitle,
+            }));
             onClose();
           }}
         />
@@ -242,8 +247,12 @@ function HealthWarning({
 
   const overdue = daysRemaining < 0;
   const text = overdue
-    ? `The target date passed ${-daysRemaining} ${daysRemaining === -1 ? "day" : "days"} ago. Move it or close the position.`
-    : `The target is ${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} away and ${coveragePercent}% of the universe is mapped.`;
+    ? daysRemaining === -1
+      ? positionsWording.text("projectDrawer.theTargetDatePassedDay", { daysAgo: -daysRemaining })
+      : positionsWording.text("projectDrawer.theTargetDatePassedDays", { daysAgo: -daysRemaining })
+    : daysRemaining === 1
+      ? positionsWording.text("projectDrawer.theTargetIsDayAway", { daysRemaining, coveragePercent })
+      : positionsWording.text("projectDrawer.theTargetIsDaysAway", { daysRemaining, coveragePercent });
 
   return (
     <div
@@ -353,9 +362,9 @@ function RecentActivity({ projectId }: { projectId: string }) {
       {activity.isPending ? (
         <div className="text-meta text-u-text3">Loading activity…</div>
       ) : activity.isError ? (
-        <div className="text-meta text-u-text3">Activity could not be loaded.</div>
+        <div className="text-meta text-u-text3">{positionsWording.text("projectDrawer.activityCouldNotBeLoaded")}</div>
       ) : lines.length === 0 ? (
-        <div className="text-meta text-u-text3">No recent activity</div>
+        <div className="text-meta text-u-text3">{positionsWording.text("projectDrawer.noRecentActivity")}</div>
       ) : (
         <>
           <ul className="flex flex-col gap-2.5">

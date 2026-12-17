@@ -1,10 +1,12 @@
 package app.lightmove.api.dataimport.service;
 
+import app.lightmove.api.candidate.constant.CandidateFiling;
 import app.lightmove.api.candidate.constant.ContactSource;
 import app.lightmove.api.candidate.constant.Gender;
 import app.lightmove.api.candidate.constant.LocalNational;
 import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.SaveCandidateRequest;
+import app.lightmove.api.candidate.model.FiledCandidate;
 import app.lightmove.api.candidate.model.ImportedBackground;
 import app.lightmove.api.candidate.service.CandidateService;
 import app.lightmove.api.candidate.service.PersonBackgroundService;
@@ -269,11 +271,13 @@ public class ProjectImportService {
         TriageCompanyResponse company = companyName == null ? null
                 : upsertCompany(userId, workspaceId, projectId, companyName, fields, tally, httpRequest);
         UUID triageCompanyId = company == null ? null : company.id();
-        CandidateResponse person = personName == null ? null
+        FiledCandidate filed = personName == null ? null
                 : upsertCandidate(userId, workspaceId, projectId, triageCompanyId, companyName, personName,
                         fields, tally, httpRequest);
+        CandidateResponse person = filed == null ? null : filed.candidate();
         return new FiledRow(company, LinkedInLinks.companySlugOf(fields.field(ImportTargetField.COMPANY_LINKEDIN)),
-                person, LinkedInLinks.profileSlugOf(fields.field(ImportTargetField.CANDIDATE_LINKEDIN)),
+                person, filed == null ? null : filed.filing(),
+                LinkedInLinks.profileSlugOf(fields.field(ImportTargetField.CANDIDATE_LINKEDIN)),
                 person == null ? null : backgroundOf(person.id(), fields, rowNumber, tally));
     }
 
@@ -316,15 +320,15 @@ public class ProjectImportService {
         return updated;
     }
 
-    private CandidateResponse upsertCandidate(UUID userId, UUID workspaceId, UUID projectId, UUID triageCompanyId,
-                                              String companyName, String personName, RowFields fields,
-                                              ImportTally tally, HttpServletRequest httpRequest) {
+    private FiledCandidate upsertCandidate(UUID userId, UUID workspaceId, UUID projectId, UUID triageCompanyId,
+                                           String companyName, String personName, RowFields fields,
+                                           ImportTally tally, HttpServletRequest httpRequest) {
         Optional<CandidateResponse> existing = candidates.findCandidateOfProject(projectId, triageCompanyId,
                 RowValues.linkedinProfile(fields.field(ImportTargetField.CANDIDATE_LINKEDIN)),
                 RowValues.email(fields.field(ImportTargetField.CANDIDATE_EMAIL)), personName);
 
         if (existing.isEmpty()) {
-            CandidateResponse created = candidates.add(userId, workspaceId, projectId,
+            FiledCandidate created = candidates.addFiled(userId, workspaceId, projectId,
                     requests.candidateRequestFor(null, triageCompanyId, companyName, personName, fields),
                     httpRequest);
             tally.candidateCreated();
@@ -335,7 +339,7 @@ public class ProjectImportService {
                 requests.candidateRequestFor(held, triageCompanyId, companyName, personName, fields),
                 ContactSource.CSV, httpRequest);
         tally.candidateUpdated();
-        return updated;
+        return new FiledCandidate(updated, CandidateFiling.HELD_MAPPING);
     }
 
     /**

@@ -24,6 +24,7 @@ import type {
   MappingSource,
   ProposedColumnMapping,
 } from "../api/importTypes";
+import { companiesWording } from "../wording";
 
 /** Which of the three steps the dialog is on. The file is the thread running through all of them. */
 type Step = "choose" | "map" | "done";
@@ -196,7 +197,7 @@ export function ImportSpreadsheetDialog({
             accept=".csv,.tsv,.xlsx,.xls"
             label="Spreadsheet to import"
             title="Choose a CSV or Excel file"
-            hint="Companies, people, or both — one row per person at a company. Nothing is written until you have confirmed the columns."
+            hint={companiesWording.text("importSpreadsheetDialog.companiesPeopleOrBothOne")}
             disabled={read.isPending}
             onFile={(chosen) => {
               setFile(chosen);
@@ -212,7 +213,7 @@ export function ImportSpreadsheetDialog({
 
           {/* Offered, never required — the import maps whatever headers a file arrives with. */}
           <TemplateLine
-            lead="Not sure of the format?"
+            lead={companiesWording.text("importSpreadsheetDialog.notSureOfTheFormat")}
             onDownload={() => template.mutate()}
             pending={template.isPending}
           />
@@ -232,7 +233,7 @@ export function ImportSpreadsheetDialog({
               call at all, so it is the way out of the degrade rather than a repeat of the offer. */}
           {preview.mappingSource === "headerMatcher" && (
             <TemplateLine
-              lead="Rather start from a file we already understand?"
+              lead={companiesWording.text("importSpreadsheetDialog.ratherStartFromAFile")}
               onDownload={() => template.mutate()}
               pending={template.isPending}
             />
@@ -373,7 +374,7 @@ export function ImportSpreadsheetDialog({
                               </Select>
                               {isUnnamedNewColumn(mapping) && (
                                 <p className="w-full font-mono text-meta text-u-offlimits">
-                                  Name the new column, or choose Don't import.
+                                  {companiesWording.text("importSpreadsheetDialog.nameTheNewColumnOr")}
                                 </p>
                               )}
                             </div>

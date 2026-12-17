@@ -116,6 +116,24 @@ public class PersonErasureService {
         return true;
     }
 
+    /**
+     * Someone a door filed under one address whose research named a profile the suppression list holds: the same
+     * human, so the filing is taken back with no actor and no letter, and their own keys are suppressed too, so the next
+     * capture at that address is refused at the door rather than after a paid read.
+     *
+     * @return false where the person is already gone
+     */
+    @Transactional
+    public boolean eraseRefiledSuppressed(UUID workspaceId, UUID personId) {
+        Optional<ErasingRow> row = lockPerson(workspaceId, personId);
+        if (row.isEmpty()) {
+            return false;
+        }
+        eraseLocked(null, workspaceId, personId, row.get(), true, PersonErasureReason.SUPPRESSED_PROFILE.value(),
+                DataRequest.NONE, null);
+        return true;
+    }
+
     private Map<ErasedHolding, Long> eraseLocked(UUID userId, UUID workspaceId, UUID personId, ErasingRow row,
                                                  boolean suppress, String reason, DataRequest dataRequest,
                                                  HttpServletRequest httpRequest) {

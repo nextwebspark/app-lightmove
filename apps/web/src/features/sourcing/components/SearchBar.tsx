@@ -7,6 +7,7 @@ import type { Country } from "../../../lib/countries";
 import type { CompanyCount, SavedCriteria, SearchCriteria, SearchLevel, SourcingCounts } from "../api/sourcingApi";
 import { LEVEL_OPTIONS, levelsSummary } from "../lib/searchLevels";
 import { companiesOf } from "../lib/sourcingSummary";
+import { sourcingWording } from "../wording";
 
 const FIELD =
   "flex h-8 w-full min-w-0 items-center gap-1.5 rounded-md border border-u-border-strong bg-u-surface px-2.5 text-note font-medium hover:bg-u-raised";
@@ -149,7 +150,7 @@ export function SearchBar({
                   words={criteria.excludedWords}
                   max={MAX_EXCLUDED}
                   placeholder="A word that marks support to the role…"
-                  hint="A title holding one of these is never bought and reads as not fitting the role."
+                  hint={sourcingWording.text("searchBar.aTitleHoldingOneOf")}
                   onChange={(excludedWords) => onChange({ ...criteria, excludedWords })}
                 />
                 <WhereField criteria={criteria} onChange={onChange} countries={countries} countryName={countryName} />
@@ -180,10 +181,10 @@ export function SearchBar({
 }
 
 function noteOf(source: SavedCriteria["source"] | null, briefChanged: boolean): string {
-  if (briefChanged) return "The brief has changed since this search was drafted";
+  if (briefChanged) return sourcingWording.text("searchBar.theBriefHasChangedSince");
   if (source === "EDITED") return "Your search";
-  if (source === "DEFAULT") return "From the role title";
-  return "Suggested from the brief";
+  if (source === "DEFAULT") return sourcingWording.text("searchBar.fromTheRoleTitle");
+  return sourcingWording.text("searchBar.suggestedFromTheBrief");
 }
 
 function sum(companies: CompanyCount[], field: "match" | "toBuy" | "onFile"): number {
@@ -254,7 +255,9 @@ function LevelField({
             />
           ))}
           <p className="mx-1 mt-1.5 border-t border-u-border pt-2 text-note text-u-text3">
-            Counts are people at {companiesOf(companyCount)} with your title words. Counting is free.
+            {sourcingWording.text("searchBar.countsArePeopleAtWith", {
+              companies: companiesOf(companyCount),
+            })}
           </p>
         </div>
       )}
@@ -313,8 +316,8 @@ function TitlesField({
           <WordsEditor words={words} onChange={setWords} ariaLabel="Add a title word" placeholder="Add a title word…" />
           <p className="mt-1.5 px-1 text-note text-u-text3">
             {full
-              ? `${MAX_TERMS} words at most, besides C-suite titles such as CFO.`
-              : "Enter adds a word. A C-suite title such as CFO is searched on its own; any other word with a level."}
+              ? sourcingWording.text("searchBar.wordsAtMostBesidesC", { maxTerms: MAX_TERMS })
+              : sourcingWording.text("searchBar.enterAddsAWordA")}
           </p>
           {suggestions.length > 0 && (
             <>
@@ -338,10 +341,7 @@ function TitlesField({
                   </button>
                 ))}
               </div>
-              <p className="mt-2 px-1 text-note text-u-text3">
-                Each count is how many people at these companies hold that word and one of your levels in their current
-                title.
-              </p>
+              <p className="mt-2 px-1 text-note text-u-text3">{sourcingWording.text("searchBar.eachCountIsHowMany")}</p>
             </>
           )}
         </div>
@@ -395,7 +395,7 @@ function WordListField({
             placeholder={placeholder}
           />
           <p className="mt-1.5 px-1 text-note text-u-text3">
-            {hint} {max} words at most.
+            {hint} {sourcingWording.text("searchBar.maxWordsAtMost", { max })}
           </p>
         </div>
       )}
@@ -472,7 +472,7 @@ function WhereField({
               ))}
           </select>
           <p className="mt-2 px-1 text-note text-u-text3">
-            Each company&apos;s own country is searched too. With no country, people are searched anywhere.
+            {sourcingWording.text("searchBar.eachCompanysOwnCountryIs")}
           </p>
         </div>
       )}
@@ -575,7 +575,7 @@ function PerCompanyField({
             ))}
           </div>
           <p className="mx-1 mt-1.5 border-t border-u-border pt-2 text-note text-u-text3">
-            A credit a profile, the role&apos;s own level first. People already on file come back free.
+            {sourcingWording.text("searchBar.aCreditAProfileThe")}
           </p>
         </div>
       )}

@@ -11,6 +11,7 @@ import * as pipelineApi from "../../workspace/api/pipelineApi";
 import type { ExitReason } from "../../workspace/api/types";
 import { usePipelineCatalog } from "../../workspace/lib/usePipelineCatalog";
 import type { ChangesOutcome, ConfirmedChange, ProposedChange } from "../api/types";
+import { assistantWording } from "../wording";
 
 const CHANGE_STATUS = "candidates.change_status";
 const MOVE_COMPANY = "companies.move_stage";
@@ -72,11 +73,13 @@ export function AssistantChangesCard({
       ? "Nothing selected"
       : waitingForReasons
         ? reasons.isError
-          ? "The reasons could not be read. Try again in a moment."
-          : "Reading the reasons a way out takes…"
+          ? assistantWording.text("assistantChangesCard.theReasonsCouldNotBe")
+          : assistantWording.text("assistantChangesCard.readingTheReasonsAWay")
         : missingReason
-          ? "A way out needs its reason"
-          : `Confirm ${ticked} ${ticked === 1 ? "change" : "changes"}, made as you`;
+          ? assistantWording.text("assistantChangesCard.aWayOutNeedsIts")
+          : ticked === 1
+            ? assistantWording.text("assistantChangesCard.confirmChangeMadeAsYou", { ticked })
+            : assistantWording.text("assistantChangesCard.confirmChangesMadeAsYou", { ticked });
 
   const update = (index: number, patch: Partial<Choice>) =>
     setChoices((current) => current.map((choice, at) => (at === index ? { ...choice, ...patch } : choice)));
@@ -102,7 +105,9 @@ export function AssistantChangesCard({
     >
       <div className="border-b border-u-border bg-u-inferred-tint px-3 py-2.5">
         <p className="font-sans text-note font-semibold text-u-text">Proposed changes</p>
-        <p className="mt-0.5 font-mono text-meta text-u-text3">Nothing has changed yet</p>
+        <p className="mt-0.5 font-mono text-meta text-u-text3">
+          {assistantWording.text("assistantChangesCard.nothingHasChangedYet")}
+        </p>
       </div>
       {changes.map((change, index) => {
         const choice = choices[index];
@@ -171,7 +176,7 @@ export function AssistantChangesCard({
 
 function targetLineOf(change: ProposedChange): string {
   return change.capability === MOVE_COMPANY
-    ? "Company · its executives still at its old stage move with it"
+    ? assistantWording.text("assistantChangesCard.companyItsExecutivesStillAt")
     : change.targetName;
 }
 

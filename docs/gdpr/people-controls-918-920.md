@@ -37,7 +37,19 @@ is listed:
 - mapping someone the workspace already knows is refused when that person's own stored keys are listed, whatever the
   request carries;
 - an edit is refused only if it adds a suppressed key, so a person's own keys never block their edits;
-- Find executives, People Search and Add to position leave the person out and count them as `suppressed`.
+- Find executives, People Search and Add to position leave the person out and count them as `suppressed`;
+- research naming a listed profile behind a member-id address (`/in/ACoAA…`, which no door's gate can match) takes the
+  filing back (`SuppressedProfileResearch`, from the capture worker and an import's enrichment). What it takes back is
+  what the door reported filing (`CandidateFiling`, on `CandidateCapturedEvent` and V288's import item column), never a
+  guess: a person the filing founded is erased with reason `suppressed-profile`, no actor and their own keys suppressed
+  (only unmapped if someone has since put them on another position); a known person it newly mapped is unmapped,
+  audited `CANDIDATE_REMOVED` with that reason; a mapping held before keeps everything. The Add form's lookup answers
+  `PERSON_SUPPRESSED` and keeps none of the research;
+- Find email stores no listed address, unless the person already holds it.
+
+An `objected` entry, an admin's (`SuppressionAdd`) or the restriction dialog's, also stops contact with everyone on
+file it matches: `PersonContactStop.recordedByTeam` marks them do not contact as the drawer's button does, so outreach,
+which reads do not contact and never the list, stops too.
 
 ### How it is built
 
@@ -130,7 +142,8 @@ readable and editable, and nothing uses it until someone lifts the restriction.
   `403 PERSON_PROCESSING_RESTRICTION_NOT_YOURS`. The record's `processingRestriction.mayLift` tells the drawer whether
   to offer Lift.
 - **Records:** each change is a timeline line and an audit event (`PERSON_PROCESSING_RESTRICTED` / `_LIFTED`). An
-  objection added to someone already restricted is audited on its own as `PERSON_SUPPRESSION_ADDED`.
+  objection added with the restriction is the objection's own record (`PersonContactStop.recordedByTeam`):
+  `PERSON_OBJECTION_RECORDED` with its `suppressionEntries`.
 - **Notetaker:** `PersonProcessingRestricted` is heard inside the restricting transaction
   (`ProcessingRestrictionNotetaker`). The bots are locked, called off, audited (`NOTETAKER_CANCELLED`) and queued
   before the commit, so a crash afterwards can't leave a bot scheduled at Recall.
@@ -255,7 +268,7 @@ Run the database checks with `npm run dev:db:psql`. It connects as `postgres`, s
    where target_id = '<person id>' order by id;
    ```
    **Expect:** `PERSON_PROCESSING_RESTRICTED` / `_LIFTED`, each with no reason text. An objection added while already
-   restricted shows as its own `PERSON_SUPPRESSION_ADDED`.
+   restricted shows as its own `PERSON_OBJECTION_RECORDED`.
 8. Notetaker and live runs need Recall and a mailbox, which `npm run dev` doesn't have. They're covered by the
    integration tests in step 4.
 

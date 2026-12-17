@@ -22,7 +22,7 @@ Each module may depend only on the layers below it. Its `package-info.java` list
 | Layer | Modules |
 |---|---|
 | 0 | `core`: platform kernel. Open; may depend on nothing. |
-| 1 | `common` (shared vocabulary; open, → core) · `billing` · `platformsettings` · `promptregistry` |
+| 1 | `common` (shared vocabulary; open, → core) · `billing` · `platformsettings` · `platformwording` · `promptregistry` |
 | 2 | `universe` (the Apollo company universe) · `positiontemplate` · `geocoding` · `prompteval` |
 | 3 | `workspace` |
 | 4 | `account` · `project` · `migration` · `subprocessor` |

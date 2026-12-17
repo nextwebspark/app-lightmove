@@ -90,6 +90,30 @@ class ContactLookupIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("an address on the suppression list is never stored from a lookup, the rest are")
+    void aSuppressedAddressIsNotStored() throws Exception {
+        String projectId = mandate("Suppressed Address Firm");
+        String candidateId = executive(projectId, "Sample Person", "sample-profile");
+        mvc.perform(post("/api/v1/workspace/suppressions")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"Sample.Person@Holdings.example"}"""))
+                .andExpect(status().isCreated());
+        finder.answerEmailsWith(EMAILS);
+
+        JsonNode answer = lookup(projectId, candidateId, "email", status().isOk());
+
+        JsonNode emails = answer.get("candidate").get("contacts").get("emails");
+        assertThat(emails).hasSize(2);
+        assertThat(emails.findValuesAsString("address"))
+                .containsExactlyInAnyOrder("s.person@retailco.example", "sample.person@gmail.example");
+        assertThat(fixture.queryForObject("select count(*) from app_lm_person_contact where person_id ="
+                        + " (select person_id from app_lm_project_candidate where id = ?::uuid)"
+                        + " and value ilike '%holdings%'", Integer.class, candidateId)).isZero();
+    }
+
+    @Test
     @DisplayName("a second press does not ask the provider again")
     void aSecondPressDoesNotAskAgain() throws Exception {
         String projectId = mandate("Twice Asked Firm");

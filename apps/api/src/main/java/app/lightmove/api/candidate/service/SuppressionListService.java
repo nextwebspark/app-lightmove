@@ -125,7 +125,7 @@ public class SuppressionListService {
                 .record();
     }
 
-    private static List<SuppressionKey> keysOf(AddSuppressionRequest request) {
+    static List<SuppressionKey> keysOf(AddSuppressionRequest request) {
         List<SuppressionKey> keys = new ArrayList<>();
         if (request.linkedinUrl() != null && !request.linkedinUrl().isBlank()) {
             SuppressionKey profile = SuppressionKey.ofProfileUrlOrNull(withScheme(request.linkedinUrl().strip()));

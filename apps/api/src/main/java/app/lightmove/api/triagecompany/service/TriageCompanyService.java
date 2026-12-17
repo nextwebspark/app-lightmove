@@ -453,16 +453,7 @@ public class TriageCompanyService {
         events.publishEvent(new TriageCompanyWorked(projectId, triageCompanyId));
 
         if (request.status() != null) {
-            TriageCompanyStatus status = TriageCompanyStatus.fromValue(request.status());
-            if (status == null) {
-                throw new ApiException(ErrorCode.VALIDATION_FAILED, "Unknown status: " + request.status());
-            }
-            TriageCompanyStatus from = company.getStatus();
-            company.moveTo(status);
-            if (from != status || request.executiveIds() != null) {
-                events.publishEvent(new TriageCompanyMoved(projectId, triageCompanyId, from, status, userId,
-                        request.executiveIds() == null ? null : Set.copyOf(request.executiveIds())));
-            }
+            moveHeld(company, TriageCompanyStatus.require(request.status()), request.executiveIds(), userId);
         }
         if (request.noExecutiveFound() != null) {
             if (request.noExecutiveFound()) {
@@ -479,6 +470,17 @@ public class TriageCompanyService {
                 .detailIfPresent("noExecutiveFound", Objects.toString(request.noExecutiveFound(), null))
                 .record();
         return TriageCompanyResponseMapper.toDto(company);
+    }
+
+    /** The single move's own step, for a caller already holding the transaction; null names nobody. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void moveHeld(TriageCompany company, TriageCompanyStatus status, List<UUID> executiveIds, UUID userId) {
+        TriageCompanyStatus from = company.getStatus();
+        company.moveTo(status);
+        if (from != status || executiveIds != null) {
+            events.publishEvent(new TriageCompanyMoved(company.getProjectId(), company.getId(), from, status, userId,
+                    executiveIds == null ? null : Set.copyOf(executiveIds)));
+        }
     }
 
     /**
@@ -570,8 +572,16 @@ public class TriageCompanyService {
         if (executivesRemoved > expectedExecutives) {
             throw ApiException.withProperty(ErrorCode.TRIAGE_COMPANY_HAS_EXECUTIVES, "count", executivesRemoved);
         }
+        removeHeld(company, executivesRemoved, userId, workspaceId, httpRequest);
+    }
+
+    /** The single removal's own step, for a caller already holding the lock and the transaction. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void removeHeld(TriageCompany company, long executivesRemoved, UUID userId, UUID workspaceId,
+                           HttpServletRequest httpRequest) {
+        UUID projectId = company.getProjectId();
         if (executivesRemoved > 0) {
-            events.publishEvent(new TriageCompanyRemoved(projectId, workspaceId, triageCompanyId, userId));
+            events.publishEvent(new TriageCompanyRemoved(projectId, workspaceId, company.getId(), userId));
             stream.publish(projectId, ProjectStreamKind.CANDIDATE_MOVED);
         }
         delete(company, executivesRemoved, userId, workspaceId, httpRequest);

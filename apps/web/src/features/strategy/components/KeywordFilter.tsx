@@ -4,6 +4,7 @@ import * as companiesApi from "../api/companiesApi";
 import { useDebouncedValue } from "../../../lib/useComboboxList";
 import { FilterCheckRow } from "../../../components/ui/FilterCheckRow";
 import { TagCombobox } from "./TagCombobox";
+import { strategyWording } from "../wording";
 
 const LIST_ID = "keyword-suggestions";
 /** Mirrors the server's `keywordMinQueryLength`. */
@@ -65,7 +66,9 @@ export function KeywordFilter({
             noun="keywords"
             tags={selected.map((value) => ({ value, label: value }))}
             options={offered}
-            emptyText={isSearchable && data !== undefined ? "No keyword matches that." : null}
+            emptyText={isSearchable && data !== undefined
+              ? strategyWording.text("keywordFilter.noKeywordMatchesThat")
+              : null}
             isStale={draft.trim() !== settled}
             onQueryChange={setDraft}
             onPick={(value) => onChange([...selected, value])}
@@ -73,8 +76,8 @@ export function KeywordFilter({
           />
           <p className="font-sans text-[11px] leading-relaxed text-u-text3">
             {selected.length === 0
-              ? "Type at least two letters to search the universe's keywords."
-              : "A company carrying any one of these keywords matches."}
+              ? strategyWording.text("keywordFilter.typeAtLeastTwoLetters")
+              : strategyWording.text("keywordFilter.aCompanyCarryingAnyOne")}
           </p>
         </>
       )}

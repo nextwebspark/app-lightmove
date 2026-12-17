@@ -1,5 +1,6 @@
 package app.lightmove.api.enrichment.importrun.service;
 
+import app.lightmove.api.candidate.constant.CandidateFiling;
 import app.lightmove.api.enrichment.importrun.constant.ImportEnrichmentKind;
 import app.lightmove.api.enrichment.importrun.constant.ImportEnrichmentOutcome;
 import app.lightmove.api.enrichment.importrun.model.ClaimedEnrichmentItem;
@@ -33,7 +34,8 @@ class ImportEnrichmentItemStore {
             rs.getObject("id", UUID.class), rs.getObject("workspace_id", UUID.class),
             rs.getObject("project_id", UUID.class), rs.getObject("run_id", UUID.class),
             rs.getObject("requested_by", UUID.class), ImportEnrichmentKind.valueOf(rs.getString("kind")),
-            rs.getObject("target_id", UUID.class), rs.getString("linkedin_slug"));
+            rs.getObject("target_id", UUID.class), rs.getString("linkedin_slug"),
+            rs.getString("filing") == null ? null : CandidateFiling.valueOf(rs.getString("filing")));
 
     private final JdbcTemplate jdbc;
 
@@ -41,8 +43,8 @@ class ImportEnrichmentItemStore {
                Collection<ImportEnrichmentTarget> targets) {
         jdbc.batchUpdate("""
                         INSERT INTO app_lm_import_enrichment_item
-                            (workspace_id, project_id, run_id, requested_by, kind, target_id, linkedin_slug)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                            (workspace_id, project_id, run_id, requested_by, kind, target_id, linkedin_slug, filing)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                         ON CONFLICT (run_id, kind, target_id) DO NOTHING
                         """,
                 targets, targets.size(), (statement, target) -> {
@@ -53,6 +55,7 @@ class ImportEnrichmentItemStore {
                     statement.setString(5, target.kind().name());
                     statement.setObject(6, target.targetId());
                     statement.setString(7, target.linkedinSlug());
+                    statement.setString(8, target.filing() == null ? null : target.filing().name());
                 });
     }
 
@@ -84,7 +87,7 @@ class ImportEnrichmentItemStore {
                              ORDER BY created_at
                              LIMIT ?
                              FOR UPDATE SKIP LOCKED)
-                RETURNING id, workspace_id, project_id, run_id, requested_by, kind, target_id, linkedin_slug
+                RETURNING id, workspace_id, project_id, run_id, requested_by, kind, target_id, linkedin_slug, filing
                 """, CLAIMED, workspaceId, MAX_ATTEMPTS, Timestamp.from(staleBefore), limit);
     }
 

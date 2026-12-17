@@ -5,6 +5,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import type { CreateWorkspaceRequest, User } from "../../auth/api/types";
 import * as workspaceApi from "../api/workspaceApi";
 import { OrganisationForm } from "./OrganisationForm";
+import { workspaceWording } from "../wording";
 
 /**
  * A further workspace, founded from inside the app: creates it, switches the session into it and opens it. The
@@ -23,7 +24,7 @@ export function NewWorkspaceModal({ onClose }: { onClose: () => void }) {
     <Modal open onClose={onClose} title="New workspace">
       <OrganisationForm
         editing={null}
-        subtitle="A separate workspace with its own positions and team — you'll be its admin"
+        subtitle={workspaceWording.text("newWorkspaceModal.aSeparateWorkspaceWithIts")}
         submit={createOnce}
         onDone={async (answer) => {
           if (!answer.workspace) {

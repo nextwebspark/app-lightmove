@@ -1,4 +1,5 @@
 import type { NoteOutcome, PersonNoteKind } from "../api/types";
+import { candidatesWording } from "../wording";
 
 /** Each outcome's words: a call's are the sequence call step's own four (`Outreach.dc.html`), a WhatsApp log's two. */
 const OUTCOME_LABELS: Record<NoteOutcome, string> = {
@@ -33,7 +34,9 @@ export function outcomeLabel(outcome: NoteOutcome): string {
 
 /** The toast once a log that says how it went is saved, from the composer or the log-it tray. */
 export function loggedToastOf(kind: PersonNoteKind): string {
-  return kind === "whatsapp" ? "WhatsApp logged" : "Call logged";
+  return kind === "whatsapp"
+    ? candidatesWording.text("noteOutcomes.whatsappLoggedToast")
+    : candidatesWording.text("noteOutcomes.callLoggedToast");
 }
 
 /** An outcome as a note carries it (`no_answer`) or as a timeline line does (`NO_ANSWER`); null for none or unknown. */

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CheckBox } from "../../../../components/ui/FilterCheckRow";
 import { cn } from "../../../../lib/cn";
 import type { ConsentRoleOption } from "../../lib/consentChoice";
+import { candidatesWording } from "../../wording";
 
 const ROLE_SEARCH_FROM = 9;
 
@@ -98,11 +99,15 @@ export function RolePicker({
       )}
       {roles.length === 0 && (
         <p className="px-2 py-1.5 text-note text-u-text3">
-          None of their positions is one you work on, so none can be named here.
+          {candidatesWording.text("rolePicker.noneOfTheirPositionsIs")}
         </p>
       )}
       {roles.length > 0 && shown.length === 0 && (
-        <p className="px-2 py-1.5 text-note text-u-text3">No role matches &ldquo;{query.trim()}&rdquo;.</p>
+        <p className="px-2 py-1.5 text-note text-u-text3">
+          {candidatesWording.text("rolePicker.noRoleMatches", {
+            query: query.trim(),
+          })}
+        </p>
       )}
       {open.map(row)}
       {closed.length > 0 && (
@@ -114,8 +119,8 @@ export function RolePicker({
       {hiddenCount > 0 && (
         <p className="mt-1 border-t border-u-border px-2 pt-1.5 font-mono text-meta text-u-text3">
           {hiddenCount === 1
-            ? "1 other position isn't yours to record for."
-            : `${hiddenCount} other positions aren't yours to record for.`}
+            ? candidatesWording.text("rolePicker.otherPositionIsntYoursTo")
+            : candidatesWording.text("rolePicker.otherPositionsArentYoursTo", { hiddenCount })}
         </p>
       )}
       {error && (

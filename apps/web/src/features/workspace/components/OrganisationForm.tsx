@@ -12,6 +12,7 @@ import type { CompanySuggestion } from "../../strategy/api/types";
 import { codeOf, DPA_REQUIRED_MESSAGE, messageFor } from "../../../lib/errorCodes";
 import { FirmNameField } from "./FirmNameField";
 import { WorkspaceModeChoice } from "./WorkspaceModeChoice";
+import { workspaceWording } from "../wording";
 
 /**
  * The "About your organization" form — Signup.dc.html's step 3, and the first stage of the New
@@ -144,7 +145,7 @@ export function OrganisationForm({
 
         {!editing && legal.isError && (
           <div role="alert" className="mb-4 flex items-center justify-between gap-3 text-note text-u-offlimits">
-            <span>Could not load the sign-up details. Check your connection and try again.</span>
+            <span>{workspaceWording.text("organisationForm.couldNotLoadTheSign")}</span>
             <Button type="button" variant="secondary" size="xs" onClick={() => void legal.refetch()}>
               Try again
             </Button>

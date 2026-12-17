@@ -8,6 +8,7 @@ import * as poolApi from "../../candidates/api/poolApi";
 import type { CandidateTag, CandidateTagColour } from "../../candidates/api/types";
 import { TagPill } from "../../candidates/components/pool/TagPill";
 import { TAG_COLOURS } from "../../candidates/lib/tagStyle";
+import { settingsWording } from "../wording";
 
 /**
  * Settings → Candidate tags: the workspace's own labels on its people. Anyone on the team tags a person
@@ -27,7 +28,7 @@ export function SettingsCandidateTagsPage() {
     mutationFn: () => poolApi.createTag(label.trim()),
     onSuccess: () => {
       setLabel("");
-      toast("Tag added for the whole team");
+      toast(settingsWording.text("settingsCandidateTagsPage.tagAddedForTheWholeToast"));
       refresh();
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -37,7 +38,7 @@ export function SettingsCandidateTagsPage() {
     <>
       <PageHeader
         title="Candidate tags"
-        subtitle="Your team's own labels on candidates, shared by every position. Anyone on the team tags a person or creates a tag from the candidate drawer; an admin renames, recolours and retires them here."
+        subtitle={settingsWording.text("settingsCandidateTagsPage.yourTeamsOwnLabelsOn")}
       />
 
       <form
@@ -73,8 +74,7 @@ export function SettingsCandidateTagsPage() {
       )}
 
       <p className="mt-3 max-w-[680px] text-[12px]/[1.6] text-u-text3">
-        A retired tag stays on the people who have it and in their timeline, but can no longer be picked. A rename
-        reaches every person at once, because a person holds the tag, not its spelling.
+        {settingsWording.text("settingsCandidateTagsPage.aRetiredTagStaysOn")}
       </p>
     </>
   );
@@ -91,7 +91,7 @@ function TagRow({ tag, onChanged }: { tag: CandidateTag; onChanged: () => void }
     onSuccess: (_, change) => {
       if (change.label !== undefined) {
         setRenaming(false);
-        toast("Renamed on every person who has it");
+        toast(settingsWording.text("settingsCandidateTagsPage.renamedOnEveryPersonWhoToast"));
       }
       onChanged();
     },
