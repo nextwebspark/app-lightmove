@@ -987,6 +987,10 @@ public enum ErrorCode {
     WEBHOOK_ENDPOINT_LIMIT_REACHED(HttpStatus.CONFLICT,
             "This workspace already has as many webhook endpoints as it may. Delete one first"),
 
+    /** An API key holds as many webhook subscriptions as it may (V290). */
+    WEBHOOK_SUBSCRIPTION_LIMIT_REACHED(HttpStatus.CONFLICT,
+            "This API key already has as many webhook subscriptions as it may. Delete one first"),
+
     /** No credential encryption key is configured, so no webhook's signing secret can be stored. */
     WEBHOOK_SIGNING_UNAVAILABLE(HttpStatus.CONFLICT, "Webhooks cannot be signed on this deployment"),
 

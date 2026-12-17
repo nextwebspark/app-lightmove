@@ -46,7 +46,7 @@ Research and plan, December 2026. Nothing here is built yet.
 
 ## 4. Phase 1: the API (this repository)
 
-### 4.1 Webhook subscriptions through a key (G1)
+### 4.1 Webhook subscriptions through a key (G1) — built
 
 | Route | Does |
 |---|---|
@@ -55,48 +55,57 @@ Research and plan, December 2026. Nothing here is built yet.
 | `GET /api/v1/public/webhook-subscriptions` | Lists the calling key's own subscriptions |
 | `DELETE /api/v1/public/webhook-subscriptions/{id}` | `204`. Callers treat `404` as done |
 
-- **Scope and lifetime.** A new scope, `webhooks:subscribe`. A subscription belongs to the key that made it, and is
-  deleted with it: when the key is revoked or expires, or when its owner leaves.
-- **What gets delivered.** Only what the key could read. A personal key hears events on the positions its owner can
-  open, checked again when each event is queued. A workspace key hears every event.
-- **Quota.** Up to 25 subscriptions per key, kept apart from the admin's ten endpoints.
-- **Delivery rules.**
-  - The same address check (`GuardedHttpClient`), signing, retries and switch-off after 20 failures as today.
-  - A target that answers `410 Gone` deletes its subscription. Zapier uses this convention, and it also cleans up
-    after a Make `detach` that never arrives.
-- **Build on the webhook package, don't copy it.**
-  - Give `app_lm_webhook_endpoint` a kind (`ADMIN` or `KEY`), plus `api_key_id` and `position_id`.
-  - `WebhookEventRecorder` and `WebhookDispatcher` then serve both kinds.
-- **Admin view.** Settings → Webhooks lists these subscriptions and lets an admin delete them. Draw the mockup in
-  `uncava-design` first.
-- **This changes a promise.** `docs/webhooks.md` says no API key can add, change or read an endpoint. Decide this on
-  purpose (§11).
+- **Scope and lifetime.** `webhooks:subscribe` (V290), which reads nothing by itself; each event type also needs its
+  record's read scope (`WebhookEventType.readScope`). A subscription belongs to the key that made it: a revoked or
+  expired key's subscriptions hear nothing more (checked when an event is queued and again before it is sent), and
+  the hourly sweep deletes them. An owner who leaves has their personal keys revoked, so theirs go too.
+- **Capabilities.** `webhooks.subscribe`, `webhooks.get_subscription`, `webhooks.list_subscriptions` and
+  `webhooks.unsubscribe`, all `READ` behind `PROJECT_BROWSE`: a subscription changes nothing in the workspace and
+  sends only what the key could poll from `GET /events`, so the admin's write switch does not gate it (§11.1).
+- **What gets delivered.** Only what the key could read. A personal key hears the positions its owner works
+  (`WORK_EXECUTE`), checked again when each event is queued. A workspace key hears every event. `positionId` narrows
+  to one position the key works, else `404`.
+- **Quota.** Up to 25 subscriptions per key (`409 WEBHOOK_SUBSCRIPTION_LIMIT_REACHED`), kept apart from the admin's
+  ten endpoints.
+- **Delivery rules.** The same address check (`GuardedHttpClient`), signing, retries and switch-off after 20 failures
+  as an admin's endpoint. A target that answers `410 Gone` deletes its subscription.
+- **Built on the webhook package.** `app_lm_webhook_endpoint` gained `kind` (`ADMIN` or `KEY`), `api_key_id` and
+  `position_id`; `WebhookEventRecorder` and `WebhookDispatcher` serve both kinds, and the admin routes read `ADMIN`
+  rows only.
+- **Admin view — waits on a mockup.** Settings → Webhooks still lists only the admin's endpoints. Draw the list of
+  key subscriptions (with a delete) in `uncava-design` first; until then revoking the key removes them.
+- **The promise changed on purpose.** `docs/webhooks.md` now says an admin's endpoints are the session's alone, and a
+  key may register only its own subscriptions.
 
-### 4.2 Change feed for polling (G2)
+### 4.2 Change feed for polling (G2) — built
 
-- **Route:** `GET /api/v1/public/events?types=&positionId=&since=&limit=`, newest first.
-- **Item shape:** each item is the exact webhook envelope (`id`, `type`, `occurredAt`, `actor`, `data`).
+- **Route:** `GET /api/v1/public/events?types=&positionId=&since=&order=&limit=`, newest first by default
+  (`order=oldest` for a poller), `since` inclusive, `limit` 1 to 100 (25). Capability `events.list`.
+- **Item shape:** each item is the exact webhook envelope (`id`, `type`, `occurredAt`, `workspaceId`, `actor`,
+  `data`), under the delivery's own `id`.
   - Zapier can dedupe on `id`.
   - `performList` sample data then matches the live hook payload, which Zapier requires.
-  - Make's polling epoch and n8n's `poll()` keep `occurredAt` as their cursor.
-- **Storage:** today a delivery is written only when an endpoint listens. Add an event log, `app_lm_integration_event`:
-  - written by the same recorder;
-  - forced RLS;
-  - kept for 30 days.
+  - Make's polling epoch and n8n's `poll()` keep `occurredAt` as their cursor, overlapping a little and dropping
+    ids already seen, since two changes committing together may be logged out of order.
+- **Storage:** V289's `app_lm_integration_event`, written by `WebhookEventRecorder` for every event whether or not an
+  endpoint listens, under forced RLS, purged after 30 days by the deliveries' hourly sweep. Any webhook consumer
+  catches up on what it missed there.
+- **Scopes:** the feed needs `projects:read`, and each type its record's read scope (`WebhookEventType.readScope`):
+  `candidates:read` for `candidate.*`, `companies:read` for `company.stage_changed`.
+- **Visibility:** the §4.1 rule — a person hears the positions they work (`WORK_EXECUTE`, `IntegrationEventReach`),
+  a workspace key every position.
 
-  The log also lets any webhook consumer catch up on events it missed.
-- **Visibility:** the same rule as §4.1.
-- **Fallback if the feed slips:** `sort=-addedAt` on executives and companies, and `-createdAt` on positions. That
-  covers "new" triggers only.
+### 4.3 Lookup routes (G3) — built
 
-### 4.3 Lookup routes (G3)
+Each route reads through its feature's existing service (`LookupCapabilities`, `PublicLookupService`). The
+workspace-wide ones are gated on `PROJECT_BROWSE`, the screens' gate for shared reference data, so a workspace key
+reads them as itself:
 
-Each route reads through its feature's existing service, under `projects:read`:
-
-- `GET /statuses`: each status with its reasons.
-- `GET /projects/{projectId}/team`: the people seated on the position, as id and name.
-- `GET /members`: staff only, as id and name, for `Uncava-On-Behalf-Of`.
-- `GET /clients?q=`: clients, for opening a position.
+- `GET /statuses`, under `candidates:read`: each status with its reasons.
+- `GET /projects/{projectId}/team`, under `projects:read` and `WORK_VIEW`: the staff seated on the position, as id,
+  name and seat.
+- `GET /members`, under `projects:read`: staff only, as id, name, work email and title, for `Uncava-On-Behalf-Of`.
+- `GET /clients?q=`, under `projects:read`: live client records as id and name, for opening a position.
 
 ### 4.4 Switches and limits (G4, G6)
 
@@ -264,11 +273,11 @@ and n8n Cloud shows verified ones only. So verification is the goal, not a nice-
 
 | # | Step | Where | Needs | Size |
 |---|---|---|---|---|
-| 0 | Help pages: connect n8n (MCP Client Tool, or HTTP Request with a Header Auth credential), and Zapier or Make (catch hook plus an admin's Settings → Webhooks endpoint) | `docs/help` | none | S |
+| 0 | **Built.** Help pages: connect n8n (MCP Client Tool, or HTTP Request with a Header Auth credential), and Zapier or Make (catch hook plus an admin's Settings → Webhooks endpoint) | `docs/help` | none | S |
 | 1 | Decisions in §11 | Product | none | none |
-| 2 | Lookup routes (§4.3) | `apps/api` | none | S |
-| 3 | Event log and `GET /events` (§4.2) | `apps/api`, migration | none | M |
-| 4 | Webhook subscriptions and `webhooks:subscribe` (§4.1); the screen once its mockup exists | `apps/api`, `uncava-design`, `apps/web` | 1, 3 | M |
+| 2 | **Built.** Lookup routes (§4.3) | `apps/api` | none | S |
+| 3 | **Built.** Event log and `GET /events` (§4.2) | `apps/api`, migration | none | M |
+| 4 | **Built**, but for the screen. Webhook subscriptions and `webhooks:subscribe` (§4.1); the screen once its mockup exists | `apps/api`, `uncava-design`, `apps/web` | 1, 3 | M |
 | 5 | n8n node, actions first, then the trigger; verify on the Creator Portal | New repository | 2, then 4 | M |
 | 6 | Activepieces piece | Upstream pull request | 5 | S |
 | 7 | Zapier: private, then public | New repository | 2, 3, 4, demo workspace | M |
@@ -277,6 +286,9 @@ and n8n Cloud shows verified ones only. So verification is the goal, not a nice-
 | 10 | Power Automate, Pipedream, Workato | Varies | Demand | Varies |
 
 ## 11. Decisions needed
+
+Steps 2 to 4 were built on the recommended answers to 1 and 4: any staff member's personal key may subscribe,
+filtered by their own access, and v1 sends the existing five events. Either can still be changed.
 
 1. **Who may subscribe?** Either any staff member with a personal key, filtered by their own access (recommended), or
    admins only.

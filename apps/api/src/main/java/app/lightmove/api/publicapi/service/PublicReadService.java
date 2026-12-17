@@ -16,6 +16,7 @@ import app.lightmove.api.core.security.apikey.PublicReader;
 import app.lightmove.api.core.security.rbac.ProjectAccess;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.ProjectAudience;
+import app.lightmove.api.core.security.rbac.ProjectRole;
 import app.lightmove.api.pairing.model.PairedStage;
 import app.lightmove.api.pairing.service.StagePairingService;
 import app.lightmove.api.project.constant.ProjectListScope;
@@ -28,6 +29,8 @@ import app.lightmove.api.publicapi.dto.PublicPage;
 import app.lightmove.api.publicapi.dto.PublicPositionSummary;
 import app.lightmove.api.publicapi.dto.PublicProject;
 import app.lightmove.api.publicapi.dto.PublicStageCounts;
+import app.lightmove.api.publicapi.dto.PublicTeam;
+import app.lightmove.api.publicapi.dto.PublicTeamMember;
 import app.lightmove.api.publicapi.dto.PublicTimeline;
 import app.lightmove.api.publicapi.dto.PublicUniverse;
 import app.lightmove.api.publicapi.dto.PublicUniverseCompany;
@@ -93,6 +96,16 @@ public class PublicReadService {
 
     public PublicProject project(PublicReader reader, UUID projectId) {
         return PublicProject.of(projects.get(reader.workspaceId(), projectId, audienceOf(reader, projectId)));
+    }
+
+    /** The position's staff seats: who a task may be planned for. A client seat is the client's, never a pick. */
+    public PublicTeam team(PublicReader reader, UUID projectId) {
+        ProjectResponse project = projects.get(reader.workspaceId(), projectId, audienceOf(reader, projectId));
+        return new PublicTeam(project.team().stream()
+                .map(member -> new PublicTeamMember(member.userId(), member.fullName(), member.projectRoles().stream()
+                        .filter(role -> role != ProjectRole.CLIENT).toList()))
+                .filter(member -> !member.roles().isEmpty())
+                .toList());
     }
 
     public PublicPage<PublicCompany> companies(PublicReader reader, UUID projectId, String stage, Integer page,

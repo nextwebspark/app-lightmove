@@ -63,6 +63,12 @@ const CATALOG: Omit<HelpArticle, "body">[] = [
     pages: [/^\/projects\/[^/]+\/outreach/],
   },
   {
+    slug: "automations",
+    title: "Connect n8n, Zapier or Make",
+    summary: "Read and change positions from an automation tool, and start one when something changes.",
+    pages: [/^\/settings\/(api-keys|webhooks)/],
+  },
+  {
     slug: "ai-apps",
     title: "Connect Claude, ChatGPT or Cursor",
     summary: "Ask an AI app about your positions.",

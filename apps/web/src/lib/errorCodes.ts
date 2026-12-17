@@ -324,6 +324,7 @@ export type ApiErrorCode =
   | "API_KEY_READS_NOTHING"
   | "ASSISTANT_CHANGES_ALREADY_CONFIRMED"
   | "WEBHOOK_ENDPOINT_LIMIT_REACHED"
+  | "WEBHOOK_SUBSCRIPTION_LIMIT_REACHED"
   | "WEBHOOK_SIGNING_UNAVAILABLE"
   | "OAUTH_GRANT_NOT_FOUND"
   | "INTERNAL_ERROR"
@@ -358,6 +359,8 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   API_KEY_LIMIT_REACHED: "You have the most API keys allowed. Revoke one you no longer use.",
   ASSISTANT_CHANGES_ALREADY_CONFIRMED: "These changes were already confirmed, from here or another tab.",
   WEBHOOK_ENDPOINT_LIMIT_REACHED: "This workspace already has as many webhook endpoints as it may. Delete one first.",
+  WEBHOOK_SUBSCRIPTION_LIMIT_REACHED:
+    "This API key already has as many webhook subscriptions as it may. Delete one first.",
   WEBHOOK_SIGNING_UNAVAILABLE: "Webhooks can't be signed here yet, so none can be added. Ask Uncava support.",
   API_KEY_READS_NOTHING: "Choose what the key may read as well as MCP access.",
   RATE_LIMITED: "Too many requests in a short time. Wait a minute and try again.",

@@ -5,6 +5,8 @@ import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.crypto.model.EncryptionContext;
 import app.lightmove.api.core.crypto.service.SecretCipher;
 import app.lightmove.api.core.http.model.GuardedFetchFailure;
+import app.lightmove.api.core.security.apikey.ApiKeyRepository;
+import app.lightmove.api.core.security.apikey.ApiKeyStatus;
 import app.lightmove.api.core.tenant.EveryWorkspace;
 import app.lightmove.api.core.tenant.TenantResolvers;
 import app.lightmove.api.webhook.model.WebhookDeliveryRow;
@@ -42,13 +44,16 @@ public class WebhookDispatcher {
     private static final int BATCH = 20;
     /** Longer than a whole batch can take to send (BATCH × the transport's 10 s deadline), so a claim never lapses mid-batch. */
     public static final Duration LEASE = Duration.ofMinutes(10);
+    private static final int GONE = 410;
     private static final Duration KEPT = Duration.ofDays(30);
 
     private final EveryWorkspace workspaces;
     private final TenantResolvers resolvers;
     private final TransactionTemplate transactions;
     private final WebhookDeliveries deliveries;
+    private final IntegrationEvents events;
     private final WebhookEndpointRepository endpoints;
+    private final ApiKeyRepository apiKeys;
     private final WebhookTransport transport;
     private final SecretCipher cipher;
     private final AuditService audit;
@@ -64,6 +69,14 @@ public class WebhookDispatcher {
         int purged = deliveries.purgeBefore(clock.instant().minus(KEPT));
         if (purged > 0) {
             log.info("Purged {} webhook deliveries older than 30 days", purged);
+        }
+        int purgedEvents = events.purgeBefore(clock.instant().minus(KEPT));
+        if (purgedEvents > 0) {
+            log.info("Purged {} integration events older than 30 days", purgedEvents);
+        }
+        int lapsed = deliveries.purgeLapsedSubscriptions(clock.instant());
+        if (lapsed > 0) {
+            log.info("Removed {} webhook subscriptions whose API key is revoked or expired", lapsed);
         }
     }
 
@@ -97,6 +110,14 @@ public class WebhookDispatcher {
             return false;
         }
         WebhookEndpoint endpoint = found.get();
+        // Checked again at the send: a delivery queued before its key was revoked must not leave after it.
+        if (endpoint.isKeySubscription() && !Boolean.TRUE.equals(transactions.execute(status ->
+                apiKeys.findById(endpoint.getApiKeyId())
+                        .map(key -> key.statusAt(clock.instant()) == ApiKeyStatus.ACTIVE).orElse(false)))) {
+            transactions.executeWithoutResult(status -> deliveries.gaveUp(delivery, null,
+                    "The subscription's API key is revoked or expired"));
+            return false;
+        }
         Integer statusCode = null;
         String error = null;
         try {
@@ -122,6 +143,10 @@ public class WebhookDispatcher {
         String why = ok ? null : error != null ? error : "HTTP " + statusCode;
         Instant at = clock.instant();
         transactions.executeWithoutResult(status -> {
+            if (endpoint.isKeySubscription() && answered != null && answered == GONE) {
+                unsubscribeGone(workspaceId, endpoint);
+                return;
+            }
             if (ok) {
                 if (deliveries.delivered(delivery, answered, at)) {
                     deliveries.endpointDelivered(endpoint.getId());
@@ -141,5 +166,16 @@ public class WebhookDispatcher {
             }
         });
         return ok;
+    }
+
+    /** A target answering 410 Gone has removed the workflow behind it: its subscription goes, deliveries and all. */
+    private void unsubscribeGone(UUID workspaceId, WebhookEndpoint subscription) {
+        endpoints.findById(subscription.getId()).ifPresent(endpoints::delete);
+        audit.event(ProjectEventType.WEBHOOK_ENDPOINT_DELETED).workspace(workspaceId)
+                .detail("endpointId", subscription.getId().toString())
+                .detail("host", URI.create(subscription.getUrl()).getHost())
+                .detail("keyId", subscription.getApiKeyId().toString())
+                .reason("GONE")
+                .record();
     }
 }

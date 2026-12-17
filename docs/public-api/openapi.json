@@ -16,14 +16,29 @@
     "apiKey" : [ ]
   } ],
   "tags" : [ {
-    "description" : "The companies a position has filed, a stage at a time",
-    "name" : "Companies"
+    "description" : "What changed on the workspace's positions, for a tool that polls",
+    "name" : "Events"
   }, {
     "description" : "CVs and other documents filed on a position's executives",
     "name" : "Documents"
   }, {
     "description" : "Where in Uncava a person does what the API does not, such as sending an email",
     "name" : "Links"
+  }, {
+    "description" : "Positions: the search and mapping mandates",
+    "name" : "Projects"
+  }, {
+    "description" : "An automation tool's own address for events, registered when its workflow is switched on and removed when switched off",
+    "name" : "Webhook subscriptions"
+  }, {
+    "description" : "The values an integration offers in a picker instead of an id typed by hand",
+    "name" : "Lookups"
+  }, {
+    "description" : "The workspace's talent pool: the people behind every position's executives",
+    "name" : "People"
+  }, {
+    "description" : "The companies a position has filed, a stage at a time",
+    "name" : "Companies"
   }, {
     "description" : "The API key a request is made with",
     "name" : "Key"
@@ -40,16 +55,177 @@
     "description" : "What is due on a position's executives, and for whom",
     "name" : "Tasks"
   }, {
-    "description" : "Positions: the search and mapping mandates",
-    "name" : "Projects"
-  }, {
     "description" : "A position's own columns, and setting their values",
     "name" : "Columns"
-  }, {
-    "description" : "The workspace's talent pool: the people behind every position's executives",
-    "name" : "People"
   } ],
   "paths" : {
+    "/api/v1/public/clients" : {
+      "get" : {
+        "description" : "Needs `projects:read`. The live records a new position may be opened under, by name; `q` keeps those whose name contains it, ignoring case.",
+        "operationId" : "listClients",
+        "parameters" : [ {
+          "description" : "Text the name contains, ignoring case",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Clients"
+                }
+              }
+            },
+            "description" : "The records"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), or its owner has no seat on the position (FORBIDDEN)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List the client or business unit records",
+        "tags" : [ "Lookups" ]
+      }
+    },
+    "/api/v1/public/events" : {
+      "get" : {
+        "description" : "Needs `projects:read`, and each type the scope its record is read under: `candidates:read` for `candidate.*`, `companies:read` for `company.stage_changed`. The same envelopes a webhook delivers, kept 30 days. A personal key hears the positions its owner works; a workspace key every position. To poll, ask `order=oldest` from a little before the last `occurredAt` you saw and drop the ids you have: two changes committing together may land out of order.",
+        "operationId" : "listEvents",
+        "parameters" : [ {
+          "description" : "Event types, comma separated; every type the key reads when left out",
+          "example" : "candidate.status_changed",
+          "in" : "query",
+          "name" : "types",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "description" : "Only this position's events",
+          "in" : "query",
+          "name" : "positionId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Only events at or after this instant (ISO 8601)",
+          "in" : "query",
+          "name" : "since",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "description" : "newest (the default) or oldest first",
+          "in" : "query",
+          "name" : "order",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "How many, 1 to 100; 25 when left out",
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Events"
+                }
+              }
+            },
+            "description" : "The events"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is not one of its values (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `projects:read`, or the scope an asked type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List what changed",
+        "tags" : [ "Events" ]
+      }
+    },
     "/api/v1/public/me" : {
       "get" : {
         "description" : "Needs no scope. Useful to check a key works before reading anything with it.",
@@ -88,6 +264,56 @@
         },
         "summary" : "Describe the calling key",
         "tags" : [ "Key" ]
+      }
+    },
+    "/api/v1/public/members" : {
+      "get" : {
+        "description" : "Needs `projects:read`. The people `Uncava-On-Behalf-Of` may name, by name; client representatives are left out.",
+        "operationId" : "listMembers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Members"
+                }
+              }
+            },
+            "description" : "The members"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), or its owner has no seat on the position (FORBIDDEN)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List the workspace's staff",
+        "tags" : [ "Lookups" ]
       }
     },
     "/api/v1/public/people/tags" : {
@@ -3541,6 +3767,76 @@
         "tags" : [ "Tasks" ]
       }
     },
+    "/api/v1/public/projects/{projectId}/team" : {
+      "get" : {
+        "description" : "Needs `projects:read`. The staff seated on the position, who a task may be planned for.",
+        "operationId" : "listTeam",
+        "parameters" : [ {
+          "description" : "The position's id",
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Team"
+                }
+              }
+            },
+            "description" : "The team"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), or its owner has no seat on the position (FORBIDDEN)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position in the key's workspace (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List a position's team",
+        "tags" : [ "Lookups" ]
+      }
+    },
     "/api/v1/public/projects/{projectId}/universe" : {
       "get" : {
         "description" : "Needs `companies:read` and `candidates:read`. Every company of the stage, each with the executives mapped at it, unpaged; on inUniverse, executives at no company come back in `unassigned`. `contacts` and `compensation` follow the same scopes as on the candidates route. A stage too large for one call is refused with PUBLIC_API_UNIVERSE_TOO_LARGE, never cut short; page through the companies and candidates routes instead.",
@@ -3630,6 +3926,361 @@
         "summary" : "Read a stage with its executives",
         "tags" : [ "Universe" ]
       }
+    },
+    "/api/v1/public/statuses" : {
+      "get" : {
+        "description" : "Needs `candidates:read`. A status change sends one of these keys, and the id of one of the reasons its status lists where that status takes the executive out of the process. Retired ones are listed and marked.",
+        "operationId" : "listStatuses",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Statuses"
+                }
+              }
+            },
+            "description" : "The statuses and the reasons"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks the scope (API_KEY_SCOPE_MISSING), or its owner has no seat on the position (FORBIDDEN)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List the pipeline's statuses and the reasons for leaving it",
+        "tags" : [ "Lookups" ]
+      }
+    },
+    "/api/v1/public/webhook-subscriptions" : {
+      "get" : {
+        "description" : "Needs `webhooks:subscribe`. Only the calling key's own, never another's.",
+        "operationId" : "listWebhookSubscriptions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebhookSubscriptions"
+                }
+              }
+            },
+            "description" : "The subscriptions"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is malformed (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `webhooks:subscribe`, or the scope an event type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "List this key's subscriptions",
+        "tags" : [ "Webhook subscriptions" ]
+      },
+      "post" : {
+        "description" : "Needs `webhooks:subscribe`, and each event type the scope its record is read under: `projects:read` for `position.created`, `candidates:read` for `candidate.*`, `companies:read` for `company.stage_changed`. A personal key's address hears the positions its owner works, checked as each event is queued; a workspace key's every position. Messages are signed as Standard Webhooks with the `secret` answered here, once. Up to 25 per key; an address that answers `410 Gone` is removed, and every one goes with its key.",
+        "operationId" : "createWebhookSubscription",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewWebhookSubscription"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebhookSubscriptionCreated"
+                }
+              }
+            },
+            "description" : "The subscription and its signing secret",
+            "headers" : {
+              "Location" : {
+                "description" : "The subscription's own address",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is malformed (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `webhooks:subscribe`, or the scope an event type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such position the key works (NOT_FOUND)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key has 25 already (WEBHOOK_SUBSCRIPTION_LIMIT_REACHED)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Send events to an address",
+        "tags" : [ "Webhook subscriptions" ]
+      }
+    },
+    "/api/v1/public/webhook-subscriptions/{subscriptionId}" : {
+      "delete" : {
+        "description" : "Needs `webhooks:subscribe`. Deliveries still waiting are dropped. A `404` means it is already gone: treat it as done.",
+        "operationId" : "deleteWebhookSubscription",
+        "parameters" : [ {
+          "description" : "The subscription's id",
+          "in" : "path",
+          "name" : "subscriptionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Removed"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is malformed (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `webhooks:subscribe`, or the scope an event type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not one of this key's subscriptions (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Stop sending events to an address",
+        "tags" : [ "Webhook subscriptions" ]
+      },
+      "get" : {
+        "description" : "Needs `webhooks:subscribe`. `404` once it is gone: a tool asking whether its address is still registered subscribes again.",
+        "operationId" : "getWebhookSubscription",
+        "parameters" : [ {
+          "description" : "The subscription's id",
+          "in" : "path",
+          "name" : "subscriptionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WebhookSubscription"
+                }
+              }
+            },
+            "description" : "The subscription"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A parameter is malformed (VALIDATION_FAILED)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key is missing, invalid, revoked or expired (API_KEY_INVALID)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The key lacks `webhooks:subscribe`, or the scope an event type is read under (API_KEY_SCOPE_MISSING)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not one of this key's subscriptions (NOT_FOUND)"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many requests (RATE_LIMITED); wait for Retry-After seconds"
+          }
+        },
+        "summary" : "Read one subscription",
+        "tags" : [ "Webhook subscriptions" ]
+      }
     }
   },
   "components" : {
@@ -3663,7 +4314,7 @@
             "description" : "What the key may read",
             "items" : {
               "type" : "string",
-              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "projects:write", "candidates:write", "companies:write", "tasks:read", "tasks:write", "documents:read", "documents:write", "notes:read", "notes:write", "people:read", "people:write", "mcp:use" ]
+              "enum" : [ "projects:read", "companies:read", "candidates:read", "candidates.contacts:read", "candidates.compensation:read", "candidates.demographics:read", "projects:write", "candidates:write", "companies:write", "tasks:read", "tasks:write", "documents:read", "documents:write", "notes:read", "notes:write", "people:read", "people:write", "webhooks:subscribe", "mcp:use" ]
             }
           },
           "workspaceId" : {
@@ -3872,6 +4523,35 @@
             "type" : [ "string", "null" ],
             "description" : "The title held",
             "example" : "VP Finance"
+          }
+        }
+      },
+      "Client" : {
+        "type" : "object",
+        "description" : "A live client or business unit record, as opening a position names it",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The record's id, sent as a new position's clientId"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Its name",
+            "example" : "Group Finance"
+          }
+        }
+      },
+      "Clients" : {
+        "type" : "object",
+        "description" : "The workspace's live client or business unit records, by name",
+        "properties" : {
+          "clients" : {
+            "type" : "array",
+            "description" : "The records",
+            "items" : {
+              "$ref" : "#/components/schemas/Client"
+            }
           }
         }
       },
@@ -4231,6 +4911,115 @@
           }
         }
       },
+      "Event" : {
+        "type" : "object",
+        "description" : "Something that happened on a position: the same envelope a webhook delivery of it carries, naming records by id and statuses by key",
+        "properties" : {
+          "actor" : {
+            "$ref" : "#/components/schemas/EventActor",
+            "description" : "Who made the change"
+          },
+          "data" : {
+            "type" : "object",
+            "additionalProperties" : { },
+            "description" : "The event's own fields, by type; every type names its positionId",
+            "example" : {
+              "positionId" : "3f6c…",
+              "candidateId" : "9a41…",
+              "personId" : "c2d0…",
+              "fromStatus" : "identified",
+              "toStatus" : "contacted",
+              "toStatusLabel" : "Contacted",
+              "outOfProcess" : false
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The event's id, the webhook-id of every delivery of it: dedupe on it"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it happened"
+          },
+          "type" : {
+            "type" : "string",
+            "description" : "What happened",
+            "example" : "candidate.status_changed"
+          },
+          "workspaceId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The workspace it happened in"
+          }
+        }
+      },
+      "EventActor" : {
+        "type" : "object",
+        "description" : "Who made the change, and through which door",
+        "properties" : {
+          "id" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The user's or service account's id; null for SYSTEM"
+          },
+          "kind" : {
+            "type" : "string",
+            "description" : "USER, SERVICE (a workspace key's own account) or SYSTEM (an automation)",
+            "example" : "USER"
+          },
+          "via" : {
+            "type" : "string",
+            "description" : "UNCAVA for the app itself, else API_KEY_PERSONAL, API_KEY_SERVICE, MCP_OAUTH, MCP_API_KEY or ASSISTANT",
+            "example" : "UNCAVA"
+          }
+        }
+      },
+      "Events" : {
+        "type" : "object",
+        "description" : "Events of the last 30 days, in the order asked",
+        "properties" : {
+          "events" : {
+            "type" : "array",
+            "description" : "The events",
+            "items" : {
+              "$ref" : "#/components/schemas/Event"
+            }
+          }
+        }
+      },
+      "ExitReason" : {
+        "type" : "object",
+        "description" : "A reason an executive left the process, sent as a status change's reasonId",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The reason's id"
+          },
+          "label" : {
+            "type" : "string",
+            "description" : "Its name on screen",
+            "example" : "Not open to a move"
+          },
+          "requiresNote" : {
+            "type" : "boolean",
+            "description" : "Whether a status change giving it must carry a note"
+          },
+          "retired" : {
+            "type" : "boolean",
+            "description" : "Whether it is retired: still held, never given again"
+          },
+          "statuses" : {
+            "type" : "array",
+            "description" : "The keys of the statuses it may be given with",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "FieldValues" : {
         "type" : "object",
         "description" : "Values for a position's own columns, by key. A key left out keeps its value; an empty string or null clears it",
@@ -4420,6 +5209,44 @@
           }
         }
       },
+      "Member" : {
+        "type" : "object",
+        "description" : "A staff member of the workspace, as Uncava-On-Behalf-Of names them",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "description" : "Their work email, to match them to the same person in another system"
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Their name",
+            "example" : "Sara Al-Mansour"
+          },
+          "title" : {
+            "type" : [ "string", "null" ],
+            "description" : "Their job title",
+            "example" : "Principal"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Their user id"
+          }
+        }
+      },
+      "Members" : {
+        "type" : "object",
+        "description" : "The workspace's active staff, by name",
+        "properties" : {
+          "members" : {
+            "type" : "array",
+            "description" : "The members",
+            "items" : {
+              "$ref" : "#/components/schemas/Member"
+            }
+          }
+        }
+      },
       "NewCandidate" : {
         "type" : "object",
         "properties" : {
@@ -4588,6 +5415,33 @@
           }
         },
         "required" : [ "assigneeUserId", "dueAt", "kind", "title" ]
+      },
+      "NewWebhookSubscription" : {
+        "type" : "object",
+        "properties" : {
+          "events" : {
+            "type" : "array",
+            "description" : "The event types to send, each read under its own scope",
+            "items" : {
+              "type" : "string",
+              "example" : "candidate.status_changed"
+            },
+            "minItems" : 1
+          },
+          "positionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Only this position's events; every position the key hears when left out"
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "An https:// address on the public internet",
+            "example" : "https://hooks.example.com/uncava",
+            "maxLength" : 2000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "events", "url" ]
       },
       "Note" : {
         "type" : "object",
@@ -4952,6 +5806,30 @@
           }
         }
       },
+      "Status" : {
+        "type" : "object",
+        "description" : "One status of the workspace's pipeline, as an executive's status names it",
+        "properties" : {
+          "key" : {
+            "type" : "string",
+            "description" : "The key a status change sends",
+            "example" : "contacted"
+          },
+          "label" : {
+            "type" : "string",
+            "description" : "Its name on screen",
+            "example" : "Contacted"
+          },
+          "outOfProcess" : {
+            "type" : "boolean",
+            "description" : "Whether it takes the executive out of the process, and so may ask for a reason"
+          },
+          "retired" : {
+            "type" : "boolean",
+            "description" : "Whether it is retired: still held, never given again"
+          }
+        }
+      },
       "StatusChange" : {
         "type" : "object",
         "properties" : {
@@ -4975,6 +5853,26 @@
           }
         },
         "required" : [ "status" ]
+      },
+      "Statuses" : {
+        "type" : "object",
+        "description" : "The workspace's pipeline statuses in order, and the reasons for leaving it",
+        "properties" : {
+          "reasons" : {
+            "type" : "array",
+            "description" : "The reasons, in the order the screens offer them",
+            "items" : {
+              "$ref" : "#/components/schemas/ExitReason"
+            }
+          },
+          "statuses" : {
+            "type" : "array",
+            "description" : "The statuses, in the pipeline's order",
+            "items" : {
+              "$ref" : "#/components/schemas/Status"
+            }
+          }
+        }
       },
       "Tag" : {
         "type" : "object",
@@ -5098,6 +5996,43 @@
           }
         }
       },
+      "Team" : {
+        "type" : "object",
+        "description" : "The staff seated on a position; client representatives are left out",
+        "properties" : {
+          "team" : {
+            "type" : "array",
+            "description" : "The team",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamMember"
+            }
+          }
+        }
+      },
+      "TeamMember" : {
+        "type" : "object",
+        "description" : "A staff member seated on a position, who a task may be planned for",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "description" : "Their name",
+            "example" : "Sara Al-Mansour"
+          },
+          "roles" : {
+            "type" : "array",
+            "description" : "Their seat: LEAD runs the position, RESEARCHER works it",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "LEAD", "RESEARCHER", "CLIENT" ]
+            }
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Their user id, as a task's assigneeUserId names them"
+          }
+        }
+      },
       "Timeline" : {
         "type" : "object",
         "description" : "A position's dates, each null until it is set",
@@ -5167,6 +6102,92 @@
             "description" : "Its executives, first mapped first; empty where none is mapped",
             "items" : {
               "$ref" : "#/components/schemas/Candidate"
+            }
+          }
+        }
+      },
+      "WebhookSubscription" : {
+        "type" : "object",
+        "description" : "An address this key registered for events, without its secret",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it was made"
+          },
+          "events" : {
+            "type" : "array",
+            "description" : "The event types sent",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The subscription's id"
+          },
+          "positionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The one position whose events are sent; null for every position the key hears"
+          },
+          "status" : {
+            "type" : "string",
+            "description" : "ACTIVE, or DISABLED after 20 failed deliveries in a row",
+            "example" : "ACTIVE"
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "Where events are sent"
+          }
+        }
+      },
+      "WebhookSubscriptionCreated" : {
+        "type" : "object",
+        "description" : "A new subscription, with the secret its messages are signed with: answered here once and never again",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it was made"
+          },
+          "events" : {
+            "type" : "array",
+            "description" : "The event types sent",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The subscription's id"
+          },
+          "positionId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid",
+            "description" : "The one position whose events are sent; null for every position the key hears"
+          },
+          "secret" : {
+            "type" : "string",
+            "description" : "The signing secret, whsec_ and base64: verify each message's webhook-signature with it"
+          },
+          "url" : {
+            "type" : "string",
+            "description" : "Where events are sent"
+          }
+        }
+      },
+      "WebhookSubscriptions" : {
+        "type" : "object",
+        "description" : "The calling key's own subscriptions, oldest first",
+        "properties" : {
+          "subscriptions" : {
+            "type" : "array",
+            "description" : "The subscriptions",
+            "items" : {
+              "$ref" : "#/components/schemas/WebhookSubscription"
             }
           }
         }

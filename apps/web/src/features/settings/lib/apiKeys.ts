@@ -4,6 +4,12 @@ import type { ApiKey, ApiKeyKind, ApiKeyScope } from "../api/types";
 /** Lets a key reach the MCP server; it reads nothing by itself. */
 export const MCP_SCOPE: ApiKeyScope = "mcp:use";
 
+/** Lets a key register its own webhook subscriptions; it reads nothing by itself. */
+export const WEBHOOKS_SCOPE: ApiKeyScope = "webhooks:subscribe";
+
+/** Opens a door rather than reading anything: a key holding only these reads nothing. */
+const ACCESS_SCOPES: readonly ApiKeyScope[] = [WEBHOOKS_SCOPE, MCP_SCOPE];
+
 export interface ApiKeyScopeChoice {
   scope: ApiKeyScope;
   note: string;
@@ -25,7 +31,7 @@ const write = (scope: ApiKeyScope, note: string, personalData = false): ApiKeySc
   writes: true,
 });
 
-/** Every scope in the API's own order: the reads, then the writes, and `mcp:use` last. */
+/** Every scope in the API's own order: the reads, then the writes, then `webhooks:subscribe` and `mcp:use`. */
 export const API_KEY_SCOPES: readonly ApiKeyScopeChoice[] = [
   read("projects:read", "Positions: title, stage, type, dates and counts."),
   read("companies:read", "Each position's companies — in universe, shortlisted and declined."),
@@ -54,6 +60,12 @@ export const API_KEY_SCOPES: readonly ApiKeyScopeChoice[] = [
     true,
   ),
   write("people:write", "Tags and untags people in your talent pool. Ticks people:read too."),
+  {
+    scope: WEBHOOKS_SCOPE,
+    note: "Lets an automation tool such as n8n, Zapier or Make send itself the events this key can read. Reads nothing by itself.",
+    personalData: false,
+    writes: false,
+  },
   {
     scope: MCP_SCOPE,
     note: "Lets an AI agent use this key over MCP. Reads nothing by itself — tick what it may read too.",
@@ -97,12 +109,14 @@ export function readOf(scope: ApiKeyScope): ApiKeyScope | null {
 /** A scope as a chip: personal data in the off-limits tone, a write and `mcp:use` in the accent, the rest plain. */
 export function scopeChipClass(scope: ApiKeyScope): string {
   if (isPersonalData(scope)) return "bg-u-offlimits-tint text-u-offlimits";
-  return scope === MCP_SCOPE || isWrite(scope) ? "bg-u-accent-tint text-u-accent" : "bg-u-surface text-u-text2";
+  return ACCESS_SCOPES.includes(scope) || isWrite(scope)
+    ? "bg-u-accent-tint text-u-accent"
+    : "bg-u-surface text-u-text2";
 }
 
-/** A key holding only `mcp:use` would reach the MCP server and read nothing there. */
+/** A key holding only `mcp:use` or `webhooks:subscribe` would open a door and read nothing through it. */
 export function readsSomething(scopes: readonly ApiKeyScope[]): boolean {
-  return scopes.some((scope) => scope !== MCP_SCOPE);
+  return scopes.some((scope) => !ACCESS_SCOPES.includes(scope));
 }
 
 export function statusOf(key: ApiKey, now: Date = new Date()): { label: string; tone: ApiKeyTone } {

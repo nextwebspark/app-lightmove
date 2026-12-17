@@ -33,10 +33,13 @@ describe("mcp:use", () => {
   it("reads nothing by itself, so a key needs another scope beside it", () => {
     expect(readsSomething(["mcp:use"])).toBe(false);
     expect(readsSomething(["mcp:use", "projects:read"])).toBe(true);
+    expect(readsSomething(["mcp:use", "webhooks:subscribe"])).toBe(false);
+    expect(readsSomething(["webhooks:subscribe", "candidates:read"])).toBe(true);
   });
 
   it("is drawn in the accent, personal data in the off-limits tone, the rest plain", () => {
     expect(scopeChipClass("mcp:use")).toContain("u-accent");
+    expect(scopeChipClass("webhooks:subscribe")).toContain("u-accent");
     expect(scopeChipClass("candidates.contacts:read")).toContain("u-offlimits");
     expect(scopeChipClass("projects:read")).toContain("u-text2");
   });

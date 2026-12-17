@@ -6441,6 +6441,13 @@
       "text": "Webhooks can't be signed here yet, so none can be added. Ask Uncava support."
     },
     {
+      "key": "errors.WEBHOOK_SUBSCRIPTION_LIMIT_REACHED",
+      "page": "Errors",
+      "area": "WEBHOOK_SUBSCRIPTION_LIMIT_REACHED",
+      "kind": "error",
+      "text": "This API key already has as many webhook subscriptions as it may. Delete one first."
+    },
+    {
       "key": "errors.WORDING_ALREADY_LIVE",
       "page": "Errors",
       "area": "WORDING_ALREADY_LIVE",

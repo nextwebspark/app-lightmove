@@ -53,6 +53,12 @@
   "risk" : "UPDATE",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
 }, {
+  "name" : "clients.list",
+  "scope" : "projects:read",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
   "name" : "columns.list",
   "scope" : "projects:read",
   "action" : "WORK_VIEW",
@@ -125,11 +131,23 @@
   "risk" : "ADDITIVE",
   "surfaces" : [ "PUBLIC_API" ]
 }, {
+  "name" : "events.list",
+  "scope" : "projects:read",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
   "name" : "handoffs.link",
   "scope" : "projects:read",
   "action" : "WORK_VIEW",
   "risk" : "READ",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "members.list",
+  "scope" : "projects:read",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
 }, {
   "name" : "people.tag",
   "scope" : "people:write",
@@ -179,6 +197,18 @@
   "risk" : "READ",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
 }, {
+  "name" : "projects.team",
+  "scope" : "projects:read",
+  "action" : "WORK_VIEW",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "statuses.list",
+  "scope" : "candidates:read",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
   "name" : "tasks.change_status",
   "scope" : "tasks:write",
   "action" : "WORK_EXECUTE",
@@ -202,4 +232,28 @@
   "action" : "WORK_VIEW",
   "risk" : "READ",
   "surfaces" : [ "PUBLIC_API", "MCP" ]
+}, {
+  "name" : "webhooks.get_subscription",
+  "scope" : "webhooks:subscribe",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "webhooks.list_subscriptions",
+  "scope" : "webhooks:subscribe",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "webhooks.subscribe",
+  "scope" : "webhooks:subscribe",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
+}, {
+  "name" : "webhooks.unsubscribe",
+  "scope" : "webhooks:subscribe",
+  "action" : "workspace:PROJECT_BROWSE",
+  "risk" : "READ",
+  "surfaces" : [ "PUBLIC_API" ]
 } ]
