@@ -35,6 +35,9 @@ export function buildManifest(workspaceOrigin: string) {
     key: PINNED_PUBLIC_KEY,
     // The store listing and chrome://extensions link here: what Capture reads and where it goes (#929).
     homepage_url: CAPTURE_PRIVACY_URL,
+    // sidePanel.setPanelBehavior, which opens the panel from the toolbar, landed in Chrome 116; an older
+    // browser would install an icon whose click does nothing.
+    minimum_chrome_version: "116",
 
     // Every permission below is here for one named feature. An unexplained permission is a review
     // failure and a Web Store rejection.
