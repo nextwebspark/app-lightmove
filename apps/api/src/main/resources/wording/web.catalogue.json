@@ -2549,6 +2549,13 @@
       "text": "Search this company and review who fits"
     },
     {
+      "key": "companies.bulkCompaniesDialog.couldNotCountExecutives",
+      "page": "Companies",
+      "area": "Ticked companies dialogs",
+      "kind": "error",
+      "text": "We could not count the executives at these companies, so nothing can go ahead yet. Close this and try again."
+    },
+    {
       "key": "companies.bulkDeclineCompaniesDialog.backToUniverseBringsThem",
       "page": "Companies",
       "area": "Decline ticked companies dialog",

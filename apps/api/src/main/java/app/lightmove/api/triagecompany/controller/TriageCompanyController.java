@@ -21,6 +21,7 @@ import app.lightmove.api.triagecompany.dto.TriageCompanyListCriteria;
 import app.lightmove.api.triagecompany.dto.TriageCompanyResponse;
 import app.lightmove.api.triagecompany.dto.UpdateTriageCompanyRequest;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.triagecompany.service.TickedCompaniesService;
 import app.lightmove.api.triagecompany.service.TriageCompanyService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -49,6 +50,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TriageCompanyController {
 
     private final TriageCompanyService triage;
+    private final TickedCompaniesService ticked;
     private final TriageCompanyReadService reads;
     private final ProjectAccess projectAccess;
 
@@ -138,7 +140,7 @@ public class TriageCompanyController {
     public TickedExecutivesResponse countExecutivesAcross(@AuthenticationPrincipal AuthPrincipal principal,
                                                           @PathVariable UUID projectId,
                                                           @Valid @RequestBody TickedCompaniesRequest request) {
-        return triage.executivesAcross(principal.requireWorkspaceId(), projectId, request);
+        return ticked.countExecutives(principal.requireWorkspaceId(), projectId, request);
     }
 
     @PostMapping("/bulk/stage")
@@ -147,7 +149,7 @@ public class TriageCompanyController {
                                                @PathVariable UUID projectId,
                                                @Valid @RequestBody MoveTriageCompaniesRequest request,
                                                HttpServletRequest httpRequest) {
-        return triage.moveMany(principal.userId(), principal.requireWorkspaceId(), projectId, request, httpRequest);
+        return ticked.move(principal.userId(), principal.requireWorkspaceId(), projectId, request, httpRequest);
     }
 
     @PostMapping("/bulk/remove")
@@ -156,8 +158,7 @@ public class TriageCompanyController {
                                                    @PathVariable UUID projectId,
                                                    @Valid @RequestBody RemoveTriageCompaniesRequest request,
                                                    HttpServletRequest httpRequest) {
-        return triage.removeManyFromProject(principal.userId(), principal.requireWorkspaceId(), projectId, request,
-                httpRequest);
+        return ticked.remove(principal.userId(), principal.requireWorkspaceId(), projectId, request, httpRequest);
     }
 
     @PatchMapping("/{triageCompanyId}")

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 
-/** Ticked companies, all moving to one stage; the real ceiling is the configured bulk limit, not this {@code @Size}. */
+/** The real ceiling is the configured bulk limit, not this {@code @Size}. */
 public record MoveTriageCompaniesRequest(
         @NotBlank
         @Size(max = 32)

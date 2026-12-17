@@ -8,14 +8,16 @@ export function BulkDeclineCompaniesDialog({
   open,
   companyCount,
   executiveCount,
+  countFailed,
   declining,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   companyCount: number;
-  /** Everyone mapped across them; undefined until read. */
   executiveCount?: number;
+  /** The count could not be read, so nothing goes ahead unannounced. */
+  countFailed: boolean;
   declining: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -29,10 +31,15 @@ export function BulkDeclineCompaniesDialog({
       title={`Decline ${companies}?`}
       confirmLabel={companyCount === 1 ? "Decline company" : "Decline companies"}
       pending={declining}
-      confirmDisabled={executiveCount === undefined}
+      confirmDisabled={countFailed || executiveCount === undefined}
       onConfirm={onConfirm}
       onClose={onCancel}
     >
+      {countFailed && (
+        <p role="alert" className="text-u-offlimits">
+          {companiesWording.text("bulkCompaniesDialog.couldNotCountExecutives")}
+        </p>
+      )}
       {!!executiveCount && (
         <p className="font-medium text-u-text">
           {companiesWording.text("bulkDeclineCompaniesDialog.everyoneMappedThereIsDeclined", {

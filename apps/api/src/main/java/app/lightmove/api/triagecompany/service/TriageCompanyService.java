@@ -24,16 +24,8 @@ import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.dto.AddSelectedTriageCompaniesRequest;
 import app.lightmove.api.triagecompany.dto.AddTriageCompanyRequest;
 import app.lightmove.api.triagecompany.dto.CaptureCompanyRequest;
-import app.lightmove.api.triagecompany.dto.CompanyStageMoveRequest;
-import app.lightmove.api.triagecompany.dto.CompanyStageMovedResponse;
 import app.lightmove.api.triagecompany.dto.EditTriageCompanyRequest;
-import app.lightmove.api.triagecompany.dto.MoveTriageCompaniesRequest;
-import app.lightmove.api.triagecompany.dto.RemoveTriageCompaniesRequest;
-import app.lightmove.api.triagecompany.dto.TickedCompaniesRequest;
-import app.lightmove.api.triagecompany.dto.TickedExecutivesResponse;
 import app.lightmove.api.triagecompany.dto.TriageBulkAddResponse;
-import app.lightmove.api.triagecompany.dto.TriageBulkMoveResponse;
-import app.lightmove.api.triagecompany.dto.TriageBulkRemoveResponse;
 import app.lightmove.api.triagecompany.dto.TriageCompanyResponse;
 import app.lightmove.api.triagecompany.dto.UpdateTriageCompanyRequest;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
@@ -47,9 +39,7 @@ import app.lightmove.api.triagecompany.model.TriageCompanyWorked;
 import app.lightmove.api.triagecompany.repository.TriageCompanyRepository;
 import app.lightmove.api.triagecompany.repository.TriageCompanyWriter;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -461,11 +451,7 @@ public class TriageCompanyService {
         events.publishEvent(new TriageCompanyWorked(projectId, triageCompanyId));
 
         if (request.status() != null) {
-            TriageCompanyStatus status = TriageCompanyStatus.fromValue(request.status());
-            if (status == null) {
-                throw new ApiException(ErrorCode.VALIDATION_FAILED, "Unknown status: " + request.status());
-            }
-            moveTo(company, status, request.executiveIds(), userId);
+            moveHeld(company, TriageCompanyStatus.require(request.status()), request.executiveIds(), userId);
         }
         if (request.noExecutiveFound() != null) {
             if (request.noExecutiveFound()) {
@@ -484,46 +470,9 @@ public class TriageCompanyService {
         return TriageCompanyResponseMapper.toDto(company);
     }
 
-    /**
-     * Ticked companies moved to one stage, each as {@link #update} moves one. Who each carries is resolved here when the
-     * caller names nobody, so the answer can say exactly who moved and an Undo can put back just them. A company
-     * already at the stage, or gone, is skipped rather than failing the rest.
-     */
-    @Transactional
-    public TriageBulkMoveResponse moveMany(UUID userId, UUID workspaceId, UUID projectId,
-                                           MoveTriageCompaniesRequest request, HttpServletRequest httpRequest) {
-        projects.requireInWorkspace(projectId, workspaceId);
-        TriageCompanyStatus status = TriageCompanyStatus.fromValue(request.status());
-        if (status == null) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED, "Unknown status: " + request.status());
-        }
-        Map<UUID, CompanyStageMoveRequest> asked = new LinkedHashMap<>();
-        request.companies().forEach(move -> asked.putIfAbsent(move.triageCompanyId(), move));
-        requireWithinBulkLimit(asked.size());
-
-        List<CompanyStageMovedResponse> moved = new ArrayList<>();
-        for (CompanyStageMoveRequest move : asked.values()) {
-            Optional<TriageCompany> found = triaged.findByIdAndProjectId(move.triageCompanyId(), projectId);
-            if (found.isEmpty() || found.get().getStatus() == status) {
-                continue;
-            }
-            TriageCompany company = found.get();
-            TriageCompanyStatus from = company.getStatus();
-            List<UUID> carried = move.executiveIds() != null
-                    ? List.copyOf(Set.copyOf(move.executiveIds()))
-                    : executives.executiveIdsAt(projectId, company.getId(), from);
-            events.publishEvent(new TriageCompanyWorked(projectId, company.getId()));
-            moveTo(company, status, carried, userId);
-            audit.projectEvent(ProjectEventType.TRIAGE_COMPANY_MOVED, userId, workspaceId, projectId, httpRequest)
-                    .detail("triageCompanyId", company.getId().toString())
-                    .detail("status", status.value())
-                    .record();
-            moved.add(new CompanyStageMovedResponse(company.getId(), from.value(), carried));
-        }
-        return new TriageBulkMoveResponse(moved, asked.size() - moved.size());
-    }
-
-    private void moveTo(TriageCompany company, TriageCompanyStatus status, List<UUID> executiveIds, UUID userId) {
+    /** The single move's own step, for a caller already holding the transaction; null names nobody. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void moveHeld(TriageCompany company, TriageCompanyStatus status, List<UUID> executiveIds, UUID userId) {
         TriageCompanyStatus from = company.getStatus();
         company.moveTo(status);
         if (from != status || executiveIds != null) {
@@ -624,64 +573,16 @@ public class TriageCompanyService {
         removeHeld(company, executivesRemoved, userId, workspaceId, httpRequest);
     }
 
-    /**
-     * Ticked companies leaving the mandate, each as {@link #removeFromProject} takes one. Refused, with nothing
-     * written, while more are mapped across them than {@code expectedExecutives}; a company already gone is skipped
-     * rather than failing the rest.
-     */
-    @Transactional
-    public TriageBulkRemoveResponse removeManyFromProject(UUID userId, UUID workspaceId, UUID projectId,
-                                                          RemoveTriageCompaniesRequest request,
-                                                          HttpServletRequest httpRequest) {
-        projects.requireInWorkspace(projectId, workspaceId);
-        List<UUID> asked = request.triageCompanyIds().stream().distinct().toList();
-        requireWithinBulkLimit(asked.size());
-
-        // One lock order for every batch, so two overlapping ones wait for each other rather than deadlocking.
-        List<TriageCompany> held = asked.stream()
-                .sorted()
-                .map(id -> triaged.findForUpdate(id, projectId))
-                .flatMap(Optional::stream)
-                .toList();
-        Map<UUID, Long> mappedAt = new LinkedHashMap<>();
-        held.forEach(company -> mappedAt.put(company.getId(), executives.executivesAt(projectId, company.getId())));
-        long executivesRemoved = mappedAt.values().stream().mapToLong(Long::longValue).sum();
-        if (executivesRemoved > request.expectedExecutives()) {
-            throw ApiException.withProperty(ErrorCode.TRIAGE_COMPANY_HAS_EXECUTIVES, "count", executivesRemoved);
-        }
-        held.forEach(company ->
-                removeHeld(company, mappedAt.get(company.getId()), userId, workspaceId, httpRequest));
-        return new TriageBulkRemoveResponse(held.size(), executivesRemoved, asked.size() - held.size());
-    }
-
-    /** What {@link #removeManyFromProject} would take with the ticked companies; another mandate's count nobody. */
-    @Transactional(readOnly = true)
-    public TickedExecutivesResponse executivesAcross(UUID workspaceId, UUID projectId,
-                                                     TickedCompaniesRequest request) {
-        projects.requireInWorkspace(projectId, workspaceId);
-        List<UUID> ticked = request.triageCompanyIds().stream().distinct().toList();
-        requireWithinBulkLimit(ticked.size());
-        return new TickedExecutivesResponse(ticked.stream()
-                .mapToLong(triageCompanyId -> executives.executivesAt(projectId, triageCompanyId))
-                .sum());
-    }
-
-    private void removeHeld(TriageCompany company, long executivesRemoved, UUID userId, UUID workspaceId,
-                            HttpServletRequest httpRequest) {
+    /** The single removal's own step, for a caller already holding the lock and the transaction. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void removeHeld(TriageCompany company, long executivesRemoved, UUID userId, UUID workspaceId,
+                           HttpServletRequest httpRequest) {
         UUID projectId = company.getProjectId();
         if (executivesRemoved > 0) {
             events.publishEvent(new TriageCompanyRemoved(projectId, workspaceId, company.getId(), userId));
             stream.publish(projectId, ProjectStreamKind.CANDIDATE_MOVED);
         }
         delete(company, executivesRemoved, userId, workspaceId, httpRequest);
-    }
-
-    private void requireWithinBulkLimit(int ticked) {
-        int limit = properties.company().list().bulkAddLimit();
-        if (ticked > limit) {
-            throw ApiException.userFacing(ErrorCode.TRIAGE_BULK_SCOPE_TOO_LARGE,
-                    "You ticked %,d companies. You can change %,d at a time.".formatted(ticked, limit));
-        }
     }
 
     /**

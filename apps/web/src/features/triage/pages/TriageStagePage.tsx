@@ -214,7 +214,6 @@ function TriageStage() {
   const [pendingRemoval, setPendingRemoval] = useState<TriageCompany | null>(null);
   const [pendingDecline, setPendingDecline] = useState<PendingDecline | null>(null);
   const [pendingCandidateRemoval, setPendingCandidateRemoval] = useState<Candidate | null>(null);
-  /** The ticked companies' confirmation open, if any. */
   const [pendingTickedChange, setPendingTickedChange] = useState<"remove" | "decline" | null>(null);
   const [importing, setImporting] = useState(false);
   const lineSelection = useLineSelection(TICKED_LINES_CAP);
@@ -491,6 +490,9 @@ function TriageStage() {
   const tickedChangesOffered = canWrite && !isArchived(project);
   const selectionOffered = view === "table" && (tickedChangesOffered || findExecutivesOffered || addToSequenceOffered);
   const tickedCompanies = lineSelection.companyIds;
+  const { companiesAt } = lineSelection;
+  /** What the bar acts on: never a company shown here only for a person moved to this stage on their own. */
+  const tickedHere = useMemo(() => companiesAt(stage.status), [companiesAt, stage.status]);
 
   /**
    * Find executives takes the ticked companies, up to the run's cap, counted once each whatever lines name them.
@@ -848,7 +850,7 @@ function TriageStage() {
     onSettled: (_data, _error, { company }) => clearBusy(company.id),
   });
 
-  const executivesAcrossTicked = useExecutivesAcross(project.id, pendingTickedChange ? tickedCompanies : null);
+  const executivesAcrossTicked = useExecutivesAcross(project.id, pendingTickedChange ? tickedHere : null);
 
   const removeTicked = useMutation({
     mutationFn: ({ ids, executives }: { ids: string[]; executives: number }) =>
@@ -876,8 +878,11 @@ function TriageStage() {
       triageApi.moveTriageCompanies(project.id, status, companies),
     onSuccess: (result, { status, isUndo }) => {
       void rowsChanged(project.id);
-      setPendingTickedChange(null);
-      lineSelection.clear();
+      // An Undo leaves alone whatever has been ticked, or opened, since the move it reverses.
+      if (!isUndo) {
+        setPendingTickedChange(null);
+        lineSelection.clear();
+      }
       const message = companiesWording.text(
         status === "declined"
           ? "triageStagePage.tickedCompaniesMovedToDeclinedToast"
@@ -906,9 +911,10 @@ function TriageStage() {
   };
 
   const moveTickedTo = (status: TriageCompanyStatus) => {
-    tickedCompanies.forEach(markBusy);
-    moveTicked.mutate({ status, companies: tickedCompanies.map((triageCompanyId) => ({ triageCompanyId })) });
+    tickedHere.forEach(markBusy);
+    moveTicked.mutate({ status, companies: tickedHere.map((triageCompanyId) => ({ triageCompanyId })) });
   };
+  const tickedChangePending = moveTicked.isPending || removeTicked.isPending;
 
   const consentTracking = useConsentTracking();
   const consentRegister = useMutation({
@@ -1428,39 +1434,38 @@ function TriageStage() {
           }
         />
 
-        {tickedChangesOffered && tickedCompanies.length > 0 && (
+        {tickedChangesOffered && tickedHere.length > 0 && (
           <SelectionActionBar
-            count={tickedCompanies.length}
+            count={tickedHere.length}
             noun="company"
             plural="companies"
             onClear={lineSelection.clear}
           >
-            {declinedStage ? (
+            {stage.status !== "inUniverse" && (
               <SelectionAction
                 icon={ICONS.globe}
                 label="Back to universe"
-                disabled={moveTicked.isPending}
+                disabled={tickedChangePending}
                 onClick={() => moveTickedTo("inUniverse")}
               />
-            ) : (
-              <>
-                {DECLINE_OFFERED && (
-                  <SelectionAction
-                    icon={ICONS.close}
-                    label="Decline"
-                    tone="danger"
-                    disabled={moveTicked.isPending || removeTicked.isPending}
-                    onClick={() => setPendingTickedChange("decline")}
-                  />
-                )}
-                <SelectionAction
-                  icon={ICONS.trash}
-                  label="Remove…"
-                  tone="danger"
-                  disabled={moveTicked.isPending || removeTicked.isPending}
-                  onClick={() => setPendingTickedChange("remove")}
-                />
-              </>
+            )}
+            {DECLINE_OFFERED && stage.status !== "declined" && (
+              <SelectionAction
+                icon={ICONS.close}
+                label="Decline"
+                tone="danger"
+                disabled={tickedChangePending}
+                onClick={() => setPendingTickedChange("decline")}
+              />
+            )}
+            {stage.status === "inUniverse" && (
+              <SelectionAction
+                icon={ICONS.trash}
+                label="Remove…"
+                tone="danger"
+                disabled={tickedChangePending}
+                onClick={() => setPendingTickedChange("remove")}
+              />
             )}
           </SelectionActionBar>
         )}
@@ -1577,20 +1582,23 @@ function TriageStage() {
 
       <BulkRemoveCompaniesDialog
         open={pendingTickedChange === "remove"}
-        companyCount={tickedCompanies.length}
-        executiveCount={executivesAcrossTicked}
+        companyCount={tickedHere.length}
+        executiveCount={executivesAcrossTicked.count}
+        countFailed={executivesAcrossTicked.failed}
         removing={removeTicked.isPending}
         onCancel={() => setPendingTickedChange(null)}
         onConfirm={() => {
-          tickedCompanies.forEach(markBusy);
-          removeTicked.mutate({ ids: [...tickedCompanies], executives: executivesAcrossTicked ?? 0 });
+          if (executivesAcrossTicked.count === undefined) return;
+          tickedHere.forEach(markBusy);
+          removeTicked.mutate({ ids: [...tickedHere], executives: executivesAcrossTicked.count });
         }}
       />
 
       <BulkDeclineCompaniesDialog
         open={pendingTickedChange === "decline"}
-        companyCount={tickedCompanies.length}
-        executiveCount={executivesAcrossTicked}
+        companyCount={tickedHere.length}
+        executiveCount={executivesAcrossTicked.count}
+        countFailed={executivesAcrossTicked.failed}
         declining={moveTicked.isPending}
         onCancel={() => setPendingTickedChange(null)}
         onConfirm={() => moveTickedTo("declined")}

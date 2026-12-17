@@ -7,10 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Ticked companies leaving the mandate with everyone mapped at them. {@code expectedExecutives} is the total the
- * confirmation named; the real ceiling is the configured bulk limit, not this {@code @Size}.
- */
+/** {@code expectedExecutives} is the total the confirmation named; the real ceiling is the configured bulk limit. */
 public record RemoveTriageCompaniesRequest(
         @NotEmpty(message = "Tick at least one company")
         @Size(max = 1000, message = "Too many companies in one request")

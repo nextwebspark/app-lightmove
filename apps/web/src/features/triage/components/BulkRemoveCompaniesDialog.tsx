@@ -9,14 +9,16 @@ export function BulkRemoveCompaniesDialog({
   open,
   companyCount,
   executiveCount,
+  countFailed,
   removing,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   companyCount: number;
-  /** Everyone mapped across them, on any stage; undefined until read. */
   executiveCount?: number;
+  /** The count could not be read, so nothing goes ahead unannounced. */
+  countFailed: boolean;
   removing: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -30,11 +32,16 @@ export function BulkRemoveCompaniesDialog({
       title={`Remove ${companies}?`}
       confirmLabel="Remove from mandate"
       pending={removing}
-      confirmDisabled={executiveCount === undefined}
+      confirmDisabled={countFailed || executiveCount === undefined}
       onConfirm={onConfirm}
       onClose={onCancel}
     >
       <p>{companiesWording.text("bulkRemoveCompaniesDialog.thisRemovesFromThisMandate", { companies })}</p>
+      {countFailed && (
+        <p role="alert" className="text-u-offlimits">
+          {companiesWording.text("bulkCompaniesDialog.couldNotCountExecutives")}
+        </p>
+      )}
       {!!executiveCount && (
         <p className="font-medium text-u-text">
           {companiesWording.text("bulkRemoveCompaniesDialog.everyoneMappedThereGoesToo", {

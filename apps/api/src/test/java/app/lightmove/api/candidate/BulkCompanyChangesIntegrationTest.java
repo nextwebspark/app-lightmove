@@ -104,16 +104,17 @@ class BulkCompanyChangesIntegrationTest extends PipelineFlowSupport {
     }
 
     @Test
-    @DisplayName("declining ticked companies carries the people still with them, and the Undo puts back just those")
-    void decliningTickedCompaniesCanBeUndoneExactly() throws Exception {
+    @DisplayName("declining ticked companies takes everyone the count named, and the Undo sends back exactly who it was given")
+    void decliningTickedCompaniesTakesEveryoneCounted() throws Exception {
         firm("Bulk Decline Firm");
         String projectId = mandate("Head of Retail");
         String spinneys = capture(projectId, "Spinneys Group");
         String majid = capture(projectId, "Majid Al Futtaim");
         String weiLing = executive(projectId, spinneys, "Wei Ling Tan").get("id").asText();
         String omar = executive(projectId, spinneys, "Omar Haddad").get("id").asText();
-        assertThat(write(admin, "PUT", candidatesUrl(projectId) + "/" + omar + "/triage-status", """
-                {"status":"declined"}""").getResponse().getStatus()).isEqualTo(200);
+        assertThat(body(write(admin, "POST", bulkUrl(projectId) + "/executive-count", """
+                {"triageCompanyIds":["%s","%s"]}""".formatted(spinneys, majid))).get("executives").asLong())
+                .isEqualTo(2);
 
         MvcResult declined = moveTicked(projectId, "declined", List.of(spinneys, majid));
 
@@ -122,9 +123,10 @@ class BulkCompanyChangesIntegrationTest extends PipelineFlowSupport {
         assertThat(moved).hasSize(2);
         JsonNode spinneysMove = moveOf(moved, spinneys);
         assertThat(spinneysMove.get("from").asText()).isEqualTo("inUniverse");
-        assertThat(spinneysMove.get("executiveIds")).extracting(JsonNode::asText).containsExactly(weiLing);
-        assertThat(companyStatus(spinneys)).isEqualTo("DECLINED");
+        assertThat(spinneysMove.get("executiveIds")).extracting(JsonNode::asText)
+                .containsExactlyInAnyOrder(weiLing, omar);
         assertThat(triageStatusOf(weiLing)).isEqualTo("DECLINED");
+        assertThat(triageStatusOf(omar)).isEqualTo("DECLINED");
 
         MvcResult undone = write(admin, "POST", bulkUrl(projectId) + "/stage", """
                 {"status":"inUniverse","companies":[
@@ -135,6 +137,25 @@ class BulkCompanyChangesIntegrationTest extends PipelineFlowSupport {
         assertThat(companyStatus(spinneys)).isEqualTo("IN_UNIVERSE");
         assertThat(companyStatus(majid)).isEqualTo("IN_UNIVERSE");
         assertThat(triageStatusOf(weiLing)).isEqualTo("IN_UNIVERSE");
+        assertThat(triageStatusOf(omar)).isEqualTo("DECLINED");
+    }
+
+    @Test
+    @DisplayName("any other move takes only the people still where the company stood, so someone moved alone stays")
+    void otherMovesLeaveSomeoneMovedAlone() throws Exception {
+        firm("Bulk Shortlist Firm");
+        String projectId = mandate("Head of Retail");
+        String spinneys = capture(projectId, "Spinneys Group");
+        String weiLing = executive(projectId, spinneys, "Wei Ling Tan").get("id").asText();
+        String omar = executive(projectId, spinneys, "Omar Haddad").get("id").asText();
+        assertThat(write(admin, "PUT", candidatesUrl(projectId) + "/" + omar + "/triage-status", """
+                {"status":"declined"}""").getResponse().getStatus()).isEqualTo(200);
+
+        MvcResult shortlisted = moveTicked(projectId, "shortlisted", List.of(spinneys));
+
+        assertThat(moveOf(body(shortlisted).get("moved"), spinneys).get("executiveIds")).extracting(JsonNode::asText)
+                .containsExactly(weiLing);
+        assertThat(triageStatusOf(weiLing)).isEqualTo("SHORTLISTED");
         assertThat(triageStatusOf(omar)).isEqualTo("DECLINED");
     }
 

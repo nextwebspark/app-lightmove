@@ -1,15 +1,16 @@
 package app.lightmove.api.triagecompany.dto;
 
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 
-/** One company of a bulk move. {@code executiveIds} names who it carries — absent, everyone still at its old stage. */
+/**
+ * {@code executiveIds} names who the company carries, absent the server's choice. No count cap, only the JSON body's:
+ * an Undo sends back whatever the move took, however many that was.
+ */
 public record CompanyStageMoveRequest(
         @NotNull
         UUID triageCompanyId,
 
-        @Size(max = 500)
         List<@NotNull UUID> executiveIds
 ) {}

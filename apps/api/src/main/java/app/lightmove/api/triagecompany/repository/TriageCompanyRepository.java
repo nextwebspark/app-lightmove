@@ -97,6 +97,11 @@ public interface TriageCompanyRepository extends JpaRepository<TriageCompany, UU
             nativeQuery = true)
     Optional<TriageCompany> findForUpdate(@Param("id") UUID id, @Param("projectId") UUID projectId);
 
+    /** {@link #findForUpdate} for many, locked in id order so two overlapping batches wait rather than deadlock. */
+    @Query(value = "SELECT * FROM app_lm_project_triage_company WHERE id IN (:ids) AND project_id = :projectId "
+            + "ORDER BY id FOR UPDATE", nativeQuery = true)
+    List<TriageCompany> findAllForUpdate(@Param("ids") Collection<UUID> ids, @Param("projectId") UUID projectId);
+
     long countByProjectIdAndStatus(UUID projectId, TriageCompanyStatus status);
 
     @Query("select t.id from TriageCompany t where t.projectId = :projectId and t.status = :status")

@@ -1,11 +1,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { useToast } from "../../../components/ui/Toast";
+import type { TriageCompanyStatus } from "../api/types";
 import { triageRowId, type TriageCompanyRow } from "./triageRows";
 import { companiesWording } from "../wording";
 
 /** A ticked grid line, kept as what it names so a tick made on another page still counts. */
 interface TickedLine {
   companyId: string | null;
+  /** Where the company stands, which differs from the page's for someone moved there on their own (#903). */
+  companyStatus: TriageCompanyStatus | null;
   candidateId: string | null;
 }
 
@@ -56,6 +59,11 @@ export function useLineSelection(cap: number) {
     () => distinct([...ticked.values()].map((line) => line.companyId)),
     [ticked],
   );
+  const companiesAt = useCallback(
+    (status: TriageCompanyStatus) =>
+      distinct([...ticked.values()].map((line) => (line.companyStatus === status ? line.companyId : null))),
+    [ticked],
+  );
   const candidateIds = useMemo(
     () => distinct([...ticked.values()].map((line) => line.candidateId)),
     [ticked],
@@ -66,6 +74,8 @@ export function useLineSelection(cap: number) {
     isTicked: (row: TriageCompanyRow) => ticked.has(triageRowId(row)),
     /** The companies the ticked lines name, each once. */
     companyIds,
+    /** The ticked lines' companies standing at `status` — never one shown here for a person moved on their own. */
+    companiesAt,
     /** The people on the ticked lines. */
     candidateIds,
     clear,
@@ -77,6 +87,7 @@ export function useLineSelection(cap: number) {
 function lineOf(row: TriageCompanyRow): TickedLine {
   return {
     companyId: row.company?.id ?? null,
+    companyStatus: row.company?.status ?? null,
     candidateId: row.candidate?.id ?? null,
   };
 }

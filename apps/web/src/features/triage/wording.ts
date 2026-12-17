@@ -373,6 +373,11 @@ export const companiesWording = defineWording(
       area: "Remove ticked companies dialog",
       text: "Removing is not remembered, so a later bulk add from Strategy could bring them back.",
     },
+    "bulkCompaniesDialog.couldNotCountExecutives": {
+      kind: "error",
+      area: "Ticked companies dialogs",
+      text: "We could not count the executives at these companies, so nothing can go ahead yet. Close this and try again.",
+    },
     "bulkDeclineCompaniesDialog.everyoneMappedThereIsDeclined": {
       kind: "dialog",
       area: "Decline ticked companies dialog",

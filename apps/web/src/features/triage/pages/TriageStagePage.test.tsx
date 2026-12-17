@@ -1657,6 +1657,33 @@ describe("TriageStagePage", () => {
       );
     });
 
+    it("never lets a failed count read as nobody", async () => {
+      vi.mocked(triageApi.countExecutivesAcross).mockRejectedValue(new Error("offline"));
+      renderStage();
+
+      await userEvent.click(await screen.findByRole("checkbox", { name: "Select ACWA Power" }));
+      await userEvent.click(within(tickedBar()).getByRole("button", { name: "Decline" }));
+
+      const dialog = await screen.findByRole("dialog", { name: "Decline 1 company?" });
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(/could not count the executives/);
+      expect(within(dialog).getByRole("button", { name: "Decline company" })).toBeDisabled();
+      expect(triageApi.moveTriageCompanies).not.toHaveBeenCalled();
+    });
+
+    it("leaves out a company shown here only for someone moved to this stage on their own", async () => {
+      vi.mocked(triageApi.getTriageCompanies).mockResolvedValue(
+        pageOf({ companies: [{ ...acwa, status: "declined" as const }] }),
+      );
+      vi.mocked(candidatesApi.getCandidates).mockImplementation(async (_project, scope) =>
+        peopleOf(scope.unmapped ? [] : [yasmin]),
+      );
+      renderStage();
+
+      await userEvent.click(await screen.findByRole("checkbox", { name: "Select Yasmin El-Sayed at ACWA Power" }));
+
+      expect(screen.queryByRole("region", { name: /selected/ })).not.toBeInTheDocument();
+    });
+
     it("offers the Declined page nothing for them but Back to universe", async () => {
       vi.mocked(triageApi.getTriageCompanies).mockResolvedValue(
         pageOf({ companies: [{ ...acwa, status: "declined" as const }] }),
