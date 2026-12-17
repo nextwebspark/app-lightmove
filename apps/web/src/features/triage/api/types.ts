@@ -74,6 +74,32 @@ export interface BulkAddResult {
   skipped: number;
 }
 
+/** What a bulk remove did; `skipped` were already gone. */
+export interface BulkRemoveResult {
+  removed: number;
+  executivesRemoved: number;
+  skipped: number;
+}
+
+/** One company of a bulk move; `executiveIds` names who it carries, absent everyone still at its old stage. */
+export interface CompanyStageMove {
+  triageCompanyId: string;
+  executiveIds?: string[];
+}
+
+/** Where a moved company stood and exactly who moved with it — what an Undo sends back. */
+export interface CompanyStageMoved {
+  triageCompanyId: string;
+  from: TriageCompanyStatus;
+  executiveIds: string[];
+}
+
+/** What a bulk move did; `skipped` were already at the stage, or gone. */
+export interface BulkMoveResult {
+  moved: CompanyStageMoved[];
+  skipped: number;
+}
+
 /**
  * The columns a Companies grid can be sorted by — each the column's own id, which is also the server's sort token.
  * The grid orders its lines, so a person's own fields sort by the person whatever company they sit at; a mandate's

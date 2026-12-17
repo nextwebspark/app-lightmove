@@ -348,6 +348,66 @@ export const companiesWording = defineWording(
       area: "Remove company dialog",
       text: "Removing is not remembered, so a later bulk add from Strategy could bring it back.",
     },
+    "bulkRemoveCompaniesDialog.thisRemovesFromThisMandate": {
+      kind: "dialog",
+      area: "Remove ticked companies dialog",
+      text: "This removes {companies} from this mandate — the stage each reached and your team's notes on them go with them.",
+    },
+    "bulkRemoveCompaniesDialog.everyoneMappedThereGoesToo": {
+      kind: "dialog",
+      area: "Remove ticked companies dialog",
+      text: "Everyone mapped at them, {executives}, is removed from this position too. They stay on the Candidates page with their notes and history.",
+    },
+    "bulkRemoveCompaniesDialog.theCompaniesThemselvesAreNot": {
+      kind: "dialog",
+      area: "Remove ticked companies dialog",
+      text: "The companies themselves are not deleted. They stay in the market, findable on Strategy, and untouched for every other mandate.",
+    },
+    "bulkRemoveCompaniesDialog.removingIsNotRememberedDecline": {
+      kind: "dialog",
+      area: "Remove ticked companies dialog",
+      text: "Removing is not remembered, so a later bulk add from Strategy could bring them back. To keep them out, decline them instead.",
+    },
+    "bulkRemoveCompaniesDialog.removingIsNotRemembered": {
+      kind: "dialog",
+      area: "Remove ticked companies dialog",
+      text: "Removing is not remembered, so a later bulk add from Strategy could bring them back.",
+    },
+    "bulkCompaniesDialog.couldNotCountExecutives": {
+      kind: "error",
+      area: "Ticked companies dialogs",
+      text: "We could not count the executives at these companies, so nothing can go ahead yet. Close this and try again.",
+    },
+    "bulkDeclineCompaniesDialog.everyoneMappedThereIsDeclined": {
+      kind: "dialog",
+      area: "Decline ticked companies dialog",
+      text: "Everyone mapped at them, {executives}, is declined with them.",
+    },
+    "bulkDeclineCompaniesDialog.backToUniverseBringsThem": {
+      kind: "dialog",
+      area: "Decline ticked companies dialog",
+      text: "Back to universe brings the companies and everyone at them back.",
+    },
+    "triageStagePage.tickedCompaniesRemovedToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companies} removed from this mandate",
+    },
+    "triageStagePage.tickedCompaniesAndExecutivesRemovedToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companies} and {executives} removed from this mandate",
+    },
+    "triageStagePage.tickedCompaniesMovedToDeclinedToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companies} moved to declined",
+    },
+    "triageStagePage.tickedCompaniesMovedToUniverseToast": {
+      kind: "toast",
+      area: "Stage page",
+      text: "{companies} moved to the universe",
+    },
     "triageStagePage.companyMovedToUniverseToast": {
       kind: "toast",
       area: "Stage page",

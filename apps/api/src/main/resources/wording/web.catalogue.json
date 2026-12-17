@@ -2549,6 +2549,62 @@
       "text": "Search this company and review who fits"
     },
     {
+      "key": "companies.bulkCompaniesDialog.couldNotCountExecutives",
+      "page": "Companies",
+      "area": "Ticked companies dialogs",
+      "kind": "error",
+      "text": "We could not count the executives at these companies, so nothing can go ahead yet. Close this and try again."
+    },
+    {
+      "key": "companies.bulkDeclineCompaniesDialog.backToUniverseBringsThem",
+      "page": "Companies",
+      "area": "Decline ticked companies dialog",
+      "kind": "dialog",
+      "text": "Back to universe brings the companies and everyone at them back."
+    },
+    {
+      "key": "companies.bulkDeclineCompaniesDialog.everyoneMappedThereIsDeclined",
+      "page": "Companies",
+      "area": "Decline ticked companies dialog",
+      "kind": "dialog",
+      "text": "Everyone mapped at them, {executives}, is declined with them."
+    },
+    {
+      "key": "companies.bulkRemoveCompaniesDialog.everyoneMappedThereGoesToo",
+      "page": "Companies",
+      "area": "Remove ticked companies dialog",
+      "kind": "dialog",
+      "text": "Everyone mapped at them, {executives}, is removed from this position too. They stay on the Candidates page with their notes and history."
+    },
+    {
+      "key": "companies.bulkRemoveCompaniesDialog.removingIsNotRemembered",
+      "page": "Companies",
+      "area": "Remove ticked companies dialog",
+      "kind": "dialog",
+      "text": "Removing is not remembered, so a later bulk add from Strategy could bring them back."
+    },
+    {
+      "key": "companies.bulkRemoveCompaniesDialog.removingIsNotRememberedDecline",
+      "page": "Companies",
+      "area": "Remove ticked companies dialog",
+      "kind": "dialog",
+      "text": "Removing is not remembered, so a later bulk add from Strategy could bring them back. To keep them out, decline them instead."
+    },
+    {
+      "key": "companies.bulkRemoveCompaniesDialog.theCompaniesThemselvesAreNot",
+      "page": "Companies",
+      "area": "Remove ticked companies dialog",
+      "kind": "dialog",
+      "text": "The companies themselves are not deleted. They stay in the market, findable on Strategy, and untouched for every other mandate."
+    },
+    {
+      "key": "companies.bulkRemoveCompaniesDialog.thisRemovesFromThisMandate",
+      "page": "Companies",
+      "area": "Remove ticked companies dialog",
+      "kind": "dialog",
+      "text": "This removes {companies} from this mandate — the stage each reached and your team's notes on them go with them."
+    },
+    {
       "key": "companies.candidateRecordPage.noExecutivesMatchThatSearch",
       "page": "Companies",
       "area": "Candidate record page",
@@ -2960,6 +3016,34 @@
       "area": "Stage page",
       "kind": "description",
       "text": "Tick companies on the Table to find executives there"
+    },
+    {
+      "key": "companies.triageStagePage.tickedCompaniesAndExecutivesRemovedToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companies} and {executives} removed from this mandate"
+    },
+    {
+      "key": "companies.triageStagePage.tickedCompaniesMovedToDeclinedToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companies} moved to declined"
+    },
+    {
+      "key": "companies.triageStagePage.tickedCompaniesMovedToUniverseToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companies} moved to the universe"
+    },
+    {
+      "key": "companies.triageStagePage.tickedCompaniesRemovedToast",
+      "page": "Companies",
+      "area": "Stage page",
+      "kind": "toast",
+      "text": "{companies} removed from this mandate"
     },
     {
       "key": "companies.triageStagePage.tickExecutivesFirst",
@@ -6390,6 +6474,13 @@
       "area": "TERMS_VERSION_OUTDATED",
       "kind": "error",
       "text": "Our terms changed again while this was open. Reload the page to read them."
+    },
+    {
+      "key": "errors.TRIAGE_BULK_SCOPE_TOO_LARGE",
+      "page": "Errors",
+      "area": "TRIAGE_BULK_SCOPE_TOO_LARGE",
+      "kind": "error",
+      "text": "More companies are ticked than one change can take. Untick some, then try again."
     },
     {
       "key": "errors.TRIAGE_COMPANY_ALREADY_HELD",
