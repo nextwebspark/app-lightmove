@@ -2,6 +2,7 @@ import { Field, Input } from "../../../../components/ui";
 import { DateInput } from "../../../../components/ui/DateInput";
 import type { DataRequestDetails } from "../../api/types";
 import { todayIso } from "../../lib/candidatePrivacy";
+import { candidatesWording } from "../../wording";
 
 const REFERENCE_MAX = 40;
 const REFERENCE_SHAPE = /^[A-Za-z0-9][A-Za-z0-9._/#-]*$/;
@@ -44,11 +45,11 @@ export function DataRequestFields({
             invalid={referenceProblem !== undefined}
           />
         </Field>
-        <Field label="Received on" hint={prefilled ? "When they asked on their privacy page" : undefined}>
+        <Field label="Received on" hint={prefilled ? candidatesWording.text("dataRequestFields.whenTheyAskedOnTheir") : undefined}>
           <DateInput value={receivedOn} max={todayIso()} onChange={onReceivedOnChange} />
         </Field>
       </div>
-      <p className="-mt-2 text-note text-u-text3">Both go in the audit log beside this, as your record of the request.</p>
+      <p className="-mt-2 text-note text-u-text3">{candidatesWording.text("dataRequestFields.bothGoInTheAudit")}</p>
     </div>
   );
 }
@@ -56,8 +57,8 @@ export function DataRequestFields({
 export function referenceProblemOf(reference: string, fullName: string): string | undefined {
   const trimmed = reference.trim();
   if (trimmed === "") return undefined;
-  if (!REFERENCE_SHAPE.test(trimmed)) return "Letters, numbers and . _ / # - only";
-  return namesThem(trimmed, fullName) ? "Use your own reference, never their name" : undefined;
+  if (!REFERENCE_SHAPE.test(trimmed)) return candidatesWording.text("dataRequestFields.lettersNumbersAndSymbolsOnly");
+  return namesThem(trimmed, fullName) ? candidatesWording.text("dataRequestFields.useYourOwnReferenceNever") : undefined;
 }
 
 function namesThem(reference: string, fullName: string): boolean {

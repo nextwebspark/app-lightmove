@@ -9,6 +9,7 @@ import { useDataGridTable } from "../../../lib/useDataGridTable";
 import type { GridLayout } from "../../../lib/useGridLayout";
 import type { CompanyResult, CompanySort, CompanySortField } from "../api/types";
 import { COLUMN_PINNING, companyColumns, companyTableFeatures } from "../lib/companyColumns";
+import { strategyWording } from "../wording";
 
 /**
  * Strategy's company grid over the shared {@link DataGrid}. Tick boxes ride the pinned column; selection is keyed by
@@ -80,8 +81,8 @@ export function CompanyResultsTable({
       onLayoutChange={onLayoutChange}
       loading={loading}
       error={error}
-      errorMessage="That list could not be loaded. Refresh, or check you still have access."
-      emptyMessage="No companies match this filter. Widen it, or reset an accordion."
+      errorMessage={strategyWording.text("companyResultsTable.thatListCouldNotBe")}
+      emptyMessage={strategyWording.text("companyResultsTable.noCompaniesMatchThisFilter")}
       onRowClick={onOpenCompany}
       headerLead={
         <SelectionCheckbox

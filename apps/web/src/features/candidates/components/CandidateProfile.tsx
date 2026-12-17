@@ -123,6 +123,7 @@ import { ProfileSectionForm, SectionEditButton, SectionEditor } from "./ProfileS
 import { AiActionButton } from "./AiActionButton";
 import { AiInferredBadge } from "./AiInferredBadge";
 import { focusNoteComposer } from "../../notes/lib/focusNoteComposer";
+import { candidatesWording } from "../wording";
 
 /** What a pencil opens: one of the form's sections, or the mandate's own columns. */
 type EditableSection = Exclude<ProfileFormSection, "note"> | "columns";
@@ -380,7 +381,7 @@ export function CandidateProfile({
   const saveInternational = useMutation({
     mutationFn: (phone: CandidatePhone) => candidatesApi.savePhoneInternational(projectId, candidate.id, phone.number),
     onSuccess: (saved) => {
-      toast("Number saved with its country code");
+      toast(candidatesWording.text("candidateProfile.numberSavedWithItsCountryToast"));
       onSaved(saved);
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -478,7 +479,7 @@ export function CandidateProfile({
   // local state such as an open tag picker resets when the window crosses 1280px.
   const onPage = stepper?.frame === "page";
   const takenByRail = onPage ? "xl:hidden" : undefined;
-  const stepHeld = editing !== null ? "Save or cancel your edit first" : undefined;
+  const stepHeld = editing !== null ? candidatesWording.text("candidateProfile.saveOrCancelYourEdit") : undefined;
   const nextActionBar = (className: string, emptyAsLink = false) => (
     <NextActionBar
       emptyAsLink={emptyAsLink}
@@ -534,7 +535,11 @@ export function CandidateProfile({
       layout={layout}
       className={className}
       emailHeldBy={
-        doNotContact ? "Do not contact is set" : candidate.contacts.emails.length === 0 ? "No email address yet" : undefined
+        doNotContact
+          ? candidatesWording.text("candidateProfile.doNotContactIsSet")
+          : candidate.contacts.emails.length === 0
+            ? candidatesWording.text("candidateProfile.noEmailAddressYet")
+            : undefined
       }
       onWriteEmail={mailbox.data?.offered === true ? () => setContactWindow("email") : undefined}
       onAddNote={startNote}
@@ -655,7 +660,7 @@ export function CandidateProfile({
               section="identity"
               candidate={candidate}
               save={replace}
-              doneMessage="Details saved"
+              doneMessage={candidatesWording.text("candidateProfile.detailsSavedToast")}
               onDone={finish}
               onCancel={() => setEditing(null)}
             >
@@ -713,7 +718,7 @@ export function CandidateProfile({
                     section="summary"
                     candidate={candidate}
                     save={replace}
-                    doneMessage="Summary saved"
+                    doneMessage={candidatesWording.text("candidateProfile.summarySavedToast")}
                     onDone={finish}
                     onCancel={() => setEditing(null)}
                   >
@@ -743,7 +748,7 @@ export function CandidateProfile({
                     section="experience"
                     candidate={candidate}
                     save={replace}
-                    doneMessage="Experience saved"
+                    doneMessage={candidatesWording.text("candidateProfile.experienceSavedToast")}
                     onDone={finish}
                     onCancel={() => setEditing(null)}
                   >
@@ -798,7 +803,7 @@ export function CandidateProfile({
                     gender: background.data?.gender ?? "",
                   }}
                   alsoSave={saveBackground}
-                  doneMessage="Background saved"
+                  doneMessage={candidatesWording.text("candidateProfile.backgroundSavedToast")}
                   onDone={finishBackground}
                   onCancel={() => setEditing(null)}
                 >
@@ -855,7 +860,9 @@ export function CandidateProfile({
                       role="alert"
                       className="mt-3 flex flex-col items-start gap-2 rounded-xl border border-u-border bg-u-bg p-4 text-note text-u-text2"
                     >
-                      <span>Couldn't load the background. {messageFor(background.error)}</span>
+                      <span>
+                        {candidatesWording.text("candidateProfile.couldntLoadTheBackground")} {messageFor(background.error)}
+                      </span>
                       <button
                         type="button"
                         onClick={() => void background.refetch()}
@@ -884,7 +891,7 @@ export function CandidateProfile({
                     section="compensation"
                     candidate={candidate}
                     save={replace}
-                    doneMessage="Compensation updated"
+                    doneMessage={candidatesWording.text("candidateProfile.compensationUpdatedToast")}
                     onDone={finish}
                     onCancel={() => setEditing(null)}
                     footer="plain"
@@ -1267,7 +1274,7 @@ function ScorecardFooterActions({ scorecard }: { scorecard: ScorecardEditor }) {
         onClose={() => setConfirming(false)}
       >
         <SubmitSummary tally={scorecard.tally} />
-        <p>Your team sees it as reviewed. Any later change makes it a draft again, to submit once more.</p>
+        <p>{candidatesWording.text("candidateProfile.yourTeamSeesItAs")}</p>
       </ConfirmDialog>
     </>
   );
@@ -1361,7 +1368,7 @@ function ColumnsEditor({
   const saving = useMutation({
     mutationFn: () => save({ customFields: values }),
     onSuccess: (saved) => {
-      toast("Columns saved");
+      toast(candidatesWording.text("candidateProfile.columnsSavedToast"));
       onDone(saved);
     },
     onError: (failure) => setError(messageFor(failure)),

@@ -11,6 +11,7 @@ import { NO_POOL_FILTERS } from "../../candidates/lib/poolFilters";
 import * as privacyRequestsApi from "../api/privacyRequestsApi";
 import type { RequestedRight } from "../api/privacyRequestsApi";
 import { RIGHT_LABEL } from "../lib/privacyRequests";
+import { settingsWording } from "../wording";
 
 const RIGHTS: readonly RequestedRight[] = ["copy", "deletion", "correction", "other"];
 const REFERENCE_LIMIT = 40;
@@ -73,7 +74,7 @@ export function LogPrivacyRequestModal({ today, onClose }: { today?: string; onC
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: privacyRequestsApi.PRIVACY_REQUESTS_KEY });
-      toast("Request logged. It is due one month after it arrived");
+      toast(settingsWording.text("logPrivacyRequestModal.requestLoggedItIsDueToast"));
       onClose();
     },
     onError: (error) => {
@@ -93,7 +94,7 @@ export function LogPrivacyRequestModal({ today, onClose }: { today?: string; onC
       onClose={onClose}
       dismissible={!log.isPending}
       title="Log a request"
-      subtitle="For a request that came by email, phone or letter. It is due one month after it arrived."
+      subtitle={settingsWording.text("logPrivacyRequestModal.forARequestThatCame")}
       footer={
         <>
           <Button variant="secondary" disabled={log.isPending} onClick={onClose}>
@@ -127,7 +128,9 @@ export function LogPrivacyRequestModal({ today, onClose }: { today?: string; onC
           {matches.isError ? (
             <li className="px-3 py-2 text-note text-u-text3">{messageFor(matches.error)}</li>
           ) : matches.isSuccess && matches.data.people.length === 0 ? (
-            <li className="px-3 py-2 text-note text-u-text3">Nobody matches.</li>
+            <li className="px-3 py-2 text-note text-u-text3">
+              {settingsWording.text("logPrivacyRequestModal.nobodyMatches")}
+            </li>
           ) : (
             matches.data?.people.map((row) => (
               <li key={row.personId}>
@@ -207,7 +210,7 @@ export function LogPrivacyRequestModal({ today, onClose }: { today?: string; onC
         </Field>
       </div>
       <p className="-mt-2 font-mono text-meta text-u-text3">
-        Use your own code, never their name: the audit log keeps it after they are deleted.
+        {settingsWording.text("logPrivacyRequestModal.useYourOwnCodeNever")}
       </p>
     </Modal>
   );

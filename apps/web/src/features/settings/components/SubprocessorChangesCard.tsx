@@ -9,6 +9,7 @@ import { useAddressedPanel } from "../../../lib/useAddressedPanel";
 import * as subprocessorNoticesApi from "../api/subprocessorNoticesApi";
 import type { SubprocessorChange } from "../api/subprocessorNoticesApi";
 import { SettingsCard } from "./SettingsCard";
+import { settingsWording } from "../wording";
 
 const CLOSED = "This change has already taken effect, so it can no longer be objected to.";
 
@@ -27,7 +28,7 @@ export function SubprocessorChangesCard() {
   return (
     <SettingsCard
       title="Sub-processor changes"
-      description="New providers are announced 30 days ahead. Object before they take effect."
+      description={settingsWording.text("subprocessorChangesCard.newProvidersAreAnnouncedDays")}
       learnMoreHref={dataRetentionDocsUrl("sub-processor-changes")}
     >
 
@@ -38,7 +39,9 @@ export function SubprocessorChangesCard() {
           <LinesSkeleton />
         </div>
       ) : changes.data.length === 0 ? (
-        <p className="mt-3.5 pb-1 pt-4 text-center font-mono text-meta text-u-text3">No changes announced.</p>
+        <p className="mt-3.5 pb-1 pt-4 text-center font-mono text-meta text-u-text3">
+          {settingsWording.text("subprocessorChangesCard.noChangesAnnounced")}
+        </p>
       ) : (
         <ul aria-label="Sub-processor changes" className="mt-3">
           {changes.data.map((change, index) => (
@@ -106,7 +109,9 @@ function ObjectToSubprocessorDialog({ change, onClose }: { change: SubprocessorC
       queryClient.setQueryData<SubprocessorChange[]>(subprocessorNoticesApi.SUBPROCESSOR_CHANGES_KEY, (held) =>
         held?.map((existing) => (existing.id === updated.id ? updated : existing)),
       );
-      toast.success(`Objection sent. Uncava will contact you about ${change.provider}`);
+      toast.success(settingsWording.text("subprocessorChangesCard.objectionSentUncavaWillContactToast", {
+        provider: change.provider,
+      }));
       onClose();
     },
     onError: (error) => {
@@ -144,7 +149,11 @@ function ObjectToSubprocessorDialog({ change, onClose }: { change: SubprocessorC
       }
     >
       <p className="mb-4 text-body text-u-text2">
-        {change.receives}. {isClosed ? `It took effect on ${when}.` : `It takes effect on ${when}.`}
+        {change.receives}. {isClosed ? settingsWording.text("subprocessorChangesCard.itTookEffectOn", {
+          when,
+        }) : settingsWording.text("subprocessorChangesCard.itTakesEffectOn", {
+          when,
+        })}
       </p>
       {isClosed ? (
         <div
@@ -162,7 +171,7 @@ function ObjectToSubprocessorDialog({ change, onClose }: { change: SubprocessorC
           )}
           <Field
             label="Why do you object?"
-            hint="Uncava will contact you about it before the change takes effect."
+            hint={settingsWording.text("subprocessorChangesCard.uncavaWillContactYouAbout")}
             action={
               <span className="font-mono text-meta text-u-text3">
                 {reason.length} / {subprocessorNoticesApi.OBJECTION_LIMIT}

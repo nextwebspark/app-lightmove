@@ -193,6 +193,27 @@ class ProfileLookupIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("a member-id address whose research names a suppressed profile is refused, and the research not kept")
+    void aMemberIdAddressOfASuppressedProfileIsRefused() throws Exception {
+        String projectId = mandate("Suppressed Member Id Firm");
+        mvc.perform(post("/api/v1/workspace/suppressions")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"linkedinUrl":"https://www.linkedin.com/in/objected-person","reason":"objected"}"""))
+                .andExpect(status().isCreated());
+        enricher.answerWith(RESEARCH.withPublicProfileUrl("https://www.linkedin.com/in/objected-person/"));
+
+        for (int attempt = 0; attempt < 2; attempt++) {
+            assertThat(codeOf(lookUp(projectId, "https://www.linkedin.com/in/ACoAAB1234567890abcdefGHIJ")
+                    .andExpect(status().isConflict())
+                    .andReturn())).isEqualTo("PERSON_SUPPRESSED");
+        }
+        // Never remembered: each attempt reads the vendor again rather than serving held research back.
+        assertThat(enricher.fetchedUrls()).hasSize(2);
+    }
+
+    @Test
     @DisplayName("looking a profile up again, or one the workspace already researched, costs no vendor read")
     void researchOnFileIsReused() throws Exception {
         String projectId = mandate("Reused Research Firm");

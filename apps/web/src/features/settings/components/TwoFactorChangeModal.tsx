@@ -6,6 +6,7 @@ import { ApiRequestError } from "../../../lib/apiClient";
 import { messageFor } from "../../../lib/errorCodes";
 import type { MfaChangeRequest } from "../../auth/api/types";
 import { twoFactorSchemaFor, type TwoFactorChangeValues } from "../lib/twoFactorSchema";
+import { settingsWording } from "../wording";
 
 /**
  * The current password and a code, the two things every two-factor change asks for — the code alone for an account
@@ -56,7 +57,7 @@ export function TwoFactorChangeModal({
       );
     } catch (error) {
       if (!(error instanceof ApiRequestError)) {
-        setFormError("Could not reach Uncava. Check your connection and try again.");
+        setFormError(settingsWording.text("twoFactorChangeModal.couldNotReachUncavaCheck"));
         return;
       }
       const fieldErrors = error.fieldErrors;

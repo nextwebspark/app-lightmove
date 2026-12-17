@@ -5,6 +5,7 @@ import { TOOLBAR_COUNT_ACCENT, TOOLBAR_MENU, ToolbarLabel } from "../../../compo
 import { cn } from "../../../lib/cn";
 import type { SavedSearch, SearchVisibility } from "../api/types";
 import { SavedSearchRow } from "./SavedSearchRow";
+import { strategyWording } from "../wording";
 
 type TabId = "mine" | "shared";
 
@@ -145,8 +146,8 @@ export function SaveSearchMenu({
           {listed.length === 0 ? (
             <p className="px-2.5 py-2 font-sans text-[12.5px] text-u-text3">
               {selected === "mine"
-                ? "You have not saved a search on this mandate yet."
-                : "Nothing shared with the mandate yet."}
+                ? strategyWording.text("saveSearchMenu.youHaveNotSavedA")
+                : strategyWording.text("saveSearchMenu.nothingSharedWithTheMandate")}
             </p>
           ) : (
             listed.map((search) => (

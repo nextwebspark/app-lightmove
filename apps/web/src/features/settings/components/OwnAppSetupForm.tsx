@@ -10,6 +10,7 @@ import { isoToday, ownAppSchema, type OwnAppValues } from "../lib/ownAppSchema";
 import { CopyableValue, CopyButton } from "./CopyableValue";
 import { KeysRefusedAlert, RecallKeysNote, ScopeCodes } from "./OwnAppParts";
 import { SecretInput } from "./SecretInput";
+import { settingsWording } from "../wording";
 
 /**
  * Setting up an own app in the order the provider's console asks for it, under the console's own field names. Owns
@@ -126,7 +127,7 @@ export function OwnAppSetupForm({
                 <KeysRefusedAlert
                   short={copy.short}
                   providerError={failure.refusedWith}
-                  consequence="Nothing was saved."
+                  consequence={settingsWording.text("ownAppSetupForm.nothingWasSaved")}
                 />
               </div>
             )}
@@ -144,7 +145,7 @@ export function OwnAppSetupForm({
                 <Field
                   label="Directory (tenant) ID"
                   error={errors.tenantId?.message}
-                  hint="Your directory's ID or primary domain, from the app's Overview."
+                  hint={settingsWording.text("ownAppSetupForm.yourDirectorysIdOrPrimary")}
                 >
                   <Input autoComplete="off" spellCheck={false} invalid={!!errors.tenantId} {...register("tenantId")} />
                 </Field>
@@ -159,7 +160,7 @@ export function OwnAppSetupForm({
                 <Field
                   label="Secret expires"
                   error={errors.secretExpiresOn?.message}
-                  hint="The Expires column in Certificates & secrets. Entra allows 24 months at most; we email you 30 and 7 days before."
+                  hint={settingsWording.text("ownAppSetupForm.theExpiresColumnInCertificates")}
                 >
                   <Controller
                     control={control}
@@ -178,8 +179,7 @@ export function OwnAppSetupForm({
 
       {!canStoreKeys && (
         <p role="alert" className="mt-4 font-mono text-meta text-u-offlimits">
-          Your own app's keys can't be stored for your workspace yet. Use the shared app for now, or contact Uncava
-          support.
+          {settingsWording.text("ownAppSetupForm.yourOwnAppsKeysCant")}
         </p>
       )}
 

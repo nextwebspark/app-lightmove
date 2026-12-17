@@ -2,6 +2,7 @@ import { Button, Field, Modal } from "../../../components/ui";
 import type { RankingCriterion } from "../api/types";
 import { changedCriteria, type Weighting } from "../lib/ranking";
 import { splitLabel } from "../lib/rankingWording";
+import { reportsWording } from "../wording";
 
 const MAX_RATIONALE = 1000;
 
@@ -36,7 +37,7 @@ export function SaveScenarioDialog({
       onClose={onCancel}
       onSubmit={onSave}
       title={atBaseline ? "Return to the agreed baseline?" : "Save scenario"}
-      subtitle="Shared with everyone on this position. The brief's weights are unchanged."
+      subtitle={reportsWording.text("saveScenarioDialog.sharedWithEveryoneOnThis")}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" onClick={onCancel} disabled={saving}>
@@ -56,14 +57,17 @@ export function SaveScenarioDialog({
         </dd>
         <dt className="text-u-text3">Competency weights</dt>
         <dd className="text-right">
-          {changed.length === 0 ? "As the brief" : `${changed.length} changed from the brief`}
+          {changed.length === 0
+            ? reportsWording.text("saveScenarioDialog.asTheBrief")
+            : reportsWording.text("saveScenarioDialog.changedFromTheBrief", {
+              changedCount: changed.length,
+            })}
         </dd>
       </dl>
 
       {atBaseline ? (
         <p className="mt-4 text-body text-u-text2">
-          This weighting is the brief's own, so saving clears the team's saved scenario and everyone sees the agreed
-          baseline.
+          {reportsWording.text("saveScenarioDialog.thisWeightingIsTheBriefs")}
         </p>
       ) : (
         <div className="mt-4">

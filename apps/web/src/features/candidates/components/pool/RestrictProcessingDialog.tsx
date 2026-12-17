@@ -5,6 +5,7 @@ import { ConfirmDialog } from "../../../../components/ui/ConfirmDialog";
 import { messageFor } from "../../../../lib/errorCodes";
 import * as poolApi from "../../api/poolApi";
 import type { PersonRecord } from "../../api/types";
+import { candidatesWording } from "../../wording";
 
 const REASON_LIMIT = 500;
 
@@ -28,7 +29,9 @@ export function RestrictProcessingDialog({
   const restricting = useMutation({
     mutationFn: () => poolApi.setProcessingRestriction(person.personId, true, reason.trim(), suppress),
     onSuccess: (record) => {
-      toast.success(suppress ? "Processing restricted, and added to the suppression list" : "Processing restricted");
+      toast.success(suppress
+        ? candidatesWording.text("restrictProcessingDialog.processingRestrictedAndAddedToToast")
+        : candidatesWording.text("restrictProcessingDialog.processingRestrictedToast"));
       onRestricted(record);
     },
     onError: (failure) => setError(messageFor(failure)),
@@ -46,15 +49,11 @@ export function RestrictProcessingDialog({
       onClose={onClose}
     >
       <FormError message={error} />
-      <p>
-        Uncava keeps what&apos;s on file but stops using it: no AI, no research or contact lookups, no outreach, and
-        nobody can add them to a new position. Use it while a request from them is open. Anyone on the team can lift
-        it.
-      </p>
+      <p>{candidatesWording.text("restrictProcessingDialog.uncavaKeepsWhatsOnFile")}</p>
       <Field
         label="Reason"
         action={<span className="text-meta text-u-text3">{`${reason.length} / ${REASON_LIMIT}`}</span>}
-        hint="Shown on the drawer to everyone on the team, and kept in the audit log."
+        hint={candidatesWording.text("restrictProcessingDialog.shownOnTheDrawerTo")}
       >
         <TextArea
           value={reason}
@@ -84,11 +83,11 @@ export function RestrictProcessingDialog({
 }
 
 function suppressionLineOf(person: PersonRecord): string {
-  const keys = [
-    ...(person.linkedinUrl ? ["LinkedIn profile"] : []),
-    ...(person.contacts.emails.length > 0 ? ["email addresses"] : []),
-  ];
-  if (keys.length === 0) return "There is no LinkedIn profile or email on file to match them on.";
-  const verb = keys.length === 1 && !person.contacts.emails.length ? "is" : "are";
-  return `Their ${keys.join(" and ")} ${verb} kept as one-way hashes. Every way in checks them first, and an admin can remove the entry in Settings.`;
+  const hasEmails = person.contacts.emails.length > 0;
+  if (person.linkedinUrl && hasEmails) {
+    return candidatesWording.text("restrictProcessingDialog.theirLinkedinProfileAndEmailAddresses");
+  }
+  if (person.linkedinUrl) return candidatesWording.text("restrictProcessingDialog.theirLinkedinProfileIsKept");
+  if (hasEmails) return candidatesWording.text("restrictProcessingDialog.theirEmailAddressesAreKept");
+  return candidatesWording.text("restrictProcessingDialog.thereIsNoLinkedinProfile");
 }

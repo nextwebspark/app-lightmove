@@ -44,6 +44,7 @@ import { ChipListField } from "../components/ChipListField";
 import { TemplateBadge } from "../components/TemplateBadge";
 import { DISCIPLINE_LABELS, DISCIPLINES, SCOPE_COPY } from "../lib/labels";
 import { blankDraft, draftOf, draftProblems, requestOf, type TemplateDraft } from "../lib/templateDraft";
+import { templatesWording } from "../wording";
 
 type Lifecycle = "archive" | "restore" | "hide" | "show" | "reset" | "delete";
 
@@ -176,7 +177,7 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
       setConfirming(null);
       refreshLists();
       if (action === "delete") {
-        toast("Template deleted");
+        toast(templatesWording.text("templateEditorPage.templateDeletedToast"));
         navigate(path);
         return;
       }
@@ -288,7 +289,10 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
         <FormError message={failure ? serverProblems.join(" ") || messageFor(failure) : null} />
       )}
 
-      <SectionCard title="Identity & matching" aside="How the picker lists this template, and which role titles are drafted from it">
+      <SectionCard
+        title="Identity & matching"
+        aside={templatesWording.text("templateEditorPage.howThePickerListsThis")}
+      >
         <Field label="Title">
           <Input value={draft.title} maxLength={160} onChange={(e) => update({ title: e.target.value })} className="!bg-u-surface" />
         </Field>
@@ -327,7 +331,7 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
           label="Match keywords"
           values={draft.keywords}
           placeholder="Add a keyword, e.g. group cfo"
-          hint="A new mandate whose role title has any of these as whole words, in order, is drafted from this template: group cfo matches Group CFO – Energy, never Group CFOs. Case doesn't matter."
+          hint={templatesWording.text("templateEditorPage.aNewMandateWhoseRole")}
           max={20}
           maxLength={80}
           lowercase
@@ -335,7 +339,7 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
         />
       </SectionCard>
 
-      <SectionCard title="Position details" aside="Step 1 of the brief. Role title and location stay the mandate's own">
+      <SectionCard title="Position details" aside={templatesWording.text("templateEditorPage.stepOneOfTheBrief")}>
         <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
           <Field label="Department">
             <Input value={draft.department} maxLength={160} onChange={(e) => update({ department: e.target.value })} className="!bg-u-surface" />
@@ -376,7 +380,7 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
 
       <SectionCard
         title="Mandate context"
-        aside="The strategic-priority palette step 2 offers. Reason for hire and business driver stay per mandate"
+        aside={templatesWording.text("templateEditorPage.theStrategicPriorityPaletteStep")}
       >
         <ChipListField
           label="Strategic priorities"
@@ -388,7 +392,7 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
         />
       </SectionCard>
 
-      <SectionCard title="Reporting structure" aside="Seeds step 3's org chart: the seat above the role, and the seats beneath it">
+      <SectionCard title="Reporting structure" aside={templatesWording.text("templateEditorPage.seedsStepThreesOrgChart")}>
         <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
           <Field label="Reports to">
             <Input value={draft.reportsTo} maxLength={160} onChange={(e) => update({ reportsTo: e.target.value })} className="!bg-u-surface" />
@@ -430,7 +434,7 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
 
       <SectionCard
         title="Compensation shape"
-        aside="The package's shape, never its figures. The salary band is the client's budget, set on each mandate"
+        aside={templatesWording.text("templateEditorPage.thePackagesShapeNeverIts")}
       >
         <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
           <Field label="Currency">
@@ -505,7 +509,7 @@ function TemplateEditor({ scope, code }: { scope: TemplateScope; code: string | 
         <BenefitLines benefits={draft.benefits} onChange={(benefits) => update({ benefits })} />
       </SectionCard>
 
-      <SectionCard title="Assessment" aside="What a candidate is scored against. Each panel with competencies must total exactly 100%">
+      <SectionCard title="Assessment" aside={templatesWording.text("templateEditorPage.whatACandidateIsScored")}>
         <div className="mb-4 flex flex-col gap-3.5">
           <CompetencyPanel
             title="Technical competencies"
@@ -592,7 +596,7 @@ function BackLink({ path, heading, dirty }: { path: string; heading: string; dir
         onConfirm={() => navigate(path)}
         onClose={() => setIsConfirmingDiscard(false)}
       >
-        <p>What you changed since the last save will be lost.</p>
+        <p>{templatesWording.text("templateEditorPage.whatYouChangedSinceThe")}</p>
       </ConfirmDialog>
     </>
   );
@@ -642,25 +646,27 @@ function saveLabelOf(scope: TemplateScope, detail: TemplateDetail | null): strin
 }
 
 function savedMessage(scope: TemplateScope, detail: TemplateDetail | null): string {
-  if (!detail) return "Template created";
-  if (scope === "library") return "Saved — live for every workspace without its own copy";
-  return isLibraryVersion(scope, detail) ? "Saved as your firm's copy" : "Saved";
+  if (!detail) return templatesWording.text("templateEditorPage.templateCreatedToast");
+  if (scope === "library") return templatesWording.text("templateEditorPage.savedLiveForEveryWorkspace");
+  return isLibraryVersion(scope, detail)
+    ? templatesWording.text("templateEditorPage.savedAsYourFirmsCopy")
+    : templatesWording.text("templateEditorPage.saved");
 }
 
 function lifecycleMessage(action: Lifecycle): string {
   switch (action) {
     case "archive":
-      return "Archived — no workspace can pick it now";
+      return templatesWording.text("templateEditorPage.archivedNoWorkspaceCanPick");
     case "restore":
-      return "Restored to the library";
+      return templatesWording.text("templateEditorPage.restoredToTheLibrary");
     case "hide":
-      return "Hidden from your firm's picker";
+      return templatesWording.text("templateEditorPage.hiddenFromYourFirmsPicker");
     case "show":
-      return "Back in your firm's picker";
+      return templatesWording.text("templateEditorPage.backInYourFirmsPicker");
     case "reset":
-      return "Reset to the library version";
+      return templatesWording.text("templateEditorPage.resetToTheLibraryVersion");
     case "delete":
-      return "Template deleted";
+      return templatesWording.text("templateEditorPage.templateDeletedToast");
   }
 }
 
@@ -679,20 +685,20 @@ function bannerOf(
 ): { tone: keyof typeof BANNER_TONES; text: string } {
   if (!detail) {
     return scope === "library"
-      ? { tone: "accent", text: "A new library template. Once saved, every workspace sees it in the picker." }
-      : { tone: "plain", text: "A new template for your firm only." };
+      ? { tone: "accent", text: templatesWording.text("templateEditorPage.aNewLibraryTemplateBanner") }
+      : { tone: "plain", text: templatesWording.text("templateEditorPage.aNewTemplateForYourFirmBanner") };
   }
   if (scope === "library") {
     if (detail.fallback) {
       return {
         tone: "accent",
-        text: "Uncava library — and the fallback: a role title no keyword matches is drafted from this template, so it can't be archived.",
+        text: templatesWording.text("templateEditorPage.uncavaLibraryAndTheFallbackBanner"),
       };
     }
     if (!detail.active) {
       return {
         tone: "plain",
-        text: "Archived. No workspace sees it in the picker or matches a title against it until it is restored. Workspace copies are unaffected.",
+        text: templatesWording.text("templateEditorPage.archivedNoWorkspaceSeesItBanner"),
       };
     }
     const copies = detail.customisedByWorkspaces ?? 0;
@@ -708,20 +714,20 @@ function bannerOf(
       return detail.libraryChangedSinceCustomised
         ? {
             tone: "signal",
-            text: "Your firm's copy. Uncava has updated the library version since you customised it. Reset to take the new version, or keep yours.",
+            text: templatesWording.text("templateEditorPage.yourFirmsCopyLibraryUpdatedBanner"),
           }
-        : { tone: "plain", text: "Your firm's copy of a library template. Library updates don't reach it until you reset." };
+        : { tone: "plain", text: templatesWording.text("templateEditorPage.yourFirmsCopyOfALibraryTemplateBanner") };
     case "OWN":
-      return { tone: "plain", text: "Your firm's own template — it isn't in the Uncava library." };
+      return { tone: "plain", text: templatesWording.text("templateEditorPage.yourFirmsOwnTemplateBanner") };
     case "HIDDEN":
       return {
         tone: "plain",
-        text: "Hidden from your firm's picker and title matching. Saving an edit makes it your firm's own copy.",
+        text: templatesWording.text("templateEditorPage.hiddenFromYourFirmsPickerBanner"),
       };
     default:
       return {
         tone: "accent",
-        text: "You're viewing the Uncava library version. Saving creates your firm's own copy; library updates stop reaching it until you reset.",
+        text: templatesWording.text("templateEditorPage.youreViewingTheLibraryVersionBanner"),
       };
   }
 }

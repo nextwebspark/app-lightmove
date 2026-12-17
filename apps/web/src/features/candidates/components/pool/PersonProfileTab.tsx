@@ -16,6 +16,7 @@ import { CareerTimeline } from "../CareerTimeline";
 import { CompensationSummary } from "../CompensationSummary";
 import { ClampedText } from "../ProfileParts";
 import { ResearchedProfileSections } from "../ResearchedProfileSections";
+import { candidatesWording } from "../../wording";
 
 /**
  * The Profile tab: the profile every position shares, read here and edited from a position's own drawer — the summary
@@ -46,7 +47,7 @@ export function PersonProfileTab({
       >
         <div className="pb-3">
           <ClampedText
-            text={person.summary ?? "No summary written yet."}
+            text={person.summary ?? candidatesWording.text("personProfileTab.noSummaryWrittenYet")}
             className="text-[13px]/[1.6] text-u-text2"
           />
         </div>

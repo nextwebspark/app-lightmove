@@ -4,6 +4,7 @@ import { messageFor } from "../../../lib/errorCodes";
 import { saveBlob } from "../../../lib/saveBlob";
 import * as notetakerApi from "../api/notetakerApi";
 import type { NotetakerJoin, NotetakerRecording } from "../api/notetakerApi";
+import { outreachWording } from "../wording";
 
 /**
  * What can be done to one executive's Notetaker, shared by a call's row and its Notetaker & questions panel: each
@@ -32,7 +33,7 @@ export function useNotetakerActions(projectId: string, candidateId: string, firs
   const joinNow = useMutation({
     mutationFn: (recordingId: string) => notetakerApi.joinNotetakerNow(projectId, candidateId, recordingId),
     onSuccess: () => {
-      toast(`The Notetaker is joining the call with ${firstName} now. Let it in if it waits in the lobby.`);
+      toast(outreachWording.text("useNotetakerActions.theNotetakerIsJoiningTheToast", { firstName }));
       void refresh();
     },
     onError,
@@ -40,7 +41,7 @@ export function useNotetakerActions(projectId: string, candidateId: string, firs
   const end = useMutation({
     mutationFn: (recordingId: string) => notetakerApi.endNotetaker(projectId, candidateId, recordingId),
     onSuccess: () => {
-      toast(`The Notetaker is leaving the call. The notes land on ${firstName}'s Notes tab in a minute or two.`);
+      toast(outreachWording.text("useNotetakerActions.theNotetakerIsLeavingTheToast", { firstName }));
       void refresh();
     },
     onError,
@@ -48,7 +49,7 @@ export function useNotetakerActions(projectId: string, candidateId: string, firs
   const remove = useMutation({
     mutationFn: (recordingId: string) => notetakerApi.cancelNotetaker(projectId, candidateId, recordingId),
     onSuccess: () => {
-      toast("Notetaker removed. Nothing more is recorded.");
+      toast(outreachWording.text("useNotetakerActions.notetakerRemovedNothingMoreIsToast"));
       void refresh();
     },
     onError,
@@ -87,10 +88,10 @@ export function recordingFileNameOf(recording: NotetakerRecording): string {
 function sentLineOf(sent: NotetakerRecording, firstName: string): string {
   if (sent.joinAt === null) {
     return sent.liveCopilot
-      ? `The Notetaker is joining the call with ${firstName}, and the live copilot will follow it. Let it in if it waits in the lobby.`
-      : `The Notetaker is joining the call with ${firstName}. Let it in if it waits in the lobby.`;
+      ? outreachWording.text("useNotetakerActions.theNotetakerIsJoiningThe", { firstName })
+      : outreachWording.text("useNotetakerActions.theNotetakerIsJoiningTheCall", { firstName });
   }
   return sent.liveCopilot
-    ? `The Notetaker will join the call with ${firstName} at its start, and the live copilot will follow it for you.`
-    : `The Notetaker will join the call with ${firstName} at its start and file its notes afterwards.`;
+    ? outreachWording.text("useNotetakerActions.theNotetakerWillJoinThe", { firstName })
+    : outreachWording.text("useNotetakerActions.theNotetakerWillJoinTheCall", { firstName });
 }

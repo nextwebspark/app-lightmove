@@ -11,6 +11,7 @@ import type { CandidateExitReason, ExitReasonChoice } from "../api/types";
 import { ExitReasonDialog } from "../components/ExitReasonDialog";
 import { findStatus } from "./pipelineStatus";
 import { reasonsOfferedAt } from "./useExitReasonPrompt";
+import { candidatesWording } from "../wording";
 
 export interface ExitReasonChange {
   wayOut: PipelineStatus;
@@ -65,7 +66,7 @@ export function useExitReasonChange({
       void queryClient.invalidateQueries({ queryKey: EXIT_REASONS_OF_KEY(projectId) });
       // The position's rows and this person's timeline both hang off it: the card's reason and the new line.
       void queryClient.invalidateQueries({ queryKey: CANDIDATES_KEY_PREFIX(projectId) });
-      toast(`Reason saved: ${saved.label}`);
+      toast(candidatesWording.text("useExitReasonChange.reasonSavedToast", { label: saved.label }));
       onChanged?.(saved);
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -88,7 +89,7 @@ export function useExitReasonChange({
   return {
     wayOut,
     offered,
-    hover: given ? hoverOf(given) : "Nobody has said why yet",
+    hover: given ? hoverOf(given) : candidatesWording.text("useExitReasonChange.nobodyHasSaidWhyYet"),
     saving: change.isPending,
     pick,
     editNote: () => given && setNoting({ reasonId: given.reasonId, note: given.note }),

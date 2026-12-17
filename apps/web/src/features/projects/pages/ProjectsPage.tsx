@@ -32,6 +32,7 @@ import {
 } from "../lib/projectColumns";
 import { CHIPS, filterProjects, isArchived, type ChipKey } from "../lib/filtering";
 import { useAddressedSearch } from "../../../lib/useAddressedSearch";
+import { positionsWording } from "../wording";
 
 const PROJECT_LAYOUT_COLUMNS = layoutColumnsOf(projectColumns);
 const HIDEABLE_PROJECT_COLUMNS = hideableColumnsOf(projectColumns);
@@ -186,8 +187,8 @@ export function ProjectsPage() {
         />
         <EmptyState
           icon={<Icon d={ICONS.lock} size={24} />}
-          title="Couldn't load the positions"
-          body="You may no longer have access to them, or the request failed. Reload the page, and ask an admin if it keeps happening."
+          title={positionsWording.text("projectsPage.couldntLoadThePositionsTitle")}
+          body={positionsWording.text("projectsPage.youMayNoLongerHave")}
         />
       </>
     );
@@ -208,25 +209,35 @@ export function ProjectsPage() {
           {header}
           <EmptyState
             icon={<Icon d={ICONS.briefcase} size={24} />}
-            title="No positions shared with you yet"
-            body={`When ${vocabulary.positionSharer ?? user?.workspace?.name ?? "your search firm"} shares a position with you, it'll appear here.`}
+            title={positionsWording.text("projectsPage.noPositionsSharedWithYouTitle")}
+            body={
+              (vocabulary.positionSharer ?? user?.workspace?.name) != null
+                ? positionsWording.text("projectsPage.whenSharesAPositionWith", {
+                  positionSharer: vocabulary.positionSharer ?? user?.workspace?.name,
+                })
+                : positionsWording.text("projectsPage.whenYourSearchFirmShares")
+            }
           />
         </>
       );
     }
     // An admin's empty list means the workspace has none; anyone else's only that nobody has seated them yet.
     const startCopy =
-      "A position is one role you're filling. You'll write the brief, pick target companies, map the executives at them, and reach out — all in one place.";
+      positionsWording.text("projectsPage.aPositionIsOneRole");
     return (
       <>
         {header}
         {workspaceWide ? (
-          <EmptyState icon={<Icon d={ICONS.briefcase} size={24} />} title="Start your first search" body={startCopy} />
+          <EmptyState
+            icon={<Icon d={ICONS.briefcase} size={24} />}
+            title={positionsWording.text("projectsPage.startYourFirstSearchTitle")}
+            body={startCopy}
+          />
         ) : (
           <EmptyState
             icon={<Icon d={ICONS.briefcase} size={24} />}
-            title="You're not on any position yet"
-            body="When a lead adds you to a position, it appears here. You can also open one with New position."
+            title={positionsWording.text("projectsPage.youreNotOnAnyPositionTitle")}
+            body={positionsWording.text("projectsPage.whenALeadAddsYou")}
           />
         )}
         {modalOpen && (
@@ -287,7 +298,7 @@ export function ProjectsPage() {
             onLayoutChange={setLayout}
             pagination={paging.pagination}
             onPaginationChange={paging.onPaginationChange}
-            emptyMessage="No positions match."
+            emptyMessage={positionsWording.text("projectsPage.noPositionsMatch")}
             onOpen={drawer.open}
             columnFilters={columnFilters}
           />
@@ -326,7 +337,11 @@ function ListEmptyState({
 }) {
   if (filtered) {
     return (
-      <EmptyState icon={<Icon d={ICONS.searchX} size={24} />} title="No positions match" body="Nothing fits this search and stage.">
+      <EmptyState
+        icon={<Icon d={ICONS.searchX} size={24} />}
+        title={positionsWording.text("projectsPage.noPositionsMatchTitle")}
+        body={positionsWording.text("projectsPage.nothingFitsThisSearchAnd")}
+      >
         <Button variant="secondary" onClick={onClearFilters}>
           Clear filters
         </Button>
@@ -336,11 +351,11 @@ function ListEmptyState({
   return (
     <EmptyState
       icon={<Icon d={ICONS.briefcase} size={24} />}
-      title="No active positions"
+      title={positionsWording.text("projectsPage.noActivePositionsTitle")}
       body={
         archivedCount > 0
-          ? "Every position here is delivered, closed or archived."
-          : "Every position here is delivered or closed."
+          ? positionsWording.text("projectsPage.everyPositionHereIsDelivered")
+          : positionsWording.text("projectsPage.everyPositionHereIsDeliveredOr")
       }
     >
       <Button variant="secondary" onClick={onShowAllStages}>

@@ -7,6 +7,7 @@ import type { Meeting } from "../api/meetingApi";
 import type { OutreachRun } from "../api/runApi";
 import { isLive, STOP_NOTES } from "./runVocabulary";
 import { dayKeyOf, formatDate, formatInstantTime, formatShortDate } from "../../../lib/datetime";
+import { outreachWording } from "../wording";
 
 /** The tone a mockup line is drawn in: `Outreach.dc.html`'s accent, green, red, signal and neutral. */
 export type ConversationTone = "accent" | "green" | "red" | "signal" | "neutral";
@@ -137,7 +138,7 @@ export function eventFaceOf(event: ConversationEvent, firstName: string, project
         tag: "HUMAN NOTE",
         tone: "accent",
         title: `${NOTE_TITLES[event.note.kind]} added by ${author}`,
-        context: "Private team note · not shared with client",
+        context: outreachWording.text("conversationVocabulary.privateTeamNoteNotShared"),
       };
     }
     case "MEETING":
@@ -145,7 +146,9 @@ export function eventFaceOf(event: ConversationEvent, firstName: string, project
         tag: "MEETING",
         tone: "green",
         title: event.meeting.title ?? "Meeting",
-        context: event.meeting.viaLink ? "Booked through the booking link" : null,
+        context: event.meeting.viaLink
+          ? outreachWording.text("conversationVocabulary.bookedThroughTheBookingLink")
+          : null,
       };
     case "ACTIVITY": {
       const [line] = timelineLines([event.activity], projectId);
@@ -258,10 +261,16 @@ export function composerFootnoteOf({
   stopsRunningSequence: boolean;
 }): string {
   const sentences: string[] = [];
-  if (resolvesReplyTask) sentences.push("Sending resolves this reply task.");
-  if (stopsRunningSequence && isReply) sentences.push("Sending stops the running sequence.");
-  sentences.push(movesTo ? `Moves to ${movesTo}.` : `Pipeline stage stays ${statusLabel}.`);
-  if (!isReply) sentences.push("Nothing is sent until you press Send now or Schedule.");
+  if (resolvesReplyTask) sentences.push(outreachWording.text("conversationVocabulary.sendingResolvesThisReplyTask"));
+  if (stopsRunningSequence && isReply) {
+    sentences.push(outreachWording.text("conversationVocabulary.sendingStopsTheRunningSequence"));
+  }
+  sentences.push(movesTo ? outreachWording.text("conversationVocabulary.movesTo", {
+    movesTo,
+  }) : outreachWording.text("conversationVocabulary.pipelineStageStays", {
+    statusLabel,
+  }));
+  if (!isReply) sentences.push(outreachWording.text("conversationVocabulary.nothingIsSentUntilYou"));
   return sentences.join(" ");
 }
 

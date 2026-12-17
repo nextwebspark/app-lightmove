@@ -7,6 +7,7 @@ import { percent } from "../lib/figures";
 import { roleLabel, sinceLabel } from "../lib/teamLabels";
 import { STATUS_TONES, stageTone } from "../lib/statusTone";
 import { DrawerKpi, DrawerKpis, DrawerSection, ReportDrawer, StatusPill } from "./ReportDrawer";
+import { reportsWording } from "../wording";
 
 const SPARK_WIDTH = 340;
 const SPARK_HEIGHT = 46;
@@ -43,7 +44,9 @@ export function ResearcherDrawer({
       </DrawerSection>
       {researcher.executives === 0 ? (
         <DrawerSection>
-          <p className="text-xs leading-[1.6] text-u-text3">Nothing filed in this range.</p>
+          <p className="text-xs leading-[1.6] text-u-text3">
+            {reportsWording.text("teamDrawers.nothingFiledInThisRange")}
+          </p>
         </DrawerSection>
       ) : (
         <>

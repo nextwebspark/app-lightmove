@@ -53,7 +53,7 @@ class TaggedTemplateReader {
 
     TaggedTemplateReader(DocxTemplateRenderer renderer, StandardReportTemplate standard) {
         this.renderer = renderer;
-        this.standardTags = pathsOf(DocxOutline.of(DocxPackage.read(standard.branded(ReportAccent.DEFAULT)))
+        this.standardTags = pathsOf(DocxOutline.of(DocxPackage.read(standard.shipped()))
                 .tags());
     }
 
@@ -176,7 +176,8 @@ class TaggedTemplateReader {
                 ConfidentialReport sample = TemplateReportFields.probeReport();
                 for (ReportLogoKind logo : ReportLogoKind.values()) {
                     renderer.render(docx, StandardReportFields.of(sample, new ReportBranding("Firm",
-                            SampleConfidentialReport.logoOf(logo), ReportAccent.DEFAULT, true)), DocxProperties.NONE);
+                            SampleConfidentialReport.logoOf(logo), ReportAccent.DEFAULT, true), ReportLabels.shipped()),
+                            DocxProperties.NONE);
                 }
                 return;
             }

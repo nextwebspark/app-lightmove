@@ -6,6 +6,7 @@ import * as authApi from "../../auth/api/authApi";
 import type { MfaSetup } from "../../auth/api/types";
 import { CopyableValue } from "./CopyableValue";
 import { TwoFactorChangeModal } from "./TwoFactorChangeModal";
+import { settingsWording } from "../wording";
 
 /**
  * Turning two-factor on: a fresh secret as a QR code and a setup key, then the app's first code and the current
@@ -37,7 +38,7 @@ export default function EnableTwoFactorModal({
   return (
     <TwoFactorChangeModal
       title="Turn on two-factor authentication"
-      intro="Scan the QR code with your authenticator app, then enter the 6-digit code it shows."
+      intro={settingsWording.text("enableTwoFactorModal.scanTheQrCodeWith")}
       confirmLabel="Turn on"
       authenticatorOnly
       hasPassword={hasPassword}

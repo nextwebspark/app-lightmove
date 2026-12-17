@@ -1,4 +1,5 @@
 import { ConfirmDialog } from "../../../components/ui/ConfirmDialog";
+import { outreachWording } from "../wording";
 
 /** Stopping a sequence cannot be undone: nothing more is sent and the run cannot be resumed. */
 export function StopRunDialog({
@@ -24,7 +25,7 @@ export function StopRunDialog({
       onConfirm={onConfirm}
       onClose={onClose}
     >
-      <p>Remaining emails won't be sent. This can't be resumed.</p>
+      <p>{outreachWording.text("stopRunDialog.remainingEmailsWontBeSent")}</p>
     </ConfirmDialog>
   );
 }

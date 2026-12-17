@@ -20,6 +20,7 @@ import { MarketSection } from "../sections/MarketSection";
 import { ProgressSection } from "../sections/ProgressSection";
 import { RankingSection } from "../sections/RankingSection";
 import { RemunerationSection } from "../sections/RemunerationSection";
+import { reportsWording } from "../wording";
 
 const CHAPTER_PARAM = "chapter";
 
@@ -66,8 +67,7 @@ export function ReportsPage() {
         <div className="max-w-[440px]">
           <ReportGap icon={ICONS.lock} title="Couldn't load this report">
             <div className="rounded-[9px] bg-u-sunken px-4 py-3.5 text-xs leading-[1.6] text-u-text2">
-              You may no longer have access to this mandate, or the request failed. Reload the page, and ask the
-              project lead if it keeps happening.
+              {reportsWording.text("reportsPage.youMayNoLongerHave")}
             </div>
           </ReportGap>
         </div>

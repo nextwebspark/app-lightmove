@@ -207,6 +207,9 @@ public interface CandidateRepository extends JpaRepository<Candidate, UUID>, Jpa
     /** Whether this mandate already holds the person — the one row per project-person V91 enforces. */
     boolean existsByProjectIdAndPersonId(UUID projectId, UUID personId);
 
+    /** Whether a mandate other than this one maps the person. */
+    boolean existsByPersonIdAndProjectIdNot(UUID personId, UUID projectId);
+
     /**
      * Every mandate mapping one person: the drawer's Positions. The one finder not keyed on a project,
      * so it is keyed on the person's workspace instead — still never a lookup across firms.

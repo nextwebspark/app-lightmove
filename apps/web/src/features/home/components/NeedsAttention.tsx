@@ -11,6 +11,7 @@ import { taskKindOf } from "../../tasks/lib/taskKinds";
 import type { AttentionLine, AttentionReason } from "../lib/needsYou";
 import { recordPath } from "../lib/taskPath";
 import { CardEmpty, CardNudge, CountBadge, HomeCard } from "./HomeCard";
+import { homeWording } from "../wording";
 
 /** Why replies may be missing from the list: no mailbox connected, or one that needs connecting again. */
 export type MailboxGap = "missing" | "broken" | null;
@@ -92,11 +93,15 @@ export function NeedsAttention({
         <>
           <span className="text-u-text3">
             {scope === "team"
-              ? "You're seeing your actions and what waits across the positions you lead"
-              : "You're seeing actions assigned to you"}
+              ? homeWording.text("needsAttention.youreSeeingYourActionsAnd")
+              : homeWording.text("needsAttention.youreSeeingActionsAssignedTo")}
           </span>
-          {moreOutreach && <span className="text-u-text3">More wait on each position's Outreach page.</span>}
-          {moreTasks && !moreOutreach && <span className="text-u-text3">More are on My tasks.</span>}
+          {moreOutreach && <span className="text-u-text3">
+            {homeWording.text("needsAttention.moreWaitOnEachPositions")}
+          </span>}
+          {moreTasks && !moreOutreach && <span className="text-u-text3">
+            {homeWording.text("needsAttention.moreAreOnMyTasks")}
+          </span>}
           {(expanded || hidden > 0) && (
             <button type="button" onClick={() => setExpanded(!expanded)} className="font-medium text-u-accent hover:underline">
               {expanded ? "Show fewer" : `Show ${hidden} more`}
@@ -122,8 +127,8 @@ export function NeedsAttention({
           }
         >
           {mailboxGap === "missing"
-            ? "Connect your mailbox to see replies and delivery problems here."
-            : "Your mailbox needs reconnecting, so new replies may be missing."}
+            ? homeWording.text("needsAttention.connectYourMailboxToSee")
+            : homeWording.text("needsAttention.yourMailboxNeedsReconnectingSo")}
         </CardNudge>
       )}
       {pending ? (
@@ -133,20 +138,26 @@ export function NeedsAttention({
       ) : refused ? (
         <CardEmpty
           icon={ICONS.lock}
-          title="Couldn't load what needs you"
-          body="Reload the page. Your tasks and outreach are still on each position."
+          title={homeWording.text("needsAttention.couldntLoadWhatNeedsYouTitle")}
+          body={homeWording.text("needsAttention.reloadThePageYourTasks")}
         />
       ) : lines.length === 0 ? (
         scope === "team" ? (
-          <CardEmpty icon={ICONS.check} title="Nothing waits on your team" body="Replies and tasks on the positions you lead land here." />
+          <CardEmpty
+            icon={ICONS.check}
+            title={homeWording.text("needsAttention.nothingWaitsOnYourTeamTitle")}
+            body={homeWording.text("needsAttention.repliesAndTasksOnThe")}
+          />
         ) : onAnyPosition ? (
           <CardEmpty
             icon={ICONS.check}
-            title="You're all caught up"
+            title={homeWording.text("needsAttention.youreAllCaughtUpTitle")}
             body={
               comingUp > 0
-                ? `Nothing is due today. ${comingUp === 1 ? "1 task is" : `${comingUp} tasks are`} coming up on My tasks.`
-                : "Replies, follow-ups and tasks land here as they come in."
+                ? comingUp === 1
+                  ? homeWording.text("needsAttention.nothingIsDueTodayOneTask")
+                  : homeWording.text("needsAttention.nothingIsDueTodayTasks", { comingUp })
+                : homeWording.text("needsAttention.repliesFollowUpsAndTasks")
             }
             action={
               <Link to="/tasks" className={buttonClassName("secondary", "px-3 py-1.5 text-note")}>
@@ -157,8 +168,8 @@ export function NeedsAttention({
         ) : (
           <CardEmpty
             icon={ICONS.checklist}
-            title="Nothing needs you yet"
-            body="Once you're on a position, replies from executives, follow-ups and your tasks gather here, most urgent first."
+            title={homeWording.text("needsAttention.nothingNeedsYouYetTitle")}
+            body={homeWording.text("needsAttention.onceYoureOnAPosition")}
           />
         )
       ) : (

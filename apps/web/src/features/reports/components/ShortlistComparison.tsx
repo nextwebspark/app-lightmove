@@ -12,6 +12,7 @@ import {
 } from "../lib/rankingWording";
 import { CompetencyBars } from "./CompetencyBars";
 import { ReportCard } from "./ReportCard";
+import { reportsWording } from "../wording";
 
 const EYEBROW = "text-eyebrow font-semibold uppercase tracking-[0.06em]";
 
@@ -48,7 +49,7 @@ export function ShortlistComparison({
   return (
     <ReportCard
       title="Shortlist comparison"
-      caption="Competency strengths first. Priorities and decision checks below."
+      caption={reportsWording.text("shortlistComparison.competencyStrengthsFirstPrioritiesAnd")}
       action={
         <span className="rounded-full bg-u-inferred-tint px-2.5 py-0.5 text-meta font-medium text-u-inferred">
           {atBaseline ? "Agreed baseline" : "Current scenario"}
@@ -64,7 +65,10 @@ export function ShortlistComparison({
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-body font-semibold">{row.candidate.fullName}</span>
               <span className="text-meta text-u-text3">
-                #{row.rank} in scenario · {wholeNumber(row.baselineTotal)} baseline
+                {reportsWording.text("shortlistComparison.inScenarioBaseline", {
+                  rank: row.rank,
+                  wholeNumber: wholeNumber(row.baselineTotal),
+                })}
               </span>
               <button
                 type="button"
@@ -88,7 +92,9 @@ export function ShortlistComparison({
         <div className="text-body font-semibold">
           Competency scores <span className="font-normal text-u-text3">/ 10</span>
         </div>
-        <div className="text-meta text-u-text3">Weighting changes influence, not assessed ability</div>
+        <div className="text-meta text-u-text3">
+          {reportsWording.text("shortlistComparison.weightingChangesInfluenceNotAssessed")}
+        </div>
       </div>
       <div className="mt-3">
         <CompetencyBars a={a.candidate} b={b.candidate} criteria={criteria} />

@@ -40,6 +40,7 @@ import {
   WhatsAppLink,
   type PhoneReach,
 } from "./PhoneActions";
+import { contactLookupWording } from "../wording";
 
 /**
  * The Contact section: one row per channel with its Find button. The pencil edits every line in place and Save writes
@@ -121,7 +122,11 @@ function ContactReadView({
     mutationFn: ({ channel, value }: { channel: "email" | "phone"; value: string }) =>
       candidatesApi.replaceContacts(projectId, candidate.id, contactsWithPrimary(contacts, channel, value)),
     onSuccess: (saved, { channel }) => {
-      toast(`Primary ${channel} set`);
+      toast(
+        channel === "email"
+          ? contactLookupWording.text("contactPanel.primaryEmailSetToast")
+          : contactLookupWording.text("contactPanel.primaryPhoneSetToast"),
+      );
       onSaved(saved);
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -301,7 +306,7 @@ function ContactSectionEditor({
         phones: contactInputsOf(parsed.phones),
       }),
     onSuccess: (saved) => {
-      toast("Contact saved");
+      toast(contactLookupWording.text("contactPanel.contactSavedToast"));
       onDone(saved);
     },
     onError: (error) => setSubmitError(messageFor(error)),
@@ -531,7 +536,7 @@ function FindButton({
   const note =
     offReason ??
     (!hasProfile
-      ? "Add their LinkedIn profile URL so Uncava can find contacts"
+      ? contactLookupWording.text("contactPanel.addTheirLinkedinProfileUrl")
       : price !== undefined
         ? creditsLabel(price)
         : null);

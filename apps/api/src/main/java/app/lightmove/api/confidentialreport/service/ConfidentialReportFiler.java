@@ -62,6 +62,7 @@ class ConfidentialReportFiler {
     private final StandardReportRenderer renderer;
     private final UploadedTemplateDrawer templateDrawer;
     private final ReportTemplateVersionRepository templateVersions;
+    private final ReportLabels labels;
     private final Clock clock;
 
     PersonDocumentUploadResponse file(UUID userId, CandidateConfidentialReport kept, CandidateResponse candidate,
@@ -125,8 +126,8 @@ class ConfidentialReportFiler {
                 .filter(found -> found.getMapping() != null && found.getTaggedStorageKey() != null)
                 .orElseThrow(() -> ApiException.of(ErrorCode.CONFIDENTIAL_REPORT_TEMPLATE_GONE));
         TemplateMapping mapping = version.getMapping();
-        TemplateFields fields = mapping.standardTags() ? StandardReportFields.of(content, brand)
-                : TemplateReportFields.of(mapping, content, brand);
+        TemplateFields fields = mapping.standardTags() ? StandardReportFields.of(content, brand, labels)
+                : TemplateReportFields.of(mapping, content, brand, labels);
         return templateDrawer.drawn(version, fields, StandardReportRenderer.propertiesOf(content, brand));
     }
 

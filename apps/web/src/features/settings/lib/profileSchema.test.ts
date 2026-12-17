@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { profileSchema, profileSchemaFor } from "./profileSchema";
+import { profileSchemaFor } from "./profileSchema";
+
+const profileSchema = profileSchemaFor(null);
 
 const valid = {
   fullName: "Alok Kumar",

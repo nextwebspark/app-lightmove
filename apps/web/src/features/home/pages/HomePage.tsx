@@ -30,6 +30,7 @@ import { TodayPanel } from "../components/TodayPanel";
 import { greetingOf } from "../lib/greeting";
 import { attentionOf, isTodayAgendaOf, needsYouOf } from "../lib/needsYou";
 import { todayEventsOf } from "../lib/today";
+import { homeWording } from "../wording";
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -79,8 +80,8 @@ export function HomePage() {
         {header(user?.workspace?.name ?? "")}
         <EmptyState
           icon={<Icon d={ICONS.lock} size={24} />}
-          title="Couldn't load Home"
-          body="You may no longer have access, or the request failed. Reload the page, and ask an admin if it keeps happening."
+          title={homeWording.text("homePage.couldntLoadHomeTitle")}
+          body={homeWording.text("homePage.youMayNoLongerHave")}
         />
       </>
     );
@@ -237,18 +238,30 @@ function ClientHome({ projects, header }: { projects: Project[]; header: HeaderF
   const vocabulary = useWorkspaceVocabulary();
   const { user } = useAuth();
   const live = projects.filter((project) => !project.archivedAt);
-  const sharer = vocabulary.positionSharer ?? user?.workspace?.name ?? "your search firm";
+  const sharer = vocabulary.positionSharer ?? user?.workspace?.name;
   const steps = STAGE_ORDER.filter((stage) => stage !== "LOCKED" && stage !== "CLOSED");
 
   return (
     <>
-      {header(live.length === 1 ? `1 position shared with you by ${sharer}` : `${live.length} positions shared with you by ${sharer}`)}
+      {header(
+        live.length === 1
+          ? sharer != null
+            ? homeWording.text("homePage.positionSharedWithYouBy", { sharer })
+            : homeWording.text("homePage.positionSharedWithYouByYourSearchFirm")
+          : sharer != null
+            ? homeWording.text("homePage.positionsSharedWithYouBy", { liveCount: live.length, sharer })
+            : homeWording.text("homePage.positionsSharedWithYouByYourSearchFirm", { liveCount: live.length }),
+      )}
       <StartPageNotice />
       {live.length === 0 ? (
         <EmptyState
           icon={<Icon d={ICONS.briefcase} size={24} />}
-          title="No positions shared with you yet"
-          body={`When ${sharer} shares a position with you, it'll appear here.`}
+          title={homeWording.text("homePage.noPositionsSharedWithYou")}
+          body={
+            sharer != null
+              ? homeWording.text("homePage.whenSharesAPositionWith", { sharer })
+              : homeWording.text("homePage.whenSharesAPositionWithYourSearchFirm")
+          }
         />
       ) : (
         <section aria-label="Your positions" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -292,7 +305,7 @@ function SetUpHome({ header }: { header: HeaderFn }) {
   const steps: { title: string; body: string; action: React.ReactNode }[] = [
     {
       title: "Open your first position",
-      body: "Drop in the brief, and Uncava fills in the position for you to check.",
+      body: homeWording.text("homePage.dropInTheBriefAnd"),
       action: (
         <Button size="sm" onClick={() => setModalOpen(true)}>
           New position
@@ -301,27 +314,27 @@ function SetUpHome({ header }: { header: HeaderFn }) {
     },
     {
       title: "Connect your mailbox",
-      body: "Replies and follow-ups reach Home once Uncava can see your outreach.",
+      body: homeWording.text("homePage.repliesAndFollowUpsReach"),
       action: <Link to="/settings/integrations" className={buttonClassName("secondary", "px-3.5 py-1.5 text-note")}>Connect</Link>,
     },
     {
       title: "Invite your team",
-      body: "Leads and researchers each get their own Home.",
+      body: homeWording.text("homePage.leadsAndResearchersEachGet"),
       action: <Link to="/team" className={buttonClassName("secondary", "px-3.5 py-1.5 text-note")}>Invite</Link>,
     },
     {
       title: `Add your ${vocabulary.unitsLower}`,
-      body: `Each position belongs to one ${vocabulary.unitLower}.`,
+      body: homeWording.text("homePage.eachPositionBelongsToOne", { unitLower: vocabulary.unitLower }),
       action: <Link to="/clients" className={buttonClassName("secondary", "px-3.5 py-1.5 text-note")}>Add</Link>,
     },
   ];
   return (
     <>
-      {header("A new workspace, ready to set up")}
+      {header(homeWording.text("homePage.aNewWorkspaceReadyTo"))}
       <section aria-label={`Set up ${user?.workspace?.name ?? ""}`} className="overflow-hidden rounded-u-card border border-u-border-strong bg-u-surface">
         <div className="border-b border-u-border px-4 py-3.5">
           <h2 className="text-body font-semibold">Set up {user?.workspace?.name}</h2>
-          <p className="mt-0.5 text-note text-u-text3">Once a position is open, this page fills with replies and what needs you each day.</p>
+          <p className="mt-0.5 text-note text-u-text3">{homeWording.text("homePage.onceAPositionIsOpen")}</p>
         </div>
         <ol>
           {steps.map((step, index) => (

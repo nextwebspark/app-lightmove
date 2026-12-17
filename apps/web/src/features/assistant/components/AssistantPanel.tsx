@@ -14,6 +14,7 @@ import { AssistantStarters } from "./AssistantStarters";
 import { AssistantSteps } from "./AssistantSteps";
 import { AssistantTurnView, QuestionBubble } from "./AssistantTurnView";
 import { LinesSkeleton } from "../../../components/ui";
+import { assistantWording } from "../wording";
 
 const READING_STEP: LiveStep = { index: 0, label: "Reading your question", detail: null, done: false };
 
@@ -269,7 +270,9 @@ export function AssistantPanel({ contextLabel, projectId }: { contextLabel: stri
             </p>
           )}
           {history.data?.length === 0 && (
-            <p className="px-1.5 py-1 font-sans text-xs text-u-text3">No chats yet.</p>
+            <p className="px-1.5 py-1 font-sans text-xs text-u-text3">
+              {assistantWording.text("assistantPanel.noChatsYet")}
+            </p>
           )}
           <ul className="max-h-[220px] overflow-y-auto">
             {history.data?.map((summary) => (

@@ -1,16 +1,17 @@
 import type { CandidateScorecard } from "../../candidates/api/scorecardTypes";
 import { EmptyLine } from "./ReviewRows";
+import { confidentialReportsWording } from "../wording";
 
 /** The competency scores as the Assessment tab holds them now, read-only: the report follows that tab. */
 export function ReportCompetencies({ scorecard }: { scorecard: CandidateScorecard | undefined }) {
   const panels = (scorecard?.panels ?? []).filter((panel) => panel.criteria.length > 0);
   if (!scorecard || scorecard.scoredCount === 0) {
-    return <EmptyLine>Nothing is scored on the Assessment tab yet, so the report leaves this section out.</EmptyLine>;
+    return <EmptyLine>{confidentialReportsWording.text("reportCompetencies.nothingIsScoredOnThe")}</EmptyLine>;
   }
   return (
     <>
       <p className="mt-2 text-meta text-u-text3">
-        From the Assessment tab, as scored now. To change a score, change it there; the report follows.
+        {confidentialReportsWording.text("reportCompetencies.fromTheAssessmentTabAs")}
       </p>
       {panels.map((panel) => (
         <div key={panel.panel} className="mt-3">
