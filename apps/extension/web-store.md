@@ -9,7 +9,7 @@ disclosures do not match what the package actually asks for.
 ```bash
 cd apps/extension
 LM_WORKSPACE_ORIGIN=https://beta.uncava.com npm run build:release
-# → release/lightmove-capture-<version>.zip
+# → release/uncava-capture-<version>.zip
 ```
 
 The origin is baked into `host_permissions` and `externally_connectable`. Pointing a later release at a
@@ -82,7 +82,6 @@ Save the LinkedIn person or company page the user is viewing into a position (an
 | `storage` | Keeps the extension's sign-in session, the last position used, and the panel's settings on the device. |
 | `scripting` | Injects the bundled page reader into the active LinkedIn tab, only when the side panel is open on it, to read the page's name. |
 | `sidePanel` | The capture form is a side panel, so it stays open while the user moves between LinkedIn profiles. |
-| `tabs` | Reads the active tab's address to tell a LinkedIn person or company page from any other page, and to enable the panel on LinkedIn tabs only. Page content is never read from this permission. |
 | `offscreen` | A hidden page that watches the browser's light/dark setting, which a service worker cannot read, so the toolbar icon stays visible on either theme. It reads no site. |
 | Host `*://*.linkedin.com/*` | The one site the extension reads, so the panel keeps working profile to profile without a prompt on every tab. |
 | Host `https://beta.uncava.com/*` | The user's Uncava workspace: the only server the extension talks to. |
