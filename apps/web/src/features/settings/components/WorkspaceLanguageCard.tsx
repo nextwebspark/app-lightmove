@@ -24,9 +24,9 @@ export function WorkspaceLanguageCard({ workspaceName, language }: { workspaceNa
     onSuccess: async (workspace) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, workspace);
       await reload();
-      // An admin who follows the workspace reads in it from here on, at once.
-      await applyLanguage(user?.language.own ?? chosen, { now: true });
       toast(settingsWording.text("workspaceLanguageCard.languageSavedToast"));
+      // An admin who follows the workspace reads in it from here on: the page loads again in it.
+      applyLanguage(user?.language.own ?? chosen, { now: true });
     },
     onError: (error) => toast.error(messageFor(error)),
   });

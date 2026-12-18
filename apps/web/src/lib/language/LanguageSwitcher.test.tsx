@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { currentLanguage, showTranslations } from "./languageStore";
+import { languagePage, showTranslations } from "./languageStore";
 import { ENGLISH } from "./languages";
 import type { ShownLanguage } from "./useShownLanguages";
 
@@ -18,7 +18,12 @@ function renderSwitcher() {
   );
 }
 
+beforeEach(() => {
+  vi.spyOn(languagePage, "reload").mockImplementation(() => undefined);
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   localStorage.clear();
   showTranslations(ENGLISH, {});
 });
@@ -31,7 +36,7 @@ describe("LanguageSwitcher", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("names the language it reads in, and shows a picked one at once, remembered in this browser", async () => {
+  it("names the language it reads in, and loads the page again in a picked one, remembered in this browser", async () => {
     shown = [
       { code: "en", name: "English", status: "OFFERED" },
       { code: "de", name: "Deutsch", status: "OFFERED" },
@@ -44,8 +49,7 @@ describe("LanguageSwitcher", () => {
     expect(screen.getByRole("option", { name: "Español Beta" })).toBeInTheDocument();
     await user.click(screen.getByRole("option", { name: "Deutsch" }));
 
-    await waitFor(() => expect(currentLanguage().code).toBe("de"));
+    expect(languagePage.reload).toHaveBeenCalledOnce();
     expect(localStorage.getItem("lm.language")).toBe("de");
-    expect(await screen.findByRole("button", { name: "Language: Deutsch" })).toBeInTheDocument();
   });
 });

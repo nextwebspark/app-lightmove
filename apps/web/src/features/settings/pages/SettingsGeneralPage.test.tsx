@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
-import { showTranslations } from "../../../lib/language/languageStore";
+import { languagePage, showTranslations } from "../../../lib/language/languageStore";
 import { ENGLISH } from "../../../lib/language/languages";
 import * as companiesApi from "../../strategy/api/companiesApi";
 import type { CompanySuggestion } from "../../strategy/api/types";
@@ -86,6 +86,9 @@ const renderPage = () =>
   );
 
 afterEach(() => showTranslations(ENGLISH, {}));
+beforeEach(() => {
+  vi.spyOn(languagePage, "reload").mockImplementation(() => undefined);
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -145,6 +148,7 @@ describe("SettingsGeneralPage — the workspace's date and time", () => {
 
     await waitFor(() => expect(workspaceApi.updateLanguage).toHaveBeenCalledWith("de"));
     expect(await screen.findByText("Language saved")).toBeInTheDocument();
+    expect(languagePage.reload).toHaveBeenCalledOnce();
   });
 
   it("finds a time zone by its city, its country or its offset, and says when nothing matches", async () => {
