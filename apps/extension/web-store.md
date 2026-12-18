@@ -119,7 +119,7 @@ Reviewers sign in. Without a working account the item is rejected as non-functio
 1. Sign in at https://beta.uncava.com with the credentials below.
 2. Open any LinkedIn company page, e.g. https://www.linkedin.com/company/google/, signed in to LinkedIn.
 3. Click the UNCAVA toolbar icon (or Alt+Shift+L) to open the side panel, then "Open Uncava". The tab that opens connects the extension and closes itself.
-4. Pick the position "Chrome review" at the top of the panel, then "Add to position". The company now appears on that position's Companies page at https://beta.uncava.com.
+4. Pick the position "Chrome review" at the top of the panel, then "Add to universe". The company now appears on that position's Companies page at https://beta.uncava.com.
 5. On any LinkedIn profile page (/in/...), the same panel adds the person.
 
 Email: <reviewer email>
@@ -128,8 +128,8 @@ Password: <reviewer password>
 
 ## 7. Distribution tab
 
-- **Visibility: Unlisted.** Installable by anyone with the link, not searchable. Customer firms are
-  separate Google domains, so Private (one Workspace domain) does not fit; Public can follow later.
+- **Visibility: Public.** Customer firms are separate Google domains, so Private (one Workspace domain)
+  does not fit. The listing reads nothing without a workspace sign-in, so being searchable costs nothing.
 - Regions: all.
 
 ## 8. Submit, then switch the id
@@ -147,6 +147,6 @@ Password: <reviewer password>
 
 ## Updates
 
-Raise `version` in `package.json`, rebuild (§1), **Package → Upload new package**, submit. The id never
-changes again, so no redeploy is needed — unless the update adds a permission or host, which reviews
+Raise `version` in `package.json`, rebuild (§1), **Package → Upload new package**, submit. The id
+(`joelooimldamcinajddgkdlehmmnhlmk`, published 2026-12-18) never changes again, so no redeploy is needed — unless the update adds a permission or host, which reviews
 again and asks every user to accept it.
