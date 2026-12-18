@@ -24,7 +24,7 @@ public record WorkspaceResponse(
         HiringPersona persona,
         WorkspaceCompanyResponse company,
         WorkspaceDateTimeResponse dateTime,
-        /** The workspace's language code; null is English. */
+        /** The workspace's language code, English when it has none or has one no longer shown. */
         String language,
         /** How long a deleted workspace is kept before everything goes, for the Delete workspace copy. */
         long deletionGraceDays,

@@ -14,9 +14,8 @@ dates, numbers and plural rules it follows (`de-DE`), and a status:
 - **Beta:** offered, translated by AI and marked "Beta" wherever it is picked.
 - **Offered:** fully offered.
 
-Adding a language is a constant there, its catalogue files and a glossary column; no other code. The SPA's
-`languages.ts` mirrors the list, and a test holds the two together. Arabic is not on it until right-to-left layouts
-exist; an `ar` stored by the earlier picker reads as not chosen.
+Adding a language is a constant there, its catalogue files and a glossary column; no other code. Arabic is not on it
+until right-to-left layouts exist; an `ar` stored by the earlier picker reads as not chosen.
 
 `GET /api/v1/languages` (public, since the sign-in pages offer a language) answers the languages shown in the
 deployment, English first.
@@ -36,8 +35,8 @@ anyone being stranded in it. Language and formats are separate settings: dates a
 
 ## Texts are ICU messages
 
-A text is an ICU message on both sides: on the server `WordingMessages` (ICU4J), on the web `intl-messageformat`. Our
-`{name}` placeholders are already valid ICU, and three more things are allowed:
+A text with nothing but `{name}` placeholders is filled exactly as it always was. A text that needs more is an ICU
+message (`WordingMessages`, ICU4J on the server), where three more things are allowed:
 
 - `{count, plural, one {…} other {…}}`, where each language brings its own plural categories (Polish needs `one`, `few`,
   `many` and `other`);
@@ -45,7 +44,9 @@ A text is an ICU message on both sides: on the server `WordingMessages` (ICU4J),
   French grammar changes the word (`Wording.WORKSPACE_MODE`);
 - an apostrophe quotes only before a brace, so "didn't" stays as written and `'{{'` writes a literal brace.
 
-Numbered arguments and other formats (`number`, `date`) are refused: a value arrives already formatted.
+Numbered arguments and other formats (`number`, `date`) are refused: a value arrives already formatted. An edit in
+Platform → Wording stays plain until every surface formats ICU, and a translation whose values do not fit (a plural
+given no number) gives way to the English.
 
 ## Translations
 

@@ -61,6 +61,17 @@ class WordingTranslationTest {
     }
 
     @Test
+    @DisplayName("a translation its values do not fit, a plural given no number, gives way to the English")
+    void unfitValues() {
+        Wording wording = wordingWith(Map.of(SUBJECT, new WordingTranslation(
+                "{inviterName, plural, one {Eine Person} other {# Personen}} lädt Sie zu {workspaceName} ein",
+                fromOf(SUBJECT))));
+
+        assertThat(wording.text(SUBJECT, Language.DE, Map.of("inviterName", "Mira", "workspaceName", "Meridian")))
+                .isEqualTo("Mira invited you to Meridian on Uncava");
+    }
+
+    @Test
     @DisplayName("a translation of older English still serves while its arguments match")
     void outdated() {
         Wording wording = wordingWith(Map.of(SUBJECT,

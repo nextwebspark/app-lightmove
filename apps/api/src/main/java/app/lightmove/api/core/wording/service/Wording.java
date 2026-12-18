@@ -86,8 +86,13 @@ public class Wording implements PlatformConfigListener {
                 .orElseGet(() -> text(key));
     }
 
+    /** A translation its values do not fit (a plural given no number) gives way to the English, never to an error. */
     public String text(String key, Language language, Map<String, ?> values) {
-        return WordingPlaceholders.fill(text(key, language), language, values);
+        try {
+            return WordingPlaceholders.fill(text(key, language), language, values);
+        } catch (IllegalArgumentException unfit) {
+            return WordingPlaceholders.fill(text(key), Language.EN, values);
+        }
     }
 
     /** The live release as stored now, past the cache: what a screen that has just written one must show. */
@@ -106,12 +111,12 @@ public class Wording implements PlatformConfigListener {
     }
 
     private static boolean servesFor(WordingEntry entry, String translated) {
-        if (!WordingMessages.parses(translated)) {
+        if (WordingPlaceholders.hasStrayBrace(translated) && !WordingMessages.choosesWords(translated)) {
             return false;
         }
         Set<String> allowed = new HashSet<>(entry.placeholders());
         allowed.add(WORKSPACE_MODE);
-        return allowed.containsAll(WordingMessages.argumentsOf(translated));
+        return allowed.containsAll(WordingPlaceholders.of(translated));
     }
 
     private ServedWording servedFrom(LiveWording live) {

@@ -149,6 +149,10 @@ class PlatformWordingIntegrationTest extends PositionTemplateFlowSupport {
                 putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} archived by {who}.\"", "")));
         expectRefused(400, "WORDING_PLACEHOLDERS_CHANGED",
                 putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} archived {.\"", "")));
+        expectRefused(400, "WORDING_PLACEHOLDERS_CHANGED",
+                putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name, plural, other {Archived}}\"", "")));
+        expectRefused(400, "WORDING_PLACEHOLDERS_CHANGED",
+                putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} archived } there.\"", "")));
         expectRefused(400, "WORDING_FORBIDDEN_WORD",
                 putJson(admin, draftOf(TOAST), DRAFT.formatted("\"{name} archived through nylas.\"", "")));
         expectRefused(400, "VALIDATION_FAILED",

@@ -23,6 +23,7 @@ import app.lightmove.api.workspace.dto.WorkspaceResponse;
 import app.lightmove.api.workspace.model.SuggestedDateTime;
 import app.lightmove.api.workspace.model.Workspace;
 import app.lightmove.api.workspace.service.WorkspaceSettingsService.WorkspaceDetail;
+import app.lightmove.api.workspace.service.LanguagePreferenceService;
 import app.lightmove.api.workspace.service.WorkspaceSettingsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -47,6 +48,7 @@ public class WorkspaceController {
 
     private final WorkspaceSettingsService settings;
     private final LightMoveProperties properties;
+    private final LanguagePreferenceService languagePreferences;
 
     @GetMapping
     @PreAuthorize("@workspaceAuthorizer.staff(principal)")
@@ -150,7 +152,8 @@ public class WorkspaceController {
                 WorkspaceAiControlsResponse.of(ws.getAiControls()), ws.getDefaultRegion(),
                 ws.getDefaultCurrency(), ws.getPlan(),
                 detail.memberCount(), ws.getCreatedAt(), ws.getPersona(),
-                WorkspaceCompanyResponse.of(ws.getCompany()), dateTimeOf(detail), ws.getLanguage(),
+                WorkspaceCompanyResponse.of(ws.getCompany()), dateTimeOf(detail),
+                languagePreferences.forWorkspace(ws).code(),
                 properties.retention().deletedWorkspacesAfter().toDays(), ws.getRecentlyApproachedDays());
     }
 

@@ -63,7 +63,7 @@ class LanguageIntegrationTest extends FlowTestSupport {
 
         mvc.perform(putLanguage(admin, "{\"language\":null}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.language").doesNotExist());
+                .andExpect(jsonPath("$.language").value("en"));
         mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + login(sara)))
                 .andExpect(jsonPath("$.language.effective").value("en"));
     }
@@ -107,6 +107,21 @@ class LanguageIntegrationTest extends FlowTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.language.effective").value("en"))
                 .andExpect(jsonPath("$.language.own").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("a workspace whose stored language is no longer shown reads as English on its settings")
+    void anUnofferedWorkspaceLanguageReadsAsEnglish() throws Exception {
+        String alok = "alok@" + domain;
+        createWorkspace(verifiedUser("Alok Kumar", alok), "Hidden Firm");
+        String admin = login(alok);
+        jdbc.update("""
+                UPDATE app_lm_workspace SET language = 'ar' WHERE id = (select workspace_id from app_lm_workspace_member m
+                 join app_lm_user u on u.id = m.user_id where u.email = ?)""", alok);
+
+        mvc.perform(get("/api/v1/workspace").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.language").value("en"));
     }
 
     private MockHttpServletRequestBuilder putLanguage(String token, String body) {

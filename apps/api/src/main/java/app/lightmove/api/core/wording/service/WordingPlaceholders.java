@@ -10,7 +10,10 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The {@code {name}} placeholders of a text: what code fills for each reader. */
+/**
+ * The {@code {name}} placeholders of a text: what code fills for each reader. A plain text is filled as it always was;
+ * only a text using a plural or a select reads as an ICU message ({@link WordingMessages}).
+ */
 public final class WordingPlaceholders {
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([A-Za-z][A-Za-z0-9]*)}");
@@ -18,9 +21,8 @@ public final class WordingPlaceholders {
     private WordingPlaceholders() {
     }
 
-    /** The arguments of a message; of a text that is none, the names its braces hold. */
     public static Set<String> of(String text) {
-        if (WordingMessages.parses(text)) {
+        if (WordingMessages.choosesWords(text)) {
             return WordingMessages.argumentsOf(text);
         }
         Set<String> names = new TreeSet<>();
@@ -39,9 +41,9 @@ public final class WordingPlaceholders {
         return Optional.of(override.text());
     }
 
-    /** A brace that is not part of a message's arguments, which no reader should see. */
+    /** A brace that is not part of a placeholder, which no reader should see: a plural or a select counts as one. */
     public static boolean hasStrayBrace(String text) {
-        return !WordingMessages.parses(text);
+        return !isPlain(text);
     }
 
     /** A placeholder with no value is left as written, so a missing value shows rather than vanishing. */
@@ -49,13 +51,19 @@ public final class WordingPlaceholders {
         return fill(text, Language.EN, values);
     }
 
+    /** As {@link #fill(String, Map)}; a plural given a value that is no number throws, for the caller to fall back. */
     public static String fill(String text, Language language, Map<String, ?> values) {
-        if (WordingMessages.parses(text)) {
+        if (WordingMessages.choosesWords(text)) {
             return WordingMessages.format(text, language, values);
         }
         return PLACEHOLDER.matcher(text).replaceAll(match -> {
             Object value = values.get(match.group(1));
             return Matcher.quoteReplacement(value != null ? value.toString() : match.group());
         });
+    }
+
+    private static boolean isPlain(String text) {
+        String withoutPlaceholders = PLACEHOLDER.matcher(text).replaceAll("");
+        return withoutPlaceholders.indexOf('{') < 0 && withoutPlaceholders.indexOf('}') < 0;
     }
 }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.lightmove.api.common.language.constant.Language;
 import app.lightmove.api.core.wording.service.WordingMessages;
+import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,6 +52,9 @@ class WordingMessagesTest {
         assertThat(WordingMessages.format("{name}'s mandate didn't move.", Language.EN, Map.of("name", "Mira")))
                 .isEqualTo("Mira's mandate didn't move.");
         assertThat(WordingMessages.format("{name} archived.", Language.EN, Map.of())).isEqualTo("{name} archived.");
+        Map<String, Object> withNull = new HashMap<>();
+        withNull.put("name", null);
+        assertThat(WordingMessages.format("{name} archived.", Language.EN, withNull)).isEqualTo("{name} archived.");
     }
 
     @Test
