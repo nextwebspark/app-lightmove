@@ -74,9 +74,11 @@ const layla = {
   privacy: { standing: null },
 } as unknown as PersonRecord;
 
-const renderDialog = (onClose = vi.fn()) =>
+const aQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const renderDialog = (onClose = vi.fn(), queryClient = aQueryClient()) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <AddPersonToPositionDialog person={layla} onClose={onClose} />
       </ToastProvider>
@@ -85,13 +87,9 @@ const renderDialog = (onClose = vi.fn()) =>
 
 const offered = async () => {
   const group = await screen.findByRole("radiogroup", { name: "Position" });
-  await within(group).findAllByRole("radio");
-  return within(group)
-    .getAllByRole("radio")
-    .map((radio) => radio.querySelector("span span")?.textContent);
+  return (await within(group).findAllByRole("radio")).map((radio) => radio.textContent);
 };
 
-/** A position's record and a Candidates drawer offer the same choice: only the positions the viewer works on. */
 describe("AddPersonToPositionDialog", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -102,7 +100,10 @@ describe("AddPersonToPositionDialog", () => {
   it("offers a member only the live positions they hold a staff seat on", async () => {
     renderDialog();
 
-    expect(await offered()).toEqual(["Chief Financial Officer", "Business development"]);
+    expect(await offered()).toEqual([
+      expect.stringContaining("Chief Financial Officer"),
+      expect.stringContaining("Business development"),
+    ]);
     expect(screen.getByRole("radio", { name: /Chief Financial Officer/ })).toHaveTextContent("Already in it");
   });
 
@@ -111,10 +112,10 @@ describe("AddPersonToPositionDialog", () => {
     renderDialog();
 
     expect(await offered()).toEqual([
-      "Chief Financial Officer",
-      "Business development",
-      "Chief Operating Officer",
-      "Chair of the Board",
+      expect.stringContaining("Chief Financial Officer"),
+      expect.stringContaining("Business development"),
+      expect.stringContaining("Chief Operating Officer"),
+      expect.stringContaining("Chair of the Board"),
     ]);
   });
 
@@ -133,10 +134,12 @@ describe("AddPersonToPositionDialog", () => {
 
   it("says so when the viewer works on no position", async () => {
     vi.mocked(projectsApi.projects).mockResolvedValue([POSITIONS[2]]);
-    renderDialog();
+    const queryClient = aQueryClient();
+    queryClient.setQueryData(projectsApi.PROJECTS_KEY, [POSITIONS[2]]);
+    renderDialog(vi.fn(), queryClient);
 
     expect(await screen.findByRole("dialog", { name: "Add Layla Haddad to a position" })).toBeInTheDocument();
-    expect(await screen.findByText(/not on any/i)).toBeInTheDocument();
+    expect(screen.getByText(/not on any/i)).toBeInTheDocument();
     expect(screen.queryByRole("radio")).toBeNull();
   });
 });

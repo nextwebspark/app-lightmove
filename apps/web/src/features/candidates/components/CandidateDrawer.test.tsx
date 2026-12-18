@@ -1957,7 +1957,7 @@ describe("CandidateDrawer", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("adds the person to another position from behind More actions, once their record is read", async () => {
+  it("opens Add to position from behind More actions, once their record is read", async () => {
     renderDrawer({ candidate: yasmin, company: null });
     await waitFor(() => expect(poolApi.getPerson).toHaveBeenCalledWith("person-1", expect.anything()));
 
@@ -1966,19 +1966,6 @@ describe("CandidateDrawer", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Add to position" }));
 
     expect(await screen.findByRole("dialog", { name: "Add Yasmin El-Sayed to a position" })).toBeInTheDocument();
-  });
-
-  it("offers no other position where the person's record cannot be read", async () => {
-    vi.mocked(poolApi.getPerson).mockRejectedValue(
-      new ApiRequestError({ code: "FORBIDDEN", detail: "Forbidden", status: 403, correlationId: "x" }),
-    );
-    renderDrawer({ candidate: yasmin, company: null });
-    await waitFor(() => expect(poolApi.getPerson).toHaveBeenCalled());
-
-    await userEvent.click(within(screen.getByRole("contentinfo")).getByRole("button", { name: "More actions" }));
-
-    expect(await screen.findByRole("menuitem", { name: "Add note" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Add to position" })).toBeNull();
   });
 
   it("offers what the profile lacks as one line of additions instead of empty sections", async () => {

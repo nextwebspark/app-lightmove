@@ -481,19 +481,7 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
         String outsiderEmail = "nadia@other-team-" + domain;
         createWorkspace(verifiedUser("Nadia Rahman", outsiderEmail), "Other Team Firm");
         String outsider = login(outsiderEmail);
-        String theirClient = body(mvc.perform(post("/api/v1/clients")
-                        .header("Authorization", "Bearer " + outsider)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"customName":"Their Unit"}"""))
-                .andReturn()).get("id").asText();
-        String theirPosition = body(mvc.perform(post("/api/v1/projects")
-                        .header("Authorization", "Bearer " + outsider)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"clientId":"%s","positionTitle":"Head of Treasury"}""".formatted(theirClient)))
-                .andExpect(status().isCreated())
-                .andReturn()).get("id").asText();
+        String theirPosition = mandate(outsider, "Head of Treasury");
 
         mapToPosition(outsider, theirPosition, fatima).andExpect(status().isNotFound());
         mapToPosition(admin, theirPosition, fatima).andExpect(status().isNotFound());
@@ -696,14 +684,18 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
     }
 
     private String mandate(String positionTitle) throws Exception {
+        return mandate(admin, positionTitle);
+    }
+
+    private String mandate(String token, String positionTitle) throws Exception {
         String clientId = body(mvc.perform(post("/api/v1/clients")
-                        .header("Authorization", "Bearer " + admin)
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"customName":"%s Unit"}""".formatted(positionTitle)))
                 .andReturn()).get("id").asText();
         return body(mvc.perform(post("/api/v1/projects")
-                        .header("Authorization", "Bearer " + admin)
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"clientId":"%s","positionTitle":"%s"}""".formatted(clientId, positionTitle)))

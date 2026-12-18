@@ -51,7 +51,6 @@ export function RecordDetailsRail({
   reach?: PhoneReach;
   lastCall?: LastCall | null;
   onEditContacts?: () => void;
-  /** Absent where the viewer cannot read the person's other positions. */
   onAddToPosition?: () => void;
 }) {
   const capturedFrom = toBrowsableUrl(candidate.sourceUrl);
