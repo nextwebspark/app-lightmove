@@ -129,6 +129,14 @@ So the order is: upload once → note the assigned id → set it → redeploy on
 publish (`web-store.md` §8). The deploy workflow refuses an empty `EXTENSION_ID`; `dev` names the
 development id, which is right for a locally-loaded extension and right for nothing else.
 
+### How the web app offers it
+
+`apps/web/src/features/extension/` offers the store listing (`CAPTURE_STORE_URL`) to staff on desktop Chromium only,
+and only while the extension does not answer the connect page's ping or the account holds no `EXTENSION` session:
+a Home card (Not now snoozes it 30 days per person, in `localStorage`), the account menu's Get / Connect Chrome
+extension, and a line under an empty Pipeline. The ping is asked again on returning to the tab, so the card turns into
+Connect after the store tab installs it. Design: `../uncava-design/ExtensionInstall.dc.html`.
+
 ### The listing
 
 **[`web-store.md`](web-store.md)** is the submission runbook: account setup, the listing copy, the

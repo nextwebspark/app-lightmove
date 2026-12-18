@@ -28,6 +28,7 @@ import type { CardActionKind, CardActionsUnavailable } from "./PipelineCardActio
 import { PositionConsentPopup } from "../../candidates/components/consent/PositionConsentPopup";
 import { ScheduleCallLauncher } from "./ScheduleCallLauncher";
 import { pipelineWording } from "../wording";
+import { CaptureExtensionHint } from "../../extension/components/CaptureExtensionHint";
 
 /**
  * In universe read as the position's pipeline (`Position.dc.html`, `view=pipeline`): every executive on the position
@@ -142,6 +143,7 @@ export function PipelineView({
                 : pipelineWording.text("pipelineView.noExecutivesOnThisPosition")}
             </p>
           )}
+          {rows.length === 0 && !search.trim() && <CaptureExtensionHint className="px-5 pt-1.5 text-note text-u-text3" />}
           <PipelineBoard
             projectId={project.id}
             clientName={project.clientName}

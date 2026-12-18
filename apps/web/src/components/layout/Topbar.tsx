@@ -292,6 +292,7 @@ function AccountMenu() {
     }
     // Help opens a dialog: focus goes back to the avatar first, so closing Help returns there rather than to nothing.
     if (action.key === "help") menu.close(true);
+    if (action.key === "extension") menu.close();
     action.onSelect?.();
   };
 
@@ -331,6 +332,9 @@ function AccountMenu() {
                 <span className="flex-1">{action.label}</span>
                 {action.checked !== undefined && (
                   <span aria-hidden="true" className="text-meta text-u-text3">{action.checked ? "On" : "Off"}</span>
+                )}
+                {action.key === "extension" && (
+                  <Icon d={ICONS.externalLink} size={12} className="flex-none text-u-text3" />
                 )}
                 {action.key === "help" && (
                   <kbd aria-hidden="true" className="font-mono text-meta text-u-text3">?</kbd>
