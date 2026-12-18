@@ -19,6 +19,8 @@ const translationFiles = import.meta.glob<TranslationFile>("../../locales/*.json
 let current: LanguageSpec = ENGLISH;
 let translations: TranslationFile = {};
 let reloadPending = false;
+/** A language whose file did not arrive for this page: loading the page again for it would only draw English again. */
+let unavailable: string | null = null;
 let workspaceMode = "other";
 
 /** How a page loads again in a new language; a test watches it. */
@@ -53,11 +55,11 @@ export function setWorkspaceMode(mode: string | null | undefined): void {
 export function applyLanguage(code: string | null | undefined, options: { now?: boolean } = {}): void {
   if (pseudoIsOn()) return;
   const wanted = languageOf(code) ?? ENGLISH;
-  if (wanted === current) {
+  // A browser that keeps nothing cannot carry a language across a load, so it stays in the one it drew.
+  if (wanted === current || wanted.code === unavailable || !remember(wanted.code)) {
     reloadPending = false;
     return;
   }
-  remember(wanted.code);
   reloadPending = true;
   if (options.now) languagePage.reload();
 }
@@ -77,8 +79,8 @@ export function showTranslations(language: LanguageSpec, file: TranslationFile):
 
 /**
  * Before the first paint: the language this browser last showed, else the first of its own languages Uncava offers.
- * It waits for the language's file no longer than `FIRST_PAINT_WAIT_MS`, then draws in English; the next page load
- * tries again. `?pseudo=1` turns the pseudo language on for this tab, `?pseudo=0` off.
+ * It waits for the language's file no longer than `FIRST_PAINT_WAIT_MS`, then draws in English, and asks for no
+ * further load on that language's account until the next page load tries again. `?pseudo=1` turns the pseudo language on for this tab, `?pseudo=0` off.
  */
 export async function restoreLanguage(): Promise<void> {
   const asked = new URLSearchParams(window.location.search).get("pseudo");
@@ -97,8 +99,10 @@ export async function restoreLanguage(): Promise<void> {
   try {
     const file = await Promise.race([load ? load() : Promise.resolve({}), waited]);
     if (file) showTranslations(language, file);
+    else unavailable = language.code;
   } catch {
     // A file that fails to load leaves the English, which every text has.
+    unavailable = language.code;
   } finally {
     clearTimeout(timer);
   }
@@ -124,8 +128,10 @@ function browserLanguage(): string | null {
   return null;
 }
 
-function remember(code: string): void {
+/** Whether this browser now holds the choice. */
+function remember(code: string): boolean {
   storeQuietly("local", STORAGE_KEY, code);
+  return readQuietly("local", STORAGE_KEY) === code;
 }
 
 // A browser that refuses storage throws on reaching it at all, not only on writing, so both stay inside the try.

@@ -48,6 +48,16 @@ describe("the language store", () => {
     expect(document.documentElement.lang).toBe("de");
   });
 
+  it("asks for no further load when the browser keeps nothing, so a refused storage never reloads on every click", () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("refused");
+    });
+    applyLanguage("de", { now: true });
+
+    expect(languagePage.reload).not.toHaveBeenCalled();
+    expect(languageReloadPending()).toBe(false);
+  });
+
   it("shows the pseudo language only in the tab that turned it on, and no account's language replaces it", async () => {
     sessionStorage.setItem("lm.pseudo", "1");
     await restoreLanguage();
