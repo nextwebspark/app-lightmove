@@ -94,6 +94,7 @@ its area — the invariants below are the summary; the skills hold the rationale
 | `chrome-extension` | any work in `apps/extension`, on `/api/v1/auth/extension`, or on the SPA's `/extension/connect` |
 | `db-ops` | migrations, grants, `harden.sql`, `ops/cloudsql` scripts, the Apollo company universe |
 | `pr-cleanup` | addressing PR review feedback |
+| `translation` | adding or changing any English text a reader sees, and any failure of `src/locales/translations.test.ts` |
 | `verify` | running the app end-to-end |
 
 ## Security invariants (one line each — full rationale in `lightmove-domain`)
@@ -144,6 +145,7 @@ included — they are in the checksum). Branches collide on V-numbers: renumber 
   them** — they are why the bug has not come back.
 - Errors: RFC 9457 via `GlobalExceptionHandler`; the frontend switches on `code`, never `detail`.
 - On-screen words follow `docs/glossary.md` wherever no mockup draws the copy; `copyGuard.test.ts` holds the never-on-screen list.
+- Every language not hidden is translated in the same PR as the English it translates (`translation` skill, `docs/languages.md`).
 - Every form field's client rule, server rule and error surface is a row of `docs/validation-matrix.md`; a change to one updates its row.
 - Java/Lombok/architecture detail → `java-spring-development` skill. React detail → `react` skill.
 - **Keep this file short (~12 KB).** Never add feature narrative or migration notes here — put them in the

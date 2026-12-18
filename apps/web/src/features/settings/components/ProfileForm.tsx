@@ -15,7 +15,7 @@ import {
   timeZoneLabelOf,
   timeZoneSelectOptions,
 } from "../lib/dateTimeOptions";
-import { useShownLanguages } from "../../../lib/language/languages";
+import { useShownLanguages } from "../../../lib/language/useShownLanguages";
 import { DateTimePreview } from "./DateTimePreview";
 import { profileSchemaFor, type ProfileValues } from "../lib/profileSchema";
 import { settingsWording } from "../wording";
