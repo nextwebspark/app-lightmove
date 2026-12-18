@@ -1,5 +1,6 @@
 package app.lightmove.api.core.wording.service;
 
+import app.lightmove.api.common.language.constant.Language;
 import app.lightmove.api.core.wording.model.WordingEntry;
 import app.lightmove.api.core.wording.model.WordingOverride;
 import java.util.Map;
@@ -17,7 +18,11 @@ public final class WordingPlaceholders {
     private WordingPlaceholders() {
     }
 
+    /** The arguments of a message; of a text that is none, the names its braces hold. */
     public static Set<String> of(String text) {
+        if (WordingMessages.parses(text)) {
+            return WordingMessages.argumentsOf(text);
+        }
         Set<String> names = new TreeSet<>();
         Matcher matcher = PLACEHOLDER.matcher(text);
         while (matcher.find()) {
@@ -34,17 +39,23 @@ public final class WordingPlaceholders {
         return Optional.of(override.text());
     }
 
-    /** A brace that is not part of a placeholder, which no reader should see. */
+    /** A brace that is not part of a message's arguments, which no reader should see. */
     public static boolean hasStrayBrace(String text) {
-        String withoutPlaceholders = PLACEHOLDER.matcher(text).replaceAll("");
-        return withoutPlaceholders.indexOf('{') >= 0 || withoutPlaceholders.indexOf('}') >= 0;
+        return !WordingMessages.parses(text);
     }
 
     /** A placeholder with no value is left as written, so a missing value shows rather than vanishing. */
     public static String fill(String text, Map<String, String> values) {
+        return fill(text, Language.EN, values);
+    }
+
+    public static String fill(String text, Language language, Map<String, ?> values) {
+        if (WordingMessages.parses(text)) {
+            return WordingMessages.format(text, language, values);
+        }
         return PLACEHOLDER.matcher(text).replaceAll(match -> {
-            String value = values.get(match.group(1));
-            return Matcher.quoteReplacement(value != null ? value : match.group());
+            Object value = values.get(match.group(1));
+            return Matcher.quoteReplacement(value != null ? value.toString() : match.group());
         });
     }
 }

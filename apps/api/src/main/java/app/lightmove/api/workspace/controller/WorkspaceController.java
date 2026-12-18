@@ -12,6 +12,7 @@ import app.lightmove.api.workspace.dto.UpdateRecentlyApproachedRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceAiControlsRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceCalendarSyncRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceDateTimeRequest;
+import app.lightmove.api.workspace.dto.UpdateWorkspaceLanguageRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceModeRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspacePersonaRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceSettingsRequest;
@@ -123,6 +124,15 @@ public class WorkspaceController {
                 httpRequest));
     }
 
+    @PutMapping("/language")
+    @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
+    public WorkspaceResponse changeLanguage(@AuthenticationPrincipal AuthPrincipal principal,
+                                            @Valid @RequestBody UpdateWorkspaceLanguageRequest request,
+                                            HttpServletRequest httpRequest) {
+        return toResponse(settings.changeLanguage(principal.userId(), principal.requireWorkspaceId(),
+                request.language(), httpRequest));
+    }
+
     @DeleteMapping
     @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -140,7 +150,7 @@ public class WorkspaceController {
                 WorkspaceAiControlsResponse.of(ws.getAiControls()), ws.getDefaultRegion(),
                 ws.getDefaultCurrency(), ws.getPlan(),
                 detail.memberCount(), ws.getCreatedAt(), ws.getPersona(),
-                WorkspaceCompanyResponse.of(ws.getCompany()), dateTimeOf(detail),
+                WorkspaceCompanyResponse.of(ws.getCompany()), dateTimeOf(detail), ws.getLanguage(),
                 properties.retention().deletedWorkspacesAfter().toDays(), ws.getRecentlyApproachedDays());
     }
 

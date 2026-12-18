@@ -121,6 +121,10 @@ public class Workspace extends BaseEntity {
     @Column(name = "time_zone", length = 64)
     private String timeZone;
 
+    /** Null is English; read through {@code LanguagePreferenceService}, never alone (V289). */
+    @Column(length = 16)
+    private String language;
+
     /** Null is the standard {@link DateFormatStyle#STANDARD}. */
     @Enumerated(EnumType.STRING)
     @Column(name = "date_format", length = 16)
@@ -295,6 +299,10 @@ public class Workspace extends BaseEntity {
         this.timeZone = timeZone;
         this.dateFormat = dateFormat;
         this.timeFormat = timeFormat;
+    }
+
+    public void changeLanguage(String language) {
+        this.language = language;
     }
 
     public void describePersona(HiringPersona persona) {

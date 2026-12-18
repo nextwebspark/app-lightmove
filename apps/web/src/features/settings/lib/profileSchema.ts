@@ -1,14 +1,11 @@
 import { z } from "zod";
 import { DATE_FORMATS, isOfferedTimeZone, TIME_FORMATS } from "../../../lib/datetime";
-import { LANGUAGE_OPTIONS } from "./profileOptions";
 import { settingsWording } from "../wording";
 
 /**
  * Settings → Profile validation, mirroring `UpdateProfileRequest`; the selects are checked against the server's
  * rules so a stale tab fails here with the field named. An empty value is "the workspace's".
  */
-
-const languageValues = LANGUAGE_OPTIONS.map((option) => option.value);
 
 /** The server's rule (`ContactDetails`): digits, spaces and + ( ) - . only, a plus only first, six digits at least. */
 function isPhoneNumber(value: string): boolean {
@@ -40,7 +37,7 @@ export function profileSchemaFor(savedTimezone: string | null) {
 
     timeFormat: z.enum(["", ...TIME_FORMATS], { message: settingsWording.text("profileSchema.pickATimeFormatFrom") }),
 
-    locale: z.string().refine((value) => languageValues.includes(value), {
+    language: z.string().refine((value) => value === "" || /^[a-z]{2,3}$/.test(value), {
       message: settingsWording.text("profileSchema.pickALanguageFromThe"),
     }),
 

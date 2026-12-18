@@ -415,7 +415,7 @@ class NotificationIntegrationTest extends PipelineFlowSupport {
         mvc.perform(patch("/api/v1/auth/me").header("Authorization", "Bearer " + researcher).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"fullName":"Sara Al-Mansour","title":null,"timezone":"Europe/London","locale":"en"}"""))
+                                {"fullName":"Sara Al-Mansour","title":null,"timezone":"Europe/London","language":null}"""))
                 .andExpect(status().isOk());
 
         assertThat(read(researcher, "/api/v1/me/notification-preferences").get("timeZone").asText())

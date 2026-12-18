@@ -111,7 +111,7 @@ public class AccountExportService {
 
     private ExportedAccount accountOf(User user) {
         return new ExportedAccount(user.getId(), user.getEmail(), user.getFullName(), user.getTitle(),
-                user.getAvatarUrl(), user.getTimezone(), user.getLocale(), user.getStatus().name(),
+                user.getAvatarUrl(), user.getTimezone(), user.getLanguage(), user.getStatus().name(),
                 user.getCreatedAt(), user.getEmailVerifiedAt(), user.getLastLoginAt());
     }
 

@@ -15,7 +15,7 @@ import {
   timeZoneLabelOf,
   timeZoneSelectOptions,
 } from "../lib/dateTimeOptions";
-import { LANGUAGE_OPTIONS } from "../lib/profileOptions";
+import { useShownLanguages } from "../../../lib/language/languages";
 import { DateTimePreview } from "./DateTimePreview";
 import { profileSchemaFor, type ProfileValues } from "../lib/profileSchema";
 import { settingsWording } from "../wording";
@@ -49,10 +49,18 @@ export function ProfileForm({
     watch,
     formState: { errors, isSubmitting },
   } = useForm<ProfileValues>({ resolver: zodResolver(profileSchemaFor(defaultValues.timezone)), defaultValues });
-  const [timezone, dateFormat, timeFormat, locale] = watch(["timezone", "dateFormat", "timeFormat", "locale"]);
+  const [timezone, dateFormat, timeFormat, language] = watch(["timezone", "dateFormat", "timeFormat", "language"]);
   const deviceZone = useMemo(() => deviceTimeZone() ?? "UTC", []);
   const fallback = workspace ?? fallbackPreferences();
   const followLabel = workspace ? "Workspace default" : "Standard";
+  const shownLanguages = useShownLanguages();
+  const languageOptions = useMemo<ListboxOption<string>[]>(
+    () => [
+      { value: "", label: followLabel },
+      ...shownLanguages.map((shown) => ({ value: shown.code, label: shown.name })),
+    ],
+    [followLabel, shownLanguages],
+  );
   const timezones = useMemo<ListboxOption<string>[]>(
     () => [
       {
@@ -79,7 +87,7 @@ export function ProfileForm({
     ],
     [followLabel, fallback.timeFormat],
   );
-  const choose = <K extends "timezone" | "dateFormat" | "timeFormat" | "locale">(field: K) =>
+  const choose = <K extends "timezone" | "dateFormat" | "timeFormat" | "language">(field: K) =>
     (value: ProfileValues[K]) =>
       setValue(field, value as never, { shouldDirty: true, shouldValidate: true });
   const effective: DateTimePreferences = {
@@ -170,13 +178,13 @@ export function ProfileForm({
           <ReadOnlyValue>{`${roles.map(titleCase).join(", ")} — set by workspace owner`}</ReadOnlyValue>
         </Field>
 
-        <Field label="Language" error={errors.locale?.message}>
+        <Field label="Language" error={errors.language?.message}>
           <ListboxSelect
             aria-label="Language"
-            value={locale}
-            options={LANGUAGE_OPTIONS}
-            invalid={!!errors.locale}
-            onChange={choose("locale")}
+            value={language}
+            options={languageOptions}
+            invalid={!!errors.language}
+            onChange={choose("language")}
             className="bg-u-surface"
           />
         </Field>

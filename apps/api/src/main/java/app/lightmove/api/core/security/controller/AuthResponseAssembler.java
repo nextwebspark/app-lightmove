@@ -11,6 +11,7 @@ import app.lightmove.api.core.security.dto.DateTimeChoiceResponse;
 import app.lightmove.api.core.security.dto.DpaUpdateResponse;
 import app.lightmove.api.core.security.dto.PendingInvitationSummary;
 import app.lightmove.api.core.security.dto.UserDateTimeResponse;
+import app.lightmove.api.core.security.dto.UserLanguageResponse;
 import app.lightmove.api.core.security.dto.UserResponse;
 import app.lightmove.api.core.security.model.User;
 import app.lightmove.api.core.security.rbac.PlatformAccess;
@@ -33,6 +34,7 @@ import app.lightmove.api.workspace.model.WorkspaceMember;
 import app.lightmove.api.workspace.repository.InvitationRepository;
 import app.lightmove.api.workspace.repository.WorkspaceRepository;
 import app.lightmove.api.workspace.service.DateTimePreferenceService;
+import app.lightmove.api.workspace.service.LanguagePreferenceService;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -59,6 +61,7 @@ public class AuthResponseAssembler {
     private final WorkspaceSelection selection;
     private final PlatformAccess platform;
     private final DateTimePreferenceService dateTimePreferences;
+    private final LanguagePreferenceService languagePreferences;
     private final TenantResolvers resolvers;
     private final StartPageLookup startPages;
     private final WorkspaceAccess workspaceAccess;
@@ -103,7 +106,7 @@ public class AuthResponseAssembler {
                         new DateTimeChoiceResponse(user.getTimezone(), user.getDateFormat(), user.getTimeFormat()),
                         user.getDeviceTimeZone(),
                         current == null ? null : DateTimeChoiceResponse.of(dateTimePreferences.forWorkspace(current))),
-                user.getLocale(),
+                UserLanguageResponse.of(languagePreferences.forPerson(user, current)),
                 currentSummary(membership, byId),
                 current == null || !withStartPage ? null : startPages.startPageOf(membership),
                 memberships.stream()

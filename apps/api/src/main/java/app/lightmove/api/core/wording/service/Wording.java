@@ -1,15 +1,19 @@
 package app.lightmove.api.core.wording.service;
 
+import app.lightmove.api.common.language.constant.Language;
 import app.lightmove.api.core.reload.PlatformConfigListener;
 import app.lightmove.api.core.reload.ReloadableSnapshot;
 import app.lightmove.api.core.wording.constant.WordingSurface;
 import app.lightmove.api.core.wording.model.LiveWording;
 import app.lightmove.api.core.wording.model.ServedWording;
 import app.lightmove.api.core.wording.model.WordingEntry;
+import app.lightmove.api.core.wording.model.WordingTranslation;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -26,15 +30,20 @@ public class Wording implements PlatformConfigListener {
 
     public static final String SCOPE = "wording";
 
+    /** The workspace's mode, which a translation may choose its words by where a noun changes with grammar. */
+    public static final String WORKSPACE_MODE = "mode";
+
     private static final Duration RETRY_AFTER_FAILED_READ = Duration.ofSeconds(30);
 
     private final WordingCatalogue catalogue;
+    private final WordingTranslations translations;
     private final WordingStore store;
     private final ReloadableSnapshot<ServedWording> served;
 
-    public Wording(WordingCatalogue catalogue, WordingStore store, PlatformTransactionManager transactionManager,
-                   Clock clock) {
+    public Wording(WordingCatalogue catalogue, WordingTranslations translations, WordingStore store,
+                   PlatformTransactionManager transactionManager, Clock clock) {
         this.catalogue = catalogue;
+        this.translations = translations;
         this.store = store;
         // On its own connection, as ApplicationVariables reads: a failed read must not abort the caller's transaction.
         TransactionTemplate ownTransaction = new TransactionTemplate(transactionManager);
@@ -61,6 +70,26 @@ public class Wording implements PlatformConfigListener {
         return WordingPlaceholders.fill(text(key), values);
     }
 
+    /**
+     * The text in {@code language}: its translation while that names no argument the English lacks beyond the
+     * workspace's {@code mode}, else the English as it serves now. A translation of older English still serves.
+     */
+    public String text(String key, Language language) {
+        if (language == Language.EN) {
+            return text(key);
+        }
+        WordingEntry entry = catalogue.entry(key)
+                .orElseThrow(() -> new IllegalArgumentException("No wording " + key + " in the catalogue"));
+        return translations.of(language, key)
+                .map(WordingTranslation::text)
+                .filter(translated -> servesFor(entry, translated))
+                .orElseGet(() -> text(key));
+    }
+
+    public String text(String key, Language language, Map<String, ?> values) {
+        return WordingPlaceholders.fill(text(key, language), language, values);
+    }
+
     /** The live release as stored now, past the cache: what a screen that has just written one must show. */
     public LiveWording storedLive() {
         return store.live();
@@ -74,6 +103,15 @@ public class Wording implements PlatformConfigListener {
     @Override
     public void reload() {
         served.drop();
+    }
+
+    private static boolean servesFor(WordingEntry entry, String translated) {
+        if (!WordingMessages.parses(translated)) {
+            return false;
+        }
+        Set<String> allowed = new HashSet<>(entry.placeholders());
+        allowed.add(WORKSPACE_MODE);
+        return allowed.containsAll(WordingMessages.argumentsOf(translated));
     }
 
     private ServedWording servedFrom(LiveWording live) {

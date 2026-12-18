@@ -60,7 +60,7 @@ describe("SettingsProfilePage — your own profile", () => {
     hasPassword: true,
     timezone: "Asia/Dubai",
     dateTime: FOLLOWING_DATE_TIME,
-    locale: "en",
+    language: { effective: "en", own: null, workspace: "en" },
     platformActions: [],
     pendingInvitations: [],
     startPage: null,
@@ -114,7 +114,7 @@ describe("SettingsProfilePage — your own profile", () => {
     expect(picker("Timezone")).toHaveTextContent(/^Automatic\(GMT[+-]\d{2}:\d{2}\) .+ · this device$/);
     expect(picker("Date format")).toHaveTextContent(/^Workspace default/);
     expect(picker("Time format")).toHaveTextContent("Workspace default14:30 · 24-hour");
-    expect(picker("Language")).toHaveTextContent("English");
+    expect(picker("Language")).toHaveTextContent("Workspace default");
 
     // Neither the address nor the role is an input — both are the workspace's to decide.
     expect(screen.getByText("alok@nextwebspark.com")).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe("SettingsProfilePage — your own profile", () => {
         timezone: "Asia/Riyadh",
         dateFormat: null,
         timeFormat: null,
-        locale: "en",
+        language: null,
         phone: "",
         linkedinUrl: "",
       }),

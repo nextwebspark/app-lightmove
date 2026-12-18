@@ -29,6 +29,9 @@ spring:
       - org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration
 
 lightmove:
+  # Every language, translated or not, so the suites can read it (docs/languages.md).
+  languages:
+    show-hidden: true
   llm:
     enabled: false
 

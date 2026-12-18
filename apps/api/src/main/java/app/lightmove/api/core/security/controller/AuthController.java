@@ -235,7 +235,7 @@ public class AuthController {
                 principal.workspaceId(),
                 new ProfileUpdateCommand(
                         request.fullName(), request.title(), request.timezone(), request.dateFormat(),
-                        request.timeFormat(), request.locale(), request.phone(), request.linkedinUrl()),
+                        request.timeFormat(), request.language(), request.phone(), request.linkedinUrl()),
                 httpRequest);
         return assembler.userIn(principal.userId(), principal.workspaceId());
     }

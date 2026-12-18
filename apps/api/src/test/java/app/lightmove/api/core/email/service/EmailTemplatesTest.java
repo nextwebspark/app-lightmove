@@ -96,7 +96,7 @@ class EmailTemplatesTest {
                 withInvitationTtl(Duration.ofHours(36)), null,
                 new WebSettings(BASE_URL, List.of(), "/auth/callback", 0, true, DataSize.ofMegabytes(2)),
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null), EmailWords.shipped());
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null), EmailWords.shipped());
         assertThat(shortLived.buildClientInvitationEmail("nadia@x.ae", "Alok Sharma", "Meridian", "Acme",
                 BASE_URL + "/auth/accept-invite?token=t").textBody())
                 .contains("This invitation expires in 1 day.");
@@ -154,7 +154,7 @@ class EmailTemplatesTest {
                 TestAuthSettings.production().auth(), null,
                 new WebSettings(BASE_URL, List.of(), "/auth/callback", 0, true, DataSize.ofMegabytes(2)),
                 null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null), words);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null), words);
     }
 
     /**

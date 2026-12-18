@@ -95,9 +95,10 @@ public class User extends BaseEntity {
     @Column(name = "time_format", length = 4)
     private TimeFormatStyle timeFormat;
 
+    /** Null follows the workspace's (docs/languages.md). */
     @Setter
-    @Column(nullable = false, length = 16)
-    private String locale = "en";
+    @Column(length = 16)
+    private String language;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)

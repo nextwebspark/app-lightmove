@@ -31,9 +31,9 @@ public record UpdateProfileRequest(
         /** Null follows the workspace's time format. */
         TimeFormatStyle timeFormat,
 
-        @NotBlank(message = "Pick a language")
-        @Size(max = 16, message = "That is not a language")
-        String locale,
+        /** A language code; null or blank follows the workspace's. */
+        @Size(max = 16, message = "Pick a language from the list")
+        String language,
 
         /** Optional: null leaves it as it is, blank clears it. Shown in the person's email signature. */
         @Size(max = 40, message = "That phone number is too long")
