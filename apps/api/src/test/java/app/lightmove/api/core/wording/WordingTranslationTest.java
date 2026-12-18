@@ -72,6 +72,22 @@ class WordingTranslationTest {
     }
 
     @Test
+    @DisplayName("a translation whose straight apostrophe would quote a placeholder away never serves")
+    void quotingApostrophe() {
+        Wording elided = wordingWith(Map.of(SUBJECT, new WordingTranslation(
+                "{mode, select, agency {{inviterName} invite à l'{workspaceName}} other {{inviterName} vous invite}}",
+                fromOf(SUBJECT))));
+        Wording typographic = wordingWith(Map.of(SUBJECT, new WordingTranslation(
+                "{mode, select, agency {{inviterName} invite à l’{workspaceName}} other {{inviterName} vous invite}}",
+                fromOf(SUBJECT))));
+
+        assertThat(elided.text(SUBJECT, Language.DE)).startsWith("{inviterName} invited you");
+        assertThat(typographic.text(SUBJECT, Language.DE,
+                Map.of("inviterName", "Mira", "workspaceName", "Atelier", "mode", "agency")))
+                .isEqualTo("Mira invite à l’Atelier");
+    }
+
+    @Test
     @DisplayName("a translation of older English still serves while its arguments match")
     void outdated() {
         Wording wording = wordingWith(Map.of(SUBJECT,

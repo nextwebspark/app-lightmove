@@ -114,6 +114,9 @@ public class Wording implements PlatformConfigListener {
         if (WordingPlaceholders.hasStrayBrace(translated) && !WordingMessages.choosesWords(translated)) {
             return false;
         }
+        if (WordingMessages.choosesWords(translated) && WordingMessages.quotesSyntax(translated)) {
+            return false;
+        }
         Set<String> allowed = new HashSet<>(entry.placeholders());
         allowed.add(WORKSPACE_MODE);
         return allowed.containsAll(WordingPlaceholders.of(translated));
