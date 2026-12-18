@@ -21,6 +21,7 @@ import { useShownLanguages } from "../../../lib/language/useShownLanguages";
 import { DateTimePreview } from "./DateTimePreview";
 import { profileSchemaFor, type ProfileValues } from "../lib/profileSchema";
 import { settingsWording } from "../wording";
+import { LanguageBetaNote } from "./LanguageBetaNote";
 
 /**
  * The two-column profile form: validation, server field errors, submit state. What a save means is the page's
@@ -59,9 +60,15 @@ export function ProfileForm({
   const fallback = workspace ?? fallbackPreferences();
   const followLabel = workspace ? "Workspace default" : "Standard";
   const shownLanguages = useShownLanguages();
+  const readIn = shownLanguages.find((shown) => shown.code === (language || workspaceLanguage));
+  const betaLanguage = readIn?.status === "BETA" ? readIn : undefined;
   const languageOptions = useMemo<ListboxOption<string>[]>(
     () => [
-      { value: "", label: `${followLabel} (${languageOf(workspaceLanguage)?.ownName ?? ENGLISH.ownName})` },
+      {
+        value: "",
+        label: `${followLabel} (${languageOf(workspaceLanguage)?.ownName ?? ENGLISH.ownName})`,
+        badge: shownLanguages.find((shown) => shown.code === workspaceLanguage)?.status === "BETA" ? "Beta" : undefined,
+      },
       ...languageSelectOptions(shownLanguages),
     ],
     [followLabel, workspaceLanguage, shownLanguages],
@@ -183,20 +190,27 @@ export function ProfileForm({
           <ReadOnlyValue>{`${roles.map(titleCase).join(", ")} — set by workspace owner`}</ReadOnlyValue>
         </Field>
 
-        <Field
-          label="Language"
-          error={errors.language?.message}
-          hint={settingsWording.text("profileForm.screensAndTheEmailsSent")}
-        >
-          <ListboxSelect
-            aria-label="Language"
-            value={language}
-            options={languageOptions}
-            invalid={!!errors.language}
-            onChange={choose("language")}
-            className="bg-u-surface"
-          />
-        </Field>
+        <div>
+          <Field
+            label="Language"
+            error={errors.language?.message}
+            hint={settingsWording.text("profileForm.screensAndTheEmailsSent")}
+          >
+            <ListboxSelect
+              aria-label="Language"
+              value={language}
+              options={languageOptions}
+              invalid={!!errors.language}
+              onChange={choose("language")}
+              className="bg-u-surface"
+            />
+          </Field>
+          {betaLanguage && (
+            <LanguageBetaNote>
+              {settingsWording.text("profileForm.languageIsInBeta", { language: betaLanguage.name })}
+            </LanguageBetaNote>
+          )}
+        </div>
       </div>
 
       <section aria-labelledby="profile-date-time" className="mt-2 border-t border-u-border pt-5">

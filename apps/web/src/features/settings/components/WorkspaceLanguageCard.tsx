@@ -4,11 +4,13 @@ import { Button, Field, useToast } from "../../../components/ui";
 import { ListboxSelect } from "../../../components/ui/ListboxSelect";
 import { messageFor } from "../../../lib/errorCodes";
 import { languageSelectOptions } from "../../../lib/language/languageOptions";
+import { ENGLISH } from "../../../lib/language/languages";
 import { applyLanguage } from "../../../lib/language/languageStore";
 import { useShownLanguages } from "../../../lib/language/useShownLanguages";
 import { useAuth } from "../../auth/AuthProvider";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
 import { settingsWording } from "../wording";
+import { LanguageBetaNote } from "./LanguageBetaNote";
 
 /** Settings → General's Language: what the workspace reads in, until a member chooses their own in Settings → Profile. */
 export function WorkspaceLanguageCard({ workspaceName, language }: { workspaceName: string; language: string }) {
@@ -18,14 +20,18 @@ export function WorkspaceLanguageCard({ workspaceName, language }: { workspaceNa
   const shown = useShownLanguages();
   const [chosen, setChosen] = useState(language);
   const options = useMemo(() => languageSelectOptions(shown), [shown]);
+  const held = shown.find((shownLanguage) => shownLanguage.code === chosen);
 
   const save = useMutation({
-    mutationFn: () => workspaceApi.updateLanguage(chosen === "en" ? null : chosen),
+    mutationFn: () => workspaceApi.updateLanguage(chosen === ENGLISH.code ? null : chosen),
     onSuccess: async (workspace) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, workspace);
-      await reload();
+      try {
+        await reload();
+      } catch {
+        // The language is saved whatever the summary's refresh does; the page still loads again in it.
+      }
       toast(settingsWording.text("workspaceLanguageCard.languageSavedToast"));
-      // An admin who follows the workspace reads in it from here on: the page loads again in it.
       applyLanguage(user?.language.own ?? chosen, { now: true });
     },
     onError: (error) => toast.error(messageFor(error)),
@@ -52,6 +58,11 @@ export function WorkspaceLanguageCard({ workspaceName, language }: { workspaceNa
             className="bg-u-surface"
           />
         </Field>
+        {held?.status === "BETA" && (
+          <LanguageBetaNote>
+            {settingsWording.text("workspaceLanguageCard.languageIsInBeta", { language: held.name })}
+          </LanguageBetaNote>
+        )}
       </div>
 
       <div className="mt-5 flex justify-end">

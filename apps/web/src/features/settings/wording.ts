@@ -780,6 +780,16 @@ export const settingsWording = defineWording(
       area: "Workspace language card",
       text: "New members start in this language, and emails to candidates use it unless a person has their own.",
     },
+    "workspaceLanguageCard.languageIsInBeta": {
+      kind: "help",
+      area: "Workspace language card",
+      text: "{language} is in beta: it was translated by AI. Members flag a wrong word with Report a translation problem in their account menu, and Uncava fixes it for everyone.",
+    },
+    "profileForm.languageIsInBeta": {
+      kind: "help",
+      area: "Profile form",
+      text: "{language} is in beta: it was translated by AI. Spot a wrong word? Choose Report a translation problem in your account menu.",
+    },
     "workspaceLanguageCard.languageSavedToast": {
       kind: "toast",
       area: "Workspace language card",

@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
 import { languagePage, showTranslations } from "../../../lib/language/languageStore";
-import { ENGLISH } from "../../../lib/language/languages";
+import { ENGLISH, languageOf } from "../../../lib/language/languages";
 import * as companiesApi from "../../strategy/api/companiesApi";
 import type { CompanySuggestion } from "../../strategy/api/types";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
@@ -36,9 +36,10 @@ vi.mock("../../strategy/api/companiesApi", async (importOriginal) => ({
 }));
 
 const reload = vi.fn();
+let authUser: { language: { effective: string; own: string | null; workspace: string } } | null = null;
 
 vi.mock("../../auth/AuthProvider", () => ({
-  useAuth: () => ({ user: null, reload }),
+  useAuth: () => ({ user: authUser, reload }),
 }));
 
 const alFuttaim: CompanySuggestion = {
@@ -149,6 +150,34 @@ describe("SettingsGeneralPage — the workspace's date and time", () => {
     await waitFor(() => expect(workspaceApi.updateLanguage).toHaveBeenCalledWith("de"));
     expect(await screen.findByText("Language saved")).toBeInTheDocument();
     expect(languagePage.reload).toHaveBeenCalledOnce();
+  });
+
+  it("sends English as none, and leaves an admin with a language of their own where they are", async () => {
+    authUser = { language: { effective: "fr", own: "fr", workspace: "de" } };
+    showTranslations(languageOf("fr")!, {});
+    vi.mocked(workspaceApi.workspace).mockResolvedValue({ ...typedWorkspace, language: "de" });
+    vi.mocked(workspaceApi.updateLanguage).mockResolvedValue(typedWorkspace);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Workspace language" }));
+    await user.click(screen.getByRole("option", { name: "English" }));
+    await user.click(screen.getByRole("button", { name: "Save language" }));
+
+    await waitFor(() => expect(workspaceApi.updateLanguage).toHaveBeenCalledWith(null));
+    expect(await screen.findByText("Language saved")).toBeInTheDocument();
+    expect(languagePage.reload).not.toHaveBeenCalled();
+    authUser = null;
+  });
+
+  it("says a Beta language was translated by AI, and how members flag a wrong word", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Workspace language" }));
+    await user.click(screen.getByRole("option", { name: "Español Beta" }));
+
+    expect(screen.getByText(/Español is in beta: it was translated by AI/)).toBeInTheDocument();
   });
 
   it("finds a time zone by its city, its country or its offset, and says when nothing matches", async () => {

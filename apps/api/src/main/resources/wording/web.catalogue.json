@@ -10928,6 +10928,13 @@
       "text": "Could not reach Uncava. Check your connection and try again."
     },
     {
+      "key": "settings.profileForm.languageIsInBeta",
+      "page": "Settings",
+      "area": "Profile form",
+      "kind": "help",
+      "text": "{language} is in beta: it was translated by AI. Spot a wrong word? Choose Report a translation problem in your account menu."
+    },
+    {
       "key": "settings.profileForm.noTimeZoneMatches",
       "page": "Settings",
       "area": "Profile form",
@@ -11983,6 +11990,13 @@
       "area": "Workspace export card",
       "kind": "description",
       "text": "The last export expired on {day} and was deleted."
+    },
+    {
+      "key": "settings.workspaceLanguageCard.languageIsInBeta",
+      "page": "Settings",
+      "area": "Workspace language card",
+      "kind": "help",
+      "text": "{language} is in beta: it was translated by AI. Members flag a wrong word with Report a translation problem in their account menu, and Uncava fixes it for everyone."
     },
     {
       "key": "settings.workspaceLanguageCard.languageSavedToast",

@@ -21,6 +21,13 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string, opti
 
 vi.mock("../../auth/api/authApi");
 
+vi.mock("../../../lib/language/useShownLanguages", () => ({
+  useShownLanguages: () => [
+    { code: "en", name: "English", status: "OFFERED" },
+    { code: "es", name: "Español", status: "BETA" },
+  ],
+}));
+
 // AuthProvider exchanges the refresh cookie for a token before it will ask who the user is, so a test
 // that wants a signed-in user has to hand it one.
 vi.mock("../../../lib/apiClient", async (importOriginal) => ({
@@ -102,6 +109,14 @@ describe("SettingsProfilePage — your own profile", () => {
     vi.mocked(croppedPhoto).mockResolvedValue(new Blob(["jpeg"], { type: "image/jpeg" }));
     URL.createObjectURL = vi.fn(() => "blob:picked");
     URL.revokeObjectURL = vi.fn();
+  });
+
+  it("tags a Beta workspace language it follows, and says it was translated by AI", async () => {
+    vi.mocked(authApi.me).mockResolvedValue({ ...admin, language: { effective: "es", own: null, workspace: "es" } });
+    renderPage();
+
+    expect(await screen.findByRole("button", { name: "Language" })).toHaveTextContent("Workspace default (Español)Beta");
+    expect(screen.getByText(/Español is in beta: it was translated by AI/)).toBeInTheDocument();
   });
 
   it("fills the form from the session and states the standing it cannot change", async () => {

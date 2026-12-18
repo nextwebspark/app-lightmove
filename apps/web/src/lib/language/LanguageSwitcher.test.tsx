@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { languagePage, showTranslations } from "./languageStore";
-import { ENGLISH } from "./languages";
+import { ENGLISH, languageOf } from "./languages";
 import type { ShownLanguage } from "./useShownLanguages";
 
 let shown: ShownLanguage[] = [];
@@ -34,6 +34,19 @@ describe("LanguageSwitcher", () => {
     const { container } = renderSwitcher();
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("keeps a language this page reads in listed after it is hidden, so the reader can always leave it", async () => {
+    shown = [{ code: "en", name: "English", status: "OFFERED" }];
+    showTranslations(languageOf("de")!, {});
+    const user = userEvent.setup();
+    renderSwitcher();
+
+    await user.click(screen.getByRole("button", { name: "Language: Deutsch" }));
+    await user.click(screen.getByRole("option", { name: "English" }));
+
+    expect(languagePage.reload).toHaveBeenCalledOnce();
+    expect(localStorage.getItem("lm.language")).toBe("en");
   });
 
   it("names the language it reads in, and loads the page again in a picked one, remembered in this browser", async () => {
