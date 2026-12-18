@@ -86,7 +86,10 @@ const renderPage = () =>
     </QueryClientProvider>,
   );
 
-afterEach(() => showTranslations(ENGLISH, {}));
+afterEach(() => {
+  authUser = null;
+  showTranslations(ENGLISH, {});
+});
 beforeEach(() => {
   vi.spyOn(languagePage, "reload").mockImplementation(() => undefined);
 });
@@ -167,7 +170,6 @@ describe("SettingsGeneralPage — the workspace's date and time", () => {
     await waitFor(() => expect(workspaceApi.updateLanguage).toHaveBeenCalledWith(null));
     expect(await screen.findByText("Language saved")).toBeInTheDocument();
     expect(languagePage.reload).not.toHaveBeenCalled();
-    authUser = null;
   });
 
   it("says a Beta language was translated by AI, and how members flag a wrong word", async () => {
