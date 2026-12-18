@@ -15,6 +15,8 @@ import {
   timeZoneLabelOf,
   timeZoneSelectOptions,
 } from "../lib/dateTimeOptions";
+import { languageSelectOptions } from "../../../lib/language/languageOptions";
+import { ENGLISH, languageOf } from "../../../lib/language/languages";
 import { useShownLanguages } from "../../../lib/language/useShownLanguages";
 import { DateTimePreview } from "./DateTimePreview";
 import { profileSchemaFor, type ProfileValues } from "../lib/profileSchema";
@@ -29,6 +31,7 @@ export function ProfileForm({
   roles,
   defaultValues,
   workspace,
+  workspaceLanguage,
   onSave,
 }: {
   /** Read-only: the address is the identity, and changing it is a flow rather than a field. */
@@ -37,6 +40,8 @@ export function ProfileForm({
   defaultValues: ProfileValues;
   /** The workspace's own zone and formats, what an empty choice follows; null outside a workspace. */
   workspace: DateTimePreferences | null;
+  /** The language code an empty choice follows: the workspace's, English outside one. */
+  workspaceLanguage: string;
   onSave: (values: ProfileValues) => Promise<void>;
 }) {
   const [formError, setFormError] = useState<string | null>(null);
@@ -56,10 +61,10 @@ export function ProfileForm({
   const shownLanguages = useShownLanguages();
   const languageOptions = useMemo<ListboxOption<string>[]>(
     () => [
-      { value: "", label: followLabel },
-      ...shownLanguages.map((shown) => ({ value: shown.code, label: shown.name })),
+      { value: "", label: `${followLabel} (${languageOf(workspaceLanguage)?.ownName ?? ENGLISH.ownName})` },
+      ...languageSelectOptions(shownLanguages),
     ],
-    [followLabel, shownLanguages],
+    [followLabel, workspaceLanguage, shownLanguages],
   );
   const timezones = useMemo<ListboxOption<string>[]>(
     () => [
@@ -178,7 +183,11 @@ export function ProfileForm({
           <ReadOnlyValue>{`${roles.map(titleCase).join(", ")} — set by workspace owner`}</ReadOnlyValue>
         </Field>
 
-        <Field label="Language" error={errors.language?.message}>
+        <Field
+          label="Language"
+          error={errors.language?.message}
+          hint={settingsWording.text("profileForm.screensAndTheEmailsSent")}
+        >
           <ListboxSelect
             aria-label="Language"
             value={language}

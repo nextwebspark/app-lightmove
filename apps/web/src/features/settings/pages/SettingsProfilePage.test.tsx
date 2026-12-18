@@ -114,7 +114,7 @@ describe("SettingsProfilePage — your own profile", () => {
     expect(picker("Timezone")).toHaveTextContent(/^Automatic\(GMT[+-]\d{2}:\d{2}\) .+ · this device$/);
     expect(picker("Date format")).toHaveTextContent(/^Workspace default/);
     expect(picker("Time format")).toHaveTextContent("Workspace default14:30 · 24-hour");
-    expect(picker("Language")).toHaveTextContent("Workspace default");
+    expect(picker("Language")).toHaveTextContent("Workspace default (English)");
 
     // Neither the address nor the role is an input — both are the workspace's to decide.
     expect(screen.getByText("alok@nextwebspark.com")).toBeInTheDocument();

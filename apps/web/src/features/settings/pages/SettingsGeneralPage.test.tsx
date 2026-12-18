@@ -60,6 +60,7 @@ const typedWorkspace = {
   dateTime: WORKSPACE_DATE_TIME,
   deletionGraceDays: 30,
   recentlyApproachedDays: 90,
+  language: "en",
 } satisfies WorkspaceDetail;
 
 const renderPage = () =>

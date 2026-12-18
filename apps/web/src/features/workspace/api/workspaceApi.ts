@@ -68,6 +68,11 @@ export function updateDateTime(choice: {
   return request<WorkspaceDetail>("/workspace/date-time", { method: "PUT", body: choice });
 }
 
+/** Null is English. */
+export function updateLanguage(language: string | null): Promise<WorkspaceDetail> {
+  return request<WorkspaceDetail>("/workspace/language", { method: "PUT", body: { language } });
+}
+
 export function deleteWorkspace(confirmName: string): Promise<void> {
   return request<void>("/workspace", { method: "DELETE", body: { confirmName } });
 }

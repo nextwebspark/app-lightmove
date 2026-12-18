@@ -364,6 +364,7 @@ describe("routes — the settings gates", () => {
       dateTime: WORKSPACE_DATE_TIME,
       deletionGraceDays: 30,
       recentlyApproachedDays: 90,
+      language: "en",
     });
 
     renderAt("/settings/general");

@@ -97,6 +97,7 @@ export function SettingsProfilePage() {
             linkedinUrl: user.linkedinUrl ?? "",
           }}
           workspace={user.dateTime.workspace}
+          workspaceLanguage={user.language.workspace}
           onSave={handleSave}
         />
       </div>

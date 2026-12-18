@@ -124,6 +124,7 @@ export function LoginPage() {
 
   return (
     <AuthShell
+      languageSwitcher
       title="Sign in to Uncava"
       subtitle="Executive search workspace"
       footer={<LegalFooter />}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AuthLogo, Card } from "../../../components/ui";
 import { cn } from "../../../lib/cn";
+import { LanguageSwitcher } from "../../../lib/language/LanguageSwitcher";
 import { PRIVACY_URL, TERMS_URL } from "../../../lib/links";
 import { ThemeToggle } from "../../theme/ThemeToggle";
 
@@ -12,6 +13,7 @@ export function AuthShell({
   accountPrompt,
   footer,
   wide = false,
+  languageSwitcher = false,
   children,
 }: {
   title?: string;
@@ -23,6 +25,8 @@ export function AuthShell({
   /** Inside the card, after its content — the legal line. */
   footer?: ReactNode;
   wide?: boolean;
+  /** A page read before sign-in offers its language under the card. */
+  languageSwitcher?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -38,6 +42,7 @@ export function AuthShell({
         {accountPrompt && <p className="mt-5 text-center text-body text-u-text2">{accountPrompt}</p>}
         {footer}
       </Card>
+      {languageSwitcher && <LanguageSwitcher />}
     </div>
   );
 }

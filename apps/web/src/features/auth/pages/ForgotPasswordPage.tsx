@@ -46,6 +46,7 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthShell
+      languageSwitcher={!sentTo}
       title={sentTo ? undefined : "Reset your password"}
       subtitle={sentTo ? undefined : signInWording.text("forgotPasswordPage.wellEmailYouALink")}
       accountPrompt={

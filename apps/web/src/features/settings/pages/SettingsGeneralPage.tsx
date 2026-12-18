@@ -19,6 +19,7 @@ import {
 } from "../../clients/lib/companyPick";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
 import { WorkspaceDateTimeCard } from "../components/WorkspaceDateTimeCard";
+import { WorkspaceLanguageCard } from "../components/WorkspaceLanguageCard";
 import { WorkspaceModeCard } from "../components/WorkspaceModeCard";
 import { WorkspacePersonaCard } from "../components/WorkspacePersonaCard";
 import { settingsWording } from "../wording";
@@ -145,6 +146,8 @@ export function SettingsGeneralPage() {
           </Button>
         </div>
       </div>
+
+      <WorkspaceLanguageCard key={workspace.language} workspaceName={workspace.name} language={workspace.language} />
 
       {/* Keyed on what was saved, so a save or another tab's change starts the card from the stored choice. */}
       <WorkspaceDateTimeCard
