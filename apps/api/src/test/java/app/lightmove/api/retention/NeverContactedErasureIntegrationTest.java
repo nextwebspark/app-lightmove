@@ -236,7 +236,8 @@ class NeverContactedErasureIntegrationTest extends FlowTestSupport {
         createWorkspace(verifiedUser("Alok Kumar", address), name);
         admin = login(address);
         adminId = db.queryForObject("select id::text from app_lm_user where email = ?", String.class, address);
-        workspaceId = db.queryForObject("select w.id::text from app_lm_workspace w where w.name = ?", String.class, name);
+        workspaceId = db.queryForObject(
+                "select workspace_id::text from app_lm_workspace_member where user_id = ?::uuid", String.class, adminId);
     }
 
     private String mandate(String positionTitle) throws Exception {
