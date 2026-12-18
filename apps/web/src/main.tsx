@@ -51,7 +51,6 @@ void restoreLanguage().finally(() =>
           {/* Inside the router, because AuthProvider's children navigate. */}
           <AuthProvider>
             <ToastProvider>
-              {/* Inside the toasts, so a toast raised as the language changes outlives the redraw. */}
               <LanguageBoundary>
                 {/* Above the routes, because the three layouts are siblings and anything below them is
                     reset by crossing from a project screen to a workspace one. */}

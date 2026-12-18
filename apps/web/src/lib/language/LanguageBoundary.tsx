@@ -1,14 +1,18 @@
-import { Fragment, useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { languageRevision, showPendingLanguage, subscribeLanguage } from "./languageStore";
+import { languagePage, languageReloadPending } from "./languageStore";
 
 /**
- * Screens read their text as they draw, so a change of language draws them all again, as a change of zone does. A
- * language that arrives with a sign-in waits for the next navigation, when the page that signed in is leaving anyway.
+ * A language that arrived with a sign-in takes effect at the next navigation, by loading the page afresh in it. The
+ * destination is never drawn in the old language first, so nothing it does on arriving runs twice.
  */
 export function LanguageBoundary({ children }: { children: ReactNode }) {
   const { key } = useLocation();
-  const revision = useSyncExternalStore(subscribeLanguage, languageRevision, languageRevision);
-  useLayoutEffect(() => showPendingLanguage(), [key]);
-  return <Fragment key={revision}>{children}</Fragment>;
+  const drawnKey = useRef(key);
+  const leaving = key !== drawnKey.current && languageReloadPending();
+  useLayoutEffect(() => {
+    if (leaving) languagePage.reload();
+    else drawnKey.current = key;
+  });
+  return leaving ? null : children;
 }

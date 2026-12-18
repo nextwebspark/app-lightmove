@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [endedOnPurpose, setEndedOnPurpose] = useState(false);
   const queryClient = useQueryClient();
 
-  // The signed-in person's language, once their /me says it; `LanguageBoundary` redraws when it differs.
+  // The signed-in person's language, once their /me says it; one that differs loads with the next navigation.
   useLayoutEffect(() => {
     setWorkspaceMode(user?.workspace?.mode);
     if (user?.language) void applyLanguage(user.language.effective);

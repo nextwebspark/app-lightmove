@@ -85,6 +85,20 @@ function pluralsOf(elements: MessageFormatElement[]): { options: string[] }[] {
   });
 }
 
+/** As long as a reader can see it: a plural or a select counts its longest choice, never all of them together. */
+function renderedLength(text: string): number {
+  if (!readingOf(text)?.choosesWords) return text.length;
+  const longest = (elements: MessageFormatElement[]): number =>
+    elements.reduce((sum, element) => {
+      if (element.type === TYPE.literal) return sum + element.value.length;
+      if (element.type === TYPE.plural || element.type === TYPE.select) {
+        return sum + Math.max(...Object.values(element.options).map((option) => longest(option.value)));
+      }
+      return sum + (element.type === TYPE.pound ? 1 : element.type === TYPE.argument ? element.value.length + 2 : 0);
+    }, 0);
+  return longest(parse(text, { ignoreTag: true }));
+}
+
 function problemsOf(language: LanguageSpec, key: string, text: string): string[] {
   const english = catalogue.get(key);
   if (!english) return ["no English text has this key"];
@@ -108,8 +122,10 @@ function problemsOf(language: LanguageSpec, key: string, text: string): string[]
       if (missing.length > 0) problems.push(`a plural lacks ${missing.join(", ")}`);
     }
   }
-  const limit = Math.max(Math.ceil(english.text.length * EXPANSION), english.text.length + SHORT_TEXT_ALLOWANCE);
-  if (text.length > limit) problems.push(`${text.length} characters, past ${limit}`);
+  const englishLength = renderedLength(english.text);
+  const length = renderedLength(text);
+  const limit = Math.max(Math.ceil(englishLength * EXPANSION), englishLength + SHORT_TEXT_ALLOWANCE);
+  if (length > limit) problems.push(`${length} characters, past ${limit}`);
   for (const { word, caseSensitive } of NEVER_ON_SCREEN) {
     const pattern = new RegExp(`\\b${word}\\b`, caseSensitive ? "" : "i");
     if (pattern.test(text) && !pattern.test(english.text)) problems.push(`"${word}" can't appear on screen`);

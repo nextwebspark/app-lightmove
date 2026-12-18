@@ -30,12 +30,12 @@ deployment, English first.
   is offered to everyone; the page's switcher overrides that. After sign-in, `/me` decides.
 - **A screen's request:** `apiClient` sends `Accept-Language` with the language the screen shows, and
   `Languages.fromAcceptLanguage` reads it.
-- **On the screen:** `lib/language/languageStore` holds the language and its translations, sets `<html lang>`, and
-  `LanguageBoundary` draws every screen again when it changes, as `DateTimeBoundary` does for a zone. The first paint
-  waits for the stored language's file (three seconds at most, then English), so a German reader never sees English
-  flash by. A person's own choice shows at once; a language that arrives with a sign-in waits for the next navigation,
-  so a page mid-way through one-time work (redeeming a link) is never drawn twice. The latest request wins, and a file
-  that fails to load changes nothing.
+- **On the screen:** `lib/language/languageStore` holds the language and its translations and sets `<html lang>`. A
+  page is drawn in one language from its first paint to its last, so a new language takes effect with a fresh load of
+  the page: at once for a person's own choice (Profile, Settings → General, the sign-in switcher), and at the next
+  navigation for one that arrives with a sign-in (`LanguageBoundary`), so a page mid-way through one-time work, such as
+  redeeming a link, finishes first and the destination is never drawn in the old language. The first paint waits for
+  the remembered language's file (three seconds at most, then English, and the next load tries again).
 - **An email:** its recipient's language, resolved when it is sent, never the sender's.
 
 A stored code naming no language shown in the deployment reads as not chosen, so a language can be hidden again without
