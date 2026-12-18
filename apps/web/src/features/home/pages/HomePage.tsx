@@ -9,6 +9,7 @@ import { formatShortDate, formatWeekdayDate } from "../../../lib/datetime/format
 import { OVERVIEW_QUERY, OVERVIEW_REFRESH_MS } from "../../../lib/overviewQueries";
 import { useNow } from "../../../lib/useNow";
 import { useAuth } from "../../auth/AuthProvider";
+import { CaptureExtensionCard } from "../../extension/components/CaptureExtensionCard";
 import { StartPageNotice } from "../../startpage/components/StartPageNotice";
 import { isPureClient, seesEveryPosition } from "../../auth/roles";
 import * as clientsApi from "../../clients/api/clientsApi";
@@ -199,6 +200,7 @@ function StaffHome({ projects, header }: { projects: Project[]; header: HeaderFn
     <>
       {header(summary)}
       <StartPageNotice />
+      <CaptureExtensionCard />
       <div className="flex flex-col gap-4">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
           <NeedsAttention

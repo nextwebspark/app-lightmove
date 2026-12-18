@@ -14,7 +14,6 @@ import { TwoFactorCard } from "../components/TwoFactorCard";
 import type { PasswordChangeValues } from "../lib/passwordChangeSchema";
 import { settingsWording } from "../wording";
 
-const SESSIONS_QUERY_KEY = ["auth", "sessions"];
 
 type SecurityTab = "account" | "audit-log";
 
@@ -48,11 +47,11 @@ export function SettingsSecurityPage() {
   const queryClient = useQueryClient();
 
   const sessions = useQuery({
-    queryKey: SESSIONS_QUERY_KEY,
+    queryKey: authApi.SESSIONS_KEY,
     queryFn: () => authApi.listSessions(),
   });
 
-  const refreshSessions = () => queryClient.invalidateQueries({ queryKey: SESSIONS_QUERY_KEY });
+  const refreshSessions = () => queryClient.invalidateQueries({ queryKey: authApi.SESSIONS_KEY });
 
   const revokeSession = useMutation({
     // Wrapped, not passed by reference: react-query hands a mutationFn a context object as a second

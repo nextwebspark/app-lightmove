@@ -124,7 +124,7 @@
   "features/emailtemplates/components/TemplatePicker.tsx": 1,
   "features/emailtemplates/lib/stepTemplates.ts": 1,
   "features/emailtemplates/pages/SettingsEmailTemplatesPage.tsx": 1,
-  "features/extension/pages/ExtensionConnectPage.tsx": 6,
+  "features/extension/pages/ExtensionConnectPage.tsx": 4,
   "features/help/components/HelpPanel.tsx": 5,
   "features/help/HelpProvider.tsx": 1,
   "features/help/lib/articles.ts": 14,
