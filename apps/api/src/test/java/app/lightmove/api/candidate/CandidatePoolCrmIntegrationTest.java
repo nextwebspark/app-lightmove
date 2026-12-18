@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -462,6 +463,33 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
     }
 
     @Test
+    @DisplayName("someone is added only to a position the caller works on, of their own workspace, and never by a client")
+    void onlyAPositionsOwnTeamAddsToIt() throws Exception {
+        firm("Pool Team Firm");
+        String cfo = mandate("Chief Financial Officer");
+        String coo = mandate("Chief Operating Officer");
+        String fatima = add(coo, """
+                {"fullName":"Fatima Al Mazrouei"}""").get("personId").asText();
+        String sara = researcherOn(cfo);
+        String client = clientOn(cfo);
+
+        mapToPosition(sara, coo, fatima).andExpect(status().isForbidden());
+        mapToPosition(client, cfo, fatima).andExpect(status().isForbidden());
+        assertThat(body(mapToPosition(sara, cfo, fatima).andExpect(status().isOk()).andReturn())
+                .get("added").asInt()).isEqualTo(1);
+
+        String outsiderEmail = "nadia@other-team-" + domain;
+        createWorkspace(verifiedUser("Nadia Rahman", outsiderEmail), "Other Team Firm");
+        String outsider = login(outsiderEmail);
+        String theirPosition = mandate(outsider, "Head of Treasury");
+
+        mapToPosition(outsider, theirPosition, fatima).andExpect(status().isNotFound());
+        mapToPosition(admin, theirPosition, fatima).andExpect(status().isNotFound());
+        assertThat(db.queryForObject("select count(*) from app_lm_project_candidate where project_id = ?::uuid",
+                Long.class, theirPosition)).isZero();
+    }
+
+    @Test
     @DisplayName("people added to a position land under their company there, one company however many share it")
     void peopleAddedToAPositionLandUnderTheirCompany() throws Exception {
         firm("Pool Employer Firm");
@@ -656,14 +684,18 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
     }
 
     private String mandate(String positionTitle) throws Exception {
+        return mandate(admin, positionTitle);
+    }
+
+    private String mandate(String token, String positionTitle) throws Exception {
         String clientId = body(mvc.perform(post("/api/v1/clients")
-                        .header("Authorization", "Bearer " + admin)
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"customName":"%s Unit"}""".formatted(positionTitle)))
                 .andReturn()).get("id").asText();
         return body(mvc.perform(post("/api/v1/projects")
-                        .header("Authorization", "Bearer " + admin)
+                        .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"clientId":"%s","positionTitle":"%s"}""".formatted(clientId, positionTitle)))
@@ -714,6 +746,14 @@ class CandidatePoolCrmIntegrationTest extends FlowTestSupport {
                         .content(json))
                 .andExpect(status().isCreated())
                 .andReturn());
+    }
+
+    private ResultActions mapToPosition(String token, String projectId, String personId) throws Exception {
+        return mvc.perform(post("/api/v1/candidates/bulk/position")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"projectId":"%s","personIds":["%s"]}""".formatted(projectId, personId)));
     }
 
     private void tag(String personId, String tagId) throws Exception {
