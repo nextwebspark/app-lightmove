@@ -6,11 +6,13 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * The transcripts of the calls a position recorded with a person, answered by {@code notetaker}, which already
  * depends on {@code candidate}, so the dependency stays one-way.
  */
+@NamedInterface(name = "api", propagate = false)
 public interface MeetingTranscriptLookup {
 
     /**

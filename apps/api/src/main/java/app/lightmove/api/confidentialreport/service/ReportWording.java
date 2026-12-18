@@ -1,6 +1,6 @@
 package app.lightmove.api.confidentialreport.service;
 
-import app.lightmove.api.workspace.constant.WorkspaceMode;
+import app.lightmove.api.core.tenant.WorkspaceMode;
 
 /** The words a report takes from the workspace's mode, as the screens do ({@code useWorkspaceVocabulary}). */
 final class ReportWording {

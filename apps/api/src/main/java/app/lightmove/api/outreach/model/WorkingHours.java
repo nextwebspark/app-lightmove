@@ -6,8 +6,10 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.modulith.NamedInterface;
 
 /** A consultant's working week in the zone it is kept in, and where it was read from. */
+@NamedInterface(name = "api", propagate = false)
 public record WorkingHours(WeeklyHours week, ZoneId zone, WorkingHoursSource source) {
 
     /**

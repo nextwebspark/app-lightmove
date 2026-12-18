@@ -1,8 +1,7 @@
 package app.lightmove.api.mcp.service;
 
+import app.lightmove.api.publicapi.service.PublicApiAuthorizer;
 import app.lightmove.api.core.security.apikey.ApiKeyScope;
-import app.lightmove.api.publicapi.capability.ReadCapabilities;
-import app.lightmove.api.core.security.apikey.PublicApiAuthorizer;
 import app.lightmove.api.mcp.constant.McpResponseFormat;
 import app.lightmove.api.mcp.dto.McpCandidateRow;
 import app.lightmove.api.mcp.dto.McpCompanyDetail;
@@ -10,6 +9,7 @@ import app.lightmove.api.mcp.dto.McpCompanyPage;
 import app.lightmove.api.mcp.dto.McpCompanyRow;
 import app.lightmove.api.mcp.model.McpRowsPage;
 import app.lightmove.api.mcp.model.McpToolScopes;
+import app.lightmove.api.publicapi.capability.ReadCapabilities;
 import io.modelcontextprotocol.common.McpTransportContext;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

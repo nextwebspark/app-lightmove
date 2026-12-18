@@ -3,11 +3,13 @@ package app.lightmove.api.candidate.model;
 import static app.lightmove.api.core.text.service.SuppliedText.blankToNull;
 
 import app.lightmove.api.candidate.constant.Mobility;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * What an executive expects of a move: the package that would take them, in the record's one compensation currency and
  * never converted (null is never zero), where they would go, and when they could start.
  */
+@NamedInterface(name = "api", propagate = false)
 public record MoveExpectations(Long expectedBaseSalary, Long expectedTotalPackage, String expectedPackageNote,
                                Mobility mobility, String mobilityNote, String availableFrom) {
 

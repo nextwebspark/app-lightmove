@@ -1,6 +1,6 @@
 package app.lightmove.api.publicapi.dto;
 
-import app.lightmove.api.strategy.dto.CompanySuggestion;
+import app.lightmove.api.universe.dto.CompanySuggestion;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /** A company of the market (the company universe), and where this position already holds it, if it does. */

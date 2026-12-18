@@ -1,12 +1,12 @@
 package app.lightmove.api.candidate.service;
 
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.candidate.constant.CandidatePrivacyMode;
 import app.lightmove.api.candidate.constant.LawfulBasis;
 import app.lightmove.api.candidate.dto.CandidatePrivacySettingsResponse;
 import app.lightmove.api.candidate.dto.UpdateCandidatePrivacySettingsRequest;
 import app.lightmove.api.candidate.model.CandidatePrivacySettings;
 import app.lightmove.api.candidate.model.PrivacyLinkUrls;
-import app.lightmove.api.common.constant.ApiValueEnum;
 import app.lightmove.api.core.audit.constant.WorkspaceEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.config.LightMoveProperties;
@@ -23,6 +23,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.modulith.NamedInterface;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class CandidatePrivacySettingsService {
 
     private static final Set<Integer> KEEP_ON_FILE_MONTHS = Set.of(12, 24, 36);

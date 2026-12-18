@@ -12,7 +12,7 @@ import app.lightmove.api.candidate.model.Person;
 import app.lightmove.api.candidate.model.PersonDemographics;
 import app.lightmove.api.candidate.model.RetiredInference;
 import app.lightmove.api.candidate.repository.CandidateRepository;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.common.location.service.Nationalities;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
@@ -20,7 +20,7 @@ import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.stream.ProjectStreamKind;
 import app.lightmove.api.core.stream.ProjectStreamPublisher;
-import app.lightmove.api.project.repository.ProjectRepository;
+import app.lightmove.api.project.service.ProjectLookup;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.modulith.NamedInterface;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,11 +41,12 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class PersonBackgroundService {
 
     private static final int IDS_PER_QUERY = 1000;
 
-    private final ProjectRepository projects;
+    private final ProjectLookup projects;
     private final CandidateRepository candidates;
     private final PersonActivityRecorder activity;
     private final ProjectStreamPublisher stream;

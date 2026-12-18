@@ -1,6 +1,6 @@
 package app.lightmove.api.confidentialreport.service;
 
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.dto.ReportTemplateResponse;
 import app.lightmove.api.confidentialreport.dto.ReportTemplateSummaryResponse;

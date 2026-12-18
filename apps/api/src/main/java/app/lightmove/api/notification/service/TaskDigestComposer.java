@@ -3,7 +3,7 @@ package app.lightmove.api.notification.service;
 import static app.lightmove.api.core.email.constant.EmailWording.DAILY_DIGEST_GONE_QUIET_BODY;
 import static app.lightmove.api.core.email.constant.EmailWording.DAILY_DIGEST_NOTE;
 
-import app.lightmove.api.common.time.service.DateTimeFormats;
+import app.lightmove.api.core.time.service.DateTimeFormats;
 import app.lightmove.api.core.email.constant.EmailCardStyle;
 import app.lightmove.api.core.email.constant.EmailTone;
 import app.lightmove.api.core.email.render.EmailAction;

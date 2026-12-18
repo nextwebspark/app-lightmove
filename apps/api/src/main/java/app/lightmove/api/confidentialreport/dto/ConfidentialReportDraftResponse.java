@@ -1,6 +1,6 @@
 package app.lightmove.api.confidentialreport.dto;
 
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.model.ReportDraft;
 import java.util.List;
 import java.util.UUID;

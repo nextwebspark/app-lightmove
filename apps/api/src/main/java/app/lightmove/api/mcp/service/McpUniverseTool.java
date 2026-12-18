@@ -1,10 +1,9 @@
 package app.lightmove.api.mcp.service;
 
+import app.lightmove.api.core.capability.CapabilityCaller;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.apikey.ApiKeyScope;
-import app.lightmove.api.publicapi.capability.ReadCapabilities;
-import app.lightmove.api.core.capability.CapabilityCaller;
 import app.lightmove.api.mcp.constant.McpResponseFormat;
 import app.lightmove.api.mcp.dto.McpCandidateRow;
 import app.lightmove.api.mcp.dto.McpCompanyRow;
@@ -12,6 +11,7 @@ import app.lightmove.api.mcp.dto.McpUniverse;
 import app.lightmove.api.mcp.dto.McpUniverseCompany;
 import app.lightmove.api.mcp.model.McpToolRefusal;
 import app.lightmove.api.mcp.model.McpToolScopes;
+import app.lightmove.api.publicapi.capability.ReadCapabilities;
 import app.lightmove.api.publicapi.dto.PublicUniverse;
 import io.modelcontextprotocol.common.McpTransportContext;
 import java.util.ArrayList;

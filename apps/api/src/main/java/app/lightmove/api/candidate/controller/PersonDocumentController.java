@@ -8,7 +8,7 @@ import app.lightmove.api.candidate.model.PdfDocumentFile;
 import app.lightmove.api.candidate.model.StoredDocumentFile;
 import app.lightmove.api.candidate.service.PersonDocumentService;
 import app.lightmove.api.candidate.service.PersonRecordService;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.core.security.model.AuthPrincipal;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.RequireProjectPermission;

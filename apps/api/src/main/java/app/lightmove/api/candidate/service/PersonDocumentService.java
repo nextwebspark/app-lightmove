@@ -17,7 +17,7 @@ import app.lightmove.api.candidate.model.StoredDocumentFile;
 import app.lightmove.api.candidate.repository.PersonDocumentRepository;
 import app.lightmove.api.candidate.repository.PersonDocumentVersionRepository;
 import app.lightmove.api.candidate.repository.PersonRepository;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.config.LightMoveProperties;
@@ -62,6 +62,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.InputStreamSource;
+import org.springframework.modulith.NamedInterface;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -75,6 +76,7 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Slf4j
 @Service
+@NamedInterface(name = "api", propagate = false)
 public class PersonDocumentService {
 
     private static final String PERSON_TARGET = "person";

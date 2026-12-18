@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * One criterion's score as stored, with the criterion it was given against as it stood then. The brief's
@@ -17,6 +18,7 @@ import java.util.Objects;
  *                             to (#1469). It holds no score and no evidence, and is nobody's judgement
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
+@NamedInterface(name = "api", propagate = false)
 public record CriterionScore(CompetencyPanel panel, String name, int weight, Integer score, String evidence,
                              List<EvidenceSource> sources, boolean insufficientEvidence) {
 

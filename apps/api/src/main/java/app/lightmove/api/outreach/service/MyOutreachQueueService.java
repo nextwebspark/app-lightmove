@@ -1,6 +1,7 @@
 package app.lightmove.api.outreach.service;
 
-import app.lightmove.api.core.security.rbac.ProjectAccess;
+import app.lightmove.api.project.service.ProjectAccess;
+import app.lightmove.api.project.service.ProjectLookup;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.WorkspaceAccess;
 import app.lightmove.api.outreach.constant.ConversationGroup;
@@ -11,8 +12,7 @@ import app.lightmove.api.outreach.dto.ConversationRowResponse;
 import app.lightmove.api.outreach.dto.MyConversationRowResponse;
 import app.lightmove.api.outreach.dto.MyOutreachQueueResponse;
 import app.lightmove.api.project.model.Project;
-import app.lightmove.api.project.repository.ProjectMemberRepository;
-import app.lightmove.api.workspace.model.WorkspaceMember;
+import app.lightmove.api.core.security.membership.WorkspaceMember;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -41,7 +41,7 @@ public class MyOutreachQueueService {
 
     private final WorkspaceAccess workspaceAccess;
     private final ProjectAccess projectAccess;
-    private final ProjectMemberRepository seats;
+    private final ProjectLookup projects;
     private final MySeatedPositions seatedPositions;
     private final ConversationService conversations;
     private final Clock clock;
@@ -55,7 +55,7 @@ public class MyOutreachQueueService {
         }
         List<UUID> liveIds = live.stream().map(Project::getId).toList();
         Set<UUID> readable = scope == ConversationScope.TEAM
-                ? seats.findProjectIdsWithAction(member.getId(), liveIds, ProjectAction.TEAM_MANAGE.name())
+                ? projects.findIdsWhereSeatHolds(member.getId(), liveIds, ProjectAction.TEAM_MANAGE)
                 : projectAccess.projectsWithAction(userId, workspaceId, liveIds, ProjectAction.WORK_EXECUTE);
         // The cap applies to the positions read, after deciding which may be read, so one never hides another.
         List<Project> read = live.stream().filter(project -> readable.contains(project.getId())).toList();

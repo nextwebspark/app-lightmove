@@ -1,12 +1,12 @@
 package app.lightmove.api.mcp.service;
 
 import app.lightmove.api.core.security.apikey.ApiKeyScope;
-import app.lightmove.api.publicapi.capability.ReadCapabilities;
 import app.lightmove.api.mcp.constant.McpResponseFormat;
 import app.lightmove.api.mcp.dto.McpPositionPage;
 import app.lightmove.api.mcp.dto.McpPositionRow;
 import app.lightmove.api.mcp.model.McpRowsPage;
 import app.lightmove.api.mcp.model.McpToolScopes;
+import app.lightmove.api.publicapi.capability.ReadCapabilities;
 import app.lightmove.api.publicapi.dto.PublicPositionSummary;
 import io.modelcontextprotocol.common.McpTransportContext;
 import java.util.UUID;

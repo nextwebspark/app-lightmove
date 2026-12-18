@@ -7,7 +7,7 @@ import app.lightmove.api.candidate.dto.UpdateCandidateTagRequest;
 import app.lightmove.api.candidate.model.CandidateTag;
 import app.lightmove.api.candidate.model.CandidateTagUsage;
 import app.lightmove.api.candidate.repository.CandidateTagRepository;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.error.constant.ErrorCode;
@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.modulith.NamedInterface;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class CandidateTagService {
 
     private static final String TAG_TARGET = "candidate_tag";

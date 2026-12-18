@@ -5,7 +5,7 @@ import static app.lightmove.api.core.email.render.EmailPhrase.strong;
 
 import static app.lightmove.api.core.email.constant.EmailWording.*;
 
-import app.lightmove.api.common.constant.AiDisclosure;
+import app.lightmove.api.core.email.constant.AiDisclosure;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.email.constant.EmailWording;
 import app.lightmove.api.core.email.constant.PrivacyRequestEmailKind;

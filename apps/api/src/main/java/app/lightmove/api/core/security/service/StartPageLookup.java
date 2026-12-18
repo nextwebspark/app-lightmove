@@ -1,7 +1,7 @@
 package app.lightmove.api.core.security.service;
 
 import app.lightmove.api.core.security.dto.StartPageResponse;
-import app.lightmove.api.workspace.model.WorkspaceMember;
+import app.lightmove.api.core.security.membership.WorkspaceMember;
 
 /**
  * The member's start page for the auth response. Declared here and answered by {@code startpage}, which reads the

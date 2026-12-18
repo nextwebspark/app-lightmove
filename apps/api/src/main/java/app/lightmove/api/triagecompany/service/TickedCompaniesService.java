@@ -5,7 +5,7 @@ import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
-import app.lightmove.api.project.repository.ProjectRepository;
+import app.lightmove.api.project.service.ProjectLookup;
 import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.dto.CompanyStageMoveRequest;
 import app.lightmove.api.triagecompany.dto.CompanyStageMovedResponse;
@@ -38,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class TickedCompaniesService {
 
-    private final ProjectRepository projects;
+    private final ProjectLookup projects;
     private final TriageCompanyRepository triaged;
     private final TriageCompanyService triage;
     private final MappedExecutiveLookup executives;

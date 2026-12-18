@@ -6,6 +6,7 @@ import app.lightmove.api.candidate.constant.EnrichmentVendor;
 import app.lightmove.api.common.location.service.Countries;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * A live profile's research, in this feature's vocabulary, with the {@code vendor} that answered (recorded, never
@@ -15,6 +16,7 @@ import java.util.List;
  * address as the vendor knows it, which heals a capture made at LinkedIn's member-id address. {@code vendorRecords}
  * are the vendors' own answers behind it, kept whole on the person (V229).
  */
+@NamedInterface(name = "api", propagate = false)
 public record EnrichedProfile(String title, String about, String employerName,
                               String employerLinkedinUrl, String employerLogoUrl,
                               String locationCity, String locationCountry,

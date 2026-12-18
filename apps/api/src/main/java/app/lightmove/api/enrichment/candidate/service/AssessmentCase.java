@@ -7,7 +7,7 @@ import app.lightmove.api.candidate.model.CandidateDossier;
 import app.lightmove.api.candidate.model.NoteOnFile;
 import app.lightmove.api.candidate.model.SpokenLine;
 import app.lightmove.api.candidate.model.TranscriptOnFile;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.common.constant.CompetencyPanel;
 import app.lightmove.api.common.constant.CriterionMode;
 import app.lightmove.api.common.constant.Seniority;

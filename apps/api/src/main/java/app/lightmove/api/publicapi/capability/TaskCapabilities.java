@@ -24,6 +24,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * The tasks on a position's executives, through the service the screens use: an assignee must be on the position's
@@ -32,6 +33,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Capabilities
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class TaskCapabilities {
 
     public static final String LIST = "tasks.list";

@@ -4,6 +4,7 @@ import app.lightmove.api.candidate.constant.ScorecardReportSection;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * The written half of an assessment: five sections, each a consultant's words, the AI's draft, or nothing yet.
@@ -12,6 +13,7 @@ import java.util.List;
  *                 has no entry
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
+@NamedInterface(name = "api", propagate = false)
 public record ScorecardReport(
         String careerSummary,
         String coreValue,

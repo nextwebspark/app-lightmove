@@ -6,7 +6,7 @@ import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.enrichment.contact.dto.ContactLookupConfigResponse;
 import app.lightmove.api.workspace.model.Workspace;
-import app.lightmove.api.workspace.repository.WorkspaceRepository;
+import app.lightmove.api.workspace.service.WorkspaceLookup;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ContactLookupSettingsService {
 
     private final ContactFinder finder;
-    private final WorkspaceRepository workspaces;
+    private final WorkspaceLookup workspaces;
     private final AuditService audit;
 
     @Transactional(readOnly = true)

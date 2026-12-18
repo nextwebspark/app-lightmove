@@ -6,7 +6,7 @@ import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.PersonDocumentUploadResponse;
 import app.lightmove.api.candidate.service.CandidateService;
 import app.lightmove.api.candidate.service.PersonDocumentService;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateKind;
 import app.lightmove.api.confidentialreport.dto.ConfidentialReportDraftRequest;

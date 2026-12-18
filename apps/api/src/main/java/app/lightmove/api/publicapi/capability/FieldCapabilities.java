@@ -29,6 +29,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * A position's own columns: their definitions read, their values set on companies and executives as the grid's cell
@@ -37,6 +38,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Capabilities
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class FieldCapabilities {
 
     public static final String COLUMNS_LIST = "columns.list";

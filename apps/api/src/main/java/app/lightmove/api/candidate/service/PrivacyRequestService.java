@@ -8,7 +8,7 @@ import app.lightmove.api.candidate.dto.LogPrivacyRequestRequest;
 import app.lightmove.api.candidate.dto.PrivacyRequestResponse;
 import app.lightmove.api.candidate.dto.PrivacyRequestsResponse;
 import app.lightmove.api.candidate.model.DataRequest;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.core.audit.constant.ProjectEventType;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.error.constant.ErrorCode;

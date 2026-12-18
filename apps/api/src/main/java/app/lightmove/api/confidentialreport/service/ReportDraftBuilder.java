@@ -10,7 +10,7 @@ import app.lightmove.api.candidate.dto.CandidateResponse;
 import app.lightmove.api.candidate.dto.MoveExpectationsDto;
 import app.lightmove.api.candidate.dto.ScorecardReportDto;
 import app.lightmove.api.common.location.service.Nationalities;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.DraftNotice;
 import app.lightmove.api.confidentialreport.constant.NarrativePart;

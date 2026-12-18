@@ -2,12 +2,14 @@ package app.lightmove.api.candidate.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
+import org.springframework.modulith.NamedInterface;
 
 /**
  * What research says of a person beyond the candidate-shaped profile, read off a vendor's own record. Staff-only:
  * never on {@code CandidateResponse}. Every field may be absent; {@link #orElse} lays two vendors' readings together.
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
+@NamedInterface(name = "api", propagate = false)
 public record ResearchedProfileDetails(String headline, String industry, String jobFunction, String seniority,
                                        String workStatus, Long followers, Long connections, Boolean influencer,
                                        Integer recommendationsCount, String updatedAt,

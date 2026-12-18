@@ -2,7 +2,7 @@ package app.lightmove.api.candidate.dto;
 
 import app.lightmove.api.candidate.constant.Mobility;
 import app.lightmove.api.candidate.model.MoveExpectations;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 

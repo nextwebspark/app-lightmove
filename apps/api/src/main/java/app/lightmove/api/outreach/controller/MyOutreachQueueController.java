@@ -1,6 +1,6 @@
 package app.lightmove.api.outreach.controller;
 
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.core.security.model.AuthPrincipal;
 import app.lightmove.api.outreach.constant.ConversationScope;
 import app.lightmove.api.outreach.dto.MyOutreachQueueResponse;

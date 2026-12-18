@@ -5,13 +5,11 @@ import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
-import app.lightmove.api.core.security.rbac.ProjectAccess;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.apikey.ApiKeyScope;
 import app.lightmove.api.core.security.rbac.WorkspaceAccess;
 import app.lightmove.api.core.security.rbac.WorkspaceAction;
 import app.lightmove.api.core.tenant.WorkspaceScope;
-import app.lightmove.api.project.repository.ProjectRepository;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.lang.reflect.Method;
@@ -42,9 +40,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class CapabilityGate {
 
-    private final ProjectAccess projectAccess;
+    private final CapabilityPositionCheck positions;
     private final WorkspaceAccess workspaceAccess;
-    private final ProjectRepository projects;
     private final ExternalWritePolicy policy;
     private final LightMoveProperties properties;
     private final Validator validator;
@@ -128,9 +125,9 @@ public class CapabilityGate {
             if (action != ProjectAction.WORK_VIEW && action != ProjectAction.WORK_EXECUTE) {
                 throw ApiException.of(ErrorCode.FORBIDDEN);
             }
-            projects.requireInWorkspace(projectId, effective.workspaceId());
+            positions.requireInWorkspace(projectId, effective.workspaceId());
         } else {
-            projectAccess.requireAction(effective.actorUserId(), effective.workspaceId(), projectId, action);
+            positions.requireAction(effective.actorUserId(), effective.workspaceId(), projectId, action);
         }
         return effective;
     }

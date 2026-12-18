@@ -2,8 +2,8 @@ package app.lightmove.api.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.lightmove.api.common.time.model.DateTimePreferences;
-import app.lightmove.api.common.time.service.DateTimeFormats;
+import app.lightmove.api.core.time.model.DateTimePreferences;
+import app.lightmove.api.core.time.service.DateTimeFormats;
 import app.lightmove.api.core.email.constant.EmailCardStyle;
 import app.lightmove.api.core.email.render.EmailBlock;
 import app.lightmove.api.core.email.render.EmailCard;

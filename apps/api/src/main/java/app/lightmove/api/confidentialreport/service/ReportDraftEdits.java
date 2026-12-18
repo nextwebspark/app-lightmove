@@ -4,7 +4,7 @@ import static app.lightmove.api.confidentialreport.service.NullSafe.orEmpty;
 import static app.lightmove.api.confidentialreport.service.NullSafe.withoutNulls;
 import static app.lightmove.api.core.text.service.SuppliedText.blankToNull;
 
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.DraftFieldKey;
 import app.lightmove.api.confidentialreport.constant.ReportSource;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;

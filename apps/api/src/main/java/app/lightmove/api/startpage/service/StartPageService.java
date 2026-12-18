@@ -1,10 +1,10 @@
 package app.lightmove.api.startpage.service;
 
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
 import app.lightmove.api.core.security.dto.StartPageResponse;
-import app.lightmove.api.core.security.rbac.ProjectAccess;
+import app.lightmove.api.project.service.ProjectAccess;
 import app.lightmove.api.core.security.rbac.ProjectAction;
 import app.lightmove.api.core.security.rbac.Role;
 import app.lightmove.api.core.security.rbac.WorkspaceAccess;
@@ -16,7 +16,7 @@ import app.lightmove.api.startpage.dto.SaveStartPageRequest;
 import app.lightmove.api.startpage.model.StartPage;
 import app.lightmove.api.startpage.model.StartPageTarget;
 import app.lightmove.api.startpage.repository.StartPageRepository;
-import app.lightmove.api.workspace.model.WorkspaceMember;
+import app.lightmove.api.core.security.membership.WorkspaceMember;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

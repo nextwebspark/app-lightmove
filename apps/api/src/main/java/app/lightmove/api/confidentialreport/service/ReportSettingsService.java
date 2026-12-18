@@ -1,7 +1,7 @@
 package app.lightmove.api.confidentialreport.service;
 
 import app.lightmove.api.candidate.constant.PersonDocumentCategory;
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.ReportAccent;
 import app.lightmove.api.confidentialreport.dto.ReportPrintLogoResponse;
 import app.lightmove.api.confidentialreport.dto.ReportSettingsResponse;

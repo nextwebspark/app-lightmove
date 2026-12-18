@@ -2,7 +2,7 @@ package app.lightmove.api.migration.service;
 
 import app.lightmove.api.core.migration.service.ImportedAuthors;
 import app.lightmove.api.migration.repository.FormerColleagueRepository;
-import app.lightmove.api.workspace.repository.WorkspaceMemberRepository;
+import app.lightmove.api.core.security.membership.WorkspaceMemberRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.modulith.NamedInterface;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
@@ -34,6 +35,7 @@ import tools.jackson.databind.ObjectMapper;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@NamedInterface(name = "api", propagate = false)
 public class PublicIdempotency {
 
     static final Duration LIFETIME = Duration.ofHours(24);
@@ -46,6 +48,7 @@ public class PublicIdempotency {
     private final Clock clock;
 
     /** The stored or fresh answer, and whether it was replayed from the store. */
+    @NamedInterface(name = "api", propagate = false)
     public record Answer(int status, JsonNode body, boolean replayed) {}
 
     /**

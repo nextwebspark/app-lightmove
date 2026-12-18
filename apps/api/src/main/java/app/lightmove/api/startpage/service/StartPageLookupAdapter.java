@@ -3,7 +3,7 @@ package app.lightmove.api.startpage.service;
 import app.lightmove.api.core.security.dto.StartPageResponse;
 import app.lightmove.api.core.security.service.StartPageLookup;
 import app.lightmove.api.core.tenant.WorkspaceScope;
-import app.lightmove.api.workspace.model.WorkspaceMember;
+import app.lightmove.api.core.security.membership.WorkspaceMember;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

@@ -1,6 +1,6 @@
 package app.lightmove.api.confidentialreport.controller;
 
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.ReportPreviewFormat;
 import app.lightmove.api.confidentialreport.dto.DefaultTemplateRequest;
 import app.lightmove.api.confidentialreport.dto.ReportTemplateChangeRequest;

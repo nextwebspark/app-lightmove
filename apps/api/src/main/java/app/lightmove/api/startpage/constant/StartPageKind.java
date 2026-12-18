@@ -1,6 +1,6 @@
 package app.lightmove.api.startpage.constant;
 
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 
 /** Where a member's Uncava opens in a workspace. HOME is the default and is never stored. */
 public enum StartPageKind implements ApiValueEnum {

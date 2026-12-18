@@ -2,7 +2,7 @@ package app.lightmove.api.confidentialreport.service;
 
 import static app.lightmove.api.core.text.service.SuppliedText.blankToNull;
 
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import app.lightmove.api.confidentialreport.constant.ReportTemplateField;
 import app.lightmove.api.confidentialreport.constant.RatingStyle;
 import app.lightmove.api.confidentialreport.constant.TemplateIfEmpty;

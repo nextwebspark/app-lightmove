@@ -4,25 +4,27 @@ import app.lightmove.api.candidate.service.CandidateService;
 import app.lightmove.api.core.config.LightMoveProperties;
 import app.lightmove.api.core.error.constant.ErrorCode;
 import app.lightmove.api.core.error.model.ApiException;
-import app.lightmove.api.project.repository.ProjectRepository;
+import app.lightmove.api.project.service.ProjectLookup;
 import app.lightmove.api.publicapi.constant.HandoffAction;
 import app.lightmove.api.publicapi.dto.PublicHandoff;
 import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.modulith.NamedInterface;
 import org.springframework.stereotype.Component;
 
 /** A {@link HandoffAction}'s link, built only once the record it names is found on this workspace's position. */
 @Component
+@NamedInterface(name = "api", propagate = false)
 public class HandoffLinks {
 
     private final HandoffUrls urls;
-    private final ProjectRepository projects;
+    private final ProjectLookup projects;
     private final CandidateService candidates;
     private final TriageCompanyReadService companies;
 
-    public HandoffLinks(LightMoveProperties properties, ProjectRepository projects, CandidateService candidates,
+    public HandoffLinks(LightMoveProperties properties, ProjectLookup projects, CandidateService candidates,
                         TriageCompanyReadService companies) {
         this.urls = new HandoffUrls(properties.web().baseUrl());
         this.projects = projects;

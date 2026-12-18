@@ -26,7 +26,7 @@ import app.lightmove.api.candidate.model.PipelineTestStatuses;
 import app.lightmove.api.candidate.repository.CandidateRepository;
 import app.lightmove.api.core.audit.service.AuditService;
 import app.lightmove.api.core.stream.ProjectStreamPublisher;
-import app.lightmove.api.project.repository.ProjectRepository;
+import app.lightmove.api.project.service.ProjectLookup;
 import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import java.util.List;
 import java.util.UUID;
@@ -40,7 +40,7 @@ class PersonBackgroundImportTest {
     private static final UUID WORKSPACE = UUID.randomUUID();
     private static final UUID PROJECT = UUID.randomUUID();
 
-    private final ProjectRepository projects = mock(ProjectRepository.class);
+    private final ProjectLookup projects = mock(ProjectLookup.class);
     private final CandidateRepository candidates = mock(CandidateRepository.class);
     private final PersonBackgroundService backgrounds = new PersonBackgroundService(projects, candidates,
             mock(PersonActivityRecorder.class), mock(ProjectStreamPublisher.class),

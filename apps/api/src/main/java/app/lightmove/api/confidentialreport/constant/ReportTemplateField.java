@@ -1,6 +1,6 @@
 package app.lightmove.api.confidentialreport.constant;
 
-import app.lightmove.api.common.constant.ApiValueEnum;
+import app.lightmove.api.core.constant.ApiValueEnum;
 import java.util.Arrays;
 import java.util.Optional;
 import lombok.Getter;
