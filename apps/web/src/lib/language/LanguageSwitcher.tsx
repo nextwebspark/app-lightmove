@@ -22,7 +22,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       aria-label={`Language: ${held.name}`}
       value={held.code}
       options={options}
-      onChange={(code) => void applyLanguage(code)}
+      onChange={(code) => void applyLanguage(code, { now: true })}
       width={220}
       leading={<Icon d={ICONS.globe} size={13} className="flex-none text-u-text3" />}
       className={cn(

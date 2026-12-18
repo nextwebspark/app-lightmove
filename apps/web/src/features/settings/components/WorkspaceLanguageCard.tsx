@@ -4,6 +4,7 @@ import { Button, Field, useToast } from "../../../components/ui";
 import { ListboxSelect } from "../../../components/ui/ListboxSelect";
 import { messageFor } from "../../../lib/errorCodes";
 import { languageSelectOptions } from "../../../lib/language/languageOptions";
+import { applyLanguage } from "../../../lib/language/languageStore";
 import { useShownLanguages } from "../../../lib/language/useShownLanguages";
 import { useAuth } from "../../auth/AuthProvider";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
@@ -11,7 +12,7 @@ import { settingsWording } from "../wording";
 
 /** Settings → General's Language: what the workspace reads in, until a member chooses their own in Settings → Profile. */
 export function WorkspaceLanguageCard({ workspaceName, language }: { workspaceName: string; language: string }) {
-  const { reload } = useAuth();
+  const { user, reload } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToast();
   const shown = useShownLanguages();
@@ -22,8 +23,9 @@ export function WorkspaceLanguageCard({ workspaceName, language }: { workspaceNa
     mutationFn: () => workspaceApi.updateLanguage(chosen === "en" ? null : chosen),
     onSuccess: async (workspace) => {
       queryClient.setQueryData(workspaceApi.WORKSPACE_KEY, workspace);
-      // An admin who follows the workspace reads in the new language from here on.
       await reload();
+      // An admin who follows the workspace reads in it from here on, at once.
+      await applyLanguage(user?.language.own ?? chosen, { now: true });
       toast(settingsWording.text("workspaceLanguageCard.languageSavedToast"));
     },
     onError: (error) => toast.error(messageFor(error)),

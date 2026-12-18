@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui";
+import { showTranslations } from "../../../lib/language/languageStore";
+import { ENGLISH } from "../../../lib/language/languages";
 import * as companiesApi from "../../strategy/api/companiesApi";
 import type { CompanySuggestion } from "../../strategy/api/types";
 import * as workspaceApi from "../../workspace/api/workspaceApi";
@@ -17,6 +19,15 @@ vi.mock("../../workspace/api/workspaceApi", async (importOriginal) => ({
   updateWorkspace: vi.fn(),
   changeMode: vi.fn(),
   updateDateTime: vi.fn(),
+  updateLanguage: vi.fn(),
+}));
+
+vi.mock("../../../lib/language/useShownLanguages", () => ({
+  useShownLanguages: () => [
+    { code: "en", name: "English", status: "OFFERED" },
+    { code: "de", name: "Deutsch", status: "OFFERED" },
+    { code: "es", name: "Español", status: "BETA" },
+  ],
 }));
 
 vi.mock("../../strategy/api/companiesApi", async (importOriginal) => ({
@@ -27,7 +38,7 @@ vi.mock("../../strategy/api/companiesApi", async (importOriginal) => ({
 const reload = vi.fn();
 
 vi.mock("../../auth/AuthProvider", () => ({
-  useAuth: () => ({ reload }),
+  useAuth: () => ({ user: null, reload }),
 }));
 
 const alFuttaim: CompanySuggestion = {
@@ -74,6 +85,8 @@ const renderPage = () =>
     </QueryClientProvider>,
   );
 
+afterEach(() => showTranslations(ENGLISH, {}));
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(workspaceApi.workspace).mockResolvedValue(typedWorkspace);
@@ -81,6 +94,7 @@ beforeEach(() => {
   vi.mocked(workspaceApi.changeMode).mockResolvedValue({ ...typedWorkspace, mode: "AGENCY" });
   vi.mocked(companiesApi.searchCompanies).mockResolvedValue({ companies: [alFuttaim] });
   vi.mocked(workspaceApi.updateDateTime).mockResolvedValue(typedWorkspace);
+  vi.mocked(workspaceApi.updateLanguage).mockResolvedValue({ ...typedWorkspace, language: "de" });
 });
 
 describe("SettingsGeneralPage — the workspace's date and time", () => {
@@ -117,6 +131,20 @@ describe("SettingsGeneralPage — the workspace's date and time", () => {
       }),
     );
     expect(await screen.findByText("Date and time saved")).toBeInTheDocument();
+  });
+
+  it("saves the workspace's language, English sent as none, and tags a Beta language", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByRole("button", { name: "Save language" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Workspace language" }));
+    expect(screen.getByRole("option", { name: "Español Beta" })).toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "Deutsch" }));
+    await user.click(screen.getByRole("button", { name: "Save language" }));
+
+    await waitFor(() => expect(workspaceApi.updateLanguage).toHaveBeenCalledWith("de"));
+    expect(await screen.findByText("Language saved")).toBeInTheDocument();
   });
 
   it("finds a time zone by its city, its country or its offset, and says when nothing matches", async () => {
