@@ -105,8 +105,7 @@ Add a term here when a translation first needs it; change one only with every te
 | split (eval) | — | partition |
 | step (sequence) | — | étape |
 | suppression list | Sperrliste | liste d’exclusion |
-| tag | Tag | — |
-| tag (candidate) | — | tag |
+| tag (candidate) | das Tag | tag |
 | tag (report template) | — | balise |
 | task | Aufgabe | — |
 | team & access | Team & Zugriff | Équipe et accès |

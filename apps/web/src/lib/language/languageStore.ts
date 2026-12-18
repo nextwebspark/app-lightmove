@@ -10,12 +10,16 @@ export type TranslationFile = Readonly<Record<string, Translation>>;
 
 const STORAGE_KEY = "lm.language";
 const PSEUDO_KEY = "lm.pseudo";
+/** How long the first paint waits for a language's file before it draws in English. */
+const FIRST_PAINT_WAIT_MS = 3000;
 
 // One lazy chunk per language: a reader downloads only their own.
 const translationFiles = import.meta.glob<TranslationFile>("../../locales/*.json", { import: "default" });
 
 let current: LanguageSpec = ENGLISH;
 let translations: TranslationFile = {};
+let pending: { language: LanguageSpec; file: TranslationFile } | null = null;
+let latestRequest = 0;
 let workspaceMode = "other";
 let revision = 0;
 const listeners = new Set<() => void>();
@@ -47,14 +51,36 @@ export function languageRevision(): number {
 }
 
 /**
- * Shows `code` from now on: its translations load first, then every listener redraws. The pseudo language, once
- * turned on in this browser, wins over any other until it is turned off.
+ * Loads `code`'s translations, then shows them: at once when `now` (a person's own choice, the first paint), else at
+ * the next navigation (`LanguageBoundary`). A page mid-way through one-time work, such as redeeming a link, is never
+ * drawn again under it. The latest request wins; a file that fails to load changes nothing.
  */
-export async function applyLanguage(code: string | null | undefined): Promise<void> {
+export async function applyLanguage(code: string | null | undefined, options: { now?: boolean } = {}): Promise<void> {
   const wanted = pseudoIsOn() ? PSEUDO : (languageOf(code) ?? ENGLISH);
-  if (wanted.code === current.code) return;
-  showTranslations(wanted, await translationsOf(wanted));
-  remember(wanted.code);
+  const request = ++latestRequest;
+  if (wanted === current) {
+    pending = null;
+    return;
+  }
+  if (wanted !== pending?.language) {
+    let file: TranslationFile;
+    try {
+      file = await translationsOf(wanted);
+    } catch {
+      return;
+    }
+    if (request !== latestRequest) return;
+    pending = { language: wanted, file };
+  }
+  if (options.now) showPendingLanguage();
+}
+
+/** Shows a language waiting since sign-in; `LanguageBoundary` calls it as a navigation begins. */
+export function showPendingLanguage(): void {
+  if (!pending) return;
+  showTranslations(pending.language, pending.file);
+  remember(pending.language.code);
+  pending = null;
 }
 
 /** Shows `language` with these translations at once, as a test sets them up. */
@@ -68,17 +94,27 @@ export function showTranslations(language: LanguageSpec, file: TranslationFile):
 
 /**
  * Before the first paint: the language this browser last showed, else the first of its own languages Uncava offers.
- * `?pseudo=1` turns the pseudo language on in this browser and `?pseudo=0` off.
+ * It waits for the language's file no longer than `FIRST_PAINT_WAIT_MS`; a file arriving later waits for the next
+ * navigation. `?pseudo=1` turns the pseudo language on for this tab, `?pseudo=0` off.
  */
-export function restoreLanguage(): Promise<void> {
+export async function restoreLanguage(): Promise<void> {
   const asked = new URLSearchParams(window.location.search).get("pseudo");
-  if (asked === "1" || asked === "0") storeQuietly(PSEUDO_KEY, asked === "1" ? "1" : null);
-  return applyLanguage(storedLanguage() ?? browserLanguage());
+  if (asked === "1" || asked === "0") storeQuietly(sessionStorage, PSEUDO_KEY, asked === "1" ? "1" : null);
+  const options = { now: true };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      options.now = false;
+      resolve();
+    }, FIRST_PAINT_WAIT_MS);
+  });
+  await Promise.race([applyLanguage(storedLanguage() ?? browserLanguage(), options), waited]);
+  clearTimeout(timer);
 }
 
 function pseudoIsOn(): boolean {
   try {
-    return localStorage.getItem(PSEUDO_KEY) === "1";
+    return sessionStorage.getItem(PSEUDO_KEY) === "1";
   } catch {
     return false;
   }
@@ -87,13 +123,7 @@ function pseudoIsOn(): boolean {
 async function translationsOf(language: LanguageSpec): Promise<TranslationFile> {
   if (language === ENGLISH || language === PSEUDO) return {};
   const load = translationFiles[`../../locales/${language.code}.json`];
-  if (!load) return {};
-  try {
-    return await load();
-  } catch {
-    // A chunk that fails to load leaves the English, which every text has.
-    return {};
-  }
+  return load ? load() : {};
 }
 
 function storedLanguage(): string | null {
@@ -107,7 +137,8 @@ function storedLanguage(): string | null {
 
 /** Only a language offered to everyone: one still hidden waits until a person picks it. */
 function browserLanguage(): string | null {
-  for (const tag of navigator.languages ?? [navigator.language]) {
+  const tags = navigator.languages ?? (navigator.language ? [navigator.language] : []);
+  for (const tag of tags) {
     const base = tag.toLowerCase().split("-")[0];
     const offered = LANGUAGES.find((language) => language.code === base && language.status !== "HIDDEN");
     if (offered) return offered.code;
@@ -116,13 +147,13 @@ function browserLanguage(): string | null {
 }
 
 function remember(code: string): void {
-  if (code !== PSEUDO.code) storeQuietly(STORAGE_KEY, code);
+  if (code !== PSEUDO.code) storeQuietly(localStorage, STORAGE_KEY, code);
 }
 
-function storeQuietly(key: string, value: string | null): void {
+function storeQuietly(storage: Storage, key: string, value: string | null): void {
   try {
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
+    if (value === null) storage.removeItem(key);
+    else storage.setItem(key, value);
   } catch {
     // Storage refused: the choice holds for this visit.
   }

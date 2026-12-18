@@ -46,8 +46,10 @@ export interface WordingModule<E extends string> {
 export const WORKSPACE_MODE = "mode";
 
 const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
-/** In a message, a straight apostrophe before a brace, a `#` or a bar quotes it: `l'{name}` loses its name. */
-const QUOTING_APOSTROPHE = /(?<!')'(?=[{}#|])/;
+/** In a message, a straight apostrophe before a brace, a `#`, a bar or a tag quotes it: `l'{name}` loses its name. */
+const QUOTING_APOSTROPHE = /(?<!')'(?=[{}#|<])/;
+/** A plural or a select starts `{name,`: a text without one is plain, and is never parsed. */
+const CHOICE = /\{\s*[A-Za-z][A-Za-z0-9]*\s*,/;
 const ARGUMENT_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
 
 const catalogue = new Map<string, CataloguedText>();
@@ -140,10 +142,16 @@ export function cataloguedTexts(): CataloguedText[] {
 export function readingOf(text: string): Reading | null {
   let reading = readings.get(text);
   if (reading === undefined) {
-    reading = read(text);
+    reading = CHOICE.test(text) ? read(text) : plainReading(text);
     readings.set(text, reading);
   }
   return reading;
+}
+
+function plainReading(text: string): Reading | null {
+  if (hasStrayBrace(text)) return null;
+  const names = [...new Set([...text.matchAll(PLACEHOLDER)].map((match) => match[1]))].sort();
+  return { arguments: names, counts: [], choosesWords: false };
 }
 
 /** Whether a message's straight apostrophe would quote what follows it; write ’ or `''` instead. */
@@ -174,10 +182,12 @@ function textOf(key: string, values: WordingValues = {}): string {
 
 function richOf(key: string, values: WordingValues, tags: WordingTags): ReactNode[] {
   const { text, language } = textInLanguage(key);
-  for (const [pattern, locale] of [
+  for (const [written, locale] of [
     [text, language.formatLocale],
     [servedText(key), ENGLISH.formatLocale],
   ] as const) {
+    // A plain text's apostrophes are its own words, never ICU quoting: "Don't" and l'<b>{name}</b> stay as written.
+    const pattern = readingOf(written)?.choosesWords ? written : written.replaceAll("'", "''");
     const counts = readingOf(pattern)?.counts ?? [];
     if (!counts.every((name) => Number.isFinite(Number(values[name] ?? Number.NaN)))) continue;
     try {
