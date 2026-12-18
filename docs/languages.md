@@ -35,7 +35,10 @@ deployment, English first.
   the page: at once for a person's own choice (Profile, Settings → General, the sign-in switcher), and at the next
   navigation for one that arrives with a sign-in (`LanguageBoundary`), so a page mid-way through one-time work, such as
   redeeming a link, finishes first and the destination is never drawn in the old language. The first paint waits for
-  the remembered language's file (three seconds at most, then English, and the next load tries again).
+  the remembered language's file (three seconds at most, then English, and the next load tries again). A language
+  whose file did not arrive, or a browser that keeps nothing, asks for no further load, so no click reloads twice.
+  On a browser's first sign-in the first screen is still the browser's language; the next navigation brings the
+  account's. An e2e case for another language seeds `lm.language` before it signs in.
 - **An email:** its recipient's language, resolved when it is sent, never the sender's.
 
 A stored code naming no language shown in the deployment reads as not chosen, so a language can be hidden again without
