@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * A text as an ICU message: {@code {count, plural, …}} and {@code {mode, select, …}} let a translation choose its own
@@ -21,8 +22,12 @@ public final class WordingMessages {
     private static final Set<MessagePattern.ArgType> ALLOWED_ARGUMENTS = EnumSet.of(
             MessagePattern.ArgType.NONE, MessagePattern.ArgType.PLURAL, MessagePattern.ArgType.SELECT);
 
-    /** Texts are the catalogue's, its translations and published edits: few enough to keep each one's reading. */
+    /** Texts are the catalogue's, its translations and published edits; a draft only passes through, so it is capped. */
     private static final Map<String, Optional<Reading>> READINGS = new ConcurrentHashMap<>();
+    private static final int MAX_READINGS = 20_000;
+
+    /** In a message, a straight apostrophe before a brace, a {@code #} or a bar quotes it: {@code l'{name}} loses its name. */
+    private static final Pattern QUOTING_APOSTROPHE = Pattern.compile("(?<!')'(?=[{}#|])");
 
     private record Reading(Set<String> arguments, boolean choosesWords) {
     }
@@ -33,6 +38,11 @@ public final class WordingMessages {
     /** Whether the text is a message we serve: named arguments only, and no format but plural and select. */
     public static boolean parses(String text) {
         return readingOf(text).isPresent();
+    }
+
+    /** Whether a message's apostrophe quotes what follows it, which a translation must write as ’ or {@code ''}. */
+    public static boolean quotesSyntax(String text) {
+        return QUOTING_APOSTROPHE.matcher(text).find();
     }
 
     /** Whether the text holds a plural or a select: a message only such a text needs to be read as. */
@@ -61,6 +71,9 @@ public final class WordingMessages {
     }
 
     private static Optional<Reading> readingOf(String text) {
+        if (READINGS.size() > MAX_READINGS) {
+            READINGS.clear();
+        }
         return READINGS.computeIfAbsent(text, WordingMessages::read);
     }
 
