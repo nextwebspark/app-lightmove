@@ -80,7 +80,8 @@ export function showTranslations(language: LanguageSpec, file: TranslationFile):
 /**
  * Before the first paint: the language this browser last showed, else the first of its own languages Uncava offers.
  * It waits for the language's file no longer than `FIRST_PAINT_WAIT_MS`, then draws in English, and asks for no
- * further load on that language's account until the next page load tries again. `?pseudo=1` turns the pseudo language on for this tab, `?pseudo=0` off.
+ * further load on that language's account until the next page load tries again. `?pseudo=1` turns the pseudo
+ * language on for this tab, `?pseudo=0` off.
  */
 export async function restoreLanguage(): Promise<void> {
   const asked = new URLSearchParams(window.location.search).get("pseudo");
