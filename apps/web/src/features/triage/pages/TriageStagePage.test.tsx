@@ -6,11 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui/Toast";
 import { AuthProvider } from "../../auth/AuthProvider";
 import * as candidatesApi from "../../candidates/api/candidatesApi";
-import type { Candidate, CandidatesPage } from "../../candidates/api/types";
+import * as poolApi from "../../candidates/api/poolApi";
+import type { Candidate, CandidatesPage, PersonPosition, PersonRecord } from "../../candidates/api/types";
 import * as customColumnsApi from "../../customcolumns/api/customColumnsApi";
 import type { CustomColumn } from "../../customcolumns/api/types";
 import * as positionApi from "../../position/api/positionApi";
 import type { Compensation } from "../../position/api/types";
+import * as projectsApi from "../../projects/api/projectsApi";
 import type { Project } from "../../projects/api/types";
 import * as companiesApi from "../../strategy/api/companiesApi";
 import * as talentMapApi from "../../talentmap/api/talentMapApi";
@@ -49,6 +51,15 @@ vi.mock("../../candidates/api/candidatesApi", async (importOriginal) => ({
   deleteCandidate: vi.fn(),
   changeCandidateStatus: vi.fn(),
   moveCandidateToStage: vi.fn(),
+}));
+vi.mock("../../candidates/api/poolApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof poolApi>()),
+  getPerson: vi.fn(),
+  addToPosition: vi.fn(),
+}));
+vi.mock("../../projects/api/projectsApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof projectsApi>()),
+  projects: vi.fn(),
 }));
 vi.mock("../../customcolumns/api/customColumnsApi", async (importOriginal) => ({
   // Keys are real; only the calls are mocked.
@@ -269,6 +280,28 @@ const yasmin: Candidate = {
   enrichedAt: null,
   contacts: { emails: [], phones: [], emailsLookedUpAt: null, phonesLookedUpAt: null, source: null },
 };
+
+const yasminOn = (positions: PersonPosition[]) =>
+  ({
+    personId: yasmin.personId,
+    fullName: yasmin.fullName,
+    positions,
+    tagIds: [],
+    doNotContact: null,
+    processingRestriction: null,
+  }) as unknown as PersonRecord;
+
+const mappedOn = (position: Project): PersonPosition => ({
+  candidateId: `c-${position.id}`,
+  projectId: position.id,
+  positionTitle: position.positionTitle,
+  status: "identified",
+  addedByUserId: "u1",
+  addedByName: "Alok Kumar",
+  addedAt: "2026-12-18T09:00:00Z",
+  source: "manual",
+  workable: true,
+});
 
 /** An executive whose employer is not in the mandate's universe. */
 const unlistedExec: Candidate = {
@@ -552,6 +585,9 @@ describe("TriageStagePage", () => {
     vi.mocked(triageApi.getTriageCompanies).mockResolvedValue(pageOf());
     vi.mocked(triageApi.getStageLines).mockImplementation(linesFromFixtures);
     vi.mocked(candidatesApi.getCandidates).mockResolvedValue(peopleOf([]));
+    vi.mocked(poolApi.getPerson).mockRejectedValue(
+      new ApiRequestError({ code: "FORBIDDEN", detail: "Forbidden", status: 403, correlationId: "x" }),
+    );
     vi.mocked(companiesApi.getFacets).mockResolvedValue(FACETS);
     vi.mocked(companiesApi.searchCompanies).mockResolvedValue({ companies: [] });
     vi.mocked(companiesApi.getCompany).mockResolvedValue(marketAcwa);
@@ -2020,6 +2056,45 @@ describe("TriageStagePage", () => {
       expect(await screen.findByRole("menuitem", { name: "Log call" })).toBeInTheDocument();
     });
 
+    it("opens Add to position from the rail's Process, beside where else they are", async () => {
+      vi.mocked(poolApi.getPerson).mockResolvedValue(yasminOn([]));
+      render(stageTree("universe", project, `?view=executives&candidate=${yasmin.id}`));
+
+      const record = await screen.findByRole("region", { name: "Executive record" });
+      const details = within(record).getByRole("complementary", { name: "Details" });
+      const process = within(details).getByRole("region", { name: "Process" });
+      expect(await within(process).findByText("No other position yet")).toBeInTheDocument();
+      await userEvent.click(within(process).getByRole("button", { name: "Add to position" }));
+
+      expect(await screen.findByRole("dialog", { name: `Add ${yasmin.fullName} to a position` })).toBeInTheDocument();
+    });
+
+    it("adds the executive to another position from More actions, and lists it under Also on", async () => {
+      const bd = { ...project, id: "p2", positionTitle: "Business development" } as Project;
+      vi.mocked(projectsApi.projects).mockResolvedValue([project, bd]);
+      vi.mocked(poolApi.getPerson)
+        .mockResolvedValueOnce(yasminOn([mappedOn(project)]))
+        .mockResolvedValue(yasminOn([mappedOn(project), mappedOn(bd)]));
+      vi.mocked(poolApi.addToPosition).mockResolvedValue({ added: 1, alreadyIn: 0, suppressed: 0, restricted: 0 });
+      render(stageTree("universe", project, `?view=executives&candidate=${yasmin.id}`));
+
+      const record = await screen.findByRole("region", { name: "Executive record" });
+      const details = within(record).getByRole("complementary", { name: "Details" });
+      expect(await within(details).findByText("No other position yet")).toBeInTheDocument();
+      const actions = within(details).getByRole("group", { name: "Actions" });
+      await userEvent.click(within(actions).getByRole("button", { name: "More actions" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Add to position" }));
+
+      const dialog = await screen.findByRole("dialog", { name: `Add ${yasmin.fullName} to a position` });
+      expect(await within(dialog).findByRole("radio", { name: /CFO/ })).toHaveTextContent("Already in it");
+      await userEvent.click(within(dialog).getByRole("radio", { name: /Business development/ }));
+      await userEvent.click(within(dialog).getByRole("button", { name: "Add 1 person" }));
+
+      expect(poolApi.addToPosition).toHaveBeenCalledWith("p2", [yasmin.personId]);
+      expect(await within(details).findByRole("link", { name: "Business development" })).toBeInTheDocument();
+      expect(within(details).queryByText("No other position yet")).not.toBeInTheDocument();
+    });
+
     it("gives a client seat the rail's contacts and record, and none of the writes or other positions", async () => {
       const authApi = await import("../../auth/api/authApi");
       vi.mocked(authApi.me).mockResolvedValue(representative);
@@ -2032,6 +2107,8 @@ describe("TriageStagePage", () => {
       expect(within(details).queryByRole("region", { name: "Next action" })).not.toBeInTheDocument();
       expect(within(details).queryByRole("region", { name: "Process" })).not.toBeInTheDocument();
       expect(within(record).queryByRole("group", { name: "Actions" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Add to position" })).not.toBeInTheDocument();
+      expect(poolApi.getPerson).not.toHaveBeenCalled();
       expect(within(record).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     });
 
@@ -2933,6 +3010,9 @@ describe("TriageStagePage — full screen", () => {
     vi.mocked(triageApi.getTriageCompanies).mockResolvedValue(pageOf());
     vi.mocked(triageApi.getStageLines).mockImplementation(linesFromFixtures);
     vi.mocked(candidatesApi.getCandidates).mockResolvedValue(peopleOf([]));
+    vi.mocked(poolApi.getPerson).mockRejectedValue(
+      new ApiRequestError({ code: "FORBIDDEN", detail: "Forbidden", status: 403, correlationId: "x" }),
+    );
     vi.mocked(customColumnsApi.getCustomColumns).mockResolvedValue({ columns: [] });
   });
 

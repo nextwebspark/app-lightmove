@@ -369,7 +369,10 @@ asked first (`409 CANDIDATE_POSSIBLE_DUPLICATE` with `personIds`; the drawer res
 `existingPersonId` or `addAsNewPerson`), never on the plugin, import or run doors. A position has **no
 Candidates page of its own**: In universe lists its executives, Outreach works them, and the workspace
 Candidates page's Add to position files people onto it (`/projects/:id/candidates` redirects to In
-universe). Merge is Phase 4b-2.
+universe). A position's executive record offers the same Add to position for its one person (the rail's
+Process block, beside Also on, and every More actions menu), once the person record is read — so only staff
+holding `CANDIDATE_POOL_MANAGE`, offered only the live positions they hold `WORK_EXECUTE` on, which
+`POST /candidates/bulk/position` re-checks every call. Merge is Phase 4b-2.
 An executive's drawer also **finds their contacts**: two buttons in the Contact section ask ContactOut
 for an email or a phone, one channel per press because the two bill from separate pools. Every email
 and phone the mandate knows is a row of `app_lm_candidate_contact` (V54, the only store since V55

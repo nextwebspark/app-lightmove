@@ -1352,6 +1352,13 @@
       "text": "No email address yet"
     },
     {
+      "key": "candidates.candidateProfile.noOtherPositionYet",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "empty-state",
+      "text": "No other position yet"
+    },
+    {
       "key": "candidates.candidateProfile.numberSavedWithItsCountryToast",
       "page": "Candidates",
       "area": "Candidate profile",
@@ -6642,6 +6649,41 @@
       "area": "ZOOM_UNAVAILABLE",
       "kind": "error",
       "text": "Zoom isn't set up for your workspace. Ask an admin to set it up in Settings → Integrations."
+    },
+    {
+      "key": "extension.captureExtensionCard.connectBody",
+      "page": "Browser extension",
+      "area": "Home: get the extension",
+      "kind": "banner",
+      "text": "The extension is installed. Connect it to this workspace once, and it is ready on every LinkedIn profile and company page."
+    },
+    {
+      "key": "extension.captureExtensionCard.installBody",
+      "page": "Browser extension",
+      "area": "Home: get the extension",
+      "kind": "banner",
+      "text": "UNCAVA Capture adds a side panel to Chrome: on a LinkedIn profile or company page, file the person or company into a position without leaving the page."
+    },
+    {
+      "key": "extension.captureExtensionCard.installTitle",
+      "page": "Browser extension",
+      "area": "Home: get the extension",
+      "kind": "banner",
+      "text": "Save executives from LinkedIn in one click"
+    },
+    {
+      "key": "extension.captureExtensionHint.pipelineEmpty",
+      "page": "Browser extension",
+      "area": "Pipeline view",
+      "kind": "empty-state",
+      "text": "Reading profiles on LinkedIn? Save them here in one click with UNCAVA Capture."
+    },
+    {
+      "key": "extension.extensionConnectPage.couldNotReachTheExtension",
+      "page": "Browser extension",
+      "area": "Extension connect page",
+      "kind": "description",
+      "text": "This page could not reach Uncava Capture. Add it from the Chrome Web Store, then come back and try again. If it is already installed, check it is turned on at chrome://extensions."
     },
     {
       "key": "extension.extensionConnectPage.handingTheSessionToThe",

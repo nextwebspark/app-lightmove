@@ -238,6 +238,9 @@ export function regenerateRecoveryCodes(payload: MfaChangeRequest): Promise<{ re
   });
 }
 
+/** Settings → Active sessions, and whether UNCAVA Capture is connected. */
+export const SESSIONS_KEY = ["auth", "sessions"] as const;
+
 export function listSessions(): Promise<ActiveSession[]> {
   return request<ActiveSession[]>("/auth/sessions");
 }

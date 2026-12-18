@@ -110,6 +110,7 @@ import {
 } from "./PersonSections";
 import { ActivityTimeline } from "./activity/ActivityTimeline";
 import { PersonTagsSection } from "./PersonTagsSection";
+import { AddPersonToPositionDialog } from "./pool/AddToPositionDialog";
 import {
   cornerButtonCount,
   RecordCornerControls,
@@ -245,6 +246,7 @@ export function CandidateProfile({
   }, []);
   const [log, setLog] = useState<{ kind: PersonNoteKind; meetingId: string | null } | null>(null);
   const [enrolling, setEnrolling] = useState(false);
+  const [addingToPosition, setAddingToPosition] = useState(false);
   const candidateOutreach = useQuery({
     queryKey: runApi.CANDIDATE_OUTREACH_KEY(projectId, candidate.id),
     queryFn: ({ signal }) => runApi.getCandidateOutreach(projectId, candidate.id, signal),
@@ -296,6 +298,8 @@ export function CandidateProfile({
     queryFn: ({ signal }) => poolApi.getPerson(candidate.personId, signal),
     enabled: canWrite,
   });
+  // Offered once the person record is read: that read is the Candidates page's permission, and names their positions.
+  const addToPosition = personRecord.data ? () => setAddingToPosition(true) : undefined;
   const mailbox = useMailbox(canWrite);
   const doNotContact = Boolean(personRecord.data?.doNotContact);
   const emailWritable = canWrite && mailbox.data?.offered === true && !doNotContact;
@@ -548,6 +552,7 @@ export function CandidateProfile({
       onAddToSequence={mailbox.data?.offered === true ? () => setEnrolling(true) : undefined}
       sequenceHeldBy={sequenceHeldBy}
       onSetNextAction={() => openNextAction(null)}
+      onAddToPosition={addToPosition}
       onRemove={onRemove && (() => onRemove(candidate))}
     />
   );
@@ -626,6 +631,9 @@ export function CandidateProfile({
           source={`From ${candidate.fullName}'s profile`}
           onClose={() => setEnrolling(false)}
         />
+      )}
+      {addingToPosition && personRecord.data && (
+        <AddPersonToPositionDialog person={personRecord.data} onClose={() => setAddingToPosition(false)} />
       )}
       {drawerTabs.length > 1 ? (
         <DrawerTabBar
@@ -1151,6 +1159,7 @@ export function CandidateProfile({
             onAddNote={startNote}
             onSetNextAction={() => openNextAction(null)}
             onBookCall={startCall}
+            onAddToPosition={addToPosition}
             onRemove={onRemove && (() => onRemove(candidate))}
           />
         )}
@@ -1183,6 +1192,7 @@ export function CandidateProfile({
               reach={canWrite ? phoneReach : undefined}
               lastCall={conversation.data?.keyDates.lastCall}
               onEditContacts={canWrite ? () => setContactWindow("details") : undefined}
+              onAddToPosition={addToPosition}
             />
           }
         />
@@ -1309,11 +1319,13 @@ function MoreActionsMenu({
   onAddNote,
   onSetNextAction,
   onBookCall,
+  onAddToPosition,
   onRemove,
 }: {
   onAddNote: () => void;
   onSetNextAction: () => void;
   onBookCall: () => void;
+  onAddToPosition?: () => void;
   onRemove?: () => void;
 }) {
   const closingThen = (close: () => void, act: () => void) => () => {
@@ -1333,6 +1345,11 @@ function MoreActionsMenu({
           <MenuItem icon={ICONS.phoneCall} onSelect={closingThen(close, onBookCall)}>
             Book a meeting
           </MenuItem>
+          {onAddToPosition && (
+            <MenuItem icon={ICONS.position} onSelect={closingThen(close, onAddToPosition)}>
+              Add to position
+            </MenuItem>
+          )}
           {onRemove && (
             <>
               <MenuSeparator />
