@@ -21,7 +21,17 @@ export function pseudoOf(text: string): string {
   return pseudo;
 }
 
+const PLAIN_PART = /(\{[A-Za-z][A-Za-z0-9]*\}|<\/?[A-Za-z][^>]*>)/;
+const CHOICE = /\{\s*[A-Za-z][A-Za-z0-9]*\s*,/;
+
 function accentedMessage(text: string): string {
+  // A plain text keeps its placeholders, tags and apostrophes exactly; only a text with a choice is rewritten as ICU.
+  if (!CHOICE.test(text)) {
+    return text
+      .split(PLAIN_PART)
+      .map((part) => (PLAIN_PART.test(part) ? part : accented(part)))
+      .join("");
+  }
   for (const ignoreTag of [false, true]) {
     try {
       return printAST(accentedElements(parse(text, { ignoreTag })));

@@ -25,11 +25,9 @@ const catalogue = new Map(
   (JSON.parse(writtenCatalogue) as { entries: CatalogueEntry[] }).entries.map((entry) => [entry.key, entry]),
 );
 
-/** The server's `WordingKind` limits; a translation may run a third past the English's limit, never further. */
-const KIND_LIMITS: Readonly<Record<string, number>> = {
-  error: 300, toast: 200, "empty-state": 300, description: 600, help: 600, dialog: 600, banner: 300,
-};
+/** A third longer than the English, and a short text a little more, as short German does. */
 const EXPANSION = 1.35;
+const SHORT_TEXT_ALLOWANCE = 20;
 
 /** A workspace word may give way to a `{mode, select, …}`, since German and French nouns change with grammar. */
 const WORKSPACE_WORDS = new Set([...Object.keys(vocabularyFor("COMPANY")), ...Object.keys(vocabularyFor("AGENCY"))]);
@@ -40,9 +38,17 @@ const FAMILIAR: Readonly<Record<string, RegExp>> = {
   fr: /(?<!\p{L})(tu|toi|ton|ta|tes)(?!\p{L})/iu,
 };
 
+/** Neutral wording, never a gender star, colon, underscore or capital I, nor the French middle dot. */
+const GENDERED_FORMS: Readonly<Record<string, RegExp>> = {
+  de: /\p{L}[:*_]in(nen)?(?!\p{L})|\p{Ll}Innen(?!\p{L})/u,
+  fr: /\p{L}·\p{L}/u,
+};
+
 /** Terms the glossary fixes: where the English says one, the translation says its word. */
 const GLOSSARY: readonly { english: RegExp; translated: Readonly<Record<string, RegExp>> }[] = [
   { english: /\bcandidates?\b/i, translated: { de: /kandidat/i, fr: /candidat/i } },
+  { english: /\bconsent\b/i, translated: { de: /einwillig/i, fr: /consent/i } },
+  { english: /\bworkspaces?\b/i, translated: { de: /workspace/i, fr: /espaces? de travail/i } },
 ];
 
 /** Texts a language writes as English does, a word that is the same in both. */
@@ -102,13 +108,14 @@ function problemsOf(language: LanguageSpec, key: string, text: string): string[]
       if (missing.length > 0) problems.push(`a plural lacks ${missing.join(", ")}`);
     }
   }
-  const limit = Math.ceil(Math.max(english.maxLength ?? KIND_LIMITS[english.kind] ?? 600, english.text.length) * EXPANSION);
+  const limit = Math.max(Math.ceil(english.text.length * EXPANSION), english.text.length + SHORT_TEXT_ALLOWANCE);
   if (text.length > limit) problems.push(`${text.length} characters, past ${limit}`);
   for (const { word, caseSensitive } of NEVER_ON_SCREEN) {
     const pattern = new RegExp(`\\b${word}\\b`, caseSensitive ? "" : "i");
     if (pattern.test(text) && !pattern.test(english.text)) problems.push(`"${word}" can't appear on screen`);
   }
   if (FAMILIAR[language.code]?.test(text)) problems.push("uses the familiar form of address");
+  if (GENDERED_FORMS[language.code]?.test(text)) problems.push("uses a gender star, colon or middle dot");
   for (const term of GLOSSARY) {
     const wanted = term.translated[language.code];
     if (wanted && term.english.test(english.text) && !wanted.test(text)) problems.push(`misses the glossary's ${wanted}`);
@@ -129,7 +136,7 @@ describe("the screens' translations", () => {
     const language = languageOfFile(path);
     if (!language) continue;
 
-    it(`${language.code}: every text is a translation the screens can serve`, async () => {
+    it(`${language.code}: every text is a translation the screens can serve`, () => {
       const problems: string[] = [];
       for (const [key, translation] of Object.entries(file)) {
         if (!/^[0-9a-f]{12}$/.test(translation.from)) problems.push(`${key}: its "from" is no hash`);
@@ -138,7 +145,10 @@ describe("the screens' translations", () => {
       expect(problems, "Fix each with the translation skill (.claude/skills/translation)").toEqual([]);
     });
 
-    if (language.status === "HIDDEN") continue;
+  }
+
+  for (const language of LANGUAGES.filter((shown) => shown.code !== "en" && shown.status !== "HIDDEN")) {
+    const file: TranslationFile = files[`./${language.code}.json`] ?? {};
 
     it(`${language.code}: every English text is translated, from the English as it is now`, async () => {
       const missing: string[] = [];

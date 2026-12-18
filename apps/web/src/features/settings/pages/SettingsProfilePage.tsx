@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "../../../components/layout/PageHeader";
 import { useToast } from "../../../components/ui";
+import { applyLanguage } from "../../../lib/language/languageStore";
 import { useAuth } from "../../auth/AuthProvider";
 import * as authApi from "../../auth/api/authApi";
 import * as mailboxApi from "../../outreach/api/mailboxApi";
@@ -35,6 +36,8 @@ export function SettingsProfilePage() {
     });
     // The topbar avatar and the roster read the same name, and reload() re-mints the token first.
     await reload();
+    // Their own choice shows at once; one that arrives with a sign-in waits for a navigation.
+    await applyLanguage(values.language || user.language.workspace, { now: true });
     // The mailbox read carries the same zone, which the composer, Add to sequence and the sequence editor show.
     void queryClient.invalidateQueries({ queryKey: mailboxApi.MAILBOX_KEY });
     toast(settingsWording.text("settingsProfilePage.profileSavedToast"));

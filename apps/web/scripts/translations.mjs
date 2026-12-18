@@ -8,6 +8,7 @@
 // `todo` prints, as JSON, every English text the language lacks or translated from older English: what a translator
 // needs to know about it. `apply` merges `{key: text}` into the language's file, stamping each with the English it
 // translates, and keeps the file sorted. The checks are the tests': src/locales/translations.test.ts.
+import { parse, TYPE } from "@formatjs/icu-messageformat-parser";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -32,7 +33,23 @@ const positional = rest.filter((arg, index) => !arg.startsWith("--") && !rest[in
 
 const fromOf = (english) => createHash("sha256").update(english, "utf8").digest("hex").slice(0, 12);
 const readJson = (path, fallback) => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : fallback);
-const argumentsOf = (text) => [...new Set([...text.matchAll(/\{([A-Za-z][A-Za-z0-9]*)[,}]/g)].map((match) => match[1]))].sort();
+// A plain text's braces are its arguments; one with a plural or a select is read by the ICU parser, nested ones included.
+const argumentsOf = (text) => {
+  const plain = () => [...new Set([...text.matchAll(/\{([A-Za-z][A-Za-z0-9]*)\}/g)].map((match) => match[1]))].sort();
+  if (!/\{\s*[A-Za-z][A-Za-z0-9]*\s*,/.test(text)) return plain();
+  const names = new Set();
+  const walk = (elements) =>
+    elements.forEach((element) => {
+      if ([TYPE.argument, TYPE.plural, TYPE.select].includes(element.type)) names.add(element.value);
+      if (element.options) Object.values(element.options).forEach((option) => walk(option.value));
+    });
+  try {
+    walk(parse(text, { ignoreTag: true }));
+  } catch {
+    return plain();
+  }
+  return [...names].sort();
+};
 
 function work(surface, lang) {
   const catalogue = readJson(SURFACES[surface].catalogue, { entries: [] }).entries;

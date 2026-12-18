@@ -17,6 +17,7 @@ const texts = defineWording(
     },
     askUnit: { kind: "help", text: "Ask the {unitLower} first." },
     bold: { kind: "description", text: "Reach <b>{name}</b> today." },
+    quoted: { kind: "description", text: "Don't delete '<b>{name}</b>' now." },
   },
 );
 
@@ -95,6 +96,12 @@ describe("a text in the reader's language", () => {
     const drawn = texts.rich("bold", { name: "Mira" }, { b: (chunks) => `[${chunks.join("")}]` });
 
     expect(drawn.join("")).toBe("Reach [Mira] today.");
+  });
+
+  it("keeps a plain text's apostrophes as its own words when it draws markup", () => {
+    const drawn = texts.rich("quoted", { name: "Mira" }, { b: (chunks) => `[${chunks.join("")}]` });
+
+    expect(drawn.join("")).toBe("Don't delete '[Mira]' now.");
   });
 
   it("shows the pseudo language accented and longer, its arguments kept", () => {

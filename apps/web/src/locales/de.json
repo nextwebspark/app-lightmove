@@ -112,11 +112,11 @@
     "from": "b54f729c5b69"
   },
   "errors.CANDIDATE_TAG_EXISTS": {
-    "text": "Ihr Team hat diesen Tag bereits.",
+    "text": "Ihr Team hat dieses Tag bereits.",
     "from": "5c90eb247e7b"
   },
   "errors.CANDIDATE_TAG_RETIRED": {
-    "text": "Dieser Tag ist stillgelegt. Stellen Sie ihn in den Einstellungen wieder her.",
+    "text": "Dieses Tag ist stillgelegt. Stellen Sie es in den Einstellungen wieder her.",
     "from": "ff48430bb968"
   },
   "errors.CHART_OPTION_INVALID": {
@@ -468,7 +468,7 @@
     "from": "5aba1387e322"
   },
   "errors.MAILBOX_CONNECT_FAILED": {
-    "text": "Ihr Postfach wurde nicht verbunden. Versuchen Sie es erneut.",
+    "text": "Ihr Postfach ließ sich nicht verbinden. Versuchen Sie es erneut.",
     "from": "b3496708a6ec"
   },
   "errors.MAILBOX_NOT_CONNECTED": {
@@ -1156,7 +1156,7 @@
     "from": "da60415be3ce"
   },
   "errors.ZOOM_CONNECT_FAILED": {
-    "text": "Zoom wurde nicht verbunden. Versuchen Sie es erneut.",
+    "text": "Zoom ließ sich nicht verbinden. Versuchen Sie es erneut.",
     "from": "d0be038a97f3"
   },
   "errors.ZOOM_NOT_CONNECTED": {

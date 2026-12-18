@@ -40,7 +40,8 @@ gender star, colon, underscore or capital I ("Kandidat:innen"), and never the Fr
 - Sentence case as the language writes it (German capitalises its nouns). No exclamation marks.
 - Each kind keeps its job: an error says what happened and what to do; a toast says what was done, briefly; an empty
   state says why it is empty and what fills it; a dialog asks one question.
-- Keep within a third longer than the English. A button's or a label's text stays as short as the English's.
+- Keep within a third longer than the English, or twenty characters more for a short text. A button's or a label's
+  text stays as short as the English's.
 - Write no date, number or currency into a text: they arrive as values, formatted for the reader.
 
 ## Placeholders and choices

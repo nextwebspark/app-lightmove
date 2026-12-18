@@ -50,8 +50,9 @@ void restoreLanguage().finally(() =>
         <BrowserRouter>
           {/* Inside the router, because AuthProvider's children navigate. */}
           <AuthProvider>
-            <LanguageBoundary>
-              <ToastProvider>
+            <ToastProvider>
+              {/* Inside the toasts, so a toast raised as the language changes outlives the redraw. */}
+              <LanguageBoundary>
                 {/* Above the routes, because the three layouts are siblings and anything below them is
                     reset by crossing from a project screen to a workspace one. */}
                 <AssistantProvider>
@@ -68,8 +69,8 @@ void restoreLanguage().finally(() =>
                 <TermsUpdateSheet />
                 {/* DpaUpdateSheet is hidden for now: admins are not asked to re-accept the DPA after sign-in. Mount it
                     here, after the terms sheet, to bring the prompt back. */}
-              </ToastProvider>
-            </LanguageBoundary>
+              </LanguageBoundary>
+            </ToastProvider>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

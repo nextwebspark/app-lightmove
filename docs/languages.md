@@ -32,7 +32,10 @@ deployment, English first.
   `Languages.fromAcceptLanguage` reads it.
 - **On the screen:** `lib/language/languageStore` holds the language and its translations, sets `<html lang>`, and
   `LanguageBoundary` draws every screen again when it changes, as `DateTimeBoundary` does for a zone. The first paint
-  waits for the stored language's file, so a German reader never sees English flash by.
+  waits for the stored language's file (three seconds at most, then English), so a German reader never sees English
+  flash by. A person's own choice shows at once; a language that arrives with a sign-in waits for the next navigation,
+  so a page mid-way through one-time work (redeeming a link) is never drawn twice. The latest request wins, and a file
+  that fails to load changes nothing.
 - **An email:** its recipient's language, resolved when it is sent, never the sender's.
 
 A stored code naming no language shown in the deployment reads as not chosen, so a language can be hidden again without
@@ -74,8 +77,8 @@ the English as it is now, of a language not hidden. Every change to English text
 PR.
 
 The pseudo language (`?pseudo=1`, off with `?pseudo=0`) shows English accented and a third longer between ⟦ ⟧, so a
-text no catalogue holds and a layout German will break show at a glance. It is a browser's setting, never stored on an
-account, and the server reads it as English.
+text no catalogue holds and a layout German will break show at a glance. It lasts for the tab that turned it on, is
+never stored on an account, and the server reads it as English.
 
 `Wording.text(key, language)` serves a translation while it parses and names no argument the English lacks beyond
 `mode`; otherwise, or with none, the English serves. A translation of older English still serves, and the checks list it
