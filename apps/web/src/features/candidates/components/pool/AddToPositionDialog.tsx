@@ -8,7 +8,10 @@ import * as projectsApi from "../../../projects/api/projectsApi";
 import type { Project } from "../../../projects/api/types";
 import { CANDIDATES_KEY_PREFIX } from "../../api/candidatesApi";
 import * as poolApi from "../../api/poolApi";
-import type { MapToPositionResult } from "../../api/types";
+import type { MapToPositionResult, PersonRecord } from "../../api/types";
+import { lacksConsentForNewPosition } from "../../lib/consentStanding";
+import { useConsentTracking } from "../../lib/useConsentTracking";
+import { useWorkablePositions } from "../../lib/usePoolLookups";
 import { candidatesWording } from "../../wording";
 
 /**
@@ -148,6 +151,28 @@ export function AddToPositionDialog({
         </p>
       )}
     </Modal>
+  );
+}
+
+/** One person's Add to position, from their Candidates drawer or a position's record. */
+export function AddPersonToPositionDialog({ person, onClose }: { person: PersonRecord; onClose: () => void }) {
+  const positions = useWorkablePositions();
+  const tracking = useConsentTracking();
+  const isOn = (projectId: string) => person.positions.some((position) => position.projectId === projectId);
+  return (
+    <AddToPositionDialog
+      open
+      onClose={onClose}
+      personIds={[person.personId]}
+      targetName={person.fullName}
+      alreadyInByPosition={new Map(person.positions.map((position) => [position.projectId, 1]))}
+      positions={positions}
+      withoutConsentFor={
+        tracking.on && lacksConsentForNewPosition(person.privacy.standing?.tone)
+          ? (projectId) => (isOn(projectId) ? 0 : 1)
+          : undefined
+      }
+    />
   );
 }
 

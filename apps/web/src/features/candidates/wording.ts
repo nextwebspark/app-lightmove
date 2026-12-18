@@ -92,6 +92,11 @@ export const candidatesWording = defineWording(
       area: "Candidate profile",
       text: "No email address yet",
     },
+    "candidateProfile.noOtherPositionYet": {
+      kind: "empty-state",
+      area: "Candidate profile",
+      text: "No other position yet",
+    },
     "candidateProfile.detailsSavedToast": { kind: "toast", area: "Candidate profile", text: "Details saved" },
     "candidateProfile.summarySavedToast": { kind: "toast", area: "Candidate profile", text: "Summary saved" },
     "candidateProfile.experienceSavedToast": { kind: "toast", area: "Candidate profile", text: "Experience saved" },

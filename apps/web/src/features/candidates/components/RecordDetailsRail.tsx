@@ -12,6 +12,7 @@ import { CANDIDATE_SOURCE_STYLES } from "../lib/candidateVocabulary";
 import { pipelineSwatchClass } from "../lib/pipelineStatus";
 import { AlsoOnConsentMark } from "./consent/PositionConsentControls";
 import { PersonTagsSection } from "./PersonTagsSection";
+import { candidatesWording } from "../wording";
 
 const BLOCK = "gap-1.5 pt-3.5";
 
@@ -32,6 +33,7 @@ export function RecordDetailsRail({
   reach,
   lastCall,
   onEditContacts,
+  onAddToPosition,
 }: {
   projectId: string;
   candidate: Candidate;
@@ -49,6 +51,8 @@ export function RecordDetailsRail({
   reach?: PhoneReach;
   lastCall?: LastCall | null;
   onEditContacts?: () => void;
+  /** Absent where the viewer cannot read the person's other positions. */
+  onAddToPosition?: () => void;
 }) {
   const capturedFrom = toBrowsableUrl(candidate.sourceUrl);
   const otherPositions = (person?.positions ?? []).filter((position) => position.projectId !== projectId);
@@ -104,40 +108,63 @@ export function RecordDetailsRail({
         {canWrite && (
           <DetailBlock title="Process" className={BLOCK}>
             {clientVisibility}
-            {otherPositions.length > 0 && (
+            {(otherPositions.length > 0 || onAddToPosition) && (
               <div className="mt-2">
-                <div className="type-micro-label text-u-text3">Also on</div>
-                <ul className="mt-1.5 flex flex-col gap-2">
-                  {otherPositions.map((position) => (
-                    <li key={position.candidateId} className="min-w-0">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          aria-hidden="true"
-                          className={cn("size-1.5 flex-none rounded-full", pipelineSwatchClass(position.statusColour))}
-                        />
-                        <Link
-                          to={`/projects/${position.projectId}/companies`}
-                          className="min-w-0 truncate text-note font-medium text-u-text hover:underline"
-                        >
-                          {position.positionTitle ?? "Untitled position"}
-                        </Link>
-                        {position.statusLabel && (
-                          <span className="ms-auto flex-none text-meta text-u-text2">{position.statusLabel}</span>
-                        )}
-                        {person && (
-                          <AlsoOnConsentMark
-                            person={person}
-                            projectId={position.projectId}
-                            positionTitle={position.positionTitle ?? "Untitled position"}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="type-micro-label text-u-text3">Also on</div>
+                  {onAddToPosition && (
+                    <button
+                      type="button"
+                      onClick={onAddToPosition}
+                      className="flex items-center gap-1 text-meta font-semibold text-u-accent hover:underline"
+                    >
+                      <Icon d={ICONS.plus} size={10} />
+                      Add to position
+                    </button>
+                  )}
+                </div>
+                {otherPositions.length === 0 ? (
+                  <p className="mt-1.5 text-meta text-u-text3">
+                    {candidatesWording.text("candidateProfile.noOtherPositionYet")}
+                  </p>
+                ) : (
+                  <ul className="mt-1.5 flex flex-col gap-2">
+                    {otherPositions.map((position) => (
+                      <li key={position.candidateId} className="min-w-0">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "size-1.5 flex-none rounded-full",
+                              pipelineSwatchClass(position.statusColour),
+                            )}
                           />
-                        )}
-                      </div>
-                      <div className="ms-3 font-mono text-meta text-u-text3">
-                        {[position.addedByName, `since ${formatInstantDate(position.addedAt)}`].filter(Boolean).join(" · ")}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                          <Link
+                            to={`/projects/${position.projectId}/companies`}
+                            className="min-w-0 truncate text-note font-medium text-u-text hover:underline"
+                          >
+                            {position.positionTitle ?? "Untitled position"}
+                          </Link>
+                          {position.statusLabel && (
+                            <span className="ms-auto flex-none text-meta text-u-text2">{position.statusLabel}</span>
+                          )}
+                          {person && (
+                            <AlsoOnConsentMark
+                              person={person}
+                              projectId={position.projectId}
+                              positionTitle={position.positionTitle ?? "Untitled position"}
+                            />
+                          )}
+                        </div>
+                        <div className="ms-3 font-mono text-meta text-u-text3">
+                          {[position.addedByName, `since ${formatInstantDate(position.addedAt)}`]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
           </DetailBlock>

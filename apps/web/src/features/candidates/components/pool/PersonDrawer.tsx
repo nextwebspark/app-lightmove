@@ -31,7 +31,7 @@ import { ActivityTimeline } from "../activity/ActivityTimeline";
 import { ContactsReadDialog } from "../../../contactlookup/components/ContactsReadDialog";
 import { useProfileSections, type ProfileSection } from "../../lib/useProfileSections";
 import { scrollToFold } from "../../lib/profileFolds";
-import { AddToPositionDialog } from "./AddToPositionDialog";
+import { AddPersonToPositionDialog } from "./AddToPositionDialog";
 import { focusNoteComposer } from "../../../notes/lib/focusNoteComposer";
 import { formatInstantDate, formatInstantDateTime } from "../../../../lib/datetime";
 import { firstNameOf } from "../../../tasks/lib/team";
@@ -42,7 +42,6 @@ import { RecordObjectionDialog } from "./RecordObjectionDialog";
 import { RestrictProcessingDialog } from "./RestrictProcessingDialog";
 import { SubjectAccessExportDialog } from "./SubjectAccessExportDialog";
 import { useConsentTracking } from "../../lib/useConsentTracking";
-import { lacksConsentForNewPosition } from "../../lib/consentStanding";
 import {
   CONSENT_LABELS,
   CONSENT_SHORT_LABELS,
@@ -633,21 +632,7 @@ function PersonDrawerBody({
         />
       )}
 
-      {adding && (
-        <AddToPositionDialog
-          open
-          onClose={() => setAdding(false)}
-          personIds={[person.personId]}
-          targetName={person.fullName}
-          alreadyInByPosition={new Map(person.positions.map((position) => [position.projectId, 1]))}
-          positions={lookups.workablePositions}
-          withoutConsentFor={
-            tracking.on && lacksConsentForNewPosition(person.privacy.standing?.tone)
-              ? (projectId) => (person.positions.some((each) => each.projectId === projectId) ? 0 : 1)
-              : undefined
-          }
-        />
-      )}
+      {adding && <AddPersonToPositionDialog person={person} onClose={() => setAdding(false)} />}
     </>
   );
 }

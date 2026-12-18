@@ -1352,6 +1352,13 @@
       "text": "No email address yet"
     },
     {
+      "key": "candidates.candidateProfile.noOtherPositionYet",
+      "page": "Candidates",
+      "area": "Candidate profile",
+      "kind": "empty-state",
+      "text": "No other position yet"
+    },
+    {
       "key": "candidates.candidateProfile.numberSavedWithItsCountryToast",
       "page": "Candidates",
       "area": "Candidate profile",

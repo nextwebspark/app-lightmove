@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../../../components/ui/Toast";
 import { AuthProvider } from "../../auth/AuthProvider";
 import * as candidatesApi from "../../candidates/api/candidatesApi";
-import type { Candidate, CandidatesPage } from "../../candidates/api/types";
+import * as poolApi from "../../candidates/api/poolApi";
+import type { Candidate, CandidatesPage, PersonRecord } from "../../candidates/api/types";
 import * as customColumnsApi from "../../customcolumns/api/customColumnsApi";
 import type { CustomColumn } from "../../customcolumns/api/types";
 import * as positionApi from "../../position/api/positionApi";
@@ -49,6 +50,10 @@ vi.mock("../../candidates/api/candidatesApi", async (importOriginal) => ({
   deleteCandidate: vi.fn(),
   changeCandidateStatus: vi.fn(),
   moveCandidateToStage: vi.fn(),
+}));
+vi.mock("../../candidates/api/poolApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../candidates/api/poolApi")>()),
+  getPerson: vi.fn(),
 }));
 vi.mock("../../customcolumns/api/customColumnsApi", async (importOriginal) => ({
   // Keys are real; only the calls are mocked.
@@ -552,6 +557,9 @@ describe("TriageStagePage", () => {
     vi.mocked(triageApi.getTriageCompanies).mockResolvedValue(pageOf());
     vi.mocked(triageApi.getStageLines).mockImplementation(linesFromFixtures);
     vi.mocked(candidatesApi.getCandidates).mockResolvedValue(peopleOf([]));
+    vi.mocked(poolApi.getPerson).mockRejectedValue(
+      new ApiRequestError({ code: "FORBIDDEN", detail: "Forbidden", status: 403, correlationId: "x" }),
+    );
     vi.mocked(companiesApi.getFacets).mockResolvedValue(FACETS);
     vi.mocked(companiesApi.searchCompanies).mockResolvedValue({ companies: [] });
     vi.mocked(companiesApi.getCompany).mockResolvedValue(marketAcwa);
@@ -2020,6 +2028,26 @@ describe("TriageStagePage", () => {
       expect(await screen.findByRole("menuitem", { name: "Log call" })).toBeInTheDocument();
     });
 
+    it("adds the executive to another position from the rail's Process, beside where else they are", async () => {
+      vi.mocked(poolApi.getPerson).mockResolvedValue({
+        personId: yasmin.personId,
+        fullName: yasmin.fullName,
+        positions: [],
+        tagIds: [],
+        doNotContact: null,
+        processingRestriction: null,
+      } as unknown as PersonRecord);
+      render(stageTree("universe", project, `?view=executives&candidate=${yasmin.id}`));
+
+      const record = await screen.findByRole("region", { name: "Executive record" });
+      const details = within(record).getByRole("complementary", { name: "Details" });
+      const process = within(details).getByRole("region", { name: "Process" });
+      expect(await within(process).findByText("No other position yet")).toBeInTheDocument();
+      await userEvent.click(within(process).getByRole("button", { name: "Add to position" }));
+
+      expect(await screen.findByRole("dialog", { name: `Add ${yasmin.fullName} to a position` })).toBeInTheDocument();
+    });
+
     it("gives a client seat the rail's contacts and record, and none of the writes or other positions", async () => {
       const authApi = await import("../../auth/api/authApi");
       vi.mocked(authApi.me).mockResolvedValue(representative);
@@ -2032,6 +2060,8 @@ describe("TriageStagePage", () => {
       expect(within(details).queryByRole("region", { name: "Next action" })).not.toBeInTheDocument();
       expect(within(details).queryByRole("region", { name: "Process" })).not.toBeInTheDocument();
       expect(within(record).queryByRole("group", { name: "Actions" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Add to position" })).not.toBeInTheDocument();
+      expect(poolApi.getPerson).not.toHaveBeenCalled();
       expect(within(record).queryByRole("button", { name: "Close" })).not.toBeInTheDocument();
     });
 
@@ -2933,6 +2963,9 @@ describe("TriageStagePage — full screen", () => {
     vi.mocked(triageApi.getTriageCompanies).mockResolvedValue(pageOf());
     vi.mocked(triageApi.getStageLines).mockImplementation(linesFromFixtures);
     vi.mocked(candidatesApi.getCandidates).mockResolvedValue(peopleOf([]));
+    vi.mocked(poolApi.getPerson).mockRejectedValue(
+      new ApiRequestError({ code: "FORBIDDEN", detail: "Forbidden", status: 403, correlationId: "x" }),
+    );
     vi.mocked(customColumnsApi.getCustomColumns).mockResolvedValue({ columns: [] });
   });
 
