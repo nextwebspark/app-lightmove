@@ -1,8 +1,8 @@
 package app.lightmove.api.assistant.tool;
 
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.RESEARCHED;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNIVERSE;
-import static app.lightmove.api.assistant.tool.NamedCompanyFinding.Status.UNVERIFIED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.RESEARCHED;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNIVERSE;
+import static app.lightmove.api.universe.model.NamedCompanyFinding.Status.UNVERIFIED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -19,6 +19,12 @@ import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.model.NamedCompanies;
+import app.lightmove.api.universe.model.NamedCompanyFinding;
+import app.lightmove.api.universe.model.NamedCompanyRequest;
+import app.lightmove.api.universe.service.NamedCompanyResolver;
+import app.lightmove.api.universe.service.NamedCompanyToolkit;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,13 +50,13 @@ class NamedCompanyToolsTest {
     @Test
     @DisplayName("found companies are kept for the card, with the brand a partner runs and the searches spent")
     void keepsWhatWasFound() {
-        CapturedCompanyDetails ikea = NamedCompanyResolverTest.page("ikea", "IKEA", 160_000);
+        CapturedCompanyDetails ikea = page("ikea", "IKEA", 160_000);
         when(resolver.resolve(any(), any(), any())).thenReturn(new NamedCompanyResolver.Resolution(List.of(
                 new NamedCompanyResolver.ResolvedName(finding("Carrefour", UNIVERSE, "a3", null, "Carrefour", false), null),
                 new NamedCompanyResolver.ResolvedName(finding("IKEA", RESEARCHED, null, "ikea", null, true), ikea),
                 new NamedCompanyResolver.ResolvedName(NamedCompanyFinding.unresolved("Walmart", UNVERIFIED), null)), 4));
 
-        tools().lookUpCompaniesByName(NamedCompanyResolverTest.names("Carrefour", "IKEA", "Walmart"),
+        tools().lookUpCompaniesByName(names("Carrefour", "IKEA", "Walmart"),
                 "United Arab Emirates", context());
 
         assertThat(recorder.foundAccountIds()).containsExactly("a3");
@@ -66,7 +72,7 @@ class NamedCompanyToolsTest {
     @Test
     @DisplayName("a company the mandate already filed says at which stage, by id or by a researched page's name")
     void marksWhatTheMandateAlreadyHolds() {
-        CapturedCompanyDetails ikea = NamedCompanyResolverTest.page("ikea", "IKEA", 160_000);
+        CapturedCompanyDetails ikea = page("ikea", "IKEA", 160_000);
         when(resolver.resolve(any(), any(), any())).thenReturn(new NamedCompanyResolver.Resolution(List.of(
                 new NamedCompanyResolver.ResolvedName(finding("Carrefour", UNIVERSE, "a3", null, null, false), null),
                 new NamedCompanyResolver.ResolvedName(finding("IKEA", RESEARCHED, null, "ikea", null, false), ikea),
@@ -75,7 +81,7 @@ class NamedCompanyToolsTest {
                 Map.of("a3", TriageCompanyStatus.SHORTLISTED), Map.of("ikea", TriageCompanyStatus.DECLINED)));
 
         NamedCompanies found = tools().lookUpCompaniesByName(
-                NamedCompanyResolverTest.names("Carrefour", "IKEA", "Lulu"), "United Arab Emirates", context());
+                names("Carrefour", "IKEA", "Lulu"), "United Arab Emirates", context());
 
         assertThat(found.companies()).extracting(NamedCompanyFinding::mandateStage)
                 .containsExactly("shortlisted", "declined", null);
@@ -87,11 +93,12 @@ class NamedCompanyToolsTest {
     @DisplayName("names are looked up once per answer, because every lookup is billed")
     void looksUpOncePerAnswer() {
         when(resolver.resolve(any(), any(), any())).thenReturn(new NamedCompanyResolver.Resolution(List.of(), 0));
-        tools().lookUpCompaniesByName(NamedCompanyResolverTest.names("Emaar"), "United Arab Emirates", context());
+        tools().lookUpCompaniesByName(names("Emaar"), "United Arab Emirates", context());
         recorder.startNameLookup();
 
-        NamedCompanies again = new NamedCompanyTools(mock(NamedCompanyResolver.class), strategies, triaged, properties())
-                .lookUpCompaniesByName(NamedCompanyResolverTest.names("Nakheel"), "United Arab Emirates", context());
+        NamedCompanies again = new NamedCompanyTools(
+                new NamedCompanyToolkit(mock(NamedCompanyResolver.class), strategies, triaged, properties()))
+                .lookUpCompaniesByName(names("Nakheel"), "United Arab Emirates", context());
 
         assertThat(again.companies()).isEmpty();
         assertThat(again.note()).isNotBlank();
@@ -103,8 +110,8 @@ class NamedCompanyToolsTest {
         NamedCompanyResolver capped = mock(NamedCompanyResolver.class);
         when(capped.resolve(any(), any(), any())).thenReturn(new NamedCompanyResolver.Resolution(List.of(), 0));
 
-        new NamedCompanyTools(capped, strategies, triaged, properties()).lookUpCompaniesByName(
-                NamedCompanyResolverTest.names("A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11"),
+        new NamedCompanyTools(new NamedCompanyToolkit(capped, strategies, triaged, properties())).lookUpCompaniesByName(
+                names("A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11"),
                 "Qatar", context());
 
         verify(capped).resolve(argThat(asked -> asked.size() == 10), any(), any());
@@ -112,7 +119,7 @@ class NamedCompanyToolsTest {
     }
 
     private NamedCompanyTools tools() {
-        return new NamedCompanyTools(resolver, strategies, triaged, properties());
+        return new NamedCompanyTools(new NamedCompanyToolkit(resolver, strategies, triaged, properties()));
     }
 
     private static LightMoveProperties properties() {
@@ -122,12 +129,23 @@ class NamedCompanyToolsTest {
     }
 
     private ToolContext context() {
-        return new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), recorder).asMap());
+        return new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                recorder).asMap());
     }
 
     private static NamedCompanyFinding finding(String asked, NamedCompanyFinding.Status status, String accountId,
                                                String slug, String operates, boolean global) {
         return new NamedCompanyFinding(asked, status, accountId, slug, asked, "United Arab Emirates", "Retail",
                 "Dubai", 1_000, null, null, operates, global, null);
+    }
+
+    private static List<NamedCompanyRequest> names(String... names) {
+        return Arrays.stream(names).map(name -> new NamedCompanyRequest(name, null)).toList();
+    }
+
+    private static CapturedCompanyDetails page(String slug, String name, int employees) {
+        return new CapturedCompanyDetails(name, "Real Estate", "United Arab Emirates", "Dubai", employees, null,
+                "https://" + slug + ".example", "https://www.linkedin.com/company/" + slug, 2002,
+                "A developer.", null, null, null);
     }
 }

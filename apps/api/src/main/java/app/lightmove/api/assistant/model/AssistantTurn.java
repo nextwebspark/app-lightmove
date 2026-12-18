@@ -1,9 +1,13 @@
 package app.lightmove.api.assistant.model;
 
+import app.lightmove.api.assistant.constant.AnswerRating;
 import app.lightmove.api.core.persistence.model.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -54,6 +58,28 @@ public class AssistantTurn extends BaseEntity {
     @Column(name = "output_tokens", updatable = false)
     private Integer outputTokens;
 
+    @Column(name = "rounds", updatable = false)
+    private Integer rounds;
+
+    @Column(name = "context_tokens", updatable = false)
+    private Integer contextTokens;
+
+    @Column(name = "peak_context_tokens", updatable = false)
+    private Integer peakContextTokens;
+
+    @Column(name = "cached_tokens", updatable = false)
+    private Integer cachedTokens;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "feedback", length = 16)
+    private AnswerRating feedback;
+
+    @Column(name = "feedback_reason", length = 500)
+    private String feedbackReason;
+
+    @Column(name = "feedback_at")
+    private Instant feedbackAt;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "questions", updatable = false)
     private List<AssistantQuestion> questions;
@@ -93,6 +119,21 @@ public class AssistantTurn extends BaseEntity {
         turn.inputTokens = spend.inputTokens();
         turn.outputTokens = spend.outputTokens();
         return turn;
+    }
+
+    /** What the answer's rounds took, kept to size the next phases on; set before the turn is first saved. */
+    public void measured(RoundTimings timings, ContextTokens context) {
+        this.rounds = timings.rounds();
+        this.contextTokens = context.first();
+        this.peakContextTokens = context.peak();
+        this.cachedTokens = context.cached();
+    }
+
+    /** A second rating replaces the first: the person changed their mind. */
+    public void rate(AnswerRating rating, String reason, Instant at) {
+        this.feedback = rating;
+        this.feedbackReason = reason;
+        this.feedbackAt = at;
     }
 
     public List<AssistantQuestion> getQuestions() {

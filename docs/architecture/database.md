@@ -1092,3 +1092,10 @@ email is always Uncava's wording); both are dropped in a later release, once no 
 `default_lawful_basis` can go with them. A changed own notice link now writes its own
 `app_lm_workspace_privacy_notice_version` row, named by the day (`2026-12-13`, then `-2`), and so does the next save
 of a link no version names.
+
+V287 gives `app_lm_assistant_turn` what an answer's model rounds took and what its person thought of it
+(`docs/assistant-tools.md`): `rounds`, `context_tokens` (the first round's prompt), `peak_context_tokens` (the largest
+round's) and `cached_tokens` (the prompt tokens the provider read from its cache, summed over the rounds), all null on a
+turn answered before it or by a provider that reports none; and `feedback` (`HELPFUL`/`UNHELPFUL`, checked),
+`feedback_reason` (≤ 500) and `feedback_at`, set together by the asker alone. No new table, so row-level security is
+the turn's own.

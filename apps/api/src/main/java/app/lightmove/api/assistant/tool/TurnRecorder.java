@@ -1,14 +1,17 @@
 package app.lightmove.api.assistant.tool;
 
+import app.lightmove.api.assistant.constant.AnswerOutcome;
 import app.lightmove.api.assistant.model.AssistantHandoff;
 import app.lightmove.api.assistant.model.AssistantProposal;
 import app.lightmove.api.assistant.model.ProposedChange;
 import app.lightmove.api.assistant.model.AssistantQuestion;
 import app.lightmove.api.assistant.model.AssistantStep;
 import app.lightmove.api.assistant.model.AssistantStepEvent;
+import app.lightmove.api.assistant.model.ContextTokens;
 import app.lightmove.api.assistant.model.ModelSpend;
 import app.lightmove.api.assistant.model.RoundTimings;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
+import app.lightmove.api.universe.service.UniverseToolListener;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Collection;
@@ -29,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
  * panel is told outside the lock, so a slow reader never holds up another tool's step.
  */
 @Slf4j
-public class TurnRecorder {
+public class TurnRecorder implements UniverseToolListener {
 
     private final List<AssistantStep> steps = new ArrayList<>();
     private final Map<Integer, Long> openStepStartedAt = new HashMap<>();
@@ -52,6 +55,8 @@ public class TurnRecorder {
     private final List<AssistantHandoff> handoffs = new ArrayList<>();
     private ModelSpend spend = ModelSpend.NONE;
     private RoundTimings roundTimings = RoundTimings.NONE;
+    private ContextTokens contextTokens = ContextTokens.NONE;
+    private AnswerOutcome outcome = AnswerOutcome.FAILED;
     private long toolStepMsTotal;
     private List<AssistantQuestion> questions = List.of();
 
@@ -65,6 +70,7 @@ public class TurnRecorder {
         this.onProposal = onProposal;
     }
 
+    @Override
     public int startStep(String label) {
         int index;
         synchronized (this) {
@@ -76,6 +82,7 @@ public class TurnRecorder {
         return index;
     }
 
+    @Override
     public void finishStep(int index, String detail) {
         String label;
         Long startedAt;
@@ -89,7 +96,8 @@ public class TurnRecorder {
             synchronized (this) {
                 toolStepMsTotal += tookMs;
             }
-            log.info("Assistant step '{}' took {}ms", label, tookMs);
+            // Never the label: "Looking for <full name>" names a person, and Cloud Logging outlives an erasure.
+            log.info("Assistant step {} took {}ms", index, tookMs);
         }
         onStep.accept(new AssistantStepEvent(index, label, detail, true));
     }
@@ -101,6 +109,7 @@ public class TurnRecorder {
         return first;
     }
 
+    @Override
     public synchronized void found(Collection<String> apolloAccountIds) {
         foundAccountIds.addAll(apolloAccountIds);
     }
@@ -109,6 +118,7 @@ public class TurnRecorder {
         return List.copyOf(foundAccountIds);
     }
 
+    @Override
     public synchronized void countVendorSearches(int searches) {
         vendorSearches += searches;
     }
@@ -127,6 +137,7 @@ public class TurnRecorder {
         return List.copyOf(skillsUsed);
     }
 
+    @Override
     public synchronized void researched(String linkedinSlug, CapturedCompanyDetails details) {
         researched.put(linkedinSlug, details);
     }
@@ -152,6 +163,7 @@ public class TurnRecorder {
     }
 
     /** Records that the company under {@code companyKey} runs {@code brand} locally, as a franchise partner does. */
+    @Override
     public synchronized void operates(String companyKey, String brand) {
         operatedBrands.put(companyKey, brand);
     }
@@ -207,6 +219,24 @@ public class TurnRecorder {
 
     public synchronized void roundTook(long roundMs, int attemptsReAsked) {
         roundTimings = roundTimings.plus(roundMs, attemptsReAsked);
+    }
+
+    /** One round's prompt, and the part of it the provider read from its cache: null where it did not say. */
+    public synchronized void contextSent(Integer promptTokens, Long cachedTokens) {
+        contextTokens = contextTokens.plus(promptTokens, cachedTokens);
+    }
+
+    public synchronized ContextTokens contextTokens() {
+        return contextTokens;
+    }
+
+    public synchronized void endedAs(AnswerOutcome outcome) {
+        this.outcome = outcome;
+    }
+
+    /** {@code FAILED} until the answer says otherwise, so an ask that threw reads as failed. */
+    public synchronized AnswerOutcome outcome() {
+        return outcome;
     }
 
     public synchronized RoundTimings roundTimings() {

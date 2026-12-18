@@ -22,6 +22,10 @@ import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.dto.TriageCompanyResponse;
 import app.lightmove.api.triagecompany.model.TriageCompanyMatches;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.model.MappedExecutiveSummary;
+import app.lightmove.api.universe.model.MappedExecutives;
+import app.lightmove.api.universe.model.UnmappedCompanies;
+import app.lightmove.api.universe.service.MappedExecutiveToolkit;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
@@ -39,7 +43,7 @@ class CandidateToolsTest {
     private final TriageCompanyReadService triaged = mock(TriageCompanyReadService.class);
     private final TurnRecorder recorder = new TurnRecorder(step -> { });
     private final AssistantToolContext context = new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(),
-            recorder);
+            UUID.randomUUID(), recorder);
 
     @Test
     void namesEveryBuiltInStatusKey() {
@@ -123,8 +127,8 @@ class CandidateToolsTest {
         when(pipeline.catalogOf(any())).thenReturn(new PipelineCatalog(List.of(), List.of()));
         LightMoveProperties properties = mock(LightMoveProperties.class);
         when(properties.assistant()).thenReturn(new AssistantSettings("gemini-2.5-flash", 0.2, 512, 12, 25, 250,
-                4, 10, 5, Duration.ofSeconds(25), 15, Duration.ofSeconds(150), 4, Duration.ofSeconds(12), false));
-        return new CandidateTools(candidates, pipeline, triaged, properties);
+                4, 10, 5, Duration.ofSeconds(25), 15, Duration.ofSeconds(150), 4, Duration.ofSeconds(12), false, true));
+        return new CandidateTools(new MappedExecutiveToolkit(candidates, pipeline, triaged, properties));
     }
 
     private ToolContext toolContext() {

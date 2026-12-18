@@ -23,6 +23,10 @@ import app.lightmove.api.triagecompany.dto.TriageCompanyResponse;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.model.CompanyDetail;
+import app.lightmove.api.universe.model.CompanyDetails;
+import app.lightmove.api.universe.model.MandateCompanies;
+import app.lightmove.api.universe.service.CompanyDetailToolkit;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -41,8 +45,9 @@ class CompanyDetailToolsTest {
     private final TriageCompanyReadService triaged = mock(TriageCompanyReadService.class);
     private final TurnRecorder recorder = new TurnRecorder(step -> { });
     private final AssistantToolContext context = new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(),
-            recorder);
-    private final CompanyDetailTools tools = new CompanyDetailTools(market, research, triaged);
+            UUID.randomUUID(), recorder);
+    private final CompanyDetailTools tools =
+            new CompanyDetailTools(new CompanyDetailToolkit(market, research, triaged));
 
     @Test
     @DisplayName("an earlier answer's keys come back in the order given — database rows with their niche, a "
@@ -106,7 +111,7 @@ class CompanyDetailToolsTest {
         TriageCompanyResponse seddiqi = filed("a1", "Ahmed Seddiqi & Sons", "luxury goods & jewelry");
         TriageCompanyResponse typed = filed(null, "Hand-typed Boutique", "retail");
         when(triaged.listAllOfStage(eq(context.workspaceId()), eq(context.projectId()),
-                eq(TriageCompanyStatus.SHORTLISTED), any(), eq(CompanyDetailTools.MAX_MANDATE_COMPANIES),
+                eq(TriageCompanyStatus.SHORTLISTED), any(), eq(CompanyDetailToolkit.MAX_MANDATE_COMPANIES),
                 eq(ProjectAudience.STAFF)))
                 .thenReturn(new TriageCompaniesResponse(List.of(seddiqi, typed), 140, 0, 100, null));
         when(market.byAccountIds(List.of("a1"))).thenReturn(List.of(
@@ -126,16 +131,6 @@ class CompanyDetailToolsTest {
             assertThat(step.label()).isEqualTo("Reading the shortlisted companies");
             assertThat(step.detail()).isEqualTo("The first 2 of 140");
         });
-    }
-
-    @Test
-    @DisplayName("a stage is understood however the model spells it, and the universe is the default")
-    void readsTheStageLeniently() {
-        assertThat(CompanyDetailTools.stageOf("in universe")).isEqualTo(TriageCompanyStatus.IN_UNIVERSE);
-        assertThat(CompanyDetailTools.stageOf("SHORTLISTED")).isEqualTo(TriageCompanyStatus.SHORTLISTED);
-        assertThat(CompanyDetailTools.stageOf("declined")).isEqualTo(TriageCompanyStatus.DECLINED);
-        assertThat(CompanyDetailTools.stageOf(null)).isEqualTo(TriageCompanyStatus.IN_UNIVERSE);
-        assertThat(CompanyDetailTools.stageOf("the best ones")).isEqualTo(TriageCompanyStatus.IN_UNIVERSE);
     }
 
     private ToolContext toolContext() {

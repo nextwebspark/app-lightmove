@@ -5,6 +5,9 @@ searches the company universe (`app_lm_apollo_companies`) and answers with **sug
 listed under the answer, that you tick and file into the mandate as In universe, Shortlisted or Declined. You can also ask about
 the executives the mandate has mapped ("who have we mapped at Aldar?"); that answer is text only.
 
+Where it is going next — streaming, compaction, one tool layer with MCP, the app-wide assistant and confirmed changes
+across the product — is planned in [assistant-roadmap.md](assistant-roadmap.md).
+
 ## One agent, playbooks on demand
 
 One model call answers every question (`AssistantAgent` → `AssistantModelCall.ask`). Its system prompt is
@@ -205,7 +208,31 @@ behind the same switch, since the same card draws the links:
 | Table | Row |
 |---|---|
 | `app_lm_assistant_thread` | One chat: `workspace_id`, `user_id`, `project_id`, `title`. Private to its user. |
-| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer), `proposed_changes` and `changes_applied` (jsonb, V252: the changes proposed, and what became of each once confirmed). |
+| `app_lm_assistant_turn` | One answered question: `question`, `answer`, `steps` (jsonb, V71), `proposal` (jsonb card), `proposal_accepted` (jsonb outcome), `questions` (jsonb, V120: the clarifying questions asked in place of an answer), `proposed_changes` and `changes_applied` (jsonb, V252: the changes proposed, and what became of each once confirmed), `rounds`, `context_tokens`, `peak_context_tokens` and `cached_tokens` (V287: what the answer's rounds sent), `feedback`, `feedback_reason` and `feedback_at` (V287: its person's thumb). |
+
+## Switch, measurements and feedback (V287)
+
+- **The switch.** `lightmove.assistant.enabled` (`ASSISTANT_ENABLED`, on by default) is the deployment's, set per
+  environment by the GitHub variable of that name that `deploy.yml` passes on. Off, `ask` answers `ASSISTANT_DISABLED`
+  (409: a deliberate state, never a 5xx that pages) before the budget, fair use or the model are touched, and
+  `GET …/strategy` answers `assistantOffered: false`, so Strategy hides AI Research and `ProjectLayout` docks no panel,
+  in either mode; a client seat, whom every assistant route refuses, is offered neither. Starters, history, a chat's
+  read, accept and confirm keep working, so nothing already said is lost. The workspace's own switch is #1088's.
+- **What each answer took** is kept on its turn: `rounds`, `context_tokens` (the first round's prompt: what the chat
+  costs before a tool runs), `peak_context_tokens` (the largest round's) and `cached_tokens` (the prompt tokens the
+  provider read from its cache, summed; null when it said nothing of its cache, never 0). The audit event adds
+  `outcome`: `ANSWERED`, `ASKED` (questions instead of an answer), `STOPPED` (a round failed after a card was made)
+  or `DEADLINE` (it ran out of time, a retry the deadline refused included). An ask that threw saves and audits
+  nothing, so `failed` is a meter outcome only.
+- **Meters** (`AssistantMeters`, never throwing): the `assistant.answers` timer tagged `playbook` and `outcome`,
+  `assistant.rounds`, `assistant.context.tokens` (`measure` first or peak) and the `assistant.tokens` counter (`kind`
+  input, output or cached), each tagged by the playbooks loaded (`none`, or their names sorted and joined by `+`). An
+  answer that throws is metered too. Until the deployed metrics are scraped (`docs/production-observability.md`), the
+  turn's columns are the data.
+- **Feedback.** `POST /api/v1/assistant/turns/{turnId}/feedback {rating: HELPFUL|UNHELPFUL, reason?}` (≤ 500
+  characters, blank kept as none) saves the asker's thumb on the turn and answers the turn. Rating again replaces it.
+  Another person's turn, or one whose position the asker may no longer work, is 404. No screen draws it until the
+  mockup does.
 
 ## Security
 
@@ -213,12 +240,16 @@ behind the same switch, since the same card draws the links:
   which is the same action filing the card needs. A client representative (`WORK_VIEW` only) is
   refused.
 - **Tools never take a project or workspace from the model.** Both come from `AssistantToolContext`,
-  which the service builds from the authorised request. So a tool needs no permission check of its
-  own. Keep it that way: a tool argument naming a project would reopen the hole.
+  which the service builds from the authorised request, and reach a toolkit as its `UniverseToolContext`
+  (`context.universe()`), which only a door's named factory (`UniverseToolContext.forAssistantAsk`) builds.
+  So a tool needs no permission check of its own. Keep it that way: a tool argument naming a project would
+  reopen the hole.
 - **The card is built from the universe, never from the model's text.** `proposeCompanies` takes
-  account ids and reads every name and figure from the universe row. Accept files only ids that the
+  account ids and reads every name and figure from the universe row. The card's rows are vetted in
+  `CompanyProposalToolkit`, which leaves out off-limits and unknown ids. Accept files only ids that the
   stored card holds.
-- A chat that is not yours answers 404.
+- A chat that is not yours answers 404, and so does one whose position you may no longer work (`WORK_EXECUTE`,
+  re-read on every read and rating) or whose position was deleted.
 - **What a model may read about a person is an allowlist.** The mapped-executives tools return
   `MappedExecutiveSummary` (name, title, company, seniority, status, location, years) and
   `CandidateDossier`. Contacts, compensation, notes, custom fields, nationality and gender never reach
@@ -229,13 +260,26 @@ behind the same switch, since the same card draws the links:
 
 ## Adding a tool
 
-1. Add a `@Tool` method to a `@Component` in `assistant/tool/`. Read the workspace and project with
-   `AssistantToolContext.from(toolContext)`, never from an argument. Report what it does with
-   `recorder().startStep("Searching …")` and `finishStep(index, "342 matched")`, so the person
-   waiting sees it.
-2. Add its bean to `AssistantToolset` and its name to `AssistantAgentTest`'s allowlist.
-3. Tell the model when to use it in the playbook that needs it, never in the core prompt.
-4. If it writes anything, it must propose rather than write. A person confirms every change, and the confirmed change
+1. If another door (MCP) will offer it, put the operation in a `*Toolkit` `@Service` in `universe/service/`:
+   - It takes `UniverseToolContext` first, the model's arguments next and `UniverseToolListener` last.
+   - It returns a record from `universe/model/` and reports `startStep("Searching …")` /
+     `finishStep(index, "342 matched")` through the listener, so the person waiting sees it.
+   - It never reads a principal, a tenant scope or a request, and holds no state, because its calls run side by side.
+   - Its description is a constant in `universe/constant/UniverseToolDescriptions`.
+2. Add the `@Tool` method to a `@Component` in `assistant/tool/`:
+   - The method is declared on that class, because Spring AI reads declared methods only.
+   - It reads `AssistantToolContext.from(toolContext)`, never an argument, and passes `context.universe()` and
+     `context.recorder()`.
+   - What belongs to one ask alone stays in the adapter and `TurnRecorder`: the one name lookup per answer
+     (`startNameLookup`), the card, and the researched pages it may carry (`proposablePages`).
+   - A tool only the assistant offers may stay a plain `@Tool` method there.
+3. Add its bean to `AssistantToolset`, its name to `AssistantAgentTest`'s allowlist and its class to
+   `AssistantToolContractTest.TOOL_CLASSES` (the test fails until every offered tool is there). Regenerate
+   `docs/assistant/tools.json` and `tool-results.json` (`AssistantToolContractTest`,
+   `UPDATE_ASSISTANT_TOOLS_SNAPSHOT=true`), give it a scenario in the behaviour golden (`AssistantToolBehaviourTest`,
+   `-Dgolden.record=true`), then read the diffs.
+4. Tell the model when to use it in the playbook that needs it, never in the core prompt.
+5. If it writes anything, it must propose rather than write. A person confirms every change, and the confirmed change
    runs through a `@Capability` (`publicapi/capability`), never a service call of the tool's own.
 
 ## Adding a playbook
@@ -251,9 +295,10 @@ behind the same switch, since the same card draws the links:
 ## Code map
 
 - Backend `apps/api/.../assistant`:
-  - `controller/AssistantController` has the four endpoints.
+  - `controller/AssistantController` has the seven endpoints.
   - `service/AssistantAskStream` streams an ask's steps and result.
-  - `service/AssistantService` handles ask, the history list and reading a chat.
+  - `service/AssistantService` handles ask, the history list, reading a chat and rating an answer;
+    `AssistantMeters` records each ask's meters.
   - `service/AssistantAgent` and `AssistantModelCall` run the one model call over `AssistantToolset`;
     `AssistantSkills` (built by `config/AssistantSkillsConfig`) holds the playbooks and
     `SkillStepListener` shows each one loaded as a step.
@@ -262,11 +307,21 @@ behind the same switch, since the same card draws the links:
   - `service/AskUserQuestionCallback` offers the library's question tool, ending the answer rather than
     waiting for one.
   - `service/AssistantProposalService` handles accept.
-  - `tool/` holds `MandateTools`, `CompanySearchTools`, `SectorTools`, `NamedCompanyTools`, `CompanyDiscoveryTools` (over `CompanyDiscovery`), `ProposalTools`, `CandidateTools`, `CompanyDetailTools`, `MarketSearch`, `MarketQuery`, `AssistantToolContext` and `TurnRecorder`.
+  - `tool/` holds the adapters `MandateTools`, `CompanySearchTools`, `SectorTools`, `NamedCompanyTools`,
+    `CompanyDiscoveryTools`, `ProposalTools`, `CandidateTools` and `CompanyDetailTools`, plus `AssistantToolContext`
+    and `TurnRecorder` (each ask's `UniverseToolListener`).
   - The niche read is `ApolloCompanyQueryService.similarTo` / `distinctiveKeywords` / `nicheKeywordCounts` / `namedLike` (`strategy`), over V33's
     `app_lm_apollo_keywords`: a keyword on more than 3% of the universe distinguishes nothing and is not counted. The
     LinkedIn half is `CompanyResearch.pagesNamed` / `byActivity` over the company dataset's synchronous search, every
     hit cached in `app_lm_vendor_company`.
+- Backend `apps/api/.../universe` (#842), the toolkit the assistant's tools share with MCP's to come:
+  - `service/` holds `CompanySearchToolkit` (over `MarketSearch`, `MarketQuery`), `SectorToolkit`,
+    `NamedCompanyToolkit` (over `NamedCompanyResolver`), `CompanyDiscoveryToolkit` (over `CompanyDiscovery`,
+    `LinkedInTopUp`, `NicheWords`), `CompanyDetailToolkit`, `MappedExecutiveToolkit`, `CompanyProposalToolkit` and
+    `UniverseToolListener`.
+  - `model/` holds the records they answer and `UniverseToolContext`.
+  - `constant/UniverseToolDescriptions` holds the descriptions the doors share.
+  - `UniverseToolkitShapeTest` holds the boundary.
 - Frontend `apps/web/src/features/assistant`:
   - `AssistantProvider` holds whether the panel is open and the chat shown per project.
   - `components/AssistantPanel` has the history list, New chat, the transcript and the composer.

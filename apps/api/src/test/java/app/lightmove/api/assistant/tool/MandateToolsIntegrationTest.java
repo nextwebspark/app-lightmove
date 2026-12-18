@@ -84,6 +84,6 @@ class MandateToolsIntegrationTest extends FlowTestSupport {
 
     private static ToolContext context(Mandate mandate, TurnRecorder recorder) {
         return new ToolContext(
-                new AssistantToolContext(mandate.workspaceId, mandate.projectId, recorder).asMap());
+                new AssistantToolContext(UUID.randomUUID(), mandate.workspaceId, mandate.projectId, recorder).asMap());
     }
 }

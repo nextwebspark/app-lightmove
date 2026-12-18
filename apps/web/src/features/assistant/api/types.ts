@@ -75,8 +75,13 @@ export type AssistantTurn = {
   changesApplied?: ChangesOutcome | null;
   /** Links under the answer to the screen for what the assistant may not do; built by the server, never the model. */
   handoffs?: AssistantHandoff[];
+  /** The asker's own thumb on the answer; null until they rate it. */
+  feedback?: AnswerRating | null;
+  feedbackReason?: string | null;
   createdAt: string;
 };
+
+export type AnswerRating = "HELPFUL" | "UNHELPFUL";
 
 export type ProposedChange = {
   /** The capability that runs it once confirmed, such as `candidates.change_status`. */

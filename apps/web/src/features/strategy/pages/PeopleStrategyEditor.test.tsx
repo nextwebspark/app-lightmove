@@ -66,6 +66,7 @@ const strategyOf = (peopleFilter: PeopleFilter = CFO_FILTER): Strategy => ({
   peopleFilter,
   offLimits: [],
   searches: [],
+  assistantOffered: true,
 });
 
 const personOf = (slug: string, overrides: Partial<PersonResult> = {}): PersonResult => ({

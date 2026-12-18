@@ -113,6 +113,10 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
     queryKey: strategyApi.STRATEGY_KEY(project.id),
     queryFn: () => strategyApi.getStrategy(project.id),
   });
+  // Offered until the read says otherwise, so the button does not blink out of a toolbar that already drew it.
+  // ProjectLayout docks the panel on the same read; every assistant route asks WORK_EXECUTE, which a client seat lacks.
+  const assistantOffered =
+    strategy.data?.assistantOffered !== false && canExecuteProjectWork(project, user?.id, user?.workspace?.roles);
   const facets = useQuery({
     queryKey: companiesApi.FACETS_KEY,
     queryFn: companiesApi.getFacets,
@@ -402,7 +406,9 @@ function StrategyEditor({ toggle }: { toggle: ReactNode }) {
         onSetSearchVisibility={(searchId, visibility) => editSearch.mutate({ searchId, visibility })}
         onOverwriteSearch={(searchId) => overwriteSearch.mutate(searchId)}
         onDeleteSearch={(searchId) => deleteSearch.mutate(searchId)}
-        onAiResearch={() => (assistantOpen ? closeAssistant() : openAssistant(project.id))}
+        onAiResearch={
+          assistantOffered ? () => (assistantOpen ? closeAssistant() : openAssistant(project.id)) : undefined
+        }
         aiResearchOpen={assistantOpen}
         columnVisibility={columnVisibility}
         onColumnVisibilityChange={setColumnVisibility}

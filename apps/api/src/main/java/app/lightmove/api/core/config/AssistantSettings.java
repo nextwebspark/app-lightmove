@@ -53,7 +53,10 @@ public record AssistantSettings(
          * Off: the model is offered no change to propose. On, it may propose a capability's change, which a person
          * confirms under the answer and which then runs as them through {@code CapabilityGate}.
          */
-        @DefaultValue("false") boolean writesEnabled
+        @DefaultValue("false") boolean writesEnabled,
+
+        /** The deployment's kill switch: off, nothing is asked and Strategy offers no AI Research. */
+        @DefaultValue("true") boolean enabled
 ) {
 
     public AssistantSettings {

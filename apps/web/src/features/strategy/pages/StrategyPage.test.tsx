@@ -34,8 +34,9 @@ vi.mock("../api/strategyApi", async (importOriginal) => ({
 }));
 // The toolbar splits saved searches into the viewer's own and the mandate's, so the page needs a
 // signed-in user. Mocking the hook keeps that to one line instead of standing up a whole session.
+const viewer = vi.hoisted(() => ({ roles: ["ADMIN"] as string[] }));
 vi.mock("../../auth/AuthProvider", () => ({
-  useAuth: () => ({ user: { id: "u1", fullName: "Nadia Haddad" } }),
+  useAuth: () => ({ user: { id: "u1", fullName: "Nadia Haddad", workspace: { roles: viewer.roles } } }),
 }));
 vi.mock("../../triage/api/triageApi", async (importOriginal) => ({
   ...(await importOriginal<typeof triageApi>()),
@@ -111,6 +112,7 @@ const strategyOf = (filter: StrategyFilter = EMPTY_FILTER, searches: SavedSearch
   peopleFilter: NO_PEOPLE_FILTER,
   offLimits: [],
   searches,
+  assistantOffered: true,
 });
 
 const pageOf = (overrides: Partial<CompanyPage> = {}): CompanyPage => ({
@@ -1212,6 +1214,27 @@ describe("StrategyPage — AI Research", () => {
 
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("offers no AI Research while the assistant is switched off", async () => {
+    vi.mocked(strategyApi.getStrategy).mockResolvedValue({ ...strategyOf(), assistantOffered: false });
+    renderPage();
+
+    await waitFor(() => expect(strategyApi.getStrategy).toHaveBeenCalled());
+    await screen.findByRole("button", { name: "Save Search" });
+    expect(screen.queryByRole("button", { name: "AI Research" })).not.toBeInTheDocument();
+  });
+
+  it("offers no AI Research to a client seat, whom every assistant route refuses", async () => {
+    viewer.roles = ["CLIENT"];
+    try {
+      renderPage();
+
+      await screen.findByRole("button", { name: "Save Search" });
+      expect(screen.queryByRole("button", { name: "AI Research" })).not.toBeInTheDocument();
+    } finally {
+      viewer.roles = ["ADMIN"];
+    }
   });
 });
 

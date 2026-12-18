@@ -1,0 +1,422 @@
+[ {
+  "scenario" : "searchCompanyUniverse: two countries, one unrecognised, an industry with neighbours, a floor on staff",
+  "calls" : [ {
+    "tool" : "searchCompanyUniverse",
+    "args" : "{\"countries\":[\"UAE\",\" Atlantis \"],\"industries\":[\"Retail\"],\"minEmployees\":500}",
+    "result" : "{\"matched\":342,\"showing\":2,\"companies\":[{\"apolloAccountId\":\"lulu\",\"companyName\":\"Lulu Group International\",\"industry\":\"retail\",\"country\":\"United Arab Emirates\",\"city\":\"Abu Dhabi\",\"employees\":50000,\"foundedYear\":1990,\"website\":\"https://lulu.example\",\"mandateStage\":\"shortlisted\"},{\"apolloAccountId\":\"landmark\",\"companyName\":\"Landmark Group\",\"industry\":\"retail\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":45000,\"foundedYear\":1990,\"website\":\"https://landmark.example\",\"mandateStage\":null}],\"adjacentIndustries\":[\"hospitality\",\"consumer goods\"],\"unrecognisedSpellings\":[\"Atlantis\"]}"
+  } ],
+  "events" : [ "start #0 Searching retail companies in United Arab Emirates or Atlantis with at least 500 staff", "finish #0 Searching retail companies in United Arab Emirates or Atlantis with at least 500 staff — 342 matched, showing the top 2 · 1 already in the mandate" ],
+  "foundAccountIds" : [ "lulu", "landmark" ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "describeMarket",
+  "calls" : [ {
+    "tool" : "describeMarket",
+    "args" : "{}",
+    "result" : "{\"sectors\":[{\"name\":\"Consumer\",\"industries\":[{\"value\":\"retail\",\"label\":\"Retail\",\"count\":1200}]}],\"countries\":[{\"label\":\"United Arab Emirates\",\"count\":9000},{\"label\":\"Qatar\",\"count\":2100}],\"marketSegments\":[{\"value\":\"b2c\",\"label\":\"B2C\",\"count\":4000}],\"employeeBands\":[{\"value\":\"1001-5000\",\"label\":\"1,001-5,000\",\"count\":800}],\"revenueBands\":[{\"value\":\"100m-500m\",\"label\":\"$100M-$500M\",\"count\":300}]}"
+  } ],
+  "events" : [ "start #0 Checking how countries and industries are spelled", "finish #0 Checking how countries and industries are spelled — null" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "adjacentIndustries: a padded industry with neighbours",
+  "calls" : [ {
+    "tool" : "adjacentIndustries",
+    "args" : "{\"industry\":\" Retail \"}",
+    "result" : "{\"industry\":\"Retail\",\"adjacent\":[\"hospitality\",\"consumer goods\",\"wholesale\"]}"
+  } ],
+  "events" : [ "start #0 Finding sectors next to Retail", "finish #0 Finding sectors next to Retail — 3 adjacent" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "adjacentIndustries: an industry nobody lists",
+  "calls" : [ {
+    "tool" : "adjacentIndustries",
+    "args" : "{\"industry\":\"Nonsense\"}",
+    "result" : "{\"industry\":\"Nonsense\",\"adjacent\":[]}"
+  } ],
+  "events" : [ "start #0 Finding sectors next to Nonsense", "finish #0 Finding sectors next to Nonsense — None listed" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "lookUpCompaniesByName: a local operator, a researched page, an off-limits company, one nobody can verify and a global brand; then a second lookup in the same answer",
+  "calls" : [ {
+    "tool" : "lookUpCompaniesByName",
+    "args" : "{\"companies\":[{\"name\":\"Carrefour\",\"localOperator\":\"Majid Al Futtaim\"},{\"name\":\"DAMAC Properties\"},{\"name\":\"Barred Co\"},{\"name\":\"Ghost Trading\"},{\"name\":\"IKEA\",\"localOperator\":\" \"}],\"country\":\"UAE\"}",
+    "result" : "{\"companies\":[{\"askedName\":\"Carrefour\",\"status\":\"UNIVERSE\",\"apolloAccountId\":\"maf\",\"linkedinSlug\":null,\"companyName\":\"Majid Al Futtaim\",\"country\":\"United Arab Emirates\",\"industry\":\"retail\",\"city\":\"Dubai\",\"employees\":27600,\"foundedYear\":1990,\"about\":\"Majid Al Futtaim is a company in Dubai.\",\"operates\":\"Carrefour\",\"global\":false,\"mandateStage\":\"inUniverse\"},{\"askedName\":\"DAMAC Properties\",\"status\":\"RESEARCHED\",\"apolloAccountId\":null,\"linkedinSlug\":\"damac-properties\",\"companyName\":\"DAMAC Properties\",\"country\":\"United Arab Emirates\",\"industry\":\"real estate\",\"city\":\"Dubai\",\"employees\":7038,\"foundedYear\":2002,\"about\":\"A developer.\",\"operates\":null,\"global\":false,\"mandateStage\":\"declined\"},{\"askedName\":\"Barred Co\",\"status\":\"OFF_LIMITS\",\"apolloAccountId\":null,\"linkedinSlug\":null,\"companyName\":null,\"country\":null,\"industry\":null,\"city\":null,\"employees\":null,\"foundedYear\":null,\"about\":null,\"operates\":null,\"global\":false,\"mandateStage\":null},{\"askedName\":\"Ghost Trading\",\"status\":\"UNVERIFIED\",\"apolloAccountId\":null,\"linkedinSlug\":null,\"companyName\":null,\"country\":null,\"industry\":null,\"city\":null,\"employees\":null,\"foundedYear\":null,\"about\":null,\"operates\":null,\"global\":false,\"mandateStage\":null},{\"askedName\":\"IKEA\",\"status\":\"RESEARCHED\",\"apolloAccountId\":null,\"linkedinSlug\":\"ikea\",\"companyName\":\"IKEA\",\"country\":\"Sweden\",\"industry\":\"retail\",\"city\":\"Dubai\",\"employees\":160000,\"foundedYear\":2002,\"about\":\"Affordable home furnishing.\",\"operates\":null,\"global\":true,\"mandateStage\":null}],\"note\":null}"
+  }, {
+    "tool" : "lookUpCompaniesByName",
+    "args" : "{\"companies\":[{\"name\":\"Lulu\"}],\"country\":\"UAE\"}",
+    "result" : "{\"companies\":[],\"note\":\"Names were already looked up in this answer; use those results.\"}"
+  } ],
+  "events" : [ "start #0 Checking 5 companies from knowledge", "finish #0 Checking 5 companies from knowledge — 1 in the universe · 2 researched · 1 global · 1 off limits · 1 couldn't be verified · 2 already in the mandate" ],
+  "foundAccountIds" : [ "maf" ],
+  "researched" : {
+    "damac-properties" : {
+      "annualRevenue" : null,
+      "companyCity" : "Dubai",
+      "companyCountry" : "United Arab Emirates",
+      "companyLinkedinUrl" : "https://www.linkedin.com/company/damac-properties",
+      "companyName" : "DAMAC Properties",
+      "foundedYear" : 2002,
+      "industry" : "real estate",
+      "logoUrl" : "https://logos.example/damac-properties",
+      "note" : null,
+      "numEmployees" : 7038,
+      "shortDescription" : "A developer.",
+      "sourceUrl" : null,
+      "website" : "https://damac-properties.example"
+    },
+    "ikea" : {
+      "annualRevenue" : null,
+      "companyCity" : "Dubai",
+      "companyCountry" : "Sweden",
+      "companyLinkedinUrl" : "https://www.linkedin.com/company/ikea",
+      "companyName" : "IKEA",
+      "foundedYear" : 2002,
+      "industry" : "retail",
+      "logoUrl" : "https://logos.example/ikea",
+      "note" : null,
+      "numEmployees" : 160000,
+      "shortDescription" : "Affordable home furnishing.",
+      "sourceUrl" : null,
+      "website" : "https://ikea.example"
+    }
+  },
+  "operatedBrands" : {
+    "maf" : "Carrefour"
+  },
+  "vendorSearches" : 5
+}, {
+  "scenario" : "identifyCompany: a blank name",
+  "calls" : [ {
+    "tool" : "identifyCompany",
+    "args" : "{\"name\":\"  \"}",
+    "result" : "{\"matches\":\"NONE\",\"candidates\":[]}"
+  } ],
+  "events" : [ "start #0 Identifying the company", "finish #0 Identifying the company — No name given" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "identifyCompany: two namesakes found on LinkedIn",
+  "calls" : [ {
+    "tool" : "identifyCompany",
+    "args" : "{\"name\":\"Seddiqi\",\"country\":\"UAE\"}",
+    "result" : "{\"matches\":\"SEVERAL\",\"candidates\":[{\"apolloAccountId\":\"seddiqi\",\"linkedinSlug\":\"seddiqi-sons\",\"companyName\":\"Ahmed Seddiqi & Sons\",\"industry\":\"luxury goods & jewelry\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":950,\"about\":\"Ahmed Seddiqi & Sons is a company in Dubai.\",\"niche\":[\"luxury watches\",\"watch retail\",\"jewellery\"],\"mandateStage\":\"shortlisted\"},{\"apolloAccountId\":null,\"linkedinSlug\":\"seddiqi-holding\",\"companyName\":\"Seddiqi Holding\",\"industry\":\"investment management\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":300,\"about\":\"A family holding company.\",\"niche\":[\"investments\"],\"mandateStage\":null}]}"
+  } ],
+  "events" : [ "start #0 Identifying Seddiqi", "finish #0 Identifying Seddiqi — 2 companies go by that name" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 1
+}, {
+  "scenario" : "findSimilarCompanies: an id nobody has",
+  "calls" : [ {
+    "tool" : "findSimilarCompanies",
+    "args" : "{\"companyId\":\"nobody\"}",
+    "result" : "{\"anchor\":null,\"companies\":[],\"loosened\":[],\"searchedLinkedIn\":false,\"shortOf\":0,\"note\":\"No company has that id. Call identifyCompany and pass the apolloAccountId or linkedinSlug it returns.\"}"
+  } ],
+  "events" : [ ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "findSimilarCompanies: a database anchor, a row and a LinkedIn page, criteria loosened, still short",
+  "calls" : [ {
+    "tool" : "findSimilarCompanies",
+    "args" : "{\"companyId\":\"seddiqi\"}",
+    "result" : "{\"anchor\":{\"apolloAccountId\":\"seddiqi\",\"linkedinSlug\":\"seddiqi-sons\",\"companyName\":\"Ahmed Seddiqi & Sons\",\"industry\":\"luxury goods & jewelry\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":950,\"about\":\"Ahmed Seddiqi & Sons is a company in Dubai.\",\"niche\":[\"luxury watches\",\"watch retail\",\"jewellery\"],\"mandateStage\":\"shortlisted\"},\"companies\":[{\"apolloAccountId\":\"rivoli\",\"linkedinSlug\":null,\"companyName\":\"Rivoli Group\",\"industry\":\"retail\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":1200,\"sharedNiche\":[\"luxury watches\",\"watch retail\"],\"mandateStage\":\"inUniverse\"},{\"apolloAccountId\":null,\"linkedinSlug\":\"tanagra\",\"companyName\":\"Tanagra\",\"industry\":\"retail\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":300,\"sharedNiche\":[],\"mandateStage\":null}],\"loosened\":[\"widened the size to between a tenth and ten times its headcount\",\"dropped the size limit\",\"looked beyond its sector\",\"took companies sharing a single niche keyword\"],\"searchedLinkedIn\":true,\"shortOf\":8,\"note\":null}"
+  } ],
+  "events" : [ "start #0 Finding companies like Ahmed Seddiqi & Sons in United Arab Emirates", "finish #0 Finding companies like Ahmed Seddiqi & Sons in United Arab Emirates — 2 found · 1 from LinkedIn · widened the size to between a tenth and ten times its headcount · dropped the size limit · looked beyond its sector · took companies sharing a single niche keyword · 1 already in the mandate · 8 short" ],
+  "foundAccountIds" : [ "rivoli" ],
+  "researched" : {
+    "tanagra" : {
+      "annualRevenue" : null,
+      "companyCity" : "Dubai",
+      "companyCountry" : "United Arab Emirates",
+      "companyLinkedinUrl" : "https://www.linkedin.com/company/tanagra",
+      "companyName" : "Tanagra",
+      "foundedYear" : 1990,
+      "industry" : "retail",
+      "logoUrl" : null,
+      "note" : null,
+      "numEmployees" : 300,
+      "shortDescription" : "Fine watches.",
+      "sourceUrl" : null,
+      "website" : null
+    }
+  },
+  "operatedBrands" : { },
+  "vendorSearches" : 1
+}, {
+  "scenario" : "searchCompaniesByActivity: watch distributors in Qatar",
+  "calls" : [ {
+    "tool" : "searchCompaniesByActivity",
+    "args" : "{\"words\":[\"watch\",\"distributor\"],\"countries\":[\"Qatar\"]}",
+    "result" : "{\"searchedFor\":[\"watch\",\"distributor\"],\"companies\":[{\"apolloAccountId\":\"ajmal\",\"linkedinSlug\":null,\"companyName\":\"Ajmal Watches\",\"industry\":\"retail\",\"country\":\"Qatar\",\"city\":\"Doha\",\"employees\":80,\"sharedNiche\":[\"watch distributor\"],\"mandateStage\":\"inUniverse\"},{\"apolloAccountId\":null,\"linkedinSlug\":\"doha-time\",\"companyName\":\"Doha Time\",\"industry\":\"retail\",\"country\":\"Qatar\",\"city\":\"Doha\",\"employees\":40,\"sharedNiche\":[],\"mandateStage\":null}],\"searchedLinkedIn\":true,\"shortOf\":8}"
+  } ],
+  "events" : [ "start #0 Searching for watch distributor companies in Qatar", "finish #0 Searching for watch distributor companies in Qatar — 2 found · 1 from LinkedIn · 1 already in the mandate · 8 short" ],
+  "foundAccountIds" : [ "ajmal" ],
+  "researched" : {
+    "doha-time" : {
+      "annualRevenue" : null,
+      "companyCity" : "Doha",
+      "companyCountry" : "Qatar",
+      "companyLinkedinUrl" : "https://www.linkedin.com/company/doha-time",
+      "companyName" : "Doha Time",
+      "foundedYear" : 1990,
+      "industry" : "retail",
+      "logoUrl" : null,
+      "note" : null,
+      "numEmployees" : 40,
+      "shortDescription" : "Watch distribution.",
+      "sourceUrl" : null,
+      "website" : null
+    }
+  },
+  "operatedBrands" : { },
+  "vendorSearches" : 1
+}, {
+  "scenario" : "readCompanyDetails: a database row, a page an earlier answer kept, a page in the vendor cache and a key nobody knows",
+  "calls" : [ {
+    "tool" : "readCompanyDetails",
+    "args" : "{\"keys\":[\" acwa \",\"kept-boutique\",\"rivoli-group\",\"nobody-knows\",\"acwa\"]}",
+    "result" : "{\"companies\":[{\"apolloAccountId\":\"acwa\",\"linkedinSlug\":\"acwa-power\",\"companyName\":\"ACWA Power\",\"industry\":\"oil & energy\",\"sectorGroup\":\"Energy & Utilities\",\"country\":\"Saudi Arabia\",\"city\":\"Riyadh\",\"employees\":4000,\"foundedYear\":1990,\"about\":\"ACWA Power is a company in Riyadh.\",\"niche\":[\"power generation\",\"desalination\"],\"mandateStage\":\"shortlisted\"},{\"apolloAccountId\":null,\"linkedinSlug\":\"kept-boutique\",\"companyName\":\"Boutique One\",\"industry\":\"retail\",\"sectorGroup\":\"Retail & Consumer\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":300,\"foundedYear\":2002,\"about\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\",\"niche\":[],\"mandateStage\":null},{\"apolloAccountId\":null,\"linkedinSlug\":\"rivoli-group\",\"companyName\":\"Rivoli Group\",\"industry\":\"luxury goods & jewelry\",\"sectorGroup\":\"Retail & Consumer\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":1800,\"foundedYear\":1990,\"about\":\"Rivoli is a leading luxury watch and eyewear retailer in the Middle East.\",\"niche\":[\"watches\",\"eyewear\"],\"mandateStage\":null}],\"notFound\":[\"nobody-knows\"]}"
+  } ],
+  "events" : [ "start #0 Reading 4 companies", "finish #0 Reading 4 companies — 3 read · 1 not found" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "listMandateCompanies: a stage holding more than one read takes",
+  "calls" : [ {
+    "tool" : "listMandateCompanies",
+    "args" : "{\"stage\":\"shortlisted\"}",
+    "result" : "{\"stage\":\"shortlisted\",\"total\":140,\"companies\":[{\"apolloAccountId\":\"acwa\",\"linkedinSlug\":null,\"companyName\":\"ACWA Power\",\"industry\":\"oil & energy\",\"sectorGroup\":\"Energy & Utilities\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":500,\"foundedYear\":2001,\"about\":\"Filed by hand.\",\"niche\":[\"power generation\",\"desalination\"],\"mandateStage\":\"shortlisted\"},{\"apolloAccountId\":null,\"linkedinSlug\":null,\"companyName\":\"Hand-typed Boutique\",\"industry\":\"retail\",\"sectorGroup\":\"Retail & Consumer\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":500,\"foundedYear\":2001,\"about\":\"Filed by hand.\",\"niche\":[],\"mandateStage\":\"shortlisted\"}]}"
+  } ],
+  "events" : [ "start #0 Reading the shortlisted companies", "finish #0 Reading the shortlisted companies — The first 2 of 140" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "listMappedExecutives: by company, status and page",
+  "calls" : [ {
+    "tool" : "listMappedExecutives",
+    "args" : "{\"companyName\":\" Aldar \",\"status\":\"contacted\",\"page\":2}",
+    "result" : "{\"matched\":26,\"page\":2,\"showing\":1,\"companyNameTooBroad\":false,\"executives\":[{\"candidateId\":\"00000000-0000-4000-8000-0000000000f1\",\"fullName\":\"Fatima Al Mazrouei\",\"title\":\"Group CFO\",\"companyName\":\"Aldar Properties\",\"seniority\":\"C-level\",\"status\":\"contacted\",\"locationCity\":\"Abu Dhabi\",\"locationCountry\":\"United Arab Emirates\",\"yearsExperience\":18}]}"
+  } ],
+  "events" : [ "start #0 Listing executives at Aldar", "finish #0 Listing executives at Aldar — 26 executives" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "listMappedExecutives: by the executive's name",
+  "calls" : [ {
+    "tool" : "listMappedExecutives",
+    "args" : "{\"executiveName\":\"Fatima\"}",
+    "result" : "{\"matched\":1,\"page\":0,\"showing\":1,\"companyNameTooBroad\":false,\"executives\":[{\"candidateId\":\"00000000-0000-4000-8000-0000000000f1\",\"fullName\":\"Fatima Al Mazrouei\",\"title\":\"Group CFO\",\"companyName\":\"Aldar Properties\",\"seniority\":\"C-level\",\"status\":\"contacted\",\"locationCity\":\"Abu Dhabi\",\"locationCountry\":\"United Arab Emirates\",\"yearsExperience\":18}]}"
+  } ],
+  "events" : [ "start #0 Looking for Fatima", "finish #0 Looking for Fatima — 1 executive" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "readExecutiveProfile: found",
+  "calls" : [ {
+    "tool" : "readExecutiveProfile",
+    "args" : "{\"candidateId\":\"00000000-0000-4000-8000-0000000000f1\"}",
+    "result" : "{\"fullName\":\"Fatima Al Mazrouei\",\"title\":\"Group CFO\",\"companyName\":\"Aldar Properties\",\"locationCity\":\"Abu Dhabi\",\"locationCountry\":\"United Arab Emirates\",\"linkedinUrl\":\"https://www.linkedin.com/in/fatima-example\",\"summary\":\"Finance leader.\",\"career\":[],\"education\":[],\"skills\":[\"IFRS\"],\"languages\":[\"Arabic\",\"English\"],\"missingBackground\":[]}"
+  } ],
+  "events" : [ "start #0 Reading an executive's profile", "finish #0 Reading an executive's profile — Fatima Al Mazrouei" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "readExecutiveProfile: not an id",
+  "calls" : [ {
+    "tool" : "readExecutiveProfile",
+    "args" : "{\"candidateId\":\"not-a-uuid\"}",
+    "result" : "null"
+  } ],
+  "events" : [ "start #0 Reading an executive's profile", "finish #0 Reading an executive's profile — Not found on this mandate" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "readExecutiveProfile: a profile with no name",
+  "calls" : [ {
+    "tool" : "readExecutiveProfile",
+    "args" : "{\"candidateId\":\"00000000-0000-4000-8000-0000000000f2\"}",
+    "result" : "{\"fullName\":null,\"title\":\"Group CFO\",\"companyName\":\"Aldar Properties\",\"locationCity\":\"Abu Dhabi\",\"locationCountry\":\"United Arab Emirates\",\"linkedinUrl\":\"https://www.linkedin.com/in/fatima-example\",\"summary\":\"Finance leader.\",\"career\":[],\"education\":[],\"skills\":[\"IFRS\"],\"languages\":[\"Arabic\",\"English\"],\"missingBackground\":[]}"
+  } ],
+  "events" : [ "start #0 Reading an executive's profile", "finish #0 Reading an executive's profile — null" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "readExecutiveProfile: processing restricted",
+  "calls" : [ {
+    "tool" : "readExecutiveProfile",
+    "args" : "{\"candidateId\":\"00000000-0000-4000-8000-0000000000f3\"}",
+    "result" : "null"
+  } ],
+  "events" : [ "start #0 Reading an executive's profile", "finish #0 Reading an executive's profile — Processing restricted" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "companiesWithoutExecutives",
+  "calls" : [ {
+    "tool" : "companiesWithoutExecutives",
+    "args" : "{}",
+    "result" : "{\"unmapped\":40,\"inUniverse\":41,\"companyNames\":[\"Lulu Group International\"]}"
+  } ],
+  "events" : [ "start #0 Finding companies with nobody mapped", "finish #0 Finding companies with nobody mapped — 40 of 41 with nobody mapped" ],
+  "foundAccountIds" : [ ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0
+}, {
+  "scenario" : "proposeCompanies: filed, new, off limits, researched here, unknown and operated, under a long title on several lines",
+  "calls" : [ {
+    "tool" : "proposeCompanies",
+    "args" : "{\"title\":\"Retail and hospitality groups in the United Arab Emirates\\nthat run global brands locally,\\t\\tranked by headcount and by how closely they fit this brief\",\"companyIds\":[\"lulu\",\"landmark\",\"barred\",\"damac-properties\",\"ghost\",\"maf\"]}",
+    "result" : "{\"suggested\":4,\"alreadyInMandate\":3,\"leftOut\":2}"
+  } ],
+  "events" : [ "start #0 Preparing 6 companies", "card Retail and hospitality groups in the United Arab Emirates that run global brands locally, ranked by headcount and by how: landmark, lulu[shortlisted], maf[inUniverse], damac-properties[declined]", "finish #0 Preparing 6 companies — 4 suggested, 3 already in the mandate, 2 left out (off limits or not found)" ],
+  "foundAccountIds" : [ ],
+  "researched" : {
+    "damac-properties" : {
+      "annualRevenue" : null,
+      "companyCity" : "Dubai",
+      "companyCountry" : "United Arab Emirates",
+      "companyLinkedinUrl" : "https://www.linkedin.com/company/damac-properties",
+      "companyName" : "DAMAC Properties",
+      "foundedYear" : 2002,
+      "industry" : "real estate",
+      "logoUrl" : "https://logos.example/damac-properties",
+      "note" : null,
+      "numEmployees" : 7038,
+      "shortDescription" : "A developer.",
+      "sourceUrl" : null,
+      "website" : "https://damac-properties.example"
+    }
+  },
+  "operatedBrands" : {
+    "maf" : "Carrefour"
+  },
+  "vendorSearches" : 0,
+  "proposal" : {
+    "companies" : [ {
+      "apolloAccountId" : "landmark",
+      "companyName" : "Landmark Group",
+      "country" : "United Arab Emirates",
+      "employees" : 45000,
+      "linkedinSlug" : null,
+      "logoUrl" : "https://logos.example/landmark",
+      "operates" : null,
+      "stage" : null
+    }, {
+      "apolloAccountId" : "lulu",
+      "companyName" : "Lulu Group International",
+      "country" : "United Arab Emirates",
+      "employees" : 50000,
+      "linkedinSlug" : null,
+      "logoUrl" : "https://logos.example/lulu",
+      "operates" : null,
+      "stage" : "shortlisted"
+    }, {
+      "apolloAccountId" : "maf",
+      "companyName" : "Majid Al Futtaim",
+      "country" : "United Arab Emirates",
+      "employees" : 27600,
+      "linkedinSlug" : null,
+      "logoUrl" : "https://logos.example/maf",
+      "operates" : "Carrefour",
+      "stage" : "inUniverse"
+    }, {
+      "apolloAccountId" : null,
+      "companyName" : "DAMAC Properties",
+      "country" : "United Arab Emirates",
+      "employees" : 7038,
+      "linkedinSlug" : "damac-properties",
+      "logoUrl" : "https://logos.example/damac-properties",
+      "operates" : null,
+      "stage" : "declined"
+    } ],
+    "researched" : {
+      "damac-properties" : {
+        "annualRevenue" : null,
+        "companyCity" : "Dubai",
+        "companyCountry" : "United Arab Emirates",
+        "companyLinkedinUrl" : "https://www.linkedin.com/company/damac-properties",
+        "companyName" : "DAMAC Properties",
+        "foundedYear" : 2002,
+        "industry" : "real estate",
+        "logoUrl" : "https://logos.example/damac-properties",
+        "note" : null,
+        "numEmployees" : 7038,
+        "shortDescription" : "A developer.",
+        "sourceUrl" : null,
+        "website" : "https://damac-properties.example"
+      }
+    },
+    "title" : "Retail and hospitality groups in the United Arab Emirates that run global brands locally, ranked by headcount and by how"
+  }
+}, {
+  "scenario" : "searchCompanyUniverse, then the card made from what it found",
+  "calls" : [ {
+    "tool" : "searchCompanyUniverse",
+    "args" : "{\"countries\":[\"United Arab Emirates\"],\"industries\":[\"retail\"]}",
+    "result" : "{\"matched\":2,\"showing\":2,\"companies\":[{\"apolloAccountId\":\"lulu\",\"companyName\":\"Lulu Group International\",\"industry\":\"retail\",\"country\":\"United Arab Emirates\",\"city\":\"Abu Dhabi\",\"employees\":50000,\"foundedYear\":1990,\"website\":\"https://lulu.example\",\"mandateStage\":\"shortlisted\"},{\"apolloAccountId\":\"landmark\",\"companyName\":\"Landmark Group\",\"industry\":\"retail\",\"country\":\"United Arab Emirates\",\"city\":\"Dubai\",\"employees\":45000,\"foundedYear\":1990,\"website\":\"https://landmark.example\",\"mandateStage\":null}],\"adjacentIndustries\":[\"hospitality\",\"consumer goods\"],\"unrecognisedSpellings\":[]}"
+  }, {
+    "call" : "proposeWhatWasFound"
+  } ],
+  "events" : [ "start #0 Searching retail companies in United Arab Emirates", "finish #0 Searching retail companies in United Arab Emirates — 2 matched · 1 already in the mandate", "start #1 Preparing the suggested companies", "card Companies found: landmark, lulu[shortlisted]", "finish #1 Preparing the suggested companies — 2 suggested, 1 already in the mandate" ],
+  "foundAccountIds" : [ "lulu", "landmark" ],
+  "researched" : { },
+  "operatedBrands" : { },
+  "vendorSearches" : 0,
+  "proposal" : {
+    "companies" : [ {
+      "apolloAccountId" : "landmark",
+      "companyName" : "Landmark Group",
+      "country" : "United Arab Emirates",
+      "employees" : 45000,
+      "linkedinSlug" : null,
+      "logoUrl" : "https://logos.example/landmark",
+      "operates" : null,
+      "stage" : null
+    }, {
+      "apolloAccountId" : "lulu",
+      "companyName" : "Lulu Group International",
+      "country" : "United Arab Emirates",
+      "employees" : 50000,
+      "linkedinSlug" : null,
+      "logoUrl" : "https://logos.example/lulu",
+      "operates" : null,
+      "stage" : "shortlisted"
+    } ],
+    "researched" : { },
+    "title" : "Companies found"
+  }
+} ]

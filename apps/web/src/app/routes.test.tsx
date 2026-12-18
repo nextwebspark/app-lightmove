@@ -15,6 +15,7 @@ import * as variableApi from "../features/platform/variables/api/variableApi";
 import * as promptApi from "../features/platform/prompts/api/promptApi";
 import { detail as promptDetail, model as aiModel } from "../features/platform/prompts/pages/promptFixtures";
 import * as projectsApi from "../features/projects/api/projectsApi";
+import * as strategyApi from "../features/strategy/api/strategyApi";
 import * as templateAdminApi from "../features/templates/api/templateAdminApi";
 import * as triageApi from "../features/triage/api/triageApi";
 import * as workspaceApi from "../features/workspace/api/workspaceApi";
@@ -30,6 +31,10 @@ vi.mock("../features/projects/api/projectsApi", async (importOriginal) => ({
 vi.mock("../features/clients/api/clientsApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../features/clients/api/clientsApi")>()),
   clients: vi.fn(),
+}));
+vi.mock("../features/strategy/api/strategyApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../features/strategy/api/strategyApi")>()),
+  getStrategy: vi.fn(),
 }));
 vi.mock("../features/triage/api/triageApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../features/triage/api/triageApi")>()),
@@ -844,6 +849,8 @@ describe("routes — a position's rail", () => {
     vi.mocked(authApi.me).mockResolvedValue(userWith(["ADMIN"]));
     vi.mocked(clientsApi.clients).mockResolvedValue([]);
     vi.mocked(workspaceApi.members).mockResolvedValue([]);
+    // The rail is under test, not Strategy's screen: an unread strategy still docks the assistant for staff.
+    vi.mocked(strategyApi.getStrategy).mockRejectedValue(new Error("Strategy is not read in these tests"));
     vi.mocked(projectsApi.projects).mockResolvedValue([position]);
   });
 

@@ -19,6 +19,7 @@ import app.lightmove.api.triagecompany.constant.TriageCompanyStatus;
 import app.lightmove.api.triagecompany.model.CapturedCompanyDetails;
 import app.lightmove.api.triagecompany.model.MandateStages;
 import app.lightmove.api.triagecompany.service.TriageCompanyReadService;
+import app.lightmove.api.universe.service.CompanyProposalToolkit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -104,7 +105,8 @@ class ProposalToolsTest {
                 row("a2", "Marafiq", "Saudi Arabia", 2_400));
         recorder.found(List.of("a2", "a1"));
 
-        tools().proposeWhatWasFound(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), recorder));
+        tools().proposeWhatWasFound(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), recorder));
 
         assertThat(recorder.proposal().companies()).extracting("apolloAccountId").containsExactly("a1", "a2");
     }
@@ -117,7 +119,8 @@ class ProposalToolsTest {
         TurnRecorder listening = new TurnRecorder(step -> { }, heard::add);
 
         tools().proposeCompanies("One", List.of("a1"),
-                new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), listening).asMap()));
+                new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                        listening).asMap()));
 
         assertThat(heard).singleElement().satisfies(card ->
                 assertThat(card.companies()).extracting("apolloAccountId").containsExactly("a1"));
@@ -165,7 +168,8 @@ class ProposalToolsTest {
                 null, null, "https://www.linkedin.com/company/ikea", 1943, null, null, null, null));
         recorder.found(List.of("a1"));
 
-        tools().proposeWhatWasFound(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), recorder));
+        tools().proposeWhatWasFound(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), recorder));
         assertThat(recorder.proposal().companies()).extracting("apolloAccountId").containsExactly("a1");
 
         tools().proposeCompanies("Again", List.of("ikea"), context());
@@ -181,7 +185,8 @@ class ProposalToolsTest {
         tools().proposeCompanies("One", List.of("a1"), context());
         recorder.found(List.of("a1", "a2"));
 
-        tools().proposeWhatWasFound(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), recorder));
+        tools().proposeWhatWasFound(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), recorder));
 
         assertThat(recorder.proposal().companies()).extracting("apolloAccountId").containsExactly("a1");
     }
@@ -189,11 +194,12 @@ class ProposalToolsTest {
     private ProposalTools tools() {
         LightMoveProperties properties = mock(LightMoveProperties.class, RETURNS_DEEP_STUBS);
         when(properties.assistant().toolRowLimit()).thenReturn(CAP);
-        return new ProposalTools(market, strategies, triaged, properties);
+        return new ProposalTools(new CompanyProposalToolkit(market, strategies, triaged, properties));
     }
 
     private ToolContext context() {
-        return new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), recorder).asMap());
+        return new ToolContext(new AssistantToolContext(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                recorder).asMap());
     }
 
     private void marketHolding(CompanyRow... rows) {
