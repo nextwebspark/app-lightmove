@@ -50,7 +50,7 @@ describe("SettingsSecurityPage", () => {
     hasPassword: true,
     timezone: "Asia/Dubai",
     dateTime: FOLLOWING_DATE_TIME,
-    locale: "en",
+    language: { effective: "en", own: null, workspace: "en" },
     platformActions: [],
     pendingInvitations: [],
     startPage: null,

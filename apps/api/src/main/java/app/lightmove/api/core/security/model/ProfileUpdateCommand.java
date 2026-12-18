@@ -8,8 +8,8 @@ import app.lightmove.api.common.time.constant.TimeFormatStyle;
  * know that an HTTP request exists.
  *
  * <p>Only the fields their holder owns: the email is the identity, and the role is an admin's
- * decision, so neither is here. See {@code UpdateProfileRequest}. A null time zone or format is the
- * workspace's.
+ * decision, so neither is here. See {@code UpdateProfileRequest}. A null time zone, format or language is
+ * the workspace's.
  */
 public record ProfileUpdateCommand(
         String fullName,
@@ -17,7 +17,7 @@ public record ProfileUpdateCommand(
         String timezone,
         DateFormatStyle dateFormat,
         TimeFormatStyle timeFormat,
-        String locale,
+        String language,
         String phone,
         String linkedinUrl
 ) {

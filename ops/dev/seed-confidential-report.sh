@@ -176,7 +176,7 @@ account "Yara Haddad" "$ADMIN"
   || { say "the API on $API is not using $PG_CONTAINER (is \`npm run dev:cloud\` running?) — stopped"; exit 1; }
 account "Rex Researcher" "$RESEARCHER"
 AT=$(login "$ADMIN")
-call PATCH /auth/me "$AT" '{"fullName":"Yara Haddad","title":"Managing Partner","locale":"en","phone":"+971 4 555 0100"}' >/dev/null
+call PATCH /auth/me "$AT" '{"fullName":"Yara Haddad","title":"Managing Partner","phone":"+971 4 555 0100"}' >/dev/null
 WS=$(call POST /onboarding/workspace "$AT" "{\"mode\":\"COMPANY\",\"name\":\"Report Test Firm$TAG\"}" | field workspace.id)
 sql <<SQL
 WITH member AS (

@@ -10,7 +10,7 @@ public record ExportedAccount(
         String title,
         String avatarUrl,
         String timezone,
-        String locale,
+        String language,
         String status,
         Instant createdAt,
         Instant emailVerifiedAt,

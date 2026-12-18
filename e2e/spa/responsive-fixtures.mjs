@@ -31,7 +31,7 @@ export const USER = {
     deviceTimeZone: null,
     workspace: { timeZone: "Asia/Dubai", dateFormat: "DD_MMM_YYYY", timeFormat: "H24" },
   },
-  locale: "en",
+  language: { effective: "en", own: null, workspace: "en" },
   workspace: WORKSPACE,
   workspaces: [
     WORKSPACE,

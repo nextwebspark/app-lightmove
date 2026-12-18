@@ -1,5 +1,7 @@
 package app.lightmove.api.core.security.service;
 
+import app.lightmove.api.common.language.constant.Language;
+import app.lightmove.api.common.language.service.Languages;
 import app.lightmove.api.common.time.constant.DateFormatStyle;
 import app.lightmove.api.common.time.constant.TimeFormatStyle;
 import app.lightmove.api.common.time.service.StandardTimeZones;
@@ -14,7 +16,6 @@ import app.lightmove.api.core.security.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -32,14 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class UserProfileService {
 
-    /**
-     * The languages the picker offers. Held here rather than derived from {@link java.util.Locale},
-     * which would accept every tag the JDK knows and let someone store one the product will never
-     * translate into.
-     */
-    private static final Set<String> SUPPORTED_LOCALES = Set.of("en", "ar", "fr");
-
     private final UserRepository users;
+    private final Languages languages;
     private final AuditService audit;
     private final ApplicationEventPublisher events;
     private final Clock clock;
@@ -62,7 +57,8 @@ public class UserProfileService {
         user.setTimezone(isMoved ? requireOfferedZone(timezone) : timezone);
         user.setDateFormat(command.dateFormat());
         user.setTimeFormat(command.timeFormat());
-        user.setLocale(requireSupportedLocale(command.locale()));
+        String previousLanguage = user.getLanguage();
+        user.setLanguage(languages.requireChoosable(command.language(), "language").map(Language::code).orElse(null));
         if (command.phone() != null) {
             user.setPhone(ContactDetails.phoneOrNull(command.phone()));
         }
@@ -72,6 +68,7 @@ public class UserProfileService {
 
         boolean isDateFormatMoved = previousDateFormat != user.getDateFormat();
         boolean isTimeFormatMoved = previousTimeFormat != user.getTimeFormat();
+        boolean isLanguageMoved = !Objects.equals(previousLanguage, user.getLanguage());
         audit.event(AuthEventType.PROFILE_UPDATED)
                 .actor(actorId).workspace(workspaceId).from(request)
                 .detailIfPresent("timezoneFrom", isMoved ? orAutomatic(previousTimezone) : null)
@@ -80,6 +77,8 @@ public class UserProfileService {
                 .detailIfPresent("dateFormatTo", isDateFormatMoved ? orWorkspace(user.getDateFormat()) : null)
                 .detailIfPresent("timeFormatFrom", isTimeFormatMoved ? orWorkspace(previousTimeFormat) : null)
                 .detailIfPresent("timeFormatTo", isTimeFormatMoved ? orWorkspace(user.getTimeFormat()) : null)
+                .detailIfPresent("languageFrom", isLanguageMoved ? orWorkspace(previousLanguage) : null)
+                .detailIfPresent("languageTo", isLanguageMoved ? orWorkspace(user.getLanguage()) : null)
                 .record();
         if (isMoved) {
             events.publishEvent(new TimezoneChanged(actorId));
@@ -134,12 +133,4 @@ public class UserProfileService {
         return timezone;
     }
 
-    private static String requireSupportedLocale(String locale) {
-        String candidate = locale.trim();
-        if (!SUPPORTED_LOCALES.contains(candidate)) {
-            throw ApiException.withField(ErrorCode.VALIDATION_FAILED, "locale",
-                    "Pick a language from the list");
-        }
-        return candidate;
-    }
 }

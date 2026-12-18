@@ -65,6 +65,14 @@ export interface DpaUpdate {
   url: string;
 }
 
+
+/** Language codes: the one the person reads in, their own choice (null follows the workspace) and the workspace's. */
+export interface UserLanguage {
+  effective: string;
+  own: string | null;
+  workspace: string;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -91,8 +99,8 @@ export interface User {
 
   /** The zone and formats every date reads in, and the own and workspace choices they are settled from. */
   dateTime: UserDateTime;
-  /** Their language tag ("en" | "ar" | "fr"), stored ahead of the app being translated. */
-  locale: string;
+  /** The language the person reads in, and the own and workspace choices it is settled from. */
+  language: UserLanguage;
 
   /**
    * The workspace this session is in — the access token's tenant claim. Null until the user has
@@ -248,7 +256,8 @@ export interface UpdateProfileRequest {
   timezone: string | null;
   dateFormat: DateFormatStyle | null;
   timeFormat: TimeFormatStyle | null;
-  locale: string;
+  /** A language code; null follows the workspace's. */
+  language: string | null;
   /** Left out: unchanged. Blank: cleared. */
   phone?: string;
   linkedinUrl?: string;

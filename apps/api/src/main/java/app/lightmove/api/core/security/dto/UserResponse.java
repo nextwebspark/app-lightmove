@@ -34,8 +34,8 @@ public record UserResponse(
         /** The time zone and formats every date reads in, and the own and workspace choices they are settled from. */
         UserDateTimeResponse dateTime,
 
-        /** The language tag the user picked in Settings → Profile. Stored ahead of the app being translated. */
-        String locale,
+        /** The language the person reads in, and the own and workspace choices it is settled from. */
+        UserLanguageResponse language,
 
         /** The session's workspace — the token's {@code wsId} — or null; the frontend routes on it. */
         WorkspaceSummary workspace,

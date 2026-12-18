@@ -28,7 +28,7 @@ class ProfileIntegrationTest extends FlowTestSupport {
 
     private static final String EDIT = """
             {"fullName":"Alok B Kumar","title":"Managing Partner",
-             "timezone":"Asia/Riyadh","locale":"ar"}""";
+             "timezone":"Asia/Riyadh","language":"de"}""";
 
     @Test
     @DisplayName("a saved profile comes back on the response and on the next /me")
@@ -40,14 +40,16 @@ class ProfileIntegrationTest extends FlowTestSupport {
                 .andExpect(jsonPath("$.fullName").value("Alok B Kumar"))
                 .andExpect(jsonPath("$.title").value("Managing Partner"))
                 .andExpect(jsonPath("$.timezone").value("Asia/Riyadh"))
-                .andExpect(jsonPath("$.locale").value("ar"));
+                .andExpect(jsonPath("$.language.own").value("de"))
+                .andExpect(jsonPath("$.language.effective").value("de"));
 
         mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fullName").value("Alok B Kumar"))
                 .andExpect(jsonPath("$.title").value("Managing Partner"))
                 .andExpect(jsonPath("$.timezone").value("Asia/Riyadh"))
-                .andExpect(jsonPath("$.locale").value("ar"));
+                .andExpect(jsonPath("$.language.own").value("de"))
+                .andExpect(jsonPath("$.language.effective").value("de"));
     }
 
     @Test
@@ -58,7 +60,9 @@ class ProfileIntegrationTest extends FlowTestSupport {
         mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.timezone").value("Asia/Dubai"))
-                .andExpect(jsonPath("$.locale").value("en"))
+                .andExpect(jsonPath("$.language.effective").value("en"))
+                .andExpect(jsonPath("$.language.own").doesNotExist())
+                .andExpect(jsonPath("$.language.workspace").value("en"))
                 // The identity row reads "Admin · joined {month} {year}" off this.
                 .andExpect(jsonPath("$.workspace.joinedAt").exists())
                 .andExpect(jsonPath("$.dateTime.own.timeZone").doesNotExist())
@@ -91,7 +95,7 @@ class ProfileIntegrationTest extends FlowTestSupport {
 
         mvc.perform(patchProfile(member, """
                         {"fullName":"Sara Al-Mansour","title":null,"timezone":"Asia/Riyadh",
-                         "dateFormat":"YYYY_MM_DD","timeFormat":null,"locale":"en"}"""))
+                         "dateFormat":"YYYY_MM_DD","timeFormat":null,"language":null}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.timezone").value("Asia/Riyadh"))
                 .andExpect(jsonPath("$.dateTime.own.timeZone").value("Asia/Riyadh"))
@@ -100,7 +104,7 @@ class ProfileIntegrationTest extends FlowTestSupport {
                 .andExpect(jsonPath("$.dateTime.workspace.timeZone").value("Europe/London"));
 
         mvc.perform(patchProfile(member, """
-                        {"fullName":"Sara Al-Mansour","title":null,"timezone":null,"locale":"en"}"""))
+                        {"fullName":"Sara Al-Mansour","title":null,"timezone":null,"language":null}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.timezone").value("Europe/London"))
                 .andExpect(jsonPath("$.dateTime.own.timeZone").doesNotExist())
@@ -124,7 +128,7 @@ class ProfileIntegrationTest extends FlowTestSupport {
                 .andExpect(jsonPath("$.timezone").value("Europe/Madrid"));
 
         mvc.perform(patchProfile(token, """
-                        {"fullName":"Alok Kumar","title":null,"timezone":"Asia/Riyadh","locale":"en"}"""))
+                        {"fullName":"Alok Kumar","title":null,"timezone":"Asia/Riyadh","language":null}"""))
                 .andExpect(jsonPath("$.timezone").value("Asia/Riyadh"));
         mvc.perform(putDeviceZone(token, "Asia/Tokyo")).andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
@@ -132,7 +136,7 @@ class ProfileIntegrationTest extends FlowTestSupport {
                 .andExpect(jsonPath("$.timezone").value("Asia/Riyadh"));
 
         mvc.perform(patchProfile(token, """
-                        {"fullName":"Alok Kumar","title":null,"timezone":null,"locale":"en"}"""))
+                        {"fullName":"Alok Kumar","title":null,"timezone":null,"language":null}"""))
                 .andExpect(jsonPath("$.timezone").value("Asia/Tokyo"));
         assertThat(jdbc.queryForObject("""
                 select count(*) from app_lm_audit_event where event_type = 'PROFILE_UPDATED'
@@ -200,7 +204,7 @@ class ProfileIntegrationTest extends FlowTestSupport {
         mvc.perform(patchProfile(token, EDIT)).andExpect(status().isOk());
 
         mvc.perform(patchProfile(token, """
-                        {"fullName":"Alok Kumar","title":"  ","timezone":"Asia/Dubai","locale":"en"}"""))
+                        {"fullName":"Alok Kumar","title":"  ","timezone":"Asia/Dubai","language":null}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").doesNotExist());
     }
@@ -213,7 +217,7 @@ class ProfileIntegrationTest extends FlowTestSupport {
         for (String refusedZone : List.of("Mars/Olympus", "EST", "Etc/GMT", "Asia/Tashkent")) {
             MvcResult refused = mvc.perform(patchProfile(token, """
                             {"fullName":"Alok Kumar","title":null,
-                             "timezone":"%s","locale":"en"}""".formatted(refusedZone)))
+                             "timezone":"%s","language":null}""".formatted(refusedZone)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.fieldErrors.timezone").exists())
                     .andReturn();
@@ -228,27 +232,27 @@ class ProfileIntegrationTest extends FlowTestSupport {
         jdbc.update("update app_lm_user set timezone = 'US/Pacific' where email = ?", "alok@" + domain);
 
         mvc.perform(patchProfile(token, """
-                        {"fullName":"Alok B Kumar","title":null,"timezone":"US/Pacific","locale":"en"}"""))
+                        {"fullName":"Alok B Kumar","title":null,"timezone":"US/Pacific","language":null}"""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fullName").value("Alok B Kumar"))
                 .andExpect(jsonPath("$.timezone").value("US/Pacific"));
 
         mvc.perform(patchProfile(token, """
-                        {"fullName":"Alok B Kumar","title":null,"timezone":"US/Eastern","locale":"en"}"""))
+                        {"fullName":"Alok B Kumar","title":null,"timezone":"US/Eastern","language":null}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.timezone").exists());
     }
 
     @Test
     @DisplayName("a language the product does not offer is refused, under that field")
-    void refusesUnsupportedLocale() throws Exception {
-        String token = adminOf("Alok Kumar", "Locale Firm");
+    void refusesUnsupportedLanguage() throws Exception {
+        String token = adminOf("Alok Kumar", "Language Firm");
 
         MvcResult refused = mvc.perform(patchProfile(token, """
                         {"fullName":"Alok Kumar","title":null,
-                         "timezone":"Asia/Dubai","locale":"zz"}"""))
+                         "timezone":"Asia/Dubai","language":"zz"}"""))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.locale").exists())
+                .andExpect(jsonPath("$.fieldErrors.language").exists())
                 .andReturn();
         assertThat(codeOf(refused)).isEqualTo("VALIDATION_FAILED");
     }
@@ -259,7 +263,7 @@ class ProfileIntegrationTest extends FlowTestSupport {
         String token = adminOf("Alok Kumar", "Nameless Firm");
 
         mvc.perform(patchProfile(token, """
-                        {"fullName":"   ","title":null,"timezone":"Asia/Dubai","locale":"en"}"""))
+                        {"fullName":"   ","title":null,"timezone":"Asia/Dubai","language":null}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.fullName").exists());
     }
@@ -285,7 +289,7 @@ class ProfileIntegrationTest extends FlowTestSupport {
 
         mvc.perform(patchProfile(login(sara), """
                         {"fullName":"Sara Mansour","title":"Consultant",
-                         "timezone":"UTC","locale":"fr"}"""))
+                         "timezone":"UTC","language":"fr"}"""))
                 .andExpect(status().isOk());
 
         mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + admin))

@@ -29,7 +29,7 @@ export function TimeZoneMoveNotice() {
         timezone: move.from,
         dateFormat: dateTime.own.dateFormat,
         timeFormat: dateTime.own.timeFormat,
-        locale: user.locale,
+        language: user.language.own,
       });
       clearTimeZoneMove();
       await reload();

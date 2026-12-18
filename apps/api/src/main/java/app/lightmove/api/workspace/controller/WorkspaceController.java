@@ -12,6 +12,7 @@ import app.lightmove.api.workspace.dto.UpdateRecentlyApproachedRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceAiControlsRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceCalendarSyncRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceDateTimeRequest;
+import app.lightmove.api.workspace.dto.UpdateWorkspaceLanguageRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceModeRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspacePersonaRequest;
 import app.lightmove.api.workspace.dto.UpdateWorkspaceSettingsRequest;
@@ -22,6 +23,7 @@ import app.lightmove.api.workspace.dto.WorkspaceResponse;
 import app.lightmove.api.workspace.model.SuggestedDateTime;
 import app.lightmove.api.workspace.model.Workspace;
 import app.lightmove.api.workspace.service.WorkspaceSettingsService.WorkspaceDetail;
+import app.lightmove.api.workspace.service.LanguagePreferenceService;
 import app.lightmove.api.workspace.service.WorkspaceSettingsService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -46,6 +48,7 @@ public class WorkspaceController {
 
     private final WorkspaceSettingsService settings;
     private final LightMoveProperties properties;
+    private final LanguagePreferenceService languagePreferences;
 
     @GetMapping
     @PreAuthorize("@workspaceAuthorizer.staff(principal)")
@@ -123,6 +126,15 @@ public class WorkspaceController {
                 httpRequest));
     }
 
+    @PutMapping("/language")
+    @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
+    public WorkspaceResponse changeLanguage(@AuthenticationPrincipal AuthPrincipal principal,
+                                            @Valid @RequestBody UpdateWorkspaceLanguageRequest request,
+                                            HttpServletRequest httpRequest) {
+        return toResponse(settings.changeLanguage(principal.userId(), principal.requireWorkspaceId(),
+                request.language(), httpRequest));
+    }
+
     @DeleteMapping
     @RequireWorkspacePermission(WorkspaceAction.WORKSPACE_MANAGE)
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -141,6 +153,7 @@ public class WorkspaceController {
                 ws.getDefaultCurrency(), ws.getPlan(),
                 detail.memberCount(), ws.getCreatedAt(), ws.getPersona(),
                 WorkspaceCompanyResponse.of(ws.getCompany()), dateTimeOf(detail),
+                languagePreferences.forWorkspace(ws).code(),
                 properties.retention().deletedWorkspacesAfter().toDays(), ws.getRecentlyApproachedDays());
     }
 

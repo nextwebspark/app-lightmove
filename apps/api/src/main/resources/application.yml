@@ -897,6 +897,10 @@ lightmove:
       # The model a version of the eval judge naming none is answered by (#1322). Blank: the deployment's own.
       judge-model: ${PLATFORM_EVAL_JUDGE_MODEL:gemini-3.8-flash}
 
+  # Languages still being translated (docs/languages.md) may be picked only where this is on: npm run dev, tests, e2e.
+  languages:
+    show-hidden: ${LANGUAGES_SHOW_HIDDEN:false}
+
   # The data processing agreement a founder accepts for the firm when creating a workspace (#928). Both blank until
   # counsel publishes one: nothing is asked. Set together; a new version asks every workspace's admins again (#1332).
   legal:
@@ -1106,6 +1110,10 @@ spring:
   config:
     activate:
       on-profile: local
+
+lightmove:
+  languages:
+    show-hidden: true
 
 management:
   server:

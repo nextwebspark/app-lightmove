@@ -372,6 +372,8 @@ public class SecurityConfig {
                         // The screens' wording edits: the sign-in and privacy pages draw them before anyone signs in,
                         // and they are only the text those screens show.
                         .requestMatchers(HttpMethod.GET, API + "/wording").permitAll()
+                        // The languages a person may pick, which the sign-in pages offer before anyone signs in.
+                        .requestMatchers(HttpMethod.GET, API + "/languages").permitAll()
 
                         // Tenant data: an unverified user may not read a single candidate record.
                         .requestMatchers(API + "/**").access(verified)

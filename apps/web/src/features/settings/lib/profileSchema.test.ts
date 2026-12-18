@@ -9,7 +9,7 @@ const valid = {
   timezone: "Asia/Dubai",
   dateFormat: "",
   timeFormat: "",
-  locale: "en",
+  language: "de",
   phone: "",
   linkedinUrl: "",
 };
@@ -72,12 +72,14 @@ describe("profileSchema", () => {
       "Pick a time format from the list",
     );
 
-    const language = profileSchema.safeParse({ ...valid, locale: "zz" });
-    expect(issueFor(language, "locale")).toBe("Pick a language from the list");
+    const language = profileSchema.safeParse({ ...valid, language: "Deutsch" });
+    expect(issueFor(language, "language")).toBe("Pick a language from the list");
   });
 
   it("takes an empty choice as the workspace's", () => {
-    expect(profileSchema.safeParse({ ...valid, timezone: "", dateFormat: "", timeFormat: "" }).success).toBe(true);
+    expect(
+      profileSchema.safeParse({ ...valid, timezone: "", dateFormat: "", timeFormat: "", language: "" }).success,
+    ).toBe(true);
     expect(profileSchema.safeParse({ ...valid, dateFormat: "MMM_D_YYYY", timeFormat: "H12" }).success).toBe(true);
   });
 

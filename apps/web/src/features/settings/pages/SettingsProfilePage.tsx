@@ -29,7 +29,7 @@ export function SettingsProfilePage() {
       timezone: values.timezone || null,
       dateFormat: values.dateFormat || null,
       timeFormat: values.timeFormat || null,
-      locale: values.locale,
+      language: values.language || null,
       phone: values.phone,
       linkedinUrl: values.linkedinUrl,
     });
@@ -92,7 +92,7 @@ export function SettingsProfilePage() {
             timezone: user.dateTime.own.timeZone ?? "",
             dateFormat: user.dateTime.own.dateFormat ?? "",
             timeFormat: user.dateTime.own.timeFormat ?? "",
-            locale: user.locale,
+            language: user.language.own ?? "",
             phone: user.phone ?? "",
             linkedinUrl: user.linkedinUrl ?? "",
           }}

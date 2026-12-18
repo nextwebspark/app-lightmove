@@ -1334,7 +1334,7 @@ class OutreachDispatchIntegrationTest extends FlowTestSupport {
         assertThat(mailboxZone()).isEqualTo("Asia/Dubai");
 
         as(consultant, patch("/api/v1/auth/me").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"fullName\":\"Yara Haddad\",\"title\":null,\"timezone\":null,\"locale\":\"en\"}"))
+                .content("{\"fullName\":\"Yara Haddad\",\"title\":null,\"timezone\":null,\"language\":null}"))
                 .andExpect(status().isOk());
         assertThat(mailboxZone()).isEqualTo("Asia/Tokyo");
 
@@ -1370,7 +1370,7 @@ class OutreachDispatchIntegrationTest extends FlowTestSupport {
 
     private MockHttpServletRequestBuilder profileIn(String timezone) {
         return patch("/api/v1/auth/me").with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"fullName\":\"Yara Haddad\",\"title\":null,\"timezone\":\"%s\",\"locale\":\"en\"}"
+                .content("{\"fullName\":\"Yara Haddad\",\"title\":null,\"timezone\":\"%s\",\"language\":null}"
                         .formatted(timezone));
     }
 

@@ -1107,3 +1107,9 @@ into a tenant table. The catalogue of texts, their kinds and limits is code (`wo
 V288 adds `filing` to `app_lm_import_enrichment_item`: what the row's filing created (`NEW_PERSON`, `NEW_MAPPING`,
 `HELD_MAPPING`), as the import knew it, so research naming a suppressed profile takes back only that
 (`SuppressedProfileResearch`, #1694). Null for a company row, and for a row queued before V288, which counts as held.
+
+V289 gives a person and a workspace a language (`docs/languages.md`): `app_lm_user.language`, nullable, where null
+follows the workspace's, filled from V1's `locale` wherever that was not its default `en`, so nobody's language changes;
+a code naming no language shown in the deployment reads as not chosen. `locale` stays, unread, for the revision serving
+during that deploy, and goes in a later migration. `app_lm_workspace.language` is added, null being English. Both hold
+a lower-case code; which codes exist is the `Language` enum, never data.

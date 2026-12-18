@@ -60,28 +60,28 @@ class EmailSignatureIntegrationTest extends FlowTestSupport {
     @DisplayName("Profile keeps a phone as typed and a LinkedIn profile canonical, and refuses what is neither")
     void profileContactDetails() throws Exception {
         JsonNode saved = body(mvc.perform(profile(yara, """
-                        {"fullName":"Yara Haddad","title":"Head of Talent","timezone":"Asia/Dubai","locale":"en",
+                        {"fullName":"Yara Haddad","title":"Head of Talent","timezone":"Asia/Dubai","language":null,
                          "phone":" +971 50  123 4567 ","linkedinUrl":"linkedin.com/in/YaraHaddad/?trk=x"}"""))
                 .andExpect(status().isOk()).andReturn());
         assertThat(saved.get("phone").asText()).isEqualTo("+971 50 123 4567");
         assertThat(saved.get("linkedinUrl").asText()).isEqualTo("https://www.linkedin.com/in/yarahaddad");
 
         JsonNode untouched = body(mvc.perform(profile(yara, """
-                        {"fullName":"Yara Haddad","title":"Head of Talent","timezone":"Asia/Dubai","locale":"en"}"""))
+                        {"fullName":"Yara Haddad","title":"Head of Talent","timezone":"Asia/Dubai","language":null}"""))
                 .andExpect(status().isOk()).andReturn());
         assertThat(untouched.get("phone").asText()).isEqualTo("+971 50 123 4567");
 
         MvcResult badPhone = mvc.perform(profile(yara, """
-                        {"fullName":"Yara Haddad","timezone":"Asia/Dubai","locale":"en","phone":"call me"}"""))
+                        {"fullName":"Yara Haddad","timezone":"Asia/Dubai","language":null,"phone":"call me"}"""))
                 .andExpect(status().isBadRequest()).andReturn();
         assertThat(body(badPhone).get("fieldErrors").has("phone")).isTrue();
         MvcResult notLinkedIn = mvc.perform(profile(yara, """
-                        {"fullName":"Yara Haddad","timezone":"Asia/Dubai","locale":"en","linkedinUrl":"evil.example/in/x"}"""))
+                        {"fullName":"Yara Haddad","timezone":"Asia/Dubai","language":null,"linkedinUrl":"evil.example/in/x"}"""))
                 .andExpect(status().isBadRequest()).andReturn();
         assertThat(body(notLinkedIn).get("fieldErrors").has("linkedinUrl")).isTrue();
 
         JsonNode cleared = body(mvc.perform(profile(yara, """
-                        {"fullName":"Yara Haddad","timezone":"Asia/Dubai","locale":"en","phone":"","linkedinUrl":" "}"""))
+                        {"fullName":"Yara Haddad","timezone":"Asia/Dubai","language":null,"phone":"","linkedinUrl":" "}"""))
                 .andExpect(status().isOk()).andReturn());
         assertThat(cleared.get("phone").isNull()).isTrue();
         assertThat(cleared.get("linkedinUrl").isNull()).isTrue();
@@ -219,7 +219,7 @@ class EmailSignatureIntegrationTest extends FlowTestSupport {
     @DisplayName("the preview is the server's drawing: escaped, the profile filled in, a bad address refused by name")
     void preview() throws Exception {
         mvc.perform(profile(yara, """
-                        {"fullName":"Yara Haddad","title":"Head of Talent","timezone":"Asia/Dubai","locale":"en",
+                        {"fullName":"Yara Haddad","title":"Head of Talent","timezone":"Asia/Dubai","language":null,
                          "phone":"+971 50 123 4567"}"""))
                 .andExpect(status().isOk());
         JsonNode drawn = body(mvc.perform(post(SIGNATURES + "/preview").header("Authorization", "Bearer " + yara)
@@ -358,7 +358,7 @@ class EmailSignatureIntegrationTest extends FlowTestSupport {
     @DisplayName("a starting point is the details, photo and logo as Markdown the signer may save and send as their own")
     void starterIsEditableMarkdown() throws Exception {
         mvc.perform(profile(yara, """
-                        {"fullName":"Yara *Haddad*","title":"Head of Talent","timezone":"Asia/Dubai","locale":"en",
+                        {"fullName":"Yara *Haddad*","title":"Head of Talent","timezone":"Asia/Dubai","language":null,
                          "phone":"+971 50 123 4567"}"""))
                 .andExpect(status().isOk());
         mvc.perform(multipart(HttpMethod.PUT, "/api/v1/auth/me/avatar")

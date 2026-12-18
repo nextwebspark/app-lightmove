@@ -1,6 +1,8 @@
 package app.lightmove.api.workspace.service;
 
 import app.lightmove.api.billing.plan.service.WorkspaceBillingClosure;
+import app.lightmove.api.common.language.constant.Language;
+import app.lightmove.api.common.language.service.Languages;
 import app.lightmove.api.common.persona.model.HiringPersona;
 import app.lightmove.api.common.time.constant.DateFormatStyle;
 import app.lightmove.api.common.time.constant.TimeFormatStyle;
@@ -57,6 +59,7 @@ public class WorkspaceSettingsService implements WorkspaceAiControlsReader {
     private final ApiKeyService apiKeys;
     private final OAuthGrantService oauthGrants;
     private final DateTimePreferenceService dateTimePreferences;
+    private final Languages languages;
     private final WorkspaceBillingClosure billing;
     private final UserRepository users;
     private final LightMoveProperties properties;
@@ -172,6 +175,29 @@ public class WorkspaceSettingsService implements WorkspaceAiControlsReader {
             events.publishEvent(new WorkspaceDateTimeChanged(workspaceId));
         }
         return detail(workspace);
+    }
+
+    /** A null is English. A member who chose no language of their own follows it. */
+    @Transactional
+    public WorkspaceDetail changeLanguage(UUID actorId, UUID workspaceId, String code, HttpServletRequest request) {
+        Workspace workspace = requireWorkspace(workspaceId);
+        String language = languages.requireChoosable(code, "language").map(Language::code).orElse(null);
+        String previous = workspace.getLanguage();
+        if (Objects.equals(previous, language)) {
+            return detail(workspace);
+        }
+        workspace.changeLanguage(language);
+        audit.event(WorkspaceEventType.WORKSPACE_UPDATED)
+                .actor(actorId).workspace(workspaceId).from(request)
+                .detail("section", "language")
+                .detail("languageFrom", orEnglish(previous))
+                .detail("languageTo", orEnglish(language))
+                .record();
+        return detail(workspace);
+    }
+
+    private static String orEnglish(String language) {
+        return language == null ? "en" : language;
     }
 
     private static String orCountry(String zone) {

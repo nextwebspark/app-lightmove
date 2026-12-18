@@ -40,6 +40,9 @@ spring:
       iam_user: ""
 
 lightmove:
+  # Every language, translated or not, so the suites can read it (docs/languages.md).
+  languages:
+    show-hidden: true
   # Scheduled jobs are driven by the tests that cover them, never by a timer.
   scheduling:
     enabled: false

@@ -41,7 +41,8 @@ public record LightMoveProperties(
         PlatformSettings platform,
         AiSettings ai,
         PdfConverterSettings pdfConverter,
-        MigrationSettings migration
+        MigrationSettings migration,
+        LanguageSettings languages
 ) {
 
     public LightMoveProperties {
@@ -49,5 +50,6 @@ public record LightMoveProperties(
         platform = platform == null ? PlatformSettings.defaults() : platform;
         ai = ai == null ? AiSettings.defaults() : ai;
         migration = migration == null ? MigrationSettings.defaults() : migration;
+        languages = languages == null ? LanguageSettings.defaults() : languages;
     }
 }
